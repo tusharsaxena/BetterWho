@@ -224,7 +224,7 @@ local function saved(people, now, maxLevel)
     if b then
         b.lastRun, b.found, b.queries = now - DAY, 9, 1
         b.last = { [k(people[1])] = maxLevel, [k(people[5])] = maxLevel }
-        b.delta = { new = { k(people[9]) }, gone = { k(people[13]) }, ups = { { k(people[8]), people[8].level - 1, people[8].level } } }
+        b.delta = { new = { k(people[9]) }, gone = { k(people[13]) }, ups = { { key = k(people[8]), from = people[8].level - 1, to = people[8].level } } }
         S.SetOption(b.id, "remind", true)
     end
 end

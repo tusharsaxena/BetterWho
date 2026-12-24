@@ -62,6 +62,14 @@ test("testsim_sample_world: test mode shows sample people, sightings, groups, ge
     local pinned = false
     for _, e in ipairs(NS.Saved.List()) do if e.pin then pinned = true end end
     assertTrue(pinned, "a pinned saved search")
+    -- Every sample search's detail draws: its delta is in Saved.Delta's shape, so DeltaLines reads it.
+    local ups = 0
+    for _, e in ipairs(NS.Saved.List()) do
+        local ok, lines = pcall(NS.Saved.DeltaLines, e)
+        assertTrue(ok, "the detail of " .. tostring(e.name) .. " draws: " .. tostring(lines))
+        if ok and lines.ups then ups = ups + 1 end
+    end
+    assertTrue(ups >= 1, "a sample search shows a level-up")
     assertTrue(#NS.WhoRunner.Results() > 0, "the Search tab has a sample search")
     assertEqual(Store.Person(REAL()), nil, "the real person is out of view")
 end))
