@@ -385,6 +385,28 @@ function Compat.UnitPlayer(unit)
   }
 end
 
+--- Whether `unit` is another player who is there but whose facts the client has not loaded yet (a
+--- group member reading UNKNOWNOBJECT for a moment after login, or a secret name): the unit exists,
+--- is not the player, is not plainly a non-player, and Compat.UnitPlayer cannot read it. Answers
+--- true and the plain GUID (nil when missing or secret), else false. A unit that does not exist is
+--- gone, never loading (modules/Groups.lua keeps a loading member's entry open, BW-VFY-M2).
+--- @param unit string
+--- @return boolean loading, string|nil guid
+function Compat.UnitLoading(unit)
+  unit = plainText(unit)
+  if not (unit and UnitExists) then return false end
+  local exists = UnitExists(unit)
+  if isSecret(exists) or not exists then return false end
+  local guid = unitGUID(unit)
+  if guid and guid == unitGUID("player") then return false end
+  if UnitIsPlayer then
+    local isPlayer = UnitIsPlayer(unit)
+    if not isSecret(isPlayer) and not isPlayer then return false end
+  end
+  if Compat.UnitPlayer(unit) then return false end
+  return true, guid
+end
+
 --- The player's zone and sub-zone (GetRealZoneText, GetSubZoneText), each nil when blank or secret.
 --- The sub-zone is nil too when it only repeats the zone.
 --- @return string|nil zone, string|nil subzone

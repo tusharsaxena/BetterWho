@@ -106,6 +106,12 @@ return function()
         if u then return u.guild end
         return nil
     end
+    -- a unit row exists (a group member whose name is still loading reads as one, BW-VFY-M2)
+    local baseExists = M.UnitExists
+    M.UnitExists = function(unit)
+        if row(unit) then return true end
+        return baseExists(unit)
+    end
     M.UnitIsVisible = function(unit)
         local u = row(unit)
         if u then return u.visible ~= false end

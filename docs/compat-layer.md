@@ -44,6 +44,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
 | `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
 | `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |
+| `UnitLoading(unit)` | `true, guid` for another player who is there but `UnitPlayer` cannot read yet (a name still "Unknown", or secret); the GUID is nil when missing or secret. False for no unit, the player or a plain non-player | `UnitExists`, `UnitGUID`, `UnitIsPlayer` |
 | `ZoneText()` | the player's zone and sub-zone, each nil when blank or secret | `GetRealZoneText`, `GetSubZoneText` |
 | `GroupUnits()` | the group's unit tokens: `raid1..N`, or `party1..N-1` | `GetNumGroupMembers`, `IsInRaid` |
 | `InstanceInfo()` | the instance's name and difficulty name, each nil when blank or secret; nil, nil outside an instance | `IsInInstance`, `GetInstanceInfo` |

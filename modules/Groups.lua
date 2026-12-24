@@ -18,8 +18,12 @@ local _, NS = ...
 -- was away is closed where Better Who last saw them, never at the next login.
 --
 -- WHO COUNTS. Every member Compat.UnitPlayer answers, in sight or not: a member in another zone is
--- still grouped with the player. A member whose name the client has not loaded ("Unknown") waits for
--- the next pass, and a pass that finds the player in a group but no member at all closes nothing. The sighting exclusions (capitals, the never-record list, *Record
+-- still grouped with the player. A member whose name the client has not loaded ("Unknown", or a
+-- secret name) is still there (Compat.UnitLoading): found by their GUID, their open entry is kept,
+-- neither closed nor reopened, so one membership stays one entry and one *Grouped* count. One with no
+-- readable GUID cannot be told apart from anyone, so that pass closes nobody (and a session's first
+-- pass leaves the saved entries for the next); the next full pass closes whoever left. A pass that
+-- finds the player in a group but no member at all closes nothing. The sighting exclusions (capitals, the never-record list, *Record
 -- in the open world*) gate sightings, not groups (builder's call). A secret name or GUID skips the
 -- member, as it skips a sighting.
 --
@@ -79,18 +83,28 @@ end
 function Groups.Sync()
     if NS.IsStoodDown() then return false end
     local Store, t = NS.Store, Groups.now()
-    local here, current = nil, {}
+    local here, current, held = nil, {}, false
     for _, unit in ipairs(NS.Compat.GroupUnits()) do
         local u = NS.Compat.UnitPlayer(unit)
         if u then
             here = here or place()
             local key = Store.OpenGroup(u, t, here)
             if key then current[key] = true end
+        else
+            -- still loading: keep the entry their GUID names; with no GUID, hold every close
+            local loading, guid = NS.Compat.UnitLoading(unit)
+            local key = guid and Store.KeyForGUID(guid)
+            if key then current[key] = true elseif loading and not guid then held = true end
         end
     end
     -- in a group whose roster the client has not loaded yet (login, a zone change): no member
     -- answered, so nobody is closed; the roster event that follows makes the real pass
     if next(current) == nil and NS.Compat.IsInGroup() then return true end
+    if held then
+        for key in pairs(open) do current[key] = true end
+        open = current
+        return true
+    end
     if not reconciled then
         reconciled = true
         for _, key in ipairs(Store.OpenGroups()) do

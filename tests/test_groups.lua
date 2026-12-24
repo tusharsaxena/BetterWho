@@ -208,6 +208,70 @@ test("groups: a pass before the client has loaded the roster closes nothing", fr
     assertEqual(#Groups.For(DAE()), 1, "and the next real pass continues it")
 end))
 
+-- BW-VFY-M2: a member whose name is still loading ("Unknown") is still in the group: their entry
+-- is neither closed nor reopened, so one membership stays one entry
+local function loading(u)
+    local l = {}
+    for k, v in pairs(u) do l[k] = v end
+    l.name = M.UNKNOWNOBJECT
+    return l
+end
+
+test("groups: a member still loading after a reload keeps their entry, never a second one", fresh(function(tick)
+    local real = M.UNKNOWNOBJECT
+    M.UNKNOWNOBJECT = "Unknown"
+    local zul = member{ name = "Zul", guid = "Player-1-0B" }
+    party({ member(), zul })
+    Groups.Sync()
+    tick(300)
+    NS.addon.OnGroupsLogout(NS.addon, "PLAYER_LOGOUT")
+    Groups.Reset()
+    tick(30)
+    -- the first pass of the new session: Zul's name has not loaded yet
+    party({ member(), loading(zul) })
+    Groups.Sync()
+    local still = Groups.For(ZUL())[1]
+    tick(1)
+    party({ member(), zul })
+    Groups.Sync()
+    -- mid-session: Zul reads Unknown for one pass, then answers again
+    tick(60)
+    party({ member(), loading(zul) })
+    Groups.Sync()
+    tick(1)
+    party({ member(), zul })
+    Groups.Sync()
+    M.UNKNOWNOBJECT = real
+    -- red under: a pass that treats a loading member as gone (closed, then reopened)
+    assertEqual(still.stop, nil, "the loading member's saved entry is not closed at the logout stamp")
+    assertEqual(#Groups.For(ZUL()), 1, "one continuous membership is one entry")
+    assertEqual(Groups.For(ZUL())[1].stop, nil)
+    assertEqual((Groups.Count(ZUL())), 1, "Grouped 1x, not 2x")
+end))
+
+test("groups: a loading member with no readable GUID holds every close until the next pass", fresh(function(tick)
+    local real = M.UNKNOWNOBJECT
+    M.UNKNOWNOBJECT = "Unknown"
+    local zul = member{ name = "Zul", guid = "Player-1-0B" }
+    local mor = member{ name = "Mor", guid = "Player-1-0D" }
+    party({ member(), zul, mor })
+    Groups.Sync()
+    tick(60)
+    -- Dae'gun leaves while Zul reads Unknown with no GUID: nobody can be told apart, nobody closes
+    party({ mor, { name = "Unknown", guid = T.secret("Player-1-0B") } })
+    Groups.Sync()
+    local held = Groups.For(ZUL())[1].stop
+    local daeHeld = Groups.For(DAE())[1].stop
+    tick(5)
+    party({ mor, zul })
+    Groups.Sync()
+    M.UNKNOWNOBJECT = real
+    assertEqual(held, nil, "the unreadable member's entry is held open")
+    assertEqual(daeHeld, nil, "a close waits for a pass that reads everyone")
+    assertEqual(#Groups.For(ZUL()), 1)
+    assertEqual(Groups.For(DAE())[1].stop, T0 + 65, "the next full pass closes the one who left")
+end))
+
 test("groups: a member's secret name is skipped, and a group-only person survives the prune", fresh(function()
     party({ member{ name = T.secret("Hidden"), guid = "Player-1-0C" }, member() })
     Groups.Sync()
