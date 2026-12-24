@@ -92,11 +92,13 @@ as sightings and never merged. The stand-down drops the search and keeps its res
 
 ## The /who hooks
 
-`modules/WhoHook.lua` (spec §3.1, §3.6; the taint reasoning in [taint.md](taint.md)). The stand-up
-wraps `SlashCmdList.WHO` once (`NS.Compat.SetSlashWho`). A typed `/who` with *Replace /who output*
-(`hooks.who`) on opens the window and calls `NS.WhoRunner.Start` with the line (an empty one with
-Blizzard's default query, `NS.Compat.DefaultWhoQuery`); off, stood down or with the game's Who list
-switched off, Blizzard's handler runs with the arguments it was given. While the setting is on and
+`modules/WhoHook.lua` (spec §3.1, §3.6; the taint reasoning in [taint.md](taint.md)). `SlashCmdList.WHO`
+is wrapped once (`NS.Compat.SetSlashWho`), the first time *Replace /who output* (`hooks.who`) is on
+with the addon up. A typed `/who` with the setting on opens the window and calls `NS.WhoRunner.Start`
+with the line (an empty one with Blizzard's default query, `NS.Compat.DefaultWhoQuery`); off, stood
+down or refused by the runner, the wrapper sends the line itself (`NS.Compat.SendWho(text, "Chat")`;
+an empty one sends the default with `SetWhoToUi(true)`, so Blizzard's list opens on its own reply)
+and never calls Blizzard's handler. With the game's Who list switched off it sends nothing. While the setting is on and
 Blizzard's Who list is shut, the frame that hears `WHO_LIST_UPDATE` (`NS.Compat.WhoListFrames`) is
 taken off the event, so a Better Who reply cannot pop it; the list's OnShow and OnHide hooks, the
 stand-down, the stand-up and a profile change re-sync that (`NS.WhoHook.Sync`). Each `WHO_PROGRESS`

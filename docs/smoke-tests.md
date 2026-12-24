@@ -250,7 +250,7 @@ theme, and a retired number is never reused.
 ### WHOHOOK-2
 
 - **Do:** On each client, on the Default profile (no settings row yet; BW-SETTINGS adds it): `/run local p = BetterWhoDB.profiles.Default p.hooks = p.hooks or {} p.hooks.who = false`, `/reload`, then `/who 1-10`. Afterwards put it back with `/run BetterWhoDB.profiles.Default.hooks.who = nil` and `/reload`.
-- **Expect:** No Lua error. Blizzard's own `/who` runs as without Better Who: its Who list opens with the results (or a small reply prints in chat), and Better Who opens beside the list (WHOHOOK-3). The results are still recorded.
+- **Expect:** No Lua error. The `/who` goes to the game as without Better Who: its Who list opens with the results (or a small reply prints in chat), and Better Who opens beside the list (WHOHOOK-3). The results are still recorded. Then type a bare `/who`: the Who list opens with the default search (your zone and the levels around yours). With `/console taintLog 1` on, `Logs\taint.log` names no BetterWho line for either.
 - **Result:**
 
 ### WHOHOOK-3

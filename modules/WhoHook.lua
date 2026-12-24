@@ -4,14 +4,19 @@ local _, NS = ...
 -- it. The taint reasoning, with the Blizzard source each step was checked against, is
 -- docs/taint.md; the client's frame names are NS.Compat.WhoListFrames's.
 --
--- THE TYPED /who (`hooks.who`, *Replace /who output*). SlashCmdList.WHO is wrapped once, at the
--- stand-up (NS.Compat.SetSlashWho). With the setting on and the addon up, the wrapper opens the
--- window and hands the line to NS.WhoRunner.Start (a typed slash line is a hardware event, so the
--- first query may be sent from here); an empty /who searches Blizzard's default (the zone and the
--- levels around the player's, NS.Compat.DefaultWhoQuery). With the setting off, stood down, or the
--- game's Who list switched off, the wrapper calls Blizzard's handler with the arguments it was given
--- and does nothing else: Blizzard's behavior is untouched. A slash entry cannot be unhooked without
--- clobbering a later addon's wrap, so it stays and passes through.
+-- THE TYPED /who (`hooks.who`, *Replace /who output*). SlashCmdList.WHO is wrapped once, the first
+-- time the setting is on with the addon up (NS.Compat.SetSlashWho; never while it is off, so a player
+-- who keeps it off keeps the game's entry unwritten). With the setting on and the addon up, the
+-- wrapper opens the window and hands the line to NS.WhoRunner.Start (a typed slash line is a hardware
+-- event, so the first query may be sent from here); an empty /who searches Blizzard's default (the
+-- zone and the levels around the player's, NS.Compat.DefaultWhoQuery). With the setting off, stood
+-- down, or a query the runner refuses, the wrapper sends the line to the game itself
+-- (NS.Compat.SendWho, origin Chat) and NEVER calls Blizzard's handler: whatever that handler wrote
+-- (ShowWhoPanel's tab and UIPanel state) would be written under Better Who's taint
+-- (events-frames-taint-§10, M3 review). An empty line sends Blizzard's default with the reply asked
+-- for on the list, so the list opens through Blizzard's own WHO_LIST_UPDATE handler; the game's Who
+-- list switched off sends nothing, as Blizzard's would. A slash entry cannot be unhooked without
+-- clobbering a later addon's wrap, so once written it stays.
 --
 -- KEEPING THE LIST SHUT (builder's call, docs/taint.md). Blizzard's Who list shows its window on
 -- every WHO_LIST_UPDATE (Retail FriendsFrame's WhoList_Update, WoW Forever LFGWhoListFrame's
@@ -44,8 +49,7 @@ Hook.GRACE = 2   -- seconds the chat stays quiet after a Better Who reply (a lin
 
 local EVENT = "WHO_LIST_UPDATE"
 
-local original        -- Blizzard's typed /who handler, kept at the wrap
-local wrapper         -- ours, once installed
+local wrapper         -- ours, once installed (Blizzard's handler is never kept: it is never called)
 local listHooked = false
 local filterOn = false
 local guarded         -- the frame this module took off WHO_LIST_UPDATE, or nil
@@ -72,7 +76,10 @@ end
 --- on, the addon is up and the list is shut; back on it otherwise. Answers whether the list is held
 --- off now. The setting's row (BW-SETTINGS) calls this on a change.
 --- @return boolean
+local wrap   -- below: the typed /who's wrap, once the setting is on
+
 function Hook.Sync()
+    wrap()
     local frames = NS.Compat.WhoListFrames()
     local want = frames ~= nil and live() and setting("who") and not listOnScreen(frames)
     if want and not guarded then
@@ -90,26 +97,43 @@ end
 
 -- ── the typed /who ──────────────────────────────────────────────────────────────────────────
 
-local function passThrough(msg, editBox)
-    if original then return original(msg, editBox) end
+-- The typed line, trimmed; "" for a secret or a non-string.
+local function typed(msg)
+    return type(msg) == "string" and not NS.Compat.IsSecret(msg) and msg:match("^%s*(.-)%s*$") or ""
+end
+
+-- The line to the game as Blizzard's /who would send it, with no Blizzard Lua run (see the header).
+local function passThrough(msg)
+    local text = typed(msg)
+    if text == "" then
+        text = NS.Compat.DefaultWhoQuery() or ""
+        if text == "" then return end
+        NS.Compat.SetWhoToUi(true)
+    end
+    NS.Compat.SendWho(text, "Chat")
 end
 
 --- The typed /who's handler (see the header).
 --- @param msg string
---- @param editBox table
-function Hook.OnSlashWho(msg, editBox)
-    if not (live() and setting("who")) or NS.Compat.WhoListDisabled() then
-        return passThrough(msg, editBox)
-    end
-    local text = type(msg) == "string" and not NS.Compat.IsSecret(msg) and msg:match("^%s*(.-)%s*$") or ""
+function Hook.OnSlashWho(msg)
+    if NS.Compat.WhoListDisabled() then return end
+    if not (live() and setting("who")) then return passThrough(msg) end
+    local text = typed(msg)
     if text == "" then text = NS.Compat.DefaultWhoQuery() or "" end
     Hook.Sync()
     NS.Window.Show()
     if text == "" then return end
     if not NS.WhoRunner.Start(text) then
-        -- the client refused the query (no API): the typed line still reaches the game
-        return passThrough(msg, editBox)
+        -- the runner refused the query (it formats to nothing): the typed line still reaches the game
+        return passThrough(msg)
     end
+end
+
+-- Write the typed /who's entry once, the first time the setting is on with the addon up.
+wrap = function()
+    if wrapper or not (live() and setting("who")) or not NS.Compat.SlashWho() then return end
+    local fn = function(msg) return Hook.OnSlashWho(msg) end
+    if NS.Compat.SetSlashWho(fn) then wrapper = fn end
 end
 
 -- ── the chat's /who lines ───────────────────────────────────────────────────────────────────
@@ -193,17 +217,10 @@ end
 
 -- ── the install ─────────────────────────────────────────────────────────────────────────────
 
---- Wrap the typed /who, hook the list and add the chat filter, each once and each when the client
---- has it; then re-sync the list. Run by the stand-up and by ADDON_LOADED.
+--- Hook the list and add the chat filter, each once and each when the client has it; then re-sync
+--- the list (which wraps the typed /who once the setting is on). Run by the stand-up and by
+--- ADDON_LOADED.
 function Hook.Install()
-    if not wrapper then
-        local cur = NS.Compat.SlashWho()
-        if cur then
-            local fn = function(msg, editBox) return Hook.OnSlashWho(msg, editBox) end
-            original = cur
-            if NS.Compat.SetSlashWho(fn) then wrapper = fn else original = nil end
-        end
-    end
     if not listHooked then
         local frames = NS.Compat.WhoListFrames()
         if frames then

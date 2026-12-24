@@ -18,7 +18,7 @@ end
 
 -- Blizzard's side, built in the mock before any addon file loads.
 local function blizzard(m)
-    local B = { calls = {}, filters = {}, sent = {}, rows = {}, total = 0 }
+    local B = { calls = {}, filters = {}, sent = {}, toUi = {}, rows = {}, total = 0 }
     m.__blizzard = B
     m.SlashCmdList, m.hash_SlashCmdList = {}, {}
     B.original = function(msg, editBox) B.calls[#B.calls + 1] = { msg = msg, editBox = editBox } end
@@ -40,9 +40,15 @@ local function blizzard(m)
         B.filters[#B.filters + 1] = { event = event, fn = fn }
     end }
     m.WhoFrame_GetDefaultWhoCommand = function() return 'z-"Orgrimmar" 57-63' end
+    m.Enum = m.Enum or {}
+    m.Enum.SocialWhoOrigin = { Chat = 1, Item = 2 }
+    B.origins = {}
     m.C_FriendList = {
-        SendWho = function(text) B.sent[#B.sent + 1] = text end,
-        SetWhoToUi = function() end,
+        SendWho = function(text, origin)
+            B.sent[#B.sent + 1] = text
+            B.origins[#B.sent] = origin
+        end,
+        SetWhoToUi = function(on) B.toUi[#B.toUi + 1] = on end,
         GetNumWhoResults = function() return #B.rows, B.total end,
         GetWhoInfo = function(i) return B.rows[i] end,
     }
@@ -101,7 +107,7 @@ test("whohook_replace_on: a typed /who runs Better Who's search, keeps Blizzard'
     assertEqual(#B.calls, 0)
 end)
 
-test("whohook_replace_off_passthrough: with Replace /who output off, Blizzard's /who runs untouched", function()
+test("whohook_replace_off_passthrough: with Replace /who output off, the typed /who goes to the game as typed, with no Blizzard Lua run under Better Who", function()
     local iNS, m, B = boot()
     iNS.db.profile.hooks.who = false
     iNS.WhoHook.Sync()
@@ -109,22 +115,56 @@ test("whohook_replace_off_passthrough: with Replace /who output off, Blizzard's 
     assertTrue(B.events:IsEventRegistered("WHO_LIST_UPDATE"), "Blizzard's list hears replies again")
     local box = {}
     m.SlashCmdList.WHO("n-Zul", box)
-    -- red under: a wrapper that searches whatever the setting says
-    assertEqual(#B.calls, 1, "Blizzard's handler ran")
-    assertEqual(B.calls[1].msg, "n-Zul")
-    assertEqual(B.calls[1].editBox, box, "with the edit box it was given")
-    assertEqual(#B.sent, 0, "Better Who sent nothing")
-    assertFalse(iNS.Window.IsShown(), "and opened nothing")
+    -- red under: a pass-through that calls Blizzard's handler from Better Who's wrapper, so its
+    -- ShowWhoPanel (PanelTemplates_SetTab, ShowUIPanel) runs under Better Who's taint
+    -- (events-frames-taint-§10, M3 review)
+    assertEqual(#B.calls, 0, "Blizzard's handler is never called from the wrapper")
+    assertEqual(B.sent[1], "n-Zul", "the line reaches the server exactly as typed")
+    assertEqual(B.origins[1], 1, "with the origin Blizzard's own /who passes (Enum.SocialWhoOrigin.Chat)")
+    assertFalse(iNS.WhoRunner.State().running, "no Better Who search")
+    assertFalse(iNS.Window.IsShown(), "and nothing opened")
     assertFalse(dropped(B, WHO_LINE), "the chat's /who lines pass")
-    -- a stood-down addon passes the typed /who through as well, whatever the setting
+    -- an empty /who: Blizzard's default query, with the reply asked for on the list, so the list
+    -- opens through Blizzard's own WHO_LIST_UPDATE handler (an event, never Better Who's call)
+    m.SlashCmdList.WHO("  ", box)
+    assertEqual(#B.calls, 0, "an empty /who runs no Blizzard handler either")
+    assertEqual(B.sent[2], 'z-"Orgrimmar" 57-63', "the default query went out")
+    assertEqual(B.toUi[#B.toUi], true, "its reply goes to the list, which shows itself")
+    -- a stood-down addon passes the typed /who through the same way, whatever the setting
     iNS.db.profile.hooks.who = true
     iNS.SetByPath("enabled", false)
     assertTrue(B.events:IsEventRegistered("WHO_LIST_UPDATE"), "the stand-down gives the event back")
     m.SlashCmdList.WHO("n-Kim", box)
-    assertEqual(#B.calls, 2, "stood down, Blizzard's handler ran")
-    assertEqual(#B.sent, 0)
+    assertEqual(#B.calls, 0, "stood down, no Blizzard handler under Better Who")
+    assertEqual(B.sent[3], "n-Kim")
     iNS.SetByPath("enabled", true)
     assertFalse(B.events:IsEventRegistered("WHO_LIST_UPDATE"), "the stand-up takes it again")
+    -- the setting on, a query Better Who refuses (it formats to nothing) still reaches the game as typed
+    m.SlashCmdList.WHO("n-", box)
+    assertEqual(#B.calls, 0, "a refused query runs no Blizzard handler")
+    assertEqual(B.sent[4], "n-")
+    -- the game's Who list switched off: nothing is sent at all
+    m.C_GameRules = { IsGameRuleActive = function() return true end }
+    m.Enum = m.Enum or {}
+    m.Enum.GameRule = { IngameWhoListDisabled = 7 }
+    m.SlashCmdList.WHO("n-Bob", box)
+    assertEqual(#B.sent, 4, "a switched-off Who list sends nothing")
+    assertEqual(#B.calls, 0)
+end)
+
+test("whohook: the typed /who is wrapped only once Replace /who output is on with the addon up", function()
+    local iNS, m = T.bootAddon{ mock = blizzard }
+    local B = m.__blizzard
+    iNS.db.profile.skin.pickerSeen = true
+    iNS.db.profile.hooks.who = false
+    iNS.addon:OnEnable()
+    -- red under: an install that wraps SlashCmdList.WHO whatever the setting says
+    assertTrue(m.SlashCmdList.WHO == B.original, "with Replace off the game's /who entry is never written")
+    assertFalse(iNS.WhoHook.State().wrapped)
+    iNS.db.profile.hooks.who = true
+    iNS.WhoHook.Sync()
+    assertTrue(m.SlashCmdList.WHO ~= B.original, "turning it on wraps the entry")
+    assertTrue(iNS.WhoHook.State().wrapped)
 end)
 
 -- The window built and closed, its SetPoint calls recorded (the mock's frames keep no anchors).

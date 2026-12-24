@@ -268,14 +268,19 @@ end
 -- ── /who (probes P-WHO1..P-WHO8) ──────────────────────────────────────────────────────────────
 
 --- Send a /who query (C_FriendList.SendWho). The client allows it only from a hardware-event path
---- (P-WHO1), so callers are click and slash handlers. False with no API or an empty query.
+--- (P-WHO1), so callers are click and slash handlers. `origin` names an Enum.SocialWhoOrigin member
+--- ("Chat" for a typed line, as Blizzard's own /who sends it); a client without the enum, or without
+--- that member, gets the query alone. False with no API or an empty query.
 --- @param text string
+--- @param origin string|nil
 --- @return boolean
-function Compat.SendWho(text)
+function Compat.SendWho(text, origin)
   local fl = C_FriendList
   text = plainText(text)
   if not (text and fl and fl.SendWho) then return false end
-  fl.SendWho(text)
+  local enum = type(_G.Enum) == "table" and _G.Enum.SocialWhoOrigin
+  local o = type(origin) == "string" and type(enum) == "table" and enum[origin] or nil
+  if o ~= nil then fl.SendWho(text, o) else fl.SendWho(text) end
   return true
 end
 

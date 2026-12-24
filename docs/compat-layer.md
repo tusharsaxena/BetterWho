@@ -28,7 +28,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ClassName(token)` | a class's name as `/who`'s `c-"…"` takes it | `LOCALIZED_CLASS_NAMES_MALE`, else the token |
 | `Races()` | the race names the player's `/who` can return: own faction plus neutral | per-client seed, `UnitFactionGroup` |
 | `MaxLevel()` | the level cap | `GetMaxLevelForLatestExpansion` (the highest level on the server, never the account's own cap), else the seed (Retail 90, Forever 60) |
-| `SendWho(text)` | sends a `/who` (hardware-event paths only) | `C_FriendList.SendWho` |
+| `SendWho(text, origin)` | sends a `/who` (hardware-event paths only); `origin` names an `Enum.SocialWhoOrigin` member (`"Chat"` for a typed line), dropped when the client lacks it | `C_FriendList.SendWho` |
 | `SetWhoToUi(on)` | routes the next `/who` replies to the Who list (true) or chat; answers whether the API was there | `C_FriendList.SetWhoToUi` |
 | `WhoCount()` | rows in the last reply, and the total matched | `C_FriendList.GetNumWhoResults` |
 | `WhoInfo(i)` | row `i` as `{ name, realm, fullName, guild, level, race, class, classToken, zone, sex }` | `C_FriendList.GetWhoInfo` |

@@ -56,13 +56,25 @@ So every reply, Better Who's included, pops Blizzard's list.
 
 ### The typed /who: a wrapped slash entry
 
-`NS.Compat.SetSlashWho` puts Better Who's handler in `SlashCmdList.WHO` once, at the stand-up, and
-keeps Blizzard's. That is the general table's documented use (addons register there), and `/who` is
-not a protected command. A typed line is a hardware event, so the runner's first `SendWho` from the
-wrapper is allowed (probe P-WHO1). With *Replace /who output* off, stood down, or the game's Who list
-switched off, the wrapper calls Blizzard's handler with exactly its arguments and does nothing else,
-so Blizzard's behavior is untouched. Better Who never writes `WhoFrameEditBox` (a Blizzard frame).
-The entry stays wrapped after a stand-down: undoing it would clobber any addon that wrapped it later.
+`NS.Compat.SetSlashWho` puts Better Who's handler in `SlashCmdList.WHO` once, the first time
+*Replace /who output* is on with the addon up (never while it is off, so a player who keeps it off
+keeps the game's entry unwritten). That is the general table's documented use (addons register
+there), and `/who` is not a protected command. A typed line is a hardware event, so the runner's first
+`SendWho` from the wrapper is allowed (probe P-WHO1).
+
+The wrapper **never calls Blizzard's handler** (M3 review). Once the entry is Better Who's, every
+typed `/who` runs under Better Who's taint, and Blizzard's handler called from there would run under
+it too: an empty line's `ShowWhoPanel` ends `PanelTemplates_SetTab` (it writes the panel's
+`selectedTab`) and `ShowUIPanel`, the very write events-frames-taint-§10 forbids. So with the setting
+off, stood down, or a query the runner refuses, the wrapper sends the line itself with the C API
+(`NS.Compat.SendWho(text, "Chat")`, the origin Blizzard's own `/who` passes). An empty line sends
+`WhoFrame_GetDefaultWhoCommand()` (a getter) with the reply asked for on the list
+(`SetWhoToUi(true)`), so the list opens through its own `WHO_LIST_UPDATE` handler, an event the
+client delivers to Blizzard's code untainted. The game's Who list switched off sends nothing, as
+Blizzard's handler would. What differs from Blizzard's handler: `WhoFrameEditBox` does not take the
+typed text (Better Who never writes a Blizzard frame). The entry stays wrapped after a stand-down or
+the setting turned off: undoing it would clobber any addon that wrapped it later, and a value
+written back by addon code would carry the taint anyway.
 
 ### Keeping the list shut: off the event while it is shut
 
