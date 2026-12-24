@@ -252,11 +252,13 @@ function Compat.Races()
   return out
 end
 
---- The player level cap: GetMaxLevelForPlayerExpansion when it answers a plain positive number, else
---- this client's seeded cap.
+--- The highest level any character on this client can be: GetMaxLevelForLatestExpansion when it
+--- answers a plain positive number, else this client's seeded cap. Never the player's own expansion
+--- cap (GetMaxLevelForPlayerExpansion): the planner searches other players, and an account behind the
+--- latest expansion would plan no band above its own cap.
 --- @return number
 function Compat.MaxLevel()
-  local v = GetMaxLevelForPlayerExpansion and plainNumber(GetMaxLevelForPlayerExpansion())
+  local v = GetMaxLevelForLatestExpansion and plainNumber(GetMaxLevelForLatestExpansion())
   if v and v > 0 then return v end
   return MAX_LEVEL[seed()]
 end

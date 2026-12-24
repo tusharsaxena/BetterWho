@@ -78,12 +78,22 @@ test("compat_classes_per_client: each client splits by its own classes, never a 
     got[1] = "NOPE"
     assertEqual(NS.Compat.Classes()[1], want[1])
     -- the max level is this client's (Forever 60) when the client cannot answer
-    local real = M.GetMaxLevelForPlayerExpansion
-    M.GetMaxLevelForPlayerExpansion = nil
+    local realLatest, realPlayer = M.GetMaxLevelForLatestExpansion, M.GetMaxLevelForPlayerExpansion
+    M.GetMaxLevelForLatestExpansion, M.GetMaxLevelForPlayerExpansion = nil, nil
     assertEqual(NS.Compat.MaxLevel(), T.forever and 60 or 90)
-    M.GetMaxLevelForPlayerExpansion = function() return 70 end
+    M.GetMaxLevelForLatestExpansion = function() return 70 end
     assertEqual(NS.Compat.MaxLevel(), 70)
-    M.GetMaxLevelForPlayerExpansion = real
+    -- red under: the player's own expansion cap (an account without the latest expansion would plan
+    -- no band above its own cap, and miss every higher-level character on the server)
+    M.GetMaxLevelForLatestExpansion = function() return 90 end
+    M.GetMaxLevelForPlayerExpansion = function() return 80 end
+    assertEqual(NS.Compat.MaxLevel(), 90)
+    -- a secret or non-positive answer falls back to the seed
+    M.GetMaxLevelForLatestExpansion = function() return T.secret(95) end
+    assertEqual(NS.Compat.MaxLevel(), T.forever and 60 or 90)
+    M.GetMaxLevelForLatestExpansion = function() return 0 end
+    assertEqual(NS.Compat.MaxLevel(), T.forever and 60 or 90)
+    M.GetMaxLevelForLatestExpansion, M.GetMaxLevelForPlayerExpansion = realLatest, realPlayer
 end)
 
 test("compat_classes_per_client: races follow the client and the player's faction, neutral ones in both", function()

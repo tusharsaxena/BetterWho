@@ -75,8 +75,8 @@ own. Assumed: `Compat.WhoInfo` keeps a regional name whole and splits a Retail n
 hyphen (a realm may hold one, a character name never does). Result:
 
 **P-LEVEL. The level cap.** On Forever and on Retail:
-`/dump GetMaxLevelForPlayerExpansion(), GetMaxPlayerLevel()`. Assumed: 60 on Forever and 90 on Retail;
-`Compat.MaxLevel` reads the first and falls back to those numbers. The split planner's top level band
+`/dump GetMaxLevelForLatestExpansion(), GetMaxLevelForPlayerExpansion(), GetMaxPlayerLevel()`. Assumed: 60 on Forever and 90 on Retail;
+`Compat.MaxLevel` reads the first (the server's highest level, not the account's own cap) and falls back to those numbers. The split planner's top level band
 ends there. Result:
 
 ## Chat links and menus

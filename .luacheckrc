@@ -27,7 +27,7 @@ read_globals = {
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT", "RegionalUniqueNamesEnabled",
   "UnitName", "UnitClass",
   -- the probed seams (core/Compat.lua, docs/forever-probes.md)
-  "C_FriendList", "CanInspect", "Menu", "UnitFactionGroup", "GetMaxLevelForPlayerExpansion",
+  "C_FriendList", "CanInspect", "Menu", "UnitFactionGroup", "GetMaxLevelForLatestExpansion",
   "LOCALIZED_CLASS_NAMES_MALE",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }
