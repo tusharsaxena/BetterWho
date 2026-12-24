@@ -101,6 +101,9 @@ ends there. Result:
 shift-click a player's name in chat. Read whether the game itself sends a `/who` for that exact name
 (a "1 player total" line, or the Who list filling). Assumed: it does on both clients, so Better Who's
 hook (BW-HOOKS) opens the popup card and lets that one `/who` refresh it rather than sending a second.
+Blizzard's source sends it on both clients (`ItemRefHandlers.lua:34-39` at `wow-ui-source@1b7e710` and
+`@2b3f093`, [taint.md](taint.md)); the probe confirms the client does what the source says. Also
+shift-click a "First Surname" character's name on Forever and read whether the card names them.
 Result:
 
 **P-MENU1. The menu system.** On Forever:
@@ -111,10 +114,12 @@ answers 0 and adds nothing when the API is missing). Result:
 **P-MENU2. The menus' tags.** On Forever and on Retail, type `/run Menu.PrintOpenMenuTags()`, then
 right-click: a player's name in chat, a guild member's name in chat, your own unit frame, your target
 (a player), your focus, a party member and a raid member's frame, and an enemy player. Read the tag
-each menu prints. If the function is absent, record that instead. Assumed tags (BW-HOOKS):
-`MENU_UNIT_FRIEND` (a chat name), `MENU_UNIT_PLAYER`, `MENU_UNIT_SELF`, `MENU_UNIT_TARGET`,
-`MENU_UNIT_FOCUS`, `MENU_UNIT_PARTY`, `MENU_UNIT_RAID_PLAYER`, `MENU_UNIT_ENEMY_PLAYER` and
-`MENU_UNIT_COMMUNITIES_GUILD_MEMBER`. A tag the list lacks is a menu without the entry, never an
+each menu prints. If the function is absent, record that instead. Assumed tags (BW-HOOKS,
+`NS.Hooks.CHAT_MENUS` and `UNIT_MENUS`, read in Blizzard's `UnitPopupSharedMenus.lua`): the chat names
+`MENU_UNIT_FRIEND`, `MENU_UNIT_CHAT_ROSTER`, `MENU_UNIT_GUILD`, `MENU_UNIT_COMMUNITIES_GUILD_MEMBER`
+and `MENU_UNIT_COMMUNITIES_WOW_MEMBER`; the unit frames `MENU_UNIT_PLAYER`, `MENU_UNIT_ENEMY_PLAYER`,
+`MENU_UNIT_PARTY`, `MENU_UNIT_RAID_PLAYER`, `MENU_UNIT_TARGET` and `MENU_UNIT_FOCUS`. Your own frame
+(`MENU_UNIT_SELF`) carries no entry. A tag the list lacks is a menu without the entry, never an
 error. Result:
 
 ## Inspect

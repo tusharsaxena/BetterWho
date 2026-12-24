@@ -30,6 +30,7 @@
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
 | `ADDON_LOADED` | `addon:OnWhoHookAddonLoaded` | Blizzard's Who list loaded after login is hooked once it is there (`modules/WhoHook.lua`) |
+| `ADDON_LOADED` | `addon:OnHooksAddonLoaded` | The Group Finder's applicant painter loaded after login is hooked once it is there (`modules/Hooks.lua`, Retail); shares the event with the row above through the dispatcher |
 
 Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
 
@@ -103,6 +104,17 @@ opens a quiet window (the reply timeout plus two seconds while a reply is awaite
 one) in which one `CHAT_MSG_SYSTEM` filter drops the chat's `/who` result lines and total, matched
 from the client's own GlobalStrings. The list's OnShow with `hooks.whoFrame` on opens Better Who
 docked beside the list's window (`NS.Window.DockBeside`); the dock is never saved.
+
+## The popup card's ways in
+
+`modules/Hooks.lua` (spec §3.2 to §3.5; the taint reasoning in [taint.md](taint.md)). Every hook
+turns a name into a person key (`NS.Store.Key`) and calls `NS.Popup.Show(key)` (the main window
+until BW-POPUP). A shift-clicked `player:` link with no chat edit box or name dialog open
+(`hooks.shiftClick`) opens the card; the game's own exact-name `/who` from the same click is
+recorded by the runner's `WHO_LIST_UPDATE` handler. The chat-name menus (`hooks.chatMenu`) and the
+unit-frame menus (`hooks.unitMenu`) carry a **Better Who** entry for another player; on an
+inspectable unit it also calls `NS.Inspect.Request(unit, true)`. On Retail each Group Finder
+applicant row (`hooks.applicant`) carries a look-up button. Nothing is stored by a hook itself.
 
 ## The prune
 

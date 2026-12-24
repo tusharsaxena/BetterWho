@@ -51,7 +51,8 @@ test("compat: the simulator wraps every member that is not a fact of the install
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
     for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "IsSecret", "Classes", "ClassName",
-        "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect", "WhoListFrames", "SlashWho", "SetSlashWho",
+        "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect", "HookSetItemRef", "HookApplicantMember",
+        "WhoListFrames", "SlashWho", "SetSlashWho",
         "WhoListDisabled", "AddChatFilter" }) do
         assertTrue(not wrapped[k], k .. " is pure and never wrapped")
     end

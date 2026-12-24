@@ -116,7 +116,54 @@ Blizzard's Who list may load after Better Who (Forever's group finder in particu
 installs what is there; `ADDON_LOADED` retries until the list is hooked. The hooks cannot be removed:
 each body returns at once while the addon is stood down.
 
+## The popup card's ways in (`modules/Hooks.lua`)
+
+Spec §3.2 to §3.5 ask a shift-clicked name in chat, the player menus and (Retail) the Group Finder's
+applicants to open the popup card. Each is a post-hook or Blizzard's own extension point; none calls
+Blizzard code that writes Blizzard state.
+
+### Shift-click: a post-hook on SetItemRef
+
+- A chat hyperlink click is `SetItemRef(link, text, button, frame)`
+  (`wow-ui-source@1b7e710:Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ItemRef.lua:6-27`, the same
+  lines at `@2b3f093`), which hands a `player:` link to `HandlePlayerLink`
+  (`.../Mainline/ItemRefHandlers.lua:1-46`, the same at `@2b3f093`). With the chat-link click it
+  types the name into an open Add friend, Ignore, guild invite or channel invite dialog, else into an
+  open chat edit box (`ChatFrameUtil.InsertLink`), else sends
+  `C_FriendList.SendWho(WHO_TAG_EXACT .. name, Enum.SocialWhoOrigin.Item)` itself (`:34-39`).
+- Better Who post-hooks `SetItemRef` with `hooksecurefunc` (`NS.Compat.HookSetItemRef`), so
+  Blizzard's handler runs first and unchanged, and the hook only reads: the link, the modified
+  click, the edit box and the dialogs. In the case where Blizzard sent the `/who`, it opens the card.
+  It never sends a second `/who` (the server throttles a second query, and the game's one already
+  asks for the exact name); the reply is recorded by the runner's own `WHO_LIST_UPDATE` handler.
+  A secret link is never read.
+
+### The menus: Menu.ModifyMenu
+
+The unit popup menus tag each root description `"MENU_UNIT_" .. which`
+(`@1b7e710:Interface/AddOns/Blizzard_UnitPopupShared/UnitPopupShared.lua:108-110`; the menus are
+registered in `.../UnitPopupSharedMenus.lua`, the same list at `@2b3f093`), and a chat name opens the
+`FRIEND` menu (`ItemRefHandlers.lua:41-42`, `FriendsFrame_ShowDropdown`). `Menu.ModifyMenu(tag,
+callback)` (`@1b7e710:Interface/AddOns/Blizzard_Menu/Menu.lua:2767-2788`) is Blizzard's documented
+way for an addon to add entries: the game populates its own entries securely first
+(`securecallfunction`, `:2762-2765`) and then runs the callbacks. Better Who's callback adds a
+divider and one button to that description, nothing else, and adds them only when its setting is
+on, the addon is up and the menu names another player (never `MENU_UNIT_SELF`). A callback cannot be
+unregistered without the handle, so it stays and returns at once while stood down.
+
+### Applicants (Retail): a post-hook and a child button
+
+`LFGListApplicationViewer_UpdateApplicantMember(member, appID, memberIdx, status, pendingStatus)`
+(`@1b7e710:Interface/AddOns/Blizzard_GroupFinder/Mainline/LFGList.lua:2068-2140`) paints each
+applicant member row. Better Who post-hooks it (`NS.Compat.HookApplicantMember`, Retail only by
+declaration) and gives each row one plain `Button` made with the row as its parent, anchored beside
+the row's name; the row-to-button map is Better Who's own weak-keyed table, so no field is written on
+Blizzard's frame and nothing of Blizzard's is hidden, moved or reassigned. The name is read with
+`C_LFGList.GetApplicantMemberInfo` (a getter); a secret or missing name shows no button.
+
 ### What the owner confirms in game
 
 Probe P-WHO9 ([forever-probes.md](forever-probes.md)) on both clients: the list stays shut, no
 `/who` line prints, the hand-opened list fills and docks, and the taint log names no BetterWho line.
+Probes P-SHIFT and P-MENU2 and smoke HOOKS-1..4 cover the popup card's ways in, the last with the
+taint log on.

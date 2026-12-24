@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -64,7 +64,8 @@ group record's `GROUP_ROSTER_UPDATE` (shared through the dispatcher), `PLAYER_EN
 `INSPECT_READY`, `PLAYER_TARGET_CHANGED` and `GROUP_ROSTER_UPDATE` (shared) and
 `PLAYER_REGEN_ENABLED` (`modules/Inspect.lua`), the `/who` runner's `WHO_LIST_UPDATE`
 (`modules/WhoRunner.lua`) and the `/who` hooks' `ADDON_LOADED` (`modules/WhoHook.lua`: Blizzard's Who
-list loaded after login). The stand-down drops them and the
+list loaded after login) and the popup hooks' `ADDON_LOADED` (`modules/Hooks.lua`: the Group Finder's
+applicant painter, shared through the dispatcher). The stand-down drops them and the
 stand-up re-registers them (slash-commands-§7); every stand-up also arms the chunked retention prune
 and a group pass. The lifecycle, capture and the prune: [data-flow.md](data-flow.md).
 
@@ -76,7 +77,12 @@ that writes Blizzard state (events-frames-taint-§10): `hooksecurefunc("NotifyIn
 cache's spacing); the typed `/who`'s `SlashCmdList.WHO` entry wrapped, passing straight to Blizzard's
 handler when *Replace /who output* is off; and Blizzard's Who list taken off `WHO_LIST_UPDATE` while it
 is shut (so a Better Who reply cannot pop it), with `HookScript` on its OnShow and OnHide and one
-`CHAT_MSG_SYSTEM` filter active only around a Better Who search. Each hook does nothing while stood
+`CHAT_MSG_SYSTEM` filter active only around a Better Who search; and the popup card's ways in
+(`modules/Hooks.lua`): `hooksecurefunc("SetItemRef")` (a shift-clicked player name), one
+`Menu.ModifyMenu` callback per player menu tag (the **Better Who** entry, Blizzard's documented
+extension point), and on Retail `hooksecurefunc("LFGListApplicationViewer_UpdateApplicantMember")`
+with one Better Who button made as a child of each applicant row (nothing written on Blizzard's
+frame). Each hook does nothing while stood
 down. The reasoning, with the Blizzard source each step was checked against: [taint.md](taint.md).
 
 ## Known Limitations
@@ -113,6 +119,15 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   target change or roster pass asks again). It is stored whatever the sighting exclusions say, and
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are a Retail loadout
   string; WoW Forever stores none (probe P-TALENTS).
+- The popup card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the
+  card and lets the game's own exact-name `/who` (sent by Blizzard's link handler on that click, probe
+  P-SHIFT) refresh it; Better Who sends no second one. That reply refreshes the card only when it
+  reaches `WHO_LIST_UPDATE` (a small reply asked for in chat prints there instead). Until BW-POPUP
+  lands, every hook opens the main window in the card's place. The four switches (`hooks.shiftClick`,
+  `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) have no settings rows until BW-SETTINGS, whose
+  applicant row calls `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's applicant
+  rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
+  source (probe P-MENU2 confirms them in game).
 - The window is a shell. Search, history, the character card and insights arrive with BW-SEARCH,
   BW-SIGHT, BW-HIST, BW-CARD and BW-INSIGHT.
 - Test mode's strip promises sample players, but the window shows only its placeholder line until

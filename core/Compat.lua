@@ -693,3 +693,82 @@ function Compat.ModifyMenus(tags, fn)
   end
   return n
 end
+
+-- ── Chat links and Group Finder applicants (probe P-SHIFT; docs/taint.md) ────────────────────
+
+--- Run `fn(link, text, button, chatFrame)` after every SetItemRef call, the chat's hyperlink click
+--- (hooksecurefunc: a post-hook that can never be removed, so the caller guards its own state; it runs
+--- after Blizzard's link handler, inside the same click). True when the hook was installed.
+--- @param fn function
+--- @return boolean
+function Compat.HookSetItemRef(fn)
+  if not (hooksecurefunc and type(_G.SetItemRef) == "function") or type(fn) ~= "function" then return false end
+  hooksecurefunc("SetItemRef", fn)
+  return true
+end
+
+--- Whether the click in progress is the "chat link" modified click (IsModifiedClick("CHATLINK"),
+--- shift by default). False for a secret answer or no API.
+--- @return boolean
+function Compat.IsChatLinkClick()
+  local fn = _G.IsModifiedClick
+  if type(fn) ~= "function" then return false end
+  local v = fn("CHATLINK")
+  if isSecret(v) then return false end
+  return v == true or v == 1
+end
+
+--- Whether a chat edit box is open (ChatFrameUtil.GetActiveWindow, else the older
+--- ChatEdit_GetActiveWindow). False with neither.
+--- @return boolean
+function Compat.ChatEditBoxOpen()
+  local util = _G.ChatFrameUtil
+  local fn = type(util) == "table" and util.GetActiveWindow or _G.ChatEdit_GetActiveWindow
+  if type(fn) ~= "function" then return false end
+  return fn() ~= nil
+end
+
+-- The dialogs a shift-clicked player name is typed into instead of a /who (Blizzard's player link
+-- handler, docs/taint.md).
+local NAME_DIALOGS = { "ADD_IGNORE", "ADD_FRIEND", "ADD_GUILDMEMBER", "CHANNEL_INVITE" }
+
+--- Whether a dialog that takes a shift-clicked name is open (StaticPopup_Visible). False with no API.
+--- @return boolean
+function Compat.NameDialogOpen()
+  local fn = _G.StaticPopup_Visible
+  if type(fn) ~= "function" then return false end
+  for _, which in ipairs(NAME_DIALOGS) do
+    if fn(which) then return true end
+  end
+  return false
+end
+
+local APPLICANT_PAINTER = "LFGListApplicationViewer_UpdateApplicantMember"
+
+--- Run `fn(member, applicantID, memberIdx, ...)` after Blizzard paints each Group Finder applicant
+--- member row (hooksecurefunc on LFGListApplicationViewer_UpdateApplicantMember; never removed).
+--- Retail's alone, a declaration (clients-§4): the owner keeps WoW Forever's applicants out for now.
+--- True when the hook was installed.
+--- @param fn function
+--- @return boolean
+function Compat.HookApplicantMember(fn)
+  if not Compat.ForClient({ "retail" }) then return false end
+  if not (hooksecurefunc and type(_G[APPLICANT_PAINTER]) == "function") or type(fn) ~= "function" then
+    return false
+  end
+  hooksecurefunc(APPLICANT_PAINTER, fn)
+  return true
+end
+
+--- An applicant member's name ("Name-Realm", or "Name" on the player's own realm) as a plain
+--- string, or nil: no API, a raise, a name still loading, a secret or a blank.
+--- @param applicantID number
+--- @param memberIdx number
+--- @return string|nil
+function Compat.ApplicantMemberName(applicantID, memberIdx)
+  local lfg = _G.C_LFGList
+  if not (type(lfg) == "table" and type(lfg.GetApplicantMemberInfo) == "function") then return nil end
+  local ok, name = pcall(lfg.GetApplicantMemberInfo, applicantID, memberIdx)
+  if not ok then return nil end
+  return plainText(name)
+end

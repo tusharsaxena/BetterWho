@@ -33,6 +33,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `modules/WhoQuery.lua` | `NS.WhoQuery` and `NS.WhoPlanner`, pure: the `/who` text read into a spec and written back, and the split planner past the 50 cap (bisect the levels, then class, then race, then the floor) |
 | `modules/WhoRunner.lua` | `NS.WhoRunner`, the `/who` search: one query per click (Start, Continue, Stop), the reply merged by person key and recorded through `NS.Capture.FromWho`, the planner's parts queued, the reply timeout, the three `WHO_*` messages |
 | `modules/WhoHook.lua` | `NS.WhoHook`, the `/who` hooks: the typed `/who` run in Better Who (*Replace /who output*), Blizzard's Who list kept off `WHO_LIST_UPDATE` while it is shut, the chat's `/who` lines quiet around a search, and Better Who docked beside the Who list opened by hand ([taint.md](taint.md)) |
+| `modules/Hooks.lua` | `NS.Hooks`, the popup card's ways in: a shift-clicked player name in chat (a `SetItemRef` post-hook), the **Better Who** entry on the chat-name and unit-frame player menus (`Menu.ModifyMenu`, with a manual inspect of an inspectable unit), and Retail's look-up button on each Group Finder applicant row ([taint.md](taint.md)) |
 | `modules/Window.lua` | The Better Who window: chrome, lock, fold, the two strips, the key binding, the dock beside Blizzard's Who list |
 | `modules/Sim.lua` | The simulator instance (`/bwho sim`), its refusals and panel |
 | `modules/Diagnostics.lua` | This addon's sections of the diagnostics report |
@@ -51,6 +52,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `/who` split lists: classes, races, level cap | 13 classes, 26 races, 90 | 9 classes, 8 races, 60 | `core/Compat.lua` seeds, picked once by `ClientKey()` (clients-§5) |
 | Blizzard's Who list (the `/who` hooks) | `FriendsFrame`'s `WhoFrame` tab | `LFGWhoListFrame`, the third tab of `LFGParentFrame` | `core/Compat.lua` `WhoListFrames`, names picked once by `ClientKey()` (clients-§5) |
 | Capital cities (*Record in capital cities*) | 20 (faction capitals and expansion hubs) | the 6 vanilla capitals | `defaults/Capitals.lua`, picked once by `ClientKey()` in `modules/Capture.lua` |
+| The Group Finder applicant look-up button | yes | no (owner: not now) | `core/Compat.lua` `HookApplicantMember`, `ForClient({ "retail" })` (clients-§4) |
 | Another player's talents (the inspect cache) | the loadout import string | none (no readable trees, probe P-TALENTS) | `core/Compat.lua` `InspectTalents`, `ForClient({ "retail" })` (clients-§4) |
 
 A character's name is read through `NS.Compat.UnitCharacterName`, which answers "First Surname" with no

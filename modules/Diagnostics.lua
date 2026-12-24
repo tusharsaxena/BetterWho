@@ -55,7 +55,7 @@ local function read(fn, ...)
     return v
 end
 
--- The client, the chat commands this install holds, the simulator and the launcher.
+-- The client, the chat commands this install holds, the simulator, the launcher and the hooks.
 local function integrations(out)
     out:add(TAG, "client=%s", read(NS.Compat.ClientKey))
     out:add(TAG, "slash: /bw=%s", read(NS.IsSlashClaimed, "/bw"))
@@ -63,6 +63,11 @@ local function integrations(out)
     out:add(TAG, "sim: active=%s panel=%s", sim and read(sim.IsActive, sim), sim and read(sim.IsPanelShown, sim))
     local Lc = NS.Launcher
     out:add(TAG, "launcher: registered=%s shown=%s", Lc and read(Lc.IsRegistered, Lc), Lc and read(Lc.IsShown, Lc))
+    local h = read(NS.Hooks.State)
+    if type(h) == "table" then
+        out:add(TAG, "hooks: itemRef=%s chatMenus=%s unitMenus=%s applicant=%s buttons=%s", h.itemRef, h.chatMenus,
+            h.unitMenus, h.applicant, h.buttons)
+    end
 end
 
 --- The sections, in report order (read at RUN time by core/DebugLogSetup.lua's descriptor).

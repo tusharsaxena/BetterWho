@@ -101,6 +101,10 @@ modules\WhoRunner.lua
 # core\Bus.lua (NS.MSG), which it appends its ADDON_LOADED row, its steps and a bus target to at FILE SCOPE;
 # NS.WhoHook, the typed /who and the Who list hooks, installed by the stand-up.
 modules\WhoHook.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN, NS.STAND_UP), which it
+# appends its ADDON_LOADED row and its steps to at FILE SCOPE; NS.Hooks, the shift-click, menu and applicant
+# hooks, installed by the stand-up.
+modules\Hooks.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

@@ -140,6 +140,7 @@ Kit.run{
         "test_inspect",
         "test_who",
         "test_whohook",
+        "test_hooks",
         "test_slash",
         "test_window",
         "test_compat",

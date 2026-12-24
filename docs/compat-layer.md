@@ -48,6 +48,12 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
 | `InspectTalents(unit)` | the inspected unit's loadout import string; Retail only (declared), nil on WoW Forever | `C_Traits.GenerateInspectImportString` |
 | `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
+| `HookSetItemRef(fn)` | runs `fn(link, text, button, frame)` after every chat hyperlink click (installed once) | `hooksecurefunc`, `SetItemRef` |
+| `IsChatLinkClick()` | whether the click in progress is the chat-link modified click (shift) | `IsModifiedClick("CHATLINK")` |
+| `ChatEditBoxOpen()` | whether a chat edit box is open | `ChatFrameUtil.GetActiveWindow`, else `ChatEdit_GetActiveWindow` |
+| `NameDialogOpen()` | whether a dialog that takes a shift-clicked name is open (Add friend, Ignore, guild invite, channel invite) | `StaticPopup_Visible` |
+| `HookApplicantMember(fn)` | runs `fn(member, applicantID, memberIdx, ...)` after each Group Finder applicant row is painted; Retail only (declared), false on WoW Forever | `hooksecurefunc`, `LFGListApplicationViewer_UpdateApplicantMember` |
+| `ApplicantMemberName(id, idx)` | an applicant member's name, plain, or nil (loading, secret, a raise) | `C_LFGList.GetApplicantMemberInfo` |
 | `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
 | `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |
 | `UnitLoading(unit)` | `true, guid` for another player who is there but `UnitPlayer` cannot read yet (a name still "Unknown", or secret); the GUID is nil when missing or secret. False for no unit, the player or a plain non-player | `UnitExists`, `UnitGUID`, `UnitIsPlayer` |
@@ -58,7 +64,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 
 The client and name members are pure: the simulator never wraps them, and neither does it wrap
 `IsSecret`, `Classes`, `ClassName`, `MaxLevel`, `ModifyMenus`, `GlobalString`,
-`HookNotifyInspect` or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
+`HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
 through `InspectTalents`), `Races`, the four sighting reads and `InstanceInfo` are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).

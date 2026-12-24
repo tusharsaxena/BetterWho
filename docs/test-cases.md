@@ -139,6 +139,16 @@ Total.
 - whohook: the Who list loaded after login is hooked on its ADDON_LOADED
 - whohook: Compat's /who seams answer nothing without Blizzard's side
 
+### test_hooks.lua (7)
+
+- hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the popup card
+- hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone
+- hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better Who entry
+- hooks_applicant_retail_only: a look-up button on each Group Finder applicant, on Retail only
+- hooks_setting_off: each hook stays out of the way with its setting off, and all while stood down
+- hooks: Popup absent, a hook opens the main window instead
+- hooks: Compat's hook seams answer nothing without Blizzard's side
+
 ### test_slash.lua (9)
 
 - slash: every entry is a positional triple
@@ -255,7 +265,7 @@ Total.
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
-- diagnostics: the integrations section names the client, the /bw claim, the sim and the launcher
+- diagnostics: the integrations section names the client, the /bw claim, the sim, the launcher and the hooks
 
 ### test_diagnostics_contract.lua (9)
 
@@ -369,6 +379,7 @@ Total.
 | test_inspect.lua | 13 |
 | test_who.lua | 11 |
 | test_whohook.lua | 6 |
+| test_hooks.lua | 7 |
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
 | test_compat.lua | 12 |
@@ -392,4 +403,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **246** |
+| **Total** | **253** |

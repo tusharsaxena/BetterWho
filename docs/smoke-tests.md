@@ -24,6 +24,7 @@ theme, and a retired number is never reused.
 | GROUPS-1..2 | Groups | Groups with you: entries opened and closed, loot other members receive |
 | INSPECT-1..2 | Inspect | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window |
 | WHOHOOK-1..3 | /who hooks | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
+| HOOKS-1..4 | Popup hooks | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log |
 | DIAG-1..2 | Diagnostics | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | A library-absent install |
 
@@ -256,6 +257,34 @@ theme, and a retired number is never reused.
 
 - **Do:** On each client, with Better Who closed, open Blizzard's Who list by hand (Retail: Social > Who; WoW Forever: the Looking For Group window's Who tab) and search there; drag Better Who somewhere, close both, reopen Better Who with `/bwho show`. Then open the Who list again with Better Who already open.
 - **Expect:** No Lua error. Better Who opens docked to the right of the Who list's window; the list fills with its own search, and the people it finds are recorded. After the drag Better Who reopens where it was dropped; with Better Who already open, opening the list does not move it. `/console taintLog 1` and a `/reload` leave no BetterWho line in `Logs\taint.log` (probe P-WHO9).
+- **Result:**
+
+## Popup hooks
+
+Until BW-POPUP lands, each of these opens the Better Who window where the popup card will open.
+
+### HOOKS-1
+
+- **Do:** On each client, with the chat edit box closed, shift-click a player's name in chat (someone you have seen, then someone offline you have never seen). Then open the edit box (press Enter) and shift-click a name again.
+- **Expect:** No Lua error. With the edit box closed each click opens Better Who (the popup card once BW-POPUP lands), and only the game's own `/who` for that name is sent (one "1 player total" at most, never two; probe P-SHIFT). With the edit box open the name goes into the edit box and Better Who stays shut.
+- **Result:**
+
+### HOOKS-2
+
+- **Do:** On each client, right-click: a player's name in chat, a guild member's name in guild chat, your target (a player in range), a party member's frame, a raid member's frame, an enemy player, an NPC target and your own frame.
+- **Expect:** No Lua error. Every menu on another player ends with a divider and a **Better Who** entry that opens Better Who; on an inspectable unit `/bwho diagnostics` then shows the inspect counters grow. The NPC's menu and your own carry no entry (probe P-MENU2).
+- **Result:**
+
+### HOOKS-3
+
+- **Do:** On Retail, list a group in the Group Finder and wait for applicants; hover, then click the magnifier beside an applicant's name. On WoW Forever, open the group finder's applicant list if it has one.
+- **Expect:** No Lua error. Retail: each applicant member shows the magnifier, its tooltip says "Look up in Better Who", and a click opens Better Who for that member. WoW Forever: no button (owner).
+- **Result:**
+
+### HOOKS-4
+
+- **Do:** On each client, on the Default profile (no settings rows yet; BW-SETTINGS adds them): `/run local h = BetterWhoDB.profiles.Default.hooks or {} BetterWhoDB.profiles.Default.hooks = h h.shiftClick, h.chatMenu, h.unitMenu, h.applicant = false, false, false, false`, `/reload`, then repeat HOOKS-1..3. Afterwards put them back with `/run BetterWhoDB.profiles.Default.hooks = nil` and `/reload`. Finally `/console taintLog 1`, `/reload`, use each hook once, open and close the Group Finder and a few unit menus, and read `Logs\taint.log`.
+- **Expect:** No Lua error. With the switches off, shift-click behaves as without Better Who, the menus carry no entry and the applicant rows no button. With them back on, the taint log names no BetterWho line.
 - **Result:**
 
 ## Diagnostics

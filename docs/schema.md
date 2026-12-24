@@ -19,6 +19,7 @@
 | `capture.zones` | `{}` | no control yet (BW-SETTINGS); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
 | `capture.inspect` | `true` | no control yet (BW-SETTINGS); *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | no control yet (BW-SETTINGS); read by `modules/Store.lua`'s prune and record |
+| `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | no control yet (BW-SETTINGS, whose applicant row calls `NS.Hooks.Sync` on a change); read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the popup card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
 | `hooks.who`, `hooks.whoFrame` | `true`, `true` | no control yet (BW-SETTINGS, whose row calls `NS.WhoHook.Sync` on a change); read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
 
 ## Named non-setting state

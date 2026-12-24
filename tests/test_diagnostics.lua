@@ -41,9 +41,10 @@ test("diagnostics: stood down, the state section says so and reads nothing else"
     assertTrue(text:find("window shown=", 1, true) == nil, "the state section read the window while stood down")
 end)
 
-test("diagnostics: the integrations section names the client, the /bw claim, the sim and the launcher", function()
+test("diagnostics: the integrations section names the client, the /bw claim, the sim, the launcher and the hooks", function()
     local text = flat(NS.DebugLog:BuildDiagnostics())
-    for _, needle in ipairs({ "client=", "slash: /bw=", "sim: active=", "launcher: registered=" }) do
+    for _, needle in ipairs({ "client=", "slash: /bw=", "sim: active=", "launcher: registered=",
+        "hooks: itemRef=" }) do
         assertTrue(text:find(needle, 1, true) ~= nil, "missing '" .. needle .. "' in:\n" .. text)
     end
 end)
