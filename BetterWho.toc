@@ -61,6 +61,8 @@ core\Bus.lua
 core\WidgetsSetup.lua
 # Conventional: NS.Pool, read by the window's lists at CALL time.
 core\PoolSetup.lua
+# Conventional: NS.Charts and NS.ChartsHost, read by modules\InsightsTab.lua at CALL time.
+core\ChartsSetup.lua
 # LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.
 core\LifecycleSetup.lua
 # LOAD-BEARING: NS.Perf and NS.PerfParent, file-scope upvalues in modules\Window.lua.
@@ -127,10 +129,22 @@ modules\Popup.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua
+# Conventional: NS.FilterBar, the History and Insights tabs' filter bar, built and painted by both at CALL time.
+modules\FilterBar.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the History tab's body into at FILE SCOPE,
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN), which
 # it appends a step to at FILE SCOPE; modules\HistoryView.lua's NS.HistoryView is a file-scope upvalue.
 modules\HistoryTab.lua
+# Conventional: NS.Insights, the Insights tab's figures (pure), read by modules\InsightsTab.lua at CALL time;
+# it reads modules\HistoryView.lua and modules\Store.lua at CALL time.
+modules\Insights.lua
+# Conventional: NS.Heatmap, the weekday by hour grid drawn through a LibKa0s-Charts-1.0 context, called by
+# modules\InsightsTab.lua at CALL time.
+modules\Heatmap.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the Insights tab's body into at FILE SCOPE,
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN), which
+# it appends a step to at FILE SCOPE.
+modules\InsightsTab.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

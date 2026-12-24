@@ -8,8 +8,8 @@ local addonName, NS = ...
 -- size). A row click shows that person's card in the right pane (NS.MainWindow.ShowCard).
 --
 -- THE MODEL IS modules/HistoryView.lua's: the views (live, saved, stock; Save / Reset / Clear), the
--- matcher, the gather, the order and the groups. This file keeps the tab's gathered rows and draws
--- them.
+-- matcher, the gather, the order and the groups. The filter bar is modules/FilterBar.lua's, shared
+-- with the Insights tab. This file keeps the tab's gathered rows and draws them.
 --
 -- THE GATHER RUNS IN STEPS. The rows are read through NS.HistoryView.NewGather, one step a frame
 -- (NS.Store.CHUNK_MS each, C_Timer.After between them), so a large history never stalls a frame on
@@ -33,7 +33,7 @@ local HV = NS.HistoryView
 local L = NS.L
 
 local TAB = "history"
-HT.BAR_H, HT.HEADER_H, HT.ROW_H = 22, 20, 18
+HT.BAR_H, HT.HEADER_H, HT.ROW_H = NS.FilterBar.BAR_H, 20, 18
 HT.RELOAD_S = 2
 local GAP = 4
 
@@ -51,11 +51,6 @@ HT.COLUMNS = {
     { key = "source",  label = L["Source"],   width = 64 },
     { key = "by",      label = L["Seen by"],  flex = 2 },
 }
-
--- The filter bar's second row: the dimension menus, left to right.
-local DIMS = { "source", "zone", "class", "level", "guild", "by" }
-local DIM_LABEL = { source = L["Source"], zone = L["Zone"], class = L["Class"], level = L["Level"],
-    guild = L["Guild"], by = L["Seen by"] }
 
 local state = {
     job = nil,          -- the gather in flight
@@ -275,6 +270,9 @@ local function size(bytes)
     if bytes >= 1048576 then return ("%.1f MB"):format(bytes / 1048576) end
     return ("%d KB"):format(math.max(1, math.floor(bytes / 1024 + 0.5)))
 end
+--- A byte count as the footers say it: "3.1 MB", "212 KB" ("" for nil). The Insights tab's footer
+--- reads it too.
+HT.Size = size
 
 local function keptDays()
     local p = NS.db and NS.db.profile
@@ -303,134 +301,21 @@ end
 
 -- ── construction ────────────────────────────────────────────────────────────────────────────
 
-local function button(parent, width, text, onClick)
-    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    b:SetSize(width, HT.BAR_H - 2)
-    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    NS.Skin.Font(fs)
-    fs:SetPoint("LEFT", b, "LEFT", 4, 0)
-    fs:SetPoint("RIGHT", b, "RIGHT", -4, 0)
-    fs:SetWordWrap(false)
-    fs:SetText(text)
-    b.text = fs
-    b:SetScript("OnClick", onClick)
-    NS.Skin.Button(b)
-    return b
-end
-
-local function radio(field, options, isSel)
-    local rows = { { label = L["Any"], radio = true, selected = isSel(nil),
-        onClick = function() HT.Set(field, nil) end } }
-    for _, o in ipairs(options) do
-        rows[#rows + 1] = { label = o.label, radio = true, selected = isSel(o.value),
-            onClick = function() HT.Set(field, o.value) end }
-    end
-    return rows
-end
-
-local function sameBand(a, b)
-    if a == nil or b == nil then return a == b end
-    return a[1] == b[1] and a[2] == b[2]
-end
+-- The filter bar (modules/FilterBar.lua), on this tab's view.
+local BAR = {
+    tab = TAB, group = true,
+    set = function(field, value) return HT.Set(field, value) end,
+    options = function() return state.result and state.result.options end,
+    save = function() return HT.Save() end,
+    reset = function() return HT.Reset() end,
+    clear = function() return HT.Clear() end,
+    export = function() return HT.Export() end,
+}
 
 --- A dimension's menu rows (source, zone, class, level, guild, by), from what the store holds.
 --- @param dim string
 --- @return table[]
-function HT.DimRows(dim)
-    local v, r = HV.View(TAB), state.result
-    local options = HV.Options(r and r.options, dim)
-    if dim == "level" then
-        return radio("level", options, function(x) return sameBand(v.level, x) end)
-    end
-    if dim == "guild" then
-        local rows = radio("guild", options, function(x) return not v.noGuild and v.guild == x end)
-        table.insert(rows, 2, { label = L["No guild"], radio = true, selected = v.noGuild == true,
-            onClick = function() HT.Set("noGuild", true) end })
-        return rows
-    end
-    return radio(dim, options, function(x) return v[dim] == x end)
-end
-
-local function groupRows()
-    local rows, v = {}, HV.View(TAB)
-    for _, g in ipairs(HV.GROUPS) do
-        rows[#rows + 1] = { label = HV.GROUP_LABEL[g], radio = true, selected = v.groupBy == g,
-            onClick = function() HT.Set("groupBy", g) end }
-    end
-    return rows
-end
-
-local function dateRows()
-    local rows, v = {}, HV.View(TAB)
-    for _, d in ipairs(HV.DATES) do
-        rows[#rows + 1] = { label = HV.DATE_LABEL[d], radio = true, selected = v.date == d,
-            onClick = function() HT.Set("date", d) end }
-    end
-    return rows
-end
-
-local function buildTopRow(pane, bar)
-    local row = CreateFrame("Frame", nil, bar)
-    row:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
-    row:SetPoint("TOPRIGHT", bar, "TOPRIGHT", 0, 0)
-    row:SetHeight(HT.BAR_H)
-    pane.clearButton = button(row, 46, L["Clear"], function() HT.Clear() end)
-    pane.clearButton:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-    pane.resetButton = button(row, 46, L["Reset"], function() HT.Reset() end)
-    pane.resetButton:SetPoint("RIGHT", pane.clearButton, "LEFT", -GAP, 0)
-    pane.saveButton = button(row, 46, L["Save"], function() HT.Save() end)
-    pane.saveButton:SetPoint("RIGHT", pane.resetButton, "LEFT", -GAP, 0)
-    pane.groupButton = button(row, 104, "", function(b) NS.ContextMenu(b, groupRows()) end)
-    pane.groupButton:SetPoint("LEFT", row, "LEFT", 0, 0)
-    pane.dateButton = button(row, 104, "", function(b) NS.ContextMenu(b, dateRows()) end)
-    pane.dateButton:SetPoint("LEFT", pane.groupButton, "RIGHT", GAP, 0)
-    local box = NS.MakeSearchBox(row, nil, { hint = L["Search names, guilds, zones..."], clear = true,
-        onChange = function(text) if not pane.syncingBox then HT.Set("search", text) end end })
-    if not box then
-        box = CreateFrame("EditBox", nil, row)
-        box:SetAutoFocus(false)
-        box:SetFontObject("GameFontHighlightSmall")
-        box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-        box:SetScript("OnEnterPressed", function(self) HT.Set("search", self:GetText()) self:ClearFocus() end)
-    end
-    box:SetHeight(HT.BAR_H - 2)
-    box:SetPoint("LEFT", pane.dateButton, "RIGHT", GAP, 0)
-    box:SetPoint("RIGHT", pane.saveButton, "LEFT", -GAP, 0)
-    pane.box = box
-    return row
-end
-
-local function buildDimRow(pane, bar, above)
-    local row = CreateFrame("Frame", nil, bar)
-    row:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2)
-    row:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -2)
-    row:SetHeight(HT.BAR_H)
-    pane.exportButton = button(row, 60, L["Export"], function() HT.Export() end)
-    pane.exportButton:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-    pane.dims = {}
-    for _, dim in ipairs(DIMS) do
-        pane.dims[dim] = button(row, 60, "", function(b) NS.ContextMenu(b, HT.DimRows(dim)) end)
-    end
-    pane.dimRow = row
-    return row
-end
-
--- Share the dimension row's width among its six menus, left of Export.
-local function layDims(pane)
-    local w = pane.dimRow:GetWidth()
-    if pane.dimW == w then return end
-    pane.dimW = w
-    local room = math.max(0, (w or 0) - pane.exportButton:GetWidth() - GAP * #DIMS)
-    local each = math.floor(room / #DIMS)
-    local x = 0
-    for _, dim in ipairs(DIMS) do
-        local b = pane.dims[dim]
-        b:ClearAllPoints()
-        b:SetPoint("LEFT", pane.dimRow, "LEFT", x, 0)
-        b:SetWidth(each)
-        x = x + each + GAP
-    end
-end
+function HT.DimRows(dim) return NS.FilterBar.DimRows(BAR, dim) end
 
 local function barInset()
     local V = NS.Widgets.VIRTUAL_LIST
@@ -611,48 +496,11 @@ end
 --- Build the tab's body into its pane (MainWindow's build, on the tab's first show).
 --- @param pane table
 function HT.Build(pane)
-    local bar = CreateFrame("Frame", nil, pane)
-    bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
-    bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, 0)
-    bar:SetHeight(HT.BAR_H * 2 + 2)
-    local top = buildTopRow(pane, bar)
-    buildDimRow(pane, bar, top)
-    pane.bar = bar
-    pane.header = buildHeader(pane, bar)
+    pane.header = buildHeader(pane, NS.FilterBar.Build(pane, BAR))
     buildList(pane, pane.header)
 end
 
 -- ── the paint ───────────────────────────────────────────────────────────────────────────────
-
-local function optionLabel(dim, v)
-    if dim == "level" then
-        local band = v.level
-        if not band then return L["Any"] end
-        return band[1] == band[2] and tostring(band[1]) or (band[1] .. "-" .. band[2])
-    end
-    if dim == "guild" and v.noGuild then return L["No guild"] end
-    local x = v[dim]
-    if x == nil then return L["Any"] end
-    local r = state.result
-    local label = r and r.options[dim] and r.options[dim][x]
-    return type(label) == "string" and label or tostring(x)
-end
-
-local function paintBar(pane)
-    local v = HV.View(TAB)
-    pane.groupButton.text:SetText(L["Group: %s"]:format(HV.GROUP_LABEL[v.groupBy]))
-    pane.dateButton.text:SetText(L["Date: %s"]:format(HV.DATE_LABEL[v.date]))
-    for _, dim in ipairs(DIMS) do
-        pane.dims[dim].text:SetText(L["%s: %s"]:format(DIM_LABEL[dim], optionLabel(dim, v)))
-    end
-    layDims(pane)
-    local box = pane.box
-    if not (box.HasFocus and box:HasFocus()) and box:GetText() ~= v.search then
-        pane.syncingBox = true
-        box:SetText(v.search)
-        pane.syncingBox = false
-    end
-end
 
 local function paintHeader(pane)
     layHeader(pane)
@@ -676,7 +524,7 @@ end
 --- @param pane table
 function HT.Refresh(pane)
     if due() then HT.Reload() end
-    paintBar(pane)
+    NS.FilterBar.Paint(pane, BAR)
     paintHeader(pane)
     pane.items = HT.Items()
     local text = emptyText(state.result)

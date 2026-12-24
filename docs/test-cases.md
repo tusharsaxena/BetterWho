@@ -245,6 +245,15 @@ Total.
 - history: a large store is gathered a step at a time
 - store: Walker steps through every sighting; DeleteSighting drops one
 
+### test_insights.lua (6)
+
+- insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
+- insights_by_class_level_zone_guild_source: each section's rows, largest first
+- insights_heatmap_buckets: weekday by hour, Monday first, and the shades
+- insights_follows_filter: every figure follows the tab's own filter bar
+- insights: the tally runs a step at a time through Store.AllSightings and lands once
+- insights: the footer, the empty line and the export of the figures
+
 ### test_compat.lua (12)
 
 - compat: the client key matches the kit profile this run loads
@@ -455,6 +464,7 @@ Total.
 | test_card.lua | 12 |
 | test_popup.lua | 7 |
 | test_history.lua | 11 |
+| test_insights.lua | 6 |
 | test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -476,4 +486,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **306** |
+| **Total** | **312** |

@@ -1,0 +1,262 @@
+-- tests/test_insights.lua — modules/Insights.lua, modules/Heatmap.lua and modules/InsightsTab.lua (BW-INS,
+-- spec §7): the tiles, the sections (players by class and by level band, top zones, top guilds, by
+-- source), the weekday by hour heatmap's buckets, and every figure following the tab's filter bar.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local Store, HV, I, HM, IT = NS.Store, NS.HistoryView, NS.Insights, NS.Heatmap, NS.InsightsTab
+local H, D = 3600, 86400
+-- A fixed evening, a Thursday: 24-Dec-2026 21:30 local time. Every figure is computed at it.
+local BASE = os.time({ year = 2026, month = 12, day = 24, hour = 21, min = 30, sec = 0 })
+
+local MAGE, BANK = "Ka0smage-Realm", "Ka0sbank-Realm"
+
+local function record(name, over)
+    local s = { name = name, realm = "Realm", level = 60, guild = "RUNT", race = "Human", class = "ROGUE", sex = 2,
+        zone = "Blackrock Mountain", source = "who", t = BASE - H, by = BANK }
+    for k, v in pairs(over or {}) do s[k] = v end
+    assert(Store.Record(s) == "new", "recorded " .. name)
+end
+
+-- Seven sightings of three people. Stabbz dings 59 to 60 on Monday evening, Adeline 58 to 60 over
+-- ten days (and joins RUNT), Pom is a low gnome seen 40 days ago on a Saturday.
+local function seed()
+    record("Pom", { t = BASE - 40 * D, level = 20, guild = "", race = "Gnome", class = "MAGE", zone = "Elwynn Forest",
+        source = "target", by = MAGE })
+    record("Adeline", { t = BASE - 10 * D, level = 58, guild = "", race = "Night Elf", class = "DRUID",
+        zone = "Winterspring", subzone = "Everlook", source = "mouseover", by = MAGE })
+    record("Stabbz", { t = BASE - 3 * D - 2 * H, level = 59, zone = "Burning Steppes", subzone = "Dreadmaul Rock",
+        source = "target", by = MAGE })
+    record("Stabbz", { t = BASE - 3 * D, zone = "Burning Steppes", subzone = "Flame Crest", source = "nameplate",
+        by = MAGE })
+    record("Stabbz", { t = BASE - 2 * D, zone = "Blackrock Spire", subzone = "Hordemar City", source = "group",
+        by = MAGE })
+    record("Adeline", { t = BASE - H - 60, race = "Night Elf", class = "DRUID" })
+    record("Stabbz", { t = BASE - H })
+end
+
+-- Each case: a fresh store with the seed, the Insights and History views back to stock with nothing
+-- saved, the window shut.
+local function fresh(fn)
+    return function()
+        local before = Store.Attach({})
+        HV.Reset("history")
+        HV.Reset("insights")
+        seed()
+        IT.Cancel()
+        local ok, err = pcall(fn)
+        NS.Window.Hide()
+        if NS.IsTestMode() then NS.ToggleTestMode() end
+        IT.Cancel()
+        HV.Reset("history")
+        HV.Reset("insights")
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+local function with(over)
+    local v = HV.Stock()
+    for k, x in pairs(over) do v[k] = x end
+    return v
+end
+
+-- A section's rows as "label=value" in order.
+local function rowsText(rows)
+    local out = {}
+    for _, r in ipairs(rows) do out[#out + 1] = r.label .. "=" .. r.value end
+    return table.concat(out, ",")
+end
+
+-- ── the cases ───────────────────────────────────────────────────────────────────────────────────
+
+test("insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged",
+    fresh(function()
+        local r = I.Compute(HV.Stock(), BASE)
+        local t = r.tiles
+        assertEqual(t.sightings, 7)
+        assertEqual(t.players, 3)
+        assertEqual(t.guilds, 1, "RUNT; a blank guild is no guild")
+        assertEqual(t.newThisWeek, 1, "only Stabbz was first seen in the last 7 days")
+        assertEqual(t.zone.name, "Blackrock Mountain", "a tie goes to the name first in order")
+        assertEqual(t.zone.n, 2)
+        assertEqual(t.hour.hour, 21)
+        assertEqual(t.hour.n, 4)
+        assertEqual(t.mostSeen.name, "Stabbz")
+        assertEqual(t.mostSeen.n, 4)
+        assertEqual(t.dinged, 2, "Stabbz and Adeline leveled under your eyes")
+
+        -- the tiles' words, in the mockup's order
+        local words = {}
+        for _, tile in ipairs(I.Tiles(r)) do words[#words + 1] = tile.value .. " " .. tile.caption end
+        assertEqual(table.concat(words, " | "), "7 sightings | 3 players | 1 guilds | 1 new this week"
+            .. " | Blackrock Mountain busiest zone | 21:00 to 22:00 busiest hour | Stabbz (4) most seen"
+            .. " | 2 dinged while you watched")
+
+        -- nothing stored: every tile still says something
+        Store.Attach({})
+        local none = I.Compute(HV.Stock(), BASE)
+        assertEqual(none.tiles.sightings, 0)
+        assertEqual(none.tiles.zone, nil)
+        local empty = {}
+        for _, tile in ipairs(I.Tiles(none)) do empty[#empty + 1] = tile.value end
+        assertEqual(table.concat(empty, ","), "0,0,0,0,-,-,-,0")
+    end))
+
+test("insights_by_class_level_zone_guild_source: each section's rows, largest first", fresh(function()
+    local r = I.Compute(HV.Stock(), BASE)
+    local CN = NS.Compat.ClassName
+    assertEqual(rowsText(I.Rows(r, "class")), CN("DRUID") .. "=1," .. CN("MAGE") .. "=1," .. CN("ROGUE") .. "=1",
+        "players by class, a tie in name order")
+    local lo60, hi60 = HV.Band(60)
+    local top = lo60 == hi60 and "60" or (lo60 .. "-" .. hi60)
+    assertEqual(rowsText(I.Rows(r, "level")), top .. "=2,20-29=1", "players by their newest level's band")
+    assertEqual(rowsText(I.Rows(r, "zone")),
+        "Blackrock Mountain=2,Burning Steppes=2,Blackrock Spire=1,Elwynn Forest=1,Winterspring=1", "top zones")
+    assertEqual(rowsText(I.Rows(r, "guild")), "RUNT=2", "top guilds count players")
+    assertEqual(rowsText(I.Rows(r, "source")), "/who=29%,Target=29%,Group=14%,Mouseover=14%,Nameplate=14%",
+        "by source, a share of the sightings")
+
+    -- the bars: the largest fills the track, and a class bar wears the class color
+    M.RAID_CLASS_COLORS = { DRUID = { r = 1, g = 0.49, b = 0.04 } }
+    local class = I.Rows(r, "class")
+    M.RAID_CLASS_COLORS = nil
+    assertEqual(class[1].frac, 1)
+    assertEqual(table.concat(class[1].color, ","), "1,0.49,0.04", "a class bar wears the class color")
+    assertEqual(class[2].color, nil, "an unknown class color leaves the bar's own")
+    local zones = I.Rows(r, "zone")
+    assertEqual(zones[3].frac, 0.5)
+    assertTrue(zones[1].tip ~= nil, "every bar's hover states its number")
+
+    -- a long list stops at TOP_N
+    Store.Attach({})
+    for i = 1, I.TOP_N + 3 do record("Z" .. i, { zone = "Zone " .. i }) end
+    assertEqual(#I.Rows(I.Compute(HV.Stock(), BASE), "zone"), I.TOP_N)
+end))
+
+test("insights_heatmap_buckets: weekday by hour, Monday first, and the shades", fresh(function()
+    local wd, hour = I.HourOf(BASE)
+    assertEqual(wd, 4, "24-Dec-2026 is a Thursday")
+    assertEqual(hour, 21)
+    wd, hour = I.HourOf(BASE - 3 * D - 2 * H)
+    assertEqual(wd, 1, "Monday is the first row")
+    assertEqual(hour, 19)
+    assertEqual((I.HourOf(BASE + 3 * D)), 7, "Sunday is the last row")
+
+    local heat = I.Compute(HV.Stock(), BASE).heat
+    assertEqual(heat.cells[1][21], 2, "Monday 21:00: Stabbz and Adeline ten days earlier")
+    assertEqual(heat.cells[1][19], 1)
+    assertEqual(heat.cells[2][21], 1, "Tuesday")
+    assertEqual(heat.cells[4][20], 2, "Thursday 20:00, both /who sightings")
+    assertEqual(heat.cells[6][21], 1, "Saturday, Pom")
+    assertEqual(heat.cells[3][12], 0, "an empty hour is zero")
+    assertEqual(heat.max, 2)
+
+    -- the shade: zero alone is 0, anything else at least 1, the busiest cell the top step
+    assertEqual(HM.Shade(0, 10, 5), 0)
+    assertEqual(HM.Shade(1, 10, 5), 1)
+    assertEqual(HM.Shade(2, 10, 5), 1)
+    assertEqual(HM.Shade(3, 10, 5), 2)
+    assertEqual(HM.Shade(10, 10, 5), 5)
+    assertEqual(HM.Shade(5, 0, 5), 0, "no data, no shade")
+    assertTrue(HM.Alpha(0, 5) < HM.Alpha(1, 5) and HM.Alpha(4, 5) < HM.Alpha(5, 5), "alpha climbs with the shade")
+
+    -- drawn: one cell per weekday and hour, each hover naming its slot and count
+    IT.Set("date", "all")
+    NS.MainWindow.Open("insights")
+    for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
+    NS.Window.Render()
+    local drawn = IT.Drawn()
+    assertEqual(#drawn.heatCells, 7 * 24, "168 cells")
+    local tip = drawn.heatCells[21 + 1]._tip   -- Monday, 21:00
+    assertTrue(type(tip) == "table" and tip[1]:find("Monday") ~= nil, "the hover names the day")
+    assertTrue(tip[2]:find("2 sightings") ~= nil, tostring(tip[2]))
+end))
+
+test("insights_follows_filter: every figure follows the tab's own filter bar", fresh(function()
+    local druid = I.Compute(with{ class = "DRUID" }, BASE)
+    assertEqual(druid.tiles.sightings, 2)
+    assertEqual(druid.tiles.players, 1)
+    assertEqual(rowsText(I.Rows(druid, "class")), NS.Compat.ClassName("DRUID") .. "=1")
+    local week = I.Compute(with{ date = "7d" }, BASE)
+    assertEqual(week.tiles.sightings, 5, "the last 7 days drop Pom and Adeline's first")
+    assertEqual(week.tiles.dinged, 2, "Adeline's ding is read before the filters, so her 58 outside them still counts")
+    local who = I.Compute(with{ source = "who", search = "stab" }, BASE)
+    assertEqual(who.tiles.sightings, 1)
+    assertEqual(who.total, 7, "the walk still counts everything")
+    assertTrue(who.options.zone["Elwynn Forest"] ~= nil, "every menu offers what the store holds")
+
+    -- through the tab: its view is its own, apart from the History tab's
+    NS.MainWindow.Open("insights")
+    for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
+    assertEqual(IT.Result().tiles.sightings, 7)
+    IT.Set("source", "who")
+    NS.Window.Render()
+    for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
+    assertEqual(IT.Result().tiles.sightings, 2, "a filter pick is a new tally")
+    assertEqual(HV.View("history").source, nil, "the History tab's view is untouched")
+    local foot = NS.Window.Frame().foot
+    assertEqual(foot.left:GetText(), "Showing 2 of 7 sightings · 2 players")
+    -- Save / Reset / Clear are the History tab's semantics, on the insights slot
+    assertTrue(IT.Save(), "saved")
+    assertEqual(NS.db.profile.savedViews.insights.source, "who")
+    IT.Set("source", "group")
+    IT.Clear()
+    assertEqual(HV.View("insights").source, "who", "Clear goes back to the saved view")
+    IT.Reset()
+    assertEqual(HV.View("insights").source, nil, "Reset puts the stock view live")
+    assertEqual(NS.db.profile.savedViews, nil, "and deletes the saved one")
+end))
+
+test("insights: the tally runs a step at a time through Store.AllSightings and lands once", fresh(function()
+    local realPeople = Store.CHUNK_PEOPLE
+    Store.CHUNK_PEOPLE = 1
+    local ok, err = pcall(function()
+        local landed
+        local handle = I.Run(HV.Stock(), BASE, function(r) landed = r end)
+        assertEqual(landed, nil, "three people take three steps")
+        for _ = 1, 10 do if landed then break end M.__fireTimers() end
+        assertTrue(landed ~= nil, "landed")
+        assertEqual(landed.tiles.sightings, 7)
+        assertTrue(type(handle.Cancel) == "function")
+        -- a canceled run never lands
+        local again
+        I.Run(HV.Stock(), BASE, function(r) again = r end).Cancel()
+        for _ = 1, 10 do M.__fireTimers() end
+        assertEqual(again, nil)
+    end)
+    Store.CHUNK_PEOPLE = realPeople
+    if not ok then error(err, 0) end
+end))
+
+test("insights: the footer, the empty line and the export of the figures", fresh(function()
+    NS.MainWindow.Open("insights")
+    for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
+    NS.Window.Render()
+    local foot = NS.Window.Frame().foot
+    assertEqual(foot.left:GetText(), "Showing 7 of 7 sightings · 3 players")
+    assertTrue(foot.right:GetText():find("^Database ~%d+ KB$") ~= nil, foot.right:GetText())
+    assertFalse(IT.Drawn().empty:IsShown(), "figures to show")
+
+    local tbl = I.ExportTable(IT.Result(), "Export Insights")
+    assertEqual(#tbl.columns, 3)
+    local first = tbl.rows[1]
+    assertEqual(tbl.columns[1].export(first), "Tiles")
+    assertEqual(tbl.columns[2].export(first), "sightings")
+    assertEqual(tbl.columns[3].export(first), "7")
+    local sections = {}
+    for _, row in ipairs(tbl.rows) do sections[tbl.columns[1].export(row)] = true end
+    for _, s in ipairs({ "Players by class", "Players by level", "Top zones", "Top guilds (players seen)",
+        "By source" }) do
+        assertTrue(sections[s], s .. " exported")
+    end
+    assertTrue(IT.ExportView().datasets[1].get ~= nil, "the figures on show")
+
+    IT.Set("class", "WARLOCK")
+    NS.Window.Render()
+    for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
+    NS.Window.Render()
+    assertTrue(IT.Drawn().empty:IsShown(), "no sighting matches")
+    assertEqual(IT.Drawn().empty:GetText(), "No sighting matches the filters.")
+end))

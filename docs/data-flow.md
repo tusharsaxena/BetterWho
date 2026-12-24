@@ -169,3 +169,15 @@ on. The row menu writes only through the store (`NS.Store.DeleteSighting`, then 
 player through the card's `BETTERWHO_FORGET` confirm) and `NS.Compat.SendTell`; Save and Reset write
 `profile.savedViews.history` (`modules/HistoryView.lua`). Export hands LibKa0s-Export-1.0's modal the
 rows on show, or a stepped gather of every sighting; nothing leaves the player's own clipboard.
+
+## The Insights tab
+
+`modules/InsightsTab.lua` tallies the figures through `NS.Insights.Run`, which walks the store with
+`NS.Store.AllSightings` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
+level-up mark and the person fields as the History gather reads them (`NS.HistoryView.MarkUps`,
+`Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`) keeps. The
+tally keeps no rows. When it lands, the tab lays the tiles, the bar sections and the heatmap out through
+LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is `modules/Heatmap.lua`'s, on the
+same chart context). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
+stale and, while the tab is on show, times one re-read two seconds on. The tab writes nothing but
+`profile.savedViews.insights` (Save and Reset); Export hands the modal the figures on show.

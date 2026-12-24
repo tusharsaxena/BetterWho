@@ -15,6 +15,7 @@ theme, and a retired number is never reused.
 | WINDOW-1..8 | Window | Toggle, position, lock, fold, the key binding, the tabs and the two panes |
 | SEARCH-1..4 | Search tab | A search, past the 50 cap with Continue and Stop, the filters, the sort and Group by |
 | HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
+| INS-1..4 | Insights tab | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | TEST-1..2 | Test mode | Test mode and its end in combat |
@@ -218,6 +219,48 @@ theme, and a retired number is never reused.
   first. Export opens the export window over Better Who and its copy window holds the rows on show (or
   every sighting for All data) with a header line: Date, Time, Player, Level, Level up, Race, Class,
   Guild, Zone, Sub-zone, Source, Seen by.
+- **Result:**
+
+## Insights tab
+
+### INS-1
+
+- **Do:** After some play (a few `/who` searches, a walk through a capital), `/bwho show`, Insights tab.
+- **Expect:** Eight tiles: sightings, players, guilds, new this week, busiest zone, busiest hour ("20:00 to
+  21:00"), most seen ("Name (41)") and dinged while you watched; hovering a tile states its figure. Under
+  them the bar sections Players by class (in class colors), Players by level (highest band first), Top
+  zones, Top guilds (players seen) and By source (a share of the sightings), then "When people are online":
+  seven rows Mon to Sun, 24 hour columns labeled 00, 06, 12 and 18, darker where you saw more people;
+  hovering a cell names the day, the hour and the count. The footer reads "Showing N of N sightings · P
+  players" and "Database ~size". Opening the tab never hitches, and the pane scrolls with the wheel.
+- **Result:**
+
+### INS-2
+
+- **Do:** Pick Date: Last 7 days, then a Source, a Zone, a Class, a Level, a Guild and a Seen by; type part of
+  a name in the search box. Switch to History and back.
+- **Expect:** Every tile, section and the heatmap follow each pick, and the footer's first number with them;
+  the menus offer everything stored. The History tab keeps its own filters: a pick on Insights never moves
+  History's, and the other way round. There is no Group menu on Insights.
+- **Result:**
+
+### INS-3
+
+- **Do:** Set a filter on Insights, press Save, `/reload`, reopen Insights. Change a filter, press Clear.
+  Press Reset, `/reload`, reopen. Click the most seen tile.
+- **Expect:** After the first reload the saved filter is back; Clear returns to it; after Reset and the
+  second reload every figure covers every sighting. The most seen tile puts that person's card in the right
+  pane.
+- **Result:**
+
+### INS-4
+
+- **Do:** Press Export, pick Current view and CSV. Then pick a Class nobody you saw plays. Switch skins
+  (`/bwho skin`) with the tab open.
+- **Expect:** The copy window holds a Section, Label, Value header and one line per tile, per section bar
+  and per heatmap cell with sightings. With the unseen class the pane says "No sighting matches the
+  filters." and draws no figure. After the skin switch the tiles, bars and heatmap take the new skin's
+  colors.
 - **Result:**
 
 ## Launcher

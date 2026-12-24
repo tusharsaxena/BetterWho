@@ -318,9 +318,11 @@ function HV.Band(lv, cap)
     return lo, math.min(lo - lo % 10 + 9, cap - 1)
 end
 
--- Mark each sighting's level-up: the chunk holds whole people, each newest first, so walking it
--- backwards meets each person's sightings oldest first.
-local function markUps(chunk)
+--- Mark each sighting's level-up (`s.up`) in a walker chunk: the chunk holds whole people, each
+--- newest first, so walking it backwards meets each person's sightings oldest first. The Insights
+--- tab's tally marks its chunks the same way.
+--- @param chunk table
+function HV.MarkUps(chunk)
     local key, prev
     for i = #chunk, 1, -1 do
         local s = chunk[i]
@@ -336,8 +338,18 @@ local function note(opts, dim, value, label)
     if not set[value] then set[value] = label or value end
 end
 
--- Fill the row's person fields and collect what each filter can offer.
-local function enrich(s, opts, cap)
+--- Fresh option sets for HV.Enrich: { zone, class, guild, by, source, level }.
+--- @return table
+function HV.NewOptions()
+    return { zone = {}, class = {}, guild = {}, by = {}, source = {}, level = {} }
+end
+
+--- Fill a walked sighting's person fields (name, race, class) and note what each filter can offer
+--- into `opts` (HV.NewOptions). The Insights tab's tally enriches its sightings the same way.
+--- @param s table
+--- @param opts table
+--- @param cap number the level cap
+function HV.Enrich(s, opts, cap)
     local p = NS.Store.Person(s.key)
     s.name = p and p.name or s.key:match("^[^%-]+") or s.key
     s.race, s.class = p and p.race, p and p.class
@@ -364,17 +376,17 @@ function HV.NewGather(view, now)
     local walker = NS.Store.Walker(nil)
     local rows, seen, kept = {}, {}, {}
     local total, people, players = 0, 0, 0
-    local opts = { zone = {}, class = {}, guild = {}, by = {}, source = {}, level = {} }
+    local opts = HV.NewOptions()
     local done, cap = false, NS.Compat.MaxLevel()
     local job = {}
     function job.Step(budgetMs)
         if done then return true end
         local chunk, finished = walker.Step(budgetMs)
-        markUps(chunk)
+        HV.MarkUps(chunk)
         for _, s in ipairs(chunk) do
             total = total + 1
             if not seen[s.key] then seen[s.key], people = true, people + 1 end
-            enrich(s, opts, cap)
+            HV.Enrich(s, opts, cap)
             if accept(s) then
                 rows[#rows + 1] = s
                 if not kept[s.key] then kept[s.key], players = true, players + 1 end

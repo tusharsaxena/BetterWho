@@ -148,6 +148,7 @@ Kit.run{
         "test_card",
         "test_popup",
         "test_history",
+        "test_insights",
         "test_compat",
         "test_sim",
         "test_launcher",

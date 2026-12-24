@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab; `modules/HistoryTab.lua`, the History tab, over `modules/HistoryView.lua`, its views, filters and gather), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab; `modules/HistoryTab.lua`, the History tab, over `modules/HistoryView.lua`, its views, filters and gather; `modules/FilterBar.lua`, the filter bar both History and Insights draw; `modules/InsightsTab.lua`, the Insights tab, over `modules/Insights.lua`, its tally and figures, and `modules/Heatmap.lua`, its weekday by hour grid), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -43,7 +43,7 @@ Five messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, se
 `Ka0s_BetterWho_PersonUpdated` (the execution plan's `BW_PERSON_UPDATED`, architecture-§4), sent by
 `modules/Store.lua` on any change to a person with the key, or with nil after a prune or a purge
 that changed many; `modules/MainWindow.lua`'s own bus target hears it and repaints the card it shows when
-the key is that card's person or nil, and so does `modules/Popup.lua`'s for an open popup card; `modules/HistoryTab.lua`'s marks its rows stale and, while the History tab is on show, times one re-read `NS.HistoryTab.RELOAD_S` (2) seconds on. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
+the key is that card's person or nil, and so does `modules/Popup.lua`'s for an open popup card; `modules/HistoryTab.lua`'s marks its rows stale and, while the History tab is on show, times one re-read `NS.HistoryTab.RELOAD_S` (2) seconds on, and `modules/InsightsTab.lua`'s does the same for its figures (`NS.InsightsTab.RELOAD_S`). `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
 `NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
 payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
 `modules/WhoRunner.lua` and heard by `modules/SearchTab.lua`'s own bus target, which repaints an open window
@@ -146,8 +146,8 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
 - The window has its tabs (Search · Saved · Guilds · History · Insights) and its two panes (BW-WIN).
-  The Search tab (BW-SEARCH) and the History tab (BW-HIST) have their bodies; every other tab shows its
-  placeholder line until BW-SAVED, BW-GUILDS and BW-INS register theirs (BW-CARD's card is registered)
+  The Search tab (BW-SEARCH), the History tab (BW-HIST) and the Insights tab (BW-INS) have their bodies; every other tab shows its
+  placeholder line until BW-SAVED and BW-GUILDS register theirs (BW-CARD's card is registered)
   (`NS.MainWindow.RegisterTab`, `NS.MainWindow.RegisterCard`). A tab body may answer the footer's
   status line (`footer`), and a second string for its right line; a tab without one leaves both empty.
 - The History tab (builder's calls, BW-HIST): the model is its own file, `modules/HistoryView.lua`, so
@@ -171,6 +171,26 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   TSV, with a Level up column and the date as year-month-day. Delete sighting has no confirm (it drops
   one row; the summary stays); Forget player asks first. Open for BW-PERF: the sort at the end of a
   gather and the `Stats` walk each run in one frame, measured by the 150k scenario.
+- The Insights tab (builder's calls, BW-INS): the filter bar is the History tab's
+  (`modules/FilterBar.lua`, shared, not copied) on its own view (`savedViews.insights`; Save / Reset /
+  Clear as on History) without Group by, which orders rows and Insights has none (the mockup's Group menu
+  is left out on purpose). The figures (`modules/Insights.lua`) are a tally driven through
+  `NS.Store.AllSightings`, a step a frame: it marks the level-up and reads the person fields as the
+  History gather does, then keeps counters only, never the rows. Caching: only the last result is kept,
+  keyed by the view's filter version; a store change is read again at most once every `RELOAD_S` (2)
+  seconds while the tab is on show; nothing is computed off screen; the layout is redrawn only when the
+  result or the width moves. Players by class counts each player once by their class; Players by level by
+  the band of their newest kept sighting (`NS.HistoryView.Band`, highest band first); Top zones and By
+  source count sightings (By source as a share); Top guilds counts the players seen in each guild; each
+  section shows `TOP_N` (8) bars at most. New this week is a player first seen in the 7 days before now;
+  dinged while you watched is a player with a kept level-up sighting (the mark read before the filters).
+  A tie goes to the name first in order. The heatmap is weekday (Monday first) by local hour, shaded in
+  five steps of the busiest cell over the skin's bar color; it is `modules/Heatmap.lua`, written against
+  the LibKa0s-Charts-1.0 context alone so it can move into the library (a LibKa0s issue proposes it,
+  spec §13). The tiles, bars and heatmap draw through `NS.Charts` (`core/ChartsSetup.lua`); without the
+  library the tab keeps its bar and footer and says the charts are unavailable. The most seen tile opens
+  that person's card. Export writes the figures on show (Section, Label, Value). Open for BW-PERF:
+  `insights_compute_150k` times the tally and the layout.
 - The Search tab (builder's calls, BW-SEARCH): the Search button and Enter in the box continue the
   search in hand when it can go on and the box holds its own text (spec §4.2's "the Search key and
   Enter"), and start a new search otherwise. The Filter menu narrows the results without a new `/who`,
