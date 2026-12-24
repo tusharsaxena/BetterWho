@@ -88,8 +88,11 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
 ## Known Limitations
 
 - The `/who` runner (builder's calls, BW-WHO): it asks for every reply on the Who list
-  (`SetWhoToUi(true)`, probe P-WHO4) before each send. A reply that arrives while a search waits is taken as the search's: another
-  addon's `/who` answered in that window is merged into the results. A lost reply is retried by
+  (`SetWhoToUi(true)`, probe P-WHO4) before each send. A reply carries no tag naming its query, so one that arrives while a search waits is
+  judged against it: a row outside the query's levels, or of another class when the query names one
+  the client knows, makes it someone else's reply (recorded as sightings, never merged; the query keeps
+  waiting). Another `/who` whose reply happens to fit the waiting query (a narrower one) is still
+  merged into the results. A lost reply is retried by
   Continue after five seconds. A single level, class and race still at the cap is the floor: the
   search ends with `floorHit` and lists the first fifty. The planner's parts run depth first.
   There is no Search tab yet (BW-SEARCH): a typed `/who` is the runner's only caller.

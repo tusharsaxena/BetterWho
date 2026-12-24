@@ -17,6 +17,14 @@ local _, NS = ...
 -- for WHO_DONE. A reply that arrives while no search waits (Blizzard's Who list, another addon's
 -- query) is still recorded as sightings, never added to the results.
 --
+-- WHOSE REPLY (M3 review). A reply carries no tag naming its query, so one that arrives while a
+-- query waits is judged against it: a row outside the query's level range, or (when the query names
+-- a class this client knows, as the planner's parts do) of another class, means the reply is someone
+-- else's (an earlier search replaced before its reply came, Blizzard's Who list refreshed, another
+-- addon's /who). Such a reply is recorded as sightings only, and the query keeps waiting for its own
+-- (or times out). An empty reply fits any query. A reply to a narrower query that happens to fit is
+-- still taken (Known Limitations).
+--
 -- THE TIMEOUT (Review Focus 3). Each send arms a timer (TIMEOUT seconds). If no reply comes (the
 -- server throttled the query, or another addon's SetWhoToUi call ate it), the query goes back to the
 -- head of the queue, Continue is enabled again, the state says `timedOut` and the chat says so once.
@@ -191,19 +199,47 @@ local function merge(info)
     end
 end
 
+-- The class token a spec's class names, when it is one of this client's class names (the planner
+-- writes ClassName's); nil for no class or a word the player typed, which is never judged.
+local function specClass(spec)
+    local want = type(spec.class) == "string" and spec.class:lower()
+    if not want then return nil end
+    for _, token in ipairs(NS.Compat.Classes()) do
+        local name = NS.Compat.ClassName(token)
+        if name and name:lower() == want then return token end
+    end
+    return nil
+end
+
+-- Whether every row could be a reply to `spec` (see WHOSE REPLY).
+local function fits(spec, rows)
+    local lo, hi, class = tonumber(spec.minLevel), tonumber(spec.maxLevel), specClass(spec)
+    for _, info in ipairs(rows) do
+        local lv = info.level
+        if lv and ((lo and lv < lo) or (hi and lv > hi)) then return false end
+        if class and info.classToken and info.classToken ~= class then return false end
+    end
+    return true
+end
+
 --- WHO_LIST_UPDATE: read the reply, record it, and (for the search's query) merge it and plan on.
 function NS.addon.OnWhoListUpdate()
     if NS.IsStoodDown() then return end
     local shown, total = NS.Compat.WhoCount()
-    local mine = running and current ~= nil and (waiting or timedOut)
+    local rows = {}
     for i = 1, shown do
         local info = NS.Compat.WhoInfo(i)
         if info then
+            rows[#rows + 1] = info
             NS.Capture.FromWho(info)
-            if mine then merge(info) end
         end
     end
-    if not mine then return end
+    local mine = running and current ~= nil and (waiting or timedOut) and fits(current, rows)
+    if not mine then
+        if running and waiting then NS.Debug("Who", "a reply that is not %s's: recorded only", NS.WhoQuery.Format(current)) end
+        return
+    end
+    for _, info in ipairs(rows) do merge(info) end
     if timedOut then table.remove(queue, 1) end   -- the late reply's query was put back at the head
     waiting, timedOut = false, false
     cancelTimer()

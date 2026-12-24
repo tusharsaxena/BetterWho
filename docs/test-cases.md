@@ -116,7 +116,7 @@ Total.
 - inspect: a person met only by an inspect is kept by it through the prune
 - inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
 
-### test_who.lua (11)
+### test_who.lua (12)
 
 - query_parse_all_prefixes
 - query_roundtrip
@@ -127,6 +127,7 @@ Total.
 - runner_merge_dedupe
 - runner_continue_waits_for_reply
 - runner_reply_timeout (Review Focus 3)
+- runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)
 - runner_records_sightings
 - runner: refuses an empty search
 
@@ -378,7 +379,7 @@ Total.
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
 | test_inspect.lua | 13 |
-| test_who.lua | 11 |
+| test_who.lua | 12 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 7 |
 | test_slash.lua | 9 |
@@ -404,4 +405,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **254** |
+| **Total** | **255** |

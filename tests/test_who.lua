@@ -183,7 +183,15 @@ test("planner_floor (Review Focus 4)", function()
 end)
 
 test("planner_floor: a level-60 search at the cap for every class stops and says so", fresh(function(heard)
-    install(function() return rowsNamed("Cap", 50) end)
+    -- every reply fits its query (the runner refuses one that cannot): the c- filter's class
+    install(function(text)
+        local want = text:match('c%-"([^"]+)"')
+        local token = "WARRIOR"
+        for _, t in ipairs(NS.Compat.Classes()) do
+            if want and NS.Compat.ClassName(t) == want then token = t end
+        end
+        return rowsNamed("Cap", 50, { filename = token })
+    end)
     assertTrue(Runner.Start("60"))
     local classes, races = #NS.Compat.Classes(), #NS.Compat.Races()
     local bound = 1 + classes + classes * races
@@ -205,10 +213,10 @@ end))
 
 test("runner_merge_dedupe", fresh(function(heard)
     install(function(text)
-        if text:find("Mage", 1, true) then return { row("Zul"), row("Dae'gun") } end
+        if text:find("Durotar", 1, true) then return { row("Zul"), row("Dae'gun") } end
         return { row("Dae'gun"), row("Bob") }
     end)
-    assertTrue(Runner.Start({ { class = "Mage" }, { class = "Priest" } }))
+    assertTrue(Runner.Start({ { zone = "Durotar" }, { zone = "Orgrimmar" } }))
     reply()
     assertTrue(Runner.Continue())
     reply()
@@ -236,7 +244,7 @@ end))
 test("runner_continue_waits_for_reply", fresh(function(heard)
     install(function(text)
         if text == "1-60" then return rowsNamed("Lo", 50), 120 end
-        return rowsNamed(text:sub(1, 2), 10)
+        return rowsNamed(text:sub(1, 2), 10, { level = tonumber(text:match("(%d+)$")) })
     end)
     assertTrue(Runner.Start("1-60"))
     assertEqual(server.sent[1], "1-60")
@@ -302,6 +310,46 @@ test("runner_reply_timeout (Review Focus 3)", fresh(function(heard)
     assertEqual(#Runner.Results(), 1)
     assertFalse(Runner.State().running, "the late reply finished the search")
     assertEqual(#server.sent, 1)
+end))
+
+test("runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)", fresh(function(heard)
+    install(function(text)
+        if text == "70" then return rowsNamed("Se", 50, { level = 70 }), 120 end
+        return { row("Ona", { level = 71 }) }
+    end)
+    assertTrue(Runner.Start("70"))
+    local first = server.pending
+    assertTrue(Runner.Start("71"), "the player corrects the search before the first reply")
+    local second = server.pending
+    server.pending = first
+    reply()
+    -- red under: a runner that takes any reply while a query waits as that query's
+    assertEqual(#Runner.Results(), 0, "the level-70 reply is not the level-71 search's")
+    assertTrue(Runner.State().waiting, "the search still waits for its own reply")
+    assertEqual(Runner.State().n, 1, "and nothing was planned from the wrong counts")
+    assertTrue(Store.Person(Store.Key("Sea0")) ~= nil, "the stray rows are still sightings")
+    server.pending = second
+    reply()
+    assertEqual(#Runner.Results(), 1, "its own reply is merged")
+    assertEqual(Runner.Results()[1].name, "Ona")
+    assertFalse(Runner.State().running, "and finishes the search")
+    assertEqual(#heard.done, 1)
+    -- a class part refuses rows of another class
+    install(function() return { row("Kim", { filename = "WARRIOR" }) } end)
+    assertTrue(Runner.Start({ minLevel = 60, maxLevel = 60, class = NS.Compat.ClassName("MAGE") }))
+    reply()
+    assertEqual(#Runner.Results(), 0, "warriors are not a mage search's reply")
+    assertTrue(Runner.State().waiting)
+    -- a class the client cannot name (a word the player typed) is not judged
+    install(function() return { row("Kim", { filename = "WARRIOR" }) } end)
+    assertTrue(Runner.Start("c-war 60"))
+    reply()
+    assertEqual(#Runner.Results(), 1, "an unrecognized class word takes the reply")
+    -- an empty reply fits any query
+    install(function() return {} end)
+    assertTrue(Runner.Start("71"))
+    reply()
+    assertFalse(Runner.State().running, "an empty reply is the query's and ends it")
 end))
 
 test("runner_records_sightings", fresh(function()
