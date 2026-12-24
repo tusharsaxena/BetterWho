@@ -25,6 +25,11 @@ local addonName, NS = ...
 -- (OpenWhisper, CanGuildInvite, GuildInvite) are wrapped, so a simulation can script /who replies, the
 -- players it sees, their gear and the group's whereabouts.
 --
+-- GUARDED. Every outward member answers the guard while a session runs, never the client, so a
+-- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*): the /who
+-- query and its routing (the scenario's provider records the query instead), the inspect request and
+-- its release, and the card's and the recruiting view's actions, which print one line instead.
+--
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.
 --
@@ -44,6 +49,18 @@ local PURE = {
   SpecName = true, ItemIcon = true, QualityColor = true,
   GlobalString = true, HookNotifyInspect = true, HookSetItemRef = true, HookApplicantMember = true,
   WhoListFrames = true, SlashWho = true, SetSlashWho = true, WhoListDisabled = true, AddChatFilter = true,
+}
+
+-- The guarded answers. The actions say so in one line and answer true, so the card goes on as if done.
+local function simulatedAction()
+  NS.Print(NS.L["Simulation: nothing was sent and no player was changed."])
+  return true
+end
+local function quietly() return true end
+local GUARDED = {
+  SendWho = quietly, SetWhoToUi = quietly, NotifyInspect = quietly, ClearInspectPlayer = quietly,
+  SendTell = simulatedAction, OpenWhisper = simulatedAction, InviteByName = simulatedAction,
+  AddFriend = simulatedAction, AddIgnore = simulatedAction, GuildInvite = simulatedAction,
 }
 
 -- ── the degradation stubs (host contract H9) ──────────────────────────────────────────────────
@@ -115,7 +132,7 @@ end
 function NS.SimStandDown()
   local s = NS.Sim
   if type(s) ~= "table" then return end
-  if type(s.IsActive) == "function" and s:IsActive() and type(s.Stop) == "function" then s:Stop("stand-down") end
+  if type(s.IsActive) == "function" and s:IsActive() and type(s.Stop) == "function" then s:Stop("standDown") end
   if type(s.HidePanel) == "function" then s:HidePanel() end
 end
 
@@ -147,7 +164,7 @@ end
 -- ── the seam ──────────────────────────────────────────────────────────────────────────────────
 
 if Sim then
-  NS.SimSeam = Sim:NewSeam(NS.Compat, { name = addonName, pure = PURE })
+  NS.SimSeam = Sim:NewSeam(NS.Compat, { name = addonName, pure = PURE, guarded = GUARDED })
 else
   NS.SimSeam = newSeamStub()
   -- NS.Print is resolved at call time: core/CoreSetup.lua, which publishes it, loads later.

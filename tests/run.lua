@@ -154,6 +154,7 @@ Kit.run{
         "test_saved",
         "test_compat",
         "test_sim",
+        "test_testdata",
         "test_launcher",
         "test_keybinds",
         "test_skinsetup",

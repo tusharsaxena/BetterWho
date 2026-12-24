@@ -1,0 +1,317 @@
+local _, NS = ...
+-- modules/TestData.lua — NS.TestData, test mode's sample world (preview-mode; BW-TESTSIM): sample
+-- people with their sightings, level-ups and guild moves, groups with you and the loot they took,
+-- gear from an inspect, notes and tags, a recruit already contacted, guilds, saved searches with what
+-- changed since their last run, and a sample /who search on the Search tab.
+--
+-- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
+-- root through NS.Store's own API (Record, OpenGroup, GroupLoot, SetInspect, SetNote...), with the
+-- scratch attached for the length of the build; Enter lays that root over the real one
+-- (NS.Store.Overlay) and lays the sample search over the runner's (NS.WhoRunner.Preview), so every tab,
+-- the card and the popup read sample data exactly as they read real data. Exit takes both away and
+-- the window reads the real history again.
+--
+-- NOTHING REAL IS TOUCHED. A note, a tag, Forget or a saved search made in test mode lands in the
+-- scratch root and goes with it. What Better Who sees while test mode is on still lands in the real
+-- history: the capture engine writes past the overlay (modules/Store.lua, THE OVERLAY). Test mode is
+-- session-only, so nothing here is ever written to SavedVariables.
+--
+-- THE PEOPLE are LibKa0s-Sim-1.0's (preview-mode, *Sample characters*, rule 6): the five
+-- protagonists (NS.SampleCharacters) and the library's crowd (NS.SampleCrowd, seed 1), in this
+-- client's identity shape. The player is the library's sample "you" (Sim.SampleYou) and the crowd's
+-- next person past the ones seen their alt, so "Seen by" never names the real character. Without the library there is no
+-- sample person and test mode shows an empty window under its strip. Level, race, guild, zone and
+-- sex are this file's data (rules 1 to 5): the guilds start Sample or Mock, the races are ones the
+-- class can be on this client, and the zones are real places on both clients.
+--
+-- THE GEAR names real items only (preview-mode, *MUST NOT hand an invented game-content id*): old
+-- items both clients still hold, so a Gear slot's item tooltip shows the item the row names. The
+-- item levels are sample numbers per client.
+
+NS.TestData = NS.TestData or {}
+local TD = NS.TestData
+local L = NS.L
+
+local DAY, HOUR = 86400, 3600
+
+TD.CROWD = 40          -- crowd people besides the five (the library's seed-1 crowd)
+TD.SEED = 1
+TD.SEARCH_ROWS = 24    -- people the sample /who search found
+
+-- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
+TD.GUILDS = { "Sample Company", "Mock Brigade", "Sample Wardens", "" }
+
+-- Real places on both clients: { zone, sub-zone }. The first is the "online now" zone of the search.
+TD.ZONES = {
+    { "Stormwind City", "Trade District" }, { "Ironforge", "The Commons" }, { "Elwynn Forest", "Goldshire" },
+    { "Westfall", "Sentinel Hill" }, { "Duskwood", "Darkshire" }, { "Orgrimmar", "Valley of Strength" },
+}
+TD.DUNGEON = "The Deadmines"
+TD.DIFFICULTY = "Normal"
+
+-- A race each class can be on its client (English, as /who prints it on enUS).
+local RACE = {
+    WARRIOR = "Human", PALADIN = "Dwarf", HUNTER = "Night Elf", ROGUE = "Human", PRIEST = "Dwarf",
+    SHAMAN = "Orc", MAGE = "Gnome", WARLOCK = "Gnome", DRUID = "Night Elf",
+    DEATHKNIGHT = "Human", MONK = "Pandaren", DEMONHUNTER = "Night Elf", EVOKER = "Dracthyr",
+}
+
+-- Real items on both clients: { slot, itemID, name, quality }. Only these ids reach a link.
+TD.GEAR = {
+    { 1, 12640, "Lionheart Helm", 4 }, { 2, 18404, "Onyxia Tooth Pendant", 4 },
+    { 3, 12927, "Truestrike Shoulders", 3 }, { 5, 14637, "Cadaverous Armor", 3 },
+    { 6, 19137, "Onslaught Girdle", 4 }, { 7, 15062, "Devilsaur Leggings", 3 },
+    { 10, 15063, "Devilsaur Gauntlets", 3 }, { 13, 11815, "Hand of Justice", 3 },
+    { 14, 13965, "Blackhand's Breadth", 3 }, { 16, 19019, "Thunderfury, Blessed Blade of the Windseeker", 5 },
+}
+local QUALITY_HEX = { [3] = "ff0070dd", [4] = "ffa335ee", [5] = "ffff8000" }
+-- A sample item level per client: a base, plus one per slot worn.
+TD.ILVL = { retail = 236, forever = 58 }
+local ILVL = TD.ILVL
+
+--- The item link for one TD.GEAR row (a real item id, so its tooltip is that item).
+--- @param row table
+--- @return string
+function TD.Link(row)
+    return ("|c%s|Hitem:%d::::::::::::|h[%s]|h|r"):format(QUALITY_HEX[row[4]] or "ffffffff", row[2], row[3])
+end
+
+local function client() return NS.SAMPLE_CLIENT or "retail" end
+
+local function lib()
+    return LibStub and LibStub("LibKa0s-Sim-1.0", true)
+end
+
+--- The sample player ("you") and their alt, as "seen by" names: { you, alt }, or {} without the library.
+--- @return table
+function TD.Seers()
+    local Sim = lib()
+    if not (Sim and type(Sim.SampleYou) == "function") then return {} end
+    local you = Sim.SampleYou(client())
+    -- the alt is the crowd's next person past the ones seen, so it is never one of them
+    local crowd = NS.SampleCrowd(TD.CROWD + 1, TD.SEED)
+    local alt = crowd[TD.CROWD + 1]
+    return { you = you.fullName, alt = alt and alt.fullName or you.fullName }
+end
+
+--- The sample people in order: the five protagonists, then `crowd` of the library's crowd (default
+--- TD.CROWD), each a copy of the library's row plus this file's level, race,
+--- guild, sex, guid and `i`. The simulator's scenarios read the same people.
+--- @param crowd number|nil
+--- @return table[]
+function TD.People(crowd)
+    local out, maxLevel = {}, NS.Compat.MaxLevel()
+    local rows = NS.SampleCharacters()
+    for _, p in ipairs(NS.SampleCrowd(crowd or TD.CROWD, TD.SEED)) do rows[#rows + 1] = p end
+    for i, p in ipairs(rows) do
+        p.i = i
+        -- the five at the cap; the crowd spread over the levels, a third of it at the cap
+        if i <= 5 or i % 3 == 0 then
+            p.level = maxLevel
+        else
+            p.level = 1 + math.floor((i * 7) % maxLevel)
+        end
+        p.race = RACE[p.classFile] or "Human"
+        p.guild = TD.GUILDS[(i - 1) % #TD.GUILDS + 1]
+        p.sex = i % 2 == 0 and 3 or 2
+        p.guid = ("Player-0-%08X"):format(i)
+        out[#out + 1] = p
+    end
+    return out
+end
+
+--- A person as Store.Record's and Store.OpenGroup's `who` (Compat.UnitPlayer's shape: on WoW Forever
+--- the whole name and no realm), with `over`'s fields on top.
+--- @param p table
+--- @param over table|nil
+--- @return table
+function TD.Who(p, over)
+    local s = { name = p.name, realm = p.realm, guid = p.guid, level = p.level, guild = p.guild,
+        race = p.race, class = p.classFile, sex = p.sex }
+    if NS.Compat.RegionalNames() then s.name, s.realm = p.fullName, nil end
+    for k, v in pairs(over or {}) do s[k] = v end
+    return s
+end
+local who = TD.Who
+
+local SOURCES = { "who", "nameplate", "target", "mouseover", "group", "who" }
+
+-- One person's sightings, oldest first: up to six over the last 30 days, a level-up on every fourth
+-- person, a guild left on every seventh (the recruiting view's "left N d ago").
+local function sightings(Store, p, now, seers)
+    local n = 1 + p.i % 6
+    for j = n, 1, -1 do
+        local zone = TD.ZONES[(p.i + j) % #TD.ZONES + 1]
+        local s = who(p, {
+            zone = zone[1], subzone = zone[2], source = SOURCES[(p.i + j) % #SOURCES + 1],
+            t = now - j * (DAY * 4 + HOUR * (p.i % 9)) - p.i * 60,
+            by = (p.i + j) % 5 == 0 and seers.alt or seers.you,
+        })
+        if j > 1 and p.i % 4 == 0 and p.level > 1 then s.level = p.level - 1 end
+        if j > 1 and p.i % 7 == 0 then s.guild = "Mock Brigade" end
+        Store.Record(s)
+    end
+    if p.i % 7 == 0 then
+        -- the newest sighting shows them guildless, so the guild above is the one they left
+        Store.Record(who(p, { guild = "", zone = TD.ZONES[1][1], subzone = TD.ZONES[1][2], source = "who",
+            t = now - HOUR * 2, by = seers.you }))
+    end
+end
+
+-- The groups with you: protagonists 2 to 5 ran the dungeon twice, the crowd's first three once, and
+-- each run left loot on the first members.
+local function groups(Store, people, now)
+    local runs = { { at = now - DAY * 9, members = { 2, 3, 4, 5, 6, 7 } }, { at = now - DAY * 2, members = { 2, 3, 4, 5 } } }
+    for r, run in ipairs(runs) do
+        for m, i in ipairs(run.members) do
+            local p = people[i]
+            local key = Store.OpenGroup(who(p), run.at, { zone = TD.ZONES[1][1], instance = TD.DUNGEON,
+                difficulty = TD.DIFFICULTY })
+            if key and m <= 2 then
+                Store.GroupLoot(key, run.at + 900 * m, TD.Link(TD.GEAR[(r + m) % #TD.GEAR + 1]))
+            end
+            if key then Store.CloseGroup(key, run.at + 2400) end
+        end
+    end
+end
+
+-- Gear from an inspect on the five and every fifth of the crowd.
+local function gear(Store, people, now)
+    local base = ILVL[client()] or ILVL.retail
+    for _, p in ipairs(people) do
+        if p.i <= 5 or p.i % 5 == 0 then
+            local items, worn = {}, 0
+            for g, row in ipairs(TD.GEAR) do
+                if g <= 6 + p.i % 5 then items[row[1]], worn = TD.Link(row), worn + 1 end
+            end
+            Store.SetInspect(who(p), { t = now - HOUR * (p.i % 12 + 1), ilvl = base + worn, items = items,
+                spec = p.specID })
+        end
+    end
+end
+
+local function notes(Store, people, now)
+    local tank, healer, recruit = people[5], people[4], nil
+    for _, p in ipairs(people) do
+        if p.i > 5 and p.guild == "" then recruit = recruit or p end
+    end
+    local function key(p) return p and Store.Key(who(p).name, who(p).realm) end
+    Store.SetNote(key(tank), L["Steady tank. Happy to run dungeons again."])
+    Store.AddTag(key(tank), L["Friend"], "good")
+    Store.AddTag(key(healer), L["Great healer"], "good")
+    Store.AddTag(key(people[3]), L["Stood in fire"], "caution")
+    if recruit then
+        Store.SetNote(key(recruit), L["Asked about joining. Whispered back."])
+        Store.MarkContacted(key(recruit), now - DAY * 3)
+    end
+end
+
+-- The saved searches: three, one pinned and one reminded, two with a last run and what changed.
+local function saved(people, now, maxLevel)
+    local S = NS.Saved
+    if not (S and S.Create) then return end
+    local function k(p) return NS.Store.Key(who(p).name, who(p).realm) end
+    local mage = NS.Compat.ClassName("MAGE") or "Mage"
+    local a = S.Create(L["Mages at the cap"], ('c-"%s" %d'):format(mage, maxLevel))
+    local b = S.Create(L["Guild check"], ('g-"%s"'):format(TD.GUILDS[1]))
+    S.Create(L["Recruits"], ("%d-%d"):format(math.max(1, maxLevel - 10), maxLevel), { noGuild = true })
+    if a then
+        a.lastRun, a.found, a.queries = now - HOUR * 5, 6, 1
+        a.last = { [k(people[3])] = maxLevel }
+        a.delta = { new = { k(people[3]) }, gone = {}, ups = {} }
+        S.SetOption(a.id, "pin", true)
+    end
+    if b then
+        b.lastRun, b.found, b.queries = now - DAY, 9, 1
+        b.last = { [k(people[1])] = maxLevel, [k(people[5])] = maxLevel }
+        b.delta = { new = { k(people[9]) }, gone = { k(people[13]) }, ups = { { k(people[8]), people[8].level - 1, people[8].level } } }
+        S.SetOption(b.id, "remind", true)
+    end
+end
+
+--- The sample /who search: rows in Runner.Results' shape (the people in the search's zone, online
+--- now), and its text.
+--- @param people table[]
+--- @return table[] rows, string text
+function TD.SearchRows(people)
+    local rows, zone = {}, TD.ZONES[1][1]
+    for _, p in ipairs(people) do
+        if #rows >= TD.SEARCH_ROWS then break end
+        local w = who(p)
+        local guild = p.i % 7 == 0 and "" or p.guild
+        rows[#rows + 1] = { key = NS.Store.Key(w.name, w.realm), name = w.name, realm = w.realm,
+            fullName = p.fullName, guild = guild, level = p.level, race = p.race,
+            class = NS.Compat.ClassName(p.classFile), classToken = p.classFile, zone = zone, sex = p.sex }
+    end
+    return rows, ("1-%d"):format(NS.Compat.MaxLevel())
+end
+
+--- Build the sample world into a fresh scratch root stamped from `now`, and answer it. The real
+--- root is attached again before this returns.
+--- @param now number|nil
+--- @return table root, table[] people
+function TD.Build(now)
+    now = now or time()
+    local Store, scratch = NS.Store, {}
+    local before = Store.Attach(scratch)
+    local was = Store.Overlay(nil)
+    local ok, err = pcall(function()
+        local people, seers = TD.People(), TD.Seers()
+        for _, p in ipairs(people) do sightings(Store, p, now, seers) end
+        groups(Store, people, now)
+        gear(Store, people, now)
+        notes(Store, people, now)
+        saved(people, now, NS.Compat.MaxLevel())
+        TD.__people = people
+    end)
+    Store.Overlay(was)
+    Store.Attach(before)
+    if not ok then error(err, 0) end
+    return scratch, TD.__people
+end
+
+local shown      -- the scratch root laid over the store while test mode is on
+local overlaid   -- the overlay that was there before (nil in play)
+
+--- Whether the sample world is laid over the store now.
+--- @return boolean
+function TD.IsShown() return shown ~= nil end
+
+--- The sample root while it is shown, else nil (the suites).
+--- @return table|nil
+function TD.Root() return shown end
+
+--- Whether `key` is a sample person of the world shown now, and so not a player any action can reach:
+--- prints one line and answers true for one (the card's Whisper, Invite, Add friend and Ignore, the
+--- recruiting view's Whisper and Guild invite refuse on it). A real person seen while test mode is on
+--- is not one.
+--- @param key string|nil
+--- @return boolean
+function TD.Refused(key)
+    if not (shown and type(key) == "string" and shown.people[key]) then return false end
+    NS.Print(L["Test mode: a sample player is not real, so nothing was sent."])
+    return true
+end
+
+--- Lay the sample world over the store and the sample search over the runner (test mode turning on).
+function TD.Enter()
+    if shown then return end
+    local root, people = TD.Build(time())
+    shown = root
+    overlaid = NS.Store.Overlay(root)
+    NS.WhoRunner.Preview(TD.SearchRows(people))
+    if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
+    NS.Debug("Test", "sample world shown: %d people", #people)
+end
+
+--- Take the sample world and the sample search away (test mode ending: its switch, combat, the
+--- stand-down). The window reads the real history again.
+function TD.Exit()
+    if not shown then return end
+    shown = nil
+    NS.Store.Overlay(overlaid)
+    overlaid = nil
+    NS.WhoRunner.Preview(nil)
+    if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
+    NS.Debug("Test", "sample world taken away")
+end

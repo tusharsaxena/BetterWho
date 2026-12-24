@@ -251,8 +251,8 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   arrives, so "has history" cannot mean "is in the store", and the day line is the card's *New to
   you* one. A floor hit is said on the progress line in every state ("50+ (could not split
   further)"). Saved searches pin their rows to the top of the Filter menu through
-  `NS.SearchTab.AddMenuSource` (BW-SAVED). The list draws through LibKa0s's VirtualList. Test mode
-  still shows the runner's real results until BW-TESTSIM gives it sample people.
+  `NS.SearchTab.AddMenuSource` (BW-SAVED). The list draws through LibKa0s's VirtualList. In test mode
+  it shows a sample search (`NS.WhoRunner.Preview`) until test mode ends or a real search starts.
 - The two panes (builder's call, BW-WIN): the card keeps a fixed width (`C.WINDOW.CARD_W`) and the list
   takes the rest; a narrow window shrinks the card to `CARD_MIN` before the list gives up `LIST_MIN`.
   The split is not draggable and not saved: the window's size is the one thing the player sets. The
@@ -271,8 +271,34 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   while the person is the target, focus, mouseover or a group member the client can inspect. Forget
   player asks first (`BETTERWHO_FORGET`) and closes the card. With you lists at most
   `NS.CardData.WITH_YOU_ROWS` (8) lines, then "and N more".
-- Test mode's strip promises sample players, but the window shows only its placeholder line until
-  BW-TESTSIM fills the sample data and the simulator's scenarios.
+- Test mode (builder's calls, BW-TESTSIM): `modules/TestData.lua` builds a sample world through the
+  store's own writers into a scratch root, then lays it over the real one (`NS.Store.Overlay`) and a
+  sample search over the runner's (`NS.WhoRunner.Preview`), so every tab, the card and the popup draw
+  sample data through their real paths. The world: the library's five sample characters and forty of
+  its seed-1 crowd, up to six sightings each over 30 days (level-ups, a guild left), two dungeon runs
+  with loot, gear from an inspect, notes, tags, a contacted recruit, the guilds *Sample Company*, *Mock
+  Brigade* and *Sample Wardens*, and three saved searches (one pinned, one reminded, two with what
+  changed). "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
+  gear and loot are ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
+  item tooltip; their item levels are sample numbers. The overlay takes the player's writes (a note,
+  a tag, Forget, a saved search) and drops them with the sample; the capture engine writes past it,
+  so what Better Who sees while test mode is on is still recorded. Whisper, Invite, Add friend,
+  Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
+  Purge history… refuses while test mode or a simulation is on. With the library absent there is no
+  sample person and test mode shows an empty window under its strip.
+- The simulator (builder's calls, BW-TESTSIM): three scenarios in `modules/SimScenario.lua`. `who`
+  runs a search for every level over sixty sample people, so the first reply is at the cap and the
+  real planner splits it; each step sends the runner's next query and fires the reply the server would
+  send for the query actually sent. `world` is a nameplate burst in Stormwind City (twelve new, then
+  six again inside the cooldown, a target, a mouseover, a level-up, six in Ironforge). `group` is a
+  Deadmines run (a group forms, enters, the tank is inspected, two members receive loot, the group
+  breaks up). A session records into a scratch root attached at its start (`NS.Store.Attach`); the
+  scratch starts empty, so the real history is never copied and never touched, and the stop attaches
+  the real root again. The runner's search, the open group set and the inspect queue are cleared at
+  the start and the stop. The seam answers every world read from the session's world (a real unit
+  mid-session answers nothing) and guards every outward member: the `/who` query, the inspect request
+  and the card's and recruiting view's actions, which print one line. Every refusal applies (stood
+  down, test mode, combat, an instance, a group): the scenarios read the group and the instance.
 - `/bw` is claimed at PLAYER_LOGIN. An addon that registers `/bw` later (a load-on-demand addon
   loaded after login) is shadowed by whichever registration the client resolves last; `/bwho` always
   works.

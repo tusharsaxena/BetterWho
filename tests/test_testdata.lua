@@ -1,0 +1,170 @@
+-- tests/test_testdata.lua — test mode's sample world (modules/TestData.lua; preview-mode, BW-TESTSIM):
+-- sample people, sightings, groups, gear, guilds and saved searches drawn through the real store, the
+-- real history untouched, what is captured meanwhile still recorded, combat and the switch ending it.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local Store, TD = NS.Store, NS.TestData
+
+-- Each case: a real root of its own with one real person, test mode off before and after.
+local function fresh(fn)
+    return function()
+        local real = {}
+        local before = Store.Attach(real)
+        Store.Record{ name = "Realperson", realm = "Argent Dawn", level = 70, zone = "Durotar", source = "who",
+            t = (M.time or os.time)() - 3600 }
+        local ok, err = pcall(fn, real)
+        if NS.IsTestMode() then NS.ToggleTestMode() end
+        NS.Window.Hide()
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+local REAL = function() return Store.Key("Realperson", "Argent Dawn") end
+
+-- Every person key in a root, read straight off its table.
+local function keysOf(root)
+    local out = {}
+    for key in pairs(root.people or {}) do out[#out + 1] = key end
+    return out
+end
+
+test("testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches", fresh(function()
+    NS.ToggleTestMode()
+    assertTrue(TD.IsShown(), "the sample world is laid over the store")
+    local root = TD.Root()
+    local keys = keysOf(root)
+    assertTrue(#keys >= 30, "a crowd of sample people: " .. #keys)
+    local grouped, geared, guilds, noted, ups = 0, 0, {}, 0, 0
+    for _, key in ipairs(keys) do
+        local p = Store.Person(key)
+        assertTrue(p ~= nil, "the window reads the sample person " .. key)
+        assertTrue(tostring(p.name):find("^Sample") or tostring(p.name):find("^Mock"), "a made-up name: " .. tostring(p.name))
+        if p.groups and #p.groups > 0 then grouped = grouped + 1 end
+        if p.inspect and next(p.inspect.items or {}) then geared = geared + 1 end
+        if p.note then noted = noted + 1 end
+        for _, g in ipairs(p.guilds or {}) do if g[2] and g[2] ~= "" then guilds[g[2]] = true end end
+        if #(p.levels or {}) > 1 then ups = ups + 1 end
+        assertTrue(Store.SightingCount(key) >= 1 or (p.groups and #p.groups > 0), "sightings or a group: " .. key)
+    end
+    assertTrue(grouped >= 4, "groups with you: " .. grouped)
+    assertTrue(geared >= 5, "gear from an inspect: " .. geared)
+    assertTrue(noted >= 1, "a note")
+    assertTrue(ups >= 1, "a level-up")
+    assertTrue(guilds["Sample Company"] and guilds["Mock Brigade"], "the sample guilds")
+    assertTrue(NS.Saved.Count() >= 3, "saved searches")
+    local pinned = false
+    for _, e in ipairs(NS.Saved.List()) do if e.pin then pinned = true end end
+    assertTrue(pinned, "a pinned saved search")
+    assertTrue(#NS.WhoRunner.Results() > 0, "the Search tab has a sample search")
+    assertEqual(Store.Person(REAL()), nil, "the real person is out of view")
+end))
+
+test("testsim_real_untouched: the real history comes back unchanged when test mode ends", fresh(function(real)
+    local before = #keysOf(real)
+    NS.ToggleTestMode()
+    local sample = keysOf(TD.Root())[1]
+    Store.SetNote(sample, "written in test mode")
+    Store.Forget(keysOf(TD.Root())[2])
+    NS.ToggleTestMode()
+    assertFalse(TD.IsShown(), "the sample world is gone")
+    assertEqual(#keysOf(real), before, "no sample person reached the real root")
+    assertTrue(Store.Person(REAL()) ~= nil, "the real person is back in view")
+    assertEqual(Store.Person(sample), nil, "the note stayed with the sample")
+    assertEqual(#NS.WhoRunner.Results(), 0, "the sample search is gone")
+end))
+
+test("testsim_capture_live: a sighting captured while test mode is on lands in the real history", fresh(function(real)
+    NS.ToggleTestMode()
+    NS.Capture.FromWho({ name = "Liveone", realm = "Argent Dawn", level = 12, zone = "Durotar", classToken = "MAGE" })
+    local key = Store.Key("Liveone", "Argent Dawn")
+    assertTrue(real.people[key] ~= nil, "recorded in the real root")
+    assertEqual(TD.Root().people[key], nil, "never in the sample root")
+    NS.ToggleTestMode()
+    assertTrue(Store.Person(key) ~= nil, "in view once test mode ends")
+end))
+
+test("testsim_combat_ends: combat ends test mode and takes the sample world away", fresh(function()
+    NS.ToggleTestMode()
+    assertTrue(TD.IsShown())
+    NS.addon:OnEnterCombat()
+    assertFalse(NS.IsTestMode(), "combat ended test mode")
+    assertFalse(TD.IsShown(), "and the sample world")
+    assertTrue(Store.Person(REAL()) ~= nil, "the real history is in view")
+end))
+
+test("testsim_purge_refused: Purge history refuses in test mode and empties nothing", fresh(function(real)
+    NS.ToggleTestMode()
+    local n = #keysOf(TD.Root())
+    assertFalse(NS.PageRows.Purge(), "refused")
+    assertEqual(#keysOf(TD.Root()), n, "the sample stays")
+    NS.ToggleTestMode()
+    assertTrue(real.people[REAL()] ~= nil, "the real history stays")
+end))
+
+test("testsim_no_invented_id: every sample item link names one of the real items", fresh(function()
+    NS.ToggleTestMode()
+    local real = {}
+    for _, row in ipairs(TD.GEAR) do real[row[2]] = true end
+    local seen = 0
+    local function check(link)
+        local id = tonumber(tostring(link):match("|Hitem:(%d+)"))
+        assertTrue(id ~= nil and real[id], "a real item id: " .. tostring(link))
+        seen = seen + 1
+    end
+    for _, p in pairs(TD.Root().people) do
+        for _, link in pairs(p.inspect and p.inspect.items or {}) do check(link) end
+        for _, g in ipairs(p.groups or {}) do
+            for _, l in ipairs(g.loot or {}) do check(l[2]) end
+        end
+    end
+    assertTrue(seen > 10, "links checked: " .. seen)
+end))
+
+test("testsim_seen_by: \"seen by\" names the library's sample you, never the real character", fresh(function()
+    NS.ToggleTestMode()
+    local root = TD.Root()
+    local me = NS.Compat.CharacterKey()
+    for _, name in ipairs(root.intern.chars) do
+        assertTrue(name:find("^Sample") ~= nil or name:find("^Mock") ~= nil, "a sample seer: " .. tostring(name))
+        assertTrue(name ~= me, "never the real character")
+    end
+    assertTrue(#root.intern.chars >= 1, "someone saw them")
+end))
+
+test("testsim_refuse_during_sim: test mode refuses to start while a simulation runs", fresh(function()
+    assertTrue(NS.Sim:Start({ scenario = "world" }), "a session runs")
+    assertFalse(NS.ToggleTestMode(), "refused")
+    assertFalse(NS.IsTestMode())
+    NS.Sim:Stop()
+    NS.Sim:HidePanel()
+end))
+
+test("testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code", function()
+    local bad = {}
+    for _, file in ipairs(T.loadedAddonFiles) do
+        if file:match("%.lua$") then
+            local f = io.open(file, "r")
+            local src = f and f:read("*a") or ""
+            if f then f:close() end
+            for lit in src:gmatch('"([^"\n]*)"') do
+                if lit:match("^Sample%l+") or lit:match("^Mock%l+") or lit:match("Samplerealm") or lit:match("Mockrealm") then
+                    bad[#bad + 1] = file .. ": " .. lit
+                end
+            end
+        end
+    end
+    assertEqual(table.concat(bad, "; "), "", "the people come from LibKa0s-Sim-1.0")
+end)
+
+test("testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person", fresh(function()
+    NS.ToggleTestMode()
+    local key = next(TD.Root().people)
+    for _, action in ipairs({ "whisper", "invite", "friend", "ignore" }) do
+        assertFalse(NS.Card.Run(action, key), action .. " refused")
+    end
+    assertFalse(NS.Guilds.Whisper(key), "Whisper refused")
+    assertEqual(TD.Root().people[key].contacted, nil, "not marked contacted")
+end))

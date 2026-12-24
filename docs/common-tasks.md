@@ -29,3 +29,17 @@
 
 - Declare it in `core/PerfSetup.lua`, bracket the code in the gated shape (performance-§2), and add a
   case to `tests/test_perf.lua` that reaches it.
+
+## Add to the test mode sample world
+
+- Write it in `modules/TestData.lua`'s `Build` through the store's own writers (never into the root's
+  tables by hand), so the window draws it through the real path. A person comes from the library
+  (`TD.People`), never a name of the addon's own; an item names a real id (`TD.GEAR`).
+
+## Add a simulator scenario
+
+- Add its def to `modules/SimScenario.lua` (`label`, `people`, a pure `timeline` of steps with an
+  `op`) and its name to `SC.names`. An op changes the session's world and fires the client's events
+  through `NS.Sim:Fire`; it never calls a store writer. A world read it needs is a provider there, and
+  an outward member is guarded in `core/SimSetup.lua`. Cover it in `tests/test_sim.lua`, the byte-
+  identical case included.

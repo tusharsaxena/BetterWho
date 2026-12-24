@@ -1,0 +1,415 @@
+local _, NS = ...
+-- modules/SimScenario.lua — the simulator's three scenarios and the world they play in (preview-mode,
+-- *The in-game simulator*; BW-TESTSIM). modules/Sim.lua binds the session; this file fills
+-- NS.SimHost.SCENARIOS in place (the library reads it at call time) and registers the seam's providers.
+--
+-- THE PRINCIPLE. A scenario invents the inputs at the edges, never the outcome: it changes the session's
+-- world (who stands where, who is in the group, what the server's /who reply holds) and fires the events
+-- the client would fire through NS.Sim:Fire, which modules/Sim.lua's `deliver` hands to the same
+-- handlers the client's registration calls. The real engine decides the rest: NS.Capture records (or
+-- dedupes) each sighting, NS.WhoRunner merges each reply and NS.WhoPlanner splits it, NS.Groups opens,
+-- places and closes the group entries and reads the loot lines, NS.Inspect reads the gear. Nothing here
+-- calls a NS.Store writer. Everything lands in the session's scratch root (modules/Sim.lua, H4).
+--
+-- THE SCENARIOS.
+--   who    a search past the 50 cap with scripted replies: sixty people over every level, so the first
+--          reply is at the cap and the planner splits it; each step sends the next query (Start, then
+--          Continue) and fires the reply the server would send for the query actually sent.
+--   world  a nameplate burst in a capital: a crowd arrives, part of it again inside the cooldown
+--          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another city.
+--   group  a dungeon run with loot: a group forms, enters the dungeon (the entry takes its name),
+--          the tank is inspected (gear), two members receive loot, the group breaks up.
+--
+-- THE TIMELINE IS PURE. Each `timeline(def, opts)` reads only the def, the sample people and the client's
+-- fixed facts (the level cap, the class names) and builds fresh step tables: the who scenario plans its
+-- queries ahead with the same planner the runner uses, so the panel lists every step from the start.
+--
+-- THE PEOPLE are the sample people of modules/TestData.lua (LibKa0s-Sim-1.0's, rule 6); the places are
+-- real ones on both clients and the dungeon one both clients hold; the loot and the gear are TestData's
+-- real items, so no invented id reaches the client. Without the library there are no people and the
+-- simulator is the inert stub anyway.
+
+NS.SimHost = NS.SimHost or {}
+local Host = NS.SimHost
+local L = NS.L
+local TD = NS.TestData
+
+local SC = Host.SCENARIOS or { names = {}, defs = {} }
+Host.SCENARIOS = SC
+
+Host.WHO_CROWD = 55      -- crowd people in the who scenario (sixty with the five)
+Host.WORLD_CROWD = 40    -- crowd people in the world and group scenarios
+Host.CAP = 50            -- rows one scripted reply lists (the server's cap, P-WHO3)
+
+-- ── the world (host fields on the session table, H-rulings C.4) ───────────────────────────────
+
+--- The running session's world, or nil while idle.
+--- @return table|nil
+function Host.World()
+    local s = NS.Sim and NS.Sim:Session()
+    return s and s.bwWorld or nil
+end
+
+--- A fresh world: nobody in sight, alone, outside, in the first zone, with `people`.
+--- @param people table[]
+--- @return table
+function Host.NewWorld(people)
+    local z = TD.ZONES[1]
+    return { people = people or {}, units = {}, group = {}, gear = {}, zone = z[1], subzone = z[2],
+        instance = nil, difficulty = nil, reply = { rows = {}, total = 0 }, lastQuery = nil }
+end
+
+-- A person in sight as a unit (Compat.UnitPlayer's shape).
+local function unitOf(p, over)
+    local u = TD.Who(p, over)
+    u.visible = true
+    return u
+end
+
+-- ── the seam's providers (answered only while a session runs) ─────────────────────────────────
+--
+-- Each answers from the world alone: a unit the world does not hold answers nil, so a real event
+-- arriving mid-session (a real nameplate in a city) records nothing into the scratch root.
+
+local P = {}
+
+function P.UnitPlayer(_, unit)
+    local w = Host.World()
+    local u = w and w.units[unit]
+    if not u then return nil end
+    local c = {}
+    for k, v in pairs(u) do c[k] = v end
+    return c
+end
+
+function P.UnitGUID(_, unit)
+    local w = Host.World()
+    local u = w and w.units[unit]
+    return u and u.guid or nil
+end
+
+function P.UnitLoading() return false end
+
+function P.ZoneText()
+    local w = Host.World()
+    if not w then return nil, nil end
+    return w.zone, w.subzone
+end
+
+function P.InstanceInfo()
+    local w = Host.World()
+    if not (w and w.instance) then return nil, nil end
+    return w.instance, w.difficulty
+end
+
+function P.IsInInstance()
+    local w = Host.World()
+    if w and w.instance then return true, "party" end
+    return false, "none"
+end
+
+function P.GroupUnits()
+    local w, out = Host.World(), {}
+    for i, unit in ipairs(w and w.group or {}) do out[i] = unit end
+    return out
+end
+
+function P.IsInGroup()
+    local w = Host.World()
+    return w ~= nil and #w.group > 0
+end
+
+function P.InCombatLockdown() return false end
+
+-- The query actually sent is the one the next reply answers.
+function P.SendWho(_, text)
+    local w = Host.World()
+    if w then w.lastQuery = text end
+    return true
+end
+
+function P.WhoCount()
+    local w = Host.World()
+    if not w then return 0, 0 end
+    return #w.reply.rows, w.reply.total
+end
+
+function P.WhoInfo(_, i)
+    local w = Host.World()
+    local row = w and w.reply.rows[i]
+    if not row then return nil end
+    local c = {}
+    for k, v in pairs(row) do c[k] = v end
+    return c
+end
+
+-- The inspect queue stays quiet (nothing can be inspected); the scenario's own INSPECT_READY is read.
+function P.CanInspect() return false end
+function P.InInspectRange() return false end
+function P.IsInspectFrameShown() return false end
+
+function P.InventoryItemLink(_, unit, slot)
+    local w = Host.World()
+    local g = w and w.gear[unit]
+    return g and g.items[slot] or nil
+end
+
+function P.InspectItemLevel(_, unit)
+    local w = Host.World()
+    local g = w and w.gear[unit]
+    return g and g.ilvl or nil
+end
+
+function P.InspectSpecID(_, unit)
+    local w = Host.World()
+    local g = w and w.gear[unit]
+    return g and g.spec or nil
+end
+
+function P.InspectTalents() return nil end
+-- A sample person has no Raider.IO profile; the client's addon is never asked about one.
+function P.RaiderIOProfile() return nil end
+
+for key, fn in pairs(P) do NS.SimSeam:SetProvider(key, fn) end
+Host.PROVIDERS = P
+
+-- ── the who scenario's server ─────────────────────────────────────────────────────────────────
+
+local function lower(s) return type(s) == "string" and s:lower() or nil end
+
+-- Whether `row` matches the /who spec (the filters the planner and the scenario use).
+local function matches(spec, row)
+    local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
+    if lo and row.level < lo then return false end
+    if hi and row.level > hi then return false end
+    if spec.class and lower(spec.class) ~= lower(row.class) then return false end
+    if spec.race and lower(spec.race) ~= lower(row.race) then return false end
+    if spec.guild and lower(spec.guild) ~= lower(row.guild) then return false end
+    if spec.name and not (lower(row.name) or ""):find(lower(spec.name), 1, true) then return false end
+    if spec.zone and not (lower(row.zone) or ""):find(lower(spec.zone), 1, true) then return false end
+    return true
+end
+
+--- The server's reply to `text` over `rows` (Compat.WhoInfo's shape): the first Host.CAP matches and
+--- the total that matched.
+--- @param rows table[]
+--- @param text string
+--- @return table { rows, total }
+function Host.Reply(rows, text)
+    local spec, out, total = NS.WhoQuery.Parse(text or ""), {}, 0
+    for _, row in ipairs(rows) do
+        if matches(spec, row) then
+            total = total + 1
+            if #out < Host.CAP then out[#out + 1] = row end
+        end
+    end
+    return { rows = out, total = total }
+end
+
+--- The who scenario's people as /who rows: sixty, their levels spread evenly over every level.
+--- @return table[]
+function Host.WhoRows()
+    local people, rows, maxLevel = TD.People(Host.WHO_CROWD), {}, NS.Compat.MaxLevel()
+    local n = #people
+    for i, p in ipairs(people) do
+        local w = TD.Who(p)
+        local zone = TD.ZONES[(i - 1) % #TD.ZONES + 1][1]
+        rows[i] = { name = w.name, realm = w.realm, fullName = p.fullName, guild = p.guild,
+            level = n > 1 and 1 + math.floor((i - 1) * (maxLevel - 1) / (n - 1)) or maxLevel,
+            race = p.race, class = NS.Compat.ClassName(p.classFile), classToken = p.classFile, zone = zone,
+            sex = p.sex }
+    end
+    return rows
+end
+
+-- The queries the runner will send for `text` over `rows`, in order (the runner's own queue rule:
+-- each reply's parts go ahead of the rest).
+local function plan(rows, text)
+    local queue, out = { NS.WhoQuery.Parse(text) }, {}
+    while queue[1] and #out < 40 do
+        local spec = table.remove(queue, 1)
+        local q = NS.WhoQuery.Format(spec)
+        out[#out + 1] = q
+        local reply = Host.Reply(rows, q)
+        local parts = NS.WhoPlanner.Split(spec, #reply.rows >= Host.CAP or reply.total > #reply.rows)
+        for i = #parts, 1, -1 do table.insert(queue, 1, parts[i]) end
+    end
+    return out
+end
+
+--- The who scenario's first query: every level.
+--- @return string
+function Host.WhoText() return ("1-%d"):format(NS.Compat.MaxLevel()) end
+
+-- ── the ops (play time: change the world, then fire what the client would) ────────────────────
+
+local OPS = {}
+
+-- The capture counters' change across `fn`, as the step's detail.
+local function counted(fn)
+    local before = NS.Capture.Counters()
+    fn()
+    local after = NS.Capture.Counters()
+    return L["%d new, %d deduped"]:format((after.new or 0) - (before.new or 0),
+        (after.deduped or 0) - (before.deduped or 0))
+end
+
+function OPS.whoQuery(step, w)
+    local ok
+    if step.first then ok = NS.WhoRunner.Start(step.text) else ok = NS.WhoRunner.Continue() end
+    if not ok then return L["Not sent"] end
+    w.reply = Host.Reply(w.whoRows, w.lastQuery)
+    NS.Sim:Fire("WHO_LIST_UPDATE")
+    return L["%d of %d listed"]:format(#w.reply.rows, w.reply.total)
+end
+
+function OPS.nameplates(step, w)
+    if step.zone then w.zone, w.subzone = step.zone[1], step.zone[2] end
+    return counted(function()
+        for n, i in ipairs(step.people) do
+            local unit = "nameplate" .. n
+            w.units[unit] = unitOf(w.people[i], step.levelUp and { level = w.people[i].level + 1 } or nil)
+            NS.Sim:Fire("NAME_PLATE_UNIT_ADDED", unit)
+        end
+    end)
+end
+
+function OPS.unit(step, w)
+    w.units[step.unit] = unitOf(w.people[step.person])
+    return counted(function() NS.Sim:Fire(step.event) end)
+end
+
+-- The group: party1.. hold `step.members`; the roster event the client sends.
+function OPS.join(step, w)
+    w.group = {}
+    for n, i in ipairs(step.members) do
+        local unit = "party" .. n
+        w.units[unit] = unitOf(w.people[i])
+        w.group[n] = unit
+    end
+    NS.Sim:Fire("GROUP_ROSTER_UPDATE")
+    return L["%d in the group"]:format(#w.group)
+end
+
+function OPS.enter(step, w)
+    w.zone, w.subzone, w.instance, w.difficulty = step.instance, nil, step.instance, TD.DIFFICULTY
+    NS.Sim:Fire("PLAYER_ENTERING_WORLD", false, false)
+    return step.instance
+end
+
+function OPS.inspect(step, w)
+    local unit = step.unit
+    local u = w.units[unit]
+    if not u then return L["Nobody there"] end
+    local items, worn = {}, 0
+    for g, row in ipairs(TD.GEAR) do
+        if g <= step.slots then items[row[1]], worn = TD.Link(row), worn + 1 end
+    end
+    local p = w.people[step.person]
+    w.gear[unit] = { items = items, ilvl = (TD.ILVL[NS.SAMPLE_CLIENT] or TD.ILVL.retail) + worn, spec = p and p.specID }
+    NS.Sim:Fire("INSPECT_READY", u.guid)
+    return L["%d items"]:format(worn)
+end
+
+function OPS.loot(step, w)
+    local p = w.people[step.person]
+    local fmt = NS.Compat.GlobalString("LOOT_ITEM") or "%s receives loot: %s."
+    local link = TD.Link(TD.GEAR[step.item])
+    NS.Sim:Fire("CHAT_MSG_LOOT", fmt:format(p.fullName, link), p.fullName, "", "", p.fullName, "", 0, 0, "",
+        0, 0, p.guid)
+    return TD.GEAR[step.item][3]
+end
+
+function OPS.leave(step, w)
+    w.group, w.instance, w.difficulty = {}, nil, nil
+    w.zone, w.subzone = step.zone[1], step.zone[2]
+    NS.Sim:Fire("GROUP_ROSTER_UPDATE")
+    NS.Sim:Fire("PLAYER_ENTERING_WORLD", false, false)
+    return L["Group left"]
+end
+
+--- Play one step: its op changes the world and fires its events. Answers the step's detail.
+--- @param step table
+--- @return string|nil
+function Host.PlayStep(step)
+    local w = Host.World()
+    local op = step and OPS[step.op]
+    if not (w and op) then return nil end
+    return op(step, w)
+end
+
+-- ── the scenarios ─────────────────────────────────────────────────────────────────────────────
+
+local function step(op, label, tip, fields)
+    local s = { kind = op, op = op, label = label, tip = { tip } }
+    for k, v in pairs(fields or {}) do s[k] = v end
+    return s
+end
+
+local function range(a, b)
+    local out = {}
+    for i = a, b do out[#out + 1] = i end
+    return out
+end
+
+SC.defs.who = {
+    label = L["A /who search past the 50 cap"],
+    people = function() return {} end,
+    timeline = function()
+        local steps = {}
+        for i, q in ipairs(plan(Host.WhoRows(), Host.WhoText())) do
+            steps[i] = step("whoQuery", i == 1 and L["Search: %s"]:format(q) or L["Continue: %s"]:format(q),
+                i == 1 and L["Sends the first query; the reply is at the cap, so the planner splits it."]
+                    or L["Sends the next query the planner queued, then the server's reply."],
+                { text = q, first = i == 1 })
+        end
+        return steps
+    end,
+}
+
+SC.defs.world = {
+    label = L["A crowd in a capital"],
+    people = function() return TD.People(Host.WORLD_CROWD) end,
+    timeline = function()
+        local city, other = TD.ZONES[1], TD.ZONES[2]
+        return {
+            step("nameplates", L["Twelve players pass by"], L["Twelve nameplates appear: each is a new sighting."],
+                { people = range(1, 12), zone = city }),
+            step("nameplates", L["Fourteen more, six seen again"],
+                L["The six seen a moment ago are inside the cooldown, so they are deduped."], { people = range(7, 20) }),
+            step("unit", L["Target a player"], L["The target is recorded as well."],
+                { unit = "target", person = 21, event = "PLAYER_TARGET_CHANGED" }),
+            step("unit", L["Mouse over a player"], L["The mouseover is recorded as well."],
+                { unit = "mouseover", person = 22, event = "UPDATE_MOUSEOVER_UNIT" }),
+            step("nameplates", L["A player levels up"],
+                L["A new level breaks the cooldown, so the sighting is kept and History marks the level-up."],
+                { people = { 6 }, levelUp = true }),
+            step("nameplates", L["Six of them in another city"],
+                L["A new zone is a new sighting, inside the cooldown or not."], { people = range(1, 6), zone = other }),
+        }
+    end,
+}
+
+SC.defs.group = {
+    label = L["A dungeon run with loot"],
+    people = function() return TD.People(Host.WORLD_CROWD) end,
+    timeline = function()
+        local city = TD.ZONES[1]
+        return {
+            step("join", L["A group forms"], L["Four players join you: each gets a group entry and a sighting."],
+                { members = { 2, 3, 4, 5 } }),
+            step("enter", L["Enter the dungeon"], L["The group entries take the dungeon's name."],
+                { instance = TD.DUNGEON }),
+            step("inspect", L["Inspect the tank"], L["The tank's gear and item level go on the card."],
+                { unit = "party4", person = 5, slots = 8 }),
+            step("loot", L["The healer receives loot"], L["The loot line goes on the healer's group entry."],
+                { person = 4, item = 7 }),
+            step("loot", L["The mage receives loot"], L["The loot line goes on the mage's group entry."],
+                { person = 3, item = 9 }),
+            step("leave", L["The group breaks up"], L["Every entry closes when you leave the dungeon alone."],
+                { zone = city }),
+        }
+    end,
+}
+
+SC.names = { "who", "world", "group" }

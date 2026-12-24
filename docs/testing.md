@@ -39,7 +39,8 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_window` | the window's chrome, lock, position, test mode, the sim strip, the fold |
 | `test_mainwindow` | the window's body: the tab strip and its order, the two panes and their widths, the remembered tab, the tab and card registries, `Open`, `ShowCard`, `Toggle`, the fold over the body |
 | `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
-| `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down |
+| `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the three scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
+| `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear, guilds and saved searches, the real history untouched, capture underneath, combat, the refusals, real item ids only, no sample-name literal in shipped code |
 | `test_launcher` | the broker object and its five-entry menu |
 | `test_keybinds` | Bindings.xml and the toggle button |
 | `test_skinsetup` | the skin owner, the picker's preview, `/bwho skin` |

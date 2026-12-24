@@ -21,8 +21,8 @@ theme, and a retired number is never reused.
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | SETTINGS-1..12 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout |
-| TEST-1..2 | Test mode | Test mode and its end in combat |
-| SIM-1..2 | Simulator | The simulator's panel and the Sim mode row |
+| TEST-1..5 | Test mode | Test mode, its end in combat, the sample world, actions on sample players, capture underneath |
+| SIM-1..6 | Simulator | The simulator's panel, the Sim mode row, the three scenarios, the refusals |
 | STATE-1..1 | State | Disable and enable |
 | COMBAT-1..1 | Combat | The panel in combat |
 | PROFILE-1..1 | Profile | A profile switch |
@@ -489,7 +489,7 @@ theme, and a retired number is never reused.
 ### TEST-1
 
 - **Do:** `/bwho test`, then `/bwho test`.
-- **Expect:** The window opens with the cyan test strip under its title bar, then closes with test mode off.
+- **Expect:** The window opens with the amber test strip under its title bar, then closes with test mode off.
 - **Result:**
 
 ### TEST-2
@@ -498,18 +498,60 @@ theme, and a retired number is never reused.
 - **Expect:** Test mode ends and the window it opened closes, with one chat line.
 - **Result:**
 
+### TEST-3
+
+- **Do:** Turn test mode on and visit every tab: Search, Saved, Guilds (and No guild), History, Insights. Click a few people.
+- **Expect:** Each tab shows sample players (names starting Sample or Mock): a sample search, three saved searches (one pinned in the Filter menu, two with what changed), the guilds Sample Company, Mock Brigade and Sample Wardens, a recruit marked contacted, sightings with level-ups, filled Insights figures. A card shows Gear with real item tooltips, With you with a Deadmines run and its loot, a note and tags. "Seen by" shows Sampleself, never your character.
+- **Result:**
+
+### TEST-4
+
+- **Do:** In test mode, on a sample player's card press Whisper and Invite; in the No guild view press Whisper. Write a note on a sample player. Turn test mode off.
+- **Expect:** Each action prints one line saying a sample player is not real, and nothing is sent. With test mode off the window shows your own history again, with no sample player and no note left behind.
+- **Result:**
+
+### TEST-5
+
+- **Do:** In test mode, target or mouse over a few real players (or run a real `/who`), then turn test mode off.
+- **Expect:** Those players are in your history: what Better Who saw while test mode was on was still recorded.
+- **Result:**
+
 ## Simulator
 
 ### SIM-1
 
 - **Do:** `/bwho sim`.
-- **Expect:** The sim panel opens with no scenario listed (scenarios arrive with BW-TESTSIM); `/bwho sim stop` says nothing is running.
+- **Expect:** The sim panel opens listing the scenarios who, world and group; `/bwho sim stop` says nothing is running.
 - **Result:**
 
 ### SIM-2
 
 - **Do:** Tick Sim mode in Master controls, then untick it.
 - **Expect:** The sim panel opens and closes.
+- **Result:**
+
+### SIM-3
+
+- **Do:** Solo, out of combat, outside: `/bwho sim start who` and let it play.
+- **Expect:** The window opens with the cyan sim strip. The Search tab shows a search for every level, then Continue steps for the parts the planner split it into, and ends with sixty sample players. Nothing is sent to the server. `/bwho sim stop`: the Search tab is empty and the History tab shows only your own history.
+- **Result:**
+
+### SIM-4
+
+- **Do:** `/bwho sim start world` and let it play; watch the History tab.
+- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, the mouseover, one level-up (marked in History) and six in Ironforge. After `/bwho sim stop` none of them is in your history.
+- **Result:**
+
+### SIM-5
+
+- **Do:** `/bwho sim start group` and let it play; open a member's card.
+- **Expect:** Four members get a group entry named The Deadmines, the tank's card shows Gear after the inspect step, the healer and the mage each show one item looted, and every entry closes at the last step. After the stop none of it is in your history. Try Purge history… during the run: it refuses with one line.
+- **Result:**
+
+### SIM-6
+
+- **Do:** Try `/bwho sim start world` in a group, in an instance, in combat and with test mode on; with a session running, try `/bwho test`.
+- **Expect:** Each start refuses with its own line; test mode refuses while the session runs.
 - **Result:**
 
 ## State

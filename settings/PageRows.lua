@@ -193,17 +193,31 @@ StaticPopupDialogs.BETTERWHO_PURGE = {
     end,
 }
 
---- Purge history…'s press: the confirmation, refused in combat (options-ui-§2).
+-- Test mode and a simulation lay a scratch history over the real one, so a purge would empty the
+-- scratch while saying the history went: refused, with one line (Sim host contract H5).
+local function refusedInPreview()
+    local simOn = NS.Sim and NS.Sim:IsActive()
+    if not (simOn or NS.IsTestMode()) then return false end
+    NS.Print(L["Purge history… is off while test mode or a simulation is on."])
+    return true
+end
+
+--- Purge history…'s press: the confirmation, refused in combat (options-ui-§2) and while test mode
+--- or a simulation is on.
 function PR.AskPurge()
-    if refusedInCombat("purge", "history") then return end
+    if refusedInCombat("purge", "history") or refusedInPreview() then return end
     StaticPopup_Show("BETTERWHO_PURGE")
 end
 
---- Empty the history (NS.Store.Purge) and say so.
+--- Empty the history (NS.Store.Purge) and say so. Answers false, with nothing purged, while test
+--- mode or a simulation is on.
+--- @return boolean
 function PR.Purge()
+    if refusedInPreview() then return false end
     NS.Store.Purge()
     NS.Print(L["History purged."])
     if PR.OnPurged then PR.OnPurged() end
+    return true
 end
 
 --- The Data > History readout: "1,204 people · 18,340 sightings · about 3.1 MB". One walk of the

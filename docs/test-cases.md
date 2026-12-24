@@ -27,6 +27,24 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
+### test_settings.lua (15)
+
+- settings: the pages register General, the six feature pages, then Profiles
+- settings: every feature row defaults to what the addon did before the row (options-ui-§26)
+- settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
+- settings: a /bwho set past a number row's range is held inside it (options-ui-§28)
+- settings: the Hooks and Search switches reach their Sync
+- settings: the applicant row is Retail's alone
+- settings: Reply timeout reaches the runner and the shift-click's wait, on every route
+- settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
+- settings: the capture switches reach the capture
+- settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
+- settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
+- settings: a shorter retention asks first; No writes the old value back, Yes prunes
+- settings: Purge history… confirms, refuses in combat, and keeps notes and tags
+- settings: the recruit message reaches the recruiting view's Whisper
+- settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
+
 ### test_locale.lua (5)
 
 - locale: the TOC loads one enUS file, locales/enUS.lua
@@ -297,13 +315,34 @@ Total.
 - compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 
-### test_sim.lua (5)
+### test_sim.lua (13)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
 - sim: each refusal answers its own line, and none answers nil
 - sim: the sample people are the library's, per client
 - sim: the stand-down stops a session and closes the panel
+- testsim_scenarios: who, world and group are listed, each with a timeline
+- testsim_guarded: nothing outward reaches the client while a session runs
+- testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
+- testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
+- testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear
+- testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
+- testsim_purge_refused: Purge history refuses while a session runs
+- testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
+
+### test_testdata.lua (10)
+
+- testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
+- testsim_real_untouched: the real history comes back unchanged when test mode ends
+- testsim_capture_live: a sighting captured while test mode is on lands in the real history
+- testsim_combat_ends: combat ends test mode and takes the sample world away
+- testsim_purge_refused: Purge history refuses in test mode and empties nothing
+- testsim_no_invented_id: every sample item link names one of the real items
+- testsim_seen_by: "seen by" names the library's sample you, never the real character
+- testsim_refuse_during_sim: test mode refuses to start while a simulation runs
+- testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
+- testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
 
 ### test_launcher.lua (4)
 
@@ -475,6 +514,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
+| test_settings.lua | 15 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
@@ -496,7 +536,8 @@ Total.
 | test_guilds.lua | 8 |
 | test_saved.lua | 7 |
 | test_compat.lua | 12 |
-| test_sim.lua | 5 |
+| test_sim.lua | 13 |
+| test_testdata.lua | 10 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -516,4 +557,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **334** |
+| **Total** | **367** |

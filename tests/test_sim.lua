@@ -49,3 +49,155 @@ test("sim: the stand-down stops a session and closes the panel", function()
     NS.SimStandDown()
     assertFalse(NS.IsSimMode(), "the stand-down closed the panel")
 end)
+
+-- ── the scenarios (BW-TESTSIM) ──────────────────────────────────────────────────────────────────
+
+local Store = NS.Store
+
+-- A deterministic text of a table (sorted keys), for the byte-identical check (H4).
+local function dump(v, seen)
+    if type(v) ~= "table" then return type(v) .. ":" .. tostring(v) end
+    seen = seen or {}
+    if seen[v] then return "<cycle>" end
+    seen[v] = true
+    local keys = {}
+    for k in pairs(v) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    local parts = {}
+    for _, k in ipairs(keys) do parts[#parts + 1] = tostring(k) .. "=" .. dump(v[k], seen) end
+    seen[v] = nil
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
+-- Play every step of the running session, the engine's timers run between steps.
+local function playAll()
+    local played = 0
+    for _ = 1, 60 do
+        local s = NS.Sim:Step()
+        for _ = 1, 4 do M.__fireTimers() end
+        if not s then break end
+        played = played + 1
+    end
+    return played
+end
+
+-- Each case: one real person in BetterWhoDB.global, the session stopped and the panel hidden after.
+local function session(fn)
+    return function()
+        Store.Attach(nil)
+        Store.Record{ name = "Realperson", realm = "Argent Dawn", level = 70, zone = "Durotar", source = "who",
+            t = (M.time or os.time)() - 3600 }
+        local ok, err = pcall(fn)
+        if NS.Sim:IsActive() then NS.Sim:Stop() end
+        NS.Sim:HidePanel()
+        NS.Window.Hide()
+        NS.WhoRunner.Clear()
+        if not ok then error(err, 0) end
+    end
+end
+
+test("testsim_scenarios: who, world and group are listed, each with a timeline", function()
+    local SC = NS.SimHost.SCENARIOS
+    assertEqual(table.concat(SC.names, ","), "who,world,group")
+    for _, name in ipairs(SC.names) do
+        local steps = SC.defs[name].timeline(SC.defs[name], {})
+        assertTrue(#steps >= 3, name .. " has steps")
+        for _, s in ipairs(steps) do assertTrue(type(s.label) == "string" and s.op ~= nil, name .. ": a labeled step") end
+    end
+end)
+
+test("testsim_guarded: nothing outward reaches the client while a session runs", session(function()
+    local realFL = M.C_FriendList
+    local sent = 0
+    M.C_FriendList = { SendWho = function() sent = sent + 1 end, SetWhoToUi = function() sent = sent + 1 end,
+        AddFriend = function() sent = sent + 1 end, AddIgnore = function() sent = sent + 1 end }
+    local ok, err = pcall(function()
+        assertTrue(NS.Sim:Start({ scenario = "who" }), "started")
+        assertTrue(NS.Compat.SendWho("1-10"), "the guard answers the query as sent")
+        NS.Compat.SetWhoToUi(true)
+        NS.Compat.AddFriend("Someone")
+        NS.Compat.AddIgnore("Someone")
+        assertEqual(sent, 0, "the client heard nothing")
+        NS.Sim:Stop()
+        NS.Compat.SendWho("1-10")
+        assertEqual(sent, 1, "idle, the member is live again")
+    end)
+    M.C_FriendList = realFL
+    if not ok then error(err, 0) end
+end))
+
+test("testsim_who: a split search with scripted replies runs through the real runner into a scratch copy", session(function()
+    local Host = NS.SimHost
+    local rows = Host.WhoRows()
+    assertTrue(#rows > Host.CAP, "more people than one reply lists")
+    assertTrue(NS.Sim:Start({ scenario = "who" }), "started")
+    local steps = #NS.Sim:Steps()
+    assertTrue(steps >= 3, "the first reply is split: " .. steps .. " queries")
+    assertEqual(playAll(), steps, "every step played")
+    local st = NS.WhoRunner.State()
+    assertFalse(st.running, "the search finished")
+    assertEqual(st.i, steps, "one query per step")
+    assertEqual(#NS.WhoRunner.Results(), #rows, "everyone found past the cap")
+    local key = NS.WhoRunner.Results()[1].key
+    assertTrue(Store.Person(key) ~= nil, "each result is a sighting, in the scratch copy")
+    assertEqual(Store.Person(Store.Key("Realperson", "Argent Dawn")), nil, "the real history is out of the scratch")
+    NS.Sim:Stop()
+    assertEqual(Store.Person(key), nil, "the simulated people went with the session")
+    assertTrue(Store.Person(Store.Key("Realperson", "Argent Dawn")) ~= nil, "the real history is back")
+    assertEqual(#NS.WhoRunner.Results(), 0, "the simulated search is cleared")
+end))
+
+test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "world" }), "started")
+    playAll()
+    local steps = NS.Sim:Steps()
+    assertEqual(steps[1].detail, "12 new, 0 deduped", "twelve new")
+    assertEqual(steps[2].detail, "8 new, 6 deduped", "six seen again inside the cooldown")
+    assertEqual(steps[5].detail, "1 new, 0 deduped", "the level-up breaks the cooldown")
+    assertEqual(steps[6].detail, "6 new, 0 deduped", "another city is another sighting")
+    local people = NS.SimHost.World().people
+    local key = Store.Key(NS.TestData.Who(people[6]).name, NS.TestData.Who(people[6]).realm)
+    assertTrue(#(Store.Person(key).levels or {}) >= 1, "the level is on the person")
+end))
+
+test("testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
+    playAll()
+    local people = NS.SimHost.World().people
+    local function person(i)
+        local w = NS.TestData.Who(people[i])
+        return Store.Person(Store.Key(w.name, w.realm))
+    end
+    for i = 2, 5 do
+        local p = person(i)
+        assertTrue(p and p.groups and #p.groups == 1, "one group entry for member " .. i)
+        assertEqual(p.groups[1].instance, NS.TestData.DUNGEON, "named after the dungeon")
+        assertTrue(p.groups[1].stop ~= nil, "closed when the group broke up")
+    end
+    assertEqual(#person(4).groups[1].loot, 1, "the healer's loot")
+    assertEqual(#person(3).groups[1].loot, 1, "the mage's loot")
+    local tank = person(5)
+    assertTrue(tank.inspect and next(tank.inspect.items) ~= nil, "the tank's gear from the inspect")
+end))
+
+test("testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)", session(function()
+    for _, name in ipairs(NS.SimHost.SCENARIOS.names) do
+        local before = dump(_G.BetterWhoDB)
+        assertTrue(NS.Sim:Start({ scenario = name }), name .. " started")
+        playAll()
+        NS.Sim:Stop()
+        for _ = 1, 6 do M.__fireTimers() end
+        assertEqual(dump(_G.BetterWhoDB), before, name .. ": nothing saved")
+    end
+end))
+
+test("testsim_purge_refused: Purge history refuses while a session runs", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "world" }), "started")
+    assertFalse(NS.PageRows.Purge(), "refused")
+    NS.Sim:Stop()
+    assertTrue(Store.Person(Store.Key("Realperson", "Argent Dawn")) ~= nil, "the real history stays")
+end))
+
+test("testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)", function()
+    assertEqual(table.concat(NS.SimSeam:Unwrapped(), ","), "")
+end)

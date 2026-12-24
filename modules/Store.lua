@@ -11,7 +11,13 @@ local _, NS = ...
 -- (the people whose newest group entry is still open, so a new session can close the stale ones
 -- without walking everyone), and `saved` (the saved searches, `{ list, nextId }`: modules/Saved.lua owns
 -- what is in it and reaches it through Store.SavedSearches; prune and purge never touch it). Store.Attach
--- swaps in another root (the suites and the offline perf scenarios build their own).
+-- swaps in another root (the suites, the offline perf scenarios and a simulation build their own).
+--
+-- THE OVERLAY (test mode, modules/TestData.lua). Store.Overlay lays a sample root over the real one:
+-- every read and every write the player makes (a note, a tag, Forget, a saved search) goes to the
+-- overlay, while the capture engine's own writes and reads (Record, SetInspect, the group writes,
+-- OpenGroups, Prune) keep going to the real root, so whatever Better Who sees while test mode is on
+-- is still recorded. KeyForGUID asks the overlay, then the real root.
 --
 -- GROUPS WITH YOU (spec §6.6) live on the person, `groups = {{start, stop, seen, zone, instance,
 -- difficulty, loot = {{t, link}}}}`, oldest first; modules/Groups.lua decides when an entry opens and
@@ -58,6 +64,7 @@ local SOURCE_NAME = {}
 for name, code in pairs(SOURCE_CODE) do SOURCE_NAME[code] = name end
 
 local attached   -- a root Store.Attach handed in, else BetterWhoDB.global
+local overlay    -- the sample root Store.Overlay laid over it (test mode), else nil
 
 -- ── the root ─────────────────────────────────────────────────────────────────────────────────
 
@@ -73,11 +80,18 @@ local function ensure(r)
     return r
 end
 
-local function root()
+-- The real root: what the capture engine writes (see THE OVERLAY).
+local function home()
     if attached then return ensure(attached) end
     local db = NS.db
     if not db then attached = {} return ensure(attached) end
     return ensure(db.global)
+end
+
+-- The root the window reads and the player's own writes land in: the overlay, else the real root.
+local function root()
+    if overlay then return ensure(overlay) end
+    return home()
 end
 
 local pruneState   -- the running Prune pass (see Store.Prune)
@@ -90,6 +104,17 @@ function Store.Attach(tbl)
     local before = attached
     attached = tbl
     pruneState = nil
+    return before
+end
+
+--- Lay `tbl` over the store (nil: take the overlay away). Answers the overlay that was there before.
+--- Reads and the player's writes go to it; the capture engine's still go to the real root (THE
+--- OVERLAY). Test mode's (modules/TestData.lua).
+--- @param tbl table|nil
+--- @return table|nil
+function Store.Overlay(tbl)
+    local before = overlay
+    overlay = tbl
     return before
 end
 
@@ -394,7 +419,7 @@ function Store.Record(s)
     if type(s) ~= "table" then return "skipped" end
     local t, source = plainNumber(s.t), plainString(s.source)
     if not (t and SOURCE_CODE[source]) then return "skipped" end
-    local r = root()
+    local r = home()
     local key, name, realm = resolveKey(r, s)
     if not key then return "skipped" end
 
@@ -434,7 +459,8 @@ end
 --- @return string|nil
 function Store.KeyForGUID(guid)
     guid = plainText(guid)
-    return guid and root().guids[guid] or nil
+    if not guid then return nil end
+    return root().guids[guid] or (overlay and home().guids[guid]) or nil
 end
 
 --- An iterator over `key`'s sightings, newest first, each decoded (Store.Unpack's shape).
@@ -638,7 +664,7 @@ function Store.SetInspect(who, data)
     end
     local ilvl = plainNumber(data.ilvl)
     if not (any or ilvl) then return nil end
-    local r = root()
+    local r = home()
     local key, name, realm = resolveKey(r, who)
     if not key then return nil end
     local p = r.people[key]
@@ -676,7 +702,7 @@ end
 function Store.OpenGroup(who, t, place)
     t = plainNumber(t)
     if type(who) ~= "table" or not t then return nil end
-    local r = root()
+    local r = home()
     local key, name, realm = resolveKey(r, who)
     if not key then return nil end
     local open, p = openEntry(r, key)
@@ -707,7 +733,7 @@ end
 --- @param t number|nil
 --- @return boolean
 function Store.CloseGroup(key, t)
-    local r = root()
+    local r = home()
     if type(key) ~= "string" then return false end
     r.groupsOpen[key] = nil
     local g = openEntry(r, key)
@@ -726,7 +752,7 @@ end
 --- @return boolean whether the entry changed
 function Store.GroupPlace(key, instance, difficulty)
     instance = plainText(instance)
-    local g = instance and type(key) == "string" and openEntry(root(), key)
+    local g = instance and type(key) == "string" and openEntry(home(), key)
     if not g or g.instance then return false end
     g.instance, g.difficulty = instance, plainText(difficulty)
     changed(key)
@@ -742,7 +768,7 @@ end
 function Store.GroupLoot(key, t, link)
     t, link = plainNumber(t), plainText(link)
     if not (t and link and link:find("|Hitem:", 1, true)) or type(key) ~= "string" then return false end
-    local g = openEntry(root(), key)
+    local g = openEntry(home(), key)
     if not g then return false end
     g.loot = g.loot or {}
     if #g.loot >= Store.LOOT_CAP then return false end
@@ -758,7 +784,7 @@ end
 function Store.StampGroups(t)
     t = plainNumber(t)
     if not t then return end
-    local r = root()
+    local r = home()
     for key in pairs(r.groupsOpen) do
         local g = openEntry(r, key)
         if g then g.seen = t else r.groupsOpen[key] = nil end
@@ -768,7 +794,7 @@ end
 --- The keys whose newest group entry is open (a fresh list).
 --- @return string[]
 function Store.OpenGroups()
-    local r, out = root(), {}
+    local r, out = home(), {}
     for key in pairs(r.groupsOpen) do
         if openEntry(r, key) then out[#out + 1] = key else r.groupsOpen[key] = nil end
     end
@@ -904,7 +930,7 @@ end
 --- @param budgetMs number
 --- @return boolean done
 function Store.Prune(now, budgetMs)
-    local r = root()
+    local r = home()
     if not pruneState or pruneState.root ~= r then pruneState = startPrune(r, now) end
     local st = pruneState
     if not pruneSlice(st, budgetMs or 5, clock()) then return false end

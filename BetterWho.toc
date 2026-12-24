@@ -162,6 +162,11 @@ modules\SavedTab.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua
+# Conventional: NS.TestData, test mode's sample world, read by core\BetterWho.lua at CALL time.
+modules\TestData.lua
+# LOAD-BEARING: after modules\TestData.lua (NS.TestData, a file-scope upvalue) and core\SimSetup.lua
+# (NS.SimSeam, its providers registered at FILE SCOPE); fills the scenarios modules\Sim.lua binds.
+modules\SimScenario.lua
 # LOAD-BEARING: builds the LibKa0s-Sim-1.0 instance at FILE SCOPE from NS.SimSeam (core\SimSetup.lua);
 # NS.Sim is read by settings\Slash.lua and the launcher at call time.
 modules\Sim.lua

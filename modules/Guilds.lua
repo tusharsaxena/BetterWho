@@ -478,7 +478,7 @@ end
 --- @param now number|nil
 --- @return boolean opened
 function G.Whisper(key, now)
-    if type(key) ~= "string" then return false end
+    if type(key) ~= "string" or (NS.TestData and NS.TestData.Refused(key)) then return false end
     if not NS.Compat.OpenWhisper(NS.CardData.ChatName(key), G.RecruitMessage(key)) then return false end
     NS.Store.MarkContacted(key, now or time())
     return true
@@ -494,6 +494,7 @@ function G.CanInvite() return NS.Compat.CanGuildInvite() == true end
 --- @return boolean invited
 function G.Invite(key, now)
     if type(key) ~= "string" or not G.CanInvite() then return false end
+    if NS.TestData and NS.TestData.Refused(key) then return false end
     if not NS.Compat.GuildInvite(NS.CardData.ChatName(key)) then return false end
     NS.Store.MarkContacted(key, now or time())
     return true

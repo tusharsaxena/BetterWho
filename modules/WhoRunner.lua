@@ -39,6 +39,10 @@ local _, NS = ...
 -- of the n known so far, `found` people merged. WHO_RESULTS() after each reply merged. WHO_DONE(floorHit)
 -- when the queue runs out or Stop abandons it. A stood-down addon sends and records nothing; the
 -- stand-down stops the search.
+--
+-- THE PREVIEW (test mode, modules/TestData.lua). Runner.Preview lays a sample search over the runner's
+-- own: Results and State answer it until test mode takes it away, a search starts or the results are
+-- cleared. The runner's own state underneath is never touched.
 
 NS.WhoRunner = NS.WhoRunner or {}
 local Runner = NS.WhoRunner
@@ -58,6 +62,7 @@ local results, byKey = {}, {}
 local timer
 local serial = 0      -- one more for every search started or cleared (the Search tab's cache key)
 local searchText      -- the search's own text: its first query written out, " + " and the rest
+local preview         -- test mode's sample search { rows, text }, answered in place of the runner's
 
 local function send(name, ...)
     if NS.bus and NS.MSG and not NS.IsStoodDown() then NS.bus:SendMessage(NS.MSG[name], ...) end
@@ -143,7 +148,7 @@ function Runner.Start(textOrSpecs)
         return false
     end
     results, byKey = {}, {}
-    serial, searchText = serial + 1, text
+    serial, searchText, preview = serial + 1, text, nil
     return true
 end
 
@@ -170,7 +175,17 @@ function Runner.Clear()
     cancelTimer()
     queue, current, waiting, timedOut, running, floorHit, stopped = {}, nil, false, false, false, false, false
     sent, planned, results, byKey = 0, 0, {}, {}
-    serial, searchText = serial + 1, nil
+    serial, searchText, preview = serial + 1, nil, nil
+end
+
+--- Lay a sample search over the runner's own (test mode): `rows` (Results' shape, each with `key`)
+--- found by `text`; nil takes it away. Results and State answer the preview while it is there.
+--- @param rows table[]|nil
+--- @param text string|nil
+function Runner.Preview(rows, text)
+    preview = type(rows) == "table" and { rows = rows, text = text } or nil
+    serial = serial + 1
+    send("WHO_RESULTS")
 end
 
 --- The search's state for the Search tab: { running, waiting (a reply outstanding), canContinue,
@@ -179,6 +194,10 @@ end
 --- (one more for every search started or cleared) }.
 --- @return table
 function Runner.State()
+    if preview then
+        return { running = false, waiting = false, canContinue = false, timedOut = false, stopped = false,
+            floorHit = false, i = 1, n = 1, found = #preview.rows, search = preview.text, serial = serial }
+    end
     local spec = current or queue[1]
     return { running = running, waiting = waiting, canContinue = running and not waiting and queue[1] ~= nil,
         timedOut = timedOut, stopped = stopped, floorHit = floorHit, i = sent, n = planned, found = #results,
@@ -189,7 +208,7 @@ end
 --- @return table[]
 function Runner.Results()
     local out = {}
-    for i, r in ipairs(results) do
+    for i, r in ipairs(preview and preview.rows or results) do
         local c = {}
         for k, v in pairs(r) do c[k] = v end
         out[i] = c

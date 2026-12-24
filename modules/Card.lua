@@ -121,6 +121,9 @@ local RUN = {
     end,
 }
 
+-- The actions that reach another player: refused on a sample person in test mode (NS.TestData.Refused).
+local OUTWARD = { whisper = true, invite = true, friend = true, ignore = true }
+
 --- Run one of the card's actions on `key`: whisper, invite, friend, ignore, copy, talents, inspect or
 --- forget. Answers whether it acted (forget: whether it asked).
 --- @param action string
@@ -129,6 +132,7 @@ local RUN = {
 function Card.Run(action, key)
     local fn = RUN[action]
     if not (fn and type(key) == "string") then return false end
+    if OUTWARD[action] and NS.TestData and NS.TestData.Refused(key) then return false end
     return fn(key) == true
 end
 

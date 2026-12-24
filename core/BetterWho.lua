@@ -72,12 +72,21 @@ end
 -- Test mode (preview-mode): session-only, on until turned off, ended by combat. Three surfaces,
 -- one handler: the `test` verb, the launcher's Test mode entry and the Master-controls checkbox.
 -- On, the Better Who window shows with its sample content under the test strip; off, the window
--- goes back to how the player left it. Nothing is stored. The sample content itself is BW-TESTSIM's.
+-- goes back to how the player left it. Nothing is stored. The sample content is modules/TestData.lua's,
+-- laid over the store on and taken away off (by the switch, combat or the stand-down).
 -- ---------------------------------------------------------------------------------------------
 
 function NS.IsTestMode() return NS.State.testMode == true end
 
 local openedForTest = false   -- test mode put the window up, so turning it off takes it down
+
+-- The sample world follows the mode (modules/TestData.lua): laid over the store before the window
+-- shows, taken away before it goes.
+local function sampleWorld(on)
+    local TD = NS.TestData
+    if not TD then return end
+    if on then TD.Enter() else TD.Exit() end
+end
 
 local function announceTestMode(on)
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.TEST_MODE_CHANGED, on) end
@@ -85,9 +94,9 @@ local function announceTestMode(on)
 end
 
 --- Flip test mode. Refuses while stood down (the one refusal helper) and refuses to START in
---- combat, printed once, before anything flips, so the verb, the launcher entry and the
---- Master-controls box refuse alike and the box re-reads unticked (preview-mode). Answers the new
---- state.
+--- combat or while a simulation runs (Sim host contract H5), printed once, before anything flips,
+--- so the verb, the launcher entry and the Master-controls box refuse alike and the box re-reads
+--- unticked (preview-mode). Answers the new state.
 function NS.ToggleTestMode()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return NS.IsTestMode() end
@@ -96,8 +105,14 @@ function NS.ToggleTestMode()
         NS.Debug("Test", "start refused (in combat)")
         return false
     end
+    if not NS.IsTestMode() and NS.Sim and NS.Sim:IsActive() then
+        NS.Print(NS.L["Test mode cannot start while a simulation runs."])
+        NS.Debug("Test", "start refused (a simulation runs)")
+        return false
+    end
     NS.State.testMode = not NS.IsTestMode()
     NS.Debug("Test", "test mode %s", NS.State.testMode and "on" or "off")
+    sampleWorld(NS.State.testMode)
     if NS.State.testMode then
         openedForTest = not NS.Window.IsShown()
         if openedForTest then NS.Window.Show() end
@@ -116,6 +131,7 @@ function addon:OnEnterCombat()
     if not NS.IsTestMode() then return end
     NS.State.testMode = false
     NS.Debug("Test", "test mode ended by combat")
+    sampleWorld(false)
     if openedForTest then
         openedForTest = false
         NS.Window.Hide()
@@ -143,6 +159,7 @@ end
 function NS.StandDown()
     NS.State.testMode = false
     openedForTest = false
+    sampleWorld(false)
     local first = runAll(NS.STAND_DOWN)
     NS.Window.StandDown()
     if NS.SimStandDown then NS.SimStandDown() end
