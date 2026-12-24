@@ -6,3 +6,5 @@ Measured at 892b04c: luacheck 0/0 (100 files); tests 381 passed / 0 failed / 1 s
 - low docs/test-cases.md:30, test_settings.lua header 15 vs 16. FIXED 6bddcb3 (regenerated).
 - medium modules/WhoRunner.lua:92, SetWhoToUi(true) never restored: CARRIED (needs the probe on both clients, RESUME M2/M3 open item).
 Gate at b9d318c: lua tests/run.lua 383 passed / 0 failed / 1 skipped (384); KA0S_KIT_CLIENT=forever the same; ka0s-bounded luacheck 0 warnings / 0 errors in 100 files; largest authored file Store.lua 1294 lines. Smoke TEST-6 and SAVED-7 added, blank.
+
+BW-VFY-M7 (verification of the milestone M7 review at b9d318c): the review handed to verification carried no findings (JSON []). The independent review's own findings (1 high, 2 medium, above) were already fixed by BW-RVW-01 6bddcb3 and BW-RVW-02 e777d4a before verification. Nothing to refute, nothing to fix, no BW-VFY-M7 commit. Gate at b9d318c: lua tests/run.lua 383 passed / 0 failed / 1 skipped on Retail and on Forever; ka0s-bounded luacheck 0 warnings / 0 errors in 100 files; largest authored .lua is modules/Store.lua at 1294 lines (cap 1500). Not pushed.
