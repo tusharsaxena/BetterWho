@@ -82,6 +82,10 @@ into `intern.guilds` or `0` for no guild, `src` one letter (`w` who, `n` namepla
 `m` mouseover, `g` group, `i` inspect). An empty field is unknown. A typical sighting is about 20
 bytes. Race, class and sex live on the person. No coordinates are ever stored.
 
+**`sex`** uses `UnitSex`'s numbering: 2 male, 3 female, 1 unknown. A `/who` row's `gender` is
+`Enum.UnitSex` (0 male, 1 female, 2 none); `NS.Compat.WhoInfo` maps it onto that scheme, and "none"
+reads as unknown (nil), which never overwrites a known value.
+
 **Unknown is not a change.** A nil level or guild (a source that cannot read it, or a Retail secret
 value skipped) never breaks the cooldown and never overwrites a known value; a guild of `""` is a
 known "no guild" and does.

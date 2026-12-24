@@ -289,9 +289,15 @@ function Compat.WhoCount()
   return shown, plainNumber(total) or shown
 end
 
+-- A /who row's `gender` is Enum.UnitSex (0 male, 1 female, 2 none); a unit's UnitSex answers 2 male,
+-- 3 female, 1 unknown. The person stores UnitSex's scheme alone (docs/schema.md), so the row's value
+-- is mapped onto it; "none" and anything else read as unknown (nil), never a value that overwrites a
+-- known one (P-WHO2 confirms Forever's field).
+local WHO_SEX = { [0] = 2, [1] = 3 }
+
 --- Row `i` of the last /who reply as a plain table, each field skipped when secret or blank (except
 --- the guild, "" for a guildless player, the store's known "no guild"):
---- { name, realm, fullName, guild, level, race, class, classToken, zone, sex }. With regional names
+--- { name, realm, fullName, guild, level, race, class, classToken, zone, sex (UnitSex's 2/3) }. With regional names
 --- (WoW Forever, forever-quirks-§4) the name is whole and the realm nil; otherwise "Name-Realm" is
 --- split at its first hyphen (a character name never holds one). Nil when the row or its name is
 --- missing or secret (P-WHO2, P-WHO8).
@@ -318,7 +324,7 @@ function Compat.WhoInfo(i)
     class = plainText(row.classStr),
     classToken = plainText(row.filename),
     zone = plainText(row.area),
-    sex = plainNumber(row.gender),
+    sex = WHO_SEX[plainNumber(row.gender) or -1],
   }
 end
 

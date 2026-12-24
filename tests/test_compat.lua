@@ -190,6 +190,31 @@ test("compat_secret_skip: a secret /who field is dropped, a secret name drops th
     assertEqual(total, 77)
 end)
 
+test("compat: a /who row's gender reads in UnitSex's numbering, as a unit's sex does (BW-VFY-M2)", function()
+    local realFL = M.C_FriendList
+    -- the /who row's gender is Enum.UnitSex (0 male, 1 female, 2 none); UnitSex answers 2 male,
+    -- 3 female, 1 unknown, and the person stores that one scheme
+    local rows = {}
+    for i, g in ipairs({ 0, 1, 2, 7 }) do
+        rows[i] = { fullName = "Who" .. i, level = 10, raceStr = "Orc", classStr = "Warrior",
+            filename = "WARRIOR", gender = g }
+    end
+    M.C_FriendList = { GetWhoInfo = function(i) return rows[i] end,
+        GetNumWhoResults = function() return #rows, #rows end }
+    local male, female, none, odd = NS.Compat.WhoInfo(1), NS.Compat.WhoInfo(2), NS.Compat.WhoInfo(3),
+        NS.Compat.WhoInfo(4)
+    M.C_FriendList = realFL
+    M.__units.party1 = { name = "Zul", guid = "Player-1-0Z", sex = 3 }
+    local unit = NS.Compat.UnitPlayer("party1")
+    M.__units.party1 = nil
+    -- red under: a reader that passes the row's Enum.UnitSex through
+    assertEqual(male.sex, 2, "a /who male is UnitSex's 2")
+    assertEqual(female.sex, 3, "a /who female is UnitSex's 3")
+    assertEqual(none.sex, nil, "no gender is unknown, never a value that overwrites a known one")
+    assertEqual(odd.sex, nil)
+    assertEqual(unit.sex, 3, "a unit's sex is passed as UnitSex answers it")
+end)
+
 test("compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs", function()
     local restore = T.kit.installSecretValue(M)
     assertEqual(NS.Compat.IsSecret(T.secret("x")), true)

@@ -31,7 +31,8 @@ chain sub-queries without a click there. Result:
 `/run local f=CreateFrame("Frame") f:RegisterEvent("WHO_LIST_UPDATE") f:SetScript("OnEvent",function() local i=C_FriendList.GetWhoInfo(1) print("WHO_LIST_UPDATE", C_FriendList.GetNumWhoResults()) if i then for k,v in pairs(i) do print(k,v) end end end)`,
 then `/who 1-60`. Read whether `WHO_LIST_UPDATE` fires once per reply, and which fields row 1 carries.
 Assumed: the table has `fullName`, `fullGuildName`, `level`, `raceStr`, `classStr`, `area`, `filename`
-(the class token) and `gender`, as on Retail (`Compat.WhoInfo`). A missing or renamed field reads as
+(the class token) and `gender`, as on Retail (`Compat.WhoInfo`), with `gender` in `Enum.UnitSex`'s
+numbering (0 male, 1 female, 2 none), which `Compat.WhoInfo` maps onto `UnitSex`'s 2/3/1. A missing or renamed field reads as
 absent on the card, never as an error. Result:
 
 **P-WHO3. The cap and the total.** On Forever and on Retail, `/who 1-80` on a busy realm, then
