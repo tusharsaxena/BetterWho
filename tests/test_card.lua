@@ -250,6 +250,18 @@ test("card_actions: Whisper, Invite and Add friend use the chat name; Forget ask
     if not ok then error(err, 0) end
 end))
 
+test("card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm", fresh(function()
+    if NS.Compat.RegionalNames() then
+        assertEqual(CD.ChatName(Store.Key("Healz")), "Healz", "regional names: the whole name")
+        return
+    end
+    local key = Store.Key("Healz-Stormrage")
+    assertEqual(CD.ChatName(key), "Healz-Stormrage", "never seen: the realm comes from the key")
+    Store.SetNote(key, "fast healer")
+    assertEqual(CD.ChatName(key), "Healz-Stormrage", "a note-only record keeps the key's realm")
+    assertEqual(CD.ChatName(Store.Key("Healz")), "Healz", "the player's own realm stays a bare name")
+end))
+
 test("card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect", fresh(function()
     local key = seeDaegun()
     assertTrue(NS.Card.UnitFor(key) == nil, "nowhere near")

@@ -323,6 +323,13 @@ function CD.ChatName(key)
     if not name then return nil end
     if NS.Compat.RegionalNames() then return name end
     local realm = p and p.realm
-    if blank(realm) then return name end
+    if blank(realm) then
+        -- No recorded realm (never seen, or a note-only record): the key's realm part, unless the key
+        -- is the player's own realm. A bare name means the own realm and could reach someone else.
+        if type(key) ~= "string" or NS.Store.Key(name) == key then return name end
+        realm = key:match("^[^%-]+%-(.+)$")
+        if blank(realm) then return name end
+        realm = realm:sub(1, 1):upper() .. realm:sub(2)
+    end
     return name .. "-" .. realm:gsub("[%s]", "")
 end
