@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 1
+NS.SCHEMA_VERSION = 2
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -11,6 +11,8 @@ NS.SCHEMA_VERSION = 1
 -- from any other addon's SavedVariables (library-stack-§6).
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
+    -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
+    { to = 2, run = function(sv) NS.Store.EnsureTables(sv and sv.global or NS.db.global) end },
 }
 
 function NS:InitDB()

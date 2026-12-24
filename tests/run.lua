@@ -134,6 +134,7 @@ Kit.run{
         "test_locale",
         "test_database",
         "test_bus",
+        "test_store",
         "test_slash",
         "test_window",
         "test_compat",

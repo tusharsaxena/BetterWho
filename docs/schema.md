@@ -14,6 +14,8 @@
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `window.minimized` | `false` | the minimize mark (`modules/Window.lua`) |
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
+| `capture.cooldown` | `3600` | no control yet (BW-CAPTURE adds the Capture rows); read by `modules/Store.lua` |
+| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | no control yet (BW-CAPTURE); read by `modules/Store.lua`'s prune and record |
 
 ## Named non-setting state
 
@@ -28,8 +30,49 @@
 |---|---|---|
 | `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (1) |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
+| `people`, `sightings`, `guids`, `intern` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua` |
+
+## The history store (`BetterWhoDB.global`, account-wide)
+
+`modules/Store.lua` owns these four tables; every other module goes through its API (`NS.Store`).
+
+| Table | Shape |
+|---|---|
+| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone}}, contacted, inspect, groups` |
+| `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
+| `guids[guid]` | the key a GUID was last seen under |
+| `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
+
+**The key** is an identity, never shown. On a realm client (Retail) it is `Name-realm`: the name with
+its first letter a capital and the rest lower case, the realm with spaces and hyphens removed and
+lowercased, and the player's own realm (`NS.Compat.RealmKey`) filled in when a source gives none, so
+a unit (`"Dae'gun"`, `"Argent Dawn"`), a `/who` row and a chat link (`"Dae'gun-ArgentDawn"`) and a
+typed `"dae'gun"` all key `Dae'gun-argentdawn`. With regional names (WoW Forever,
+forever-quirks-§4) a character is its whole name, so the key is that name, each word folded the same
+way, and any realm is ignored. ASCII letters and the Latin-1 letters (U+00C0 to U+00FE) fold. The
+GUID is not the key: it is stored on the person and indexed, so a name-only `/who` result and a
+GUID-bearing unit with the same name are one person, and a GUID-only report finds them. A renamed
+or transferred character is a new person (spec §6.2).
+
+**A packed sighting** is `t,zone,sub,level,guild,src,by`: `t` (seconds) and `level` in base 36,
+`zone`, `sub` and `by` as base-36 ids into `intern.zones` and `intern.chars`, `guild` a base-36 id
+into `intern.guilds` or `0` for no guild, `src` one letter (`w` who, `n` nameplate, `t` target,
+`m` mouseover, `g` group, `i` inspect). An empty field is unknown. A typical sighting is about 20
+bytes. Race, class and sex live on the person. No coordinates are ever stored.
+
+**Unknown is not a change.** A nil level or guild (a source that cannot read it, or a Retail secret
+value skipped) never breaks the cooldown and never overwrites a known value; a guild of `""` is a
+known "no guild" and does.
+
+**Retention.** `NS.Store.Prune(now, budgetMs)` runs in slices: sightings older than
+`retention.sightingsDays`, then the per-person cap, then people not seen for `retention.peopleDays`
+(never one with a note or a tag), then the global cap (`NS.Store.GLOBAL_CAP`, 150,000 sightings,
+the perf target BW-PERF measures), dropping whole hours, oldest first, until the total fits. *Purge
+all history* empties `sightings`, `guids` and `intern` and every summary; a person with a note or
+a tag keeps the note, the tags and their identity. The interned lists only grow between purges
+(zone names are bounded; guild names grow slowly).
 
 ## Migrations
 
 `core/Database.lua` runs every step above the stored version, in order, once. Version 1 is a no-op
-that stamps a fresh store. The sighting and history stores arrive with their own steps (BW-SIGHT).
+that stamps a fresh store. Version 2 makes the history store's four tables (`NS.Store.EnsureTables`).

@@ -25,6 +25,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 1) |
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
+| `modules/Store.lua` | `NS.Store`, the history store: the person key, the record and its cooldown, notes and tags, prune and the caps, forget, purge, the packed encoding |
 | `modules/Window.lua` | The Better Who window: chrome, lock, fold, the two strips, the key binding |
 | `modules/Sim.lua` | The simulator instance (`/bwho sim`), its refusals and panel |
 | `modules/Diagnostics.lua` | This addon's sections of the diagnostics report |
@@ -39,6 +40,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | Feature | Retail | WoW Forever | Declared in |
 |---|---|---|---|
 | Every feature in this scaffold | yes | yes | nowhere: nothing differs yet |
+| The person key | `Name-realm`, own realm filled in | the whole name, no realm | `modules/Store.lua` `Store.Key`, through `NS.Compat.RegionalNames` (forever-quirks-§4) |
 | `/who` split lists: classes, races, level cap | 13 classes, 26 races, 90 | 9 classes, 8 races, 60 | `core/Compat.lua` seeds, picked once by `ClientKey()` (clients-§5) |
 
 A character's name is read through `NS.Compat.UnitCharacterName`, which answers "First Surname" with no

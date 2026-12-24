@@ -56,4 +56,7 @@ end
 NS.MSG = Bus.Catalog(addonName, {
     -- core/BetterWho.lua NS.ToggleTestMode and the combat end of test mode. Payload: on (boolean).
     TEST_MODE_CHANGED = "Ka0s_BetterWho_TestModeChanged",
+    -- modules/Store.lua on any change to a person (a sighting, a dedupe's lastSeen, a note, a tag,
+    -- contact, forget). Payload: key (string), or nil when many people changed at once (prune, purge).
+    PERSON_UPDATED = "Ka0s_BetterWho_PersonUpdated",
 })

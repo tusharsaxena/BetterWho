@@ -48,6 +48,27 @@ Total.
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 
+### test_store.lua (18)
+
+- store_record_new
+- store_cooldown_same_zone_1h
+- store_level_change_breaks_cooldown
+- store_guild_change_breaks_cooldown
+- store_lastseen_updates_when_deduped
+- store_zone_change_records
+- key_normalization_sources
+- store_guid_name_merge
+- store_prune_30d
+- store_prune_keeps_noted_people
+- store_people_365d
+- store_per_person_cap_50
+- store_global_cap_drops_oldest
+- store_forget
+- store_purge
+- store_encode_roundtrip
+- store: a secret name or an unknown source is skipped, a secret field is dropped
+- store: AllSightings walks every person in chunks and reports done
+
 ### test_slash.lua (9)
 
 - slash: every entry is a positional triple
@@ -60,7 +81,7 @@ Total.
 - slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
 - slash: the /bw check reads the client's hash cache and any alias case
 
-### test_window.lua (12)
+### test_window.lua (13)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
@@ -74,6 +95,7 @@ Total.
 - window: Master scale and opacity reach the window
 - window: the sim strip docks under the title bar while a simulation is active, and hides after
 - window: the fold collapses the body and a second toggle restores it
+- window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
 
 ### test_compat.lua (8)
 
@@ -267,8 +289,9 @@ Total.
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
+| test_store.lua | 18 |
 | test_slash.lua | 9 |
-| test_window.lua | 12 |
+| test_window.lua | 13 |
 | test_compat.lua | 8 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -290,4 +313,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **168** |
+| **Total** | **187** |

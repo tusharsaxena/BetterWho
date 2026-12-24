@@ -18,6 +18,12 @@ NS.defaults = {
         -- centered at C.WINDOW's size. `minimized` is the window folded to its title bar (the minimize
         -- mark's state, stored like the lock and written by modules/Window.lua alone).
         window = { minimized = false },
+        -- The history store's rules (modules/Store.lua, spec §6.3 and §6.5). `capture.cooldown`: a
+        -- sighting of the same person in the same zone inside this many seconds is a dedupe.
+        -- `retention`: raw sightings are kept `sightingsDays`, a person's summary `peopleDays` after
+        -- they were last seen, and at most `perPerson` sightings per person (newest kept).
+        capture = { cooldown = 3600 },
+        retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50 },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
             skin        = NS.DEFAULT_SKIN or "ka0s",  -- the library's per-client default

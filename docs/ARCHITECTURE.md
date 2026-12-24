@@ -22,24 +22,27 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 
 ## Module Map
 
-`core/` holds the setup files, the addon object, the store and Compat; `modules/` the window, the
-simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+`core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
+store (`modules/Store.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
 ## Settings Schema
 
-`BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold
-and the skin) and a global part (`schemaVersion`, the minimap table). Every write goes through
+`BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
+the skin, the capture cooldown and the retention rules) and a global part (`schemaVersion`, the
+minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
+sightings, the GUID index and the interned names). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
 `modules/Window.lua` alone. Every key, writer and migration: [schema.md](schema.md).
 
 ## Message Bus
 
-One message, `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, sent by
-`NS.ToggleTestMode` and heard by the window's own bus target. `NS.MSG` is strict, so a misspelled
-constant raises. The execution plan's `BW_PERSON_UPDATED` will be declared as
-`Ka0s_BetterWho_PersonUpdated` under the standard's naming (architecture-§4).
+Two messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, sent by
+`NS.ToggleTestMode` and heard by the window's own bus target. `NS.MSG.PERSON_UPDATED` =
+`Ka0s_BetterWho_PersonUpdated` (the execution plan's `BW_PERSON_UPDATED`, architecture-§4), sent by
+`modules/Store.lua` on any change to a person with the key, or with nil after a prune or a purge
+that changed many. `NS.MSG` is strict, so a misspelled constant raises.
 
 ## Slash Commands
 
@@ -62,6 +65,8 @@ protected call: it wraps only `NS.Compat`'s world reads.
 
 ## Known Limitations
 
+- Nothing records sightings yet: `modules/Store.lua` is in place, and the capture sources arrive
+  with BW-CAPTURE, which also schedules the after-login prune.
 - The window is a shell. Search, history, the character card and insights arrive with BW-WHO,
   BW-SIGHT, BW-HIST, BW-CARD and BW-INSIGHT.
 - Test mode's strip promises sample players, but the window shows only its placeholder line until
@@ -96,7 +101,7 @@ protected call: it wraps only `NS.Compat`'s world reads.
 | `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (21 on 2026-12-24) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes are unanswered (BW-PROBES) |
-| `message-bus.md` | Not applicable | One message, not more than ten |
+| `message-bus.md` | Not applicable | Two messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 
