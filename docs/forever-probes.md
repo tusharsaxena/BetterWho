@@ -129,3 +129,21 @@ instance, and a secret name or GUID skips the sighting (BW-CAPTURE). Result:
 battleground: `/dump GetRealZoneText(), GetSubZoneText()`. Read whether both answer, and whether the
 sub-zone is blank anywhere. Assumed: the zone always answers and the sub-zone may be blank (a sighting
 stores a blank sub-zone, as a `/who` sighting does). Result:
+
+## Groups
+
+**P-INSTANCE. The instance's name and difficulty.** On Forever and on Retail, inside a dungeon:
+`/dump IsInInstance(), GetInstanceInfo()`. Read whether the first value is true and whether the name
+and the difficulty name (the fourth value) come back. Assumed: both answer on both clients, and a
+group entry names the dungeon and its difficulty (`Compat.InstanceInfo`). A blank difficulty leaves
+the entry without one, never an error. Result:
+
+**P-LOOT. Another member's loot line.** On Forever and on Retail, in a group, when another member
+loots an item:
+`/run local f=CreateFrame("Frame") f:RegisterEvent("CHAT_MSG_LOOT") f:SetScript("OnEvent",function(_,_,t,...) print(t, (select(11, ...))) end)`.
+Read the line as printed, how it spells the member's name (bare, `Name-Realm`, or on Forever the
+whole name), and whether the last value is the member's GUID. On Retail, also inside a dungeon, add
+`issecretvalue(t)` to the print. Assumed: the line is the client's `LOOT_ITEM` (or `_MULTIPLE`,
+`_PUSHED`, `_BONUS_ROLL`) GlobalString filled in, the name as the chat writes it (the realm only for
+another realm's player), and the GUID is the looter's; a secret line is skipped
+(`modules/Groups.lua`). Result:

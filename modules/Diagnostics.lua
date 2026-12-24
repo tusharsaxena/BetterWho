@@ -27,6 +27,8 @@ local function state(out)
     local c = NS.Capture.Counters()
     out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s off=%s", c.seen, c.new, c.deduped,
         c.skipped, c.excluded, c.off)
+    local g = NS.Groups.Counters()
+    out:add(TAG, "groups open=%s lootLines=%s loot=%s", g.open, g.lines, g.loot)
 end
 
 local function skin(out)

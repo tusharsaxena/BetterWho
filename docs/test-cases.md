@@ -86,6 +86,18 @@ Total.
 - capture_events_wired: the five events reach the handlers, and a stood-down addon records nothing
 - capture_prune_after_login: the stand-up runs the prune in slices
 
+### test_groups.lua (9)
+
+- groups_open_close
+- groups_loot_other_member
+- groups_ignores_own_loot
+- groups_count
+- groups: a /reload inside the group continues the entry, a stale one closes where it was last seen
+- groups: a pass before the client has loaded the roster closes nothing
+- groups: a member's secret name is skipped, and a group-only person survives the prune
+- groups: purge and forget drop the entries
+- groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
+
 ### test_slash.lua (9)
 
 - slash: every entry is a positional triple
@@ -114,12 +126,14 @@ Total.
 - window: the fold collapses the body and a second toggle restores it
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
 
-### test_compat.lua (8)
+### test_compat.lua (10)
 
 - compat: the client key matches the kit profile this run loads
 - compat: every world read answers a plain value, and the API's absence answers no
 - compat: a secret unit name is never answered
 - compat: the simulator wraps every member that is not a fact of the install (Sim-1.0 H2)
+- compat: InstanceInfo names the instance only inside one, and skips a secret
+- compat: a unit whose name the client has not loaded (Unknown) is no player yet
 - compat_classes_per_client: each client splits by its own classes, never a filtered Retail list
 - compat_classes_per_client: races follow the client and the player's faction, neutral ones in both
 - compat_secret_skip: a secret /who field is dropped, a secret name drops the whole row
@@ -308,9 +322,10 @@ Total.
 | test_bus.lua | 3 |
 | test_store.lua | 18 |
 | test_capture.lua | 14 |
+| test_groups.lua | 9 |
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
-| test_compat.lua | 8 |
+| test_compat.lua | 10 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -331,4 +346,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **201** |
+| **Total** | **212** |

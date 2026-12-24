@@ -37,10 +37,12 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |
 | `ZoneText()` | the player's zone and sub-zone, each nil when blank or secret | `GetRealZoneText`, `GetSubZoneText` |
 | `GroupUnits()` | the group's unit tokens: `raid1..N`, or `party1..N-1` | `GetNumGroupMembers`, `IsInRaid` |
+| `InstanceInfo()` | the instance's name and difficulty name, each nil when blank or secret; nil, nil outside an instance | `IsInInstance`, `GetInstanceInfo` |
+| `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
 
 The client and name members are pure: the simulator never wraps them, and neither does it wrap
-`IsSecret`, `Classes`, `ClassName`, `MaxLevel` or `ModifyMenus`. The three world reads, the `/who`
-reads, `CanInspect`, `Races` and the four sighting reads are wrapped by `core/SimSetup.lua`, so a
+`IsSecret`, `Classes`, `ClassName`, `MaxLevel`, `ModifyMenus` or `GlobalString`. The three world
+reads, the `/who` reads, `CanInspect`, `Races`, the four sighting reads and `InstanceInfo` are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 
 ## The probed seams

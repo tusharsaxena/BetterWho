@@ -86,6 +86,9 @@ modules\Store.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
 # event rows and steps to at FILE SCOPE; NS.Capture, read by the /who runner at CALL time.
 modules\Capture.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
+# event rows and steps to at FILE SCOPE; NS.Groups, read by the card at CALL time.
+modules\Groups.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

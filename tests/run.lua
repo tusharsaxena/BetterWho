@@ -136,6 +136,7 @@ Kit.run{
         "test_bus",
         "test_store",
         "test_capture",
+        "test_groups",
         "test_slash",
         "test_window",
         "test_compat",

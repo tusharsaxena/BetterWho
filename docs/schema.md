@@ -32,11 +32,11 @@
 |---|---|---|
 | `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (1) |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
-| `people`, `sightings`, `guids`, `intern` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua` |
+| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua` |
 
 ## The history store (`BetterWhoDB.global`, account-wide)
 
-`modules/Store.lua` owns these four tables; every other module goes through its API (`NS.Store`).
+`modules/Store.lua` owns these five tables; every other module goes through its API (`NS.Store`).
 
 | Table | Shape |
 |---|---|
@@ -44,6 +44,18 @@
 | `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
+| `groupsOpen[key]` | `true` for each person whose newest group entry is still open, so a new session closes the stale ones without walking everyone |
+
+**Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, instance,
+difficulty, loot = {{t, link}}}}`, oldest first. `modules/Groups.lua` decides when an entry opens
+and closes; the store writes it (`OpenGroup`, `CloseGroup`, `GroupPlace`, `GroupLoot`,
+`StampGroups`). `stop` is nil while the entry is open, and at most one entry per person is open (the
+newest). `seen` is the logout's or stand-down's stamp on an open entry: the next session closes the
+entry there when the member is gone. `zone` is where the group was formed; `instance` and
+`difficulty` the first instance the group went into. `loot` holds the item links the member
+received while grouped. Caps (builder's call): the newest `NS.Store.GROUPS_CAP` (50) entries per
+person and the first `NS.Store.LOOT_CAP` (30) items per entry. A group counts as activity for
+*Keep people for*: a member grouped out of sight has no sighting, and the group alone keeps them.
 
 **The key** is an identity, never shown. On a realm client (Retail) it is `Name-realm`: the name with
 its first letter a capital and the rest lower case, the realm with spaces and hyphens removed and
@@ -70,7 +82,8 @@ known "no guild" and does.
 `retention.sightingsDays`, then the per-person cap, then people not seen for `retention.peopleDays`
 (never one with a note or a tag), then the global cap (`NS.Store.GLOBAL_CAP`, 150,000 sightings,
 the perf target BW-PERF measures), dropping whole hours, oldest first, until the total fits. *Purge
-all history* empties `sightings`, `guids` and `intern` and every summary; a person with a note or
+all history* empties `sightings`, `guids`, `intern` and `groupsOpen` and every summary (groups with
+you included); a person with a note or
 a tag keeps the note, the tags and their identity. The interned lists only grow between purges
 (zone names are bounded; guild names grow slowly).
 

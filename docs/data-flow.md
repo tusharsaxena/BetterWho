@@ -20,6 +20,10 @@
 | `UPDATE_MOUSEOVER_UNIT` | `addon:OnCaptureMouseover` | The player under the mouse |
 | `GROUP_ROSTER_UPDATE` | `addon:OnCaptureRoster` | One pass over the group's members, a second after a burst settles |
 | `INSPECT_READY` | `addon:OnCaptureInspect` | The inspected player, found among target, focus, mouseover and the group by GUID |
+| `GROUP_ROSTER_UPDATE` | `addon:OnGroupsRoster` | One group pass (`NS.Groups.Sync`) a second after a burst settles; shares the event with the capture row through the dispatcher |
+| `PLAYER_ENTERING_WORLD` | `addon:OnGroupsWorld` | A group pass, then the open entries take the instance's name and difficulty |
+| `CHAT_MSG_LOOT` | `addon:OnGroupsLoot` | While grouped, another member's loot goes on their open entry |
+| `PLAYER_LOGOUT` | `addon:OnGroupsLogout` | Stamps the open entries, so the next session can close the stale ones where they were last seen |
 
 Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
 
@@ -36,6 +40,19 @@ and `capture.world` switch the two families off; a stood-down addon records noth
 O(1): nothing walks the store (`tests/test_capture.lua` `capture_handler_o1` counts the VM
 instructions at 10 and at 20,000 people).
 
+## Groups with you
+
+`NS.Groups.Sync` walks the group's units (`NS.Compat.GroupUnits`, each through
+`NS.Compat.UnitPlayer`, in sight or not) and calls `NS.Store.OpenGroup` for each member: a new entry
+when none is open, the open one continued otherwise. A member in the session's open set who is no
+longer in the group is closed at the pass's time (`NS.Store.CloseGroup`); alone, every one closes.
+The first pass of a session also closes each saved open entry (`NS.Store.OpenGroups`) whose member
+is gone, at the stamp the logout or the stand-down left on it, so a `/reload` inside a group
+continues the entry. `CHAT_MSG_LOOT` costs one table test while the player is alone; grouped, the
+line is read with the client's own `LOOT_ITEM*` patterns (the player's own lines first, and never
+recorded), the looter keyed through `NS.Store.Key` or the event's GUID, and an open member's item
+stored with `NS.Store.GroupLoot`. The card reads `NS.Groups.For(key)` and `NS.Groups.Count(key)`.
+
 ## The prune
 
 Every stand-up (login included) arms `NS.Capture.SchedulePrune`: ten seconds later
@@ -45,7 +62,8 @@ Every stand-up (login included) arms `NS.Capture.SchedulePrune`: ten seconds lat
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: every event, timer and bus
-registration dropped, the sim stopped and its panel closed, test mode ended, the window hidden. The
+registration dropped, the sim stopped and its panel closed, test mode ended, the window hidden, and
+the open group entries stamped (`NS.Store.StampGroups`) and the session's open set forgotten. The
 stand-up replays the bus record and re-registers from current state (slash-commands-§7).
 
 ## Test mode and the simulator

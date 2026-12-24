@@ -112,5 +112,24 @@ return function()
         return unit == "player"
     end
     M.GetRealZoneText = function() return M.__context.zone end
+    -- The instance the player is in (modules/Groups.lua through core/Compat.lua's InstanceInfo):
+    -- `M.__context.instanceName` and `.difficultyName`, read only while IsInInstance answers true.
+    M.GetInstanceInfo = function()
+        local ctx = M.__context
+        return ctx.instanceName, ctx.instanceType, ctx.difficultyID or 0, ctx.difficultyName
+    end
+    -- The enUS loot lines modules/Groups.lua reads CHAT_MSG_LOOT with (GlobalStrings).
+    M.LOOT_ITEM = "%s receives loot: %s."
+    M.LOOT_ITEM_MULTIPLE = "%s receives loot: %sx%d."
+    M.LOOT_ITEM_SELF = "You receive loot: %s."
+    M.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
+    M.LOOT_ITEM_PUSHED = "%s receives item: %s."
+    M.LOOT_ITEM_PUSHED_MULTIPLE = "%s receives item: %sx%d."
+    M.LOOT_ITEM_PUSHED_SELF = "You receive item: %s."
+    M.LOOT_ITEM_PUSHED_SELF_MULTIPLE = "You receive item: %sx%d."
+    M.LOOT_ITEM_BONUS_ROLL = "%s receives bonus loot: %s."
+    M.LOOT_ITEM_BONUS_ROLL_MULTIPLE = "%s receives bonus loot: %sx%d."
+    M.LOOT_ITEM_BONUS_ROLL_SELF = "You receive bonus loot: %s."
+    M.LOOT_ITEM_BONUS_ROLL_SELF_MULTIPLE = "You receive bonus loot: %sx%d."
     return M
 end

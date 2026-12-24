@@ -348,8 +348,9 @@ local function inSight(unit)
 end
 
 --- Another player's unit as a sighting's facts, or nil: no unit, not a player, the player
---- themself, or a name, GUID or player flag that is missing or secret (a secret one skips the whole
---- sighting, spec §6.1). Every other field is nil when the client hands back a secret or nothing:
+--- themself, a name, GUID or player flag that is missing or secret (a secret one skips the whole
+--- sighting, spec §6.1), or a name the client has not loaded yet (UNKNOWNOBJECT, "Unknown", which a
+--- group member reads as for a moment after login). Every other field is nil when the client hands back a secret or nothing:
 --- { name, realm, guid, level, class (the token, as /who's classToken), race (localized, as /who's),
 --- sex, guild, visible }. `level` is nil for a level the client hides (-1, "??"); `guild` is nil when
 --- the client gives none, never "" (a unit's missing guild may only be unloaded); `visible` is
@@ -364,7 +365,7 @@ function Compat.UnitPlayer(unit)
   local guid = unitGUID(unit)
   if not guid or guid == unitGUID("player") then return nil end
   local name, realm = Compat.UnitCharacterName(unit)
-  if not name then return nil end
+  if not name or rawequal(name, plainString(_G.UNKNOWNOBJECT)) then return nil end
   local level = UnitLevel and plainNumber(UnitLevel(unit))
   if level and level <= 0 then level = nil end
   local class, race
@@ -386,6 +387,27 @@ function Compat.ZoneText()
   local sub = GetSubZoneText and plainText(GetSubZoneText()) or nil
   if sub == zone then sub = nil end
   return zone, sub
+end
+
+--- The instance the player is in: its name and its difficulty's name (GetInstanceInfo), each nil
+--- when blank or secret; nil, nil outside an instance or with no API (probe P-INSTANCE).
+--- @return string|nil name, string|nil difficulty
+function Compat.InstanceInfo()
+  if not (GetInstanceInfo and IsInInstance) then return nil, nil end
+  local inside = IsInInstance()
+  if isSecret(inside) or not inside then return nil, nil end
+  local name, _, _, difficulty = GetInstanceInfo()
+  return plainText(name), plainText(difficulty)
+end
+
+--- The client's GlobalString `name` (a LOOT_ITEM* line), raw, read at call time, so a string another
+--- addon rewrites at run time is read as it now stands; nil for a non-string name. The caller treats
+--- a secret or empty answer as absent.
+--- @param name string
+--- @return any
+function Compat.GlobalString(name)
+  if type(name) ~= "string" then return nil end
+  return _G[name]
 end
 
 --- The unit tokens of the player's group: raid1..N in a raid (the player among them), party1..N-1

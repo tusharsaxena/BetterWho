@@ -21,6 +21,7 @@ theme, and a retired number is never reused.
 | COMBAT-1..1 | Combat | The panel in combat |
 | PROFILE-1..1 | Profile | A profile switch |
 | CAPTURE-1..3 | Capture | Sightings from units and the group, secret values in an instance |
+| GROUPS-1..2 | Groups | Groups with you: entries opened and closed, loot other members receive |
 | DIAG-1..2 | Diagnostics | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | A library-absent install |
 
@@ -205,6 +206,20 @@ theme, and a retired number is never reused.
 
 - **Do:** Retail: enter a dungeon with a group, fight a few packs with nameplates shown, then `/bwho diagnostics`.
 - **Expect:** No Lua error and no secret-value error at any point; `skipped` may grow (secret names inside the instance are skipped), and the window and the game stay smooth while many plates appear.
+- **Result:**
+
+## Groups
+
+### GROUPS-1
+
+- **Do:** On each client, join a group with two other players, wait two seconds, `/bwho diagnostics`; `/reload`, `/bwho diagnostics`; then have one member leave and, after a minute, leave the group yourself. `/bwho diagnostics` once more.
+- **Expect:** No Lua error. The `groups` line's `open` is the number of other members after joining and again after the reload (the reload continues the same entries), drops by one when the member leaves, and reads 0 once you are alone. (The card's *Grouped N×* and With-you timeline show these entries once BW-CARD lands; probe P-INSTANCE.)
+- **Result:**
+
+### GROUPS-2
+
+- **Do:** On each client, in a group, run a dungeon or kill a few creatures until another member loots an item, and loot one yourself. `/bwho diagnostics`. Retail: also inside a dungeon, with secret values in play.
+- **Expect:** No Lua error and no secret-value error. The `groups` line's `lootLines` has grown, and `loot` grew by the other members' items only: your own loot is never counted (probe P-LOOT).
 - **Result:**
 
 ## Diagnostics

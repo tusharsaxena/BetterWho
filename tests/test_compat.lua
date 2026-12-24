@@ -45,13 +45,45 @@ test("compat: the simulator wraps every member that is not a fact of the install
     local wrapped = {}
     for _, k in ipairs(seam:Keys()) do wrapped[k] = true end
     for _, k in ipairs({ "InCombatLockdown", "IsInInstance", "IsInGroup", "SendWho", "WhoCount", "WhoInfo",
-        "CanInspect", "Races" }) do
+        "CanInspect", "Races", "InstanceInfo" }) do
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
     for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "IsSecret", "Classes", "ClassName",
-        "MaxLevel", "ModifyMenus" }) do
+        "MaxLevel", "ModifyMenus", "GlobalString" }) do
         assertTrue(not wrapped[k], k .. " is pure and never wrapped")
     end
+end)
+
+test("compat: InstanceInfo names the instance only inside one, and skips a secret", function()
+    local ctx = M.__context
+    local saved = { ctx.inInstance, ctx.instanceType, ctx.instanceName, ctx.difficultyName }
+    ctx.inInstance, ctx.instanceType, ctx.instanceName, ctx.difficultyName = false, "none", "Stale", "Normal"
+    local name, diff = NS.Compat.InstanceInfo()
+    assertEqual(name, nil, "outside an instance there is none")
+    assertEqual(diff, nil)
+    ctx.inInstance, ctx.instanceType = true, "party"
+    name, diff = NS.Compat.InstanceInfo()
+    assertEqual(name, "Stale")
+    assertEqual(diff, "Normal")
+    ctx.instanceName, ctx.difficultyName = T.secret("Secret Keep"), ""
+    name, diff = NS.Compat.InstanceInfo()
+    -- red under: a reader that hands a secret or a blank on
+    assertEqual(name, nil)
+    assertEqual(diff, nil)
+    ctx.inInstance, ctx.instanceType, ctx.instanceName, ctx.difficultyName = saved[1], saved[2], saved[3], saved[4]
+end)
+
+test("compat: a unit whose name the client has not loaded (Unknown) is no player yet", function()
+    local real = M.UNKNOWNOBJECT
+    M.UNKNOWNOBJECT = "Unknown"
+    M.__units.party1 = { name = "Unknown", guid = "Player-1-0Z" }
+    local u = NS.Compat.UnitPlayer("party1")
+    M.__units.party1 = { name = "Zul", guid = "Player-1-0Z" }
+    local known = NS.Compat.UnitPlayer("party1")
+    M.__units.party1, M.UNKNOWNOBJECT = nil, real
+    -- red under: a reader that records a placeholder name as a person
+    assertEqual(u, nil)
+    assertEqual(known and known.name, "Zul")
 end)
 
 -- ── BW-PROBES: the /who, inspect, menu and roster seams (docs/forever-probes.md) ──────────────

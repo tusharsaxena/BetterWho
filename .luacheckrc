@@ -31,7 +31,7 @@ read_globals = {
   "LOCALIZED_CLASS_NAMES_MALE",
   -- the sighting reads (core/Compat.lua, probes P-NAMEPLATE and P-ZONE)
   "UnitIsPlayer", "UnitGUID", "UnitLevel", "UnitRace", "UnitSex", "UnitIsVisible", "GetGuildInfo",
-  "GetRealZoneText", "GetSubZoneText", "GetNumGroupMembers", "IsInRaid",
+  "GetRealZoneText", "GetSubZoneText", "GetNumGroupMembers", "IsInRaid", "GetInstanceInfo",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }
 

@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -32,7 +32,7 @@ store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), the w
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
 the skin, the capture switches, cooldown and never-record zones, and the retention rules) and a global part (`schemaVersion`, the
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
-sightings, the GUID index and the interned names). Every write goes through
+sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
 `modules/Window.lua` alone. Every key, writer and migration: [schema.md](schema.md).
 
@@ -52,11 +52,13 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Six, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
-mode) and the five sighting sources `modules/Capture.lua` declares (`NAME_PLATE_UNIT_ADDED`,
-`PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`). The
-stand-down drops them and the stand-up re-registers them (slash-commands-§7); every stand-up also arms
-the chunked retention prune. The lifecycle, capture and the prune: [data-flow.md](data-flow.md).
+Nine, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
+mode), the five sighting sources `modules/Capture.lua` declares (`NAME_PLATE_UNIT_ADDED`,
+`PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`) and the
+group record's `GROUP_ROSTER_UPDATE` (shared through the dispatcher), `PLAYER_ENTERING_WORLD`,
+`CHAT_MSG_LOOT` and `PLAYER_LOGOUT` (`modules/Groups.lua`). The stand-down drops them and the
+stand-up re-registers them (slash-commands-§7); every stand-up also arms the chunked retention prune
+and a group pass. The lifecycle, capture and the prune: [data-flow.md](data-flow.md).
 
 ## Taint Notes
 
@@ -74,6 +76,12 @@ protected call: it wraps only `NS.Compat`'s world reads.
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
   another language *Record in capital cities* off excludes nothing until the list carries that
   language's names.
+- Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
+  list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS).
+  A loot line is matched with the client's own `LOOT_ITEM*` strings, so a chat addon that rewrites
+  them into a shape the strings no longer describe stops the loot list until it puts them back.
+  A member's group entry names the first instance the group entered; a second dungeon in the same
+  group is not a second entry.
 - The window is a shell. Search, history, the character card and insights arrive with BW-WHO,
   BW-SIGHT, BW-HIST, BW-CARD and BW-INSIGHT.
 - Test mode's strip promises sample players, but the window shows only its placeholder line until

@@ -6,9 +6,16 @@ local _, NS = ...
 -- NS.MSG.PERSON_UPDATED. Nothing else touches the tables below.
 --
 -- THE ROOT is BetterWhoDB.global (account-wide, spec §6): `people[key]` (the summary, a plain
--- table), `sightings[key]` (an array of packed strings, oldest first), `guids[guid] = key` and
--- `intern` (the zone, guild and "seen by" name lists the packed strings index). Store.Attach swaps
--- in another root (the suites and the offline perf scenarios build their own).
+-- table), `sightings[key]` (an array of packed strings, oldest first), `guids[guid] = key`,
+-- `intern` (the zone, guild and "seen by" name lists the packed strings index) and `groupsOpen[key]`
+-- (the people whose newest group entry is still open, so a new session can close the stale ones
+-- without walking everyone). Store.Attach swaps in another root (the suites and the offline perf
+-- scenarios build their own).
+--
+-- GROUPS WITH YOU (spec §6.6) live on the person, `groups = {{start, stop, seen, zone, instance,
+-- difficulty, loot = {{t, link}}}}`, oldest first; modules/Groups.lua decides when an entry opens and
+-- closes and writes through OpenGroup, CloseGroup, GroupPlace, GroupLoot and StampGroups. At most one
+-- entry per person is open, and it is always the newest.
 --
 -- THE KEY (spec §6.2) is an identity, never displayed: "Name-realm" with the name's letters folded
 -- to a capital and lower case and the realm stripped of spaces and hyphens and lowercased, the
@@ -35,6 +42,10 @@ Store.GLOBAL_CAP = 150000
 -- AllSightings walks this many people per step at most, inside the step's time budget.
 Store.CHUNK_PEOPLE = 400
 Store.CHUNK_MS = 4
+-- Groups with you (builder's call): the newest GROUPS_CAP entries per person, and the first
+-- LOOT_CAP items per entry (a long farm group stops listing, it never grows without bound).
+Store.GROUPS_CAP = 50
+Store.LOOT_CAP = 30
 
 local SOURCE_CODE = { who = "w", nameplate = "n", target = "t", mouseover = "m", group = "g", inspect = "i" }
 local SOURCE_NAME = {}
@@ -48,6 +59,7 @@ local function ensure(r)
     r.people = r.people or {}
     r.sightings = r.sightings or {}
     r.guids = r.guids or {}
+    r.groupsOpen = r.groupsOpen or {}
     local i = r.intern or {}
     r.intern = i
     i.zones, i.guilds, i.chars = i.zones or {}, i.guilds or {}, i.chars or {}
@@ -538,15 +550,150 @@ function Store.MarkContacted(key, t)
     changed(key)
 end
 
+-- ── groups with you (spec §6.6; modules/Groups.lua decides, these write) ──────────────────────
+
+-- `key`'s open group entry (always the newest), or nil.
+local function openEntry(r, key)
+    local p = r.people[key]
+    local g = p and p.groups and p.groups[#p.groups]
+    if g and g.stop == nil then return g, p end
+    return nil, p
+end
+
+--- Open a group entry at `t` for the member `who` describes (Compat.UnitPlayer's shape: name, realm?,
+--- guid?, class?, race?, sex?) in `place` = { zone?, instance?, difficulty? }, or continue the one
+--- already open (a roster pass that changes nothing, a /reload inside the group). The person is
+--- created when the member was never seen. Answers the key, and true when a new entry opened; nil
+--- for a secret or missing name with no known GUID. Level and guild are a sighting's business.
+--- @param who table
+--- @param t number
+--- @param place table|nil
+--- @return string|nil key, boolean|nil opened
+function Store.OpenGroup(who, t, place)
+    t = plainNumber(t)
+    if type(who) ~= "table" or not t then return nil end
+    local r = root()
+    local key, name, realm = resolveKey(r, who)
+    if not key then return nil end
+    local open, p = openEntry(r, key)
+    if open then
+        open.seen = nil
+        r.groupsOpen[key] = true
+        return key, false
+    end
+    if not p then
+        p = newPerson(key, nil)
+        r.people[key] = p
+    end
+    local guid = updateIdentity(p, name, realm, who)
+    if guid then r.guids[guid] = key end
+    place = type(place) == "table" and place or {}
+    p.groups = p.groups or {}
+    p.groups[#p.groups + 1] = { start = t, zone = plainText(place.zone), instance = plainText(place.instance),
+        difficulty = plainText(place.difficulty), loot = {} }
+    while #p.groups > Store.GROUPS_CAP do table.remove(p.groups, 1) end
+    r.groupsOpen[key] = true
+    changed(key)
+    return key, true
+end
+
+--- Close `key`'s open group entry at `t` (nil: where it was last stamped, else its start). Answers
+--- whether one was open.
+--- @param key string
+--- @param t number|nil
+--- @return boolean
+function Store.CloseGroup(key, t)
+    local r = root()
+    if type(key) ~= "string" then return false end
+    r.groupsOpen[key] = nil
+    local g = openEntry(r, key)
+    if not g then return false end
+    g.stop = plainNumber(t) or g.seen or g.start
+    if g.stop < g.start then g.stop = g.start end
+    g.seen = nil
+    changed(key)
+    return true
+end
+
+--- Name the instance `key`'s open group went into, unless the entry already names one.
+--- @param key string
+--- @param instance string
+--- @param difficulty string|nil
+--- @return boolean whether the entry changed
+function Store.GroupPlace(key, instance, difficulty)
+    instance = plainText(instance)
+    local g = instance and type(key) == "string" and openEntry(root(), key)
+    if not g or g.instance then return false end
+    g.instance, g.difficulty = instance, plainText(difficulty)
+    changed(key)
+    return true
+end
+
+--- Add the item `link` that `key` received at `t` to their open group entry. Answers whether it was
+--- stored (no open entry, a secret or non-item link, or a full entry store nothing).
+--- @param key string
+--- @param t number
+--- @param link string
+--- @return boolean
+function Store.GroupLoot(key, t, link)
+    t, link = plainNumber(t), plainText(link)
+    if not (t and link and link:find("|Hitem:", 1, true)) or type(key) ~= "string" then return false end
+    local g = openEntry(root(), key)
+    if not g then return false end
+    g.loot = g.loot or {}
+    if #g.loot >= Store.LOOT_CAP then return false end
+    g.loot[#g.loot + 1] = { t, link }
+    changed(key)
+    return true
+end
+
+--- Stamp `t` on every open group entry: the time a session or a running addon last saw the group,
+--- which a stale entry closes at when the next session finds the member gone (the logout, the
+--- stand-down).
+--- @param t number
+function Store.StampGroups(t)
+    t = plainNumber(t)
+    if not t then return end
+    local r = root()
+    for key in pairs(r.groupsOpen) do
+        local g = openEntry(r, key)
+        if g then g.seen = t else r.groupsOpen[key] = nil end
+    end
+end
+
+--- The keys whose newest group entry is open (a fresh list).
+--- @return string[]
+function Store.OpenGroups()
+    local r, out = root(), {}
+    for key in pairs(r.groupsOpen) do
+        if openEntry(r, key) then out[#out + 1] = key else r.groupsOpen[key] = nil end
+    end
+    return out
+end
+
 -- ── retention ────────────────────────────────────────────────────────────────────────────────
 
 local function keeps(p)
     return p ~= nil and ((p.note ~= nil and p.note ~= "") or (p.tags ~= nil and #p.tags > 0))
 end
 
+-- When the person was last with the player: last seen, or the newest group's end (or its last
+-- stamp, or now for one still open), whichever is later. A member grouped out of sight has no
+-- sighting, and the group alone keeps them.
+local function lastActive(p, now)
+    local t = p.lastSeen or 0
+    local g = p.groups and p.groups[#p.groups]
+    if g then
+        local gt = g.stop or (g.seen and math.max(g.seen, g.start or 0)) or now
+        if gt and gt > t then t = gt end
+    end
+    return t
+end
+
 local function dropPerson(r, key)
     local p = r.people[key]
     if p and p.guid and r.guids[p.guid] == key then r.guids[p.guid] = nil end
+    r.groupsOpen[key] = nil
     r.people[key] = nil
     r.sightings[key] = nil
 end
@@ -577,7 +724,7 @@ end
 -- histogram the global cap reads.
 local function pruneOne(r, st, key)
     local p, list = r.people[key], r.sightings[key]
-    if p and not keeps(p) and (p.lastSeen or 0) < st.peopleCutoff then
+    if p and not keeps(p) and lastActive(p, st.now) < st.peopleCutoff then
         dropPerson(r, key)
         st.removed = true
         return
@@ -611,7 +758,7 @@ local function startPrune(r, now)
         if not r.people[key] then keys[#keys + 1] = key end
     end
     return {
-        root = r, keys = keys, pos = 1, phase = 1, total = 0, hist = {}, perPerson = perPerson,
+        root = r, keys = keys, pos = 1, phase = 1, total = 0, hist = {}, perPerson = perPerson, now = now,
         sightCutoff = now - sightDays * DAY, peopleCutoff = now - peopleDays * DAY,
     }
 end
@@ -669,9 +816,9 @@ function Store.Forget(key)
     return true
 end
 
---- Purge all history (spec §6.5): every sighting and every person summary. A person with a note or
---- tag keeps the note, the tags and who they are (name, realm, GUID, race, class, sex); their
---- history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
+--- Purge all history (spec §6.5): every sighting and every person summary, groups with you
+--- included. A person with a note or tag keeps the note, the tags and who they are (name, realm,
+--- GUID, race, class, sex); their history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
 function Store.Purge()
     local r = root()
     local kept = {}
@@ -681,7 +828,7 @@ function Store.Purge()
                 race = p.race, sex = p.sex, note = p.note, tags = p.tags, levels = {}, guilds = {} }
         end
     end
-    r.people, r.sightings, r.guids = kept, {}, {}
+    r.people, r.sightings, r.guids, r.groupsOpen = kept, {}, {}, {}
     for key, p in pairs(kept) do
         if p.guid then r.guids[p.guid] = key end
     end
@@ -700,6 +847,10 @@ function Store.Stats()
     for _, p in pairs(r.people) do
         people = people + 1
         bytes = bytes + 160 + #(p.note or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
+        for _, g in ipairs(p.groups or {}) do
+            bytes = bytes + 96
+            for _, l in ipairs(g.loot or {}) do bytes = bytes + 40 + #(l[2] or "") end
+        end
     end
     for _, list in pairs(r.sightings) do
         sightings = sightings + #list
