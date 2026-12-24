@@ -23,7 +23,28 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InCombatLockdown` | the combat lockdown | the client |
 | `IsInInstance` | inside, and the instance type | the client |
 | `IsInGroup` | whether the player is in a group | the client |
+| `IsSecret(v)` | whether `v` is a 12.0 secret value | LibKa0s-Compat-1.0, with the one-rung stub |
+| `Classes()` | this client's class tokens (a copy) | per-client seed (clients-§5) |
+| `ClassName(token)` | a class's name as `/who`'s `c-"…"` takes it | `LOCALIZED_CLASS_NAMES_MALE`, else the token |
+| `Races()` | the race names the player's `/who` can return: own faction plus neutral | per-client seed, `UnitFactionGroup` |
+| `MaxLevel()` | the level cap | `GetMaxLevelForPlayerExpansion`, else the seed (Retail 90, Forever 60) |
+| `SendWho(text)` | sends a `/who` (hardware-event paths only) | `C_FriendList.SendWho` |
+| `WhoCount()` | rows in the last reply, and the total matched | `C_FriendList.GetNumWhoResults` |
+| `WhoInfo(i)` | row `i` as `{ name, realm, fullName, guild, level, race, class, classToken, zone, sex }` | `C_FriendList.GetWhoInfo` |
+| `CanInspect(unit)` | whether `unit` can be inspected now | `CanInspect` |
+| `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
 
-The client and name members are pure: the simulator never wraps them. The three world reads are
-wrapped by `core/SimSetup.lua`, so a simulation can answer them. The `/who`, inspect and menu seams
-are BW-PROBES' and land here.
+The client and name members are pure: the simulator never wraps them, and neither does it wrap
+`IsSecret`, `Classes`, `ClassName`, `MaxLevel` or `ModifyMenus`. The three world reads, the `/who`
+reads, `CanInspect` and `Races` are wrapped by `core/SimSetup.lua`, so a simulation can answer them
+(scripted `/who` replies among them).
+
+## The probed seams
+
+Every assumption the `/who`, inspect, menu and roster seams make is a probe in
+[`forever-probes.md`](forever-probes.md), with the line to type and the answer the code reads. A
+secret field is skipped field by field; a secret or missing name drops the whole `/who` row. Classes,
+races and the level cap are two seed lists picked once by `ClientKey()` (clients-§5): Forever's class
+ids skip 6 and 10 (forever-quirks-§5), so no list comes from a `GetNumClasses()` loop. Races are
+filtered to the player's faction plus the neutral ones because `/who` lists only the player's own
+faction (probe P-WHO5); a different answer there drops the filter.

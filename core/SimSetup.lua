@@ -12,7 +12,10 @@ local addonName, NS = ...
 --
 -- PURE. Which client this is (IsForever, IsRetail, ClientKey, ForClient) and how this client spells
 -- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey) are facts of the install, not of
--- the simulated world.
+-- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
+-- (Classes, ClassName, MaxLevel) and the menu registration (ModifyMenus). The /who reads (SendWho,
+-- WhoCount, WhoInfo), CanInspect and Races (which reads the player's faction) are wrapped, so a
+-- simulation can script /who replies.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.
@@ -29,6 +32,7 @@ NS.SimHost = NS.SimHost or {}
 local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
   RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true,
+  IsSecret = true, Classes = true, ClassName = true, MaxLevel = true, ModifyMenus = true,
 }
 
 -- ── the degradation stubs (host contract H9) ──────────────────────────────────────────────────

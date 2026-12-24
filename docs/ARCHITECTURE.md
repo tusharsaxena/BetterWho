@@ -93,9 +93,9 @@ protected call: it wraps only `NS.Compat`'s world reads.
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 on 2026-12-24) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (11 on 2026-12-24) |
+| `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (21 on 2026-12-24) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Not applicable | No unanswered WoW Forever probe yet; BW-PROBES adds the `/who`, inspect and menu probes |
+| `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes are unanswered (BW-PROBES) |
 | `message-bus.md` | Not applicable | One message, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |

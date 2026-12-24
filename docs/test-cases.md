@@ -75,12 +75,16 @@ Total.
 - window: the sim strip docks under the title bar while a simulation is active, and hides after
 - window: the fold collapses the body and a second toggle restores it
 
-### test_compat.lua (4)
+### test_compat.lua (8)
 
 - compat: the client key matches the kit profile this run loads
 - compat: every world read answers a plain value, and the API's absence answers no
 - compat: a secret unit name is never answered
 - compat: the simulator wraps every member that is not a fact of the install (Sim-1.0 H2)
+- compat_classes_per_client: each client splits by its own classes, never a filtered Retail list
+- compat_classes_per_client: races follow the client and the player's faction, neutral ones in both
+- compat_secret_skip: a secret /who field is dropped, a secret name drops the whole row
+- compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
 
 ### test_sim.lua (5)
 
@@ -265,7 +269,7 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 9 |
 | test_window.lua | 12 |
-| test_compat.lua | 4 |
+| test_compat.lua | 8 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -286,4 +290,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **164** |
+| **Total** | **168** |

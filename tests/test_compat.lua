@@ -44,10 +44,137 @@ test("compat: the simulator wraps every member that is not a fact of the install
     local seam = NS.SimSeam
     local wrapped = {}
     for _, k in ipairs(seam:Keys()) do wrapped[k] = true end
-    for _, k in ipairs({ "InCombatLockdown", "IsInInstance", "IsInGroup" }) do
+    for _, k in ipairs({ "InCombatLockdown", "IsInInstance", "IsInGroup", "SendWho", "WhoCount", "WhoInfo",
+        "CanInspect", "Races" }) do
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
-    for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName" }) do
+    for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "IsSecret", "Classes", "ClassName",
+        "MaxLevel", "ModifyMenus" }) do
         assertTrue(not wrapped[k], k .. " is pure and never wrapped")
     end
+end)
+
+-- ── BW-PROBES: the /who, inspect, menu and roster seams (docs/forever-probes.md) ──────────────
+
+local RETAIL_CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN",
+    "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
+local FOREVER_CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE",
+    "WARLOCK", "DRUID" }
+
+local function asSet(list)
+    local s = {}
+    for _, v in ipairs(list) do s[v] = true end
+    return s
+end
+
+test("compat_classes_per_client: each client splits by its own classes, never a filtered Retail list", function()
+    local got = NS.Compat.Classes()
+    local want = T.forever and FOREVER_CLASSES or RETAIL_CLASSES
+    -- red under: one Retail list on both clients (Forever would plan Monk and Evoker sub-queries)
+    assertEqual(#got, #want)
+    local have = asSet(got)
+    for _, token in ipairs(want) do assertTrue(have[token], token .. " is a class on this client") end
+    -- a copy: the planner may sort or trim what it gets without changing the seed
+    got[1] = "NOPE"
+    assertEqual(NS.Compat.Classes()[1], want[1])
+    -- the max level is this client's (Forever 60) when the client cannot answer
+    local real = M.GetMaxLevelForPlayerExpansion
+    M.GetMaxLevelForPlayerExpansion = nil
+    assertEqual(NS.Compat.MaxLevel(), T.forever and 60 or 90)
+    M.GetMaxLevelForPlayerExpansion = function() return 70 end
+    assertEqual(NS.Compat.MaxLevel(), 70)
+    M.GetMaxLevelForPlayerExpansion = real
+end)
+
+test("compat_classes_per_client: races follow the client and the player's faction, neutral ones in both", function()
+    local real = M.UnitFactionGroup
+    M.UnitFactionGroup = function() return "Horde", "Horde" end
+    local horde = asSet(NS.Compat.Races())
+    M.UnitFactionGroup = function() return "Alliance", "Alliance" end
+    local alliance = asSet(NS.Compat.Races())
+    M.UnitFactionGroup = nil
+    local all = asSet(NS.Compat.Races())
+    M.UnitFactionGroup = real
+    assertTrue(horde["Orc"] and not horde["Human"], "Horde sees Orc, not Human")
+    assertTrue(alliance["Human"] and not alliance["Orc"], "Alliance sees Human, not Orc")
+    assertTrue(all["Human"] and all["Orc"], "an unknown faction sees every race")
+    if T.forever then
+        -- red under: Retail's races on Forever
+        assertTrue(not all["Pandaren"] and not all["Blood Elf"], "no Retail-only race on Forever")
+        local n = 0
+        for _ in pairs(all) do n = n + 1 end
+        assertEqual(n, 8)
+    else
+        assertTrue(horde["Pandaren"] and alliance["Pandaren"], "Pandaren is neutral on Retail")
+        assertTrue(horde["Blood Elf"] and alliance["Void Elf"], "Retail's own races")
+    end
+end)
+
+test("compat_secret_skip: a secret /who field is dropped, a secret name drops the whole row", function()
+    local restore = T.kit.installSecretValue(M)
+    local realFL, realRegional = M.C_FriendList, M.RegionalUniqueNamesEnabled
+    -- WoW Forever names a character "First Surname" with no realm (forever-quirks-§4)
+    M.RegionalUniqueNamesEnabled = function() return T.forever end
+    local rows = {
+        { fullName = "Dae'gun-Argent Dawn", fullGuildName = T.secret("Hidden Guild"), level = 60,
+          raceStr = "Orc", classStr = "Warrior", area = T.secret("Orgrimmar"), filename = "WARRIOR", gender = 2 },
+        { fullName = T.secret("Somebody"), level = 10, raceStr = "Troll", classStr = "Mage", filename = "MAGE" },
+    }
+    M.C_FriendList = {
+        GetWhoInfo = function(i) return rows[i] end,
+        GetNumWhoResults = function() return #rows, 77 end,
+    }
+    local first = NS.Compat.WhoInfo(1)
+    local second = NS.Compat.WhoInfo(2)
+    local n, total = NS.Compat.WhoCount()
+    M.C_FriendList, M.RegionalUniqueNamesEnabled = realFL, realRegional
+    restore()
+    -- red under: a reader that copies the client's table through
+    assertTrue(first ~= nil, "a row with a plain name is answered")
+    assertEqual(first.level, 60)
+    assertEqual(first.classToken, "WARRIOR")
+    assertEqual(first.race, "Orc")
+    assertEqual(first.guild, nil)
+    assertEqual(first.zone, nil)
+    if T.forever then
+        assertEqual(first.name, "Dae'gun-Argent Dawn")
+    else
+        assertEqual(first.name, "Dae'gun")
+        assertEqual(first.realm, "Argent Dawn")
+    end
+    assertEqual(second, nil)
+    assertEqual(n, 2)
+    assertEqual(total, 77)
+end)
+
+test("compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs", function()
+    local restore = T.kit.installSecretValue(M)
+    assertEqual(NS.Compat.IsSecret(T.secret("x")), true)
+    assertEqual(NS.Compat.IsSecret("x"), false)
+    local realCan = M.CanInspect
+    M.CanInspect = function() return T.secret(true) end
+    assertEqual(NS.Compat.CanInspect("target"), false)
+    M.CanInspect = function() return true end
+    assertEqual(NS.Compat.CanInspect("target"), true)
+    M.CanInspect = nil
+    assertEqual(NS.Compat.CanInspect("target"), false)
+    M.CanInspect = realCan
+    restore()
+    local realFL, realMenu = M.C_FriendList, M.Menu
+    M.C_FriendList, M.Menu = nil, nil
+    -- red under: a seam that calls an absent API
+    assertEqual(NS.Compat.SendWho("n-Bob"), false)
+    assertEqual(NS.Compat.WhoInfo(1), nil)
+    assertEqual(NS.Compat.WhoCount(), 0)
+    assertEqual(NS.Compat.ModifyMenus({ "MENU_UNIT_PLAYER" }, function() end), 0)
+    local sent, tags = {}, {}
+    M.C_FriendList = { SendWho = function(text) sent[#sent + 1] = text end }
+    M.Menu = { ModifyMenu = function(tag) tags[#tags + 1] = tag end }
+    assertEqual(NS.Compat.SendWho("n-Bob"), true)
+    assertEqual(NS.Compat.SendWho(""), false)
+    assertEqual(NS.Compat.ModifyMenus({ "MENU_UNIT_PLAYER", "MENU_UNIT_FRIEND" }, function() end), 2)
+    M.C_FriendList, M.Menu = realFL, realMenu
+    assertEqual(sent[1], "n-Bob")
+    assertEqual(#sent, 1)
+    assertEqual(tags[2], "MENU_UNIT_FRIEND")
 end)

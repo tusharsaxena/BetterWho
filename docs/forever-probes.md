@@ -1,0 +1,131 @@
+# Forever probes — Ka0s Better Who
+
+The in-game reads Better Who's design leaves open (spec §10 of the planning bundle,
+`Ka0sAddonsCommonTasks/docs/2026-12-24-BETTER_WHO/03_SPEC.md`), gathered into one sheet. Each probe is
+a line to type and what to read. Run them on the WoW Forever client unless a probe says Retail too,
+and record the answer on its `Result:` line with the date and the client build. The checks that lean
+on a probe ([`smoke-tests.md`](smoke-tests.md)) name it. These are the owner's to run; an agent never
+fills a result.
+
+Each probe says what the code assumes and which `NS.Compat` member reads it
+([`compat-layer.md`](compat-layer.md)), so a different answer is a finding in one place, not a crash.
+A recorded result that contradicts the assumption becomes a finding in the own section of
+[`forever-quirks.md`](forever-quirks.md) (or [`midnight-quirks.md`](midnight-quirks.md) for a Retail
+answer).
+
+Type each `/run` line in the chat box: a typed line is a hardware event, so it may send a `/who`. A
+line run from a timer is not, and P-WHO1 uses that difference on purpose.
+
+## /who
+
+**P-WHO1. A /who without a hardware event.** On Forever and on Retail, type
+`/run C_Timer.After(1, function() C_FriendList.SendWho("1-10") end)`, then
+`/run C_FriendList.SendWho("1-10")`. Read whether the first line (sent from a timer, no click behind it)
+is blocked, with an "action blocked" message or nothing, and whether the second sends and fills the
+Who list. Assumed: the timer's send is blocked on both clients, as on Retail since 8.2.5, so the
+search's sub-queries each wait for a click on **Continue** (`Compat.SendWho` is called only from click
+and slash handlers). If Forever lets the timer's send through, that is a finding: the runner could
+chain sub-queries without a click there. Result:
+
+**P-WHO2. The reply event and the row's fields.** On Forever and on Retail, type
+`/run local f=CreateFrame("Frame") f:RegisterEvent("WHO_LIST_UPDATE") f:SetScript("OnEvent",function() local i=C_FriendList.GetWhoInfo(1) print("WHO_LIST_UPDATE", C_FriendList.GetNumWhoResults()) if i then for k,v in pairs(i) do print(k,v) end end end)`,
+then `/who 1-60`. Read whether `WHO_LIST_UPDATE` fires once per reply, and which fields row 1 carries.
+Assumed: the table has `fullName`, `fullGuildName`, `level`, `raceStr`, `classStr`, `area`, `filename`
+(the class token) and `gender`, as on Retail (`Compat.WhoInfo`). A missing or renamed field reads as
+absent on the card, never as an error. Result:
+
+**P-WHO3. The cap and the total.** On Forever and on Retail, `/who 1-80` on a busy realm, then
+`/dump C_FriendList.GetNumWhoResults()`. Read both returns: rows shown, and the total that matched.
+Assumed: the rows stop at 50 and the second return is the true total (or 50 when the server will not
+say), so a reply of 50 rows means "split further" (`Compat.WhoCount`). Result:
+
+**P-WHO4. Where the reply goes, and the system lines.** On Forever and on Retail, with P-WHO2's frame
+in place, type `/run C_FriendList.SetWhoToUi(false) C_FriendList.SendWho("1-5")` and then
+`/run C_FriendList.SetWhoToUi(true) C_FriendList.SendWho("1-5")`. Read, for each: does the Who list
+(FriendsFrame) open by itself, do the result lines print in chat, does the "N players total" line
+print, and does `WHO_LIST_UPDATE` still fire. Replacing `/who` output (BW-WHOHOOK, `docs/taint.md`
+once written) depends on this. Assumed: with `SetWhoToUi(true)` the reply goes to the list and
+`WHO_LIST_UPDATE` fires with no chat lines; small replies (three rows or fewer) may still print in
+chat. Result:
+
+**P-WHO5. The other faction.** On Retail and on Forever, with a friend or alt of the other faction
+online, `/who n-"<their name>"`. Read whether they are listed. Assumed: `/who` lists the player's own
+faction only, so the split planner divides by the player's faction's races and the neutral ones
+(`Compat.Races`). If the other faction is listed, that is a finding: the faction filter goes. Result:
+
+**P-WHO6. The race filter's names.** On Forever: `/dump C_FriendList.GetWhoRaceFilters()` (this
+function exists on Forever only), then `/who r-"Night Elf"` and `/who r-"Undead"`. On Retail:
+`/who r-"Haranir"`, `/who r-"Earthen"` and `/who r-"Mag'har Orc"`. Read what the Forever function
+answers, and whether each race filter returns that race. Assumed: Forever has the eight vanilla races
+(Human, Dwarf, Night Elf, Gnome, Orc, Undead, Tauren, Troll); Retail has the 26 races in
+`core/Compat.lua`'s seed, Pandaren, Dracthyr, Earthen and Haranir neutral; `r-"<name>"` takes the
+race's English name. A race the function lists that the seed lacks, or a filter that returns nobody,
+is a finding against the seed. Result:
+
+**P-WHO7. The class filter's names.** On Forever: `/dump GetNumClasses(), C_SpecializationInfo.GetAllClassIDs()`,
+then `/who c-"Druid"` and `/who c-"Paladin"`. Read the class count and ids, and whether each filter
+returns that class. Assumed: nine classes (Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage,
+Warlock, Druid), ids 1 to 5, 7, 8, 9 and 11 (forever-quirks-§5), and `c-"<name>"` takes
+`LOCALIZED_CLASS_NAMES_MALE`'s name (`Compat.Classes`, `Compat.ClassName`). Result:
+
+**P-WHO8. A name in a /who row.** On Forever, `/who n-"<a two-word name you can see>"` with P-WHO2's
+frame in place. On Retail, `/who` a cross-realm player and a same-realm one. Read `fullName`: on
+Forever "First Surname" (a space, no realm); on Retail "Name-Realm" across realms and "Name" on your
+own. Assumed: `Compat.WhoInfo` keeps a regional name whole and splits a Retail name at its first
+hyphen (a realm may hold one, a character name never does). Result:
+
+**P-LEVEL. The level cap.** On Forever and on Retail:
+`/dump GetMaxLevelForPlayerExpansion(), GetMaxPlayerLevel()`. Assumed: 60 on Forever and 90 on Retail;
+`Compat.MaxLevel` reads the first and falls back to those numbers. The split planner's top level band
+ends there. Result:
+
+## Chat links and menus
+
+**P-SHIFT. Shift-click on a player name.** On Forever and on Retail, with the chat edit box closed,
+shift-click a player's name in chat. Read whether the game itself sends a `/who` for that exact name
+(a "1 player total" line, or the Who list filling). Assumed: it does on both clients, so Better Who's
+hook (BW-HOOKS) opens the popup card and lets that one `/who` refresh it rather than sending a second.
+Result:
+
+**P-MENU1. The menu system.** On Forever:
+`/dump Menu ~= nil, Menu and Menu.ModifyMenu ~= nil, MenuUtil ~= nil`. Assumed: all three true, as on
+Retail, so the **Better Who** menu entry is added with `Menu.ModifyMenu` (`Compat.ModifyMenus`, which
+answers 0 and adds nothing when the API is missing). Result:
+
+**P-MENU2. The menus' tags.** On Forever and on Retail, type `/run Menu.PrintOpenMenuTags()`, then
+right-click: a player's name in chat, a guild member's name in chat, your own unit frame, your target
+(a player), your focus, a party member and a raid member's frame, and an enemy player. Read the tag
+each menu prints. If the function is absent, record that instead. Assumed tags (BW-HOOKS):
+`MENU_UNIT_FRIEND` (a chat name), `MENU_UNIT_PLAYER`, `MENU_UNIT_SELF`, `MENU_UNIT_TARGET`,
+`MENU_UNIT_FOCUS`, `MENU_UNIT_PARTY`, `MENU_UNIT_RAID_PLAYER`, `MENU_UNIT_ENEMY_PLAYER` and
+`MENU_UNIT_COMMUNITIES_GUILD_MEMBER`. A tag the list lacks is a menu without the entry, never an
+error. Result:
+
+## Inspect
+
+**P-INSPECT. Inspecting another player.** On Forever, target a player in range out of combat:
+`/run local f=CreateFrame("Frame") f:RegisterEvent("INSPECT_READY") f:SetScript("OnEvent",function(_,_,g) print("INSPECT_READY", g == UnitGUID("target"), C_PaperDollInfo.GetInspectItemLevel("target"), GetInventoryItemLink("target", 1), GetInventoryItemLink("target", 16)) end) print(CanInspect("target")) NotifyInspect("target")`.
+Read whether `CanInspect` answers true, whether `INSPECT_READY` fires with the target's GUID, the item
+level, and whether the two item links come back. Assumed: the same as Retail (`Compat.CanInspect`; the
+inspect cache, BW-INSPECT, reads the rest). If `INSPECT_READY` never fires, the card's gear section
+stays hidden on Forever. Result:
+
+**P-TALENTS. Another player's talents.** On Forever, after P-INSPECT:
+`/dump C_SpecializationInfo.GetInspectSpecialization("target"), C_Traits.GetConfigInfo(Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID)`.
+Read whether a spec id and a trait config come back. Assumed: a class-wide spec id (forever-quirks-§6)
+and no readable talent trees, so the card shows the class and no talent split on Forever. Result:
+
+## Sightings
+
+**P-NAMEPLATE. Other players' nameplates.** On Forever, in a town with friendly and enemy player
+nameplates turned on:
+`/run local f=CreateFrame("Frame") f:RegisterEvent("NAME_PLATE_UNIT_ADDED") f:SetScript("OnEvent",function(_,_,u) if UnitIsPlayer(u) then print(u, UnitName(u), UnitGUID(u), UnitLevel(u), UnitClass(u), (GetGuildInfo(u))) end end)`.
+Read whether players' plates fire, and whether name, GUID, level, class and guild come back. On Retail,
+run it in the open world and inside a dungeon in combat, adding `issecretvalue(UnitName(u))` to the
+print. Assumed: plates fire on both clients; on Retail any of those values may be secret inside an
+instance, and a secret name or GUID skips the sighting (BW-CAPTURE). Result:
+
+**P-ZONE. Zone and sub-zone everywhere.** On Forever, in a city, the open world, a dungeon and a
+battleground: `/dump GetRealZoneText(), GetSubZoneText()`. Read whether both answer, and whether the
+sub-zone is blank anywhere. Assumed: the zone always answers and the sub-zone may be blank (a sighting
+stores a blank sub-zone, as a `/who` sighting does). Result:

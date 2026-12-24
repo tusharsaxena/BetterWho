@@ -7,7 +7,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 |---|---|
 | `locales/enUS.lua` | `NS.L` and its key-on-miss fallback; every routed string |
 | `core/Namespace.lua` | Version, chat prefix, `NS.Print`'s early form, the LibKa0s-missing line |
-| `core/Compat.lua` | The client questions, the name readers and the world reads (combat, instance, group) |
+| `core/Compat.lua` | The client questions, the name readers, the world reads (combat, instance, group), the secret guard and the probed seams: `/who`, inspect, menus, classes, races and the level cap |
 | `core/SimSetup.lua` | The simulator seam over `NS.Compat`, the Sim mode pair, the sample people |
 | `core/MediaSetup.lua` | `NS.Icon` and `NS.MediaFont` over LibKa0s-Media-1.0 |
 | `core/Constants.lua` | Brand, fonts, logo paths, the layers table, the window's geometry |
@@ -39,6 +39,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | Feature | Retail | WoW Forever | Declared in |
 |---|---|---|---|
 | Every feature in this scaffold | yes | yes | nowhere: nothing differs yet |
+| `/who` split lists: classes, races, level cap | 13 classes, 26 races, 90 | 9 classes, 8 races, 60 | `core/Compat.lua` seeds, picked once by `ClientKey()` (clients-§5) |
 
 A character's name is read through `NS.Compat.UnitCharacterName`, which answers "First Surname" with no
 realm on WoW Forever and the name and realm on Retail (forever-quirks-§4).

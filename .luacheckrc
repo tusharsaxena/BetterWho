@@ -26,6 +26,9 @@ read_globals = {
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT", "RegionalUniqueNamesEnabled",
   "UnitName", "UnitClass",
+  -- the probed seams (core/Compat.lua, docs/forever-probes.md)
+  "C_FriendList", "CanInspect", "Menu", "UnitFactionGroup", "GetMaxLevelForPlayerExpansion",
+  "LOCALIZED_CLASS_NAMES_MALE",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }
 

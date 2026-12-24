@@ -17,8 +17,12 @@ local _, NS = ...
 --
 -- THE WORLD. InCombatLockdown, IsInInstance and IsInGroup are read here so the in-game simulator
 -- can answer them (core/SimSetup.lua wraps every member that is not a fact of the install), and so
--- the simulator's refusals read the same seam the rest of the addon reads. The /who, inspect and
--- menu seams are BW-PROBES' (the execution plan), added to this file.
+-- the simulator's refusals read the same seam the rest of the addon reads.
+--
+-- THE PROBED SEAMS (/who, inspect, menus, the roster's classes, races and max level). Each reads its
+-- client the way docs/forever-probes.md says the code assumes, so a probe that answers otherwise is
+-- a finding in one place, never a crash. The class and race lists are per-client seed data, two
+-- lists picked once by ClientKey (clients-§5), never one Retail list filtered at run time.
 --
 -- LOAD-BEARING POSITION: straight after core/Namespace.lua and before core/SimSetup.lua, which wraps
 -- every NS.Compat function member at load (Sim-1.0 host contract H2). Read inside functions only.
@@ -152,4 +156,194 @@ end
 --- @return boolean
 function Compat.IsInGroup()
   return IsInGroup ~= nil and IsInGroup() == true
+end
+
+-- ── Secret values ─────────────────────────────────────────────────────────────────────────────
+
+--- True when `v` is a 12.0 secret value (LibKa0s-Compat-1.0's guard, else one issecretvalue rung).
+--- A secret is skipped, never stored, compared or joined (spec §6.1).
+--- @param v any
+--- @return boolean
+function Compat.IsSecret(v)
+  return isSecret(v)
+end
+
+local function plainNumber(v)
+  if isSecret(v) or type(v) ~= "number" then return nil end
+  return v
+end
+
+local function plainText(v)
+  v = plainString(v)
+  if v == "" then return nil end
+  return v
+end
+
+-- ── The roster: classes, races, max level (per-client seed data, clients-§5) ──────────────────
+
+-- Class tokens (classFile). Forever's class ids skip 6 and 10 (forever-quirks-§5), so the list is a
+-- declaration, never a 1..GetNumClasses() loop (probe P-CLASS).
+local CLASSES = {
+  retail = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE",
+             "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" },
+  forever = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" },
+}
+
+-- Race names as /who's r-"…" filter takes them (enUS), with the faction that can see them. "both" is
+-- a neutral race either faction plays. /who lists the player's own faction only (probe P-WHO5).
+local RACES = {
+  retail = {
+    { "Human", "Alliance" }, { "Dwarf", "Alliance" }, { "Night Elf", "Alliance" }, { "Gnome", "Alliance" },
+    { "Draenei", "Alliance" }, { "Worgen", "Alliance" }, { "Void Elf", "Alliance" },
+    { "Lightforged Draenei", "Alliance" }, { "Dark Iron Dwarf", "Alliance" }, { "Kul Tiran", "Alliance" },
+    { "Mechagnome", "Alliance" },
+    { "Orc", "Horde" }, { "Undead", "Horde" }, { "Tauren", "Horde" }, { "Troll", "Horde" },
+    { "Blood Elf", "Horde" }, { "Goblin", "Horde" }, { "Nightborne", "Horde" },
+    { "Highmountain Tauren", "Horde" }, { "Mag'har Orc", "Horde" }, { "Zandalari Troll", "Horde" },
+    { "Vulpera", "Horde" },
+    { "Pandaren", "both" }, { "Dracthyr", "both" }, { "Earthen", "both" }, { "Haranir", "both" },
+  },
+  forever = {
+    { "Human", "Alliance" }, { "Dwarf", "Alliance" }, { "Night Elf", "Alliance" }, { "Gnome", "Alliance" },
+    { "Orc", "Horde" }, { "Undead", "Horde" }, { "Tauren", "Horde" }, { "Troll", "Horde" },
+  },
+}
+
+-- The level cap when the client cannot answer (probe P-LEVEL): Midnight's on Retail, vanilla's on Forever.
+local MAX_LEVEL = { retail = 90, forever = 60 }
+
+-- Picked once, at first use, by ClientKey (clients-§5); Retail's when the client says neither.
+local seedKey
+local function seed()
+  if not seedKey then seedKey = Compat.ClientKey() == "forever" and "forever" or "retail" end
+  return seedKey
+end
+
+--- This client's class tokens ("WARRIOR", ...), a fresh copy the caller may change. The split planner
+--- divides a single level still at the /who cap by these.
+--- @return string[]
+function Compat.Classes()
+  local out = {}
+  for i, token in ipairs(CLASSES[seed()]) do out[i] = token end
+  return out
+end
+
+--- A class token's display name as /who's c-"…" filter takes it (LOCALIZED_CLASS_NAMES_MALE), else
+--- the token itself. Nil for a secret or a non-string token.
+--- @param token string
+--- @return string|nil
+function Compat.ClassName(token)
+  token = plainText(token)
+  if not token then return nil end
+  local names = LOCALIZED_CLASS_NAMES_MALE
+  return type(names) == "table" and plainText(names[token]) or token
+end
+
+--- This client's race names the player's /who can return: the player's faction's and the neutral
+--- ones, or every race when the faction is not known (a fresh copy).
+--- @return string[]
+function Compat.Races()
+  local faction = UnitFactionGroup and plainText((UnitFactionGroup("player")))
+  if faction ~= "Alliance" and faction ~= "Horde" then faction = nil end
+  local out = {}
+  for _, row in ipairs(RACES[seed()]) do
+    if not faction or row[2] == "both" or row[2] == faction then out[#out + 1] = row[1] end
+  end
+  return out
+end
+
+--- The player level cap: GetMaxLevelForPlayerExpansion when it answers a plain positive number, else
+--- this client's seeded cap.
+--- @return number
+function Compat.MaxLevel()
+  local v = GetMaxLevelForPlayerExpansion and plainNumber(GetMaxLevelForPlayerExpansion())
+  if v and v > 0 then return v end
+  return MAX_LEVEL[seed()]
+end
+
+-- ── /who (probes P-WHO1..P-WHO8) ──────────────────────────────────────────────────────────────
+
+--- Send a /who query (C_FriendList.SendWho). The client allows it only from a hardware-event path
+--- (P-WHO1), so callers are click and slash handlers. False with no API or an empty query.
+--- @param text string
+--- @return boolean
+function Compat.SendWho(text)
+  local fl = C_FriendList
+  text = plainText(text)
+  if not (text and fl and fl.SendWho) then return false end
+  fl.SendWho(text)
+  return true
+end
+
+--- How many rows the last /who reply holds, and how many matched in total (the server caps the rows
+--- at 50, P-WHO3). 0, 0 with no API; a secret count reads 0.
+--- @return number shown, number total
+function Compat.WhoCount()
+  local fl = C_FriendList
+  if not (fl and fl.GetNumWhoResults) then return 0, 0 end
+  local shown, total = fl.GetNumWhoResults()
+  shown = plainNumber(shown) or 0
+  return shown, plainNumber(total) or shown
+end
+
+--- Row `i` of the last /who reply as a plain table, each field skipped when secret or blank:
+--- { name, realm, fullName, guild, level, race, class, classToken, zone, sex }. With regional names
+--- (WoW Forever, forever-quirks-§4) the name is whole and the realm nil; otherwise "Name-Realm" is
+--- split at its first hyphen (a character name never holds one). Nil when the row or its name is
+--- missing or secret (P-WHO2, P-WHO8).
+--- @param i number
+--- @return table|nil
+function Compat.WhoInfo(i)
+  local fl = C_FriendList
+  if not (fl and fl.GetWhoInfo and plainNumber(i)) then return nil end
+  local row = fl.GetWhoInfo(i)
+  if isSecret(row) or type(row) ~= "table" then return nil end
+  local full = plainText(row.fullName)
+  if not full then return nil end
+  local name, realm = full, nil
+  if not Compat.RegionalNames() then
+    local n, r = full:match("^([^%-]+)%-(.+)$")
+    if n then name, realm = n, r end
+  end
+  return {
+    name = name, realm = realm, fullName = full,
+    guild = plainText(row.fullGuildName),
+    level = plainNumber(row.level),
+    race = plainText(row.raceStr),
+    class = plainText(row.classStr),
+    classToken = plainText(row.filename),
+    zone = plainText(row.area),
+    sex = plainNumber(row.gender),
+  }
+end
+
+-- ── Inspect (probe P-INSPECT) ─────────────────────────────────────────────────────────────────
+
+--- True when the client allows inspecting `unit` now (CanInspect). False for a secret answer or no API.
+--- @param unit string
+--- @return boolean
+function Compat.CanInspect(unit)
+  if not (CanInspect and plainText(unit)) then return false end
+  local v = CanInspect(unit)
+  if isSecret(v) then return false end
+  return v == true or v == 1
+end
+
+-- ── Menus (probes P-MENU1, P-MENU2) ───────────────────────────────────────────────────────────
+
+--- Add `fn(owner, rootDescription)` to every menu the game builds with each tag in `tags`
+--- (Menu.ModifyMenu; its callbacks run after the game's own entries). Additive: each call adds one
+--- more callback per tag, so call it once. Answers how many tags took the callback (0 with no API).
+--- @param tags string[]
+--- @param fn function
+--- @return number
+function Compat.ModifyMenus(tags, fn)
+  local M = Menu
+  if type(M) ~= "table" or type(M.ModifyMenu) ~= "function" then return 0 end
+  if type(tags) ~= "table" or type(fn) ~= "function" then return 0 end
+  local n = 0
+  for _, tag in ipairs(tags) do
+    if pcall(M.ModifyMenu, tag, fn) then n = n + 1 end
+  end
+  return n
 end

@@ -314,4 +314,4 @@ is its own spell id"; two repos, with RangeMaster `docs/forever-quirks.md` (harv
 
 ## BetterWho-specific quirks
 
-Nothing yet. A WoW Forever character is its first name and surname with no realm (forever-quirks-§4); Better Who reads every name through `NS.Compat.UnitCharacterName`, so its records key on that whole name. Further quirks land here as BW-PROBES answers them.
+Nothing yet. A WoW Forever character is its first name and surname with no realm (forever-quirks-§4); Better Who reads every name through `NS.Compat.UnitCharacterName`, so its records key on that whole name. The open questions (the `/who` rules, menus, inspect, nameplates and zones) are probes in [`forever-probes.md`](forever-probes.md); an answer that contradicts the code's assumption lands here as a finding.
