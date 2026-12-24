@@ -1,0 +1,36 @@
+local _, NS = ...
+-- defaults/Profile.lua — the AceDB defaults tree, the only place a default is written
+-- (savedvariables-§2). Every schema row's `default` reads it.
+
+NS.defaults = {
+    profile = {
+        enabled = true,     -- the Enable Ka0s Better Who row (slash `enable` / `disable`)
+        scale   = 1,        -- the Better Who window's scale (0.5 .. 2)
+        alpha   = 1,        -- the Better Who window's opacity (0 .. 1)
+        locked  = false,    -- the Better Who window cannot be dragged or resized while true
+        -- The General > Window tab (options-ui-§24): windows fade in on show and out on hide, the
+        -- durations in seconds (0 = no fade). LibKa0s-Widgets-1.0's fader reads this table at every
+        -- show and hide (W.RegisterFade, core/WidgetsSetup.lua); the library's own windows follow it.
+        general = { fade = true, fadeIn = 0.2, fadeOut = 0.2 },
+        -- The window (modules/Window.lua). Its drop point and size are drag- and resize-only state no
+        -- control sets (`point`, `size`), written by modules/Window.lua alone (architecture-§5's
+        -- named-owner rule; docs/ARCHITECTURE.md names the writer), with no default: it opens
+        -- centered at C.WINDOW's size. `minimized` is the window folded to its title bar (the minimize
+        -- mark's state, stored like the lock and written by modules/Window.lua alone).
+        window = { minimized = false },
+        skin = {
+            source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
+            skin        = NS.DEFAULT_SKIN or "ka0s",  -- the library's per-client default
+            ignorePanel = true,                       -- skinning-§3: the settings panel keeps the client look by default
+            ignoreFonts = false,
+            font        = "",                         -- a LibSharedMedia key; "" keeps the skin's
+            texture     = "",                         -- a LibSharedMedia key; "" keeps the skin's
+            outline     = "hud",
+            pickerSeen  = false,                      -- the first-run skin picker was closed here
+        },
+    },
+    -- 0, never the current version: AceDB strips a value equal to its default at logout and
+    -- backfills it onto legacy accounts (savedvariables-§1). minimap is LibDBIcon's own table,
+    -- shared with the Minimap button row (launcher-§3).
+    global = { schemaVersion = 0, minimap = { hide = false } },
+}

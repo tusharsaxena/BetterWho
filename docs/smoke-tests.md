@@ -1,0 +1,209 @@
+# Smoke tests — Ka0s Better Who
+
+The in-client checks the headless suite cannot make, run on **Retail** and on **WoW Forever** (the addon
+ships on both). Run them after a clean `/reload`, with debug logging off unless a check says to turn it on.
+Record each result on its check's `Result:` line (the date, the client and build, and pass or what you
+saw); an agent never marks one passed. IDs are stable: a new check takes the next free number in its
+theme, and a retired number is never reused.
+
+## Index
+
+| ID range | Theme | What it covers |
+|---|---|---|
+| INSTALL-1..3 | Install | Load on both clients, the first-run skin picker |
+| SLASH-1..3 | Slash | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
+| WINDOW-1..5 | Window | Toggle, position, lock, fold, the key binding |
+| LAUNCH-1..2 | Launcher | The minimap button and its menu |
+| PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
+| TEST-1..2 | Test mode | Test mode and its end in combat |
+| SIM-1..2 | Simulator | The simulator's panel and the Sim mode row |
+| STATE-1..1 | State | Disable and enable |
+| COMBAT-1..1 | Combat | The panel in combat |
+| PROFILE-1..1 | Profile | A profile switch |
+| DIAG-1..2 | Diagnostics | The report and the perf workflow |
+| DEGRADED-1..1 | Degraded | A library-absent install |
+
+## Before you start
+
+- A Retail client and a WoW Forever client, each with only Ka0s Better Who enabled, on a character whose
+  `BetterWhoDB` is deleted (a fresh install), unless a check says otherwise. SLASH-2 needs BigWigs.
+
+## Install
+
+### INSTALL-1
+
+- **Do:** Retail: load with only Ka0s Better Who enabled.
+- **Expect:** No Lua error; the addon is listed as Ka0s Better Who with its logo in the AddOns list; `/bwho version` prints 0.1.0.
+- **Result:**
+
+### INSTALL-2
+
+- **Do:** WoW Forever: the same.
+- **Expect:** As above, on the Forever client.
+- **Result:**
+
+### INSTALL-3
+
+- **Do:** A fresh install (delete `BetterWhoDB`), log in.
+- **Expect:** The skin picker opens once; closing it does not bring it back after `/reload`.
+- **Result:**
+
+## Slash
+
+### SLASH-1
+
+- **Do:** Without BigWigs (or any addon using `/bw`): type `/bw`, `/bwho` and `/betterwho`.
+- **Expect:** Each opens the settings panel; `/bw help` lists the commands with `/bw` in the header.
+- **Result:**
+
+### SLASH-2
+
+- **Do:** With BigWigs enabled: type `/bw`.
+- **Expect:** BigWigs answers, not Better Who. `/bwho help` lists the commands with `/bwho` in the header.
+- **Result:**
+
+### SLASH-3
+
+- **Do:** After a `/reload`, `/bwho debug on`, then `/bwho debug`, in each of the two setups above.
+- **Expect:** Without BigWigs the console's `[Init]` line reads `/bw claimed`; with BigWigs it says `/bw` is taken by another addon.
+- **Result:**
+
+## Window
+
+### WINDOW-1
+
+- **Do:** `/bwho show`, then `/bwho hide`, then `/bwho toggle` twice.
+- **Expect:** The window opens centered, closes, opens and closes. Escape closes it.
+- **Result:**
+
+### WINDOW-2
+
+- **Do:** Drag the title bar, `/reload`, `/bwho show`.
+- **Expect:** The window opens where you left it.
+- **Result:**
+
+### WINDOW-3
+
+- **Do:** Click the lock mark; try to drag and resize; click it again.
+- **Expect:** Locked: no drag, the resize grip hidden, the closed padlock. Unlocked: both work again.
+- **Result:**
+
+### WINDOW-4
+
+- **Do:** Click the minimize mark, then again.
+- **Expect:** The window folds to its title bar and back; the fold survives `/reload`.
+- **Result:**
+
+### WINDOW-5
+
+- **Do:** Bind Toggle Better Who window in Keybindings and press it twice.
+- **Expect:** The window opens and closes.
+- **Result:**
+
+## Launcher
+
+### LAUNCH-1
+
+- **Do:** Left-click the minimap button.
+- **Expect:** The settings panel opens.
+- **Result:**
+
+### LAUNCH-2
+
+- **Do:** Right-click it.
+- **Expect:** A menu: Enabled, Locked, Test mode, Sim mode, Show window. Each entry does what the matching command does.
+- **Result:**
+
+## Panel
+
+### PANEL-1
+
+- **Do:** Open the settings panel.
+- **Expect:** The landing page shows the logo, the tagline and the slash commands; General has Master controls, Window, Skin and Keybindings; Profiles is last.
+- **Result:**
+
+### PANEL-2
+
+- **Do:** Untick Minimap button, `/reload`.
+- **Expect:** The minimap button stays hidden; ticking it brings it back.
+- **Result:**
+
+### PANEL-3
+
+- **Do:** Reset all settings, accept.
+- **Expect:** Every General setting is back to its default; the minimap button is untouched.
+- **Result:**
+
+## Test mode
+
+### TEST-1
+
+- **Do:** `/bwho test`, then `/bwho test`.
+- **Expect:** The window opens with the cyan test strip under its title bar, then closes with test mode off.
+- **Result:**
+
+### TEST-2
+
+- **Do:** Turn test mode on, enter combat.
+- **Expect:** Test mode ends and the window it opened closes, with one chat line.
+- **Result:**
+
+## Simulator
+
+### SIM-1
+
+- **Do:** `/bwho sim`.
+- **Expect:** The sim panel opens with no scenario listed (scenarios arrive with BW-TESTSIM); `/bwho sim stop` says nothing is running.
+- **Result:**
+
+### SIM-2
+
+- **Do:** Tick Sim mode in Master controls, then untick it.
+- **Expect:** The sim panel opens and closes.
+- **Result:**
+
+## State
+
+### STATE-1
+
+- **Do:** `/bwho disable`, then try `/bwho show` and the key binding; `/bwho enable`.
+- **Expect:** Disabled: the window closes, each feature verb and the key refuse on one line. Enabled: everything works again.
+- **Result:**
+
+## Combat
+
+### COMBAT-1
+
+- **Do:** In combat, open the settings panel and press Reset all settings.
+- **Expect:** The panel refuses with one gray notice and resets nothing.
+- **Result:**
+
+## Profile
+
+### PROFILE-1
+
+- **Do:** Create a second profile with a different scale, switch between the two.
+- **Expect:** The window's scale follows each profile.
+- **Result:**
+
+## Diagnostics
+
+### DIAG-1
+
+- **Do:** `/bwho diagnostics`.
+- **Expect:** The debug console opens on the report: identity, settings, state, integrations, skin, rejected; no section says it raised.
+- **Result:**
+
+### DIAG-2
+
+- **Do:** `/bwho perf`, start a capture, `/bwho show`, `/bwho perf finish`.
+- **Expect:** During the capture `/bwho show` answers "Not available during a performance capture."; the report lists `windowRender` once the window is opened outside it.
+- **Result:**
+
+## Degraded
+
+### DEGRADED-1
+
+- **Do:** Rename `libs/LibKa0s` and log in.
+- **Expect:** One chat line says LibKa0s did not load; `/bwho show` still opens a plain window; `/bwho enable` and `/bwho disable` still answer. Put the folder back.
+- **Result:**

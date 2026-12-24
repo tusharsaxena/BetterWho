@@ -1,0 +1,100 @@
+## Interface: 120107, 16001
+## Title: Ka0s Better Who
+## Notes: A better /who: search, remember and get to know the players you meet.
+## Author: add1kted2ka0s
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\BetterWho\media\logos\betterwho.logo.128.tga
+## SavedVariables: BetterWhoDB, BetterWhoPerfDB
+## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI
+## DefaultState: enabled
+## Category-enUS: Social
+## X-License: MIT
+## X-Standard: https://github.com/tusharsaxena/WowAddonStandards
+# X-Curse-Project-ID: not published on CurseForge yet
+
+# Libraries (must load first) -- vendored in libs/
+libs\LibStub\LibStub.lua
+libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+libs\AceAddon-3.0\AceAddon-3.0.lua
+libs\AceEvent-3.0\AceEvent-3.0.lua
+libs\AceTimer-3.0\AceTimer-3.0.lua
+libs\AceDB-3.0\AceDB-3.0.lua
+libs\AceDBOptions-3.0\AceDBOptions-3.0.lua
+libs\AceConsole-3.0\AceConsole-3.0.lua
+libs\AceGUI-3.0\AceGUI-3.0.xml
+# LOAD-BEARING: after AceGUI. AceConfigDialog resolves AceGUI-3.0 at file load (settings\Profiles.lua).
+libs\AceConfig-3.0\AceConfig-3.0.xml
+# ONE line: the .xml is itself the file list (library-stack-§7). After Ace3.
+libs\LibKa0s\LibKa0s.xml
+libs\LibSharedMedia-3.0\lib.xml
+# The launcher's two libraries (launcher-§1); conventional, resolved at Register time.
+libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+libs\LibDBIcon-1.0\lib.xml
+
+# Locales
+# LOAD-BEARING: creates NS.L, which core\Namespace.lua and every settings\ file read at FILE SCOPE.
+locales\enUS.lua
+
+# Core -- dependency-correct order (layout-§1)
+# Conventional unless marked LOAD-BEARING: an unmarked line reaches the others at CALL time.
+# LOAD-BEARING: NS.name, NS.version, NS.PREFIX and NS.LIBKA0S_MISSING, read by every file below.
+core\Namespace.lua
+# LOAD-BEARING: NS.Compat, the client questions; before core\SimSetup.lua, which wraps every NS.Compat
+# function member at load (Sim-1.0 host contract H2), and before every file that asks the client.
+core\Compat.lua
+# LOAD-BEARING: wraps NS.Compat's members at FILE SCOPE, so it follows every compat-family file.
+core\SimSetup.lua
+# LOAD-BEARING: NS.MediaFont, which core\Constants.lua resolves FONT_MONO from at FILE SCOPE.
+core\MediaSetup.lua
+# LOAD-BEARING: NS.Constants (the brand, the logos, LAYERS), read at FILE SCOPE by the setup files below.
+core\Constants.lua
+core\State.lua
+core\EnvSetup.lua
+# LOAD-BEARING: NS.Print / NS.Util.print and the SafeRegister family; before everything that prints.
+core\CoreSetup.lua
+# LOAD-BEARING: RegisterOwner at FILE SCOPE; NS.DEFAULT_SKIN is read by defaults\Profile.lua and the
+# skin option lists by settings\General.lua, both at FILE SCOPE.
+core\SkinSetup.lua
+# LOAD-BEARING: NS.MSG and NS.bus; the catalog must exist before any module subscribes at load.
+core\Bus.lua
+# Conventional: NS.Widgets and its wrappers, read by the window's build at CALL time.
+core\WidgetsSetup.lua
+# Conventional: NS.Pool, read by the window's lists at CALL time.
+core\PoolSetup.lua
+# LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.
+core\LifecycleSetup.lua
+# LOAD-BEARING: NS.Perf and NS.PerfParent, file-scope upvalues in modules\Window.lua.
+core\PerfSetup.lua
+# LOAD-BEARING: after Constants (FONT_MONO), State (the flag) and CoreSetup (the printer); before any NS.Debug call.
+core\DebugLogSetup.lua
+# LOAD-BEARING: NewAddon(NS, ...) and the NS.Print reclaim at FILE SCOPE, so it follows core\CoreSetup.lua.
+core\BetterWho.lua
+core\Database.lua
+# Conventional: builds the launcher object at load; Register() runs from OnEnable.
+core\LauncherSetup.lua
+
+# Defaults (the only place a default is written -- savedvariables-§2)
+# LOAD-BEARING: NS.defaults, read at FILE SCOPE by settings\General.lua; reads NS.DEFAULT_SKIN
+# (core\SkinSetup.lua) at FILE SCOPE.
+defaults\Profile.lua
+
+# Modules
+# LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
+# read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
+modules\Window.lua
+# LOAD-BEARING: builds the LibKa0s-Sim-1.0 instance at FILE SCOPE from NS.SimSeam (core\SimSetup.lua);
+# NS.Sim is read by settings\Slash.lua and the launcher at call time.
+modules\Sim.lua
+# Conventional: the DebugLog descriptor asks for its sections at RUN time.
+modules\Diagnostics.lua
+
+# Settings (last -- depend on everything else being initialized)
+# LOAD-BEARING: NS.Schema, NS.SetByPath and NS.SchemaRuntime, read at FILE SCOPE by the files below.
+settings\Schema.lua
+# LOAD-BEARING: NS.Slash, read by settings\General.lua's landing spec; NS.COMMANDS by the launcher at call time.
+settings\Slash.lua
+# LOAD-BEARING: NS.Helpers and NS.RegisterOptionsPage, called at FILE SCOPE by every page below.
+settings\OptionsSetup.lua
+# LOAD-BEARING: General registers FIRST and Profiles LAST; page order IS registration order.
+settings\General.lua
+settings\Profiles.lua

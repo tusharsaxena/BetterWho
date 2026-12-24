@@ -1,0 +1,42 @@
+std = "lua51"
+max_line_length = false
+codes = true
+
+-- Only vendored and frozen trees are out of scope; the test tree is linted (lint).
+exclude_files = { "libs/", "docs/audits/", "docs/reviews/", "docs/revendor/", "_dev/", "tests/_kit/" }
+
+globals = {
+  "BetterWhoDB",                 -- the SavedVariables write target
+  "BetterWhoPerfDB",             -- the perf capture ring (core/PerfSetup.lua, performance-§5)
+  "StaticPopupDialogs",          -- the reset confirmation (settings/General.lua)
+  "BINDING_HEADER_BETTERWHO",    -- the key binding's category title (modules/Window.lua)
+  "UISpecialFrames",             -- Escape closes the Better Who window (modules/Window.lua)
+}
+
+read_globals = {
+  "_G", "LibStub",
+  "CreateFrame", "CreateFont", "UIParent", "tinsert", "date", "time",
+  "InCombatLockdown", "IsInInstance", "IsInGroup",
+  "C_AddOns",
+  "debugprofilestop",            -- the perf bracket's clock (performance-§2)
+  "Settings", "StaticPopup_Show", "YES", "NO",
+  "GameTooltip", "Enum", "C_Timer", "GetTime", "STANDARD_TEXT_FONT", "issecretvalue",
+  -- the slash claim check (settings/Slash.lua): the client's own slash tables, read, never written
+  "SlashCmdList", "hash_SlashCmdList",
+  -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)
+  "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT", "RegionalUniqueNamesEnabled",
+  "UnitName", "UnitClass",
+  "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
+}
+
+-- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).
+files["tests/"] = {
+  globals = { "_G.BW_TEST", "_G.BetterWhoDB", "_G.BetterWhoPerfDB" },
+}
+
+-- Receivers a calling convention forces, ignored per file and never at the top level (lint):
+-- NS:InitDB and NS:RunMigrations are colon methods with self unused, and the AceAddon callbacks
+-- (addon:OnInitialize, addon:OnEnable) and the combat event method (addon:OnEnterCombat) are
+-- called with self by AceAddon and AceEvent.
+files["core/Database.lua"] = { ignore = { "212/self" } }
+files["core/BetterWho.lua"] = { ignore = { "212/self" } }
