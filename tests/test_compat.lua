@@ -46,11 +46,13 @@ test("compat: the simulator wraps every member that is not a fact of the install
     for _, k in ipairs(seam:Keys()) do wrapped[k] = true end
     for _, k in ipairs({ "InCombatLockdown", "IsInInstance", "IsInGroup", "SendWho", "WhoCount", "WhoInfo",
         "CanInspect", "Races", "InstanceInfo", "InInspectRange", "NotifyInspect", "ClearInspectPlayer",
-        "IsInspectFrameShown", "InventoryItemLink", "InspectItemLevel", "InspectSpecID", "InspectTalents" }) do
+        "IsInspectFrameShown", "InventoryItemLink", "InspectItemLevel", "InspectSpecID", "InspectTalents",
+        "DefaultWhoQuery" }) do
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
     for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "IsSecret", "Classes", "ClassName",
-        "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect" }) do
+        "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect", "WhoListFrames", "SlashWho", "SetSlashWho",
+        "WhoListDisabled", "AddChatFilter" }) do
         assertTrue(not wrapped[k], k .. " is pure and never wrapped")
     end
 end)

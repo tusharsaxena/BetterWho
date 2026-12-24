@@ -20,7 +20,8 @@ local _, NS = ...
 -- the simulator's refusals read the same seam the rest of the addon reads.
 --
 -- THE PROBED SEAMS (/who, inspect, menus, the roster's classes, races and max level, and the sighting
--- reads: a player unit's facts, the zone, the group's units). Each reads its
+-- reads: a player unit's facts, the zone, the group's units), and Blizzard's /who surfaces (the typed
+-- /who's slash entry, the Who list's frames, the chat filter; docs/taint.md). Each reads its
 -- client the way docs/forever-probes.md says the code assumes, so a probe that answers otherwise is
 -- a finding in one place, never a crash. The class and race lists are per-client seed data, two
 -- lists picked once by ClientKey (clients-§5), never one Retail list filtered at run time.
@@ -338,6 +339,100 @@ function Compat.WhoInfo(i)
     zone = plainText(row.area),
     sex = WHO_SEX[plainNumber(row.gender) or -1],
   }
+end
+
+-- ── Blizzard's /who surfaces (modules/WhoHook.lua; docs/taint.md, probes P-WHO4, P-WHO9) ──────
+-- The typed /who's handler lives in SlashCmdList.WHO on both clients (Blizzard_ChatFrameBase's
+-- Shared/SlashCommands.lua). The Who list differs: on Retail it is FriendsFrame's WhoFrame tab, and
+-- FriendsFrame hears WHO_LIST_UPDATE; on WoW Forever it is LFGWhoListFrame, the third tab of
+-- LFGParentFrame (Blizzard_GroupFinder_VanillaStyle), which hears the event itself. Either one shows
+-- its window on every reply. Names per client, picked once by ClientKey (clients-§5).
+local WHO_LIST = {
+  retail  = { events = "FriendsFrame", list = "WhoFrame", dock = "FriendsFrame" },
+  forever = { events = "LFGWhoListFrame", list = "LFGWhoListFrame", dock = "LFGParentFrame" },
+}
+
+-- A frame-like table (it answers the methods the hook calls), or nil.
+local function frameish(v)
+  if type(v) ~= "table" then return nil end
+  for _, m in ipairs({ "RegisterEvent", "UnregisterEvent", "IsEventRegistered", "HookScript", "IsVisible" }) do
+    if type(v[m]) ~= "function" then return nil end
+  end
+  return v
+end
+
+--- Blizzard's Who list as `{ events, list, dock }`: the frame that hears WHO_LIST_UPDATE, the tab
+--- whose OnShow means the player opened the list, and the window Better Who docks beside. Nil while
+--- the list's Blizzard addon is not loaded (each answer read at call time).
+--- @return table|nil
+function Compat.WhoListFrames()
+  local names = WHO_LIST[seed()]
+  local events, list, dock = frameish(_G[names.events]), frameish(_G[names.list]), _G[names.dock]
+  if not (events and list and type(dock) == "table") then return nil end
+  return { events = events, list = list, dock = dock }
+end
+
+--- The typed /who's handler as it stands (SlashCmdList.WHO, read through the slash table's proxy),
+--- or nil.
+--- @return function|nil
+function Compat.SlashWho()
+  local list = _G.SlashCmdList
+  if type(list) ~= "table" then return nil end
+  local fn = list.WHO
+  return type(fn) == "function" and fn or nil
+end
+
+--- Make `fn(msg, editBox)` the typed /who's handler. The client moves the entry into its slash hash
+--- the next time a line is typed (ChatFrameUtil.ImportAllListsToHash), so it takes effect from then.
+--- False with no slash table or no handler to replace.
+--- @param fn function
+--- @return boolean
+function Compat.SetSlashWho(fn)
+  local list = _G.SlashCmdList
+  if type(list) ~= "table" or type(fn) ~= "function" or not Compat.SlashWho() then return false end
+  list.WHO = fn   -- luacheck: ignore 122 (the one write: the typed /who's entry, modules/WhoHook.lua)
+  return true
+end
+
+--- Whether the game has /who switched off (a kiosk, or the IngameWhoListDisabled game rule): the
+--- typed /who then does nothing, as Blizzard's handler would.
+--- @return boolean
+function Compat.WhoListDisabled()
+  local kiosk = _G.Kiosk
+  if type(kiosk) == "table" and type(kiosk.IsEnabled) == "function" and kiosk.IsEnabled() == true then return true end
+  local rules, enum = _G.C_GameRules, _G.Enum
+  local rule = type(enum) == "table" and type(enum.GameRule) == "table" and enum.GameRule.IngameWhoListDisabled
+  if not (rule and type(rules) == "table" and type(rules.IsGameRuleActive) == "function") then return false end
+  return rules.IsGameRuleActive(rule) == true
+end
+
+--- The query an empty /who searches: Blizzard's default, the player's zone and the levels around
+--- theirs (WhoFrame_GetDefaultWhoCommand, a getter). Nil when the client has none.
+--- @return string|nil
+function Compat.DefaultWhoQuery()
+  local fn = _G.WhoFrame_GetDefaultWhoCommand
+  if type(fn) ~= "function" then return nil end
+  local ok, text = pcall(fn)
+  return ok and plainText(text) or nil
+end
+
+--- Add `fn(chatFrame, event, msg, ...)` to the chat's message filters for `event` (a true answer drops
+--- the line). ChatFrameUtil.AddMessageEventFilter, else the older ChatFrame_AddMessageEventFilter.
+--- Additive, so call it once. False with neither.
+--- @param event string
+--- @param fn function
+--- @return boolean
+function Compat.AddChatFilter(event, fn)
+  if type(event) ~= "string" or type(fn) ~= "function" then return false end
+  local util = _G.ChatFrameUtil
+  if type(util) == "table" and type(util.AddMessageEventFilter) == "function" then
+    util.AddMessageEventFilter(event, fn)
+    return true
+  end
+  local old = _G.ChatFrame_AddMessageEventFilter
+  if type(old) ~= "function" then return false end
+  old(event, fn)
+  return true
 end
 
 -- ── Sightings (probes P-NAMEPLATE, P-ZONE) ────────────────────────────────────────────────────

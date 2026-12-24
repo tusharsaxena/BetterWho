@@ -1,0 +1,122 @@
+# Taint — Ka0s Better Who
+
+What Better Who touches of Blizzard's interface, and why each touch is safe. The hub's summary is
+`docs/ARCHITECTURE.md` -> `## Taint Notes`. Every Blizzard symbol below was read in Blizzard's own
+source before it was used (events-frames-taint-§9): Retail at `wow-ui-source@1b7e710` (branch
+`live`, 12.1.7.71586) and WoW Forever at `wow-ui-source@2b3f093` (branch `forever`, 1.60.1.71619).
+
+## Nothing secure
+
+The window, the key binding's button (a plain `Button`, no secure template) and the settings pages
+are insecure frames. The settings panel and Reset all settings refuse in combat through the library
+(options-ui-§2). The simulator never answers a protected call: it wraps only `NS.Compat`'s world
+reads.
+
+## The inspect hook
+
+`hooksecurefunc("NotifyInspect")` (`NS.Compat.HookNotifyInspect`, installed once by
+`modules/Inspect.lua`) is a post-hook that only reads the time, so anyone's inspect restarts the
+cache's spacing. It cannot be removed and does nothing while stood down.
+
+## The /who hooks (`modules/WhoHook.lua`)
+
+Spec §3.1 asks a typed `/who` to run in Better Who and to keep Blizzard's Who list and the chat's
+result lines quiet; spec §3.6 asks Better Who to open beside the Who list the player opens by hand.
+The builder's calls, and what each one rests on:
+
+### What Blizzard does with a /who
+
+- The typed `/who` is the general slash table's `WHO` entry:
+  `wow-ui-source@1b7e710:Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua:1106-1117`
+  (the same lines at `@2b3f093` on Forever). It writes `WhoFrameEditBox`'s text and calls
+  `C_FriendList.SendWho(msg, Enum.SocialWhoOrigin.Chat)`; an empty line shows the Who panel and
+  searches `WhoFrame_GetDefaultWhoCommand()`.
+- The general slash table is insecure by design. Secure commands live in a separate registry that is
+  consulted first and is not reachable from addons
+  (`@1b7e710:Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommandsRegistry.lua:1-17`,
+  `.../Shared/ChatFrameEditBox.lua:250-255`). `SlashCmdList` itself is a proxy: each typed line moves
+  new raw entries into `hash_SlashCmdList` (`.../Shared/ChatFrameUtil.lua:809-834`), so an entry
+  written after the hash was built still takes effect on the next line.
+- On Retail, `FriendsFrame` registers `WHO_LIST_UPDATE`
+  (`@1b7e710:Interface/AddOns/Blizzard_FriendsFrame/Mainline/FriendsFrame.lua:298`) and answers it
+  with `WhoList_Update()` (`:1280-1282`), which ends `PanelTemplates_SetTab(FriendsFrame, 2);
+  ShowUIPanel(FriendsFrame)` unless the new social UI is on (`:1109-1112`). The Who tab is the
+  `WhoFrame` child of `FriendsFrame` (`.../Mainline/FriendsFrame.xml:909`). Showing the Who tab runs
+  `WhoList_Update()` itself (`FriendsFrame.lua:493-499`), so the tab fills from the last reply when
+  it opens.
+- On WoW Forever the Who list is `LFGWhoListFrame`, a tab of `LFGParentFrame`
+  (`@2b3f093:Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Mainline/WhoList.xml:89`). It
+  registers `WHO_LIST_UPDATE` itself (`.../Mainline/WhoList.lua:198-199`) and answers with
+  `UpdateWhoList()` (`:210-214`), which ends `PanelTemplates_SetTab(LFGParentFrame, 3);
+  ShowUIPanel(LFGParentFrame)` (`:257-276`). Its OnShow and OnHide set `SetWhoToUi(true)` and
+  `(false)` (`:249-255`). Forever's `ShowWhoPanel` opens `LFGParentFrame`
+  (`@2b3f093:Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:1357-1364`).
+
+So every reply, Better Who's included, pops Blizzard's list.
+
+### The typed /who: a wrapped slash entry
+
+`NS.Compat.SetSlashWho` puts Better Who's handler in `SlashCmdList.WHO` once, at the stand-up, and
+keeps Blizzard's. That is the general table's documented use (addons register there), and `/who` is
+not a protected command. A typed line is a hardware event, so the runner's first `SendWho` from the
+wrapper is allowed (probe P-WHO1). With *Replace /who output* off, stood down, or the game's Who list
+switched off, the wrapper calls Blizzard's handler with exactly its arguments and does nothing else,
+so Blizzard's behavior is untouched. Better Who never writes `WhoFrameEditBox` (a Blizzard frame).
+The entry stays wrapped after a stand-down: undoing it would clobber any addon that wrapped it later.
+
+### Keeping the list shut: off the event while it is shut
+
+While the setting is on, the addon is up and the list is not on screen, the frame that hears the
+event (Retail `FriendsFrame`, Forever `LFGWhoListFrame`; `NS.Compat.WhoListFrames`) is taken off
+`WHO_LIST_UPDATE` with `UnregisterEvent`. Its OnShow and OnHide hooks (`HookScript`, after
+Blizzard's own), the stand-down, the stand-up and a profile change put it back on or take it off
+again (`NS.WhoHook.Sync`), and only a registration Better Who took away is ever put back.
+
+Why this way:
+
+- **No Blizzard code runs under Better Who.** Hiding the popped window afterwards would mean calling
+  `HideUIPanel`, a Blizzard function that writes the panel manager's state, from addon code: the
+  measured failure of events-frames-taint-§10. Unregistering an event calls no Blizzard Lua and
+  writes no Blizzard field; when the list is open again the client delivers the event to Blizzard's
+  own handler as before.
+- **The open list behaves as Blizzard's.** It hears every reply while it is on screen, so a search
+  typed there fills it; Retail's tab also fills from the last reply as it opens.
+- **Never `:Hide()` and never a replaced function** (events-frames-taint-§3): nothing of
+  Blizzard's is hidden, reparented or reassigned.
+
+Not chosen: routing replies to chat (`SetWhoToUi(false)`, so the list never hears them) prints the
+rows in chat, the opposite of what the setting promises; hooking `WhoList_Update` cannot stop the
+`ShowUIPanel` it runs.
+
+### Quiet chat: one filter, only around a search
+
+With replies asked for on the list (`SetWhoToUi(true)`, the runner, probe P-WHO4) a small reply may
+still print its rows and the total in chat. One `CHAT_MSG_SYSTEM` message filter
+(`ChatFrameUtil.AddMessageEventFilter`,
+`@1b7e710:Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameFilters.lua:202-205`, the same at
+`@2b3f093`) drops the lines the client's own `WHO_LIST_FORMAT`, `WHO_LIST_GUILD_FORMAT` and
+`WHO_NUM_RESULTS` describe, and only inside a quiet window: from a Better Who query's send until its
+reply (or the timeout) plus two seconds. Outside it, with the setting off or stood down, every line
+passes at the cost of one comparison, and a secret line is never read. events-frames-taint-§5
+prefers overriding GlobalStrings to a filter; that does not fit here, because the lines must stay
+as they are for every `/who` that is not Better Who's.
+
+### Beside the Who list
+
+The list's OnShow hook (`WhoFrame` on Retail, `LFGWhoListFrame` on Forever) opens Better Who and
+anchors it to the list's window (`FriendsFrame`, `LFGParentFrame`) with `SetPoint` on Better Who's
+own frame: nothing is written on Blizzard's. The dock is never saved; a drag or a resize saves where
+the window was dropped, and a close puts it back at its saved place. A Better Who window already open
+is left where it is. The list's searches are recorded as sightings by the runner's own
+`WHO_LIST_UPDATE` handler whatever the hooks say.
+
+### Load order
+
+Blizzard's Who list may load after Better Who (Forever's group finder in particular). The stand-up
+installs what is there; `ADDON_LOADED` retries until the list is hooked. The hooks cannot be removed:
+each body returns at once while the addon is stood down.
+
+### What the owner confirms in game
+
+Probe P-WHO9 ([forever-probes.md](forever-probes.md)) on both clients: the list stays shut, no
+`/who` line prints, the hand-opened list fills and docks, and the taint log names no BetterWho line.

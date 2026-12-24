@@ -130,6 +130,15 @@ Total.
 - runner_records_sightings
 - runner: refuses an empty search
 
+### test_whohook.lua (6)
+
+- whohook_replace_on: a typed /who runs Better Who's search, keeps Blizzard's list shut and its chat lines quiet
+- whohook_replace_off_passthrough: with Replace /who output off, Blizzard's /who runs untouched
+- whohook_whoframe_opens_alongside: the Who list opened by hand opens Better Who docked beside it
+- whohook: an already open Better Who is left where it is
+- whohook: the Who list loaded after login is hooked on its ADDON_LOADED
+- whohook: Compat's /who seams answer nothing without Blizzard's side
+
 ### test_slash.lua (9)
 
 - slash: every entry is a positional triple
@@ -359,6 +368,7 @@ Total.
 | test_groups.lua | 11 |
 | test_inspect.lua | 13 |
 | test_who.lua | 11 |
+| test_whohook.lua | 6 |
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
 | test_compat.lua | 12 |
@@ -382,4 +392,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **240** |
+| **Total** | **246** |

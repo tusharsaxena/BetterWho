@@ -21,7 +21,8 @@ read_globals = {
   "debugprofilestop",            -- the perf bracket's clock (performance-§2)
   "Settings", "StaticPopup_Show", "YES", "NO",
   "GameTooltip", "Enum", "C_Timer", "GetTime", "STANDARD_TEXT_FONT", "issecretvalue",
-  -- the slash claim check (settings/Slash.lua): the client's own slash tables, read, never written
+  -- the slash claim check (settings/Slash.lua): the client's own slash tables, read; the one write is
+  -- the typed /who's entry (core/Compat.lua SetSlashWho, an inline ignore at the line)
   "SlashCmdList", "hash_SlashCmdList",
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT", "RegionalUniqueNamesEnabled",

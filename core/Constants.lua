@@ -46,4 +46,5 @@ C.LAYERS = {
 C.WINDOW = {
     NAME = "BetterWhoWindow", WIDTH = 900, HEIGHT = 560, MIN_W = 640, MIN_H = 400,
     INSET = 6,      -- the body's side margin
+    DOCK_GAP = 4,   -- the gap beside Blizzard's Who list when the window opens docked to it
 }

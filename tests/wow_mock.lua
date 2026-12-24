@@ -171,5 +171,9 @@ return function()
     M.LOOT_ITEM_BONUS_ROLL_MULTIPLE = "%s receives bonus loot: %sx%d."
     M.LOOT_ITEM_BONUS_ROLL_SELF = "You receive bonus loot: %s."
     M.LOOT_ITEM_BONUS_ROLL_SELF_MULTIPLE = "You receive bonus loot: %sx%d."
+    -- The enUS /who chat lines modules/WhoHook.lua keeps quiet while a search waits (GlobalStrings).
+    M.WHO_LIST_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s - %s"
+    M.WHO_LIST_GUILD_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s <%s> - %s"
+    M.WHO_NUM_RESULTS = "%d |4player:players; total"
     return M
 end

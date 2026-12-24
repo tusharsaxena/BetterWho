@@ -29,6 +29,11 @@ NS.defaults = {
         -- the card's Inspect asks whatever it says).
         capture = { cooldown = 3600, who = true, world = true, capitals = true, zones = {}, inspect = true },
         retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50 },
+        -- The ways in that hook the game (spec §3, modules/WhoHook.lua; each its own switch, spec §3's
+        -- last line). `who` is *Replace /who output*: a typed /who runs in Better Who, and Blizzard's Who
+        -- list and the chat's /who lines stay quiet while Better Who searches; off, Blizzard's /who is
+        -- untouched. `whoFrame` opens Better Who beside the Who list the player opens by hand.
+        hooks = { who = true, whoFrame = true },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
             skin        = NS.DEFAULT_SKIN or "ka0s",  -- the library's per-client default

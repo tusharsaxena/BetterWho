@@ -23,14 +23,14 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
 ## Settings Schema
 
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
-the skin, the capture switches (*Inspect automatically* among them), cooldown and never-record zones, and the retention rules) and a global part (`schemaVersion`, the
+the skin, the capture switches (*Inspect automatically* among them), cooldown and never-record zones, the retention rules and the hook switches (*Replace /who output*, *Open beside the Who list*)) and a global part (`schemaVersion`, the
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
@@ -45,7 +45,8 @@ Five messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, se
 that changed many. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
 `NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
 payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
-`modules/WhoRunner.lua` for the Search tab. `NS.MSG` is strict, so a misspelled constant raises.
+`modules/WhoRunner.lua` for the Search tab; `WHO_PROGRESS` is also heard by `modules/WhoHook.lua`'s own
+bus target (the chat's quiet window). `NS.MSG` is strict, so a misspelled constant raises.
 
 ## Slash Commands
 
@@ -55,36 +56,45 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Eleven, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
+Twelve, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
 mode), the five sighting sources `modules/Capture.lua` declares (`NAME_PLATE_UNIT_ADDED`,
 `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`) and the
 group record's `GROUP_ROSTER_UPDATE` (shared through the dispatcher), `PLAYER_ENTERING_WORLD`,
 `CHAT_MSG_LOOT` and `PLAYER_LOGOUT` (`modules/Groups.lua`), and the inspect cache's
 `INSPECT_READY`, `PLAYER_TARGET_CHANGED` and `GROUP_ROSTER_UPDATE` (shared) and
-`PLAYER_REGEN_ENABLED` (`modules/Inspect.lua`), and the `/who` runner's `WHO_LIST_UPDATE`
-(`modules/WhoRunner.lua`). The stand-down drops them and the
+`PLAYER_REGEN_ENABLED` (`modules/Inspect.lua`), the `/who` runner's `WHO_LIST_UPDATE`
+(`modules/WhoRunner.lua`) and the `/who` hooks' `ADDON_LOADED` (`modules/WhoHook.lua`: Blizzard's Who
+list loaded after login). The stand-down drops them and the
 stand-up re-registers them (slash-commands-§7); every stand-up also arms the chunked retention prune
 and a group pass. The lifecycle, capture and the prune: [data-flow.md](data-flow.md).
 
 ## Taint Notes
 
-Nothing secure. The window, the key binding's button (a plain `Button`, no secure template) and the
-settings pages are insecure frames. The one hook is `hooksecurefunc("NotifyInspect")`
-(`NS.Compat.HookNotifyInspect`, installed once by `modules/Inspect.lua`): a post-hook that only
-reads the time, so anyone's inspect restarts the cache's spacing; it cannot be removed and does
-nothing while stood down. The settings panel and Reset
-all settings refuse in combat through the library (options-ui-§2). The simulator never answers a
-protected call: it wraps only `NS.Compat`'s world reads.
+Nothing secure: the window, the key binding's button and the settings pages are insecure frames. Three
+touches of Blizzard's interface, each a post-hook or a registration, never a call into Blizzard code
+that writes Blizzard state (events-frames-taint-§10): `hooksecurefunc("NotifyInspect")` (the inspect
+cache's spacing); the typed `/who`'s `SlashCmdList.WHO` entry wrapped, passing straight to Blizzard's
+handler when *Replace /who output* is off; and Blizzard's Who list taken off `WHO_LIST_UPDATE` while it
+is shut (so a Better Who reply cannot pop it), with `HookScript` on its OnShow and OnHide and one
+`CHAT_MSG_SYSTEM` filter active only around a Better Who search. Each hook does nothing while stood
+down. The reasoning, with the Blizzard source each step was checked against: [taint.md](taint.md).
 
 ## Known Limitations
 
 - The `/who` runner (builder's calls, BW-WHO): it asks for every reply on the Who list
-  (`SetWhoToUi(true)`, probe P-WHO4) before each send; until BW-WHOHOOK, a search may pop
-  Blizzard's Who list. A reply that arrives while a search waits is taken as the search's: another
+  (`SetWhoToUi(true)`, probe P-WHO4) before each send. A reply that arrives while a search waits is taken as the search's: another
   addon's `/who` answered in that window is merged into the results. A lost reply is retried by
   Continue after five seconds. A single level, class and race still at the cap is the floor: the
   search ends with `floorHit` and lists the first fifty. The planner's parts run depth first.
-  There is no Search tab yet (BW-SEARCH): the runner has no caller until BW-WHOHOOK and BW-SEARCH.
+  There is no Search tab yet (BW-SEARCH): a typed `/who` is the runner's only caller.
+- The `/who` hooks (builder's calls, BW-WHOHOOK, [taint.md](taint.md)): with *Replace /who output*
+  off, Blizzard's list is untouched, so a Better Who search (the Search tab, BW-SEARCH) pops it as a
+  typed `/who` would. While the setting is on, a search made in Blizzard's list with that list shut
+  (another addon calling `SendWho`) does not pop it either. The chat filter drops a `/who` line
+  printed by anyone inside a Better Who search's quiet window. The setting has no row until
+  BW-SETTINGS, whose row calls `NS.WhoHook.Sync`; a typed `/who` opens the scaffold's window shell
+  (`NS.Window.Show`) until BW-WIN's tabs land. On WoW Forever the hand-opened Who tab does not fill
+  from the last reply as it opens (Blizzard's `LFGWhoListFrame` refreshes only on a reply).
 - The capture switches and the never-record list have no settings rows yet (BW-SETTINGS); they hold
   their defaults (everything on, no zone listed).
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
@@ -134,12 +144,12 @@ protected call: it wraps only `NS.Compat`'s world reads.
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 on 2026-12-24) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (25 on 2026-12-24) |
+| `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (44 on 2026-12-24) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes are unanswered (BW-PROBES) |
 | `message-bus.md` | Not applicable | Two messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
-| `taint.md` | Not applicable | Taint Notes is under 60 lines |
+| `taint.md` | Present | The `/who` hooks' reasoning and Blizzard source citations (the execution plan names this file, BW-WHOHOOK); the hub's Taint Notes is the summary |
 
 ### Verification and record (documentation-§3)
 

@@ -32,6 +32,11 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `SetWhoToUi(on)` | routes the next `/who` replies to the Who list (true) or chat; answers whether the API was there | `C_FriendList.SetWhoToUi` |
 | `WhoCount()` | rows in the last reply, and the total matched | `C_FriendList.GetNumWhoResults` |
 | `WhoInfo(i)` | row `i` as `{ name, realm, fullName, guild, level, race, class, classToken, zone, sex }` | `C_FriendList.GetWhoInfo` |
+| `WhoListFrames()` | Blizzard's Who list as `{ events, list, dock }`, or nil while not loaded: Retail `FriendsFrame`, `WhoFrame`, `FriendsFrame`; WoW Forever `LFGWhoListFrame`, `LFGWhoListFrame`, `LFGParentFrame` (per-client names, clients-§5) | the client's frames ([taint.md](taint.md)) |
+| `SlashWho()`, `SetSlashWho(fn)` | the typed `/who`'s handler, and replacing it (false with nothing to replace) | `SlashCmdList.WHO` |
+| `WhoListDisabled()` | whether the game has `/who` switched off (a kiosk, the `IngameWhoListDisabled` rule) | `Kiosk`, `C_GameRules` |
+| `DefaultWhoQuery()` | the query an empty `/who` searches (the zone and the levels around the player's), or nil | `WhoFrame_GetDefaultWhoCommand` (a getter) |
+| `AddChatFilter(event, fn)` | adds a chat message filter; false with no API | `ChatFrameUtil.AddMessageEventFilter`, else `ChatFrame_AddMessageEventFilter` |
 | `CanInspect(unit)` | whether `unit` can be inspected now | `CanInspect` |
 | `InInspectRange(unit)` | whether `unit` is in inspect range (true with no API, false for a secret) | `CheckInteractDistance` |
 | `NotifyInspect(unit)` | asks the client to inspect `unit`; answers whether it was called | `NotifyInspect` |
@@ -52,8 +57,9 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
 
 The client and name members are pure: the simulator never wraps them, and neither does it wrap
-`IsSecret`, `Classes`, `ClassName`, `MaxLevel`, `ModifyMenus`, `GlobalString` or
-`HookNotifyInspect`. The three world reads, the `/who` reads, the inspect reads (`CanInspect`
+`IsSecret`, `Classes`, `ClassName`, `MaxLevel`, `ModifyMenus`, `GlobalString`,
+`HookNotifyInspect` or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
+`WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
 through `InspectTalents`), `Races`, the four sighting reads and `InstanceInfo` are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 

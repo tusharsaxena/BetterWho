@@ -67,6 +67,12 @@ local function pinTopLeft(f)
 end
 
 local function savePoint()
+    -- A window docked beside Blizzard's Who list hangs from that frame: the drop is taken where it is
+    -- on screen, and the player's place is saved from then on.
+    if frame._docked then
+        frame._docked = nil
+        pinTopLeft(frame)
+    end
     if frame._folded then
         local l, t = coord(frame:GetLeft()), coord(frame:GetTop())
         if l and t then
@@ -79,6 +85,7 @@ local function savePoint()
 end
 
 local function applyPoint()
+    frame._docked = nil
     local pt = geometry().point
     frame:ClearAllPoints()
     if type(pt) == "table" and type(pt[1]) == "string" then
@@ -320,7 +327,11 @@ local function build()
     NS.Skin.Shell(f, { noTopBar = true })
     NS.Skin.Header(f, { bars = { f.titleBar } })
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
-    f:SetScript("OnHide", function() NS.CloseMenu() end)
+    -- A window closed while docked beside Blizzard's Who list opens next time where it was saved.
+    f:SetScript("OnHide", function()
+        NS.CloseMenu()
+        if f._docked then applyPoint() end
+    end)
     f.fader = NS.Fader(f, opacity)
     applyLook()
     buildFold(f)
@@ -388,6 +399,22 @@ end
 
 function W.Hide()
     if frame then NS.FadeHide(frame) end
+end
+
+--- Open the window docked beside `anchor` (Blizzard's Who list, opened by hand: modules/WhoHook.lua),
+--- its top left on the anchor's top right. The dock is never saved: a drag or a resize saves the
+--- place it was dropped, and a close puts the window back at its saved place. A window already open
+--- stays where it is. Refused while stood down, as Show is.
+--- @param anchor table
+--- @return boolean shown
+function W.DockBeside(anchor)
+    if W.IsShown() then return true end
+    if not W.Show() then return false end
+    if type(anchor) ~= "table" then return true end
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", WIN.DOCK_GAP, 0)
+    frame._docked = anchor
+    return true
 end
 
 --- The `toggle` verb, the launcher's Show window entry (toggleWindow) and the Show window binding.

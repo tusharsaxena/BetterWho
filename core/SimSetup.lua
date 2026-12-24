@@ -14,8 +14,9 @@ local addonName, NS = ...
 -- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey) are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
 -- (Classes, ClassName, MaxLevel), the menu registration (ModifyMenus), the client's GlobalStrings
--- (GlobalString) and the NotifyInspect hook's install (HookNotifyInspect). The /who reads (SendWho,
--- WhoCount, WhoInfo), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
+-- (GlobalString), the NotifyInspect hook's install (HookNotifyInspect) and Blizzard's /who surfaces
+-- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter). The /who reads (SendWho,
+-- WhoCount, WhoInfo, DefaultWhoQuery), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
 -- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InspectItemLevel, InspectSpecID,
 -- InspectTalents), Races (which reads the player's faction), the sighting reads (UnitGUID,
 -- UnitPlayer, ZoneText, GroupUnits) and the instance read (InstanceInfo) are wrapped, so a
@@ -38,6 +39,7 @@ local PURE = {
   RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true,
   IsSecret = true, Classes = true, ClassName = true, MaxLevel = true, ModifyMenus = true,
   GlobalString = true, HookNotifyInspect = true,
+  WhoListFrames = true, SlashWho = true, SetSlashWho = true, WhoListDisabled = true, AddChatFilter = true,
 }
 
 -- ── the degradation stubs (host contract H9) ──────────────────────────────────────────────────

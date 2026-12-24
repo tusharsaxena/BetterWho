@@ -1,0 +1,247 @@
+local _, NS = ...
+-- modules/WhoHook.lua — NS.WhoHook, the two ways in that hook Blizzard's /who (spec §3.1 and §3.6):
+-- a typed /who runs in Better Who, and Blizzard's Who list opened by hand opens Better Who beside
+-- it. The taint reasoning, with the Blizzard source each step was checked against, is
+-- docs/taint.md; the client's frame names are NS.Compat.WhoListFrames's.
+--
+-- THE TYPED /who (`hooks.who`, *Replace /who output*). SlashCmdList.WHO is wrapped once, at the
+-- stand-up (NS.Compat.SetSlashWho). With the setting on and the addon up, the wrapper opens the
+-- window and hands the line to NS.WhoRunner.Start (a typed slash line is a hardware event, so the
+-- first query may be sent from here); an empty /who searches Blizzard's default (the zone and the
+-- levels around the player's, NS.Compat.DefaultWhoQuery). With the setting off, stood down, or the
+-- game's Who list switched off, the wrapper calls Blizzard's handler with the arguments it was given
+-- and does nothing else: Blizzard's behavior is untouched. A slash entry cannot be unhooked without
+-- clobbering a later addon's wrap, so it stays and passes through.
+--
+-- KEEPING THE LIST SHUT (builder's call, docs/taint.md). Blizzard's Who list shows its window on
+-- every WHO_LIST_UPDATE (Retail FriendsFrame's WhoList_Update, WoW Forever LFGWhoListFrame's
+-- UpdateWhoList), so every reply to a Better Who search would pop it. While *Replace /who output* is
+-- on, the addon is up and the list is not on screen, the frame that hears the event is taken off it
+-- (UnregisterEvent; nothing of Blizzard's is called or written). The list's OnShow (the player opened
+-- it) and OnHide hooks, the setting and the stand-down and stand-up re-sync it (Hook.Sync), so the
+-- open list hears its own replies, and a shut one cannot pop. Only a registration this module took
+-- away is ever put back.
+--
+-- QUIET CHAT (builder's call). Replies are asked for on the list (SetWhoToUi(true), the runner), and a
+-- small one may still print its rows and the "N players total" line in chat (probe P-WHO4). While a
+-- Better Who search waits for a reply, and GRACE seconds after each, one CHAT_MSG_SYSTEM filter drops
+-- the lines the client's own GlobalStrings describe (WHO_LIST_FORMAT, WHO_LIST_GUILD_FORMAT,
+-- WHO_NUM_RESULTS). Outside that window, with the setting off or stood down, every line passes; a
+-- secret line is never read and passes.
+--
+-- BESIDE THE WHO LIST (`hooks.whoFrame`). The list's OnShow opens Better Who docked to the list's
+-- window (NS.Window.DockBeside; a window already open stays put). The list's searches are recorded as
+-- sightings by the runner's WHO_LIST_UPDATE handler whatever the hooks say (spec §3.6).
+--
+-- THE HOOKS (HookScript on the list, the chat filter) cannot be removed: each body returns at once
+-- while stood down. The list's Blizzard addon may load after login: ADDON_LOADED retries the install
+-- until the list is hooked.
+
+NS.WhoHook = NS.WhoHook or {}
+local Hook = NS.WhoHook
+
+Hook.GRACE = 2   -- seconds the chat stays quiet after a Better Who reply (a line may trail the event)
+
+local EVENT = "WHO_LIST_UPDATE"
+
+local original        -- Blizzard's typed /who handler, kept at the wrap
+local wrapper         -- ours, once installed
+local listHooked = false
+local filterOn = false
+local guarded         -- the frame this module took off WHO_LIST_UPDATE, or nil
+local quietUntil = 0
+local patterns, patternSource   -- the chat line patterns, and the GlobalStrings they were built from
+
+local function setting(key)
+    local p = NS.db and NS.db.profile
+    local hooks = p and p.hooks
+    local v = hooks and hooks[key]
+    if v == nil then v = NS.defaults.profile.hooks[key] end
+    return v == true
+end
+
+local function live() return not NS.IsStoodDown() end
+
+-- Whether the list is on screen now (its window open on its Who tab).
+local function listOnScreen(frames)
+    local v = frames.list:IsVisible()
+    return not NS.Compat.IsSecret(v) and v == true
+end
+
+--- Re-sync Blizzard's list with the rules above: off WHO_LIST_UPDATE while *Replace /who output* is
+--- on, the addon is up and the list is shut; back on it otherwise. Answers whether the list is held
+--- off now. The setting's row (BW-SETTINGS) calls this on a change.
+--- @return boolean
+function Hook.Sync()
+    local frames = NS.Compat.WhoListFrames()
+    local want = frames ~= nil and live() and setting("who") and not listOnScreen(frames)
+    if want and not guarded then
+        local ev = frames.events
+        if ev:IsEventRegistered(EVENT) == true then
+            ev:UnregisterEvent(EVENT)
+            guarded = ev
+        end
+    elseif not want and guarded then
+        guarded:RegisterEvent(EVENT)
+        guarded = nil
+    end
+    return guarded ~= nil
+end
+
+-- ── the typed /who ──────────────────────────────────────────────────────────────────────────
+
+local function passThrough(msg, editBox)
+    if original then return original(msg, editBox) end
+end
+
+--- The typed /who's handler (see the header).
+--- @param msg string
+--- @param editBox table
+function Hook.OnSlashWho(msg, editBox)
+    if not (live() and setting("who")) or NS.Compat.WhoListDisabled() then
+        return passThrough(msg, editBox)
+    end
+    local text = type(msg) == "string" and not NS.Compat.IsSecret(msg) and msg:match("^%s*(.-)%s*$") or ""
+    if text == "" then text = NS.Compat.DefaultWhoQuery() or "" end
+    Hook.Sync()
+    NS.Window.Show()
+    if text == "" then return end
+    if not NS.WhoRunner.Start(text) then
+        -- the client refused the query (no API): the typed line still reaches the game
+        return passThrough(msg, editBox)
+    end
+end
+
+-- ── the chat's /who lines ───────────────────────────────────────────────────────────────────
+
+-- A Lua pattern matching the whole line a format string prints: %s and %d become wildcards, and
+-- |4singular:plural; (the client's number grammar) matches either form.
+local function toPattern(fmt)
+    local out, i = {}, 1
+    local function literal(chunk)
+        chunk = chunk:gsub("|4[^:;]*:[^;]*;", "\0")
+        chunk = chunk:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+        return (chunk:gsub("%z", ".-"))
+    end
+    while i <= #fmt do
+        local s, e, spec = fmt:find("%%%d*%$?([sd])", i)
+        if not s then
+            out[#out + 1] = literal(fmt:sub(i))
+            break
+        end
+        out[#out + 1] = literal(fmt:sub(i, s - 1))
+        out[#out + 1] = spec == "d" and "%d+" or ".-"
+        i = e + 1
+    end
+    return "^" .. table.concat(out) .. "$"
+end
+
+local LINE_STRINGS = { "WHO_LIST_FORMAT", "WHO_LIST_GUILD_FORMAT", "WHO_NUM_RESULTS" }
+
+-- The patterns, rebuilt only when a GlobalString changed (another addon may rewrite one).
+local function linePatterns()
+    local parts = {}
+    for i, name in ipairs(LINE_STRINGS) do
+        local v = NS.Compat.GlobalString(name)
+        parts[i] = (type(v) == "string" and not NS.Compat.IsSecret(v)) and v or ""
+    end
+    local source = table.concat(parts, "\1")
+    if source ~= patternSource then
+        patterns, patternSource = {}, source
+        for _, fmt in ipairs(parts) do
+            if fmt ~= "" then patterns[#patterns + 1] = toPattern(fmt) end
+        end
+    end
+    return patterns
+end
+
+--- The CHAT_MSG_SYSTEM filter: true (drop) for a /who result line or total while a Better Who search
+--- is in its quiet window, with *Replace /who output* on and the addon up.
+--- @return boolean
+function Hook.ChatFilter(_, _, msg)
+    if quietUntil <= GetTime() or not (live() and setting("who")) then return false end
+    if type(msg) ~= "string" or NS.Compat.IsSecret(msg) then return false end
+    for _, pat in ipairs(linePatterns()) do
+        if msg:find(pat) then return true end
+    end
+    return false
+end
+
+-- A Better Who query went out, came back or timed out: the quiet window follows it.
+local function onProgress()
+    if not live() then return end
+    local st = NS.WhoRunner.State()
+    local span = st.waiting and (NS.WhoRunner.TIMEOUT + Hook.GRACE) or Hook.GRACE
+    quietUntil = GetTime() + span
+end
+
+-- ── the Who list opened by hand ─────────────────────────────────────────────────────────────
+
+--- The list's OnShow: it hears its replies again, and Better Who opens docked beside it.
+function Hook.OnListShown()
+    if not live() then return end
+    Hook.Sync()
+    if not setting("whoFrame") then return end
+    local frames = NS.Compat.WhoListFrames()
+    if frames then NS.Window.DockBeside(frames.dock) end
+end
+
+--- The list's OnHide: a shut list goes back off the event.
+function Hook.OnListHidden()
+    if live() then Hook.Sync() end
+end
+
+-- ── the install ─────────────────────────────────────────────────────────────────────────────
+
+--- Wrap the typed /who, hook the list and add the chat filter, each once and each when the client
+--- has it; then re-sync the list. Run by the stand-up and by ADDON_LOADED.
+function Hook.Install()
+    if not wrapper then
+        local cur = NS.Compat.SlashWho()
+        if cur then
+            local fn = function(msg, editBox) return Hook.OnSlashWho(msg, editBox) end
+            original = cur
+            if NS.Compat.SetSlashWho(fn) then wrapper = fn else original = nil end
+        end
+    end
+    if not listHooked then
+        local frames = NS.Compat.WhoListFrames()
+        if frames then
+            frames.list:HookScript("OnShow", function() Hook.OnListShown() end)
+            frames.list:HookScript("OnHide", function() Hook.OnListHidden() end)
+            listHooked = true
+        end
+    end
+    if not filterOn then
+        filterOn = NS.Compat.AddChatFilter("CHAT_MSG_SYSTEM", function(...) return Hook.ChatFilter(...) end)
+    end
+    Hook.Sync()
+end
+
+--- ADDON_LOADED: Blizzard's list may load after login; hook it once it is there.
+function NS.addon.OnWhoHookAddonLoaded()
+    if live() and not listHooked then Hook.Install() end
+end
+
+--- What the diagnostics and the suites read: { wrapped, listHooked, filter, guarded, quiet }.
+--- @return table
+function Hook.State()
+    return { wrapped = wrapper ~= nil, listHooked = listHooked, filter = filterOn, guarded = guarded ~= nil,
+        quiet = quietUntil > GetTime() }
+end
+
+local EV = NS.FEATURE_EVENTS
+EV[#EV + 1] = { "ADDON_LOADED", "OnWhoHookAddonLoaded" }
+
+-- The runner's progress drives the quiet window, on this module's own bus target (architecture-§4):
+-- the bus record takes it down with the addon and replays it on the stand-up (core/Bus.lua).
+Hook.__ev = NS.NewBusTarget()
+if Hook.__ev then Hook.__ev:RegisterMessage(NS.MSG.WHO_PROGRESS, onProgress) end
+
+-- The stand-down gives the list its event back and ends the quiet window; the stand-up installs
+-- (once) and takes it again.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    quietUntil = 0
+    Hook.Sync()
+end
+NS.STAND_UP[#NS.STAND_UP + 1] = function() Hook.Install() end

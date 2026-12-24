@@ -29,6 +29,7 @@
 | `GROUP_ROSTER_UPDATE` | `addon:OnInspectRoster` | An automatic inspect of each member, a second after a burst settles |
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
+| `ADDON_LOADED` | `addon:OnWhoHookAddonLoaded` | Blizzard's Who list loaded after login is hooked once it is there (`modules/WhoHook.lua`) |
 
 Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
 
@@ -88,6 +89,21 @@ Continue still counts. The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULT
 `WHO_DONE(floorHit)`. A reply no search asked for (Blizzard's Who list, another addon) is recorded
 as sightings and never merged. The stand-down drops the search and keeps its results.
 
+## The /who hooks
+
+`modules/WhoHook.lua` (spec §3.1, §3.6; the taint reasoning in [taint.md](taint.md)). The stand-up
+wraps `SlashCmdList.WHO` once (`NS.Compat.SetSlashWho`). A typed `/who` with *Replace /who output*
+(`hooks.who`) on opens the window and calls `NS.WhoRunner.Start` with the line (an empty one with
+Blizzard's default query, `NS.Compat.DefaultWhoQuery`); off, stood down or with the game's Who list
+switched off, Blizzard's handler runs with the arguments it was given. While the setting is on and
+Blizzard's Who list is shut, the frame that hears `WHO_LIST_UPDATE` (`NS.Compat.WhoListFrames`) is
+taken off the event, so a Better Who reply cannot pop it; the list's OnShow and OnHide hooks, the
+stand-down, the stand-up and a profile change re-sync that (`NS.WhoHook.Sync`). Each `WHO_PROGRESS`
+opens a quiet window (the reply timeout plus two seconds while a reply is awaited, two seconds after
+one) in which one `CHAT_MSG_SYSTEM` filter drops the chat's `/who` result lines and total, matched
+from the client's own GlobalStrings. The list's OnShow with `hooks.whoFrame` on opens Better Who
+docked beside the list's window (`NS.Window.DockBeside`); the dock is never saved.
+
 ## The prune
 
 Every stand-up (login included) arms `NS.Capture.SchedulePrune`: ten seconds later
@@ -98,7 +114,8 @@ Every stand-up (login included) arms `NS.Capture.SchedulePrune`: ten seconds lat
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: every event, timer and bus
 registration dropped, the sim stopped and its panel closed, test mode ended, the window hidden, and
-the open group entries stamped (`NS.Store.StampGroups`) and the session's open set forgotten. The
+the open group entries stamped (`NS.Store.StampGroups`) and the session's open set forgotten, and
+Blizzard's Who list given its `WHO_LIST_UPDATE` back (the typed `/who` passes straight to Blizzard). The
 stand-up replays the bus record and re-registers from current state (slash-commands-§7).
 
 ## Test mode and the simulator

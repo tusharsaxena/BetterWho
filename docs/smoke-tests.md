@@ -23,6 +23,7 @@ theme, and a retired number is never reused.
 | CAPTURE-1..3 | Capture | Sightings from units and the group, secret values in an instance |
 | GROUPS-1..2 | Groups | Groups with you: entries opened and closed, loot other members receive |
 | INSPECT-1..2 | Inspect | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window |
+| WHOHOOK-1..3 | /who hooks | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | DIAG-1..2 | Diagnostics | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | A library-absent install |
 
@@ -235,6 +236,26 @@ theme, and a retired number is never reused.
 
 - **Do:** On Retail, target a player and start a fight before the inspect is sent (or target one in combat); `/bwho diagnostics` in combat and again after it. Then open Blizzard's inspect window on a player (right-click > Inspect) and target another player while it is open.
 - **Expect:** No Lua error and no secret-value error. Nothing is sent in combat (`sent` does not grow until combat ends, and an automatic request made in combat is not sent at all). With Blizzard's inspect window open, Better Who sends nothing and the window keeps its player; the player it shows is stored too (`stored` grows).
+- **Result:**
+
+## /who hooks
+
+### WHOHOOK-1
+
+- **Do:** On each client, with *Replace /who output* on (the default), type `/who 1-10`, then `/who` alone, then `/who n-"<a name you can see>"`.
+- **Expect:** No Lua error. Each line opens Better Who; Blizzard's Who list does not open (Retail: the Social window; WoW Forever: the Looking For Group window) and no `/who` result line or "players total" line prints in chat (probes P-WHO4, P-WHO9). `/who` alone searches your zone and the levels around yours. `/bwho diagnostics` shows the people found recorded (the capture counters grow).
+- **Result:**
+
+### WHOHOOK-2
+
+- **Do:** On each client, on the Default profile (no settings row yet; BW-SETTINGS adds it): `/run local p = BetterWhoDB.profiles.Default p.hooks = p.hooks or {} p.hooks.who = false`, `/reload`, then `/who 1-10`. Afterwards put it back with `/run BetterWhoDB.profiles.Default.hooks.who = nil` and `/reload`.
+- **Expect:** No Lua error. Blizzard's own `/who` runs as without Better Who: its Who list opens with the results (or a small reply prints in chat), and Better Who opens beside the list (WHOHOOK-3). The results are still recorded.
+- **Result:**
+
+### WHOHOOK-3
+
+- **Do:** On each client, with Better Who closed, open Blizzard's Who list by hand (Retail: Social > Who; WoW Forever: the Looking For Group window's Who tab) and search there; drag Better Who somewhere, close both, reopen Better Who with `/bwho show`. Then open the Who list again with Better Who already open.
+- **Expect:** No Lua error. Better Who opens docked to the right of the Who list's window; the list fills with its own search, and the people it finds are recorded. After the drag Better Who reopens where it was dropped; with Better Who already open, opening the list does not move it. `/console taintLog 1` and a `/reload` leave no BetterWho line in `Logs\taint.log` (probe P-WHO9).
 - **Result:**
 
 ## Diagnostics

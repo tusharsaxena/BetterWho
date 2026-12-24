@@ -44,8 +44,8 @@ say), so a reply of 50 rows means "split further" (`Compat.WhoCount`). Result:
 in place, type `/run C_FriendList.SetWhoToUi(false) C_FriendList.SendWho("1-5")` and then
 `/run C_FriendList.SetWhoToUi(true) C_FriendList.SendWho("1-5")`. Read, for each: does the Who list
 (FriendsFrame) open by itself, do the result lines print in chat, does the "N players total" line
-print, and does `WHO_LIST_UPDATE` still fire. Replacing `/who` output (BW-WHOHOOK, `docs/taint.md`
-once written) depends on this. Assumed: with `SetWhoToUi(true)` the reply goes to the list and
+print, and does `WHO_LIST_UPDATE` still fire. Replacing `/who` output ([`taint.md`](taint.md))
+depends on this. Assumed: with `SetWhoToUi(true)` the reply goes to the list and
 `WHO_LIST_UPDATE` fires with no chat lines; small replies (three rows or fewer) may still print in
 chat. Result:
 
@@ -74,6 +74,21 @@ frame in place. On Retail, `/who` a cross-realm player and a same-realm one. Rea
 Forever "First Surname" (a space, no realm); on Retail "Name-Realm" across realms and "Name" on your
 own. Assumed: `Compat.WhoInfo` keeps a regional name whole and splits a Retail name at its first
 hyphen (a realm may hold one, a character name never does). Result:
+
+**P-WHO9. Replacing /who, and the Who list beside it.** On Forever and on Retail, with Better Who
+enabled and *Replace /who output* on, type `/console taintLog 1`, then `/who 1-10`. Read whether
+Better Who opens with the results, whether Blizzard's Who list stays shut (Retail: the Social window;
+Forever: the Looking For Group window's Who tab), and whether any `/who` lines print in chat. Then
+`/dump FriendsFrame:IsEventRegistered("WHO_LIST_UPDATE")` on Retail, or
+`/dump LFGWhoListFrame:IsEventRegistered("WHO_LIST_UPDATE")` on Forever (expected `false` while the
+list is shut). Open the Who list by hand (Retail: Social > Who; Forever: the Looking For Group
+window's Who tab), search there, and read whether Better Who opens docked to its right, whether the
+list fills, and whether the same `/dump` now answers `true`. Last, `/reload` and look in
+`Logs\taint.log` for a line naming BetterWho. Assumed: the typed line opens Better Who and nothing of
+Blizzard's; `UnregisterEvent` and `RegisterEvent` on the list's frame, the `SlashCmdList.WHO` wrap
+and the chat filter leave no taint that blocks anything (`NS.Compat.WhoListFrames`,
+`NS.Compat.SetSlashWho`, `NS.Compat.AddChatFilter`; [`taint.md`](taint.md)). A list that pops, a
+line that prints, or a BetterWho line in the taint log is a finding. Result:
 
 **P-LEVEL. The level cap.** On Forever and on Retail:
 `/dump GetMaxLevelForLatestExpansion(), GetMaxLevelForPlayerExpansion(), GetMaxPlayerLevel()`. Assumed: 60 on Forever and 90 on Retail;

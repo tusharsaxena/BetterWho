@@ -139,6 +139,7 @@ Kit.run{
         "test_groups",
         "test_inspect",
         "test_who",
+        "test_whohook",
         "test_slash",
         "test_window",
         "test_compat",
