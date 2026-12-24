@@ -278,6 +278,18 @@ function Compat.SendWho(text)
   return true
 end
 
+--- Route the next /who replies to the Who list (true) or to chat (false), C_FriendList.SetWhoToUi.
+--- With the list, every reply fires WHO_LIST_UPDATE; with chat, a small one may print there instead
+--- (P-WHO4). False with no API.
+--- @param on boolean
+--- @return boolean
+function Compat.SetWhoToUi(on)
+  local fl = C_FriendList
+  if not (fl and fl.SetWhoToUi) then return false end
+  fl.SetWhoToUi(on and true or false)
+  return true
+end
+
 --- How many rows the last /who reply holds, and how many matched in total (the server caps the rows
 --- at 50, P-WHO3). 0, 0 with no API; a secret count reads 0.
 --- @return number shown, number total

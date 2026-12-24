@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -38,11 +38,14 @@ sightings, the GUID index, the interned names and the open-group index; each per
 
 ## Message Bus
 
-Two messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, sent by
+Five messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, sent by
 `NS.ToggleTestMode` and heard by the window's own bus target. `NS.MSG.PERSON_UPDATED` =
 `Ka0s_BetterWho_PersonUpdated` (the execution plan's `BW_PERSON_UPDATED`, architecture-§4), sent by
 `modules/Store.lua` on any change to a person with the key, or with nil after a prune or a purge
-that changed many. `NS.MSG` is strict, so a misspelled constant raises.
+that changed many. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
+`NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
+payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
+`modules/WhoRunner.lua` for the Search tab. `NS.MSG` is strict, so a misspelled constant raises.
 
 ## Slash Commands
 
@@ -52,13 +55,14 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Ten, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
+Eleven, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
 mode), the five sighting sources `modules/Capture.lua` declares (`NAME_PLATE_UNIT_ADDED`,
 `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`) and the
 group record's `GROUP_ROSTER_UPDATE` (shared through the dispatcher), `PLAYER_ENTERING_WORLD`,
 `CHAT_MSG_LOOT` and `PLAYER_LOGOUT` (`modules/Groups.lua`), and the inspect cache's
 `INSPECT_READY`, `PLAYER_TARGET_CHANGED` and `GROUP_ROSTER_UPDATE` (shared) and
-`PLAYER_REGEN_ENABLED` (`modules/Inspect.lua`). The stand-down drops them and the
+`PLAYER_REGEN_ENABLED` (`modules/Inspect.lua`), and the `/who` runner's `WHO_LIST_UPDATE`
+(`modules/WhoRunner.lua`). The stand-down drops them and the
 stand-up re-registers them (slash-commands-§7); every stand-up also arms the chunked retention prune
 and a group pass. The lifecycle, capture and the prune: [data-flow.md](data-flow.md).
 
@@ -74,8 +78,13 @@ protected call: it wraps only `NS.Compat`'s world reads.
 
 ## Known Limitations
 
-- `/who` rows are not recorded yet: `NS.Capture.FromWho` is in place for the `/who` runner (BW-WHO).
-  The unit sources record now.
+- The `/who` runner (builder's calls, BW-WHO): it asks for every reply on the Who list
+  (`SetWhoToUi(true)`, probe P-WHO4) before each send; until BW-WHOHOOK, a search may pop
+  Blizzard's Who list. A reply that arrives while a search waits is taken as the search's: another
+  addon's `/who` answered in that window is merged into the results. A lost reply is retried by
+  Continue after five seconds. A single level, class and race still at the cap is the floor: the
+  search ends with `floorHit` and lists the first fifty. The planner's parts run depth first.
+  There is no Search tab yet (BW-SEARCH): the runner has no caller until BW-WHOHOOK and BW-SEARCH.
 - The capture switches and the never-record list have no settings rows yet (BW-SETTINGS); they hold
   their defaults (everything on, no zone listed).
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
@@ -94,7 +103,7 @@ protected call: it wraps only `NS.Compat`'s world reads.
   target change or roster pass asks again). It is stored whatever the sighting exclusions say, and
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are a Retail loadout
   string; WoW Forever stores none (probe P-TALENTS).
-- The window is a shell. Search, history, the character card and insights arrive with BW-WHO,
+- The window is a shell. Search, history, the character card and insights arrive with BW-SEARCH,
   BW-SIGHT, BW-HIST, BW-CARD and BW-INSIGHT.
 - Test mode's strip promises sample players, but the window shows only its placeholder line until
   BW-TESTSIM fills the sample data and the simulator's scenarios.

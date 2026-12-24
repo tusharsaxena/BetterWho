@@ -1,0 +1,333 @@
+-- tests/test_who.lua — modules/WhoQuery.lua and modules/WhoRunner.lua: the /who query parser and
+-- formatter, the split planner past the 50 cap and the click-driven runner (spec §4.1, §4.2, BW-WHO).
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local Store, Query, Planner, Runner = NS.Store, NS.WhoQuery, NS.WhoPlanner, NS.WhoRunner
+
+-- ── a fake /who server ──────────────────────────────────────────────────────────────────────────
+--
+-- `answer(text)` returns the rows a query gets and, optionally, the total that matched. SendWho only
+-- records the text and holds the answer; `reply()` puts it in place and fires WHO_LIST_UPDATE, as the
+-- server's reply would some time later.
+
+local server
+
+local function row(name, over)
+    local r = { fullName = name, fullGuildName = "", level = 60, raceStr = "Orc", classStr = "Warrior",
+        filename = "WARRIOR", area = "Durotar", gender = 0 }
+    for k, v in pairs(over or {}) do r[k] = v end
+    return r
+end
+
+local function rowsNamed(prefix, n, over)
+    local out = {}
+    for i = 1, n do out[i] = row(prefix .. string.char(96 + (i - 1) % 26 + 1) .. math.floor((i - 1) / 26), over) end
+    return out
+end
+
+local function install(answer)
+    server = { sent = {}, toUi = {}, rows = {}, total = 0, pending = nil }
+    M.C_FriendList = {
+        SendWho = function(text)
+            server.sent[#server.sent + 1] = text
+            local rows, total = answer(text)
+            server.pending = { rows = rows or {}, total = total }
+        end,
+        SetWhoToUi = function(on) server.toUi[#server.toUi + 1] = on end,
+        GetNumWhoResults = function() return #server.rows, server.total end,
+        GetWhoInfo = function(i) return server.rows[i] end,
+    }
+end
+
+local function reply()
+    local p = assert(server.pending, "a reply with no query in flight")
+    server.pending = nil
+    server.rows, server.total = p.rows, p.total or #p.rows
+    NS.addon.OnWhoListUpdate(NS.addon, "WHO_LIST_UPDATE")
+end
+
+-- Each case: a fresh store, the runner stopped and cleared, the messages it sends collected, the
+-- real C_FriendList and the timers put back after.
+local function fresh(fn)
+    return function()
+        local before = Store.Attach({})
+        Runner.Stop()
+        Runner.Clear()
+        local realFL = M.C_FriendList
+        local heard = { progress = {}, results = 0, done = {} }
+        local target = NS.NewBusTarget()
+        target:RegisterMessage(NS.MSG.WHO_PROGRESS, function(_, i, n, found)
+            heard.progress[#heard.progress + 1] = { i, n, found }
+        end)
+        target:RegisterMessage(NS.MSG.WHO_RESULTS, function() heard.results = heard.results + 1 end)
+        target:RegisterMessage(NS.MSG.WHO_DONE, function(_, floorHit) heard.done[#heard.done + 1] = floorHit end)
+        local ok, err = pcall(fn, heard)
+        target:UnregisterAllMessages()
+        Runner.Stop()
+        Runner.Clear()
+        M.C_FriendList = realFL
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+local function same(a, b, label)
+    for _, k in ipairs({ "name", "guild", "class", "race", "zone", "minLevel", "maxLevel", "free" }) do
+        assertEqual(a[k], b[k], (label or "") .. " field " .. k)
+    end
+end
+
+-- ── the query ───────────────────────────────────────────────────────────────────────────────────
+
+test("query_parse_all_prefixes", function()
+    local s = Query.Parse([[n-"Dae'gun" g-"Night Watch" c-"Death Knight" r-"Blood Elf" z-"Stormwind City" 10-20 pvp lfg]])
+    same(s, { name = "Dae'gun", guild = "Night Watch", class = "Death Knight", race = "Blood Elf",
+        zone = "Stormwind City", minLevel = 10, maxLevel = 20, free = "pvp lfg" })
+    -- unquoted values, capital prefixes, one level, a reversed range
+    s = Query.Parse("N-Bob G-Raiders c-Mage 60")
+    same(s, { name = "Bob", guild = "Raiders", class = "Mage", minLevel = 60, maxLevel = 60 })
+    s = Query.Parse("r-Gnome 30-12")
+    assertEqual(s.minLevel, 12, "a reversed range is put in order")
+    assertEqual(s.maxLevel, 30)
+    -- an open-ended range, a quoted free phrase, an empty value, blank input
+    s = Query.Parse([[45- "Stormwind City" n-""]])
+    assertEqual(s.minLevel, 45)
+    assertEqual(s.maxLevel, nil)
+    assertEqual(s.free, "Stormwind City", "a quoted phrase with no prefix is free text")
+    assertEqual(s.name, nil, "an empty value sets nothing")
+    s = Query.Parse("-20")
+    assertEqual(s.minLevel, nil)
+    assertEqual(s.maxLevel, 20)
+    s = Query.Parse("   ")
+    same(s, {})
+    s = Query.Parse(nil)
+    same(s, {})
+end)
+
+test("query_roundtrip", function()
+    local specs = {
+        {},
+        { name = "Dae'gun" },
+        { guild = "Night Watch", class = "Death Knight", race = "Blood Elf", zone = "Stormwind City" },
+        { minLevel = 60, maxLevel = 60 },
+        { minLevel = 10, maxLevel = 20, free = "pvp lfg" },
+        { minLevel = 45 },
+        { maxLevel = 20 },
+        { free = "60 n-Bob mage", class = "Mage" },   -- free words that look like a level or a prefix
+    }
+    for i, spec in ipairs(specs) do
+        local text = Query.Format(spec)
+        same(Query.Parse(text), spec, "spec " .. i .. " (" .. text .. ")")
+    end
+    assertEqual(Query.Format({ name = "Bob", minLevel = 60, maxLevel = 60 }), [[n-"Bob" 60]])
+    assertEqual(Query.Format({ minLevel = 10, maxLevel = 20, zone = "Durotar" }), [[z-"Durotar" 10-20]])
+    local text = [[n-"Dae'gun" g-"Night Watch" c-"Warrior" 10-20 pvp]]
+    assertEqual(Query.Format(Query.Parse(text)), text, "text -> spec -> text")
+    assertEqual(Query.Format({ name = [[Bo"b]] }), [[n-"Bob"]], "a quote inside a value is dropped")
+end)
+
+-- ── the planner ─────────────────────────────────────────────────────────────────────────────────
+
+test("planner_bisect_levels", function()
+    local parts, floorHit = Planner.Split({ minLevel = 1, maxLevel = 60, guild = "Raiders" }, true)
+    assertEqual(#parts, 2, "a range at the cap is cut in two")
+    assertFalse(floorHit)
+    same(parts[1], { minLevel = 1, maxLevel = 30, guild = "Raiders" }, "lower half")
+    same(parts[2], { minLevel = 31, maxLevel = 60, guild = "Raiders" }, "upper half")
+    parts = Planner.Split({ minLevel = 59, maxLevel = 60 }, true)
+    same(parts[1], { minLevel = 59, maxLevel = 59 })
+    same(parts[2], { minLevel = 60, maxLevel = 60 })
+    -- no level given: the whole range up to the client's cap
+    parts = Planner.Split({ zone = "Durotar" }, true)
+    local max = NS.Compat.MaxLevel()
+    assertEqual(parts[1].minLevel, 1)
+    assertEqual(parts[2].maxLevel, max)
+    assertEqual(parts[1].maxLevel + 1, parts[2].minLevel)
+    -- under the cap: nothing to split
+    parts, floorHit = Planner.Split({ minLevel = 1, maxLevel = 60 }, false)
+    assertEqual(#parts, 0)
+    assertFalse(floorHit)
+    -- the input is never changed
+    local spec = { minLevel = 1, maxLevel = 60 }
+    Planner.Split(spec, true)
+    same(spec, { minLevel = 1, maxLevel = 60 })
+end)
+
+test("planner_class_then_race", function()
+    local classes = NS.Compat.Classes()
+    local parts = Planner.Split({ minLevel = 60, maxLevel = 60, zone = "Durotar" }, true)
+    assertEqual(#parts, #classes, "a single level at the cap splits by this client's classes")
+    for i, token in ipairs(classes) do
+        same(parts[i], { minLevel = 60, maxLevel = 60, zone = "Durotar", class = NS.Compat.ClassName(token) },
+            "class " .. token)
+    end
+    local races = NS.Compat.Races()
+    parts = Planner.Split({ minLevel = 60, maxLevel = 60, class = "Mage" }, true)
+    assertEqual(#parts, #races, "a class at one level still at the cap splits by race")
+    for i, race in ipairs(races) do
+        same(parts[i], { minLevel = 60, maxLevel = 60, class = "Mage", race = race }, "race " .. race)
+    end
+    -- a search that named a race splits by class, keeping the race
+    parts = Planner.Split({ minLevel = 60, maxLevel = 60, race = "Orc" }, true)
+    assertEqual(#parts, #classes)
+    assertEqual(parts[1].race, "Orc")
+end)
+
+test("planner_floor (Review Focus 4)", function()
+    local parts, floorHit = Planner.Split({ minLevel = 60, maxLevel = 60, class = "Mage", race = "Orc" }, true)
+    assertEqual(#parts, 0, "one level, one class, one race: nothing left to split by")
+    assertTrue(floorHit)
+    assertTrue(parts.floorHit, "the empty list says so too")
+end)
+
+test("planner_floor: a level-60 search at the cap for every class stops and says so", fresh(function(heard)
+    install(function() return rowsNamed("Cap", 50) end)
+    assertTrue(Runner.Start("60"))
+    local classes, races = #NS.Compat.Classes(), #NS.Compat.Races()
+    local bound = 1 + classes + classes * races
+    local sent = 1
+    reply()
+    while Runner.Continue() do
+        sent = sent + 1
+        assertTrue(sent <= bound, "the planner keeps splitting past its floor")
+        reply()
+    end
+    assertEqual(sent, bound, "every class, then every race of each, then stop")
+    assertEqual(#heard.done, 1)
+    assertEqual(heard.done[1], true, "WHO_DONE carries floorHit")
+    assertTrue(Runner.State().floorHit)
+    assertFalse(Runner.State().running)
+end))
+
+-- ── the runner ──────────────────────────────────────────────────────────────────────────────────
+
+test("runner_merge_dedupe", fresh(function(heard)
+    install(function(text)
+        if text:find("Mage", 1, true) then return { row("Zul"), row("Dae'gun") } end
+        return { row("Dae'gun"), row("Bob") }
+    end)
+    assertTrue(Runner.Start({ { class = "Mage" }, { class = "Priest" } }))
+    reply()
+    assertTrue(Runner.Continue())
+    reply()
+    local results = Runner.Results()
+    assertEqual(#results, 3, "a person in two replies is one result")
+    local names = {}
+    for _, r in ipairs(results) do names[#names + 1] = r.name end
+    assertEqual(table.concat(names, ","), "Zul,Dae'gun,Bob", "first-seen order")
+    assertEqual(results[1].key, Store.Key("Zul"))
+    assertEqual(Runner.State().found, 3)
+    assertEqual(heard.results, 2, "WHO_RESULTS after each reply")
+    local last = heard.progress[#heard.progress]
+    assertEqual(last[1], 2)
+    assertEqual(last[2], 2)
+    assertEqual(last[3], 3)
+    assertEqual(#heard.done, 1)
+    assertEqual(heard.done[1], false)
+    -- a new search starts empty
+    install(function() return { row("Kim") } end)
+    assertTrue(Runner.Start("n-Kim"))
+    reply()
+    assertEqual(#Runner.Results(), 1)
+end))
+
+test("runner_continue_waits_for_reply", fresh(function(heard)
+    install(function(text)
+        if text == "1-60" then return rowsNamed("Lo", 50), 120 end
+        return rowsNamed(text:sub(1, 2), 10)
+    end)
+    assertTrue(Runner.Start("1-60"))
+    assertEqual(server.sent[1], "1-60")
+    assertEqual(server.toUi[#server.toUi], true, "replies are routed to the list, not chat")
+    assertFalse(Runner.Continue(), "no second query before the first reply")
+    assertEqual(#server.sent, 1)
+    local st = Runner.State()
+    assertTrue(st.waiting)
+    assertFalse(st.canContinue)
+    reply()
+    st = Runner.State()
+    assertFalse(st.waiting)
+    assertTrue(st.canContinue, "the reply at the cap planned two halves")
+    assertEqual(st.i, 1)
+    assertEqual(st.n, 3)
+    assertEqual(st.found, 50)
+    assertEqual(#heard.done, 0, "not done while halves are left")
+    assertTrue(Runner.Continue())
+    assertEqual(server.sent[2], "1-30")
+    assertFalse(Runner.Continue(), "waits again")
+    reply()
+    assertTrue(Runner.Continue())
+    assertEqual(server.sent[3], "31-60")
+    reply()
+    assertFalse(Runner.State().running)
+    assertFalse(Runner.Continue(), "nothing left")
+    assertEqual(#heard.done, 1)
+    -- Stop abandons the rest and keeps the partial result
+    install(function() return rowsNamed("Lo", 50) end)
+    assertTrue(Runner.Start("1-60"))
+    reply()
+    assertTrue(Runner.Stop())
+    assertEqual(#Runner.Results(), 50, "the partial result stays usable")
+    assertFalse(Runner.Continue())
+    assertEqual(#heard.done, 2)
+end))
+
+test("runner_reply_timeout (Review Focus 3)", fresh(function(heard)
+    install(function() return { row("Zul") } end)
+    assertTrue(Runner.Start("n-Zul"))
+    server.pending = nil   -- the reply never arrives (throttled, or eaten by another addon)
+    assertFalse(Runner.Continue())
+    M.__fireTimers()       -- the timeout
+    local st = Runner.State()
+    assertTrue(st.timedOut, "the runner says the reply never came")
+    assertTrue(st.canContinue, "Continue is enabled again")
+    assertFalse(st.waiting)
+    assertTrue(#heard.progress >= 2, "a progress message tells the window")
+    assertTrue(Runner.Continue(), "Continue sends the same query again")
+    assertEqual(server.sent[2], server.sent[1])
+    assertFalse(Runner.State().timedOut)
+    reply()
+    assertEqual(#Runner.Results(), 1)
+    assertEqual(#heard.done, 1)
+    -- a reply that arrives late, after the timeout but before Continue, is still the query's reply
+    install(function() return { row("Kim") } end)
+    assertTrue(Runner.Start("n-Kim"))
+    local late = server.pending
+    M.__fireTimers()
+    assertTrue(Runner.State().timedOut)
+    server.pending = late
+    reply()
+    assertEqual(#Runner.Results(), 1)
+    assertFalse(Runner.State().running, "the late reply finished the search")
+    assertEqual(#server.sent, 1)
+end))
+
+test("runner_records_sightings", fresh(function()
+    install(function() return { row("Zul", { fullGuildName = "Raiders", level = 42, area = "Orgrimmar" }) } end)
+    assertTrue(Runner.Start("n-Zul"))
+    reply()
+    local p = Store.Person(Store.Key("Zul"))
+    assertTrue(p ~= nil, "a /who result is a sighting")
+    assertEqual(p.level, 42)
+    assertEqual(p.guild, "Raiders")
+    local n, s = 0, nil
+    for sighting in Store.Sightings(Store.Key("Zul")) do n, s = n + 1, sighting end
+    assertEqual(n, 1)
+    assertEqual(s.source, "who")
+    -- a reply nobody in Better Who asked for (Blizzard's Who list, another addon) is still recorded
+    Runner.Clear()
+    server.rows, server.total = { row("Kim") }, 1
+    NS.addon.OnWhoListUpdate(NS.addon, "WHO_LIST_UPDATE")
+    assertTrue(Store.Person(Store.Key("Kim")) ~= nil)
+    assertEqual(#Runner.Results(), 0, "but it is not a search result")
+end))
+
+test("runner: refuses an empty search", fresh(function()
+    install(function() return {} end)
+    assertFalse(Runner.Start(nil))
+    assertEqual(#server.sent, 0)
+    assertFalse(Runner.Start({}))
+    assertEqual(#server.sent, 0)
+end))

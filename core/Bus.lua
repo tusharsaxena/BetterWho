@@ -59,4 +59,12 @@ NS.MSG = Bus.Catalog(addonName, {
     -- modules/Store.lua on any change to a person (a sighting, a dedupe's lastSeen, a note, a tag,
     -- contact, forget). Payload: key (string), or nil when many people changed at once (prune, purge).
     PERSON_UPDATED = "Ka0s_BetterWho_PersonUpdated",
+    -- modules/WhoRunner.lua after each /who send, reply and timeout. Payload: i (queries sent), n
+    -- (queries known so far), found (people merged).
+    WHO_PROGRESS = "Ka0s_BetterWho_WhoProgress",
+    -- modules/WhoRunner.lua after each reply is merged into the results. No payload.
+    WHO_RESULTS = "Ka0s_BetterWho_WhoResults",
+    -- modules/WhoRunner.lua when the search runs out of queries or is stopped. Payload: floorHit
+    -- (boolean: a query still at the cap could not be split further).
+    WHO_DONE = "Ka0s_BetterWho_WhoDone",
 })

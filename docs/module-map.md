@@ -30,6 +30,8 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `modules/Capture.lua` | `NS.Capture`, the sighting sources: the five unit events, `FromWho` for the `/who` runner, the exclusions, the after-login prune, the counters |
 | `modules/Groups.lua` | `NS.Groups`, groups with you: the entries a roster pass opens and closes, the instance they went into, the loot other members received (`CHAT_MSG_LOOT`), `For` and `Count` for the card |
 | `modules/Inspect.lua` | `NS.Inspect`, the inspect cache: automatic inspects of the target and group members out of combat, the card's manual one, the throttled one-at-a-time queue, the read stored on the person through `NS.Store.SetInspect` |
+| `modules/WhoQuery.lua` | `NS.WhoQuery` and `NS.WhoPlanner`, pure: the `/who` text read into a spec and written back, and the split planner past the 50 cap (bisect the levels, then class, then race, then the floor) |
+| `modules/WhoRunner.lua` | `NS.WhoRunner`, the `/who` search: one query per click (Start, Continue, Stop), the reply merged by person key and recorded through `NS.Capture.FromWho`, the planner's parts queued, the reply timeout, the three `WHO_*` messages |
 | `modules/Window.lua` | The Better Who window: chrome, lock, fold, the two strips, the key binding |
 | `modules/Sim.lua` | The simulator instance (`/bwho sim`), its refusals and panel |
 | `modules/Diagnostics.lua` | This addon's sections of the diagnostics report |

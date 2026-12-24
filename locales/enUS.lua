@@ -36,6 +36,7 @@ L["Lock or unlock the window"] = true
 L["Lock the window in place"] = true
 L["Locks the Better Who window in place and hides its resize grip."] = true
 L["Measure performance \226\128\148 try `/bwho perf` for the workflow"] = true
+L["No /who reply came. Press Continue to try again."] = true
 L["Not available during a performance capture."] = true
 L["Off"] = true
 L["Opacity of the Better Who window."] = true

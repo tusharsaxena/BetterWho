@@ -28,6 +28,7 @@
 | `PLAYER_TARGET_CHANGED` | `addon:OnInspectTarget` | An automatic inspect of the target, when another player |
 | `GROUP_ROSTER_UPDATE` | `addon:OnInspectRoster` | An automatic inspect of each member, a second after a burst settles |
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
+| `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
 
 Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
 
@@ -70,6 +71,22 @@ inspected or is out of range is dropped. `INSPECT_READY` is read `Inspect.READ_D
 which keeps them on the person as `inspect` and sends `PERSON_UPDATED`; then the client's inspect is
 released. No reply within `Inspect.READY_TIMEOUT` (4 s) ends the flight. The stand-down releases an
 inspect in flight and forgets the queue.
+
+## The /who search
+
+`NS.WhoRunner.Start(textOrSpecs)` (a click or a typed line: `SendWho` needs a hardware event) parses
+the text with `NS.WhoQuery.Parse`, asks for the reply on the list (`NS.Compat.SetWhoToUi(true)`) and
+sends the first query with `NS.Compat.SendWho(NS.WhoQuery.Format(spec))`, arming a
+`WhoRunner.TIMEOUT` (5 s) timer. `WHO_LIST_UPDATE` reads the rows (`NS.Compat.WhoCount`,
+`NS.Compat.WhoInfo`), hands each to `NS.Capture.FromWho` and merges it into the results by
+`NS.Store.Key`. A reply at the cap (50 rows, or a total above the rows shown) goes to
+`NS.WhoPlanner.Split`: a level range is bisected, a single level split by class, then by race, and
+one level with a class and a race is the floor (`floorHit`). The parts go to the head of the queue;
+`NS.WhoRunner.Continue` (the Continue button, a click) sends the next once the reply is in. No reply
+within the timeout puts the query back, enables Continue and says so in chat; a late reply before
+Continue still counts. The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULTS` and
+`WHO_DONE(floorHit)`. A reply no search asked for (Blizzard's Who list, another addon) is recorded
+as sightings and never merged. The stand-down drops the search and keeps its results.
 
 ## The prune
 

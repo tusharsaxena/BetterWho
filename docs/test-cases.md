@@ -86,7 +86,7 @@ Total.
 - capture_events_wired: the five events reach the handlers, and a stood-down addon records nothing
 - capture_prune_after_login: the stand-up runs the prune in slices
 
-### test_groups.lua (9)
+### test_groups.lua (11)
 
 - groups_open_close
 - groups_loot_other_member
@@ -94,6 +94,8 @@ Total.
 - groups_count
 - groups: a /reload inside the group continues the entry, a stale one closes where it was last seen
 - groups: a pass before the client has loaded the roster closes nothing
+- groups: a member still loading after a reload keeps their entry, never a second one
+- groups: a loading member with no readable GUID holds every close until the next pass
 - groups: a member's secret name is skipped, and a group-only person survives the prune
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
@@ -113,6 +115,20 @@ Total.
 - inspect: target and roster events request auto inspects, combat's end resumes
 - inspect: a person met only by an inspect is kept by it through the prune
 - inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
+
+### test_who.lua (11)
+
+- query_parse_all_prefixes
+- query_roundtrip
+- planner_bisect_levels
+- planner_class_then_race
+- planner_floor (Review Focus 4)
+- planner_floor: a level-60 search at the cap for every class stops and says so
+- runner_merge_dedupe
+- runner_continue_waits_for_reply
+- runner_reply_timeout (Review Focus 3)
+- runner_records_sightings
+- runner: refuses an empty search
 
 ### test_slash.lua (9)
 
@@ -142,7 +158,7 @@ Total.
 - window: the fold collapses the body and a second toggle restores it
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
 
-### test_compat.lua (11)
+### test_compat.lua (12)
 
 - compat: the client key matches the kit profile this run loads
 - compat: every world read answers a plain value, and the API's absence answers no
@@ -153,6 +169,7 @@ Total.
 - compat_classes_per_client: each client splits by its own classes, never a filtered Retail list
 - compat_classes_per_client: races follow the client and the player's faction, neutral ones in both
 - compat_secret_skip: a secret /who field is dropped, a secret name drops the whole row
+- compat: a /who row's gender reads in UnitSex's numbering, as a unit's sex does (BW-VFY-M2)
 - compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 
@@ -339,11 +356,12 @@ Total.
 | test_bus.lua | 3 |
 | test_store.lua | 18 |
 | test_capture.lua | 14 |
-| test_groups.lua | 9 |
+| test_groups.lua | 11 |
 | test_inspect.lua | 13 |
+| test_who.lua | 11 |
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
-| test_compat.lua | 11 |
+| test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -364,4 +382,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **226** |
+| **Total** | **240** |
