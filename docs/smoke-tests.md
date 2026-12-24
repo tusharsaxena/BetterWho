@@ -19,11 +19,11 @@ theme, and a retired number is never reused.
 | HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
 | INS-1..4 | Insights tab | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export |
 | GLD-1..5 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite |
-| SAVED-1..6 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin, a partial run |
+| SAVED-1..7 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin, a partial run, a run that outlives test mode |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | SETTINGS-1..13 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
-| TEST-1..5 | Test mode | Test mode, its end in combat, the sample world, actions on sample players, capture underneath |
+| TEST-1..6 | Test mode | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded |
 | SIM-1..6 | Simulator | The simulator's panel, the Sim mode row, the three scenarios, the refusals |
 | STATE-1..1 | State | Disable and enable |
 | COMBAT-1..1 | Combat | The panel in combat |
@@ -420,6 +420,15 @@ theme, and a retired number is never reused.
   zone is not listed under "not online now".
 - **Result:**
 
+### SAVED-7
+
+- **Do:** Save a real search (for example your guild's name), and note its Last run. Turn test mode on, open the
+  Saved tab and press Run on a sample search, then turn test mode off (or enter combat) before the search ends,
+  and press Continue until it finishes.
+- **Expect:** Back on your own Saved tab, your real search's Last run, Found and what-changed lines are as they
+  were: the sample run stamped nothing of yours.
+- **Result:**
+
 ## Launcher
 
 ### LAUNCH-1
@@ -564,6 +573,14 @@ theme, and a retired number is never reused.
 
 - **Do:** In test mode, target or mouse over a few real players (or run a real `/who`), then turn test mode off.
 - **Expect:** Those players are in your history: what Better Who saw while test mode was on was still recorded.
+- **Result:**
+
+### TEST-6
+
+- **Do:** In a city, turn test mode on, then target a real guilded player you have never seen (or `/who` their
+  name). Turn test mode off and open their card and the History tab.
+- **Expect:** Their sighting shows the zone and the guild you saw them in, and "seen by" names your character,
+  never a sample zone, guild or name, and never a blank zone.
 - **Result:**
 
 ## Simulator
