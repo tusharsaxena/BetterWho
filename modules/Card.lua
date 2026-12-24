@@ -571,6 +571,12 @@ function Card.Show(host, key)
     local card = host.card
     if not card then return end
     if card.key ~= key then
+        -- A draft in the note belongs to the person it was typed for: save it there before the key
+        -- moves, and drop the focus so the next person's note paints (PAINT.note skips a focused box).
+        if card.note:HasFocus() then
+            saveNote(card)
+            card.note:ClearFocus()
+        end
         card.tagLine:Hide()
         card.scroll:SetVerticalScroll(0)
     end
@@ -602,8 +608,13 @@ end
 function Card.Hide(host)
     local card = host.card
     if not card then return end
-    card.scroll:Hide()
+    -- A focused draft is saved while its person is still stored, then the key goes before the hide:
+    -- the hide takes the focus, and a focus loss with a key would write the note back (after Forget
+    -- that would bring the forgotten person back).
+    if card.note:HasFocus() and card.key and NS.Store.Person(card.key) then saveNote(card) end
     card.key = nil
+    card.note:ClearFocus()
+    card.scroll:Hide()
 end
 
 -- The pieces modules/Popup.lua builds the popup card from, so both cards draw the strip one way: the

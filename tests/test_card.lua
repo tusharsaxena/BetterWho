@@ -262,6 +262,52 @@ test("card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm 
     assertEqual(CD.ChatName(Store.Key("Healz")), "Healz", "the player's own realm stays a bare name")
 end))
 
+-- WoW's ClearFocus and a hidden parent fire the box's OnEditFocusLost; the mock's do not, so this
+-- stand-in does, the way the client would.
+local function realFocus(box)
+    rawset(box, "ClearFocus", function(self)
+        local had = self.__focus
+        self.__focus = false
+        if had then self:__fire("OnEditFocusLost") end
+        return self
+    end)
+end
+
+test("card_note_draft_follows_its_person: a focused draft is saved to its own person, never the next", fresh(function()
+    local a = seeDaegun()
+    local b = Store.Key("Healz-Stormrage")
+    NS.MainWindow.ShowCard(a)
+    local card = NS.Window.Frame().cardHost.card
+    realFocus(card.note)
+    card.note:SetFocus()
+    card.note:SetText("ninja looter")
+    NS.MainWindow.ShowCard(b)
+    assertFalse(card.note:HasFocus(), "switching people drops the note's focus")
+    assertEqual(card.note:GetText(), "", "B's card shows B's (empty) note, not A's draft")
+    assertTrue(Store.Person(b) == nil, "nothing written to B")
+    assertEqual(Store.Person(a).note, "ninja looter", "A's draft is A's")
+    card.note:__fire("OnEnterPressed")
+    assertTrue(Store.Person(b) == nil, "Enter on B's empty note writes nothing")
+end))
+
+test("card_forget_with_a_focused_note: Forget never brings the person back through the note", fresh(function()
+    local a = seeDaegun()
+    NS.MainWindow.ShowCard(a)
+    local card = NS.Window.Frame().cardHost.card
+    realFocus(card.note)
+    card.note:SetFocus()
+    card.note:SetText("ninja looter")
+    -- in the client, hiding the scroll frame takes the focus from the box inside it
+    local hide = card.scroll.Hide
+    rawset(card.scroll, "Hide", function(self, ...)
+        card.note:ClearFocus()
+        return hide(self, ...)
+    end)
+    NS.Card.ConfirmForget(a)
+    rawset(card.scroll, "Hide", hide)
+    assertTrue(Store.Person(a) == nil, "still forgotten")
+end))
+
 test("card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect", fresh(function()
     local key = seeDaegun()
     assertTrue(NS.Card.UnitFor(key) == nil, "nowhere near")
