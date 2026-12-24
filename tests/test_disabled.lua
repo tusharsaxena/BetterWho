@@ -93,7 +93,7 @@ test("disabled 4: no timer is left armed", function()
     hideEverything()
 end)
 
-test("disabled 4b: a raising stand-down step still leaves nothing registered or armed (IS-40)", function()
+test("disabled 4b: a raising stand-down step still leaves nothing registered or armed", function()
     bringUp()
     NS.addon:ScheduleTimer(function() end, 5)
     local planted = function() error("planted stand-down failure", 0) end
