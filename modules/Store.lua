@@ -470,10 +470,10 @@ end
 function Store.AllSightings(filter, chunkFn, doneFn)
     local r = root()
     local keys, pos, total = snapshotKeys(r), 1, 0
-    local handle = { cancelled = false }
-    function handle.Cancel() handle.cancelled = true end
+    local handle = { stopped = false }
+    function handle.Cancel() handle.stopped = true end
     local function step()
-        if handle.cancelled then return end
+        if handle.stopped then return end
         local start, chunk, walked = clock(), {}, 0
         while pos <= #keys and walked < Store.CHUNK_PEOPLE and clock() - start < Store.CHUNK_MS do
             collect(r, keys[pos], filter, chunk)
