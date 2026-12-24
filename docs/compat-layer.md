@@ -33,17 +33,24 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `WhoInfo(i)` | row `i` as `{ name, realm, fullName, guild, level, race, class, classToken, zone, sex }` | `C_FriendList.GetWhoInfo` |
 | `CanInspect(unit)` | whether `unit` can be inspected now | `CanInspect` |
 | `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
+| `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
+| `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |
+| `ZoneText()` | the player's zone and sub-zone, each nil when blank or secret | `GetRealZoneText`, `GetSubZoneText` |
+| `GroupUnits()` | the group's unit tokens: `raid1..N`, or `party1..N-1` | `GetNumGroupMembers`, `IsInRaid` |
 
 The client and name members are pure: the simulator never wraps them, and neither does it wrap
 `IsSecret`, `Classes`, `ClassName`, `MaxLevel` or `ModifyMenus`. The three world reads, the `/who`
-reads, `CanInspect` and `Races` are wrapped by `core/SimSetup.lua`, so a simulation can answer them
-(scripted `/who` replies among them).
+reads, `CanInspect`, `Races` and the four sighting reads are wrapped by `core/SimSetup.lua`, so a
+simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 
 ## The probed seams
 
 Every assumption the `/who`, inspect, menu and roster seams make is a probe in
 [`forever-probes.md`](forever-probes.md), with the line to type and the answer the code reads. A
-secret field is skipped field by field; a secret or missing name drops the whole `/who` row. Classes,
+secret field is skipped field by field; a secret or missing name drops the whole `/who` row, and a
+secret name, GUID or player flag drops a unit's sighting. `WhoInfo` keeps a plain empty guild as `""`,
+the store's known "no guild"; `UnitPlayer` never answers `""` for a guild, because a unit's missing
+guild may only be unloaded. Classes,
 races and the level cap are two seed lists picked once by `ClientKey()` (clients-§5): Forever's class
 ids skip 6 and 10 (forever-quirks-§5), so no list comes from a `GetNumClasses()` loop. Races are
 filtered to the player's faction plus the neutral ones because `/who` lists only the player's own

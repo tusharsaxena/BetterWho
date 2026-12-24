@@ -19,7 +19,8 @@ local _, NS = ...
 -- can answer them (core/SimSetup.lua wraps every member that is not a fact of the install), and so
 -- the simulator's refusals read the same seam the rest of the addon reads.
 --
--- THE PROBED SEAMS (/who, inspect, menus, the roster's classes, races and max level). Each reads its
+-- THE PROBED SEAMS (/who, inspect, menus, the roster's classes, races and max level, and the sighting
+-- reads: a player unit's facts, the zone, the group's units). Each reads its
 -- client the way docs/forever-probes.md says the code assumes, so a probe that answers otherwise is
 -- a finding in one place, never a crash. The class and race lists are per-client seed data, two
 -- lists picked once by ClientKey (clients-§5), never one Retail list filtered at run time.
@@ -288,7 +289,8 @@ function Compat.WhoCount()
   return shown, plainNumber(total) or shown
 end
 
---- Row `i` of the last /who reply as a plain table, each field skipped when secret or blank:
+--- Row `i` of the last /who reply as a plain table, each field skipped when secret or blank (except
+--- the guild, "" for a guildless player, the store's known "no guild"):
 --- { name, realm, fullName, guild, level, race, class, classToken, zone, sex }. With regional names
 --- (WoW Forever, forever-quirks-§4) the name is whole and the realm nil; otherwise "Name-Realm" is
 --- split at its first hyphen (a character name never holds one). Nil when the row or its name is
@@ -309,7 +311,8 @@ function Compat.WhoInfo(i)
   end
   return {
     name = name, realm = realm, fullName = full,
-    guild = plainText(row.fullGuildName),
+    -- "" is a plain empty guild, a known guildless player (BW-CAPTURE); a secret is skipped
+    guild = plainString(row.fullGuildName),
     level = plainNumber(row.level),
     race = plainText(row.raceStr),
     class = plainText(row.classStr),
@@ -317,6 +320,87 @@ function Compat.WhoInfo(i)
     zone = plainText(row.area),
     sex = plainNumber(row.gender),
   }
+end
+
+-- ── Sightings (probes P-NAMEPLATE, P-ZONE) ────────────────────────────────────────────────────
+
+-- A plain GUID string, or nil (absent API, no unit, a secret).
+local function unitGUID(unit)
+  if not UnitGUID then return nil end
+  return plainText(UnitGUID(unit))
+end
+
+--- A unit's GUID as a plain string, or nil for no unit, a secret or no API.
+--- @param unit string
+--- @return string|nil
+function Compat.UnitGUID(unit)
+  unit = plainText(unit)
+  return unit and unitGUID(unit) or nil
+end
+
+-- Whether a unit is in sight (UnitIsVisible): true where the API is absent or answers a secret, so
+-- only a plain "no" drops a sighting.
+local function inSight(unit)
+  if not UnitIsVisible then return true end
+  local v = UnitIsVisible(unit)
+  if isSecret(v) then return true end
+  return v == true or v == 1
+end
+
+--- Another player's unit as a sighting's facts, or nil: no unit, not a player, the player
+--- themself, or a name, GUID or player flag that is missing or secret (a secret one skips the whole
+--- sighting, spec §6.1). Every other field is nil when the client hands back a secret or nothing:
+--- { name, realm, guid, level, class (the token, as /who's classToken), race (localized, as /who's),
+--- sex, guild, visible }. `level` is nil for a level the client hides (-1, "??"); `guild` is nil when
+--- the client gives none, never "" (a unit's missing guild may only be unloaded); `visible` is
+--- whether the unit is in sight (a group member far away is not, and is not in the player's zone).
+--- @param unit string
+--- @return table|nil
+function Compat.UnitPlayer(unit)
+  unit = plainText(unit)
+  if not (unit and UnitIsPlayer) then return nil end
+  local isPlayer = UnitIsPlayer(unit)
+  if isSecret(isPlayer) or not isPlayer then return nil end
+  local guid = unitGUID(unit)
+  if not guid or guid == unitGUID("player") then return nil end
+  local name, realm = Compat.UnitCharacterName(unit)
+  if not name then return nil end
+  local level = UnitLevel and plainNumber(UnitLevel(unit))
+  if level and level <= 0 then level = nil end
+  local class, race
+  if UnitClass then class = plainText(select(2, UnitClass(unit))) end
+  if UnitRace then race = plainText((UnitRace(unit))) end
+  return {
+    name = name, realm = realm, guid = guid, level = level, class = class, race = race,
+    sex = UnitSex and plainNumber(UnitSex(unit)) or nil,
+    guild = GetGuildInfo and plainText((GetGuildInfo(unit))) or nil,
+    visible = inSight(unit),
+  }
+end
+
+--- The player's zone and sub-zone (GetRealZoneText, GetSubZoneText), each nil when blank or secret.
+--- The sub-zone is nil too when it only repeats the zone.
+--- @return string|nil zone, string|nil subzone
+function Compat.ZoneText()
+  local zone = GetRealZoneText and plainText(GetRealZoneText()) or nil
+  local sub = GetSubZoneText and plainText(GetSubZoneText()) or nil
+  if sub == zone then sub = nil end
+  return zone, sub
+end
+
+--- The unit tokens of the player's group: raid1..N in a raid (the player among them), party1..N-1
+--- in a party, none alone. A fresh list.
+--- @return string[]
+function Compat.GroupUnits()
+  local out = {}
+  local n = GetNumGroupMembers and plainNumber(GetNumGroupMembers()) or 0
+  if n <= 0 then return out end
+  if IsInRaid and IsInRaid() == true then
+    for i = 1, math.min(n, 40) do out[i] = "raid" .. i end
+  else
+    for i = 1, math.min(n - 1, 4) do out[i] = "party" .. i end
+  end
+  return out
 end
 
 -- ── Inspect (probe P-INSPECT) ─────────────────────────────────────────────────────────────────

@@ -14,8 +14,9 @@ local addonName, NS = ...
 -- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey) are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
 -- (Classes, ClassName, MaxLevel) and the menu registration (ModifyMenus). The /who reads (SendWho,
--- WhoCount, WhoInfo), CanInspect and Races (which reads the player's faction) are wrapped, so a
--- simulation can script /who replies.
+-- WhoCount, WhoInfo), CanInspect, Races (which reads the player's faction) and the sighting reads
+-- (UnitGUID, UnitPlayer, ZoneText, GroupUnits) are wrapped, so a simulation can script /who replies
+-- and the players it sees.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.

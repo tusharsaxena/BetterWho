@@ -56,5 +56,61 @@ return function()
     installLayers(M)
     -- Distinct, recording regions: the window's title and the test strip's line are read back.
     installPaint(M)
+    -- Other players' units (modules/Capture.lua through core/Compat.lua's UnitPlayer):
+    -- `M.__units[unit]` = { name, realm, guid, level, class, classToken, race, sex, guild, player,
+    -- visible }. A unit with no row reads as the base mock reads it (the player's own context), and is
+    -- not a player to UnitIsPlayer unless it is "player".
+    M.__units = {}
+    M.__playerGUID = "Player-0-0000PLYR"
+    local baseName, baseLevel, baseClass = M.UnitName, M.UnitLevel, M.UnitClass
+    local function row(unit) return unit ~= "player" and M.__units[unit] or nil end
+    M.UnitIsPlayer = function(unit)
+        if unit == "player" then return true end
+        local u = row(unit)
+        if u == nil then return false end
+        if u.player == nil then return true end
+        return u.player   -- false, true or a secret, as the client hands it
+    end
+    M.UnitGUID = function(unit)
+        if unit == "player" then return M.__playerGUID end
+        local u = row(unit)
+        return u and u.guid
+    end
+    M.UnitName = function(unit)
+        local u = row(unit)
+        if u then return u.name, u.realm end
+        return baseName(unit)
+    end
+    M.UnitLevel = function(unit)
+        local u = row(unit)
+        if u then return u.level end
+        return baseLevel(unit)
+    end
+    M.UnitClass = function(unit)
+        local u = row(unit)
+        if u then return u.class, u.classToken end
+        return baseClass(unit)
+    end
+    M.UnitRace = function(unit)
+        local u = row(unit)
+        if u then return u.race, u.race end
+        return "Human", "Human"
+    end
+    M.UnitSex = function(unit)
+        local u = row(unit)
+        if u then return u.sex end
+        return 2
+    end
+    M.GetGuildInfo = function(unit)
+        local u = row(unit)
+        if u then return u.guild end
+        return nil
+    end
+    M.UnitIsVisible = function(unit)
+        local u = row(unit)
+        if u then return u.visible ~= false end
+        return unit == "player"
+    end
+    M.GetRealZoneText = function() return M.__context.zone end
     return M
 end

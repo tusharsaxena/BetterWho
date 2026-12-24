@@ -23,14 +23,14 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
-`defaults/` the one defaults tree; `locales/` the enUS strings. Load order and every file's job:
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+`defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
 ## Settings Schema
 
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
-the skin, the capture cooldown and the retention rules) and a global part (`schemaVersion`, the
+the skin, the capture switches, cooldown and never-record zones, and the retention rules) and a global part (`schemaVersion`, the
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index and the interned names). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
@@ -52,9 +52,11 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-`PLAYER_REGEN_DISABLED` alone, through `NS.FEATURE_EVENTS`: combat stops a simulation and ends test
-mode. The stand-down drops it and the stand-up re-registers it (slash-commands-§7). The lifecycle and
-the latch: [data-flow.md](data-flow.md).
+Six, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
+mode) and the five sighting sources `modules/Capture.lua` declares (`NAME_PLATE_UNIT_ADDED`,
+`PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`). The
+stand-down drops them and the stand-up re-registers them (slash-commands-§7); every stand-up also arms
+the chunked retention prune. The lifecycle, capture and the prune: [data-flow.md](data-flow.md).
 
 ## Taint Notes
 
@@ -65,8 +67,13 @@ protected call: it wraps only `NS.Compat`'s world reads.
 
 ## Known Limitations
 
-- Nothing records sightings yet: `modules/Store.lua` is in place, and the capture sources arrive
-  with BW-CAPTURE, which also schedules the after-login prune.
+- `/who` rows are not recorded yet: `NS.Capture.FromWho` is in place for the `/who` runner (BW-WHO).
+  The unit sources record now.
+- The capture switches and the never-record list have no settings rows yet (BW-SETTINGS); they hold
+  their defaults (everything on, no zone listed).
+- Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
+  another language *Record in capital cities* off excludes nothing until the list carries that
+  language's names.
 - The window is a shell. Search, history, the character card and insights arrive with BW-WHO,
   BW-SIGHT, BW-HIST, BW-CARD and BW-INSIGHT.
 - Test mode's strip promises sample players, but the window shows only its placeholder line until
@@ -98,7 +105,7 @@ protected call: it wraps only `NS.Compat`'s world reads.
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 on 2026-12-24) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (21 on 2026-12-24) |
+| `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (25 on 2026-12-24) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes are unanswered (BW-PROBES) |
 | `message-bus.md` | Not applicable | Two messages, not more than ten |

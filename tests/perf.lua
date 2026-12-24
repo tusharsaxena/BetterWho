@@ -38,7 +38,7 @@ B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 261
 B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 100, api = 1 } })
 B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 1600, api = 3 } })
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 700, api = 2 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 64600, api = 6 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 66100, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 if NS.Window.IsFolded() then NS.Window.ToggleFold() end
 local budgetsOver = B:finish(true)

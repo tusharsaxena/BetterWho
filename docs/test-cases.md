@@ -69,6 +69,23 @@ Total.
 - store: a secret name or an unknown source is skipped, a secret field is dropped
 - store: AllSightings walks every person in chunks and reports done
 
+### test_capture.lua (14)
+
+- capture_capital_excluded_when_off
+- capture_zone_list
+- capture_nonplayer_nameplate_ignored
+- capture_secret_name_skipped
+- capture_seen_by_character
+- capture_handler_o1
+- capture_from_who: the row's fields, a known guildless, the who switch
+- capture_from_who: Compat.WhoInfo keeps a plain empty guild as known guildless
+- capture_world_off: the world switch stops every unit source, /who still records
+- capture_skips_self_and_far_units
+- capture_group_scan: one debounced pass over the members
+- capture_inspect_ready: the inspected unit is found by its GUID
+- capture_events_wired: the five events reach the handlers, and a stood-down addon records nothing
+- capture_prune_after_login: the stand-up runs the prune in slices
+
 ### test_slash.lua (9)
 
 - slash: every entry is a positional triple
@@ -290,6 +307,7 @@ Total.
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
 | test_store.lua | 18 |
+| test_capture.lua | 14 |
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
 | test_compat.lua | 8 |
@@ -313,4 +331,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **187** |
+| **Total** | **201** |

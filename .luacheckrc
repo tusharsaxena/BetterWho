@@ -29,6 +29,9 @@ read_globals = {
   -- the probed seams (core/Compat.lua, docs/forever-probes.md)
   "C_FriendList", "CanInspect", "Menu", "UnitFactionGroup", "GetMaxLevelForLatestExpansion",
   "LOCALIZED_CLASS_NAMES_MALE",
+  -- the sighting reads (core/Compat.lua, probes P-NAMEPLATE and P-ZONE)
+  "UnitIsPlayer", "UnitGUID", "UnitLevel", "UnitRace", "UnitSex", "UnitIsVisible", "GetGuildInfo",
+  "GetRealZoneText", "GetSubZoneText", "GetNumGroupMembers", "IsInRaid",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }
 

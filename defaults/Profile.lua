@@ -22,7 +22,10 @@ NS.defaults = {
         -- sighting of the same person in the same zone inside this many seconds is a dedupe.
         -- `retention`: raw sightings are kept `sightingsDays`, a person's summary `peopleDays` after
         -- they were last seen, and at most `perPerson` sightings per person (newest kept).
-        capture = { cooldown = 3600 },
+        -- Where capture is on (modules/Capture.lua, spec §6.4): `who` records /who rows, `world`
+        -- every unit source (nameplates, target, mouseover, group, inspect), `capitals` the capital
+        -- cities (defaults/Capitals.lua), and `zones` lists the zones never recorded, by name.
+        capture = { cooldown = 3600, who = true, world = true, capitals = true, zones = {} },
         retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50 },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI

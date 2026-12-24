@@ -24,6 +24,9 @@ local function state(out)
     if NS.IsStoodDown() then out:add(TAG, "stood down: runtime state released") return end
     out:add(TAG, "window shown=%s testMode=%s locked=%s minimized=%s", NS.Window.IsShown(), NS.IsTestMode(),
         NS.GetSetting("locked"), NS.GetSetting("window.minimized"))
+    local c = NS.Capture.Counters()
+    out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s off=%s", c.seen, c.new, c.deduped,
+        c.skipped, c.excluded, c.off)
 end
 
 local function skin(out)

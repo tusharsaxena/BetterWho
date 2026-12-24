@@ -20,6 +20,7 @@ theme, and a retired number is never reused.
 | STATE-1..1 | State | Disable and enable |
 | COMBAT-1..1 | Combat | The panel in combat |
 | PROFILE-1..1 | Profile | A profile switch |
+| CAPTURE-1..3 | Capture | Sightings from units and the group, secret values in an instance |
 | DIAG-1..2 | Diagnostics | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | A library-absent install |
 
@@ -184,6 +185,26 @@ theme, and a retired number is never reused.
 
 - **Do:** Create a second profile with a different scale, switch between the two.
 - **Expect:** The window's scale follows each profile.
+- **Result:**
+
+## Capture
+
+### CAPTURE-1
+
+- **Do:** On each client, in the open world near other players: `/bwho diagnostics`, note the `capture` line, then target another player, mouse over a second and walk past a few with nameplates shown. `/bwho diagnostics` again.
+- **Expect:** No Lua error. The `capture` line's `seen` and `new` have grown; targeting or mousing over the same player again inside the hour adds to `deduped`, not `new`; targeting a creature changes nothing.
+- **Result:**
+
+### CAPTURE-2
+
+- **Do:** On each client, join a group with at least one other player nearby, wait two seconds, `/bwho diagnostics`.
+- **Expect:** No Lua error; `new` (or `deduped`) has grown by the members in sight.
+- **Result:**
+
+### CAPTURE-3
+
+- **Do:** Retail: enter a dungeon with a group, fight a few packs with nameplates shown, then `/bwho diagnostics`.
+- **Expect:** No Lua error and no secret-value error at any point; `skipped` may grow (secret names inside the instance are skipped), and the window and the game stay smooth while many plates appear.
 - **Result:**
 
 ## Diagnostics

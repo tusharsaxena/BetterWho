@@ -14,8 +14,10 @@
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `window.minimized` | `false` | the minimize mark (`modules/Window.lua`) |
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
-| `capture.cooldown` | `3600` | no control yet (BW-CAPTURE adds the Capture rows); read by `modules/Store.lua` |
-| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | no control yet (BW-CAPTURE); read by `modules/Store.lua`'s prune and record |
+| `capture.cooldown` | `3600` | no control yet (BW-SETTINGS adds the Capture rows); read by `modules/Store.lua` |
+| `capture.who`, `capture.world`, `capture.capitals` | `true`, `true`, `true` | no control yet (BW-SETTINGS); read by `modules/Capture.lua`: record `/who` rows, every unit source, sightings in capital cities (`defaults/Capitals.lua`) |
+| `capture.zones` | `{}` | no control yet (BW-SETTINGS); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
+| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | no control yet (BW-SETTINGS); read by `modules/Store.lua`'s prune and record |
 
 ## Named non-setting state
 
