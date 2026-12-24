@@ -1,0 +1,7 @@
+BW-VFY-M4 review of milestone M4 (BW-WIN, BW-SEARCH, BW-CARD, BW-POPUP). Reviewer findings: 1 high, 2 medium, 2 low. All 5 confirmed by reading the code; none refuted. Fixed test-first:
+- HIGH CardData.ChatName dropped the realm for never-seen / note-only cross-realm people: now rebuilt from the key's realm part, own realm stays bare (7263f5f).
+- MEDIUM Card note draft leaked to the next person, and Forget with a focused note re-created the person: Card.Show saves the draft to its own person and drops focus before the key moves; Card.Hide clears the key before the hide (1624a2e).
+- MEDIUM ST.Submit restarted a running split search when Enter/Search was pressed while its reply was outstanding: now does nothing until the reply (ba1a5fc).
+- LOW Popup placed off the cursor at Scale != 1: offsets divided by the frame's own scale (2aa810b).
+- LOW Search list Known marker stale after a note/tag/group: PERSON_UPDATED bumps a store counter in the view cache key (62d51c7).
+Gate: lua tests/run.lua 295 passed / 0 failed / 1 skipped (Retail and Forever); luacheck 0 warnings / 0 errors in 76 files; largest authored .lua 770 lines.
