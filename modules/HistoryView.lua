@@ -382,13 +382,16 @@ function HV.Enrich(s, opts, cap)
     s.name = p and p.name or s.key:match("^[^%-]+") or s.key
     s.race, s.class = p and p.race, p and p.class
     note(opts, "zone", s.zone)
-    note(opts, "class", s.class, NS.Compat.ClassName(s.class) or s.class)
+    -- each label is made only for a value not yet noted (BW-PERF: a level band's pair was a new
+    -- table per sighting, 150,000 a read)
+    if s.class and not opts.class[s.class] then note(opts, "class", s.class, NS.Compat.ClassName(s.class) or s.class) end
     note(opts, "guild", s.guild)
-    note(opts, "by", s.by, HV.CharName(s.by))
+    if s.by and not opts.by[s.by] then note(opts, "by", s.by, HV.CharName(s.by)) end
     note(opts, "source", s.source, HV.SOURCE_LABEL[s.source])
     if type(s.level) == "number" then
         local lo, hi = HV.Band(s.level, cap)
-        note(opts, "level", lo .. "-" .. hi, { lo, hi })
+        local band = lo .. "-" .. hi
+        if not opts.level[band] then note(opts, "level", band, { lo, hi }) end
     end
 end
 
@@ -406,10 +409,7 @@ function HV.NewGather(view, now)
     local total, people, players = 0, 0, 0
     local opts = HV.NewOptions()
     local done, cap = false, NS.Compat.MaxLevel()
-    local job = {}
-    function job.Step(budgetMs)
-        if done then return true end
-        local chunk, finished = walker.Step(budgetMs)
+    local function take(chunk)
         HV.MarkUps(chunk)
         for _, s in ipairs(chunk) do
             total = total + 1
@@ -420,6 +420,12 @@ function HV.NewGather(view, now)
                 if not kept[s.key] then kept[s.key], players = true, players + 1 end
             end
         end
+    end
+    local job = {}
+    -- the walk and the work on its chunk share the step's budget (NS.Store's walker.Process, BW-PERF)
+    function job.Step(budgetMs)
+        if done then return true end
+        local _, finished = walker.Process(budgetMs, take)
         done = finished
         return done
     end

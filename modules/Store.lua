@@ -54,6 +54,11 @@ Store.CHUNK_PEOPLE = 400
 -- A StatsWalker step sizes this many intern entries at most.
 Store.STATS_ENTRIES = 2000
 Store.CHUNK_MS = 4
+-- Walker.Process: the walk's first share of a step's budget (the rest is the caller's work on the
+-- chunk), and the floors that keep a walk moving (BW-PERF; docs/performance.md).
+Store.WALK_SHARE = 0.4
+Store.WALK_MIN_SHARE = 0.05
+Store.WALK_MIN_MS = 0.25
 -- Groups with you (builder's call): the newest GROUPS_CAP entries per person, and the first
 -- LOOT_CAP items per entry (a long farm group stops listing, it never grows without bound).
 Store.GROUPS_CAP = 50
@@ -69,6 +74,13 @@ local overlay    -- the sample root Store.Overlay laid over it (test mode), else
 -- ── the root ─────────────────────────────────────────────────────────────────────────────────
 
 local function ensure(r)
+    -- every read goes through here (Store.Person once a row, 30,000 a Guilds list): a made root
+    -- answers after reads alone (BW-PERF)
+    local made = r.intern
+    if r.people and r.sightings and r.guids and r.groupsOpen and r.saved and made and made.zones
+            and made.guilds and made.chars then
+        return r
+    end
     r.people = r.people or {}
     r.sightings = r.sightings or {}
     r.guids = r.guids or {}
@@ -96,6 +108,51 @@ end
 
 local pruneState   -- the running Prune pass (see Store.Prune)
 
+-- THE ROSTER (BW-PERF), runtime only and never saved: per root, every key that has a person or a
+-- sighting list, in an append-only array `list[1..n]` with `has[key]`. Every write that creates a
+-- person or a list appends its key (track), so a walk or a prune pass takes the first n keys as its
+-- snapshot without copying anything (the copy was a 30,000-key pass in one frame: 3 ms warm, past
+-- 20 ms headless after a collect). A key whose person and list are gone stays until the prune
+-- compacts the roster (a resumable walk over the array, its last phase), and every walker skips it.
+-- Built from the tables on a root's first need: at load for the player's own (Store.Warm, from
+-- OnInitialize, on the loading screen), on first use for any other root.
+local rosters = setmetatable({}, { __mode = "k" })
+
+local function roster(r)
+    local ro = rosters[r]
+    if not ro then
+        local list, has, n = {}, {}, 0
+        for key in pairs(r.people) do
+            n = n + 1
+            list[n], has[key] = key, true
+        end
+        for key in pairs(r.sightings) do
+            if not has[key] then
+                n = n + 1
+                list[n], has[key] = key, true
+            end
+        end
+        ro = { list = list, has = has, n = n, dead = 0 }
+        rosters[r] = ro
+    end
+    return ro
+end
+
+-- A key that now has a person or a list joins the roster (and the compaction in flight, if any).
+local function track(r, key)
+    local ro = rosters[r]
+    if not ro then return end   -- not built yet: the build reads the tables
+    if not ro.has[key] then
+        local n = ro.n + 1
+        ro.list[n], ro.has[key], ro.n = key, true, n
+    end
+    local c = ro.compact
+    if c and not c.has[key] then
+        local n = c.n + 1
+        c.list[n], c.has[key], c.n = key, true, n
+    end
+end
+
 --- Use `tbl` as the store's root from now on (nil: BetterWhoDB.global again). Answers the root that
 --- was attached before. For the suites and the offline perf scenarios.
 --- @param tbl table|nil
@@ -121,6 +178,20 @@ end
 --- Create the store's tables (the schema step 2 migration, core/Database.lua).
 function Store.EnsureTables(r)
     ensure(r)
+end
+
+--- Build the roster of the store's own root now (THE ROSTER): OnInitialize calls it at load, on the
+--- loading screen, so no frame pays for the build.
+function Store.Warm()
+    roster(home())
+end
+
+--- The roster's size and how many of its keys are gone since its last compaction (the suites, the
+--- diagnostics). Builds the roster when it is not built yet.
+--- @return number n, number dead
+function Store.RosterStats()
+    local ro = roster(root())
+    return ro.n, ro.dead
 end
 
 --- The saved searches' table, `{ list = {entry...}, nextId }`, made on first use. Live: modules/Saved.lua
@@ -290,6 +361,15 @@ local PACKED = "^([^,]+),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*)$"
 --- @param packed string
 --- @return table|nil
 function Store.Unpack(packed)
+    return Store.UnpackInto(packed, nil)
+end
+
+--- Store.Unpack into `s` (nil: a new table): every field written, the walk's own (key, name, race,
+--- class, up) cleared. For a walk that reuses its rows (Store.Walker's `reuse`). Nil when malformed.
+--- @param packed string
+--- @param s table|nil
+--- @return table|nil
+function Store.UnpackInto(packed, s)
     if type(packed) ~= "string" then return nil end
     local t, z, sz, lvl, g, src, by = packed:match(PACKED)
     t = un36(t)
@@ -297,14 +377,41 @@ function Store.Unpack(packed)
     local i = root().intern
     local guild
     if g == "0" then guild = "" elseif g ~= "" then guild = i.guilds[un36(g)] end
+    if s then
+        s.t, s.zone, s.subzone, s.level = t, i.zones[un36(z) or 0], i.zones[un36(sz) or 0], un36(lvl)
+        s.guild, s.source, s.by = guild, SOURCE_NAME[src], i.chars[un36(by) or 0]
+        s.key, s.name, s.race, s.class, s.up = nil, nil, nil, nil, nil
+        return s
+    end
+    -- the fields a walk adds (key; the History and Insights reads' name, race, class and level-up
+    -- mark) are named nil here, so the table is made at its final size and never grows a second time
+    -- (BW-PERF: a rehash per sighting, 150,000 a read)
     return {
         t = t, zone = i.zones[un36(z) or 0], subzone = i.zones[un36(sz) or 0], level = un36(lvl),
         guild = guild, source = SOURCE_NAME[src], by = i.chars[un36(by) or 0],
+        key = nil, name = nil, race = nil, class = nil, up = nil,
     }
 end
 
+-- A packed sighting's time, read digit by digit: the prune reads it twice a sighting, and a
+-- substring per read was 150,000 short strings of garbage a pass (BW-PERF).
+local byte = string.byte
 local function packedT(packed)
-    return un36(packed:match("^[^,]*"))
+    local c = byte(packed, 1)
+    if not c or c == 44 then return nil end
+    local n, i = 0, 1
+    repeat
+        if c >= 48 and c <= 57 then
+            n = n * 36 + c - 48
+        elseif c >= 97 and c <= 122 then
+            n = n * 36 + c - 87
+        else
+            return nil
+        end
+        i = i + 1
+        c = byte(packed, i)
+    until c == nil or c == 44
+    return n
 end
 
 -- ── messages ─────────────────────────────────────────────────────────────────────────────────
@@ -400,6 +507,7 @@ local function addSighting(r, key, broke, sighting)
     if not list then
         list = {}
         r.sightings[key] = list
+        track(r, key)
     end
     local zoneId = sighting.zone and index(r.intern.zones)[sighting.zone]
     if not broke and insideCooldown(list, zoneId, sighting.t, cooldown) then return false end
@@ -427,6 +535,7 @@ function Store.Record(s)
     if not p then
         p = newPerson(key, t)
         r.people[key] = p
+        track(r, key)
     end
     local guid = updateIdentity(p, name, realm, s)
     if guid then r.guids[guid] = key end
@@ -483,23 +592,31 @@ local function clock()
     return debugprofilestop and debugprofilestop() or os.clock() * 1000
 end
 
+-- A walk's snapshot: the roster's array and its length now (THE ROSTER). The array only grows at
+-- its end until a compaction replaces it, so its first n keys never move.
 local function snapshotKeys(r)
-    local keys = {}
-    for key in pairs(r.sightings) do keys[#keys + 1] = key end
-    return keys
+    local ro = roster(r)
+    return ro.list, ro.n
 end
 
--- Append `key`'s sightings (newest first) that `filter` keeps to `chunk`, each carrying `.key`.
-local function collect(r, key, filter, chunk)
+-- Append `key`'s sightings (newest first) that `filter` keeps to `chunk` after its first `n`, each
+-- carrying `.key`; answers the new count. With `pool`, the rows are the pool's, refilled (a reused
+-- walk); without, new tables.
+local function collect(r, key, filter, chunk, n, pool)
     local p, list = r.people[key], r.sightings[key]
-    if not list then return end
+    if not list then return n end
     for i = #list, 1, -1 do
-        local s = Store.Unpack(list[i])
+        local s = Store.UnpackInto(list[i], pool and pool[n + 1])
         if s then
             s.key = key
-            if not filter or filter(s, p) then chunk[#chunk + 1] = s end
+            if not filter or filter(s, p) then
+                n = n + 1
+                chunk[n] = s
+                if pool then pool[n] = s end
+            end
         end
     end
+    return n
 end
 
 -- Run `fn` next frame (C_Timer.After), or now with no timer API.
@@ -515,19 +632,21 @@ end
 --- it): `filter(sighting, person)` keeps a sighting (nil filter keeps all), `chunkFn(list)` gets
 --- each step's kept sightings (each carries `.key`), `doneFn(total)` the kept count at the end.
 --- Answers a handle whose Cancel() stops the walk.
+--- With `reuse`, the chunk and its rows are the walk's own and refilled each step: `chunkFn` reads
+--- them and keeps none (Insights' tally, which keeps counters only: BW-PERF, no 150,000 tables).
 --- @param filter function|nil
 --- @param chunkFn function|nil
 --- @param doneFn function|nil
+--- @param reuse boolean|nil
 --- @return table
-function Store.AllSightings(filter, chunkFn, doneFn)
-    local walker, total = Store.Walker(filter), 0
+function Store.AllSightings(filter, chunkFn, doneFn, reuse)
+    local walker, total = Store.Walker(filter, reuse), 0
     local handle = { stopped = false }
     function handle.Cancel() handle.stopped = true end
     local function step()
         if handle.stopped then return end
-        local chunk, done = walker.Step(Store.CHUNK_MS)
+        local chunk, done = walker.Process(Store.CHUNK_MS, chunkFn)
         total = total + #chunk
-        if #chunk > 0 and chunkFn then chunkFn(chunk) end
         if not done then return later(step) end
         if doneFn then doneFn(total) end
     end
@@ -538,22 +657,50 @@ end
 --- The walk AllSightings steps, for a caller that drives its own steps (the History tab's gather,
 --- the export's stepped build): `walker.Step(budgetMs)` answers the next step's kept sightings (each
 --- whole person, newest first, each carrying `.key`) and whether the walk is done. A step stops at
---- CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are
---- snapshotted when the walker is made.
+--- CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are the
+--- roster's when the walker is made (THE ROSTER: no copy), and a key gone since is skipped.
+---
+--- `walker.Process(budgetMs, fn)` is a step whose chunk `fn(chunk)` then works through, the two
+--- together inside `budgetMs`: the walk gets the share of the budget the last step's walk took of
+--- the whole (WALK_SHARE at first), so a caller's own work on the chunk no longer doubles the step
+--- (BW-PERF: History's gather and Insights' tally ran 10 to 70 ms steps at 150,000 sightings). A nil
+--- budget walks to the end and hands `fn` everything. Answers the chunk and whether the walk is done.
+---
+--- With `reuse`, every step answers the same chunk table and the same row tables, refilled: the
+--- caller reads a chunk before the next step and keeps no row.
 --- @param filter function|nil
---- @return table { Step = fn(budgetMs) -> chunk, done }
-function Store.Walker(filter)
+--- @param reuse boolean|nil
+--- @return table { Step = fn(budgetMs) -> chunk, done, Process = fn(budgetMs, fn) -> chunk, done }
+function Store.Walker(filter, reuse)
     local r = root()
-    local keys, pos = snapshotKeys(r), 1
+    local keys, n = snapshotKeys(r)
+    local pos = 1
+    local share = Store.WALK_SHARE
+    local own, pool = reuse and {} or nil, reuse and {} or nil
     local walker = {}
     function walker.Step(budgetMs)
-        local start, chunk, walked = clock(), {}, 0
-        while pos <= #keys and (budgetMs == nil
+        local start, chunk, walked, got = clock(), own or {}, 0, 0
+        while pos <= n and (budgetMs == nil
                 or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs)) do
-            collect(r, keys[pos], filter, chunk)
+            got = collect(r, keys[pos], filter, chunk, got, pool)
             pos, walked = pos + 1, walked + 1
         end
-        return chunk, pos > #keys
+        for i = #chunk, got + 1, -1 do chunk[i] = nil end
+        return chunk, pos > n
+    end
+    function walker.Process(budgetMs, fn)
+        if budgetMs == nil then
+            local chunk, done = walker.Step(nil)
+            if fn and #chunk > 0 then fn(chunk) end
+            return chunk, done
+        end
+        local t0 = clock()
+        local chunk, done = walker.Step(math.max(Store.WALK_MIN_MS, budgetMs * share))
+        local t1 = clock()
+        if fn and #chunk > 0 then fn(chunk) end
+        local whole = clock() - t0
+        if whole > 0 then share = math.max(Store.WALK_MIN_SHARE, math.min(1, (t1 - t0) / whole)) end
+        return chunk, done
     end
     return walker
 end
@@ -561,24 +708,24 @@ end
 --- A walk over the person summaries in steps, for a caller that tallies people rather than sightings
 --- (the Guilds tab): `walker.Step(budgetMs, fn)` calls `fn(key, person)` for the next people (the live
 --- tables: read them, never write them) and answers whether the walk is done. A step stops at
---- CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are
---- snapshotted when the walker is made, and a person forgotten since is skipped.
+--- CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are the
+--- roster's when the walker is made (THE ROSTER: no copy), and a person forgotten since is skipped.
 --- @return table { Step = fn(budgetMs, fn) -> done }
 function Store.PeopleWalker()
     local r = root()
-    local keys, pos = {}, 1
-    for key in pairs(r.people) do keys[#keys + 1] = key end
+    local keys, n = snapshotKeys(r)
+    local pos = 1
     local walker = {}
     function walker.Step(budgetMs, fn)
         local start, walked = clock(), 0
-        while pos <= #keys and (budgetMs == nil
+        while pos <= n and (budgetMs == nil
                 or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs)) do
             local key = keys[pos]
             local p = r.people[key]
             if p then fn(key, p) end
             pos, walked = pos + 1, walked + 1
         end
-        return pos > #keys
+        return pos > n
     end
     return walker
 end
@@ -602,6 +749,7 @@ local function personFor(key)
         p = newPerson(key, nil)
         p.name = key:match("^[^%-]+") or key
         r.people[key] = p
+        track(r, key)
     end
     return p
 end
@@ -671,6 +819,7 @@ function Store.SetInspect(who, data)
     if not p then
         p = newPerson(key, nil)
         r.people[key] = p
+        track(r, key)
     end
     local guid = updateIdentity(p, name, realm, who)
     if guid then r.guids[guid] = key end
@@ -714,6 +863,7 @@ function Store.OpenGroup(who, t, place)
     if not p then
         p = newPerson(key, nil)
         r.people[key] = p
+        track(r, key)
     end
     local guid = updateIdentity(p, name, realm, who)
     if guid then r.guids[guid] = key end
@@ -824,7 +974,16 @@ local function lastActive(p, now)
     return t
 end
 
+-- An emptied sighting list goes; a key with no person left then counts as gone in the roster.
+local function dropList(r, key)
+    r.sightings[key] = nil
+    local ro = rosters[r]
+    if ro and not r.people[key] then ro.dead = ro.dead + 1 end
+end
+
 local function dropPerson(r, key)
+    local ro = rosters[r]
+    if ro and (r.people[key] or r.sightings[key]) then ro.dead = ro.dead + 1 end
     local p = r.people[key]
     if p and p.guid and r.guids[p.guid] == key then r.guids[p.guid] = nil end
     r.groupsOpen[key] = nil
@@ -867,7 +1026,7 @@ local function pruneOne(r, st, key)
         local before = #list
         st.total = st.total + trim(list, st.sightCutoff, st.perPerson, st.hist)
         if #list ~= before then st.removed = true end
-        if #list == 0 then r.sightings[key] = nil end
+        if #list == 0 then dropList(r, key) end
     end
 end
 
@@ -886,21 +1045,45 @@ end
 
 local function startPrune(r, now)
     local _, sightDays, peopleDays, perPerson = config()
-    local keys = {}
-    for key in pairs(r.people) do keys[#keys + 1] = key end
-    for key in pairs(r.sightings) do
-        if not r.people[key] then keys[#keys + 1] = key end
-    end
+    local keys, n = snapshotKeys(r)
     return {
-        root = r, keys = keys, pos = 1, phase = 1, total = 0, hist = {}, perPerson = perPerson, now = now,
+        root = r, keys = keys, n = n, pos = 1, phase = 1, total = 0, hist = {}, perPerson = perPerson, now = now,
         sightCutoff = now - sightDays * DAY, peopleCutoff = now - peopleDays * DAY,
     }
+end
+
+-- Phase 3: the roster compacted, a resumable walk over its array (THE ROSTER). Keys that joined
+-- since it started joined the new array too (track), so none is lost and none is listed twice.
+local function compactSlice(r, budgetMs, start)
+    local ro = roster(r)
+    local c = ro.compact
+    if not c then
+        c = { list = {}, has = {}, n = 0, pos = 1 }
+        ro.compact = c
+    end
+    while c.pos <= ro.n do
+        local key = ro.list[c.pos]
+        c.pos = c.pos + 1
+        if not c.has[key] and (r.people[key] or r.sightings[key]) then
+            local n = c.n + 1
+            c.list[n], c.has[key], c.n = key, true, n
+        end
+        if c.pos % 64 == 0 and clock() - start >= budgetMs then return false end
+    end
+    ro.list, ro.has, ro.n, ro.dead, ro.compact = c.list, c.has, c.n, 0, nil
+    return true
+end
+
+-- Whether the roster is worth compacting: a quarter of it gone, and more than a few.
+local function wantsCompact(r)
+    local ro = rosters[r]
+    return ro ~= nil and (ro.compact ~= nil or (ro.dead > 64 and ro.dead * 4 > ro.n))
 end
 
 -- One bounded slice of the running pass; answers true when the pass has finished.
 local function pruneSlice(st, budgetMs, start)
     local r = st.root
-    while st.pos <= #st.keys do
+    while st.phase < 3 and st.pos <= st.n do
         local key = st.keys[st.pos]
         st.pos = st.pos + 1
         if st.phase == 1 then
@@ -909,7 +1092,7 @@ local function pruneSlice(st, budgetMs, start)
             local list = r.sightings[key]
             if list then
                 trim(list, st.capCutoff, st.perPerson)
-                if #list == 0 then r.sightings[key] = nil end
+                if #list == 0 then dropList(r, key) end
             end
         end
         if st.pos % 32 == 0 and clock() - start >= budgetMs then return false end
@@ -919,21 +1102,30 @@ local function pruneSlice(st, budgetMs, start)
         st.capCutoff = capCutoff(st)
         return false
     end
+    if st.phase < 3 and wantsCompact(r) then
+        st.phase = 3
+        if clock() - start >= budgetMs then return false end
+    end
+    if st.phase == 3 then return compactSlice(r, budgetMs, start) end
     return true
 end
 
 --- Prune for at most `budgetMs` (spec §6.5): sightings older than Keep sightings for, the per-person
 --- cap, people not seen for Keep people for (never one with a note or tag), then the global cap,
---- oldest first. Resumable: call once per frame until it answers true. The keys are snapshot when a
---- pass starts, so records made between slices are safe (a person added mid-pass waits for the next).
+--- oldest first, then the roster compacted when a quarter of it is gone. Resumable: call once per
+--- frame until it answers true. A pass walks the roster as it was when the pass started (THE ROSTER),
+--- so records made between slices are safe (a person added mid-pass waits for the next).
 --- @param now number
 --- @param budgetMs number
 --- @return boolean done
 function Store.Prune(now, budgetMs)
     local r = home()
+    -- the clock starts before a new pass's key snapshot, so the first slice spends its budget on
+    -- the snapshot and stops (BW-PERF: about 5 ms over 30,000 people headless)
+    local start = clock()
     if not pruneState or pruneState.root ~= r then pruneState = startPrune(r, now) end
     local st = pruneState
-    if not pruneSlice(st, budgetMs or 5, clock()) then return false end
+    if not pruneSlice(st, budgetMs or 5, start) then return false end
     pruneState = nil
     if st.removed then changed(nil) end
     return true
@@ -951,7 +1143,7 @@ function Store.DeleteSighting(key, t)
     for i = #list, 1, -1 do
         if packedT(list[i]) == t then
             table.remove(list, i)
-            if #list == 0 then r.sightings[key] = nil end
+            if #list == 0 then dropList(r, key) end
             changed(key)
             return true
         end
@@ -988,6 +1180,7 @@ function Store.Purge()
     end
     r.intern = nil
     ensure(r)
+    rosters[r] = nil   -- rebuilt from the kept people on its next need
     pruneState = nil
     changed(nil)
 end
@@ -1011,33 +1204,32 @@ end
 --- footers): `walker.Step(budgetMs)` sizes the next people, sighting lists or intern entries and
 --- answers whether it is done; `walker.Result()` answers { people, sightings, bytes } once done. A
 --- step stops at CHUNK_PEOPLE people or lists, or STATS_ENTRIES intern entries, or `budgetMs`; a nil
---- budget sizes everything in one call. The keys are snapshotted when the walker is made, and a person
---- or list gone since is skipped.
+--- budget sizes everything in one call. The keys are the roster's when the walker is made (THE
+--- ROSTER: no copy), and a person or list gone since is skipped.
 --- @return table { Step = fn(budgetMs) -> done, Result = fn() -> table|nil }
 function Store.StatsWalker()
     local r = root()
     local people, sightings, bytes = 0, 0, 0
-    local pkeys, skeys, lists = {}, {}, {}
-    for key in pairs(r.people) do pkeys[#pkeys + 1] = key end
-    for key in pairs(r.sightings) do skeys[#skeys + 1] = key end
+    local keys, n = snapshotKeys(r)
+    local lists = {}
     for _, list in pairs(r.intern) do lists[#lists + 1] = list end
     local phase, pos, entry, done = 1, 1, 1, false
     local walker = {}
     function walker.Step(budgetMs)
         local start, walked = clock(), 0
         local function more() return budgetMs == nil or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs) end
-        while phase == 1 and pos <= #pkeys and more() do
-            local p = r.people[pkeys[pos]]
+        while phase == 1 and pos <= n and more() do
+            local p = r.people[keys[pos]]
             if p then people, bytes = people + 1, bytes + personBytes(p) end
             pos, walked = pos + 1, walked + 1
         end
-        if phase == 1 and pos > #pkeys then phase, pos = 2, 1 end
-        while phase == 2 and pos <= #skeys and more() do
-            local list = r.sightings[skeys[pos]]
+        if phase == 1 and pos > n then phase, pos = 2, 1 end
+        while phase == 2 and pos <= n and more() do
+            local list = r.sightings[keys[pos]]
             if list then sightings, bytes = sightings + #list, bytes + listBytes(list, 1, #list) end
             pos, walked = pos + 1, walked + 1
         end
-        if phase == 2 and pos > #skeys then phase, pos = 3, 1 end
+        if phase == 2 and pos > n then phase, pos = 3, 1 end
         while phase == 3 and pos <= #lists and more() do
             local list = lists[pos]
             local to = budgetMs == nil and #list or math.min(#list, entry + Store.STATS_ENTRIES - 1)

@@ -339,6 +339,39 @@ test("history: a store change is read again on show, at most once every RELOAD_S
     assertEqual(HT.Result().total, 9, "read again once the interval passed")
 end))
 
+test("history_reread_interval_scales: a slow read waits longer before the next stale re-read", fresh(function()
+    -- red under: a stale re-read RELOAD_S after a read that took far longer (BW-PERF: at 150,000
+    -- sightings a read is seconds of 4 ms frames, re-run every 2 s in a busy city)
+    NS.MainWindow.Open("history")
+    for i = #M.__timers, 1, -1 do M.__timers[i] = nil end
+    local realTime, offset = M.time, 120
+    M.time = function(t) if t then return realTime(t) end return realTime() + offset end
+    local realPeople = Store.CHUNK_PEOPLE
+    Store.CHUNK_PEOPLE = 1
+    local delays = {}
+    local ok, err = pcall(function()
+        HT.Reload()
+        -- three people, a step each: the read takes 5 s of the mocked clock
+        for _ = 1, 10 do
+            if not HT.Loading() then break end
+            offset = offset + 5
+            M.__fireTimers()
+        end
+        assertTrue(not HT.Loading(), "the read landed")
+        assertTrue(HT.Interval() >= HT.RELOAD_SCALE * 5, "the interval follows the read: " .. HT.Interval())
+        for i = #M.__timers, 1, -1 do M.__timers[i] = nil end
+        record("Newbie", { t = NOW - 5 })
+        for _, t in ipairs(M.__timers) do delays[#delays + 1] = t.delay end
+        NS.Window.Render()
+        assertEqual(HT.Result().total, 7, "not read again inside the stretched interval")
+    end)
+    Store.CHUNK_PEOPLE = realPeople
+    M.time = realTime
+    if not ok then error(err, 0) end
+    assertEqual(#delays, 1, "one re-read is timed")
+    assertTrue(delays[1] >= HT.RELOAD_SCALE * 5, "timed at the stretched interval, got " .. tostring(delays[1]))
+end))
+
 test("history: a large store is gathered a step at a time", fresh(function()
     local realPeople = Store.CHUNK_PEOPLE
     Store.CHUNK_PEOPLE = 1

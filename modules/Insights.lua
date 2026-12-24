@@ -88,20 +88,50 @@ local function newHeat()
     return { cells = cells, max = 0 }
 end
 
+-- The player's level counted in the level section: its band's key and low end (BW-PERF: counted as
+-- the tally goes, so the layout never walks every player).
+local function noteLevel(acc, level)
+    if type(level) ~= "number" then return end
+    local lo, hi = NS.HistoryView.Band(level, acc.cap)
+    local key = lo == hi and tostring(lo) or (lo .. "-" .. hi)
+    bump(acc.levels, key)
+    acc.bands[key] = lo
+end
+
+-- The most seen player so far: the largest count, a tie to the name first in order (the lowered name
+-- read once a player, on their first tie).
+local function noteMostSeen(acc, key, p)
+    local best = acc.best
+    if best and (p.n < best.n or (p.n == best.n and key == acc.bestKey)) then return end
+    if best and p.n == best.n then
+        p.lname = p.lname or (p.name or key):lower()
+        best.lname = best.lname or (best.name or acc.bestKey):lower()
+        if p.lname >= best.lname then return end
+    end
+    acc.best, acc.bestKey = p, key
+end
+
 -- The first sighting of a person a chunk holds is their newest: its level is the one the level
--- section counts.
+-- section counts. The class, level and guild sections and the most seen tile are counted here, as
+-- the tally goes (BW-PERF: their layout at 150,000 sightings walked 30,000 players in one frame).
 local function notePlayer(acc, s)
     local p = acc.players[s.key]
     if not p then
         p = { n = 0, name = s.name, class = s.class, level = s.level }
         acc.players[s.key] = p
         acc.playerCount = acc.playerCount + 1
+        bump(acc.classes, s.class or "")
+        noteLevel(acc, p.level)
         local person = NS.Store.Person(s.key)
         local first = person and person.firstSeen
         if first and first >= acc.weekAgo then acc.newThisWeek = acc.newThisWeek + 1 end
     end
     p.n = p.n + 1
-    if p.level == nil then p.level = s.level end
+    noteMostSeen(acc, s.key, p)
+    if p.level == nil and s.level ~= nil then
+        p.level = s.level
+        noteLevel(acc, p.level)
+    end
     if s.up and not p.up then p.up, acc.dinged = true, acc.dinged + 1 end
     if not blank(s.guild) then
         local g = acc.guildPlayers[s.guild]
@@ -109,7 +139,10 @@ local function notePlayer(acc, s)
             g = {}
             acc.guildPlayers[s.guild] = g
         end
-        g[s.key] = true
+        if not g[s.key] then
+            g[s.key] = true
+            bump(acc.guildCounts, s.guild)
+        end
     end
 end
 
@@ -142,9 +175,7 @@ local function finish(acc)
     for _ in pairs(acc.guildPlayers) do guilds = guilds + 1 end
     local zone, zoneN = busiest(acc.zones)
     local hour, hourN = busiest(acc.hours, function(h) return ("%02d"):format(h) end)
-    local perPlayer = {}
-    for key, p in pairs(acc.players) do perPlayer[key] = p.n end
-    local seenKey, seenN = busiest(perPlayer, function(key) return (acc.players[key].name or key):lower() end)
+    local seenKey, seenN = acc.bestKey, acc.best and acc.best.n
     return {
         total = acc.total, people = acc.people, shown = acc.shown, players = acc.playerCount,
         options = acc.options,
@@ -156,7 +187,8 @@ local function finish(acc)
             dinged = acc.dinged,
         },
         playerList = acc.players, zones = acc.zones, sources = acc.sources, guildPlayers = acc.guildPlayers,
-        heat = acc.heat,
+        heat = acc.heat, classes = acc.classes, levels = acc.levels, bands = acc.bands,
+        guildCounts = acc.guildCounts,
     }
 end
 
@@ -174,6 +206,7 @@ function I.NewTally(view, now)
         total = 0, people = 0, shown = 0, playerCount = 0, newThisWeek = 0, dinged = 0,
         weekAgo = now - WEEK, seen = {}, players = {}, guildPlayers = {}, zones = {}, sources = {},
         hours = {}, heat = newHeat(), options = HV.NewOptions(),
+        classes = {}, levels = {}, bands = {}, guildCounts = {}, cap = cap,
     }
     local tally = {}
     function tally.Add(chunk)
@@ -208,10 +241,11 @@ end
 function I.Run(view, now, onDone)
     local tally = I.NewTally(view, now)
     local handle
+    -- the walk reuses its rows: the tally keeps counters only, never a row (BW-PERF)
     handle = NS.Store.AllSightings(nil, tally.Add, function()
         if handle and handle.stopped then return end
         onDone(tally.Result())
-    end)
+    end, true)
     return handle
 end
 
@@ -255,34 +289,6 @@ I.SECTION_TITLE = {
     guild = L["Top guilds (players seen)"], source = L["By source"],
 }
 
-local function classCounts(r)
-    local out = {}
-    for _, p in pairs(r.playerList) do bump(out, p.class or "") end
-    return out
-end
-
-local function levelCounts(r)
-    local out, bands, cap = {}, {}, NS.Compat.MaxLevel()
-    for _, p in pairs(r.playerList) do
-        if type(p.level) == "number" then
-            local lo, hi = NS.HistoryView.Band(p.level, cap)
-            local key = lo == hi and tostring(lo) or (lo .. "-" .. hi)
-            bump(out, key)
-            bands[key] = lo
-        end
-    end
-    return out, bands
-end
-
-local function guildCounts(r)
-    local out = {}
-    for g, keys in pairs(r.guildPlayers) do
-        local n = 0
-        for _ in pairs(keys) do n = n + 1 end
-        out[g] = n
-    end
-    return out
-end
 
 local function classLabel(token)
     if token == "" then return L["Unknown"] end
@@ -298,10 +304,15 @@ end
 -- the track.
 local function toRows(counts, labelOf, valueOf, colorOf, order)
     local list = {}
-    for k, n in pairs(counts) do list[#list + 1] = { key = k, n = n, label = labelOf(k) } end
+    local n = 0
+    for k, c in pairs(counts) do
+        local label = labelOf(k)
+        n = n + 1
+        list[n] = { key = k, n = c, label = label, lower = label:lower() }
+    end
     table.sort(list, order or function(a, b)
         if a.n ~= b.n then return a.n > b.n end
-        return a.label:lower() < b.label:lower()
+        return a.lower < b.lower
     end)
     local top = 0
     for _, x in ipairs(list) do if x.n > top then top = x.n end end
@@ -322,14 +333,14 @@ end
 --- @return table[]
 function I.Rows(r, section)
     if section == "class" then
-        return toRows(classCounts(r), classLabel, thousands, classColor)
+        return toRows(r.classes, classLabel, thousands, classColor)
     elseif section == "level" then
-        local counts, bands = levelCounts(r)
-        return toRows(counts, tostring, thousands, nil, function(a, b) return bands[a.key] > bands[b.key] end)
+        local bands = r.bands
+        return toRows(r.levels, tostring, thousands, nil, function(a, b) return bands[a.key] > bands[b.key] end)
     elseif section == "zone" then
         return toRows(r.zones, tostring, thousands)
     elseif section == "guild" then
-        return toRows(guildCounts(r), tostring, thousands)
+        return toRows(r.guildCounts, tostring, thousands)
     elseif section == "source" then
         local shown = r.shown
         return toRows(r.sources, function(k) return NS.HistoryView.SOURCE_LABEL[k] or k end, function(n)

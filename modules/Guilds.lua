@@ -204,31 +204,40 @@ local function cutoffOf(now, within)
     return type(within) == "number" and within > 0 and now - within * DAY or nil
 end
 
-local function counts(g, now, cutoff, cap)
+-- One guild's row, its counts still to come (countMember).
+local function newRow(g)
     local row = { guild = g.name, noGuild = g.name == G.NO_GUILD, first = g.first, joined = g.joined,
         left = g.left, seen = 0, max = 0, active = 0 }
     row.name = row.noGuild and L["No guild"] or g.name
-    local activeSince = now - G.ACTIVE_DAYS * DAY
-    for _, m in ipairs(liveMembers(g, cutoff)) do
-        local p = m.p
-        row.seen = row.seen + 1
-        if p.level == cap then row.max = row.max + 1 end
-        if (p.lastSeen or 0) >= activeSince then row.active = row.active + 1 end
-        if p.lastSeen and (not row.last or p.lastSeen > row.last) then row.last = p.lastSeen end
-    end
+    row.lower = lower(row.name)
     return row
+end
+
+-- One member counted on `row` where they stand: still in the guild and seen since `cutoff`
+-- (liveMembers' test, with no list made).
+local function countMember(row, p, cutoff, cap, activeSince)
+    local last = p and p.lastSeen
+    if not (p and p.guild == row.guild and (not cutoff or (last or 0) >= cutoff)) then return end
+    row.seen = row.seen + 1
+    if p.level == cap then row.max = row.max + 1 end
+    if (last or 0) >= activeSince then row.active = row.active + 1 end
+    if last and (not row.last or last > row.last) then row.last = last end
+end
+
+local function clock()
+    return debugprofilestop and debugprofilestop() or os.clock() * 1000
 end
 
 G.SORTS = { name = true, seen = true, max = true, active = true, last = true }
 
 local function before(a, b, col, desc)
     local va, vb
-    if col == "name" then va, vb = lower(a.name), lower(b.name) else va, vb = a[col] or -1, b[col] or -1 end
+    if col == "name" then va, vb = a.lower, b.lower else va, vb = a[col] or -1, b[col] or -1 end
     if va ~= vb then
         if desc then return va > vb end
         return va < vb
     end
-    return lower(a.name) < lower(b.name)
+    return a.lower < b.lower
 end
 
 --- The guild list: No guild on top (always, the recruiting view's way in), then every guild with a
@@ -240,24 +249,55 @@ end
 --- @param opts table|nil
 --- @return table rows
 function G.List(result, opts)
+    local job = G.NewList(result, opts)
+    job.Step(nil)
+    return job.Result()
+end
+
+--- G.List in steps (BW-PERF: every member of every guild read in one frame was 30 ms at 30,000
+--- people): `job.Step(budgetMs)` counts the next members (nil: to the end) and answers whether the
+--- list is done; `job.Result()` answers G.List's rows once done. The guild names are read when the
+--- job is made; each member is read live as the step reaches them.
+--- @param result table G.Compute's
+--- @param opts table|nil
+--- @return table { Step, Result }
+function G.NewList(result, opts)
     opts = opts or {}
     local now, cap = opts.now or result.now or time(), NS.Compat.MaxLevel()
     local cutoff = cutoffOf(now, opts.within)
+    local activeSince = now - G.ACTIVE_DAYS * DAY
     local col, desc = opts.sort, opts.desc
     if not G.SORTS[col] then col, desc = "seen", true end
     local text = not blank(opts.text) and lower(opts.text) or nil
-    local rows, none = {}, nil
-    for name, g in pairs(result.guilds or {}) do
-        if name == G.NO_GUILD then
-            none = counts(g, now, cutoff, cap)
-        elseif not text or lower(name):find(text, 1, true) then
-            local row = counts(g, now, cutoff, cap)
-            if row.seen > 0 then rows[#rows + 1] = row end
-        end
+    local guilds, names = result.guilds or {}, {}
+    for name in pairs(guilds) do
+        if name == G.NO_GUILD or not text or lower(name):find(text, 1, true) then names[#names + 1] = name end
     end
-    table.sort(rows, function(a, b) return before(a, b, col, desc == true) end)
-    table.insert(rows, 1, none or counts({ name = G.NO_GUILD, members = {}, joined = 0, left = 0 }, now, cutoff, cap))
-    return rows
+    local Person = NS.Store.Person
+    local gi, mi, row, rows, none, done = 1, 1, nil, {}, nil, false
+    local job = {}
+    function job.Step(budgetMs)
+        if done then return true end
+        local start, ops = clock(), 0
+        while gi <= #names do
+            local g = guilds[names[gi]]
+            row = row or newRow(g)
+            local members = g.members or {}
+            while mi <= #members do
+                countMember(row, Person(members[mi]), cutoff, cap, activeSince)
+                mi, ops = mi + 1, ops + 1
+                if budgetMs and ops % 128 == 0 and clock() - start >= budgetMs then return false end
+            end
+            if row.noGuild then none = row elseif row.seen > 0 then rows[#rows + 1] = row end
+            gi, mi, row = gi + 1, 1, nil
+        end
+        table.sort(rows, function(a, b) return before(a, b, col, desc == true) end)
+        table.insert(rows, 1, none or newRow({ name = G.NO_GUILD, members = {}, joined = 0, left = 0 }))
+        done = true
+        return true
+    end
+    function job.Result() return done and rows or nil end
+    return job
 end
 
 local function plural(n, one, many) return (n == 1 and one or many):format(n) end

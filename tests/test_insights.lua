@@ -230,6 +230,30 @@ test("insights: the tally runs a step at a time through Store.AllSightings and l
     if not ok then error(err, 0) end
 end))
 
+test("insights_reread_interval_scales: a slow tally waits longer before the next stale re-read", fresh(function()
+    -- red under: a stale re-read RELOAD_S after a tally that took far longer (BW-PERF)
+    NS.MainWindow.Open("insights")
+    for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
+    for i = #M.__timers, 1, -1 do M.__timers[i] = nil end
+    local realTime, offset = M.time, 300
+    M.time = function(t) if t then return realTime(t) end return realTime() + offset end
+    local realPeople = Store.CHUNK_PEOPLE
+    Store.CHUNK_PEOPLE = 1
+    local ok, err = pcall(function()
+        IT.Reload()
+        for _ = 1, 20 do
+            if not IT.Loading() then break end
+            offset = offset + 5
+            M.__fireTimers()
+        end
+        assertTrue(not IT.Loading(), "the tally landed")
+        assertTrue(IT.Interval() >= IT.RELOAD_SCALE * 5, "the interval follows the tally: " .. IT.Interval())
+    end)
+    Store.CHUNK_PEOPLE = realPeople
+    M.time = realTime
+    if not ok then error(err, 0) end
+end))
+
 test("insights: the footer, the empty line and the export of the figures", fresh(function()
     NS.MainWindow.Open("insights")
     for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
@@ -251,7 +275,25 @@ test("insights: the footer, the empty line and the export of the figures", fresh
         "By source" }) do
         assertTrue(sections[s], s .. " exported")
     end
-    assertTrue(IT.ExportView().datasets[1].get ~= nil, "the figures on show")
+    local done, shown = IT.ExportView().datasets[1].prepare(1000, {})
+    assertTrue(done, "the figures on show export at once")
+    assertEqual(#shown.rows, #tbl.rows)
+    -- with no figures yet, the export tallies its own a step at a time (BW-PERF), never in one call
+    local realCompute, realPeople = I.Compute, Store.CHUNK_PEOPLE
+    I.Compute = function() error("Insights.Compute tallies every sighting in one frame", 2) end
+    Store.CHUNK_PEOPLE = 1
+    local okStep, errStep = pcall(function()
+        local st, steps = { tally = I.NewTally(HV.View("insights"), BASE) }, 0
+        local d, own
+        repeat
+            steps = steps + 1
+            d, own = IT.ExportView().datasets[1].prepare(1000, st)
+        until d or steps > 20
+        assertTrue(d and steps >= 3, "three people, a step each: " .. steps)
+        assertEqual(#own.rows, #tbl.rows, "the same figures")
+    end)
+    I.Compute, Store.CHUNK_PEOPLE = realCompute, realPeople
+    if not okStep then error(errStep, 0) end
 
     IT.Set("class", "WARLOCK")
     NS.Window.Render()

@@ -16,7 +16,8 @@ local _, NS = ...
 -- NS.Store.AllSightings, a step a frame, and only the last result is kept, keyed by the view's filter
 -- version. A filter change is a new tally; the figures on show stay until it lands. A change to the
 -- store (NS.MSG.PERSON_UPDATED) marks them stale: while the tab is on show they are read again at
--- most once every RELOAD_S seconds, and when the tab is next shown otherwise. The footer's store size
+-- most once every IT.Interval() seconds (RELOAD_S, longer after a slow tally), and when the tab is
+-- next shown otherwise. The footer's store size
 -- is read after the tally the same way, a step a frame (NS.Store.StatsWalker, BW-VFY-M5), and the
 -- figures land with it. Nothing is computed
 -- while the tab is not on show. The layout (LibKa0s-Charts-1.0 through NS.Charts, pooled) is redrawn
@@ -36,6 +37,9 @@ local L = NS.L
 
 local TAB = "insights"
 IT.RELOAD_S = 2
+-- A stale re-read waits at least RELOAD_SCALE times as long as the last tally took (BW-PERF, as the
+-- History tab's HT.RELOAD_SCALE).
+IT.RELOAD_SCALE = 3
 IT.PAD = 8
 IT.CARD_GAP = 6
 IT.SCROLL_W = 16
@@ -49,7 +53,8 @@ local state = {
     result = nil,       -- the last tally's figures
     resultSerial = 0,   -- one more per result landed
     stale = false,      -- the store changed since the figures were read
-    lastLoad = 0,       -- when the last tally started (time())
+    lastLoad = 0,       -- when the last tally started, then when it landed (time())
+    lastRead = 0,       -- how long the last tally took, in seconds (time())
     pendingUntil = 0,   -- a stale re-read is timed to fire by then (time())
     bytes = nil,        -- the store's size at the last tally
 }
@@ -68,14 +73,24 @@ function IT.Reload()
     local serial, sync, landed = state.serial, true, false
     state.computed = HV.Version(TAB).filter
     state.stale, state.lastLoad = false, time()
+    local started = state.lastLoad
     local stats, handle
     local function land(r)
         landed = true
         state.handle, state.result = nil, r
+        state.lastLoad = time()
+        state.lastRead = state.lastLoad - started
         state.resultSerial = state.resultSerial + 1
         state.bytes = stats.Result().bytes
-        -- no repaint from inside the paint that started it
-        if not sync and NS.Window.IsShown() then NS.Window.Render() end
+        -- no repaint from inside the paint that started it; the layout paints a frame after the last
+        -- step, which already spent its budget (BW-PERF: the two in one frame were 13 ms headless)
+        if not sync and NS.Window.IsShown() then
+            if C_Timer and C_Timer.After then
+                C_Timer.After(0, function() if NS.Window.IsShown() then NS.Window.Render() end end)
+            else
+                NS.Window.Render()
+            end
+        end
     end
     -- the store's size, a step a frame after the tally
     local function size(r)
@@ -83,13 +98,22 @@ function IT.Reload()
         if stats.Step(NS.Store.CHUNK_MS) then return land(r) end
         if C_Timer and C_Timer.After then C_Timer.After(0, function() size(r) end) else size(r) end
     end
+    -- the size starts a frame after the tally's last step, which already spent its budget (BW-PERF)
     handle = NS.Insights.Run(HV.View(TAB), time(), function(r)
         if serial ~= state.serial then return end
         stats = NS.Store.StatsWalker()
-        size(r)
+        if sync or not (C_Timer and C_Timer.After) then return size(r) end
+        C_Timer.After(0, function() size(r) end)
     end)
     sync = false
     if not landed then state.handle = handle end
+end
+
+--- How long a stale re-read waits after the last tally landed: RELOAD_S, or RELOAD_SCALE times as
+--- long as that tally took when that is longer.
+--- @return number seconds
+function IT.Interval()
+    return math.max(IT.RELOAD_S, IT.RELOAD_SCALE * (state.lastRead or 0))
 end
 
 --- Stop the tally in flight (the stand-down, the suites).
@@ -153,8 +177,15 @@ function IT.ExportView()
         formats = { "csv", "tsv" },
         anchorTo = function() return NS.Window.Frame() end,
         datasets = {
-            { key = "currentView", label = L["Current view"], get = function()
-                return NS.Insights.ExportTable(state.result or NS.Insights.Compute(HV.View(TAB), time()), title)
+            -- the figures on show; before the first tally lands, a tally of its own a step at a time
+            -- (BW-PERF: NS.Insights.Compute in one call was a second at 150,000 sightings)
+            { key = "currentView", label = L["Current view"], prepare = function(budgetMs, st)
+                if not st.tally and state.result then return true, NS.Insights.ExportTable(state.result, title) end
+                st.tally = st.tally or NS.Insights.NewTally(HV.View(TAB), time())
+                st.walker = st.walker or NS.Store.Walker(nil, true)
+                local _, done = st.walker.Process(budgetMs, st.tally.Add)
+                if not done then return false end
+                return true, NS.Insights.ExportTable(st.tally.Result(), title)
             end },
         },
     }
@@ -329,7 +360,7 @@ end
 local function due()
     if state.handle then return state.computed ~= HV.Version(TAB).filter end
     if not state.result or state.computed ~= HV.Version(TAB).filter then return true end
-    return state.stale and time() - state.lastLoad >= IT.RELOAD_S
+    return state.stale and time() - state.lastLoad >= IT.Interval()
 end
 
 --- One paint of the tab (MainWindow's paint while Insights is the active tab).
@@ -381,14 +412,15 @@ NS.MainWindow.RegisterTab(TAB, {
 })
 
 -- The store's changes mark the figures stale; while the tab is on show, one re-read is timed
--- RELOAD_S seconds on. On this file's own bus target (architecture-§4), which the bus record takes
+-- IT.Interval() seconds on. On this file's own bus target (architecture-§4), which the bus record takes
 -- down with the addon and replays on the stand-up (core/Bus.lua).
 local function onPersonUpdated()
     state.stale = true
     if time() < state.pendingUntil or not shownOnTab() then return end
     if not (C_Timer and C_Timer.After) then return end
-    state.pendingUntil = time() + IT.RELOAD_S
-    C_Timer.After(IT.RELOAD_S, function()
+    local wait = IT.Interval()
+    state.pendingUntil = time() + wait
+    C_Timer.After(wait, function()
         if shownOnTab() then NS.Window.Render() end
     end)
 end

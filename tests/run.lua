@@ -136,6 +136,7 @@ Kit.run{
         "test_database",
         "test_bus",
         "test_store",
+        "test_store_roster",
         "test_capture",
         "test_groups",
         "test_inspect",

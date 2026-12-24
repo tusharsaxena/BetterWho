@@ -204,6 +204,7 @@ end
 function addon:OnInitialize()
     NS:InitDB()
     NS:RunMigrations()          -- before anything reads NS.db.profile (savedvariables-§1)
+    NS.Store.Warm()             -- the history's key roster, built on the loading screen (modules/Store.lua)
     NS.RegisterFadeConfig()     -- the General > Window tab drives every fade (core/WidgetsSetup.lua)
     NS.PageRows.ApplyCache()    -- the feature pages' cached settings (settings/PageRows.lua)
     local db = NS.db

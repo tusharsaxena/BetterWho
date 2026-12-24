@@ -18,8 +18,8 @@ local addonName, NS = ...
 -- on show stay until the job lands, and it lands in O(1). A filter change starts a new read; a sort,
 -- grouping or fold change starts a re-order of the rows in hand (the order and the items stages
 -- only), its rows on show likewise until it lands. A change to the store (NS.MSG.PERSON_UPDATED)
--- marks the rows stale: while the tab is on show they are read again at most once every RELOAD_S
--- seconds, and when the tab is next shown otherwise. The row menu's own changes (Delete sighting,
+-- marks the rows stale: while the tab is on show they are read again at most once every HT.Interval()
+-- seconds (RELOAD_S, longer after a slow read), and when the tab is next shown otherwise. The row menu's own changes (Delete sighting,
 -- Forget player) read again at once. The list draws through LibKa0s-Widgets-1.0's VirtualList, a
 -- fixed pool of rows.
 --
@@ -38,6 +38,10 @@ local L = NS.L
 local TAB = "history"
 HT.BAR_H, HT.HEADER_H, HT.ROW_H = NS.FilterBar.BAR_H, 20, 18
 HT.RELOAD_S = 2
+-- A stale re-read waits at least RELOAD_SCALE times as long as the last read took (BW-PERF, builder's
+-- call): at 150,000 sightings a read is seconds of 4 ms frames, so in a busy city the tab reads at
+-- most a quarter of the time instead of all of it.
+HT.RELOAD_SCALE = 3
 local GAP = 4
 
 -- The columns, left to right: a fixed width, or a share of what the fixed ones leave.
@@ -62,7 +66,9 @@ local state = {
     result = nil,       -- the last gather's result, its rows ordered
     resultSerial = 0,   -- one more per result landed
     stale = false,      -- the store changed since the rows were read
-    lastLoad = 0,       -- when the last gather started (time())
+    lastLoad = 0,       -- when the last read landed (time())
+    readStarted = 0,    -- when the read in flight started (time())
+    lastRead = 0,       -- how long the last read took, in seconds (time())
     pendingUntil = 0,   -- a stale re-read is timed to fire by then (time())
     bytes = nil,        -- the store's size at the last gather
     collapsed = {},     -- [groupKey] = true: the folded groups
@@ -91,9 +97,11 @@ local function newChain(kind, stages, land, ctx)
     function job.Step(budgetMs)
         local start = HV.Clock()
         while i <= #stages do
+            if budgetMs and HV.Clock() - start >= budgetMs then return false end
+            cur = cur or stages[i].make(ctx)
+            -- what is left once the stage is made (a gather's make snapshots the keys, BW-PERF)
             local left = budgetMs and math.max(0, budgetMs - (HV.Clock() - start))
             if left == 0 then return false end
-            cur = cur or stages[i].make(ctx)
             if not cur.Step(left) then return false end
             ctx[stages[i].name], cur, i = cur.Result(), nil, i + 1
         end
@@ -169,14 +177,22 @@ local function landRead(ctx)
     state.resultSerial = state.resultSerial + 1
     state.items, state.itemsKey = ctx.items, itemsKey(state.resultSerial, ctx.order, ctx.folds)
     state.bytes = ctx.stats.bytes
-    state.lastLoad = time()   -- the next stale re-read waits RELOAD_S from here, however long this took
+    state.lastLoad = time()   -- the next stale re-read waits HT.Interval() from here
+    state.lastRead = state.lastLoad - state.readStarted
+end
+
+--- How long a stale re-read waits after the last read landed: RELOAD_S, or RELOAD_SCALE times as
+--- long as that read took when that is longer.
+--- @return number seconds
+function HT.Interval()
+    return math.max(HT.RELOAD_S, HT.RELOAD_SCALE * (state.lastRead or 0))
 end
 
 --- Read the rows again for the live view: a new read (gather, order, items, size), its first step now,
 --- the rest a step a frame. The rows on show stay until it lands.
 function HT.Reload()
     state.gathered = HV.Version(TAB).filter
-    state.stale, state.lastLoad = false, time()
+    state.stale, state.lastLoad, state.readStarted = false, time(), time()
     local view, now = HV.View(TAB), time()
     local stages = { { name = "gather", make = function() return HV.NewGather(view, now) end } }
     orderStages(stages)
@@ -603,7 +619,7 @@ end
 local function due()
     if state.job and state.job.kind == "read" then return state.gathered ~= HV.Version(TAB).filter end
     if not state.result or state.gathered ~= HV.Version(TAB).filter then return true end
-    return state.stale and time() - state.lastLoad >= HT.RELOAD_S
+    return state.stale and time() - state.lastLoad >= HT.Interval()
 end
 
 --- One paint of the tab (MainWindow's paint while History is the active tab).
@@ -625,15 +641,16 @@ NS.MainWindow.RegisterTab(TAB, {
     footer = function() return HT.FooterText() end,
 })
 
--- The store's changes mark the rows stale; while the tab is on show, one re-read is timed RELOAD_S
+-- The store's changes mark the rows stale; while the tab is on show, one re-read is timed HT.Interval()
 -- seconds on. On this file's own bus target (architecture-§4), which the bus record takes down with
 -- the addon and replays on the stand-up (core/Bus.lua).
 local function onPersonUpdated()
     state.stale = true
     if time() < state.pendingUntil or not shownOnTab() then return end
     if not (C_Timer and C_Timer.After) then return end
-    state.pendingUntil = time() + HT.RELOAD_S
-    C_Timer.After(HT.RELOAD_S, function()
+    local wait = HT.Interval()
+    state.pendingUntil = time() + wait
+    C_Timer.After(wait, function()
         if shownOnTab() then NS.Window.Render() end
     end)
 end

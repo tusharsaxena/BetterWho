@@ -78,6 +78,9 @@ local function stockState()
 end
 local state = stockState()
 local version = 0   -- one more per filter, sort, view or store change (the views' cache key)
+-- The guild list read in steps (NS.Guilds.NewList, BW-PERF): the job in flight and the cache key it is
+-- for, and the last rows landed and theirs. The rows on show stay until the next lands.
+local list = { key = nil, job = nil, done = nil, items = nil }
 
 -- ── the tally ───────────────────────────────────────────────────────────────────────────────
 
@@ -109,6 +112,7 @@ function GT.Cancel()
     if state.handle then state.handle.Cancel() end
     state.serial = state.serial + 1
     state.handle = nil
+    list.key, list.job = nil, nil
 end
 
 --- Back to the stock state, the tally dropped (the suites).
@@ -117,12 +121,13 @@ function GT.ResetState()
     local serial = state.serial
     state = stockState()
     state.serial = serial
+    list.items, list.done = nil, nil
     version = version + 1
 end
 
---- Whether a tally is in flight.
+--- Whether a tally, or the guild list read after it, is in flight.
 --- @return boolean
-function GT.Loading() return state.handle ~= nil end
+function GT.Loading() return state.handle ~= nil or list.job ~= nil end
 
 --- The last tally (NS.Guilds' result), or nil before the first.
 --- @return table|nil
@@ -187,10 +192,34 @@ end
 
 -- ── the views (read from the tally at paint time) ───────────────────────────────────────────
 
-local function listView()
+local function listOpts()
     local f = state.list
-    return NS.Guilds.List(state.result, { now = time(), within = f.within, text = f.text, sort = f.sort,
-        desc = f.desc })
+    return { now = time(), within = f.within, text = f.text, sort = f.sort, desc = f.desc }
+end
+
+-- One step of the list read for `key`; it lands with a repaint, else the next step is a frame on.
+local function stepList(key, sync)
+    if list.key ~= key or not list.job then return end
+    if list.job.Step(NS.Store.CHUNK_MS) then
+        list.items, list.done, list.job = list.job.Result(), key, nil
+        if not sync and shownOnTab() then NS.Window.Render() end
+        return
+    end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, function() stepList(key, false) end)
+    else
+        stepList(key, sync)
+    end
+end
+
+-- The list's rows for the cache key `key`: the last landed, a new read started when they are for
+-- another key (its first step inside this paint).
+local function listView(key)
+    if list.done ~= key and list.key ~= key then
+        list.key, list.job = key, NS.Guilds.NewList(state.result, listOpts())
+        stepList(key, true)
+    end
+    return list.items or {}
 end
 
 local function recruitView()
@@ -456,12 +485,10 @@ local function paintListView(pane, v)
     v.layout = layHeader(v.header)
     paintArrows(v.header, state.list.sort, state.list.desc)
     local key = version .. ":" .. state.resultSerial
-    if v.cacheKey ~= key then
-        v.cacheKey = key
-        v.items = state.result and listView() or {}
-    end
+    v.items = state.result and listView(key) or {}
     pane.items, pane.total = v.items, nil
-    local empty = not state.result and (state.handle and L["Reading your sightings..."] or nil)
+    local reading = not state.result and state.handle or (state.result and not list.items and list.job)
+    local empty = reading and L["Reading your sightings..."] or nil
     v.host.empty:SetText(empty or "")
     v.host.empty:SetShown(empty ~= nil)
     if v.list then v.list:Refresh() end
@@ -813,9 +840,9 @@ function GT.RefreshDetail(host)
     local key = version .. ":" .. state.resultSerial .. ":" .. tostring(state.selected)
     if host.cacheKey ~= key then
         host.cacheKey = key
-        local list = state.mode == "recruit" and state.recruit or state.list
+        local filters = state.mode == "recruit" and state.recruit or state.list
         host.detail = state.result and state.selected
-            and NS.Guilds.Detail(state.result, state.selected, time(), list.within) or nil
+            and NS.Guilds.Detail(state.result, state.selected, time(), filters.within) or nil
     end
     showParts(host, host.detail ~= nil)
     if host.detail then paintDetail(host, host.detail) end

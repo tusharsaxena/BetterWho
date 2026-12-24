@@ -87,6 +87,14 @@ Total.
 - store: a secret name or an unknown source is skipped, a secret field is dropped
 - store: AllSightings walks every person in chunks and reports done
 
+### test_store_roster.lua (5)
+
+- store_roster_walkers_take_no_copy
+- store_roster_follows_every_write
+- store_roster_forget_then_record_lists_once
+- store_roster_compacts_in_slices_and_loses_nobody
+- store_roster_purge_rebuilds
+
 ### test_capture.lua (14)
 
 - capture_capital_excluded_when_off
@@ -249,7 +257,7 @@ Total.
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 
-### test_history.lua (17)
+### test_history.lua (18)
 
 - history_filter_each_dimension: every filter narrows the sightings, newest first
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
@@ -260,6 +268,7 @@ Total.
 - history: the row menu opens the card, whispers, deletes a sighting and forgets
 - history: the footer says shown of total, players, the database size and the retention
 - history: a store change is read again on show, at most once every RELOAD_S
+- history_reread_interval_scales: a slow read waits longer before the next stale re-read
 - history: a large store is gathered a step at a time
 - store: Walker steps through every sighting; DeleteSighting drops one
 - history: NewOrder sorts a step at a time, in the order HV.Order promises
@@ -269,17 +278,18 @@ Total.
 - history: a sort or a fold re-orders in steps; the rows on show stay until it lands
 - history: All data's export sorts a step at a time
 
-### test_insights.lua (7)
+### test_insights.lua (8)
 
 - insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
 - insights_by_class_level_zone_guild_source: each section's rows, largest first
 - insights_heatmap_buckets: weekday by hour, Monday first, and the shades
 - insights_follows_filter: every figure follows the tab's own filter bar
 - insights: the tally runs a step at a time through Store.AllSightings and lands once
+- insights_reread_interval_scales: a slow tally waits longer before the next stale re-read
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (8)
+### test_guilds.lua (9)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -288,6 +298,7 @@ Total.
 - recruit_whisper_prefills_never_sends: Whisper opens the chat box with the message; Invite when permitted
 - guilds: the Compat seams open a whisper and type into the box, and invite through C_GuildInfo
 - guilds: the tally walks the people a step at a time and lands once
+- guilds_list_steps: the guild list is read a step at a time and lands G.List's rows
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 
 ### test_saved.lua (7)
@@ -519,6 +530,7 @@ Total.
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
 | test_store.lua | 18 |
+| test_store_roster.lua | 5 |
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
 | test_inspect.lua | 13 |
@@ -531,9 +543,9 @@ Total.
 | test_searchtab.lua | 7 |
 | test_card.lua | 12 |
 | test_popup.lua | 7 |
-| test_history.lua | 17 |
-| test_insights.lua | 7 |
-| test_guilds.lua | 8 |
+| test_history.lua | 18 |
+| test_insights.lua | 8 |
+| test_guilds.lua | 9 |
 | test_saved.lua | 7 |
 | test_compat.lua | 12 |
 | test_sim.lua | 13 |
@@ -557,4 +569,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **367** |
+| **Total** | **375** |

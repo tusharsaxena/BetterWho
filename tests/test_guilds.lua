@@ -273,6 +273,33 @@ test("guilds: the tally walks the people a step at a time and lands once", fresh
     if not ok then error(err, 0) end
 end))
 
+test("guilds_list_steps: the guild list is read a step at a time and lands G.List's rows", fresh(function()
+    -- red under: a list that reads every member of every guild in one frame (BW-PERF)
+    for i = 1, 300 do record("Bulk" .. i, { guild = "" }) end
+    local r = G.Compute(NOW)
+    local whole = G.List(r, { now = NOW, within = 30 })
+    local realClock, ms = M.debugprofilestop, 0
+    M.debugprofilestop = function() ms = ms + 1 return ms end
+    local steps, job, done = 0, G.NewList(r, { now = NOW, within = 30 }), false
+    local ok, err = pcall(function()
+        repeat
+            steps = steps + 1
+            done = job.Step(0.5)
+        until done or steps > 1000
+    end)
+    M.debugprofilestop = realClock
+    if not ok then error(err, 0) end
+    assertTrue(done, "the list landed")
+    assertTrue(steps >= 3, "300 unguilded members take steps, got " .. steps)
+    local rows = job.Result()
+    assertEqual(#rows, #whole, "the same rows")
+    for i, row in ipairs(whole) do
+        assertEqual(rows[i].guild, row.guild)
+        assertEqual(rows[i].seen, row.seen)
+        assertEqual(rows[i].active, row.active)
+    end
+end))
+
 test("guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click",
     fresh(function()
         local real = { start = NS.WhoRunner.Start, open = NS.Compat.OpenWhisper, can = NS.Compat.CanGuildInvite }
