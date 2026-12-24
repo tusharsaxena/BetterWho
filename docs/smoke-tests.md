@@ -20,6 +20,7 @@ theme, and a retired number is never reused.
 | SAVED-1..6 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin, a partial run |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
+| SETTINGS-1..12 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout |
 | TEST-1..2 | Test mode | Test mode and its end in combat |
 | SIM-1..2 | Simulator | The simulator's panel and the Sim mode row |
 | STATE-1..1 | State | Disable and enable |
@@ -407,6 +408,80 @@ theme, and a retired number is never reused.
 
 - **Do:** Reset all settings, accept.
 - **Expect:** Every General setting is back to its default; the minimap button is untouched.
+- **Result:**
+
+## Feature pages
+
+### SETTINGS-1
+
+- **Do:** Open the settings panel and walk the sidebar.
+- **Expect:** The pages run General, Capture, Search, Card, Hooks, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Popup card (on WoW Forever without *Show the applicant look-up button*); Recruit Message; Data History. Every row's tooltip ends with its default. No Lua error.
+- **Result:**
+
+### SETTINGS-2
+
+- **Do:** Capture > General: untick *Record from /who*, run a search, then `/bwho diagnostics`. Tick it again.
+- **Expect:** The search still lists its results, but the `capture` line counts them as `off`, and the History tab gains no `/who` sightings while it is off.
+- **Result:**
+
+### SETTINGS-3
+
+- **Do:** Capture > General: untick *Record in capital cities*, walk around Stormwind City (Orgrimmar on the Horde) near other players, then open the History tab. Tick it again.
+- **Expect:** No new sightings in the city while it is off; new ones once it is back on.
+- **Result:**
+
+### SETTINGS-4
+
+- **Do:** Capture > Never record: type the zone you are in and press Enter, then press *Add current zone*; then press *Remove* on the entry.
+- **Expect:** Enter adds the zone once; *Add current zone* says it is already on the list; while it is listed no sighting is recorded in that zone; *Remove* takes it off and recording resumes.
+- **Result:**
+
+### SETTINGS-5
+
+- **Do:** Add a zone to Never record and set *Sighting cooldown* to 600, then press the Capture page's **Defaults**; press No, then press it again and press Yes.
+- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list and puts the cooldown back to 3600.
+- **Result:**
+
+### SETTINGS-6
+
+- **Do:** Search > General: untick *Replace /who output* and type `/who 60`; tick it again and type `/who 60`. Then untick *Open beside the Who list* and open Blizzard's Who list by hand.
+- **Expect:** Off, Blizzard's own /who runs (its list or its chat lines); on, the search runs in Better Who. With *Open beside the Who list* off, Better Who does not open beside the Who list.
+- **Result:**
+
+### SETTINGS-7
+
+- **Do:** Search > General: set *Reply timeout* to 2, then press Search twice quickly so the server throttles the second query.
+- **Expect:** About 2 seconds after the throttled query the chat says no reply came and Continue is offered again. Set it back to 5.
+- **Result:**
+
+### SETTINGS-8
+
+- **Do:** Card > Gear: untick *Inspect automatically*, target another player out of combat and open their card; then press the card's Inspect. Untick Capture > *Record in the open world* and look at the Gear tab again.
+- **Expect:** No automatic inspect while it is off (the Gear section stays as it was), but the card's Inspect still fills it. *Re-inspect delay* is grayed while Inspect automatically is off, and both are grayed while Record in the open world is off.
+- **Result:**
+
+### SETTINGS-9
+
+- **Do:** Hooks > Popup card: untick each row in turn and try its way in (shift-click a name in chat; right-click a name in chat; right-click your target's frame; on Retail, list a group and look at an applicant).
+- **Expect:** Each way in stops while its row is off (no popup card, no Better Who menu entry, no look-up button) and comes back when it is ticked, with no `/reload`.
+- **Result:**
+
+### SETTINGS-10
+
+- **Do:** Recruit > Message: type `Hey {name}, want a guild?` and press Enter, then press Whisper on a player in the Guilds tab's No guild view. Clear the message and press Whisper again.
+- **Expect:** The chat box opens with your text, the player's name in place of `{name}`, unsent; with the message empty it types the default.
+- **Result:**
+
+### SETTINGS-11
+
+- **Do:** Data > History: drag *Keep sightings for* from 30 to 7 and press No; drag it to 7 again and press Yes. Drag it back to 30.
+- **Expect:** A shorter value asks first, naming the row and the value; No puts 30 back; Yes keeps 7 and the History tab loses sightings older than a week within a few seconds. Raising it back asks nothing.
+- **Result:**
+
+### SETTINGS-12
+
+- **Do:** Data > History: read the readout under the three rows, then press *Purge history…*, press No, press it again and press Yes (out of combat). Try the button once in combat.
+- **Expect:** The readout shows people, sightings and the database size. No changes nothing; Yes empties the History tab, the readout drops to the people with a note or a tag, and their notes and tags are still on their cards. In combat the panel's combat lock refuses the press and nothing is purged.
 - **Result:**
 
 ## Test mode

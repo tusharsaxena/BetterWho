@@ -177,4 +177,8 @@ settings\Slash.lua
 settings\OptionsSetup.lua
 # LOAD-BEARING: General registers FIRST and Profiles LAST; page order IS registration order.
 settings\General.lua
+# LOAD-BEARING: NS.PageRows, read by settings/Pages.lua at FILE SCOPE; the feature pages' rows.
+settings\PageRows.lua
+# The six feature pages, between General and Profiles (registration order).
+settings\Pages.lua
 settings\Profiles.lua

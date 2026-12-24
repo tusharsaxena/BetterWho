@@ -44,7 +44,7 @@ NS.WhoRunner = NS.WhoRunner or {}
 local Runner = NS.WhoRunner
 
 Runner.CAP = 50       -- rows the server lists in one reply (P-WHO3)
-Runner.TIMEOUT = 5    -- seconds before a reply counts as lost
+Runner.TIMEOUT = 5    -- seconds before a reply counts as lost; *Reply timeout*, kept here by settings/PageRows.lua
 
 local queue = {}      -- the specs still to send, head first
 local current         -- the spec in flight (waiting) or the one that timed out (late reply welcome)

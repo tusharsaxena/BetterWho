@@ -52,7 +52,8 @@ Hooks.UNIT_MENUS = { "MENU_UNIT_PLAYER", "MENU_UNIT_ENEMY_PLAYER", "MENU_UNIT_PA
 
 Hooks.BUTTON_SIZE = 14   -- the applicant look-up button's side, in pixels
 
-Hooks.REPLY_WINDOW = 7  -- seconds a shift-click waits for its /who line in chat (the runner's timeout plus a margin)
+Hooks.REPLY_WINDOW = 7  -- seconds a shift-click waits for its /who line in chat: the runner's timeout plus a margin,
+                        -- kept in step with *Reply timeout* by settings/PageRows.lua's ApplyCache
 
 local itemRefHooked, chatMenus, unitMenus, applicantHooked = false, 0, 0, false
 local awaiting, awaitUntil = nil, 0   -- the shift-clicked person's key, while their /who line may arrive

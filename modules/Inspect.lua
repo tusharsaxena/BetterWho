@@ -49,7 +49,8 @@ local TAG = "Inspect"
 Inspect.SPACING       = 2      -- seconds between two NotifyInspect calls (anyone's)
 Inspect.READY_TIMEOUT = 4      -- seconds to wait for INSPECT_READY
 Inspect.READ_DELAY    = 0.2    -- seconds after INSPECT_READY before the links are read
-Inspect.TTL           = 3600   -- seconds: an auto request inside this of the last inspect is not sent
+Inspect.TTL           = 3600   -- seconds: an auto request inside this of the last inspect is not sent;
+                               -- *Re-inspect delay*, kept here by settings/PageRows.lua
 Inspect.ROSTER_DELAY  = 1      -- seconds: a burst of GROUP_ROSTER_UPDATE becomes one pass
 Inspect.QUEUE_CAP     = 40     -- jobs; a raid's worth
 Inspect.RECHECK       = 1      -- seconds between looks while Blizzard's inspect window holds the queue

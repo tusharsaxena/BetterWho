@@ -173,6 +173,8 @@ local function reloadProfile()
     NS.ApplySkinChoice()
     NS.Window.ApplySettings()
     NS.WhoHook.Sync()           -- the new profile's *Replace /who output* (modules/WhoHook.lua)
+    NS.Hooks.Sync()             -- the new profile's applicant button (modules/Hooks.lua)
+    NS.PageRows.ApplyCache()    -- the new profile's cached settings (settings/PageRows.lua, options-ui-§29)
     NS.HistoryView.ForgetLive() -- each tab reopens on the new profile's saved view (modules/HistoryView.lua)
     -- under a view switch (LibKa0s#160): a shown page re-shows its kept body and runs its refreshers
     local H = NS.Helpers
@@ -186,6 +188,7 @@ function addon:OnInitialize()
     NS:InitDB()
     NS:RunMigrations()          -- before anything reads NS.db.profile (savedvariables-§1)
     NS.RegisterFadeConfig()     -- the General > Window tab drives every fade (core/WidgetsSetup.lua)
+    NS.PageRows.ApplyCache()    -- the feature pages' cached settings (settings/PageRows.lua)
     local db = NS.db
     db.RegisterCallback(addon, "OnProfileChanged", function(_, _, key)
         NS.Debug("Set", "switched to profile '%s'", key)
