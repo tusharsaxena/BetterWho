@@ -1,0 +1,8 @@
+BW-REVIEW (milestone M7, independent whole-addon review; dev-copilot:review WoW mode, run in-thread from the installed 2.33.0 spec because the workflow agent had no Task tool). Bundle: docs/reviews/2026-12-25/. Standard v2.138.0 (WowAddonStandards d95e280 = origin/master).
+Measured at 892b04c: luacheck 0/0 (100 files); tests 381 passed / 0 failed / 1 skipped on Retail and Forever; perf.lua 23 budget checks 0 over on both; complexity 0 warnings, max CCN 15, 2587 functions, no blind files; cross-addon (21 roster + BetterWho) slash, interface clean, LibKa0s tag split v1.141.0 (BW, KC, PGFE) vs v1.142.0 (re-vendor in progress).
+- high modules/Store.lua:352, Store.Pack interned into root() (test mode's overlay) while Record wrote to the real root: real sightings taken in test mode read back with a wrong or blank zone, guild and seen-by. FIXED 6bddcb3 (pack(r, s) against the record's root; testsim_capture_fields_true, red before).
+- medium modules/Saved.lua:420/433, a saved run keyed by id + serial only committed to the same id in the other root after test mode came or went. FIXED e777d4a (pending.root; saved_run_root_crossing, red before).
+- medium tests/test_testdata.lua:91, testsim_capture_live asserted presence only, asleep over the high finding. FIXED 6bddcb3.
+- low docs/test-cases.md:30, test_settings.lua header 15 vs 16. FIXED 6bddcb3 (regenerated).
+- medium modules/WhoRunner.lua:92, SetWhoToUi(true) never restored: CARRIED (needs the probe on both clients, RESUME M2/M3 open item).
+Gate at b9d318c: lua tests/run.lua 383 passed / 0 failed / 1 skipped (384); KA0S_KIT_CLIENT=forever the same; ka0s-bounded luacheck 0 warnings / 0 errors in 100 files; largest authored file Store.lua 1294 lines. Smoke TEST-6 and SAVED-7 added, blank.
