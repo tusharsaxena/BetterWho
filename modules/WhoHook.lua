@@ -138,15 +138,17 @@ end
 
 -- ── the chat's /who lines ───────────────────────────────────────────────────────────────────
 
--- A Lua pattern matching the whole line a format string prints: %s and %d become wildcards, and
--- |4singular:plural; (the client's number grammar) matches either form.
+-- A format's literal text as a Lua pattern: magic characters escaped, and |4singular:plural; (the
+-- client's number grammar) matching either form.
+local function literal(chunk)
+    chunk = chunk:gsub("|4[^:;]*:[^;]*;", "\0")
+    chunk = chunk:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+    return (chunk:gsub("%z", ".-"))
+end
+
+-- A Lua pattern matching the whole line a format string prints: %s and %d become wildcards.
 local function toPattern(fmt)
     local out, i = {}, 1
-    local function literal(chunk)
-        chunk = chunk:gsub("|4[^:;]*:[^;]*;", "\0")
-        chunk = chunk:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
-        return (chunk:gsub("%z", ".-"))
-    end
     while i <= #fmt do
         local s, e, spec = fmt:find("%%%d*%$?([sd])", i)
         if not s then
@@ -177,6 +179,115 @@ local function linePatterns()
         end
     end
     return patterns
+end
+
+-- ── reading a /who line (the shift-click's reply printed in chat, modules/Hooks.lua) ──────────
+
+-- Where each of a format's arguments goes. The race and class (4 and 5) are read as one run, split at
+-- the end by this client's class names (a race or a class may hold a space: "Night Elf Death Knight").
+local LINE_ROLES = {
+    { "WHO_LIST_GUILD_FORMAT", { name = 1, level = 3, race = 4, class = 5, guild = 6, zone = 7 } },
+    { "WHO_LIST_FORMAT", { name = 1, level = 3, race = 4, class = 5, zone = 6 } },
+}
+
+-- A format's pieces in order: { lit = text } or { arg = n, spec = "s"|"d" } (%N$s numbers its own).
+local function pieces(fmt)
+    local out, i, n = {}, 1, 0
+    while i <= #fmt do
+        local s, e, num, spec = fmt:find("%%(%d*)%$?([sd])", i)
+        if not s then
+            out[#out + 1] = { lit = fmt:sub(i) }
+            break
+        end
+        n = n + 1
+        out[#out + 1] = { lit = fmt:sub(i, s - 1) }
+        out[#out + 1] = { arg = tonumber(num) or n, spec = spec }
+        i = e + 1
+    end
+    return out
+end
+
+-- The capture pattern for a format: each argument a capture, the race-and-class run one. Answers
+-- the pattern, the argument each capture holds (the run under the race's number) and the literal
+-- between race and class; nil when race and class are not neighbors.
+local function toCapture(fmt, roles)
+    local ps, out, args, sep = pieces(fmt), {}, {}, nil
+    local k = 1
+    while k <= #ps do
+        local p = ps[k]
+        if p.lit then
+            out[#out + 1] = (literal(p.lit))
+        elseif p.arg == roles.race then
+            local between, nxt = ps[k + 1], ps[k + 2]
+            if not (between and between.lit and nxt and nxt.arg == roles.class) then return nil end
+            sep = between.lit
+            out[#out + 1] = "(.-" .. literal(sep) .. ".-)"
+            args[#args + 1] = roles.race
+            k = k + 2
+        else
+            out[#out + 1] = p.spec == "d" and "(%d+)" or "(.-)"
+            args[#args + 1] = p.arg
+        end
+        k = k + 1
+    end
+    return "^" .. table.concat(out) .. "$", args, sep
+end
+
+local readers, readerSource
+
+-- Split "race<sep>class" at the longest class name of this client's it ends with.
+local function raceAndClass(run, sep)
+    local best, bestLen
+    for _, token in ipairs(NS.Compat.Classes()) do
+        local tail = sep .. (NS.Compat.ClassName(token) or token)
+        if #tail < #run and run:sub(-#tail) == tail and (not bestLen or #tail > bestLen) then
+            best, bestLen = token, #tail
+        end
+    end
+    if not best then return nil, nil end
+    return run:sub(1, #run - bestLen), best
+end
+
+--- One chat line read as a /who result row (Compat.WhoInfo's shape, sex unknown), or nil: not a /who
+--- line, secret, or the client's GlobalStrings missing. The race and class are nil when the line's
+--- class is not one of this client's class names.
+--- @param msg string
+--- @return table|nil
+function Hook.ParseLine(msg)
+    if type(msg) ~= "string" or NS.Compat.IsSecret(msg) then return nil end
+    local parts = {}
+    for i, row in ipairs(LINE_ROLES) do
+        local v = NS.Compat.GlobalString(row[1])
+        parts[i] = (type(v) == "string" and not NS.Compat.IsSecret(v)) and v or ""
+    end
+    local source = table.concat(parts, "\1")
+    if source ~= readerSource then
+        readers, readerSource = {}, source
+        for i, row in ipairs(LINE_ROLES) do
+            local pat, args, sep = nil, nil, nil
+            if parts[i] ~= "" then pat, args, sep = toCapture(parts[i], row[2]) end
+            if pat then readers[#readers + 1] = { pat = pat, args = args, sep = sep, roles = row[2] } end
+        end
+    end
+    for _, r in ipairs(readers) do
+        local caps = { msg:match(r.pat) }
+        if caps[1] then
+            local val = {}
+            for k, arg in ipairs(r.args) do val[arg] = caps[k] end
+            local full = val[r.roles.name]
+            if not full or full == "" then return nil end
+            local name, realm = full, nil
+            if not NS.Compat.RegionalNames() then
+                local n, rl = full:match("^([^%-]+)%-(.+)$")
+                if n then name, realm = n, rl end
+            end
+            local race, token = raceAndClass(val[r.roles.race] or "", r.sep)
+            return { name = name, realm = realm, fullName = full, level = tonumber(val[r.roles.level]),
+                guild = r.roles.guild and val[r.roles.guild] or "", race = race, classToken = token,
+                class = token and NS.Compat.ClassName(token) or nil, zone = val[r.roles.zone] }
+        end
+    end
+    return nil
 end
 
 --- The CHAT_MSG_SYSTEM filter: true (drop) for a /who result line or total while a Better Who search

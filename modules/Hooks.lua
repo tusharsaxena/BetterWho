@@ -9,9 +9,13 @@ local _, NS = ...
 -- SHIFT-CLICK (`hooks.shiftClick`). A post-hook on SetItemRef (NS.Compat.HookSetItemRef) runs after
 -- Blizzard's player link handler, inside the same click. With the chat-link click (shift), no chat
 -- edit box open and no name dialog open, Blizzard's handler has itself sent a /who for the exact name
--- (probe P-SHIFT), so the hook opens the card and lets that /who's reply refresh it (the runner's
--- WHO_LIST_UPDATE handler records every reply) rather than sending a second, which the server would
--- throttle. An open edit box or name dialog takes the name instead, and the hook does nothing.
+-- (probe P-SHIFT), so the hook opens the card and lets that /who's reply refresh it rather than
+-- sending a second, which the server would throttle. Where that reply lands depends on the client's
+-- routing (SetWhoToUi), which Better Who does not own: on the list, the runner's WHO_LIST_UPDATE
+-- handler records it; in chat (no WHO_LIST_UPDATE, probe P-WHO4), the CHAT_MSG_SYSTEM row below reads
+-- the one result line for the clicked name (NS.WhoHook.ParseLine), for REPLY_WINDOW seconds after the
+-- click, and records it through NS.Capture.FromWho (M3 review). An open edit box or name dialog takes
+-- the name instead, and the hook does nothing.
 --
 -- THE MENUS (`hooks.chatMenu`, `hooks.unitMenu`). NS.Compat.ModifyMenus adds one callback to each tag
 -- in CHAT_MENUS and UNIT_MENUS, once (Menu.ModifyMenu cannot be undone). Each callback adds a divider
@@ -46,7 +50,10 @@ Hooks.UNIT_MENUS = { "MENU_UNIT_PLAYER", "MENU_UNIT_ENEMY_PLAYER", "MENU_UNIT_PA
 
 Hooks.BUTTON_SIZE = 14   -- the applicant look-up button's side, in pixels
 
+Hooks.REPLY_WINDOW = 7  -- seconds a shift-click waits for its /who line in chat (the runner's timeout plus a margin)
+
 local itemRefHooked, chatMenus, unitMenus, applicantHooked = false, 0, 0, false
+local awaiting, awaitUntil = nil, 0   -- the shift-clicked person's key, while their /who line may arrive
 local buttons = setmetatable({}, { __mode = "k" })   -- Blizzard's applicant member row -> our button
 
 local function setting(key)
@@ -94,7 +101,18 @@ function Hooks.OnItemRef(link)
     local name = linkName(link)
     if not name or not NS.Compat.IsChatLinkClick() then return end
     if NS.Compat.ChatEditBoxOpen() or NS.Compat.NameDialogOpen() then return end
-    Hooks.Open(NS.Store.Key(name))
+    local key = NS.Store.Key(name)
+    awaiting, awaitUntil = key, GetTime() + Hooks.REPLY_WINDOW
+    Hooks.Open(key)
+end
+
+--- CHAT_MSG_SYSTEM: the shift-clicked name's /who line, when the reply went to chat (see the header).
+function NS.addon.OnHooksSystemMessage(_, _, msg)
+    if not awaiting or awaitUntil <= GetTime() or not live() then return end
+    local info = NS.WhoHook.ParseLine(msg)
+    if not (info and NS.Store.Key(info.fullName) == awaiting) then return end
+    awaiting = nil
+    NS.Capture.FromWho(info)
 end
 
 -- ── the player menus ────────────────────────────────────────────────────────────────────────
@@ -229,6 +247,10 @@ end
 
 local EV = NS.FEATURE_EVENTS
 EV[#EV + 1] = { "ADDON_LOADED", "OnHooksAddonLoaded" }
+EV[#EV + 1] = { "CHAT_MSG_SYSTEM", "OnHooksSystemMessage" }
 
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() Hooks.Sync() end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    awaiting = nil
+    Hooks.Sync()
+end
 NS.STAND_UP[#NS.STAND_UP + 1] = function() Hooks.Install() end

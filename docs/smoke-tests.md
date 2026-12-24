@@ -266,7 +266,7 @@ Until BW-POPUP lands, each of these opens the Better Who window where the popup 
 ### HOOKS-1
 
 - **Do:** On each client, with the chat edit box closed, shift-click a player's name in chat (someone you have seen, then someone offline you have never seen). Then open the edit box (press Enter) and shift-click a name again.
-- **Expect:** No Lua error. With the edit box closed each click opens Better Who (the popup card once BW-POPUP lands), and only the game's own `/who` for that name is sent (one "1 player total" at most, never two; probe P-SHIFT). With the edit box open the name goes into the edit box and Better Who stays shut.
+- **Expect:** No Lua error. With the edit box closed each click opens Better Who (the popup card once BW-POPUP lands), and only the game's own `/who` for that name is sent (one "1 player total" at most, never two; probe P-SHIFT). For an online player, `/bwho diagnostics` afterwards shows the capture count up by one whether the reply printed in chat or filled the Who list (try once with Blizzard's Who list closed since login, once after opening and closing it). With the edit box open the name goes into the edit box and Better Who stays shut.
 - **Result:**
 
 ### HOOKS-2

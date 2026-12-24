@@ -124,8 +124,11 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   string; WoW Forever stores none (probe P-TALENTS).
 - The popup card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the
   card and lets the game's own exact-name `/who` (sent by Blizzard's link handler on that click, probe
-  P-SHIFT) refresh it; Better Who sends no second one. That reply refreshes the card only when it
-  reaches `WHO_LIST_UPDATE` (a small reply asked for in chat prints there instead). Until BW-POPUP
+  P-SHIFT) refresh it; Better Who sends no second one. That reply refreshes the card through
+  `WHO_LIST_UPDATE` when it goes to the list, or from its result line when it prints in chat (read
+  with the client's own `WHO_LIST_FORMAT` and `WHO_LIST_GUILD_FORMAT`; race and class are left
+  unknown when the line's class is not one of the client's male class names, as a female form in
+  some locales is not). Until BW-POPUP
   lands, every hook opens the main window in the card's place. The four switches (`hooks.shiftClick`,
   `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) have no settings rows until BW-SETTINGS, whose
   applicant row calls `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's applicant

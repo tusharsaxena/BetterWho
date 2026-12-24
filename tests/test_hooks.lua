@@ -27,6 +27,7 @@ local function blizzard(m)
     end }
     m.C_FriendList = { SendWho = function(text) B.sent[#B.sent + 1] = text end, SetWhoToUi = function() end,
         GetNumWhoResults = function() return 0, 0 end, GetWhoInfo = function() return nil end }
+    m.LOCALIZED_CLASS_NAMES_MALE = { WARRIOR = "Warrior", DRUID = "Druid", DEATHKNIGHT = "Death Knight" }
     m[APPLICANT_PAINTER] = function() end
     m.C_LFGList = { GetApplicantMemberInfo = function(appID, idx)
         local a = B.applicants[appID]
@@ -83,6 +84,46 @@ test("hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens
     B.modified = false
     shiftClick(m, playerLink("Zul"))
     assertEqual(#shown, 2, "only a shift-click on a player's name opens the card")
+end)
+
+test("hooks_shiftclick_chat_reply_recorded: the game's /who reply printed in chat refreshes the clicked person (M3 review)", function()
+    local iNS, m = boot()
+    local name = linkName()
+    local key = iNS.Store.Key(name)
+    local heard = {}
+    local target = iNS.NewBusTarget()
+    target:RegisterMessage(iNS.MSG.PERSON_UPDATED, function(_, k) heard[#heard + 1] = k end)
+    shiftClick(m, playerLink(name))
+    -- with the reply routed to chat no WHO_LIST_UPDATE fires (probe P-WHO4): the line is all there is
+    -- a race and (on Retail) a class that hold a space
+    local className, token = "Druid", "DRUID"
+    if not T.forever then className, token = "Death Knight", "DEATHKNIGHT" end
+    local line = "|Hplayer:" .. name .. "|h[" .. name:match("^[^%-]+") .. "]|h: Level 42 Night Elf " .. className
+        .. " <Raiders> - Orgrimmar"
+    m.__fireEvent("CHAT_MSG_SYSTEM", "You are now Away.")
+    m.__fireEvent("CHAT_MSG_SYSTEM", line)
+    -- red under: a shift-click that relies on WHO_LIST_UPDATE alone
+    local p = iNS.Store.Person(key)
+    assertTrue(p ~= nil, "the clicked person is recorded from the chat line")
+    assertEqual(p.level, 42)
+    assertEqual(p.guild, "Raiders")
+    assertEqual(p.class, token, "the class read off the line's localized name")
+    assertEqual(p.race, "Night Elf")
+    assertEqual(heard[#heard], key, "and the card hears PERSON_UPDATED")
+    -- another name's line, a line after the window, or one with no click before it records nothing
+    local other = iNS.Store.Key("Bystander")
+    m.__fireEvent("CHAT_MSG_SYSTEM", "|Hplayer:Bystander|h[Bystander]|h: Level 10 Orc Warrior - Durotar")
+    assertEqual(iNS.Store.Person(other), nil, "a /who line for someone not clicked is not this hook's")
+    shiftClick(m, playerLink("Kimu"))
+    m.__now = m.__now + 60
+    m.__fireEvent("CHAT_MSG_SYSTEM", "|Hplayer:Kimu|h[Kimu]|h: Level 10 Orc Warrior - Durotar")
+    assertEqual(iNS.Store.Person(iNS.Store.Key("Kimu")), nil, "a line long after the click is not its reply")
+    shiftClick(m, playerLink("Kimu"))
+    m.__fireEvent("CHAT_MSG_SYSTEM", T.secret("|Hplayer:Kimu|h[Kimu]|h: Level 10 Orc Warrior - Durotar"))
+    assertEqual(iNS.Store.Person(iNS.Store.Key("Kimu")), nil, "a secret line is never read")
+    m.__fireEvent("CHAT_MSG_SYSTEM", "|Hplayer:Kimu|h[Kimu]|h: Level 10 Orc Warrior - Durotar")
+    assertTrue(iNS.Store.Person(iNS.Store.Key("Kimu")) ~= nil, "a guildless line is read too")
+    target:UnregisterAllMessages()
 end)
 
 test("hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone", function()

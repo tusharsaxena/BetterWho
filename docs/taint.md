@@ -147,7 +147,10 @@ Blizzard code that writes Blizzard state.
   Blizzard's handler runs first and unchanged, and the hook only reads: the link, the modified
   click, the edit box and the dialogs. In the case where Blizzard sent the `/who`, it opens the card.
   It never sends a second `/who` (the server throttles a second query, and the game's one already
-  asks for the exact name); the reply is recorded by the runner's own `WHO_LIST_UPDATE` handler.
+  asks for the exact name), and it never changes where the reply goes (`SetWhoToUi`): routed to the
+  list, the reply is recorded by the runner's own `WHO_LIST_UPDATE` handler; routed to chat, an
+  event handler of Better Who's own (`CHAT_MSG_SYSTEM`) reads the clicked name's result line for a
+  few seconds after the click. Reading an event's text calls nothing of Blizzard's.
   A secret link is never read.
 
 ### The menus: Menu.ModifyMenu
