@@ -64,6 +64,7 @@ local GROUP_BLANK = { guild = L["No guild"], zone = L["Unknown zone"], class = L
 
 local filters = {}      -- level = {min, max}, class (token), race, zone, guild, noGuild
 local version = 0       -- one more for every filter, sort or grouping change (the paint's cache key)
+local storeVersion = 0  -- one more for every PERSON_UPDATED: a note, tag or group changes Known
 local menuSources = {}  -- BW-SAVED's pinned rows
 
 -- ── state ───────────────────────────────────────────────────────────────────────────────────
@@ -737,7 +738,7 @@ function ST.Refresh(pane)
     paintProgress(pane, st)
     pane.groupButton.text:SetText(L["Group by: %s"]:format(GROUP_LABEL[ST.GroupBy()]))
     paintHeader(pane)
-    local cacheKey = st.serial .. ":" .. st.found .. ":" .. version
+    local cacheKey = st.serial .. ":" .. st.found .. ":" .. version .. ":" .. storeVersion
     if pane.cacheKey ~= cacheKey then
         pane.cacheKey = cacheKey
         pane.items, pane.shown, pane.total = ST.View()
@@ -765,4 +766,5 @@ if ST.__ev then
     ST.__ev:RegisterMessage(NS.MSG.WHO_PROGRESS, onRunner)
     ST.__ev:RegisterMessage(NS.MSG.WHO_RESULTS, onRunner)
     ST.__ev:RegisterMessage(NS.MSG.WHO_DONE, onRunner)
+    ST.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function() storeVersion = storeVersion + 1 end)
 end

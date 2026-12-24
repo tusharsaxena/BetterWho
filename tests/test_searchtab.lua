@@ -281,6 +281,19 @@ test("searchtab_press_while_waiting: Enter or Search on the running search's tex
     assertEqual(Runner.State().found, 53, "the outstanding reply still lands")
 end))
 
+test("searchtab_known_follows_the_store: a tag added after the search marks the row Known at once", fresh(function()
+    local pane = searchFive()
+    local function knownOf(name)
+        for _, it in ipairs(pane.items) do
+            if it.kind == "row" and it.row.name == name then return it.row.known end
+        end
+    end
+    assertFalse(knownOf("Zul") == true, "seen first by this search")
+    Store.AddTag(Store.Key("Zul"), "healer", "good")
+    NS.Window.Render()
+    assertTrue(knownOf("Zul") == true, "the row is Known once Zul has a tag")
+end))
+
 test("searchtab: a row click shows that person's card", fresh(function()
     local pane = searchFive()
     pane.list.frame:__setGeom(400, 200)   -- the list measures its viewport for its pool of rows
