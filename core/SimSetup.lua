@@ -21,8 +21,9 @@ local addonName, NS = ...
 -- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InspectItemLevel, InspectSpecID,
 -- InspectTalents), Races (which reads the player's faction), the sighting reads (UnitGUID,
 -- UnitPlayer, ZoneText, GroupUnits), the instance read (InstanceInfo) and the card's Raider.IO read
--- and actions (RaiderIOProfile, SendTell, InviteByName, AddFriend, AddIgnore) are wrapped, so a
--- simulation can script /who replies, the players it sees, their gear and the group's whereabouts.
+-- and actions (RaiderIOProfile, SendTell, InviteByName, AddFriend, AddIgnore) and the recruiting view's
+-- (OpenWhisper, CanGuildInvite, GuildInvite) are wrapped, so a simulation can script /who replies, the
+-- players it sees, their gear and the group's whereabouts.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.

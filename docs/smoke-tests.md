@@ -16,6 +16,7 @@ theme, and a retired number is never reused.
 | SEARCH-1..4 | Search tab | A search, past the 50 cap with Continue and Stop, the filters, the sort and Group by |
 | HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
 | INS-1..4 | Insights tab | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export |
+| GLD-1..5 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | TEST-1..2 | Test mode | Test mode and its end in combat |
@@ -261,6 +262,57 @@ theme, and a retired number is never reused.
   and per heatmap cell with sightings. With the unseen class the pane says "No sighting matches the
   filters." and draws no figure. After the skin switch the tiles, bars and heatmap take the new skin's
   colors.
+- **Result:**
+
+## Guilds tab
+
+### GLD-1
+
+- **Do:** After some play (a few `/who` searches, a walk through a capital), `/bwho show`, Guilds tab. Click
+  each column header twice; pick Seen: Any time, then Last 7 days; type part of a guild's name in the filter.
+- **Expect:** "No guild (recruit)" on top, then every guild seen with Seen, Lvl <cap>, Active 7 d and Last
+  seen ("now", "2 h", "3 d"); the footer reads "N guilds · P players". A header click sorts by that column
+  and a second turns it round (arrow on the header). The Seen window narrows every count and drops a guild
+  nobody was seen in; the filter narrows the list and No guild stays on top. Opening the tab never hitches.
+- **Result:**
+
+### GLD-2
+
+- **Do:** Click a guild's row. Then click a member in its Members seen list, and click the guild's row again.
+- **Expect:** The right pane shows "<Guild>", "N members seen · first seen ... ago", a class mix bar in class
+  colors, Levels ("<cap>: n · <cap-10> to <cap-1>: n · under <cap-10>: n"), Usually in (up to three zones),
+  Online most ("20:00 to 23:00", ", weekends" when they are), Grew ("+n joined, -n left in the last 30
+  days") and the members, most recently seen first. A member's click shows their card; the guild's row
+  brings the detail back.
+- **Result:**
+
+### GLD-3
+
+- **Do:** On a guild's detail, press **/who all of <Guild> ›**. On a large guild, press Continue until it ends.
+- **Expect:** The window switches to Search with `g-"<Guild>"` in the box and the search running; past 50 it
+  splits like any search (Continue, the progress line). Nothing is sent without the click.
+- **Result:**
+
+### GLD-4
+
+- **Do:** Click No guild. Try each menu: Level, Class (tick two classes, then Any), Seen, Contacted; type part of
+  a name. Press "‹ Guilds".
+- **Expect:** The recruiting view lists the unguilded players (Name, Lvl, Class, Seen ×, Last seen, Where, Last
+  guild such as "Hordemar (left 3 d ago)" or "never guilded", Your note), most recently seen first, with the
+  footer "n of N unguilded players match". Each menu narrows the list; the Class menu stays open while you
+  tick and its label names the classes. The right pane shows No guild's figures. "‹ Guilds" goes back to the
+  list.
+- **Result:**
+
+### GLD-5
+
+- **Do:** In the recruiting view press **Whisper** on a player (on Forever, one whose name has a space). Press
+  Escape in the chat box. Then, as a member whose rank may invite and as one whose rank may not, look at the
+  rows; press **Invite** on one (probe P-GUILD). Set Contacted: Show.
+- **Expect:** Whisper opens the chat box as a whisper to that player's whole name with the recruit message
+  typed in ("Hi <name>! My guild is recruiting...") and sends nothing; the player drops out of the list
+  (contacted). Invite shows only for a rank that may invite, sends the guild invite, and drops the player
+  too. Contacted: Show brings both back.
 - **Result:**
 
 ## Launcher

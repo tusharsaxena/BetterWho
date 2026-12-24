@@ -181,3 +181,15 @@ LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is `modules
 same chart context). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
 stale and, while the tab is on show, times one re-read two seconds on. The tab writes nothing but
 `profile.savedViews.insights` (Save and Reset); Export hands the modal the figures on show.
+
+## The Guilds tab
+
+`modules/GuildsTab.lua` tallies the guilds through `NS.Guilds.Run`, which walks the person summaries with
+`NS.Store.PeopleWalker` one slice a frame: each guild's member keys, its first seen, and who joined and
+left in the last 30 days. The list, the selected guild's detail and the recruiting view's rows are read
+from that tally and the members' live summaries at paint time (`NS.Guilds.List`, `Detail`, `Recruits`),
+so a filter or a contacted mark repaints without a new tally; each `NS.MSG.PERSON_UPDATED` marks the
+tally stale and, while the tab is on show, times one re-read two seconds on. Whisper and Guild invite
+write the person's contacted mark through `NS.Store.MarkContacted`; Whisper hands the chat box the
+recruit message (`profile.recruit.message`) and sends nothing. **/who all of <guild> ›** hands the Search
+tab a `g-"<guild>"` search (`NS.SearchTab.Submit`, the `/who` runner).

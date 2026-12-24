@@ -145,6 +145,13 @@ modules\Heatmap.lua
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN), which
 # it appends a step to at FILE SCOPE.
 modules\InsightsTab.lua
+# Conventional: NS.Guilds, the Guilds tab's model (pure), read by modules\GuildsTab.lua at CALL time; it reads
+# modules\Store.lua, modules\CardData.lua and modules\Insights.lua at CALL time.
+modules\Guilds.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the Guilds tab's body and detail into at FILE
+# SCOPE, core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN),
+# which it appends a step to at FILE SCOPE.
+modules\GuildsTab.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

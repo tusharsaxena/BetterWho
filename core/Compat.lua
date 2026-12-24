@@ -920,3 +920,45 @@ function Compat.AddIgnore(name)
   fl.AddIgnore(name)
   return true
 end
+
+--- Open the chat edit box with a whisper to `name` ready and `text` typed in it (Compat.SendTell,
+--- then the open box's Insert: ChatFrameUtil.GetActiveWindow, else the older ChatEdit_GetActiveWindow).
+--- The whisper target is set whole, so a WoW Forever name with a space reaches its player, where a
+--- typed "/w First Surname text" would not. Never sends anything: the player edits and presses Enter.
+--- Answers whether the whisper opened (a box with no Insert still has the whisper ready).
+--- @param name string
+--- @param text string|nil
+--- @return boolean
+function Compat.OpenWhisper(name, text)
+  if not Compat.SendTell(name) then return false end
+  text = plainText(text)
+  if not text then return true end
+  local util = _G.ChatFrameUtil
+  local fn = type(util) == "table" and util.GetActiveWindow or _G.ChatEdit_GetActiveWindow
+  local box = type(fn) == "function" and fn() or nil
+  if type(box) == "table" and type(box.Insert) == "function" then box:Insert(text) end
+  return true
+end
+
+--- Whether the player's guild rank may invite (CanGuildInvite). False with no API or a secret answer.
+--- @return boolean
+function Compat.CanGuildInvite()
+  local fn = _G.CanGuildInvite
+  if type(fn) ~= "function" then return false end
+  local v = fn()
+  return not isSecret(v) and v == true
+end
+
+--- Invite `name` to the player's guild (C_GuildInfo.Invite, then the older GuildInvite). Answers whether
+--- a path was there; whether the player may invite is Compat.CanGuildInvite's question.
+--- @param name string
+--- @return boolean
+function Compat.GuildInvite(name)
+  name = plainText(name)
+  if not name then return false end
+  local gi = _G.C_GuildInfo
+  local fn = type(gi) == "table" and gi.Invite or _G.GuildInvite
+  if type(fn) ~= "function" then return false end
+  fn(name)
+  return true
+end

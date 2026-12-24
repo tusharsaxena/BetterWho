@@ -521,6 +521,39 @@ function Store.Walker(filter)
     return walker
 end
 
+--- A walk over the person summaries in steps, for a caller that tallies people rather than sightings
+--- (the Guilds tab): `walker.Step(budgetMs, fn)` calls `fn(key, person)` for the next people (the live
+--- tables: read them, never write them) and answers whether the walk is done. A step stops at
+--- CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are
+--- snapshotted when the walker is made, and a person forgotten since is skipped.
+--- @return table { Step = fn(budgetMs, fn) -> done }
+function Store.PeopleWalker()
+    local r = root()
+    local keys, pos = {}, 1
+    for key in pairs(r.people) do keys[#keys + 1] = key end
+    local walker = {}
+    function walker.Step(budgetMs, fn)
+        local start, walked = clock(), 0
+        while pos <= #keys and (budgetMs == nil
+                or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs)) do
+            local key = keys[pos]
+            local p = r.people[key]
+            if p then fn(key, p) end
+            pos, walked = pos + 1, walked + 1
+        end
+        return pos > #keys
+    end
+    return walker
+end
+
+--- How many sightings are stored for `key` (the recruiting view's Seen ×).
+--- @param key string
+--- @return number
+function Store.SightingCount(key)
+    local list = type(key) == "string" and root().sightings[key] or nil
+    return list and #list or 0
+end
+
 -- ── notes, tags, contact ─────────────────────────────────────────────────────────────────────
 
 -- The person for `key`, created bare when a note or tag lands on someone never seen.

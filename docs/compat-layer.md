@@ -70,12 +70,15 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |
 | `InviteByName(name)` | invites `name` to the group | `C_PartyInfo.InviteUnit`, `InviteUnit` |
 | `AddFriend(name)`, `AddIgnore(name)` | add `name` to the friends or ignore list | `C_FriendList.AddFriend`, `C_FriendList.AddIgnore` |
+| `OpenWhisper(name, text)` | opens the chat box with a whisper to `name` ready and `text` typed in (the recruiting view's Whisper), never sends; the target is set whole, so a Forever name with a space reaches its player | `SendTell`, then the open box's `Insert` (`ChatFrameUtil.GetActiveWindow`, else `ChatEdit_GetActiveWindow`) |
+| `CanGuildInvite()` | whether the player's guild rank may invite (false with no API or a secret answer) | `CanGuildInvite` |
+| `GuildInvite(name)` | invites `name` to the player's guild | `C_GuildInfo.Invite`, else `GuildInvite` |
 
 The client and name members are pure: the simulator never wraps them, and neither does it wrap
 `IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
 `HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
-through `InspectTalents`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`) are wrapped by `core/SimSetup.lua`, so a
+through `InspectTalents`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 
 ## The probed seams

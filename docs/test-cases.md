@@ -254,6 +254,17 @@ Total.
 - insights: the tally runs a step at a time through Store.AllSightings and lands once
 - insights: the footer, the empty line and the export of the figures
 
+### test_guilds.lua (8)
+
+- guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
+- guilds_left_rule: last seen in the guild, later seen in another or in none
+- recruit_filters: level, class, seen within and the search narrow the unguilded
+- recruit_contacted_hidden: a contacted player hides until Contacted: Show
+- recruit_whisper_prefills_never_sends: Whisper opens the chat box with the message; Invite when permitted
+- guilds: the Compat seams open a whisper and type into the box, and invite through C_GuildInfo
+- guilds: the tally walks the people a step at a time and lands once
+- guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
+
 ### test_compat.lua (12)
 
 - compat: the client key matches the kit profile this run loads
@@ -465,6 +476,7 @@ Total.
 | test_popup.lua | 7 |
 | test_history.lua | 11 |
 | test_insights.lua | 6 |
+| test_guilds.lua | 8 |
 | test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -486,4 +498,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **312** |
+| **Total** | **320** |

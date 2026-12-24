@@ -168,3 +168,14 @@ whole name), and whether the last value is the member's GUID. On Retail, also in
 `_PUSHED`, `_BONUS_ROLL`) GlobalString filled in, the name as the chat writes it (the realm only for
 another realm's player), and the GUID is the looter's; a secret line is skipped
 (`modules/Groups.lua`). Result:
+
+## Guilds
+
+**P-GUILD. Guild invite and the recruit whisper.** On Forever and on Retail, as a guild member whose
+rank may invite: `/dump CanGuildInvite(), C_GuildInfo and C_GuildInfo.Invite ~= nil, GuildInvite ~= nil`.
+Then on the Guilds tab's No guild view press **Whisper** on a player whose name has a space (Forever's
+"First Surname") and on one without. Assumed: `CanGuildInvite` answers true for an inviting rank and
+false otherwise, one of the two invite functions is there (`Compat.GuildInvite` tries `C_GuildInfo.Invite`
+first), and Whisper leaves the chat box open as a whisper to the whole name with the recruit message
+typed in and nothing sent (`Compat.OpenWhisper`: `SendTell`, then the open box's `Insert`). A missing
+API hides Guild invite or leaves the whisper box empty, never an error. Result:

@@ -149,6 +149,7 @@ Kit.run{
         "test_popup",
         "test_history",
         "test_insights",
+        "test_guilds",
         "test_compat",
         "test_sim",
         "test_launcher",

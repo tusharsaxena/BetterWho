@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab; `modules/HistoryTab.lua`, the History tab, over `modules/HistoryView.lua`, its views, filters and gather; `modules/FilterBar.lua`, the filter bar both History and Insights draw; `modules/InsightsTab.lua`, the Insights tab, over `modules/Insights.lua`, its tally and figures, and `modules/Heatmap.lua`, its weekday by hour grid), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab; `modules/HistoryTab.lua`, the History tab, over `modules/HistoryView.lua`, its views, filters and gather; `modules/FilterBar.lua`, the filter bar both History and Insights draw; `modules/InsightsTab.lua`, the Insights tab, over `modules/Insights.lua`, its tally and figures, and `modules/Heatmap.lua`, its weekday by hour grid; `modules/GuildsTab.lua`, the Guilds tab and its recruiting view, over `modules/Guilds.lua`, its tally, list, detail and recruits), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -34,7 +34,7 @@ the skin, the capture switches (*Inspect automatically* among them), cooldown an
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
-`modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone; the Search tab's sort and grouping (`search.*`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone. Every key, writer and migration: [schema.md](schema.md).
+`modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone; the Search tab's sort and grouping (`search.*`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).
 
 ## Message Bus
 
@@ -43,7 +43,7 @@ Five messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, se
 `Ka0s_BetterWho_PersonUpdated` (the execution plan's `BW_PERSON_UPDATED`, architecture-§4), sent by
 `modules/Store.lua` on any change to a person with the key, or with nil after a prune or a purge
 that changed many; `modules/MainWindow.lua`'s own bus target hears it and repaints the card it shows when
-the key is that card's person or nil, and so does `modules/Popup.lua`'s for an open popup card; `modules/HistoryTab.lua`'s marks its rows stale and, while the History tab is on show, times one re-read `NS.HistoryTab.RELOAD_S` (2) seconds on, and `modules/InsightsTab.lua`'s does the same for its figures (`NS.InsightsTab.RELOAD_S`). `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
+the key is that card's person or nil, and so does `modules/Popup.lua`'s for an open popup card; `modules/HistoryTab.lua`'s marks its rows stale and, while the History tab is on show, times one re-read `NS.HistoryTab.RELOAD_S` (2) seconds on, and `modules/InsightsTab.lua`'s does the same for its figures (`NS.InsightsTab.RELOAD_S`), and `modules/GuildsTab.lua`'s for its tally (`NS.GuildsTab.RELOAD_S`), repainting its views at once (a contacted mark, a note). `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
 `NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
 payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
 `modules/WhoRunner.lua` and heard by `modules/SearchTab.lua`'s own bus target, which repaints an open window
@@ -146,8 +146,8 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
 - The window has its tabs (Search · Saved · Guilds · History · Insights) and its two panes (BW-WIN).
-  The Search tab (BW-SEARCH), the History tab (BW-HIST) and the Insights tab (BW-INS) have their bodies; every other tab shows its
-  placeholder line until BW-SAVED and BW-GUILDS register theirs (BW-CARD's card is registered)
+  The Search tab (BW-SEARCH), the History tab (BW-HIST), the Insights tab (BW-INS) and the Guilds tab (BW-GUILDS) have their
+  bodies; the Saved tab shows its placeholder line until BW-SAVED registers its body (BW-CARD's card is registered)
   (`NS.MainWindow.RegisterTab`, `NS.MainWindow.RegisterCard`). A tab body may answer the footer's
   status line (`footer`), and a second string for its right line; a tab without one leaves both empty.
 - The History tab (builder's calls, BW-HIST): the model is its own file, `modules/HistoryView.lua`, so
@@ -191,6 +191,31 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   library the tab keeps its bar and footer and says the charts are unavailable. The most seen tile opens
   that person's card. Export writes the figures on show (Section, Label, Value). Open for BW-PERF:
   `insights_compute_150k` times the tally and the layout.
+- The Guilds tab (builder's calls, BW-GUILDS, spec §8): the model is its own file, `modules/Guilds.lua`.
+  The tally walks the person summaries a step a frame (`NS.Store.PeopleWalker`, `NS.Store.CHUNK_MS` each)
+  and keeps each guild's member keys, its first seen and who joined and left; the counts, the detail and
+  the recruits are read from the members' live summaries at paint time, so the Seen window, the filters
+  and a contacted mark need no new tally. A person is in the guild their newest known guild says ("" is
+  No guild); a person whose guild was never read is in no list. Left (spec §8) is last seen in the guild,
+  later seen in another or in none; an unread guild is no change, and someone seen back in it has not left.
+  Joined is a member whose newest guild entry follows a different known one; someone first seen already in
+  the guild is not counted. Joined and left count the last 30 days ("this month" in the mockup). The
+  level-cap count and the level line use `NS.Compat.MaxLevel` (the cap, the ten below it, under that).
+  The usual zones and the online-most hours read each member's newest 10 sightings taken in the guild,
+  3000 at most in all; the hours are the busiest three-hour window, with "weekends" when Saturday and
+  Sunday hold more than 40% of them. The list's Seen window (Any time, Today, Last 7, 30 or 90 days;
+  stock: Last 30 days, the mockup's) narrows every count and drops a guild with no one left in it; the
+  sort is a header click (stock: Seen, most first) where the mockup has a Sort menu; No guild stays on
+  top whatever the filter. The recruiting view's Class menu takes several classes at once; its Level
+  menu offers the cap, the cap less 5 to the cap, the cap less 10 to the cap and under that; its rows are
+  most recently seen first and not sortable; contacted players hide until Contacted: Show. Whisper opens
+  the chat box as a whisper to the player's whole name with the recruit message typed in
+  (`recruit.message`, `{name}` substituted; `NS.Compat.OpenWhisper`) and never sends; Guild invite shows
+  only when `CanGuildInvite` says yes (probe P-GUILD); either marks the person contacted with the date.
+  The message has no settings row until BW-SETTINGS (its Recruit page). **/who all of <guild> ›** opens
+  the Search tab and starts the guild search there from the click (split past the cap like any search).
+  Everything but the message is session-only. Open for BW-PERF: the tally and the list read at 150k
+  sightings.
 - The Search tab (builder's calls, BW-SEARCH): the Search button and Enter in the box continue the
   search in hand when it can go on and the box holds its own text (spec §4.2's "the Search key and
   Enter"), and start a new search otherwise. The Filter menu narrows the results without a new `/who`,

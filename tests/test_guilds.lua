@@ -1,0 +1,337 @@
+-- tests/test_guilds.lua — modules/Guilds.lua and modules/GuildsTab.lua (BW-GUILDS, spec §8): the guild list
+-- and its counts, the "left" rule, the No guild recruiting view (its filters, the contacted mark) and its
+-- Whisper and Guild invite, which never send anything by themselves; the tab's drawing and /who all of.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local Store, G, GT = NS.Store, NS.Guilds, NS.GuildsTab
+local H, D = 3600, 86400
+-- A fixed evening, a Thursday: 24-Dec-2026 21:30 local time. Every figure is computed at it.
+local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 21, min = 30, sec = 0 })
+local CAP = NS.Compat.MaxLevel()
+
+local function record(name, over)
+    local s = { name = name, realm = "Realm", level = CAP, guild = "RUNT", race = "Orc", class = "ROGUE", sex = 2,
+        zone = "Blackrock Mountain", source = "who", t = NOW - H }
+    for k, v in pairs(over or {}) do s[k] = v end
+    if s.guild == false then s.guild = nil end
+    assert(Store.Record(s) ~= "skipped", "recorded " .. name)
+    return Store.Key(name, "Realm")
+end
+
+-- RUNT: Stabbz (cap, an hour ago), Verse (cap, 10 days ago), Fuel (cap - 11, 40 days ago).
+-- Stormchasers: Adeline (cap, 2 hours ago). Unguilded: Mendsalot (cap, a priest who left Hordemar 3 days
+-- ago), Barkbark (cap - 2, a druid never seen guilded), Holypally (cap - 5, a priest seen 2 days ago,
+-- with a note) and Oldtimer (cap - 30, a warrior seen 20 days ago). Mystery's guild was never read.
+local function seed()
+    record("Stabbz")
+    record("Verse", { t = NOW - 10 * D, class = "HUNTER", zone = "Booty Bay" })
+    record("Fuel", { t = NOW - 40 * D, level = CAP - 11, class = "DRUID", zone = "Tanaris" })
+    record("Adeline", { t = NOW - 2 * H, guild = "Stormchasers", class = "DRUID", zone = "Winterspring" })
+    record("Mendsalot", { t = NOW - 20 * D, guild = "Hordemar", class = "PRIEST", zone = "Orgrimmar" })
+    record("Mendsalot", { t = NOW - 3 * D, guild = "", class = "PRIEST", zone = "Winterspring" })
+    record("Mendsalot", { t = NOW - 60, guild = "", class = "PRIEST", zone = "Winterspring", source = "target" })
+    record("Barkbark", { t = NOW - H, level = CAP - 2, guild = "", class = "DRUID", zone = "Burning Steppes" })
+    local holy = record("Holypally", { t = NOW - 2 * D, level = CAP - 5, guild = "", class = "PRIEST",
+        zone = "Tanaris" })
+    Store.SetNote(holy, "Asked, maybe later")
+    record("Oldtimer", { t = NOW - 20 * D, level = CAP - 30, guild = "", class = "WARRIOR", zone = "Duskwood" })
+    record("Mystery", { t = NOW - H, guild = false, class = "MAGE" })
+end
+
+-- Each case: a fresh store with the seed, the tab back to stock, the window shut.
+local function fresh(fn)
+    return function()
+        local before = Store.Attach({})
+        GT.ResetState()
+        seed()
+        local ok, err = pcall(fn)
+        NS.Window.Hide()
+        GT.ResetState()
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+local function names(rows)
+    local out = {}
+    for _, r in ipairs(rows) do out[#out + 1] = r.name end
+    return table.concat(out, ",")
+end
+
+-- ── the cases ───────────────────────────────────────────────────────────────────────────────────
+
+test("guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top", fresh(function()
+    local r = G.Compute(NOW)
+    local list = G.List(r, { now = NOW })
+    assertEqual(names(list), "No guild,RUNT,Stormchasers", "No guild first, then most members seen")
+    local none, runt, storm = list[1], list[2], list[3]
+    assertTrue(none.noGuild, "the recruiting entry")
+    assertEqual(none.seen, 4, "Mystery's guild was never read, so Mystery is in no list")
+    assertEqual(none.max, 1, "Mendsalot is at the level cap")
+    assertEqual(runt.seen, 3)
+    assertEqual(runt.max, 2, "Stabbz and Verse are at the cap")
+    assertEqual(runt.active, 1, "only Stabbz was seen in the last 7 days")
+    assertEqual(runt.last, NOW - H)
+    assertEqual(storm.seen, 1)
+    assertEqual(r.players, 8, "every person whose guild is known")
+    assertEqual(G.ListFooter(list), "2 guilds · 8 players", "Hordemar has no one left in it")
+
+    -- the Seen window narrows the counts and drops a guild with no one left in it
+    local month = G.List(r, { now = NOW, within = 30 })
+    assertEqual(month[2].name, "RUNT")
+    assertEqual(month[2].seen, 2, "Fuel was last seen 40 days ago")
+    assertEqual(month[1].seen, 4, "No guild keeps everyone seen in the window")
+    local week = G.List(r, { now = NOW, within = 7 })
+    assertEqual(names(week), "No guild,RUNT,Stormchasers")
+    assertEqual(week[2].seen, 1)
+
+    -- the text filter and the sort; No guild stays on top
+    assertEqual(names(G.List(r, { now = NOW, text = "storm" })), "No guild,Stormchasers")
+    assertEqual(names(G.List(r, { now = NOW, sort = "name" })), "No guild,RUNT,Stormchasers")
+    assertEqual(names(G.List(r, { now = NOW, sort = "last", desc = false })), "No guild,Stormchasers,RUNT",
+        "Stormchasers was last seen 2 h ago, RUNT 1 h ago: the oldest first")
+    assertEqual(names(G.List(r, { now = NOW, sort = "last", desc = true })), "No guild,RUNT,Stormchasers")
+
+    -- the detail of one guild
+    local d = G.Detail(r, "RUNT", NOW)
+    assertEqual(d.seen, 3)
+    assertEqual(d.first, NOW - 40 * D, "RUNT was first seen on Fuel")
+    assertEqual(d.levels.top, 2)
+    assertEqual(d.levels.near, 0)
+    assertEqual(d.levels.under, 1, "Fuel is 11 under the cap")
+    assertEqual(d.classes[1].token, "DRUID", "a tie goes to the token first in order")
+    assertEqual(#d.classes, 3)
+    assertEqual(d.zones[1], "Blackrock Mountain")
+    assertEqual(names(d.members), "Stabbz,Verse,Fuel", "members seen, most recent first")
+    assertTrue(d.hours ~= nil and d.hours.from ~= nil, "the busiest hours")
+    assertEqual(G.WhoText("RUNT"), 'g-"RUNT"')
+end))
+
+test("guilds_left_rule: last seen in the guild, later seen in another or in none", fresh(function()
+    local mend = Store.Person(Store.Key("Mendsalot", "Realm"))
+    assertEqual(G.LeftAt(mend, "Hordemar"), NOW - 3 * D, "seen unguilded after Hordemar")
+    local name, at = G.LastGuild(mend)
+    assertEqual(name, "Hordemar")
+    assertEqual(at, NOW - 3 * D)
+    assertEqual(G.LastGuildText(name, at, NOW), "Hordemar (left 3 d ago)")
+    assertEqual(G.LastGuildText(nil, nil, NOW), "never guilded")
+
+    -- a move to another guild is leaving too; coming back is not; an unread guild changes nothing
+    record("Swapper", { t = NOW - 9 * D, guild = "Hordemar" })
+    record("Swapper", { t = NOW - 5 * D, guild = "RUNT" })
+    record("Boomer", { t = NOW - 9 * D, guild = "Hordemar" })
+    record("Boomer", { t = NOW - 6 * D, guild = "" })
+    record("Boomer", { t = NOW - 4 * D, guild = "Hordemar" })
+    record("Quiet", { t = NOW - 9 * D, guild = "Hordemar" })
+    record("Quiet", { t = NOW - 2 * D, guild = false })
+    local function p(n) return Store.Person(Store.Key(n, "Realm")) end
+    assertEqual(G.LeftAt(p("Swapper"), "Hordemar"), NOW - 5 * D)
+    assertEqual(G.LeftAt(p("Swapper"), "RUNT"), nil, "still in RUNT")
+    assertEqual(G.LeftAt(p("Boomer"), "Hordemar"), nil, "back in Hordemar")
+    assertEqual(G.LeftAt(p("Quiet"), "Hordemar"), nil, "an unread guild is no change")
+    assertEqual(G.LeftAt(p("Stabbz"), "Hordemar"), nil, "never in it")
+    assertEqual(G.LastGuild(p("Barkbark")), nil, "never seen guilded")
+
+    -- the guild's detail counts who joined and who left in the last 30 days
+    local d = G.Detail(G.Compute(NOW), "Hordemar", NOW)
+    assertEqual(d.left, 2, "Mendsalot and Swapper; Boomer came back")
+    assertEqual(d.seen, 2, "Boomer and Quiet are still in Hordemar as far as anyone saw")
+    local runt = G.Detail(G.Compute(NOW), "RUNT", NOW)
+    assertEqual(runt.joined, 1, "Swapper came over from Hordemar")
+end))
+
+test("recruit_filters: level, class, seen within and the search narrow the unguilded", fresh(function()
+    local r = G.Compute(NOW)
+    local rows, total = G.Recruits(r, {}, NOW)
+    assertEqual(total, 4, "every unguilded player")
+    assertEqual(names(rows), "Mendsalot,Barkbark,Holypally,Oldtimer", "most recently seen first")
+    local mend = rows[1]
+    assertEqual(mend.level, CAP)
+    assertEqual(mend.class, "PRIEST")
+    assertEqual(mend.seen, 3, "three sightings")
+    assertEqual(mend.zone, "Winterspring")
+    assertEqual(mend.lastGuild, "Hordemar")
+    assertEqual(rows[3].note, "Asked, maybe later")
+
+    assertEqual(names((G.Recruits(r, { level = { CAP - 5, CAP } }, NOW))), "Mendsalot,Barkbark,Holypally")
+    assertEqual(names((G.Recruits(r, { classes = { PRIEST = true, DRUID = true } }, NOW))),
+        "Mendsalot,Barkbark,Holypally")
+    assertEqual(names((G.Recruits(r, { classes = { PRIEST = true } }, NOW))), "Mendsalot,Holypally")
+    assertEqual(names((G.Recruits(r, { within = 7 }, NOW))), "Mendsalot,Barkbark,Holypally")
+    assertEqual(names((G.Recruits(r, { within = 1 }, NOW))), "Mendsalot,Barkbark")
+    assertEqual(names((G.Recruits(r, { text = "PALLY" }, NOW))), "Holypally", "the search ignores case")
+    assertEqual(names((G.Recruits(r, { level = { CAP - 5, CAP }, classes = { PRIEST = true }, within = 7 }, NOW))),
+        "Mendsalot,Holypally", "the mockup's Priest and Druid filters, together")
+
+    -- the level menu's bands are the cap, cap - 5 to the cap, cap - 10 to the cap, and under that
+    local bands = G.LevelBands()
+    assertEqual(bands[1].value[1], CAP)
+    assertEqual(bands[2].value[1], CAP - 5)
+    assertEqual(bands[#bands].value[2], CAP - 11)
+end))
+
+test("recruit_contacted_hidden: a contacted player hides until Contacted: Show", fresh(function()
+    local key = Store.Key("Barkbark", "Realm")
+    Store.MarkContacted(key, NOW - D)
+    local r = G.Compute(NOW)
+    local rows, total = G.Recruits(r, {}, NOW)
+    assertEqual(names(rows), "Mendsalot,Holypally,Oldtimer", "hidden by default")
+    assertEqual(total, 4, "the total still counts them")
+    local shown = G.Recruits(r, { showContacted = true }, NOW)
+    assertEqual(names(shown), "Mendsalot,Barkbark,Holypally,Oldtimer")
+    assertEqual(shown[2].contacted, NOW - D, "with the date")
+    assertEqual(G.RecruitFooter(3, 4), "3 of 4 unguilded players match")
+end))
+
+test("recruit_whisper_prefills_never_sends: Whisper opens the chat box with the message; Invite when permitted",
+    fresh(function()
+        local real = { open = NS.Compat.OpenWhisper, can = NS.Compat.CanGuildInvite, inv = NS.Compat.GuildInvite,
+            send = M.SendChatMessage, info = M.C_ChatInfo }
+        local opened, invited, sent = {}, {}, 0
+        local canInvite = false
+        NS.Compat.OpenWhisper = function(name, text) opened[#opened + 1] = { name, text } return true end
+        NS.Compat.CanGuildInvite = function() return canInvite end
+        NS.Compat.GuildInvite = function(name) invited[#invited + 1] = name return true end
+        M.SendChatMessage = function() sent = sent + 1 end
+        M.C_ChatInfo = { SendChatMessage = function() sent = sent + 1 end }
+        local ok, err = pcall(function()
+            local key = Store.Key("Mendsalot", "Realm")
+            NS.db.profile.recruit.message = "Hi {name}, want a guild? {name}!"
+            assertTrue(G.Whisper(key, NOW), "whispered")
+            assertEqual(#opened, 1)
+            assertEqual(opened[1][1], NS.CardData.ChatName(key), "to the player's chat name")
+            assertEqual(opened[1][2], "Hi Mendsalot, want a guild? Mendsalot!", "{name} substituted everywhere")
+            assertEqual(sent, 0, "nothing was sent")
+            assertEqual(Store.Person(key).contacted, NOW, "marked contacted with the date")
+
+            -- the default message carries {name}
+            assertTrue(NS.defaults.profile.recruit.message:find("{name}", 1, true) ~= nil)
+
+            -- Guild invite: refused (and its button hidden) unless the player can invite
+            local bark = Store.Key("Barkbark", "Realm")
+            assertFalse(G.CanInvite())
+            assertFalse(G.Invite(bark, NOW), "refused without the permission")
+            assertEqual(#invited, 0)
+            assertEqual(Store.Person(bark).contacted, nil)
+            canInvite = true
+            assertTrue(G.Invite(bark, NOW))
+            assertEqual(invited[1], NS.CardData.ChatName(bark))
+            assertEqual(Store.Person(bark).contacted, NOW)
+            assertEqual(sent, 0, "nothing was sent")
+        end)
+        NS.db.profile.recruit.message = NS.defaults.profile.recruit.message
+        NS.Compat.OpenWhisper, NS.Compat.CanGuildInvite, NS.Compat.GuildInvite = real.open, real.can, real.inv
+        M.SendChatMessage, M.C_ChatInfo = real.send, real.info
+        if not ok then error(err, 0) end
+    end))
+
+test("guilds: the Compat seams open a whisper and type into the box, and invite through C_GuildInfo", function()
+    local real = { util = M.ChatFrameUtil, tell = M.ChatFrame_SendTell, active = M.ChatEdit_GetActiveWindow,
+        gi = M.C_GuildInfo, gin = M.GuildInvite, can = M.CanGuildInvite }
+    local told, typed, invited
+    local box = { Insert = function(_, text) typed = text end }
+    M.ChatFrameUtil = { SendTell = function(name) told = name end, GetActiveWindow = function() return box end }
+    M.C_GuildInfo = { Invite = function(name) invited = name end }
+    M.CanGuildInvite = function() return true end
+    local ok, err = pcall(function()
+        assertTrue(NS.Compat.OpenWhisper("First Surname", "Hello there"))
+        assertEqual(told, "First Surname", "the whisper target is set whole, spaces and all")
+        assertEqual(typed, "Hello there", "the message typed into the open box, never sent")
+        assertFalse(NS.Compat.OpenWhisper(nil, "x"), "no name, nothing")
+        assertTrue(NS.Compat.CanGuildInvite())
+        assertTrue(NS.Compat.GuildInvite("Zul-Realm"))
+        assertEqual(invited, "Zul-Realm")
+        M.C_GuildInfo, M.GuildInvite = nil, function(name) invited = "old:" .. name end
+        assertTrue(NS.Compat.GuildInvite("Zul"))
+        assertEqual(invited, "old:Zul", "the older global when C_GuildInfo has no Invite")
+        M.CanGuildInvite = nil
+        assertFalse(NS.Compat.CanGuildInvite(), "no API, no invite")
+    end)
+    M.ChatFrameUtil, M.ChatFrame_SendTell, M.ChatEdit_GetActiveWindow = real.util, real.tell, real.active
+    M.C_GuildInfo, M.GuildInvite, M.CanGuildInvite = real.gi, real.gin, real.can
+    if not ok then error(err, 0) end
+end)
+
+test("guilds: the tally walks the people a step at a time and lands once", fresh(function()
+    local real = Store.CHUNK_PEOPLE
+    Store.CHUNK_PEOPLE = 2
+    local ok, err = pcall(function()
+        local landed
+        G.Run(NOW, function(r) landed = r end)
+        assertEqual(landed, nil, "ten people take five steps")
+        for _ = 1, 20 do if landed then break end M.__fireTimers() end
+        assertTrue(landed ~= nil, "landed")
+        assertEqual(landed.players, 8)
+        local again
+        G.Run(NOW, function(r) again = r end).Cancel()
+        for _ = 1, 20 do M.__fireTimers() end
+        assertEqual(again, nil, "a canceled run never lands")
+    end)
+    Store.CHUNK_PEOPLE = real
+    if not ok then error(err, 0) end
+end))
+
+test("guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click",
+    fresh(function()
+        local real = { start = NS.WhoRunner.Start, open = NS.Compat.OpenWhisper, can = NS.Compat.CanGuildInvite }
+        local ran, opened
+        NS.WhoRunner.Start = function(text) ran = text return true end
+        NS.Compat.OpenWhisper = function(name) opened = name return true end
+        NS.Compat.CanGuildInvite = function() return false end
+        local ok, err = pcall(function()
+            NS.MainWindow.Open("guilds")
+            for _ = 1, 20 do if not GT.Loading() then break end M.__fireTimers() end
+            NS.Window.Render()
+            local d = GT.Drawn()
+            assertEqual(d.mode, "list")
+            assertEqual(names(d.items), "No guild,RUNT,Stormchasers", "the stock Seen window is the last 30 days")
+            assertEqual(NS.Window.Frame().foot.left:GetText(), "2 guilds · 7 players")
+
+            -- a guild row shows its detail on the right
+            GT.Select("RUNT")
+            d = GT.Drawn()
+            assertTrue(d.detail ~= nil and d.detail:IsShown(), "the detail view")
+            assertEqual(d.detail.title:GetText(), "<RUNT>")
+            assertTrue(d.detail.who:IsShown(), "/who all of RUNT")
+            d.detail.who:GetScript("OnClick")(d.detail.who, "LeftButton")
+            assertEqual(ran, 'g-"RUNT"', "a guild search, from the click")
+            assertEqual(NS.MainWindow.ActiveTab(), "search", "on the Search tab")
+
+            -- No guild opens the recruiting view
+            NS.MainWindow.Open("guilds")
+            GT.Select("")
+            NS.Window.Render()
+            d = GT.Drawn()
+            assertEqual(d.mode, "recruit")
+            assertEqual(names(d.items), "Mendsalot,Barkbark,Holypally,Oldtimer")
+            assertEqual(NS.Window.Frame().foot.left:GetText(), "4 of 4 unguilded players match")
+            assertFalse(d.detail.who:IsShown(), "no /who all of for No guild")
+            d.list.frame:__setGeom(600, 200)   -- the list measures its viewport for its pool of rows
+            d.list:Resize()
+            d = GT.Drawn()
+            local row = d.rows[1]
+            assertTrue(row ~= nil and row.whisper:IsShown(), "a Whisper button on each row")
+            assertFalse(row.invite:IsShown(), "Guild invite only when the player can invite")
+            row.whisper:GetScript("OnClick")(row.whisper, "LeftButton")
+            assertEqual(opened, NS.CardData.ChatName(row.item.key))
+            NS.Window.Render()
+            assertEqual(names(GT.Drawn().items), "Barkbark,Holypally,Oldtimer", "contacted, so hidden")
+            GT.SetRecruitFilter("showContacted", true)
+            assertEqual(names(GT.Drawn().items), "Mendsalot,Barkbark,Holypally,Oldtimer")
+            GT.SetRecruitFilter("class", "PRIEST")
+            assertEqual(names(GT.Drawn().items), "Mendsalot,Holypally", "a class toggled into the set")
+            GT.SetRecruitFilter("class", "DRUID")
+            assertEqual(names(GT.Drawn().items), "Mendsalot,Barkbark,Holypally", "and another")
+            GT.SetRecruitFilter("class", "PRIEST")
+            assertEqual(names(GT.Drawn().items), "Barkbark", "toggled out again")
+            GT.SetRecruitFilter("class", nil)
+            assertEqual(#GT.Drawn().items, 4, "Any clears the set")
+
+            GT.Back()
+            assertEqual(GT.Drawn().mode, "list")
+        end)
+        NS.WhoRunner.Start, NS.Compat.OpenWhisper, NS.Compat.CanGuildInvite = real.start, real.open, real.can
+        if not ok then error(err, 0) end
+    end))

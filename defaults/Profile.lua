@@ -40,6 +40,9 @@ NS.defaults = {
         -- card's ways in (modules/Hooks.lua): `shiftClick` a shift-clicked player name in chat,
         -- `chatMenu` and `unitMenu` the Better Who entry on the chat-name and unit-frame menus,
         -- `applicant` the look-up button on Group Finder applicants (Retail only).
+        -- The Guilds tab's recruiting view (modules/Guilds.lua, spec §8): `message` is what Whisper types
+        -- into the chat box, `{name}` standing for the player's name; it is never sent by itself.
+        recruit = { message = "Hi {name}! My guild is recruiting. Would you like an invite?" },
         hooks = { who = true, whoFrame = true, shiftClick = true, chatMenu = true, unitMenu = true, applicant = true },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
