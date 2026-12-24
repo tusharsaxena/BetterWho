@@ -52,7 +52,7 @@ local function isFolded() return geometry().minimized == true end
 
 -- `v` as a screen coordinate: a finite number that is not a secret, else nil.
 local function coord(v)
-    if type(issecretvalue) == "function" and issecretvalue(v) then return nil end
+    if NS.Compat.IsSecret(v) then return nil end
     if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return nil end
     return v
 end

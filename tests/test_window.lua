@@ -162,3 +162,26 @@ test("window: the fold collapses the body and a second toggle restores it", func
     assertFalse(NS.Window.IsFolded(), "unfolded")
     NS.Window.Hide()
 end)
+
+test("window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set", function()
+    fresh()
+    NS.Window.Show()
+    local f = NS.Window.Frame()
+    local realLeft, realTop, realSet, realSecret = f.GetLeft, f.GetTop, f.SetPoint, NS.Compat.IsSecret
+    local pinned = false
+    f.GetLeft = function() return 100 end
+    f.GetTop = function() return 200 end
+    f.SetPoint = function(self, p, rel, rp, x, y, ...)
+        if x == 100 and y == 200 then pinned = true end
+        if realSet then return realSet(self, p, rel, rp, x, y, ...) end
+    end
+    NS.Compat.IsSecret = function() return true end
+    NS.Window.ToggleFold()
+    -- red under: a raw issecretvalue read, which calls 100 and 200 plain and re-pins the window there
+    assertFalse(pinned, "a coordinate NS.Compat.IsSecret rejects is never set")
+    NS.Compat.IsSecret = realSecret
+    NS.Window.ToggleFold()
+    assertTrue(pinned, "a plain coordinate pins the window by its top-left")
+    f.GetLeft, f.GetTop, f.SetPoint = realLeft, realTop, realSet
+    NS.Window.Hide()
+end)
