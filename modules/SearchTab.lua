@@ -392,8 +392,10 @@ local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "
 function ST.Submit(text, pane)
     text = trim(text)
     local st = NS.WhoRunner.State()
-    if st.canContinue and (text == st.search or (pane and text == pane.ranText)) then
-        return NS.WhoRunner.Continue()
+    if st.running and (text == st.search or (pane and text == pane.ranText)) then
+        -- the search in hand: on when it can go on, nothing while its reply is outstanding (spec §4.2)
+        if st.canContinue then return NS.WhoRunner.Continue() end
+        return false
     end
     if text == "" then return false end
     if pane then pane.ranText = text end

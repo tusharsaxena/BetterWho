@@ -258,6 +258,29 @@ test("searchtab_progress_line: the line follows the runner, Continue enables on 
     assertEqual(pane.box:GetText(), 'n-"Zul"', "the box shows the search the runner started")
 end))
 
+test("searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply", fresh(function()
+    install(function(text)
+        local rows = {}
+        for i = 1, (text == "1-60" and 50 or 3) do rows[i] = row((text == "1-60" and "Pa" or "Qa") .. string.rep("x", i), { level = text == "1-60" and 60 or 20 }) end
+        return rows, text == "1-60" and 120 or nil
+    end)
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    pane.box:SetText("1-60")
+    pane.box:GetScript("OnEnterPressed")(pane.box)
+    reply()
+    pane.box:GetScript("OnEnterPressed")(pane.box)
+    assertEqual(#server.sent, 2, "Enter after the reply continues")
+    -- the reply to part 2 is not back yet
+    pane.box:GetScript("OnEnterPressed")(pane.box)
+    pane.searchButton:GetScript("OnClick")(pane.searchButton, "LeftButton")
+    assertEqual(#server.sent, 2, "a press while waiting sends nothing")
+    assertEqual(Runner.State().found, 50, "and keeps what was found")
+    assertFalse(ST.Submit("1-60", pane), "Submit answers no query sent")
+    reply()
+    assertEqual(Runner.State().found, 53, "the outstanding reply still lands")
+end))
+
 test("searchtab: a row click shows that person's card", fresh(function()
     local pane = searchFive()
     pane.list.frame:__setGeom(400, 200)   -- the list measures its viewport for its pool of rows
