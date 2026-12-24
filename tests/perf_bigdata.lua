@@ -40,6 +40,9 @@ local P = {}
 -- snapshots, the prune's bytes, the load, the repaints, the layout) is pinned at the larger figure plus
 -- about 2%; a read's step count and the bytes and calls its steps make follow the step budget and the
 -- machine, so those are pinned with room (about 25%, steps about 50%) and catch a runaway, not a drift.
+-- The three opens walk their first step to its count bound with the walk's clock held still (fullStep,
+-- below), re-measured 2026-12-25 (BW-VFY-M6) twice on each profile and pinned at the larger figure plus
+-- about 3% (the Insights open's bytes and calls move by under 2% between runs).
 P.CEILINGS = {
     burstNew       = { bytes = 1268000, api = 5400 },
     burstDeduped   = { bytes = 900000, api = 5400 },
@@ -47,10 +50,10 @@ P.CEILINGS = {
     walker         = { bytes = 800, api = 0 },
     peopleWalker   = { bytes = 400, api = 0 },
     stats          = { bytes = 1000, api = 0 },
-    historyOpen    = { bytes = 1250000, api = 193 },
+    historyOpen    = { bytes = 2260000, api = 195 },
     historyRead    = { bytes = 168000000, api = 700, steps = 800 },
     historyRepaint = { bytes = 1500, api = 5 },
-    insightsOpen   = { bytes = 1700000, api = 850 },
+    insightsOpen   = { bytes = 3750000, api = 1690 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
     insightsLayout = { bytes = 3610000, api = 1340 },
     guildsOpen     = { bytes = 1040000, api = 330 },
@@ -249,6 +252,21 @@ local function walkers(ctx, full)
     NS.Store.Attach(before)
 end
 
+-- A tab's first paint walks one step inside a time budget, so the bytes and calls it spends follow how
+-- far the machine gets in that time (BW-VFY-M6: the Insights open measured 1.25 to 1.91 MB across runs).
+-- The open is checked with the walk's clock (debugprofilestop) held still, so its step walks to its
+-- count bound (Store.CHUNK_PEOPLE people, Store.STATS_ENTRIES entries) every run: the bytes and calls
+-- are that step's worst case and the same on every machine. Wall clock (os.clock) still times it.
+local function fullStep(ctx, fn)
+    return function()
+        local real = ctx.mocks.debugprofilestop
+        ctx.mocks.debugprofilestop = function() return 0 end
+        local ok, err = pcall(fn)
+        ctx.mocks.debugprofilestop = real
+        if not ok then error(err, 0) end
+    end
+end
+
 -- Step a tab's read to its end, a "frame" at a time, as a step check; answers the record.
 local function stepTab(ctx, name, loading, ceilings)
     local mocks = ctx.mocks
@@ -264,7 +282,7 @@ local function history150k(ctx, full)
     NS.Window.Hide()
     frame(mocks)
     local HT = NS.HistoryTab
-    B:open("history_render_150k_open", function() NS.MainWindow.Open("history") end,
+    B:open("history_render_150k_open", fullStep(ctx, function() NS.MainWindow.Open("history") end),
         { setup = P.Settle, ceilings = ctx.C.historyOpen })
     local read = stepTab(ctx, "history_render_150k", HT.Loading, ctx.C.historyRead)
     ctx.check("history_render_150k: every sighting read", HT.Result() and HT.Result().total == 150000,
@@ -282,7 +300,7 @@ local function insights150k(ctx, full)
     NS.Window.Hide()
     frame(mocks)
     local IT = NS.InsightsTab
-    B:open("insights_compute_150k_open", function() NS.MainWindow.Open("insights") end,
+    B:open("insights_compute_150k_open", fullStep(ctx, function() NS.MainWindow.Open("insights") end),
         { setup = P.Settle, ceilings = ctx.C.insightsOpen })
     local read = stepTab(ctx, "insights_compute_150k", IT.Loading, ctx.C.insightsRead)
     ctx.check("insights_compute_150k: every sighting tallied", IT.Result() and IT.Result().total == 150000)
@@ -305,7 +323,7 @@ local function guilds150k(ctx, full)
     NS.Window.Hide()
     frame(mocks)
     local GT = NS.GuildsTab
-    B:open("guilds_read_150k_open", function() NS.MainWindow.Open("guilds") end,
+    B:open("guilds_read_150k_open", fullStep(ctx, function() NS.MainWindow.Open("guilds") end),
         { setup = P.Settle, ceilings = ctx.C.guildsOpen })
     stepTab(ctx, "guilds_read_150k", GT.Loading, ctx.C.guildsRead)
     ctx.check("guilds_read_150k: every person tallied", GT.Result() ~= nil)

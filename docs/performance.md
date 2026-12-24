@@ -47,17 +47,24 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `nameplate_burst_capital_deduped` | frame (16) | 10.0-11.2 / 8.5-14.5 ms | the same 300 again, every one inside the cooldown |
 | `nameplate_event` | step (5) | 0.2 ms | one nameplate (the event budget) |
 | `walker_snapshot`, `peoplewalker_snapshot`, `statswalker_snapshot` | step (5) | under 0.03 ms | making a walk: the roster, no copy (below) |
-| `history_render_150k_open` | open (50) | 5.3-6.5 ms | the History tab's first paint, the read's first step in it |
+| `history_render_150k_open` | open (50) | 9.8-12.7 ms | the History tab's first paint, the read's first step in it (walked to its count bound, below) |
 | `history_render_150k` | step (5) | 6.8-7.6 ms, 509-532 steps | the read a step a frame: gather, order, items, size |
 | `history_render_150k_repaint` | repaint (16) | 1.4-1.7 ms | a paint once it landed |
-| `insights_compute_150k_open` | open (50) | 8.2-10.9 ms | the Insights tab's first paint |
+| `insights_compute_150k_open` | open (50) | 16.6-18.5 ms | the Insights tab's first paint (walked to its count bound, below) |
 | `insights_compute_150k` | step (5) | 6.8-9.0 ms, 368-395 steps | the tally a step a frame, then the size |
 | `insights_layout_150k` | frame (16) | 14.6-22.2 ms | the tiles, bars and heatmap laid out (the mock frames' cost; 6.7 ms at 50 people, 8 ms at 30,000) |
-| `guilds_read_150k_open` | open (50) | 8.4-16.5 ms | the Guilds tab's first paint |
+| `guilds_read_150k_open` | open (50) | 7.6-8.8 ms | the Guilds tab's first paint (walked to its count bound, below) |
 | `guilds_read_150k` | step (5) | 4.5-6.1 ms, 82-87 steps | the tally of the people, then the guild list, a step a frame |
 | `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 60,089 sightings and 24,066 people left |
 | `prune_160k_global_cap` | step (5) | 6.8-9.0 ms, 72-86 slices | the over database trimmed to the global cap, whole hours, oldest first |
 | `load_150k` | frame (50, the load budget) | 30.5-38.1 ms | a fresh instance's `OnInitialize` and `OnEnable` over the full database, the roster's build and the first record included |
+
+The three opens are checked with the walk's clock held still, so the first step walks to its count
+bound (`Store.CHUNK_PEOPLE` people, `Store.STATS_ENTRIES` entries) on every run (BW-VFY-M6). A
+time-budgeted step spends bytes and calls in proportion to how far the machine gets inside the budget,
+so the Insights open read 1.25 to 1.91 MB across runs and went over a ceiling pinned from a slower run;
+held still, its figures are the step's worst case and the same on any machine. In the client the step
+still stops at its time budget first, so it spends no more than this.
 
 Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
 frame's, and no longer the export's), and the two Guilds reads that still run in one call on the click
