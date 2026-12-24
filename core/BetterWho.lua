@@ -173,6 +173,7 @@ local function reloadProfile()
     NS.ApplySkinChoice()
     NS.Window.ApplySettings()
     NS.WhoHook.Sync()           -- the new profile's *Replace /who output* (modules/WhoHook.lua)
+    NS.HistoryView.ForgetLive() -- each tab reopens on the new profile's saved view (modules/HistoryView.lua)
     -- under a view switch (LibKa0s#160): a shown page re-shows its kept body and runs its refreshers
     local H = NS.Helpers
     if H and H.RefreshAllPanels then

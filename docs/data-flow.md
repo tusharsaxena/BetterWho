@@ -156,3 +156,16 @@ you*) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writ
 (`SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
 `NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`). Whisper, Invite, Add
 friend and Ignore go through `NS.Compat` and store nothing.
+
+## The History tab
+
+`modules/HistoryTab.lua` reads every sighting through `NS.HistoryView.NewGather`, which steps
+`NS.Store.Walker` one slice a frame (`NS.Store.CHUNK_MS`, `C_Timer.After` between slices), marks each
+level-up before the filters, keeps the rows the live view's filters pass and collects what each filter
+menu can offer; when the gather lands the rows are sorted and `NS.Store.Stats` gives the footer's size.
+A filter change starts a new gather; a sort, grouping or fold re-orders the rows in hand. Each
+`NS.MSG.PERSON_UPDATED` marks the rows stale and, while the tab is on show, times one re-read two seconds
+on. The row menu writes only through the store (`NS.Store.DeleteSighting`, then a new gather; Forget
+player through the card's `BETTERWHO_FORGET` confirm) and `NS.Compat.SendTell`; Save and Reset write
+`profile.savedViews.history` (`modules/HistoryView.lua`). Export hands LibKa0s-Export-1.0's modal the
+rows on show, or a stepped gather of every sighting; nothing leaves the player's own clipboard.

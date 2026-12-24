@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab; `modules/HistoryTab.lua`, the History tab, over `modules/HistoryView.lua`, its views, filters and gather), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -34,7 +34,7 @@ the skin, the capture switches (*Inspect automatically* among them), cooldown an
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
-`modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone; the Search tab's sort and grouping (`search.*`) by `modules/SearchTab.lua` alone. Every key, writer and migration: [schema.md](schema.md).
+`modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone; the Search tab's sort and grouping (`search.*`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone. Every key, writer and migration: [schema.md](schema.md).
 
 ## Message Bus
 
@@ -43,7 +43,7 @@ Five messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, se
 `Ka0s_BetterWho_PersonUpdated` (the execution plan's `BW_PERSON_UPDATED`, architecture-§4), sent by
 `modules/Store.lua` on any change to a person with the key, or with nil after a prune or a purge
 that changed many; `modules/MainWindow.lua`'s own bus target hears it and repaints the card it shows when
-the key is that card's person or nil, and so does `modules/Popup.lua`'s for an open popup card. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
+the key is that card's person or nil, and so does `modules/Popup.lua`'s for an open popup card; `modules/HistoryTab.lua`'s marks its rows stale and, while the History tab is on show, times one re-read `NS.HistoryTab.RELOAD_S` (2) seconds on. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
 `NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
 payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
 `modules/WhoRunner.lua` and heard by `modules/SearchTab.lua`'s own bus target, which repaints an open window
@@ -146,10 +146,31 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
 - The window has its tabs (Search · Saved · Guilds · History · Insights) and its two panes (BW-WIN).
-  The Search tab has its body (BW-SEARCH); every other tab shows its placeholder line, and the right pane
-  a picked person's name, until BW-SAVED, BW-GUILDS, BW-HIST and BW-INS register their bodies (BW-CARD's card is registered)
+  The Search tab (BW-SEARCH) and the History tab (BW-HIST) have their bodies; every other tab shows its
+  placeholder line until BW-SAVED, BW-GUILDS and BW-INS register theirs (BW-CARD's card is registered)
   (`NS.MainWindow.RegisterTab`, `NS.MainWindow.RegisterCard`). A tab body may answer the footer's
-  status line (`footer`); a tab without one leaves it empty.
+  status line (`footer`), and a second string for its right line; a tab without one leaves both empty.
+- The History tab (builder's calls, BW-HIST): the model is its own file, `modules/HistoryView.lua`, so
+  the Insights tab reads the same views and matcher. Save / Reset / Clear are Loot History's: Save keeps
+  the live view (grouping, sort, the filters and the search) in `savedViews.history`, Reset deletes it and
+  puts the stock view (every sighting, newest first) live, Clear goes back to the saved view or the stock
+  one; only a saved view outlives the session, and test mode refuses Save. Each filter is one pick (Any
+  or a value), as on the Search tab, and every menu offers what the store holds, not what the other
+  filters left. Date offers Any time, Today, Last 7 days and Last 30 days; the search box matches the
+  name, the guild, the zone and the sub-zone; "No guild" also takes a sighting whose guild was not read.
+  The rows are gathered a step a frame (`NS.Store.Walker`, `NS.Store.CHUNK_MS` each) and only the rows
+  the filters keep are held, so a filter change is a new gather and a sort or grouping change re-orders
+  the rows in hand; the rows on show stay until a new gather lands. A store change is read again at most
+  once every `RELOAD_S` (2) seconds while the tab is on show. The level-up mark (a green chevron, the
+  safe-glyph set has no triangle) is a known level above the person's previous sighting with one, read
+  before the filters. Group heads fold on a click (session-only); a player's head reads their first seen
+  and their level span from the summary ("41 to 60"; the arrow glyph is outside the safe set), every other
+  head its player count. The footer reads "Showing n of N sightings · P players" (P among the rows) and
+  "Database ~size · kept D days" (`NS.Store.Stats`, read once per gather). Export is LibKa0s-Export-1.0's
+  modal (`NS.ExportWindow`): All data (every sighting, gathered a step a frame) or Current view, CSV or
+  TSV, with a Level up column and the date as year-month-day. Delete sighting has no confirm (it drops
+  one row; the summary stays); Forget player asks first. Open for BW-PERF: the sort at the end of a
+  gather and the `Stats` walk each run in one frame, measured by the 150k scenario.
 - The Search tab (builder's calls, BW-SEARCH): the Search button and Enter in the box continue the
   search in hand when it can go on and the box holds its own text (spec §4.2's "the Search key and
   Enter"), and start a new search otherwise. The Filter menu narrows the results without a new `/who`,

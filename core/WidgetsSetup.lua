@@ -177,6 +177,41 @@ function NS.BareFooter(parent, opts)
     return foot
 end
 
+local exportHandle   -- NS.ExportWindow's one handle, made on the first ask
+
+--- The addon's ONE export modal handle (LibKa0s-Export-1.0's Window, LibKa0s v1.129.0): the Data set
+--- and Format pickers and the copy window, nothing built until the first Open. Nil without the
+--- major. `peek` answers the handle only when it was already made (the stand-down's hide).
+--- @param peek boolean|nil
+--- @return table|nil
+function NS.ExportWindow(peek)
+    if exportHandle or peek then return exportHandle end
+    local X = LibStub and LibStub("LibKa0s-Export-1.0", true)
+    if not (X and type(X.Window) == "function") then return nil end
+    local C = NS.Constants
+    exportHandle = X.Window({
+        addonName = addonName,
+        name      = "BetterWhoExportWindow",
+        copyName  = "BetterWhoExportCopyWindow",
+        font      = C.FONT_MONO,
+        fontSize  = 10,
+        -- the modal tier (frame-layering-§4): above the MEDIUM window that opens it
+        strata    = C.LAYERS.STRATA.MODAL,
+        anchorTo  = function() return NS.Window and NS.Window.Frame() or nil end,
+        isLocked  = function() return NS.db ~= nil and NS.db.profile.locked == true end,
+        lifecycle = NS.Lifecycle,
+        -- the export flow's one line (debug-logging-§8): which data set and format, how big; never the text
+        onExport  = function(info)
+            if NS.Debug then
+                NS.Debug("UI", "export %s: data set=%s, %d chars", tostring(info.format),
+                    tostring(info.dataset), info.chars or 0)
+            end
+        end,
+        debug     = function(tag, message) if NS.Debug then NS.Debug(tag, message) end end,
+    })
+    return exportHandle
+end
+
 --- A footer figure (`HEIGHT`, `PAD`, `GRIP`), read from W.FOOTER, the library's published geometry.
 --- @param key string
 --- @return number

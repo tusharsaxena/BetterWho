@@ -196,15 +196,17 @@ Total.
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
-### test_searchtab.lua (5)
+### test_searchtab.lua (7)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
 - searchtab_progress_line: the line follows the runner, Continue enables on the reply, Stop ends it
+- searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply
+- searchtab_known_follows_the_store: a tag added after the search marks the row Known at once
 - searchtab: a row click shows that person's card
 - searchtab: an empty box searches nothing and says how to search
 
-### test_card.lua (9)
+### test_card.lua (12)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -213,17 +215,35 @@ Total.
 - card_with_you_and_seen: the timeline lists groups and their loot; Seen reads the history
 - card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
 - card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
+- card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm
+- card_note_draft_follows_its_person: a focused draft is saved to its own person, never the next
+- card_forget_with_a_focused_note: Forget never brings the person back through the note
 - card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
 - card_age_text: ages read now, minutes, hours, days, months
 
-### test_popup.lua (6)
+### test_popup.lua (7)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_model: the verdict strip, the item level with its age, first seen and the note
 - popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
+- popup_scaled_at_cursor: the popup's offsets count in its own scale, so it opens at the cursor
 - popup_open_in_main: Open in Better Who shows the full card in the main window and closes the popup
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
+
+### test_history.lua (11)
+
+- history_filter_each_dimension: every filter narrows the sightings, newest first
+- history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
+- history_save_reset_clear: Loot History's semantics, only a saved view survives
+- history_export_csv: Current view and All data, the History columns
+- history: the level-up mark is read before the filters
+- history: the sort turns round and keeps blanks last
+- history: the row menu opens the card, whispers, deletes a sighting and forgets
+- history: the footer says shown of total, players, the database size and the retention
+- history: a store change is read again on show, at most once every RELOAD_S
+- history: a large store is gathered a step at a time
+- store: Walker steps through every sighting; DeleteSighting drops one
 
 ### test_compat.lua (12)
 
@@ -431,9 +451,10 @@ Total.
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
 | test_mainwindow.lua | 13 |
-| test_searchtab.lua | 5 |
-| test_card.lua | 9 |
-| test_popup.lua | 6 |
+| test_searchtab.lua | 7 |
+| test_card.lua | 12 |
+| test_popup.lua | 7 |
+| test_history.lua | 11 |
 | test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -455,4 +476,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **289** |
+| **Total** | **306** |

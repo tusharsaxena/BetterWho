@@ -14,6 +14,7 @@ theme, and a retired number is never reused.
 | SLASH-1..3 | Slash | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
 | WINDOW-1..8 | Window | Toggle, position, lock, fold, the key binding, the tabs and the two panes |
 | SEARCH-1..4 | Search tab | A search, past the 50 cap with Continue and Stop, the filters, the sort and Group by |
+| HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | TEST-1..2 | Test mode | Test mode and its end in combat |
@@ -166,6 +167,57 @@ theme, and a retired number is never reused.
 - **Expect:** The sorted column shows an up or down arrow and turns round on the second click, ties in
   name order and blanks last; each group is headed with its name and count, the guildless last; the
   sort and the grouping survive the reload.
+- **Result:**
+
+## History tab
+
+### HIST-1
+
+- **Do:** After some play (a few `/who` searches, a walk through a capital), `/bwho show`, History tab.
+- **Expect:** One row per sighting, newest first: Date, Time, Player, Lvl, Race, Class (in class colors),
+  Guild, Zone, Sub-zone (blank on `/who` rows), Source and Seen by (your character's name). A row where
+  the person had leveled since their previous sighting shows a green up mark beside the level. The
+  footer reads "Showing N of N sightings · P players" on the left and "Database ~size · kept 30 days"
+  on the right. Clicking a row puts that person's card in the right pane. Opening the tab never hitches.
+- **Result:**
+
+### HIST-2
+
+- **Do:** Pick Date: Today, then each of Source, Zone, Class, Level, Guild (and No guild) and Seen by;
+  type part of a name, a guild or a sub-zone in the search box.
+- **Expect:** Each pick narrows the list and the footer's first number; each menu offers everything
+  stored (not only what the other filters left); No guild and a guild replace each other; the search
+  matches names, guilds, zones and sub-zones without regard to case.
+- **Result:**
+
+### HIST-3
+
+- **Do:** Pick Group: Player, then Guild, Zone, Day and Source; click a group head twice; click a column
+  header twice.
+- **Expect:** Each group is headed with a summary: a player's reads "Name · N sightings · first <age> ago"
+  and "41 to 60" when they leveled; others read "Label · N sightings · P players", the blank group last
+  and days newest first. A head's click folds its rows away and the second brings them back. The sorted
+  column shows its arrow and turns round.
+- **Result:**
+
+### HIST-4
+
+- **Do:** Set a filter and Group: Player, press Save, `/reload`, reopen History. Change a filter, press
+  Clear. Press Reset, `/reload`, reopen. In test mode (`/bwho test`) press Save.
+- **Expect:** After the first reload the saved view is back; Clear returns to it; after Reset and the
+  second reload the tab opens on every sighting, newest first, ungrouped. An unsaved change never
+  survives a reload. In test mode Save says it is off and changes nothing.
+- **Result:**
+
+### HIST-5
+
+- **Do:** Right-click a row: try Open card, Whisper, Delete sighting and Forget player (answer No). Press
+  Export, pick Current view and CSV, then All data and TSV.
+- **Expect:** Open card shows the card; Whisper opens the chat box with the whisper ready and sends
+  nothing; Delete sighting removes that one row and the footer's total drops by one; Forget player asks
+  first. Export opens the export window over Better Who and its copy window holds the rows on show (or
+  every sighting for All data) with a header line: Date, Time, Player, Level, Level up, Race, Class,
+  Guild, Zone, Sub-zone, Source, Seen by.
 - **Result:**
 
 ## Launcher

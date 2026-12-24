@@ -124,6 +124,13 @@ modules\Card.lua
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Popup, the popup
 # card the hooks open, drawn with modules\Card.lua's verdict strip at CALL time.
 modules\Popup.lua
+# Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
+# and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
+modules\HistoryView.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the History tab's body into at FILE SCOPE,
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN), which
+# it appends a step to at FILE SCOPE; modules\HistoryView.lua's NS.HistoryView is a file-scope upvalue.
+modules\HistoryTab.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

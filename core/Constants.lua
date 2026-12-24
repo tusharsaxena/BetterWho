@@ -34,11 +34,13 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              marks + CHROME and its test strip + OVERLAY over the window's own level
 --   T4 window  the popup card (modules/Popup.lua), on demand: HIGH, toplevel, clamped; its title-bar
 --              marks + CHROME
+--   T5 modal   the export window (LibKa0s-Export-1.0's, core/WidgetsSetup.lua NS.ExportWindow), on
+--              demand from the History tab: DIALOG, above the window that opens it
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console,
 -- the perf panel and the sim panel DIALOG, toplevel; the skin picker and menus FULLSCREEN_DIALOG;
 -- the Settings panel HIGH; GameTooltip TOOLTIP.
 C.LAYERS = {
-    STRATA = { WINDOW = "MEDIUM", POPUP = "HIGH" },
+    STRATA = { WINDOW = "MEDIUM", POPUP = "HIGH", MODAL = "DIALOG" },
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10 },
 }
 

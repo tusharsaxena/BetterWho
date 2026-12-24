@@ -16,7 +16,8 @@ local _, NS = ...
 -- THE TAB BODIES register here (MainWindow.RegisterTab), each `{ build(pane), refresh(pane),
 -- footer(pane)|nil, detail = { build(host), refresh(host) }|nil }`: built on the tab's first show,
 -- refreshed on every paint while it is the active tab. `footer` answers the footer's status line while
--- the tab is active (the Search tab's "143 people found"); a tab without one leaves the line empty. A
+-- the tab is active (the Search tab's "143 people found"), and may answer a second string for the
+-- footer's right line (the History tab's database size); a tab without one leaves both lines empty. A
 -- tab with no body keeps its placeholder line, so the window is never blank. The card registers once (MainWindow.RegisterCard, `{ build(host), show(host, key), hide(host) }`).
 --
 -- THE RIGHT PANE shows the card of the person last asked for (ShowCard, a row click in any tab), or
@@ -193,12 +194,15 @@ local function paintTabs(f, active)
     end
 end
 
--- The footer's status line: the active tab's `footer`, else empty.
+-- The footer's two lines: the active tab's `footer` (its left line, and its right one when it
+-- answers two), else empty.
 local function paintFooter(f, spec, pane)
     local foot = f.foot
     if not (foot and foot.SetLeft) then return end
-    local text = spec and pane.built and spec.footer and spec.footer(pane)
+    local text, right
+    if spec and pane.built and spec.footer then text, right = spec.footer(pane) end
     foot:SetLeft(type(text) == "string" and text or "")
+    if foot.SetRight then foot:SetRight(type(right) == "string" and right or "") end
 end
 
 local function paintPane(f, active)

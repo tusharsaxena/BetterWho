@@ -483,24 +483,42 @@ end
 --- @param doneFn function|nil
 --- @return table
 function Store.AllSightings(filter, chunkFn, doneFn)
-    local r = root()
-    local keys, pos, total = snapshotKeys(r), 1, 0
+    local walker, total = Store.Walker(filter), 0
     local handle = { stopped = false }
     function handle.Cancel() handle.stopped = true end
     local function step()
         if handle.stopped then return end
-        local start, chunk, walked = clock(), {}, 0
-        while pos <= #keys and walked < Store.CHUNK_PEOPLE and clock() - start < Store.CHUNK_MS do
-            collect(r, keys[pos], filter, chunk)
-            pos, walked = pos + 1, walked + 1
-        end
+        local chunk, done = walker.Step(Store.CHUNK_MS)
         total = total + #chunk
         if #chunk > 0 and chunkFn then chunkFn(chunk) end
-        if pos <= #keys then return later(step) end
+        if not done then return later(step) end
         if doneFn then doneFn(total) end
     end
     step()
     return handle
+end
+
+--- The walk AllSightings steps, for a caller that drives its own steps (the History tab's gather,
+--- the export's stepped build): `walker.Step(budgetMs)` answers the next step's kept sightings (each
+--- whole person, newest first, each carrying `.key`) and whether the walk is done. A step stops at
+--- CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are
+--- snapshotted when the walker is made.
+--- @param filter function|nil
+--- @return table { Step = fn(budgetMs) -> chunk, done }
+function Store.Walker(filter)
+    local r = root()
+    local keys, pos = snapshotKeys(r), 1
+    local walker = {}
+    function walker.Step(budgetMs)
+        local start, chunk, walked = clock(), {}, 0
+        while pos <= #keys and (budgetMs == nil
+                or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs)) do
+            collect(r, keys[pos], filter, chunk)
+            pos, walked = pos + 1, walked + 1
+        end
+        return chunk, pos > #keys
+    end
+    return walker
 end
 
 -- ── notes, tags, contact ─────────────────────────────────────────────────────────────────────
@@ -849,6 +867,26 @@ function Store.Prune(now, budgetMs)
     pruneState = nil
     if st.removed then changed(nil) end
     return true
+end
+
+--- Delete one of `key`'s sightings, the one stored at time `t` (the History tab's row menu). The
+--- person's summary stays. Answers whether a sighting went.
+--- @param key string
+--- @param t number
+--- @return boolean
+function Store.DeleteSighting(key, t)
+    local r = root()
+    local list = type(key) == "string" and r.sightings[key] or nil
+    if not list or type(t) ~= "number" then return false end
+    for i = #list, 1, -1 do
+        if packedT(list[i]) == t then
+            table.remove(list, i)
+            if #list == 0 then r.sightings[key] = nil end
+            changed(key)
+            return true
+        end
+    end
+    return false
 end
 
 --- Forget `key` entirely: summary, sightings, note and tags. Answers whether anything was there.
