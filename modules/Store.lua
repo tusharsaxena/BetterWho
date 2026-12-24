@@ -344,18 +344,25 @@ local function idField(list, value)
     return b36(intern(list, value))
 end
 
---- A sighting packed into the store's string form (docs/schema.md). `s` is
---- { t, zone?, subzone?, level?, guild?, source, by? }. Interns into the attached root.
---- @param s table
---- @return string
-function Store.Pack(s)
-    local i = root().intern
+-- `s` packed against root `r`'s intern lists. The record passes the root it writes the string into
+-- (the real one, also in test mode), so the ids always index that root's lists (BW-RVW-01).
+local function pack(r, s)
+    local i = r.intern
     local guild = ""
     if s.guild == "" then guild = "0" elseif s.guild ~= nil then guild = b36(intern(i.guilds, s.guild)) end
     return table.concat({
         b36(s.t), idField(i.zones, s.zone), idField(i.zones, s.subzone),
         s.level and b36(s.level) or "", guild, SOURCE_CODE[s.source] or "", idField(i.chars, s.by),
     }, ",")
+end
+
+--- A sighting packed into the store's string form (docs/schema.md). `s` is
+--- { t, zone?, subzone?, level?, guild?, source, by? }. Interns into the root the window reads (the
+--- overlay in test mode); the record packs into the root it writes.
+--- @param s table
+--- @return string
+function Store.Pack(s)
+    return pack(root(), s)
 end
 
 local PACKED = "^([^,]+),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*)$"
@@ -514,7 +521,7 @@ local function addSighting(r, key, broke, sighting)
     end
     local zoneId = sighting.zone and index(r.intern.zones)[sighting.zone]
     if not broke and insideCooldown(list, zoneId, sighting.t, cooldown) then return false end
-    list[#list + 1] = Store.Pack(sighting)
+    list[#list + 1] = pack(r, sighting)
     while #list > perPerson do table.remove(list, 1) end
     return true
 end

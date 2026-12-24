@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (15)
+### test_settings.lua (16)
 
 - settings: the pages register General, the six feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -343,7 +343,7 @@ Total.
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
 
-### test_testdata.lua (10)
+### test_testdata.lua (11)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -355,6 +355,7 @@ Total.
 - testsim_refuse_during_sim: test mode refuses to start while a simulation runs
 - testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
 - testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
+- testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by
 
 ### test_launcher.lua (4)
 
@@ -558,7 +559,7 @@ Total.
 | test_saved.lua | 7 |
 | test_compat.lua | 12 |
 | test_sim.lua | 13 |
-| test_testdata.lua | 10 |
+| test_testdata.lua | 11 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -579,4 +580,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **381** |
+| **Total** | **382** |

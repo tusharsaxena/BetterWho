@@ -180,3 +180,20 @@ test("testsim_actions_refused: the card's and the recruiting view's actions refu
     assertFalse(NS.Guilds.Whisper(key), "Whisper refused")
     assertEqual(TD.Root().people[key].contacted, nil, "not marked contacted")
 end))
+
+-- BW-RVW-01 (review F-001): the record packed against the overlay's intern lists while it wrote to the real root,
+-- so a real sighting taken in test mode carried the sample root's zone, guild and seen-by ids.
+-- red under: addSighting packing with Store.Pack (root(), the overlay) instead of pack(r, ...).
+test("testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by", fresh(function(real)
+    NS.ToggleTestMode()
+    NS.Capture.FromWho({ name = "Fieldone", realm = "Argent Dawn", level = 21, zone = "Thousand Needles",
+        guild = "Review Watch", classToken = "MAGE" })
+    NS.ToggleTestMode()
+    local key = Store.Key("Fieldone", "Argent Dawn")
+    assertTrue(real.sightings[key] ~= nil and #real.sightings[key] == 1, "one real sighting")
+    local s = Store.Sightings(key)()
+    assertEqual(s.zone, "Thousand Needles", "the zone it was seen in")
+    assertEqual(s.guild, "Review Watch", "the guild it was seen in")
+    assertEqual(s.by, NS.Compat.CharacterKey(), "seen by the player's own character")
+    assertEqual(Store.Person(key).lastZone, "Thousand Needles")
+end))
