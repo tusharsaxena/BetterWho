@@ -57,7 +57,7 @@
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
 | `groupsOpen[key]` | `true` for each person whose newest group entry is still open, so a new session closes the stale ones without walking everyone |
-| `saved` | the saved searches (BW-SAVED): `nextId`, and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild }|nil, remind, pin, created, lastRun, found, queries, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }} } }` (the last five absent before the first run; `delta` absent after a first run). Written by `modules/Saved.lua` alone; prune and purge never touch it |
+| `saved` | the saved searches (BW-SAVED): `nextId`, and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild }|nil, remind, pin, created, lastRun, found, queries, partial, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }} } }` (the run fields absent before the first run; `delta` absent after a first run; `partial = true` only after a run that hit the planner's floor, which keeps the last full run's `last` and has no `delta`). Written by `modules/Saved.lua` alone; prune and purge never touch it |
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, spec,
 talents }`, the last inspect only. `t` is when it was read, `ilvl` the client's equipped item level,

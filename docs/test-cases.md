@@ -265,13 +265,15 @@ Total.
 - guilds: the tally walks the people a step at a time and lands once
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 
-### test_saved.lua (5)
+### test_saved.lua (7)
 
 - saved_crud: make, list, edit, rename, the options and delete; bad input refused
 - saved_delta: new names, names not online now and level-ups since the last run
 - saved_login_reminder_never_runs: the login line's link runs it on a click, never by itself
 - saved_multiterm_merge: each term run in turn, one click each, merged by person
 - saved: the tab lists the searches, the detail shows what changed, the buttons act
+- saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
+- saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
 
 ### test_compat.lua (12)
 
@@ -485,7 +487,7 @@ Total.
 | test_history.lua | 11 |
 | test_insights.lua | 6 |
 | test_guilds.lua | 8 |
-| test_saved.lua | 5 |
+| test_saved.lua | 7 |
 | test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -507,4 +509,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **325** |
+| **Total** | **327** |

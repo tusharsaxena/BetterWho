@@ -223,7 +223,10 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   it starts the terms in the `/who` runner, puts the saved filters on the Search tab and opens it, where
   Continue is. The delta is stamped when the runner says `WHO_DONE` for that run (same runner serial);
   a stopped run, or a search started over it, stamps nothing. Only results that pass the saved filters
-  count. An unread level is never a level-up. Editing the terms or the filters forgets the last run.
+  count, but the filters never decide who is online: a person in the reply whom they now leave out (moved
+  zone, dinged out of the band) is not "not online now", and a ding still counts as a level-up. A run that
+  ends on the planner's floor (`floorHit`) is partial: stamped `partial` with when and how many, compared
+  with nothing, the last full run's people kept (Found reads "50+"). An unread level is never a level-up. Editing the terms or the filters forgets the last run.
   The login reminder is one chat line per search with the option on, once a session at the first
   stand-up, its link `|Haddon:BetterWho:saved:<id>|h` handed to `NS.Saved.OnItemRef` by
   `modules/Hooks.lua`'s one `SetItemRef` post-hook (probe P-LINK; the shift-click setting does not

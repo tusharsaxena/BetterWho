@@ -17,7 +17,7 @@ theme, and a retired number is never reused.
 | HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
 | INS-1..4 | Insights tab | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export |
 | GLD-1..5 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite |
-| SAVED-1..5 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin |
+| SAVED-1..6 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin, a partial run |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | TEST-1..2 | Test mode | Test mode and its end in combat |
@@ -363,6 +363,16 @@ theme, and a retired number is never reused.
 - **Expect:** After each login one chat line "Saved search <name>: [Run]" and no `/who` is sent until the
   click (probe P-LINK). The click opens the Search tab with the search running. The pinned search heads the
   Filter menu and runs on a click. The saved searches are the same on the other character (account-wide).
+- **Result:**
+
+### SAVED-6
+
+- **Do:** On a busy realm, save a search such as `60` (or `60 c-Warrior`) where one level, class and race is
+  still over fifty, and run it to the end twice. Then save a search with a Zone filter, run it, have a member
+  move to another zone, and run it again.
+- **Expect:** A run whose progress line says "50+ (could not split further)" shows Found as "50+" and the detail
+  says it was a partial run and compares nothing; no one is listed as new or not online. The member who moved
+  zone is not listed under "not online now".
 - **Result:**
 
 ## Launcher

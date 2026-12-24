@@ -8,7 +8,7 @@ local addonName, NS = ...
 -- ACCOUNT-WIDE. The list lives in the history store's root (BetterWhoDB.global.saved, reached through
 -- NS.Store.SavedSearches), so every character shares it and a scratch root (the suites, test and sim
 -- mode) has its own. Each entry: { id, name, terms = {text...}, filters|nil, remind, pin, created,
--- lastRun|nil, found|nil, queries|nil, last|nil = { [key] = level }, delta|nil = { new = {key...},
+-- lastRun|nil, found|nil, queries|nil, partial|nil, last|nil = { [key] = level }, delta|nil = { new = {key...},
 -- gone = {key...}, ups = {{ key, from, to }...} } } (docs/schema.md). Prune and purge never touch it.
 --
 -- A RUN IS A CLICK. Saved.Run starts the terms in NS.WhoRunner (one query sent, the rest each on a
@@ -21,6 +21,14 @@ local addonName, NS = ...
 -- there last time), not online now (there last time, not now) and level-ups (a known level that went
 -- up). A first run has nothing to compare with. A stopped run changes nothing (a partial result would
 -- call everyone not reached "not online"). An unread level never counts as a change and keeps the known one.
+-- The saved filters choose who the search's people are, never who is online: a person in the reply whom
+-- the filters now leave out (moved zone, dinged out of the level band) is not "not online now"; they
+-- drop out of the search's people, and a level that went up still counts as a level-up.
+--
+-- A FLOOR HIT IS PARTIAL. A run that ends with WHO_DONE(floorHit) listed only the first fifty of a
+-- part it could not split (docs/ARCHITECTURE.md), so its people are not everyone online: it is stamped
+-- (`partial`, when, how many found, the queries) and compared with nothing, and the last full run's
+-- people stay for the next run to compare with.
 --
 -- EDIT (builder's call). New terms or new filters forget the last run: its people belong to the old
 -- search, so the next run is a first run.
@@ -151,7 +159,7 @@ local function sameFilters(a, b)
 end
 
 local function forgetRun(e)
-    e.lastRun, e.found, e.queries, e.last, e.delta = nil, nil, nil, nil, nil
+    e.lastRun, e.found, e.queries, e.last, e.delta, e.partial = nil, nil, nil, nil, nil, nil
 end
 
 -- ── making and changing ─────────────────────────────────────────────────────────────────────
@@ -259,25 +267,28 @@ local function byKey(a, b) return a < b end
 --- @param filters table|nil
 --- @return table|nil delta, table last, number found
 function S.Delta(last, rows, filters)
-    local now, found = {}, 0
+    local now, online, found = {}, {}, 0
     local d = last and { new = {}, gone = {}, ups = {} } or nil
     for _, r in ipairs(rows or {}) do
         local key = r.key
-        if key and now[key] == nil and (not filters or NS.SearchTab.Matches(r, filters)) then
-            found = found + 1
+        if key and not online[key] then
+            online[key] = true
             local was = last and last[key]
             local lv = type(r.level) == "number" and r.level or ((was and was > 0) and was or 0)
-            now[key] = lv
-            if d and was == nil then
-                d.new[#d.new + 1] = key
-            elseif d and was > 0 and lv > was then
+            local kept = not filters or NS.SearchTab.Matches(r, filters)
+            if kept then
+                found = found + 1
+                now[key] = lv
+                if d and was == nil then d.new[#d.new + 1] = key end
+            end
+            if d and was ~= nil and was > 0 and lv > was then
                 d.ups[#d.ups + 1] = { key = key, from = was, to = lv }
             end
         end
     end
     if d then
         for key in pairs(last) do
-            if now[key] == nil then d.gone[#d.gone + 1] = key end
+            if not online[key] then d.gone[#d.gone + 1] = key end
         end
         table.sort(d.new, byKey)
         table.sort(d.gone, byKey)
@@ -287,17 +298,24 @@ function S.Delta(last, rows, filters)
 end
 
 --- Stamp a finished run on the search: the delta against its last run, the people found, when, and how
---- many queries it took.
+--- many queries it took. A `partial` run (a floor hit, see A FLOOR HIT IS PARTIAL) is stamped with no
+--- delta and keeps the last full run's people.
 --- @param id number
 --- @param rows table[]
 --- @param now number
 --- @param queries number|nil
+--- @param partial boolean|nil
 --- @return boolean
-function S.Commit(id, rows, now, queries)
+function S.Commit(id, rows, now, queries, partial)
     local e = S.Get(id)
     if not e then return false end
     local d, last, found = S.Delta(e.last, rows, e.filters)
-    e.delta, e.last, e.found, e.lastRun, e.queries = d, last, found, now, queries
+    if partial then
+        e.delta, e.partial = nil, true
+    else
+        e.delta, e.last, e.partial = d, last, nil
+    end
+    e.found, e.lastRun, e.queries = found, now, queries
     changed()
     return true
 end
@@ -327,6 +345,10 @@ end
 --- @return table
 function S.DeltaLines(e)
     local d = e and e.delta
+    if e and e.partial then
+        return { first = L["Partial run: a part over %d could not be split, so nothing is compared."]:format(
+            NS.WhoRunner.CAP) }
+    end
     if not d then
         if e and e.lastRun then return { first = L["First run: nothing to compare with yet."] } end
         return { first = L["Not run yet."] }
@@ -348,6 +370,7 @@ end
 --- @return string
 function S.FoundText(e)
     if not (e and e.found) then return "" end
+    if e.partial then return L["%d+"]:format(e.found) end
     local n = e.delta and #e.delta.new or 0
     if n > 0 then return L["%d +%d"]:format(e.found, n) end
     return tostring(e.found)
@@ -388,14 +411,15 @@ function S.Run(id)
     return true
 end
 
---- WHO_DONE: stamp the run Saved.Run started, when it is that search's and it ran to the end.
+--- WHO_DONE: stamp the run Saved.Run started, when it is that search's and it ran to the end; a floor
+--- hit is stamped partial.
 function S.OnDone()
     local p = pending
     pending = nil
     if not p then return end
     local st = NS.WhoRunner.State()
     if st.serial ~= p.serial or st.stopped then return end
-    S.Commit(p.id, NS.WhoRunner.Results(), time(), st.i)
+    S.Commit(p.id, NS.WhoRunner.Results(), time(), st.i, st.floorHit == true)
 end
 
 -- ── the login reminder ──────────────────────────────────────────────────────────────────────

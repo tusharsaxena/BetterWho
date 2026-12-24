@@ -405,3 +405,68 @@ test("saved: the tab lists the searches, the detail shows what changed, the butt
     if not ok then error(err, 0) end
     assertEqual(NS.SavedTab.FooterText(), "1 saved search")
 end))
+
+test("saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up", fresh(function()
+    local function r(name, level, over)
+        local o = { key = key(name), name = name, level = level, guild = "RUNT", classToken = "PRIEST",
+            zone = "Orgrimmar" }
+        for k, v in pairs(over or {}) do o[k] = v end
+        return o
+    end
+    -- red under: the saved filters dropping a person before the compare, so moving zone reads as gone
+    local zone = { zone = "Orgrimmar" }
+    local _, last = S.Delta(nil, { r("Mendsalot", 60), r("Holypally", 60) }, zone)
+    local d, now, found = S.Delta(last, { r("Mendsalot", 60, { zone = "Durotar" }), r("Holypally", 60) }, zone)
+    assertEqual(found, 1, "only the person inside the filters is found")
+    assertEqual(#d.gone, 0, "Mendsalot is online, in Durotar: not 'not online now'")
+    assertEqual(now[key("Mendsalot")], nil, "and no longer one of the search's people")
+    -- red under: a ding out of the saved level band reported as gone, never as a level-up
+    local band = { level = { 50, 59 } }
+    _, last = S.Delta(nil, { r("Stabbz", 59), r("Pom", 55) }, band)
+    d = S.Delta(last, { r("Stabbz", 60), r("Pom", 55) }, band)
+    assertEqual(#d.gone, 0, "Stabbz dinged 60: not 'not online now'")
+    assertEqual(#d.ups, 1, "the ding is a level-up")
+    assertEqual(d.ups[1].key, key("Stabbz"))
+    assertEqual(d.ups[1].from, 59)
+    assertEqual(d.ups[1].to, 60)
+    -- someone truly gone is still gone
+    d = S.Delta(last, { r("Pom", 55) }, band)
+    assertEqual(keys(d.gone), key("Stabbz"))
+end))
+
+test("saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared", fresh(function()
+    local s = S.Create("Orc warriors", "60 c-Warrior r-Orc")
+    local function many(prefix, n)
+        local out = {}
+        for i = 1, n do out[i] = row(prefix .. string.char(96 + (i - 1) % 26 + 1) .. string.char(97 + math.floor((i - 1) / 26))) end
+        return out
+    end
+    -- a full first run
+    install(function() return { row("Grimtusk"), row("Selwyn") } end)
+    assertTrue(S.Run(s.id))
+    reply()
+    local e = S.Get(s.id)
+    assertEqual(e.found, 2)
+    local fullLast = e.last
+    -- red under: WHO_DONE(floorHit) committed as a full run, its 50 of 120 compared with the last run
+    install(function() return many("Orc", 50), 120 end)
+    assertTrue(S.Run(s.id))
+    reply()
+    assertTrue(Runner.State().floorHit, "the runner hit its floor")
+    e = S.Get(s.id)
+    assertTrue(e.partial == true, "stamped partial")
+    assertEqual(e.delta, nil, "nothing compared")
+    assertEqual(e.found, 50)
+    assertTrue(e.last == fullLast, "the last full run's people kept for the next compare")
+    local lines = S.DeltaLines(e)
+    assertTrue(lines.first ~= nil and lines.first:find("50", 1, true) ~= nil, tostring(lines.first))
+    assertEqual(S.FoundText(e), "50+")
+    -- the next full run compares with the last full one
+    install(function() return { row("Grimtusk"), row("Barkbark") } end)
+    assertTrue(S.Run(s.id))
+    reply()
+    e = S.Get(s.id)
+    assertEqual(e.partial, nil, "a full run clears the mark")
+    assertEqual(keys(e.delta.new), key("Barkbark"))
+    assertEqual(keys(e.delta.gone), key("Selwyn"))
+end))
