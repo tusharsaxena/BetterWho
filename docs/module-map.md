@@ -34,7 +34,9 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `modules/WhoRunner.lua` | `NS.WhoRunner`, the `/who` search: one query per click (Start, Continue, Stop), the reply merged by person key and recorded through `NS.Capture.FromWho`, the planner's parts queued, the reply timeout, the three `WHO_*` messages |
 | `modules/WhoHook.lua` | `NS.WhoHook`, the `/who` hooks: the typed `/who` run in Better Who (*Replace /who output*), Blizzard's Who list kept off `WHO_LIST_UPDATE` while it is shut, the chat's `/who` lines quiet around a search, and Better Who docked beside the Who list opened by hand ([taint.md](taint.md)) |
 | `modules/Hooks.lua` | `NS.Hooks`, the popup card's ways in: a shift-clicked player name in chat (a `SetItemRef` post-hook), the **Better Who** entry on the chat-name and unit-frame player menus (`Menu.ModifyMenu`, with a manual inspect of an inspectable unit), and Retail's look-up button on each Group Finder applicant row ([taint.md](taint.md)) |
-| `modules/Window.lua` | The Better Who window: chrome, lock, fold, the two strips, the key binding, the dock beside Blizzard's Who list |
+| `modules/SplitPane.lua` | `NS.SplitPane`, the window's two panes: the list on the left, the card on the right, `SplitPane.Widths` (the card's fixed width, shrunk first in a narrow window) |
+| `modules/MainWindow.lua` | `NS.MainWindow`, the window's body: the tab strip (Search · Saved · Guilds · History · Insights), one list pane per tab, the card host and the tabs' detail views on the right, the tab and card registries, the remembered tab, and the openers `Open(tab)`, `ShowCard(key)` and `Toggle()` |
+| `modules/Window.lua` | The Better Who window's shell: chrome, lock, fold, the two strips, the key binding, the dock beside Blizzard's Who list; its body is `modules/MainWindow.lua`'s |
 | `modules/Sim.lua` | The simulator instance (`/bwho sim`), its refusals and panel |
 | `modules/Diagnostics.lua` | This addon's sections of the diagnostics report |
 | `settings/Schema.lua` | The schema instance and the one write seam |

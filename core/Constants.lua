@@ -47,4 +47,11 @@ C.WINDOW = {
     NAME = "BetterWhoWindow", WIDTH = 900, HEIGHT = 560, MIN_W = 640, MIN_H = 400,
     INSET = 6,      -- the body's side margin
     DOCK_GAP = 4,   -- the gap beside Blizzard's Who list when the window opens docked to it
+    -- The tab strip under the title bar (modules/MainWindow.lua): each tab's width and height, the gap
+    -- between tabs.
+    TAB_W = 84, TAB_H = 24, TAB_GAP = 2,
+    -- The two panes under the strip (modules/SplitPane.lua): the card's width on the right, the least
+    -- it shrinks to, the list's least width on the left and the gap between them. MIN_W holds both
+    -- least widths with the gap and the insets.
+    CARD_W = 320, CARD_MIN = 260, LIST_MIN = 340, PANE_GAP = 6,
 }

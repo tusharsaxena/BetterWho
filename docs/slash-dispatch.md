@@ -10,7 +10,7 @@ console.
 | `help` | the library's help | answers |
 | `config` | `NS.OpenOptionsPanel` | answers |
 | `skin` | `NS.RunSkinVerb` | refused (one line) |
-| `show` / `hide` / `toggle` | `NS.Window.Show` / `Hide` / `Toggle` | refused |
+| `show` / `hide` / `toggle` | `NS.MainWindow.Open` / `NS.Window.Hide` / `NS.MainWindow.Toggle` | refused |
 | `lock` / `unlock` | `NS.SetByPath("locked", ...)` then the stored echo | refused |
 | `test` | `NS.ToggleTestMode` | refused |
 | `sim` | `NS.Sim:RunVerb` (the library's verb tree: status, scenarios, `stop`) | refused |

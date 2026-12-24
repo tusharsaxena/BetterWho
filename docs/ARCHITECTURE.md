@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -34,7 +34,7 @@ the skin, the capture switches (*Inspect automatically* among them), cooldown an
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
-`modules/Window.lua` alone. Every key, writer and migration: [schema.md](schema.md).
+`modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone. Every key, writer and migration: [schema.md](schema.md).
 
 ## Message Bus
 
@@ -42,7 +42,8 @@ Five messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, se
 `NS.ToggleTestMode` and heard by the window's own bus target. `NS.MSG.PERSON_UPDATED` =
 `Ka0s_BetterWho_PersonUpdated` (the execution plan's `BW_PERSON_UPDATED`, architecture-§4), sent by
 `modules/Store.lua` on any change to a person with the key, or with nil after a prune or a purge
-that changed many. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
+that changed many; `modules/MainWindow.lua`'s own bus target hears it and repaints the card it shows when
+the key is that card's person or nil. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
 `NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
 payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
 `modules/WhoRunner.lua` for the Search tab; `WHO_PROGRESS` is also heard by `modules/WhoHook.lua`'s own
@@ -101,8 +102,8 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   typed `/who` would. While the setting is on, a search made in Blizzard's list with that list shut
   (another addon calling `SendWho`) does not pop it either. The chat filter drops a `/who` line
   printed by anyone inside a Better Who search's quiet window. The setting has no row until
-  BW-SETTINGS, whose row calls `NS.WhoHook.Sync`; a typed `/who` opens the scaffold's window shell
-  (`NS.Window.Show`) until BW-WIN's tabs land. On WoW Forever the hand-opened Who tab does not fill
+  BW-SETTINGS, whose row calls `NS.WhoHook.Sync`; a typed `/who` opens the window on the Search tab
+  (`NS.MainWindow.Open("search")`). On WoW Forever the hand-opened Who tab does not fill
   from the last reply as it opens (Blizzard's `LFGWhoListFrame` refreshes only on a reply).
 - The capture switches and the never-record list have no settings rows yet (BW-SETTINGS); they hold
   their defaults (everything on, no zone listed).
@@ -129,13 +130,21 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   with the client's own `WHO_LIST_FORMAT` and `WHO_LIST_GUILD_FORMAT`; race and class are left
   unknown when the line's class is not one of the client's male class names, as a female form in
   some locales is not). Until BW-POPUP
-  lands, every hook opens the main window in the card's place. The four switches (`hooks.shiftClick`,
+  lands, every hook opens the main window on the person's card (`NS.MainWindow.ShowCard`). The four switches (`hooks.shiftClick`,
   `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) have no settings rows until BW-SETTINGS, whose
   applicant row calls `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's applicant
   rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
-- The window is a shell. Search, history, the character card and insights arrive with BW-SEARCH,
-  BW-SIGHT, BW-HIST, BW-CARD and BW-INSIGHT.
+- The window has its tabs (Search · Saved · Guilds · History · Insights) and its two panes (BW-WIN), but
+  every tab shows its placeholder line, and the right pane a picked person's name, until BW-SEARCH,
+  BW-SAVED, BW-GUILDS, BW-HIST, BW-INS and BW-CARD register their bodies (`NS.MainWindow.RegisterTab`,
+  `NS.MainWindow.RegisterCard`).
+- The two panes (builder's call, BW-WIN): the card keeps a fixed width (`C.WINDOW.CARD_W`) and the list
+  takes the rest; a narrow window shrinks the card to `CARD_MIN` before the list gives up `LIST_MIN`.
+  The split is not draggable and not saved: the window's size is the one thing the player sets. The
+  right pane shows the card of the last person asked for, or the active tab's own detail view (a
+  tab body's `detail`: Guilds' selected guild, Saved's changes) when it has one and no card was asked
+  for since the tab was picked. The card's person is session-only; the active tab is remembered.
 - Test mode's strip promises sample players, but the window shows only its placeholder line until
   BW-TESTSIM fills the sample data and the simulator's scenarios.
 - `/bw` is claimed at PLAYER_LOGIN. An addon that registers `/bw` later (a load-on-demand addon

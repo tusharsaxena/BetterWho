@@ -16,8 +16,9 @@ NS.defaults = {
         -- control sets (`point`, `size`), written by modules/Window.lua alone (architecture-§5's
         -- named-owner rule; docs/ARCHITECTURE.md names the writer), with no default: it opens
         -- centered at C.WINDOW's size. `minimized` is the window folded to its title bar (the minimize
-        -- mark's state, stored like the lock and written by modules/Window.lua alone).
-        window = { minimized = false },
+        -- mark's state, stored like the lock and written by modules/Window.lua alone). `tab` is the
+        -- window's active tab (modules/MainWindow.lua's MW.TABS), written by modules/MainWindow.lua alone.
+        window = { minimized = false, tab = "search" },
         -- The history store's rules (modules/Store.lua, spec §6.3 and §6.5). `capture.cooldown`: a
         -- sighting of the same person in the same zone inside this many seconds is a dedupe.
         -- `retention`: raw sightings are kept `sightingsDays`, a person's summary `peopleDays` after

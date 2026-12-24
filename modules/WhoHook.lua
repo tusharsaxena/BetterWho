@@ -121,7 +121,7 @@ function Hook.OnSlashWho(msg)
     local text = typed(msg)
     if text == "" then text = NS.Compat.DefaultWhoQuery() or "" end
     Hook.Sync()
-    NS.Window.Show()
+    NS.MainWindow.Open("search")
     if text == "" then return end
     if not NS.WhoRunner.Start(text) then
         -- the runner refused the query (it formats to nothing): the typed line still reaches the game

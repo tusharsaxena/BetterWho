@@ -33,10 +33,10 @@ NS.COMMANDS = {
     {"help",        L["List available commands"],                 function() cli:PrintHelp() end},
     {"config",      L["Open the settings panel"],                 function() NS.OpenOptionsPanel() end},
     {"skin",        L["Choose a skin: open the skin picker"],     function() NS.RunSkinVerb() end},
-    {"show",        L["Show the Better Who window"],              function() NS.Window.Show() end},
+    {"show",        L["Show the Better Who window"],              function() NS.MainWindow.Open() end},
     {"hide",        L["Hide the Better Who window"],              function() NS.Window.Hide() end},
     -- The one toggle handler the launcher's Show window entry and the key binding share (launcher-§6).
-    {"toggle",      L["Show or hide the Better Who window"],      function() NS.Window.Toggle() end},
+    {"toggle",      L["Show or hide the Better Who window"],      function() NS.MainWindow.Toggle() end},
     {"lock",        L["Lock the window in place"],                function() setAndEcho("locked", true) end},
     {"unlock",      L["Unlock the window so it can be dragged"],  function() setAndEcho("locked", false) end},
     {"test",        L["Turn test mode on or off"],                function() NS.ToggleTestMode() end},

@@ -62,7 +62,7 @@ NS.Launcher = lib:New({
     isSimMode      = function() return NS.IsSimMode() end,
     toggleSim      = function() NS.ToggleSim() end,
     isWindowShown  = function() return NS.Window.IsShown() end,
-    toggleWindow   = function() NS.Window.Toggle() end,
+    toggleWindow   = function() NS.MainWindow.Toggle() end,
 
     version       = function() return NS.Version() end,
     print         = function(line) NS.Print(line) end,

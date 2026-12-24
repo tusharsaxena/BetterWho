@@ -105,6 +105,12 @@ modules\WhoHook.lua
 # appends its ADDON_LOADED row and its steps to at FILE SCOPE; NS.Hooks, the shift-click, menu and applicant
 # hooks, installed by the stand-up.
 modules\Hooks.lua
+# Conventional: NS.SplitPane, the two panes, built by modules\MainWindow.lua at CALL time.
+modules\SplitPane.lua
+# LOAD-BEARING: after core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE
+# SCOPE; NS.MainWindow, the tabs and the panes, built and painted by modules\Window.lua at CALL time and
+# registered into by every tab body file after it.
+modules\MainWindow.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

@@ -143,6 +143,7 @@ Kit.run{
         "test_hooks",
         "test_slash",
         "test_window",
+        "test_mainwindow",
         "test_compat",
         "test_sim",
         "test_launcher",

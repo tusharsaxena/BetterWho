@@ -13,6 +13,7 @@
 | `locked` | `false` | the Lock frame row, the lock mark, `/bwho lock` and `/bwho unlock`, the launcher |
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `window.minimized` | `false` | the minimize mark (`modules/Window.lua`) |
+| `window.tab` | `"search"` | the window's active tab, one of `NS.MainWindow.TABS`: a tab click and `NS.MainWindow.Open(tab)` (`modules/MainWindow.lua`, its only writer); an unknown value reads as Search |
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
 | `capture.cooldown` | `3600` | no control yet (BW-SETTINGS adds the Capture rows); read by `modules/Store.lua` |
 | `capture.who`, `capture.world`, `capture.capitals` | `true`, `true`, `true` | no control yet (BW-SETTINGS); read by `modules/Capture.lua`: record `/who` rows, every unit source, sightings in capital cities (`defaults/Capitals.lua`) |

@@ -8,9 +8,9 @@ local addonName, NS = ...
 -- lock · minimize · settings · close (W.HeaderButtons), the test strip and the sim strip docked
 -- under the title bar (preview-mode), a footer (W.Footer) with the resize grip in its corner
 -- (Core.MakeResizable, hidden while locked), the fold to the title bar (W.Fold, with the mode
--- marker), the fade (W.Fader) and Escape (UISpecialFrames). The body is empty: the tabs (Search ·
--- Saved · Guilds · History · Insights), the list and the card are BW-WIN's (the execution plan),
--- hung from `f.top`, which follows the strips.
+-- marker), the fade (W.Fader) and Escape (UISpecialFrames). The body is modules/MainWindow.lua's: the
+-- tabs (Search · Saved · Guilds · History · Insights) and the two panes, built into this frame by
+-- NS.MainWindow.Build and painted by NS.MainWindow.Paint, hung from `f.top`, which follows the strips.
 --
 -- THE BINDING (Bindings.xml, in this addon's category): Show window,
 -- `CLICK BetterWhoToggleWindow:LeftButton`, one toggle per press, W.Toggle, the handler the
@@ -190,14 +190,6 @@ local function buildTitle(f)
     f.simStrip = buildStrip(f, bar, "sim", L["Sim mode: the window shows a simulated session. Nothing is saved."], placeTop)
 end
 
-local function buildBody(f)
-    f.empty = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    f.empty:SetPoint("TOP", f.top, "BOTTOM", 0, -120)
-    f.empty:SetText(L["Search, history and insights open here."])
-    NS.Skin.Font(f.empty)
-    NS.Skin.Text(f.empty, "text.muted")
-end
-
 local function buildFooter(f)
     f.foot = NS.MakeFooter(f, { grip = true }) or NS.BareFooter(f)
 end
@@ -243,7 +235,7 @@ end
 
 -- ── the fold (standalone-windows, *The minimize mark*) ──────────────────────────────────────
 
-local FOLD_BODY = { "strip", "simStrip", "empty", "foot" }
+local FOLD_BODY = { "strip", "simStrip", "tabStrip", "split", "foot" }
 
 -- The fold's `body`: one object whose SetShown hides the shown parts and shows them again.
 local function foldBody(f)
@@ -320,8 +312,8 @@ local function build()
     applySize()
     applyPoint()
     buildTitle(f)
-    buildBody(f)
     buildFooter(f)
+    NS.MainWindow.Build(f)
     makeResizable(f)
     NS.ApplySkin(f)
     NS.Skin.Shell(f, { noTopBar = true })
@@ -355,9 +347,9 @@ end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────
 
--- One paint of the body. The scaffold's body is the one muted line; BW-WIN paints the tabs here.
+-- One paint of the body: the tabs, the active tab's pane and the right pane (modules/MainWindow.lua).
 local function paint()
-    frame.empty:SetShown(true)
+    NS.MainWindow.Paint(frame)
 end
 
 --- One repaint of an open window (the perf scenarios and the suites). A no-op while it is closed.

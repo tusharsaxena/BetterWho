@@ -67,7 +67,7 @@ end
 local function live() return not NS.IsStoodDown() end
 
 --- Open the popup card for `key` (NS.Popup.Show); before the popup exists (BW-POPUP) the main window
---- opens instead. False for no key.
+--- opens on the person's card instead. False for no key.
 --- @param key string|nil
 --- @return boolean
 function Hooks.Open(key)
@@ -76,7 +76,7 @@ function Hooks.Open(key)
     if type(popup) == "table" and type(popup.Show) == "function" then
         popup.Show(key)
     else
-        NS.Window.Show()
+        NS.MainWindow.ShowCard(key)
     end
     return true
 end

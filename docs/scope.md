@@ -12,8 +12,9 @@ Better Who is a better `/who`. Three questions, one window:
   BW-INSIGHT).
 
 This scaffold (BW-SCAF) ships the shell those features land in: the window, the settings, the slash
-commands, the launcher, test mode, the simulator's host and the diagnostics report. The window says
-"Search, history and insights open here." until the features arrive.
+commands, the launcher, test mode, the simulator's host and the diagnostics report. The window
+(BW-WIN) carries the tab strip and the two panes; each tab shows a placeholder line until its feature
+arrives.
 
 ## What it deliberately does not do
 

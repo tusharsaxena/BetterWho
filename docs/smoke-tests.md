@@ -12,7 +12,7 @@ theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on both clients, the first-run skin picker |
 | SLASH-1..3 | Slash | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
-| WINDOW-1..5 | Window | Toggle, position, lock, fold, the key binding |
+| WINDOW-1..8 | Window | Toggle, position, lock, fold, the key binding, the tabs and the two panes |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | TEST-1..2 | Test mode | Test mode and its end in combat |
@@ -103,6 +103,28 @@ theme, and a retired number is never reused.
 
 - **Do:** Bind Toggle Better Who window in Keybindings and press it twice.
 - **Expect:** The window opens and closes.
+- **Result:**
+
+### WINDOW-6
+
+- **Do:** `/bwho show`; click each tab in turn (Search, Saved, Guilds, History, Insights).
+- **Expect:** The tab strip sits under the title bar in that order; the clicked tab is marked selected
+  and its pane shows its line; the right pane says "Select a player to see their card."
+- **Result:**
+
+### WINDOW-7
+
+- **Do:** Click the History tab, close the window, `/reload`, `/bwho show`; then type `/who` with any name.
+- **Expect:** The window reopens on History; the typed `/who` switches it to Search.
+- **Result:**
+
+### WINDOW-8
+
+- **Do:** Drag the resize grip to make the window as narrow as it goes, then wide again, on both skins
+  you use; fold and expand it.
+- **Expect:** The list stays on the left and the card pane on the right with a rule between them; the
+  card pane narrows a little before the list does and never overlaps it; the fold hides the tabs and
+  both panes, and the expand brings them back.
 - **Result:**
 
 ## Launcher

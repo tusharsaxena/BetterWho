@@ -180,6 +180,22 @@ Total.
 - window: the fold collapses the body and a second toggle restores it
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
 
+### test_mainwindow.lua (13)
+
+- mainwindow_tabs_order: the strip is Search, Saved, Guilds, History, Insights, left to right
+- mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
+- mainwindow_open_tab_remembered: Open(tab) selects the tab, stores it and the next open keeps it
+- mainwindow_tab_click: clicking a tab selects it
+- mainwindow_lazy_build: a registered tab body is built once, on its first show, and refreshed on each paint
+- mainwindow_showcard: ShowCard opens the window and hands the key to the card host
+- mainwindow_card_placeholder: with no card picked the right pane says how to pick one
+- mainwindow_card_follows_person_updated: the shown card repaints on its person's message only
+- mainwindow_toggle: Toggle opens a closed window and closes an open one
+- mainwindow_stood_down: Open and ShowCard refuse while the addon is stood down
+- mainwindow_fold: the fold hides the tabs and the panes and the expand brings them back
+- splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
+- mainwindow: the typed /who's window opens on the Search tab
+
 ### test_compat.lua (12)
 
 - compat: the client key matches the kit profile this run loads
@@ -385,6 +401,7 @@ Total.
 | test_hooks.lua | 8 |
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
+| test_mainwindow.lua | 13 |
 | test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -406,4 +423,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **256** |
+| **Total** | **269** |
