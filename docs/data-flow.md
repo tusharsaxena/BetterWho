@@ -146,3 +146,13 @@ a second `/bwho test` ends it and closes the window it opened. Sample players ar
 `/bwho sim` opens the simulator's panel. A scenario (none yet; BW-TESTSIM) refuses to start while
 stood down, in test mode, in combat, in an instance or in a group. While one runs the sim strip docks
 under the title bar.
+
+## The character card
+
+`modules/CardData.lua` reads one person through `NS.Store.Person` and `NS.Store.Sightings` (Seen's usual
+zones), `NS.Groups.For` and `NS.Groups.Count` (With you, *Grouped N×*), `NS.SearchTab.Known` (*New to
+you*) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing.
+`modules/Card.lua` draws that model in the right pane and writes only through the store's setters
+(`SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
+`NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`). Whisper, Invite, Add
+friend and Ignore go through `NS.Compat` and store nothing.

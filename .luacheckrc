@@ -36,6 +36,9 @@ read_globals = {
   -- the inspect cache's reads (core/Compat.lua, probes P-INSPECT and P-TALENTS)
   "CheckInteractDistance", "NotifyInspect", "ClearInspectPlayer", "hooksecurefunc", "GetInventoryItemLink",
   "C_PaperDollInfo", "C_SpecializationInfo", "GetInspectSpecialization", "C_Traits",
+  -- the character card's reads and actions (core/Compat.lua, BW-CARD)
+  "GetSpecializationInfoByID", "RaiderIO", "C_Item", "GetItemIcon", "ITEM_QUALITY_COLORS", "ChatFrameUtil",
+  "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }
 

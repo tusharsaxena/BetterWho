@@ -137,7 +137,7 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   source (probe P-MENU2 confirms them in game).
 - The window has its tabs (Search · Saved · Guilds · History · Insights) and its two panes (BW-WIN).
   The Search tab has its body (BW-SEARCH); every other tab shows its placeholder line, and the right pane
-  a picked person's name, until BW-SAVED, BW-GUILDS, BW-HIST, BW-INS and BW-CARD register their bodies
+  a picked person's name, until BW-SAVED, BW-GUILDS, BW-HIST and BW-INS register their bodies (BW-CARD's card is registered)
   (`NS.MainWindow.RegisterTab`, `NS.MainWindow.RegisterCard`). A tab body may answer the footer's
   status line (`footer`); a tab without one leaves it empty.
 - The Search tab (builder's calls, BW-SEARCH): the Search button and Enter in the box continue the
@@ -158,6 +158,18 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   right pane shows the card of the last person asked for, or the active tab's own detail view (a
   tab body's `detail`: Guilds' selected guild, Saved's changes) when it has one and no card was asked
   for since the tab was picked. The card's person is session-only; the active tab is remembered.
+- The character card (builder's calls, BW-CARD): the verdict strip, the note and the actions show for
+  everyone, a never-seen player included ("Never seen"); every other section hides without data
+  (`NS.CardData.Build` leaves it out). The note is one line edited in place: Enter or leaving the box
+  saves it, Escape puts the stored note back. "+ tag" opens a text box with a tone button (Good,
+  Caution, Bad, painted `sem.good`, `sem.warn`, `sem.bad`); a click on a tag offers Remove. Raider.IO is
+  read defensively from its public profile table (`mythicKeystoneProfile`, `raidProfile`), so a shape
+  it changes hides the section rather than raising; the owner's smoke confirms the fields on a live
+  install. Raider.IO names a main only by score, so *Main* shows the main's M+ score. Talents show no
+  line (Retail's loadout string is not readable text); the … menu copies it. Inspect is offered only
+  while the person is the target, focus, mouseover or a group member the client can inspect. Forget
+  player asks first (`BETTERWHO_FORGET`) and closes the card. With you lists at most
+  `NS.CardData.WITH_YOU_ROWS` (8) lines, then "and N more".
 - Test mode's strip promises sample players, but the window shows only its placeholder line until
   BW-TESTSIM fills the sample data and the simulator's scenarios.
 - `/bw` is claimed at PLAYER_LOGIN. An addon that registers `/bw` later (a load-on-demand addon

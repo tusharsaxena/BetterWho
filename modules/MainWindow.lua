@@ -17,7 +17,7 @@ local _, NS = ...
 -- footer(pane)|nil, detail = { build(host), refresh(host) }|nil }`: built on the tab's first show,
 -- refreshed on every paint while it is the active tab. `footer` answers the footer's status line while
 -- the tab is active (the Search tab's "143 people found"); a tab without one leaves the line empty. A
--- tab with no body keeps its placeholder line, so the window is never blank. The card registers once (MainWindow.RegisterCard, `{ build(host), show(host, key) }`).
+-- tab with no body keeps its placeholder line, so the window is never blank. The card registers once (MainWindow.RegisterCard, `{ build(host), show(host, key), hide(host) }`).
 --
 -- THE RIGHT PANE shows the card of the person last asked for (ShowCard, a row click in any tab), or
 -- the active tab's own detail view when it has one and no card was asked for since the tab was picked
@@ -103,11 +103,12 @@ function MW.UnregisterTab(key)
     if pane then pane.built = nil end
 end
 
---- Keep the card (BW-CARD): `{ build(host), show(host, key) }`, or nil to drop it (the suites).
+--- Keep the card (BW-CARD): `{ build(host), show(host, key), hide(host)|nil }` (`hide` takes the built
+--- card down while no person is picked), or nil to drop it (the suites).
 --- @param spec table|nil
 function MW.RegisterCard(spec)
     cardSpec = spec
-    local f = NS.Window.Frame()
+    local f = NS.Window and NS.Window.Frame()   -- nil at load: modules/Window.lua loads after
     if f and f.cardHost then f.cardHost.built = nil end
 end
 
@@ -232,6 +233,7 @@ end
 
 local function paintCard(card)
     if not (cardKey and cardSpec) then
+        if card.built and cardSpec and cardSpec.hide then cardSpec.hide(card) end
         local p = cardKey and NS.Store.Person(cardKey)
         card.placeholder:SetText(cardKey and (p and p.name or cardKey) or L["Select a player to see their card."])
         card.placeholder:Show()

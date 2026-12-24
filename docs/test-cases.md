@@ -204,6 +204,18 @@ Total.
 - searchtab: a row click shows that person's card
 - searchtab: an empty box searches nothing and says how to search
 
+### test_card.lua (9)
+
+- card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
+- card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
+- card_new_to_you_tag: New to you marks a person with no history before today
+- card_grouped_tag: Grouped N× with when last, from Better Who's own group record
+- card_with_you_and_seen: the timeline lists groups and their loot; Seen reads the history
+- card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
+- card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
+- card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
+- card_age_text: ages read now, minutes, hours, days, months
+
 ### test_compat.lua (12)
 
 - compat: the client key matches the kit profile this run loads
@@ -411,6 +423,7 @@ Total.
 | test_window.lua | 13 |
 | test_mainwindow.lua | 13 |
 | test_searchtab.lua | 5 |
+| test_card.lua | 9 |
 | test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -432,4 +445,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **274** |
+| **Total** | **283** |

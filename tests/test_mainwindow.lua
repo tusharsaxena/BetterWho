@@ -96,7 +96,7 @@ test("mainwindow_showcard: ShowCard opens the window and hands the key to the ca
     assertEqual(shownKey, "Zul-stormrage", "the card painted the key")
     assertFalse(NS.Window.Frame().cardHost.placeholder:IsShown(), "the empty card line hides")
     assertFalse(NS.MainWindow.ShowCard(nil), "no key, no card")
-    NS.MainWindow.RegisterCard(nil)
+    NS.MainWindow.RegisterCard({ build = NS.Card.Build, show = NS.Card.Show, hide = NS.Card.Hide })   -- the real card back
     NS.Window.Hide()
 end)
 
@@ -121,7 +121,7 @@ test("mainwindow_card_follows_person_updated: the shown card repaints on its per
     assertEqual(paints, before + 1, "its own person's change repaints it")
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil)
     assertEqual(paints, before + 2, "a many-people change (prune, purge) repaints it")
-    NS.MainWindow.RegisterCard(nil)
+    NS.MainWindow.RegisterCard({ build = NS.Card.Build, show = NS.Card.Show, hide = NS.Card.Hide })   -- the real card back
     NS.Window.Hide()
 end)
 

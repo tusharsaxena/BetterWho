@@ -793,3 +793,116 @@ function Compat.ApplicantMemberName(applicantID, memberIdx)
   if not ok then return nil end
   return plainText(name)
 end
+
+-- ── The character card (BW-CARD): its reads and its actions ─────────────────────────────────
+
+--- A specialization id's name (GetSpecializationInfoByID's second answer), or nil: no id, no API, a
+--- raise, a secret or a blank. On WoW Forever the inspect cache's spec id is class-wide (probe
+--- P-TALENTS), and a name the client answers for it is shown as it is.
+--- @param id number|nil
+--- @return string|nil
+function Compat.SpecName(id)
+  id = plainNumber(id)
+  local fn = GetSpecializationInfoByID
+  if not (id and id > 0 and type(fn) == "function") then return nil end
+  local ok, _, name = pcall(fn, id)
+  if not ok then return nil end
+  return plainText(name)
+end
+
+--- Raider.IO's profile for a character (RaiderIO.GetProfile, the addon's public API), the raw table
+--- for modules/CardData.lua to read, or nil: not Retail (Raider.IO is Retail's alone, a declaration,
+--- clients-§4; spec §2), the addon not loaded, a raise or no profile.
+--- @param name string
+--- @param realm string|nil
+--- @return table|nil
+function Compat.RaiderIOProfile(name, realm)
+  if not Compat.ForClient({ "retail" }) then return nil end
+  name = plainText(name)
+  local rio = RaiderIO
+  if not (name and type(rio) == "table" and type(rio.GetProfile) == "function") then return nil end
+  local ok, prof = pcall(rio.GetProfile, name, plainText(realm))
+  if not ok or type(prof) ~= "table" then return nil end
+  return prof
+end
+
+--- An item link's icon (C_Item.GetItemIconByID, then GetItemIcon), or nil.
+--- @param link string
+--- @return number|string|nil
+function Compat.ItemIcon(link)
+  link = plainText(link)
+  if not link then return nil end
+  local ci = C_Item
+  local fn = ci and ci.GetItemIconByID or GetItemIcon
+  if type(fn) ~= "function" then return nil end
+  local ok, icon = pcall(fn, link)
+  if not ok or isSecret(icon) then return nil end
+  return icon
+end
+
+--- An item quality's color as r, g, b (C_Item.GetItemQualityColor, then ITEM_QUALITY_COLORS), or nil.
+--- The client's own meaning colors, never a value of this addon's (skinning-§9).
+--- @param q number|nil
+--- @return number|nil r, number|nil g, number|nil b
+function Compat.QualityColor(q)
+  q = plainNumber(q)
+  if not q then return nil end
+  local ci = C_Item
+  if ci and type(ci.GetItemQualityColor) == "function" then
+    local ok, r, g, b = pcall(ci.GetItemQualityColor, q)
+    if ok and plainNumber(r) and plainNumber(g) and plainNumber(b) then return r, g, b end
+  end
+  local c = type(ITEM_QUALITY_COLORS) == "table" and ITEM_QUALITY_COLORS[q]
+  if type(c) ~= "table" or not (plainNumber(c.r) and plainNumber(c.g) and plainNumber(c.b)) then return nil end
+  return c.r, c.g, c.b
+end
+
+--- Open the chat edit box with a whisper to `name` ready (ChatFrameUtil.SendTell, then
+--- ChatFrame_SendTell). Never sends anything. Answers whether a path was there.
+--- @param name string
+--- @return boolean
+function Compat.SendTell(name)
+  name = plainText(name)
+  if not name then return false end
+  local util = ChatFrameUtil
+  local fn = util and util.SendTell or ChatFrame_SendTell
+  if type(fn) ~= "function" then return false end
+  fn(name)
+  return true
+end
+
+--- Invite `name` to the group (C_PartyInfo.InviteUnit, then InviteUnit). Answers whether a path was
+--- there.
+--- @param name string
+--- @return boolean
+function Compat.InviteByName(name)
+  name = plainText(name)
+  if not name then return false end
+  local pi = C_PartyInfo
+  local fn = pi and pi.InviteUnit or InviteUnit
+  if type(fn) ~= "function" then return false end
+  fn(name)
+  return true
+end
+
+--- Add `name` to the friends list (C_FriendList.AddFriend). Answers whether the API was there.
+--- @param name string
+--- @return boolean
+function Compat.AddFriend(name)
+  name = plainText(name)
+  local fl = C_FriendList
+  if not (name and fl and type(fl.AddFriend) == "function") then return false end
+  fl.AddFriend(name)
+  return true
+end
+
+--- Add `name` to the ignore list (C_FriendList.AddIgnore). Answers whether the API was there.
+--- @param name string
+--- @return boolean
+function Compat.AddIgnore(name)
+  name = plainText(name)
+  local fl = C_FriendList
+  if not (name and fl and type(fl.AddIgnore) == "function") then return false end
+  fl.AddIgnore(name)
+  return true
+end

@@ -114,6 +114,12 @@ modules\MainWindow.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the Search tab's body into at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE.
 modules\SearchTab.lua
+# Conventional: NS.CardData, the card's model (pure), read by modules\Card.lua and the popup card at CALL time;
+# it reads modules\Store.lua, modules\Groups.lua and modules\SearchTab.lua at CALL time.
+modules\CardData.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the card into at FILE SCOPE, and
+# modules\CardData.lua (NS.CardData), which it draws.
+modules\Card.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

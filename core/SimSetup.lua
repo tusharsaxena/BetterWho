@@ -13,13 +13,15 @@ local addonName, NS = ...
 -- PURE. Which client this is (IsForever, IsRetail, ClientKey, ForClient) and how this client spells
 -- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey) are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
--- (Classes, ClassName, ClassColor, MaxLevel), the menu registration (ModifyMenus), the client's GlobalStrings
+-- (Classes, ClassName, ClassColor, MaxLevel), the card's item and spec reads (SpecName, ItemIcon,
+-- QualityColor), the menu registration (ModifyMenus), the client's GlobalStrings
 -- (GlobalString), the hooks' installs (HookNotifyInspect, HookSetItemRef, HookApplicantMember) and Blizzard's /who surfaces
 -- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter). The /who reads (SendWho,
 -- WhoCount, WhoInfo, DefaultWhoQuery), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
 -- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InspectItemLevel, InspectSpecID,
 -- InspectTalents), Races (which reads the player's faction), the sighting reads (UnitGUID,
--- UnitPlayer, ZoneText, GroupUnits) and the instance read (InstanceInfo) are wrapped, so a
+-- UnitPlayer, ZoneText, GroupUnits), the instance read (InstanceInfo) and the card's Raider.IO read
+-- and actions (RaiderIOProfile, SendTell, InviteByName, AddFriend, AddIgnore) are wrapped, so a
 -- simulation can script /who replies, the players it sees, their gear and the group's whereabouts.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
@@ -38,6 +40,7 @@ local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
   RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true,
   IsSecret = true, Classes = true, ClassName = true, ClassColor = true, MaxLevel = true, ModifyMenus = true,
+  SpecName = true, ItemIcon = true, QualityColor = true,
   GlobalString = true, HookNotifyInspect = true, HookSetItemRef = true, HookApplicantMember = true,
   WhoListFrames = true, SlashWho = true, SetSlashWho = true, WhoListDisabled = true, AddChatFilter = true,
 }
