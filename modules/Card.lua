@@ -486,10 +486,13 @@ function PAINT.actions() return GAP + BTN_H + PAD end
 
 -- ── the verdict strip ───────────────────────────────────────────────────────────────────────
 
-local function buildVerdict(card)
-    local v = CreateFrame("Frame", nil, card.content)
-    v:SetPoint("TOPLEFT", card.content, "TOPLEFT", 0, 0)
-    v:SetPoint("TOPRIGHT", card.content, "TOPRIGHT", 0, 0)
+-- Build the verdict strip into `parent` (the card's scroll content; the popup card's body) and hang
+-- its parts on `card` (name, realm, line, guild, verdict).
+local function buildVerdict(card, parent)
+    parent = parent or card.content
+    local v = CreateFrame("Frame", nil, parent)
+    v:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+    v:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
     card.name = text(v, "GameFontNormalLarge", "text.heading")
     card.name:SetPoint("TOPLEFT", v, "TOPLEFT", PAD, -PAD)
     card.realm = text(v, "GameFontHighlightSmall", "text.muted")
@@ -602,5 +605,9 @@ function Card.Hide(host)
     card.scroll:Hide()
     card.key = nil
 end
+
+-- The pieces modules/Popup.lua builds the popup card from, so both cards draw the strip one way: the
+-- verdict strip's build and paint (the paint answers the strip's height), a text line and a button.
+Card.BuildVerdict, Card.PaintVerdict, Card.Text, Card.Button = buildVerdict, paintVerdict, text, button
 
 NS.MainWindow.RegisterCard({ build = Card.Build, show = Card.Show, hide = Card.Hide })

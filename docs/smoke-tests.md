@@ -25,6 +25,7 @@ theme, and a retired number is never reused.
 | GROUPS-1..2 | Groups | Groups with you: entries opened and closed, loot other members receive |
 | INSPECT-1..2 | Inspect | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window |
 | WHOHOOK-1..3 | /who hooks | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
+| POPUP-1..3 | Popup card | A known player's popup, a stranger's popup, Open in Better Who, reuse and Escape |
 | HOOKS-1..4 | Popup hooks | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log |
 | DIAG-1..2 | Diagnostics | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | A library-absent install |
@@ -321,26 +322,44 @@ theme, and a retired number is never reused.
 - **Expect:** No Lua error. Better Who opens docked to the right of the Who list's window; the list fills with its own search, and the people it finds are recorded. After the drag Better Who reopens where it was dropped; with Better Who already open, opening the list does not move it. `/console taintLog 1` and a `/reload` leave no BetterWho line in `Logs\taint.log` (probe P-WHO9).
 - **Result:**
 
-## Popup hooks
+## Popup card
 
-Until BW-POPUP lands, each of these opens the Better Who window where the popup card will open.
+### POPUP-1
+
+- **Do:** On each client, shift-click in chat the name of a player Better Who has seen (inspect them first on Retail so an item level is stored, and give them a note on their full card).
+- **Expect:** No Lua error. A small "Better Who" window opens beside the cursor, with settings and close in its title bar and no lock or minimize. It shows the player's name in their class color, the level, race and class line, the guild, the tags, "Item level" with how long ago it was read, "First seen", the note, and **Open in Better Who ▸**. It matches the popup in the approved card mockup.
+- **Result:**
+
+### POPUP-2
+
+- **Do:** On each client, shift-click the name of someone you have never seen who is now offline (a name in an old chat line). Then shift-click an online player you have never seen.
+- **Expect:** No Lua error. For the offline stranger the popup opens at once with their name and "No /who result; never seen", no item level or first seen, and **Open in Better Who ▸**. For the online stranger it opens the same way and fills in the level, race, class and guild within a second or two, when the game's `/who` reply arrives, without being reopened.
+- **Result:**
+
+### POPUP-3
+
+- **Do:** On each client, open a popup, drag it by its title bar, then shift-click a second name. Click **Open in Better Who ▸**. Open a popup again and press Escape. Open one more and click its settings mark.
+- **Expect:** No Lua error. The second name takes over the same popup where it was dragged to (one popup on screen). Open in Better Who closes the popup and opens the Better Who window on that player's full card. Escape closes the popup. The settings mark opens Better Who's settings panel. A popup closed and reopened opens beside the cursor again.
+- **Result:**
+
+## Popup hooks
 
 ### HOOKS-1
 
 - **Do:** On each client, with the chat edit box closed, shift-click a player's name in chat (someone you have seen, then someone offline you have never seen). Then open the edit box (press Enter) and shift-click a name again.
-- **Expect:** No Lua error. With the edit box closed each click opens Better Who (the popup card once BW-POPUP lands), and only the game's own `/who` for that name is sent (one "1 player total" at most, never two; probe P-SHIFT). For an online player, `/bwho diagnostics` afterwards shows the capture count up by one whether the reply printed in chat or filled the Who list (try once with Blizzard's Who list closed since login, once after opening and closing it). With the edit box open the name goes into the edit box and Better Who stays shut.
+- **Expect:** No Lua error. With the edit box closed each click opens the popup card, and only the game's own `/who` for that name is sent (one "1 player total" at most, never two; probe P-SHIFT). For an online player, `/bwho diagnostics` afterwards shows the capture count up by one whether the reply printed in chat or filled the Who list (try once with Blizzard's Who list closed since login, once after opening and closing it). With the edit box open the name goes into the edit box and Better Who stays shut.
 - **Result:**
 
 ### HOOKS-2
 
 - **Do:** On each client, right-click: a player's name in chat, a guild member's name in guild chat, your target (a player in range), a party member's frame, a raid member's frame, an enemy player, an NPC target and your own frame.
-- **Expect:** No Lua error. Every menu on another player ends with a divider and a **Better Who** entry that opens Better Who; on an inspectable unit `/bwho diagnostics` then shows the inspect counters grow. The NPC's menu and your own carry no entry (probe P-MENU2).
+- **Expect:** No Lua error. Every menu on another player ends with a divider and a **Better Who** entry that opens the popup card; on an inspectable unit `/bwho diagnostics` then shows the inspect counters grow. The NPC's menu and your own carry no entry (probe P-MENU2).
 - **Result:**
 
 ### HOOKS-3
 
 - **Do:** On Retail, list a group in the Group Finder and wait for applicants; hover, then click the magnifier beside an applicant's name. On WoW Forever, open the group finder's applicant list if it has one.
-- **Expect:** No Lua error. Retail: each applicant member shows the magnifier, its tooltip says "Look up in Better Who", and a click opens Better Who for that member. WoW Forever: no button (owner).
+- **Expect:** No Lua error. Retail: each applicant member shows the magnifier, its tooltip says "Look up in Better Who", and a click opens the popup card for that member. WoW Forever: no button (owner).
 - **Result:**
 
 ### HOOKS-4

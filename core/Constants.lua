@@ -32,11 +32,13 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T4 window  the Better Who window (modules/Window.lua), MEDIUM, toplevel, clamped; its title-bar
 --              marks + CHROME and its test strip + OVERLAY over the window's own level
+--   T4 window  the popup card (modules/Popup.lua), on demand: HIGH, toplevel, clamped; its title-bar
+--              marks + CHROME
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console,
 -- the perf panel and the sim panel DIALOG, toplevel; the skin picker and menus FULLSCREEN_DIALOG;
 -- the Settings panel HIGH; GameTooltip TOOLTIP.
 C.LAYERS = {
-    STRATA = { WINDOW = "MEDIUM" },
+    STRATA = { WINDOW = "MEDIUM", POPUP = "HIGH" },
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10 },
 }
 
@@ -55,3 +57,7 @@ C.WINDOW = {
     -- least widths with the gap and the insets.
     CARD_W = 320, CARD_MIN = 260, LIST_MIN = 340, PANE_GAP = 6,
 }
+
+-- The popup card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed
+-- width, and where it opens beside the cursor (right of it and a little down).
+C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 260, CURSOR_X = 16, CURSOR_Y = -8 }

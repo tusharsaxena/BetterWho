@@ -114,8 +114,8 @@ docked beside the list's window (`NS.Window.DockBeside`); the dock is never save
 ## The popup card's ways in
 
 `modules/Hooks.lua` (spec §3.2 to §3.5; the taint reasoning in [taint.md](taint.md)). Every hook
-turns a name into a person key (`NS.Store.Key`) and calls `NS.Popup.Show(key)` (the main window
-until BW-POPUP). A shift-clicked `player:` link with no chat edit box or name dialog open
+turns a name into a person key (`NS.Store.Key`) and calls `NS.Popup.Show(key)` (`modules/Popup.lua`; the main
+window's card only on an install without it). A shift-clicked `player:` link with no chat edit box or name dialog open
 (`hooks.shiftClick`) opens the card; the game's own exact-name `/who` from the same click is
 recorded by the runner's `WHO_LIST_UPDATE` handler when its reply goes to the list, or, when it
 prints in chat, from that result line (`CHAT_MSG_SYSTEM`, `Hooks.REPLY_WINDOW` seconds after the

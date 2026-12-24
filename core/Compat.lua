@@ -764,6 +764,20 @@ function Compat.NameDialogOpen()
   return false
 end
 
+--- The cursor in UIParent's units (GetCursorPosition over UIParent's effective scale), where the popup
+--- card opens; never stored. Nil with no API, a secret or anything not a number.
+--- @return number|nil x
+--- @return number|nil y
+function Compat.CursorPosition()
+  local fn, ui = _G.GetCursorPosition, _G.UIParent
+  if type(fn) ~= "function" or not ui then return nil end
+  local x, y = fn()
+  local s = ui:GetEffectiveScale()
+  if Compat.IsSecret(x) or Compat.IsSecret(y) then return nil end
+  if type(x) ~= "number" or type(y) ~= "number" or type(s) ~= "number" or s <= 0 then return nil end
+  return x / s, y / s
+end
+
 local APPLICANT_PAINTER = "LFGListApplicationViewer_UpdateApplicantMember"
 
 --- Run `fn(member, applicantID, memberIdx, ...)` after Blizzard paints each Group Finder applicant

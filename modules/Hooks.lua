@@ -66,8 +66,8 @@ end
 
 local function live() return not NS.IsStoodDown() end
 
---- Open the popup card for `key` (NS.Popup.Show); before the popup exists (BW-POPUP) the main window
---- opens on the person's card instead. False for no key.
+--- Open the popup card for `key` (NS.Popup.Show, modules/Popup.lua); without it the main window opens
+--- on the person's card instead. False for no key.
 --- @param key string|nil
 --- @return boolean
 function Hooks.Open(key)

@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -43,7 +43,7 @@ Five messages. `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_BetterWho_TestModeChanged`, se
 `Ka0s_BetterWho_PersonUpdated` (the execution plan's `BW_PERSON_UPDATED`, architecture-§4), sent by
 `modules/Store.lua` on any change to a person with the key, or with nil after a prune or a purge
 that changed many; `modules/MainWindow.lua`'s own bus target hears it and repaints the card it shows when
-the key is that card's person or nil. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
+the key is that card's person or nil, and so does `modules/Popup.lua`'s for an open popup card. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
 `NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
 payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
 `modules/WhoRunner.lua` and heard by `modules/SearchTab.lua`'s own bus target, which repaints an open window
@@ -129,8 +129,18 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   `WHO_LIST_UPDATE` when it goes to the list, or from its result line when it prints in chat (read
   with the client's own `WHO_LIST_FORMAT` and `WHO_LIST_GUILD_FORMAT`; race and class are left
   unknown when the line's class is not one of the client's male class names, as a female form in
-  some locales is not). Until BW-POPUP
-  lands, every hook opens the main window on the person's card (`NS.MainWindow.ShowCard`). The four switches (`hooks.shiftClick`,
+  some locales is not). Every hook opens
+  the popup card (`NS.Popup.Show`); only an install without it falls back to the main window on the
+  person's card (`NS.MainWindow.ShowCard`).
+- The popup card (builder's calls, BW-POPUP, spec §5): one popup, reused, so a second look takes over
+  the open one where it stands; a closed popup opens beside the cursor (`NS.Compat.CursorPosition`,
+  clamped to the screen), else at the screen's center, and nothing about its place is saved (a drag
+  lasts while it stays open). It opens from Blizzard's chat and unit menus rather than from a control
+  on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
+  it carries settings and close, no lock (it keeps no place to lock) and no minimize (the popup
+  carve-out); its strata is `LAYERS.STRATA.POPUP` (`HIGH`, an on-demand window). The note is one
+  read-only line; the full card edits it. A stranger's popup reads "No /who result; never seen" (RF1)
+  and repaints when the shift-click's `/who` reply is recorded. The four switches (`hooks.shiftClick`,
   `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) have no settings rows until BW-SETTINGS, whose
   applicant row calls `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's applicant
   rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its

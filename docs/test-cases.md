@@ -216,6 +216,15 @@ Total.
 - card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
 - card_age_text: ages read now, minutes, hours, days, months
 
+### test_popup.lua (6)
+
+- popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
+- popup_model: the verdict strip, the item level with its age, first seen and the note
+- popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
+- popup_open_in_main: Open in Better Who shows the full card in the main window and closes the popup
+- popup_reused: one popup frame, the next Show takes it over
+- popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
+
 ### test_compat.lua (12)
 
 - compat: the client key matches the kit profile this run loads
@@ -424,6 +433,7 @@ Total.
 | test_mainwindow.lua | 13 |
 | test_searchtab.lua | 5 |
 | test_card.lua | 9 |
+| test_popup.lua | 6 |
 | test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -445,4 +455,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **283** |
+| **Total** | **289** |
