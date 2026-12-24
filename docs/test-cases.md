@@ -302,7 +302,7 @@ Total.
 - guilds_list_steps: the guild list is read a step at a time and lands G.List's rows
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 
-### test_saved.lua (7)
+### test_saved.lua (8)
 
 - saved_crud: make, list, edit, rename, the options and delete; bad input refused
 - saved_delta: new names, names not online now and level-ups since the last run
@@ -311,6 +311,7 @@ Total.
 - saved: the tab lists the searches, the detail shows what changed, the buttons act
 - saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
 - saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
+- saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
 
 ### test_compat.lua (12)
 
@@ -556,7 +557,7 @@ Total.
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
 | test_guilds.lua | 9 |
-| test_saved.lua | 7 |
+| test_saved.lua | 8 |
 | test_compat.lua | 12 |
 | test_sim.lua | 13 |
 | test_testdata.lua | 11 |
@@ -580,4 +581,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **382** |
+| **Total** | **383** |

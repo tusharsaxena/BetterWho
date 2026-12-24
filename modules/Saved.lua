@@ -20,7 +20,9 @@ local addonName, NS = ...
 -- stopped), the results that pass the saved filters are compared with the last run's people: new (not
 -- there last time), not online now (there last time, not now) and level-ups (a known level that went
 -- up). A first run has nothing to compare with. A stopped run changes nothing (a partial result would
--- call everyone not reached "not online"). An unread level never counts as a change and keeps the known one.
+-- call everyone not reached "not online"), and neither does one whose list went away meanwhile (test mode
+-- turned on or off: the same id names another search there). An unread level never counts as a change and
+-- keeps the known one.
 -- The saved filters choose who the search's people are, never who is online: a person in the reply whom
 -- the filters now leave out (moved zone, dinged out of the level band) is not "not online now"; they
 -- drop out of the search's people, and a level that went up still counts as a level-up.
@@ -54,7 +56,7 @@ S.SEP = " + "          -- between the terms in typed text (the runner's own sear
 S.NAMES_SHOWN = 8      -- names listed in one delta line before "and N more"
 S.OPTIONS = { remind = true, pin = true }
 
-local pending          -- { id, serial }: the run Saved.Run started, until its WHO_DONE
+local pending          -- { id, serial, root }: the run Saved.Run started, until its WHO_DONE
 local reminded = false -- the login reminder printed this session
 local version = 0      -- one more for every change (the Saved tab's cache key)
 
@@ -417,7 +419,8 @@ function S.Run(id)
     local e = S.Get(id)
     if not e or NS.IsStoodDown() then return false end
     if not NS.WhoRunner.Start(e.terms) then return false end
-    pending = { id = id, serial = NS.WhoRunner.State().serial }
+    -- the root the search lives in: test mode's sample root or the real one (BW-RVW-02)
+    pending = { id = id, serial = NS.WhoRunner.State().serial, root = data() }
     applyFilters(e.filters)
     NS.MainWindow.Open("search")
     return true
@@ -431,6 +434,9 @@ function S.OnDone()
     if not p then return end
     local st = NS.WhoRunner.State()
     if st.serial ~= p.serial or st.stopped then return end
+    -- test mode came or went since the run started: the search it ran is not in the list shown now, and
+    -- the same id there names another search (BW-RVW-02)
+    if p.root ~= data() then return end
     S.Commit(p.id, NS.WhoRunner.Results(), time(), st.i, st.floorHit == true)
 end
 

@@ -470,3 +470,24 @@ test("saved_floor_hit_partial: a run that hit the planner's floor is stamped par
     assertEqual(keys(e.delta.new), key("Barkbark"))
     assertEqual(keys(e.delta.gone), key("Selwyn"))
 end))
+
+-- BW-RVW-02 (review F-002): a run started on one store root (test mode's sample one) finished after
+-- that root was taken away, and its delta landed on whichever search had the same id in the other.
+-- red under: S.OnDone committing without checking the run's root is still the one shown.
+test("saved_run_root_crossing: a run started over test mode's sample root never stamps a real search", fresh(function()
+    local real = S.Create("Real one", "Bob")
+    local ok, err = pcall(function()
+        Store.Overlay({})
+        local sample = S.Create("Sample one", "Bob")
+        assertEqual(sample.id, real.id, "the two roots number their searches alike")
+        install(function() return { row("Bob", { level = 30 }) } end)
+        assertTrue(S.Run(sample.id))
+        Store.Overlay(nil)
+        reply()
+        assertEqual(S.Get(real.id).lastRun, nil, "the real search was not run")
+        assertEqual(S.Get(real.id).last, nil, "and keeps no people")
+        assertEqual(S.Pending(), nil, "the run is over")
+    end)
+    Store.Overlay(nil)
+    if not ok then error(err, 0) end
+end))
