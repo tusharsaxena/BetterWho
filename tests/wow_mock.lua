@@ -118,6 +118,40 @@ return function()
         local ctx = M.__context
         return ctx.instanceName, ctx.instanceType, ctx.difficultyID or 0, ctx.difficultyName
     end
+    -- The inspect reads (modules/Inspect.lua through core/Compat.lua): a unit row's `items`
+    -- ({[slot] = link}), `ilvl`, `spec`, `talents`, `canInspect` (default true) and `inRange` (default
+    -- true). NotifyInspect records each unit in `M.__notified`; ClearInspectPlayer counts in
+    -- `M.__inspectCleared`.
+    M.__notified, M.__inspectCleared = {}, 0
+    M.NotifyInspect = function(unit) M.__notified[#M.__notified + 1] = unit end
+    M.ClearInspectPlayer = function() M.__inspectCleared = M.__inspectCleared + 1 end
+    M.CanInspect = function(unit)
+        local u = row(unit)
+        return u ~= nil and u.canInspect ~= false
+    end
+    M.CheckInteractDistance = function(unit)
+        local u = row(unit)
+        return u ~= nil and u.inRange ~= false
+    end
+    M.GetInventoryItemLink = function(unit, slot)
+        local u = row(unit)
+        return u and u.items and u.items[slot] or nil
+    end
+    M.C_PaperDollInfo = M.C_PaperDollInfo or {}
+    M.C_PaperDollInfo.GetInspectItemLevel = function(unit)
+        local u = row(unit)
+        return u and u.ilvl or 0
+    end
+    M.C_SpecializationInfo = M.C_SpecializationInfo or {}
+    M.C_SpecializationInfo.GetInspectSpecialization = function(unit)
+        local u = row(unit)
+        return u and u.spec or 0
+    end
+    M.C_Traits = M.C_Traits or {}
+    M.C_Traits.GenerateInspectImportString = function(unit)
+        local u = row(unit)
+        return u and u.talents or nil
+    end
     -- The enUS loot lines modules/Groups.lua reads CHAT_MSG_LOOT with (GlobalStrings).
     M.LOOT_ITEM = "%s receives loot: %s."
     M.LOOT_ITEM_MULTIPLE = "%s receives loot: %sx%d."

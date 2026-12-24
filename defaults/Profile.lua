@@ -25,7 +25,9 @@ NS.defaults = {
         -- Where capture is on (modules/Capture.lua, spec §6.4): `who` records /who rows, `world`
         -- every unit source (nameplates, target, mouseover, group, inspect), `capitals` the capital
         -- cities (defaults/Capitals.lua), and `zones` lists the zones never recorded, by name.
-        capture = { cooldown = 3600, who = true, world = true, capitals = true, zones = {} },
+        -- `inspect` inspects the target and group members by itself, out of combat (modules/Inspect.lua;
+        -- the card's Inspect asks whatever it says).
+        capture = { cooldown = 3600, who = true, world = true, capitals = true, zones = {}, inspect = true },
         retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50 },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI

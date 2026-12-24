@@ -32,6 +32,15 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `WhoCount()` | rows in the last reply, and the total matched | `C_FriendList.GetNumWhoResults` |
 | `WhoInfo(i)` | row `i` as `{ name, realm, fullName, guild, level, race, class, classToken, zone, sex }` | `C_FriendList.GetWhoInfo` |
 | `CanInspect(unit)` | whether `unit` can be inspected now | `CanInspect` |
+| `InInspectRange(unit)` | whether `unit` is in inspect range (true with no API, false for a secret) | `CheckInteractDistance` |
+| `NotifyInspect(unit)` | asks the client to inspect `unit`; answers whether it was called | `NotifyInspect` |
+| `ClearInspectPlayer()` | releases the client's inspect target | `ClearInspectPlayer` |
+| `IsInspectFrameShown()` | whether Blizzard's inspect window is open | `InspectFrame` |
+| `HookNotifyInspect(fn)` | runs `fn` after anyone's `NotifyInspect` (installed once) | `hooksecurefunc` |
+| `InventoryItemLink(unit, slot)` | the inspected unit's item link in `slot`, or nil (empty, secret) | `GetInventoryItemLink` |
+| `InspectItemLevel(unit)` | the inspected unit's equipped item level, nil for 0 or a secret | `C_PaperDollInfo.GetInspectItemLevel` |
+| `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
+| `InspectTalents(unit)` | the inspected unit's loadout import string; Retail only (declared), nil on WoW Forever | `C_Traits.GenerateInspectImportString` |
 | `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
 | `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
 | `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |
@@ -41,8 +50,9 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
 
 The client and name members are pure: the simulator never wraps them, and neither does it wrap
-`IsSecret`, `Classes`, `ClassName`, `MaxLevel`, `ModifyMenus` or `GlobalString`. The three world
-reads, the `/who` reads, `CanInspect`, `Races`, the four sighting reads and `InstanceInfo` are wrapped by `core/SimSetup.lua`, so a
+`IsSecret`, `Classes`, `ClassName`, `MaxLevel`, `ModifyMenus`, `GlobalString` or
+`HookNotifyInspect`. The three world reads, the `/who` reads, the inspect reads (`CanInspect`
+through `InspectTalents`), `Races`, the four sighting reads and `InstanceInfo` are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 
 ## The probed seams

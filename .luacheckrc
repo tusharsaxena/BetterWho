@@ -32,6 +32,9 @@ read_globals = {
   -- the sighting reads (core/Compat.lua, probes P-NAMEPLATE and P-ZONE)
   "UnitIsPlayer", "UnitGUID", "UnitLevel", "UnitRace", "UnitSex", "UnitIsVisible", "GetGuildInfo",
   "GetRealZoneText", "GetSubZoneText", "GetNumGroupMembers", "IsInRaid", "GetInstanceInfo",
+  -- the inspect cache's reads (core/Compat.lua, probes P-INSPECT and P-TALENTS)
+  "CheckInteractDistance", "NotifyInspect", "ClearInspectPlayer", "hooksecurefunc", "GetInventoryItemLink",
+  "C_PaperDollInfo", "C_SpecializationInfo", "GetInspectSpecialization", "C_Traits",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }
 

@@ -24,6 +24,10 @@
 | `PLAYER_ENTERING_WORLD` | `addon:OnGroupsWorld` | A group pass, then the open entries take the instance's name and difficulty |
 | `CHAT_MSG_LOOT` | `addon:OnGroupsLoot` | While grouped, another member's loot goes on their open entry |
 | `PLAYER_LOGOUT` | `addon:OnGroupsLogout` | Stamps the open entries, so the next session can close the stale ones where they were last seen |
+| `INSPECT_READY` | `addon:OnInspectReady` | The inspect in flight (or anyone's, for a player in sight) is read a moment later and stored (`modules/Inspect.lua`) |
+| `PLAYER_TARGET_CHANGED` | `addon:OnInspectTarget` | An automatic inspect of the target, when another player |
+| `GROUP_ROSTER_UPDATE` | `addon:OnInspectRoster` | An automatic inspect of each member, a second after a burst settles |
+| `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 
 Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
 
@@ -52,6 +56,20 @@ continues the entry. `CHAT_MSG_LOOT` costs one table test while the player is al
 line is read with the client's own `LOOT_ITEM*` patterns (the player's own lines first, and never
 recorded), the looter keyed through `NS.Store.Key` or the event's GUID, and an open member's item
 stored with `NS.Store.GroupLoot`. The card reads `NS.Groups.For(key)` and `NS.Groups.Count(key)`.
+
+## The inspect cache
+
+`NS.Inspect.Request(unit, manual)` queues one job per GUID: automatic ones from the target and the
+roster (only out of combat, with `capture.inspect` and `capture.world` on, and not within
+`Inspect.TTL`, an hour, of the person's last inspect), manual ones from the card ahead of them.
+`NS.Inspect.Pump` sends one `NS.Compat.NotifyInspect` at a time, `Inspect.SPACING` (2 s) after the
+last one anyone made (the `NotifyInspect` hook), never in combat and never while Blizzard's inspect
+window is open; the job's unit is found again by GUID, and a job whose player has gone, cannot be
+inspected or is out of range is dropped. `INSPECT_READY` is read `Inspect.READ_DELAY` later: slots
+1-19's links, the item level, the spec and (Retail) the talent string go to `NS.Store.SetInspect`,
+which keeps them on the person as `inspect` and sends `PERSON_UPDATED`; then the client's inspect is
+released. No reply within `Inspect.READY_TIMEOUT` (4 s) ends the flight. The stand-down releases an
+inspect in flight and forgets the queue.
 
 ## The prune
 

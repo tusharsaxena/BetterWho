@@ -7,7 +7,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 |---|---|
 | `locales/enUS.lua` | `NS.L` and its key-on-miss fallback; every routed string |
 | `core/Namespace.lua` | Version, chat prefix, `NS.Print`'s early form, the LibKa0s-missing line |
-| `core/Compat.lua` | The client questions, the name readers, the world reads (combat, instance, group), the secret guard and the probed seams: `/who`, inspect, menus, classes, races, the level cap, the sighting reads (a player unit, the zone, the group's units), the instance's name and difficulty and the loot lines' GlobalStrings |
+| `core/Compat.lua` | The client questions, the name readers, the world reads (combat, instance, group), the secret guard and the probed seams: `/who`, inspect, menus, classes, races, the level cap, the sighting reads (a player unit, the zone, the group's units), the instance's name and difficulty, the loot lines' GlobalStrings and the inspect reads (range, send, release, the hook, links, item level, spec, talents) |
 | `core/SimSetup.lua` | The simulator seam over `NS.Compat`, the Sim mode pair, the sample people |
 | `core/MediaSetup.lua` | `NS.Icon` and `NS.MediaFont` over LibKa0s-Media-1.0 |
 | `core/Constants.lua` | Brand, fonts, logo paths, the layers table, the window's geometry |
@@ -26,9 +26,10 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
 | `defaults/Capitals.lua` | `NS.CAPITALS`, the capital cities per client (data, for *Record in capital cities*) |
-| `modules/Store.lua` | `NS.Store`, the history store: the person key, the record and its cooldown, notes and tags, the group entries' writes, prune and the caps, forget, purge, the packed encoding |
+| `modules/Store.lua` | `NS.Store`, the history store: the person key, the record and its cooldown, notes and tags, the group entries' writes, the inspect cache's write, prune and the caps, forget, purge, the packed encoding |
 | `modules/Capture.lua` | `NS.Capture`, the sighting sources: the five unit events, `FromWho` for the `/who` runner, the exclusions, the after-login prune, the counters |
 | `modules/Groups.lua` | `NS.Groups`, groups with you: the entries a roster pass opens and closes, the instance they went into, the loot other members received (`CHAT_MSG_LOOT`), `For` and `Count` for the card |
+| `modules/Inspect.lua` | `NS.Inspect`, the inspect cache: automatic inspects of the target and group members out of combat, the card's manual one, the throttled one-at-a-time queue, the read stored on the person through `NS.Store.SetInspect` |
 | `modules/Window.lua` | The Better Who window: chrome, lock, fold, the two strips, the key binding |
 | `modules/Sim.lua` | The simulator instance (`/bwho sim`), its refusals and panel |
 | `modules/Diagnostics.lua` | This addon's sections of the diagnostics report |
@@ -46,6 +47,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | The person key | `Name-realm`, own realm filled in | the whole name, no realm | `modules/Store.lua` `Store.Key`, through `NS.Compat.RegionalNames` (forever-quirks-§4) |
 | `/who` split lists: classes, races, level cap | 13 classes, 26 races, 90 | 9 classes, 8 races, 60 | `core/Compat.lua` seeds, picked once by `ClientKey()` (clients-§5) |
 | Capital cities (*Record in capital cities*) | 20 (faction capitals and expansion hubs) | the 6 vanilla capitals | `defaults/Capitals.lua`, picked once by `ClientKey()` in `modules/Capture.lua` |
+| Another player's talents (the inspect cache) | the loadout import string | none (no readable trees, probe P-TALENTS) | `core/Compat.lua` `InspectTalents`, `ForClient({ "retail" })` (clients-§4) |
 
 A character's name is read through `NS.Compat.UnitCharacterName`, which answers "First Surname" with no
 realm on WoW Forever and the name and realm on Retail (forever-quirks-§4).

@@ -17,6 +17,7 @@
 | `capture.cooldown` | `3600` | no control yet (BW-SETTINGS adds the Capture rows); read by `modules/Store.lua` |
 | `capture.who`, `capture.world`, `capture.capitals` | `true`, `true`, `true` | no control yet (BW-SETTINGS); read by `modules/Capture.lua`: record `/who` rows, every unit source, sightings in capital cities (`defaults/Capitals.lua`) |
 | `capture.zones` | `{}` | no control yet (BW-SETTINGS); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
+| `capture.inspect` | `true` | no control yet (BW-SETTINGS); *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | no control yet (BW-SETTINGS); read by `modules/Store.lua`'s prune and record |
 
 ## Named non-setting state
@@ -45,6 +46,13 @@
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
 | `groupsOpen[key]` | `true` for each person whose newest group entry is still open, so a new session closes the stale ones without walking everyone |
+
+**The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, spec,
+talents }`, the last inspect only. `t` is when it was read, `ilvl` the client's equipped item level,
+`items` the item links of slots 1-19 that answered, `spec` the specialization id and `talents` the
+Retail loadout string (nil on WoW Forever). `modules/Inspect.lua` decides when to inspect;
+`NS.Store.SetInspect` writes. A secret field is dropped; a read with neither an item nor an item
+level stores nothing. An inspect counts as meeting the person for *Keep people for*.
 
 **Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, instance,
 difficulty, loot = {{t, link}}}}`, oldest first. `modules/Groups.lua` decides when an entry opens

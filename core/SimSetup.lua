@@ -13,11 +13,13 @@ local addonName, NS = ...
 -- PURE. Which client this is (IsForever, IsRetail, ClientKey, ForClient) and how this client spells
 -- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey) are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
--- (Classes, ClassName, MaxLevel), the menu registration (ModifyMenus) and the client's GlobalStrings
--- (GlobalString). The /who reads (SendWho, WhoCount, WhoInfo), CanInspect, Races (which reads the
--- player's faction), the sighting reads (UnitGUID, UnitPlayer, ZoneText, GroupUnits) and the
--- instance read (InstanceInfo) are wrapped, so a simulation can script /who replies, the players it
--- sees and the group's whereabouts.
+-- (Classes, ClassName, MaxLevel), the menu registration (ModifyMenus), the client's GlobalStrings
+-- (GlobalString) and the NotifyInspect hook's install (HookNotifyInspect). The /who reads (SendWho,
+-- WhoCount, WhoInfo), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
+-- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InspectItemLevel, InspectSpecID,
+-- InspectTalents), Races (which reads the player's faction), the sighting reads (UnitGUID,
+-- UnitPlayer, ZoneText, GroupUnits) and the instance read (InstanceInfo) are wrapped, so a
+-- simulation can script /who replies, the players it sees, their gear and the group's whereabouts.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.
@@ -35,7 +37,7 @@ local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
   RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true,
   IsSecret = true, Classes = true, ClassName = true, MaxLevel = true, ModifyMenus = true,
-  GlobalString = true,
+  GlobalString = true, HookNotifyInspect = true,
 }
 
 -- ── the degradation stubs (host contract H9) ──────────────────────────────────────────────────

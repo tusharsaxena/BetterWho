@@ -23,16 +23,16 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the window, the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
 ## Settings Schema
 
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
-the skin, the capture switches, cooldown and never-record zones, and the retention rules) and a global part (`schemaVersion`, the
+the skin, the capture switches (*Inspect automatically* among them), cooldown and never-record zones, and the retention rules) and a global part (`schemaVersion`, the
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
-sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you). Every write goes through
+sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
 `modules/Window.lua` alone. Every key, writer and migration: [schema.md](schema.md).
 
@@ -52,18 +52,23 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Nine, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
+Ten, through `NS.FEATURE_EVENTS`: `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test
 mode), the five sighting sources `modules/Capture.lua` declares (`NAME_PLATE_UNIT_ADDED`,
 `PLAYER_TARGET_CHANGED`, `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`) and the
 group record's `GROUP_ROSTER_UPDATE` (shared through the dispatcher), `PLAYER_ENTERING_WORLD`,
-`CHAT_MSG_LOOT` and `PLAYER_LOGOUT` (`modules/Groups.lua`). The stand-down drops them and the
+`CHAT_MSG_LOOT` and `PLAYER_LOGOUT` (`modules/Groups.lua`), and the inspect cache's
+`INSPECT_READY`, `PLAYER_TARGET_CHANGED` and `GROUP_ROSTER_UPDATE` (shared) and
+`PLAYER_REGEN_ENABLED` (`modules/Inspect.lua`). The stand-down drops them and the
 stand-up re-registers them (slash-commands-§7); every stand-up also arms the chunked retention prune
 and a group pass. The lifecycle, capture and the prune: [data-flow.md](data-flow.md).
 
 ## Taint Notes
 
 Nothing secure. The window, the key binding's button (a plain `Button`, no secure template) and the
-settings pages are insecure frames; nothing hooks a Blizzard function. The settings panel and Reset
+settings pages are insecure frames. The one hook is `hooksecurefunc("NotifyInspect")`
+(`NS.Compat.HookNotifyInspect`, installed once by `modules/Inspect.lua`): a post-hook that only
+reads the time, so anyone's inspect restarts the cache's spacing; it cannot be removed and does
+nothing while stood down. The settings panel and Reset
 all settings refuse in combat through the library (options-ui-§2). The simulator never answers a
 protected call: it wraps only `NS.Compat`'s world reads.
 
@@ -82,6 +87,13 @@ protected call: it wraps only `NS.Compat`'s world reads.
   them into a shape the strings no longer describe stops the loot list until it puts them back.
   A member's group entry names the first instance the group entered; a second dungeon in the same
   group is not a second entry.
+- The inspect cache (builder's calls, BW-INSPECT): an automatic inspect runs only out of combat,
+  with *Inspect automatically* (`capture.inspect`, no settings row until BW-SETTINGS) and *Record
+  in the open world* on, and not again within an hour of the person's last inspect; a job whose
+  player has left, cannot be inspected or is out of range is dropped rather than retried (the next
+  target change or roster pass asks again). It is stored whatever the sighting exclusions say, and
+  an inspect keeps the person for *Keep people for* as a sighting does. Talents are a Retail loadout
+  string; WoW Forever stores none (probe P-TALENTS).
 - The window is a shell. Search, history, the character card and insights arrive with BW-WHO,
   BW-SIGHT, BW-HIST, BW-CARD and BW-INSIGHT.
 - Test mode's strip promises sample players, but the window shows only its placeholder line until

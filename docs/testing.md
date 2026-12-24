@@ -34,9 +34,10 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_store` | the person key, the record and its cooldown, retention and the caps, forget, purge, the encoding |
 | `test_capture` | the sighting sources, the exclusions, the secret skips, the O(1) handler, the after-login prune |
 | `test_groups` | groups with you: entries opened, continued and closed, the instance, other members' loot, the counts |
+| `test_inspect` | the inspect cache: the throttled queue, combat, the TTL, what lands on the person, foreign inspects, the timeout, the events |
 | `test_slash` | `NS.COMMANDS`, the reserved verbs, `slash_bw_claim_free`, `slash_bw_claim_taken` |
 | `test_window` | the window's chrome, lock, position, test mode, the sim strip, the fold |
-| `test_compat` | the client key per profile, the world reads, the instance read, secrets, the seam's wrapped set |
+| `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
 | `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down |
 | `test_launcher` | the broker object and its five-entry menu |
 | `test_keybinds` | Bindings.xml and the toggle button |

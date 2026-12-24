@@ -29,6 +29,9 @@ local function state(out)
         c.skipped, c.excluded, c.off)
     local g = NS.Groups.Counters()
     out:add(TAG, "groups open=%s lootLines=%s loot=%s", g.open, g.lines, g.loot)
+    local i, q = NS.Inspect.Counters(), NS.Inspect.QueueState()
+    out:add(TAG, "inspect requested=%s sent=%s stored=%s timeouts=%s queued=%s inFlight=%s", i.requested, i.sent,
+        i.stored, i.timeouts, q.queued, q.inFlight ~= nil)
 end
 
 local function skin(out)

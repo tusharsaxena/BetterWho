@@ -437,6 +437,109 @@ function Compat.CanInspect(unit)
   return v == true or v == 1
 end
 
+--- True when `unit` is within inspect range (CheckInteractDistance, index 1). A secret answer is out
+--- of range; with no API the range is not known and the inspect is let through (its timeout answers).
+--- @param unit string
+--- @return boolean
+function Compat.InInspectRange(unit)
+  if not plainText(unit) then return false end
+  if not CheckInteractDistance then return true end
+  local v = CheckInteractDistance(unit, 1)
+  if isSecret(v) then return false end
+  return v == true or v == 1
+end
+
+--- Ask the client to inspect `unit` (NotifyInspect). True when it was called.
+--- @param unit string
+--- @return boolean
+function Compat.NotifyInspect(unit)
+  if not (NotifyInspect and plainText(unit)) then return false end
+  NotifyInspect(unit)
+  return true
+end
+
+--- Release the client's inspect target (ClearInspectPlayer). True when it was called.
+--- @return boolean
+function Compat.ClearInspectPlayer()
+  if not ClearInspectPlayer then return false end
+  ClearInspectPlayer()
+  return true
+end
+
+--- True when Blizzard's inspect window is open (the player is inspecting someone by hand).
+--- @return boolean
+function Compat.IsInspectFrameShown()
+  local frame = _G.InspectFrame
+  if not (type(frame) == "table" and frame.IsShown) then return false end
+  local v = frame:IsShown()
+  if isSecret(v) then return false end
+  return v == true
+end
+
+--- Run `fn()` after every NotifyInspect call, anyone's (hooksecurefunc: the hook can never be
+--- removed, so the caller guards its own state). True when the hook was installed.
+--- @param fn function
+--- @return boolean
+function Compat.HookNotifyInspect(fn)
+  if not (hooksecurefunc and NotifyInspect) or type(fn) ~= "function" then return false end
+  hooksecurefunc("NotifyInspect", fn)
+  return true
+end
+
+--- The link of the item the inspected `unit` wears in slot `slot`, or nil (an empty slot, data the
+--- client does not hold, a secret answer, or no API).
+--- @param unit string
+--- @param slot number
+--- @return string|nil
+function Compat.InventoryItemLink(unit, slot)
+  if not (GetInventoryItemLink and plainText(unit)) then return nil end
+  return plainText(GetInventoryItemLink(unit, slot))
+end
+
+--- The inspected `unit`'s equipped item level (C_PaperDollInfo.GetInspectItemLevel), or nil: 0 (not
+--- known yet), a secret answer or no API.
+--- @param unit string
+--- @return number|nil
+function Compat.InspectItemLevel(unit)
+  local pd = C_PaperDollInfo
+  if not (pd and pd.GetInspectItemLevel and plainText(unit)) then return nil end
+  local v = plainNumber(pd.GetInspectItemLevel(unit))
+  if not v or v <= 0 then return nil end
+  return v
+end
+
+--- The inspected `unit`'s specialization id, or nil: 0 (not known), a secret answer or no API.
+--- C_SpecializationInfo.GetInspectSpecialization first, the global second (on Retail the global
+--- exists only under a deprecation CVar). On WoW Forever the id is class-wide (forever-quirks-§6,
+--- probe P-TALENTS).
+--- @param unit string
+--- @return number|nil
+function Compat.InspectSpecID(unit)
+  if not plainText(unit) then return nil end
+  local si = C_SpecializationInfo
+  local fn = si and si.GetInspectSpecialization or GetInspectSpecialization
+  if not fn then return nil end
+  local id = plainNumber(fn(unit))
+  if not id or id <= 0 then return nil end
+  return id
+end
+
+--- The inspected `unit`'s talents as the client's loadout import string
+--- (C_Traits.GenerateInspectImportString), or nil. Retail's alone, a declaration (clients-§4): WoW
+--- Forever has no readable talent trees for another player (probe P-TALENTS), so nil there. A raise,
+--- a secret or an empty answer is nil.
+--- @param unit string
+--- @return string|nil
+function Compat.InspectTalents(unit)
+  if not (Compat.ForClient({ "retail" }) and plainText(unit)) then return nil end
+  local traits = C_Traits
+  local fn = traits and traits.GenerateInspectImportString
+  if type(fn) ~= "function" then return nil end
+  local ok, v = pcall(fn, unit)
+  if not ok then return nil end
+  return plainText(v)
+end
+
 -- ── Menus (probes P-MENU1, P-MENU2) ───────────────────────────────────────────────────────────
 
 --- Add `fn(owner, rootDescription)` to every menu the game builds with each tag in `tags`

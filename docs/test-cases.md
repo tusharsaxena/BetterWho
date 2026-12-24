@@ -98,6 +98,22 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
 
+### test_inspect.lua (13)
+
+- inspect_queue_throttle
+- inspect_skips_in_combat
+- inspect_stores_on_person
+- inspect: an auto request inside the TTL is fresh; a manual one inspects again
+- inspect: the switches, non-players, the player and a stood-down addon
+- inspect: a job whose unit cannot be inspected or left is dropped
+- inspect: no reply frees the queue after the timeout
+- inspect: someone else's inspect of a player in sight is read too
+- inspect: a secret link or level is skipped, an empty read stores nothing
+- inspect: Blizzard's inspect window holds the queue
+- inspect: target and roster events request auto inspects, combat's end resumes
+- inspect: a person met only by an inspect is kept by it through the prune
+- inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
+
 ### test_slash.lua (9)
 
 - slash: every entry is a positional triple
@@ -126,7 +142,7 @@ Total.
 - window: the fold collapses the body and a second toggle restores it
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
 
-### test_compat.lua (10)
+### test_compat.lua (11)
 
 - compat: the client key matches the kit profile this run loads
 - compat: every world read answers a plain value, and the API's absence answers no
@@ -138,6 +154,7 @@ Total.
 - compat_classes_per_client: races follow the client and the player's faction, neutral ones in both
 - compat_secret_skip: a secret /who field is dropped, a secret name drops the whole row
 - compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
+- compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 
 ### test_sim.lua (5)
 
@@ -323,9 +340,10 @@ Total.
 | test_store.lua | 18 |
 | test_capture.lua | 14 |
 | test_groups.lua | 9 |
+| test_inspect.lua | 13 |
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
-| test_compat.lua | 10 |
+| test_compat.lua | 11 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -346,4 +364,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **212** |
+| **Total** | **226** |

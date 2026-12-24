@@ -45,11 +45,12 @@ test("compat: the simulator wraps every member that is not a fact of the install
     local wrapped = {}
     for _, k in ipairs(seam:Keys()) do wrapped[k] = true end
     for _, k in ipairs({ "InCombatLockdown", "IsInInstance", "IsInGroup", "SendWho", "WhoCount", "WhoInfo",
-        "CanInspect", "Races", "InstanceInfo" }) do
+        "CanInspect", "Races", "InstanceInfo", "InInspectRange", "NotifyInspect", "ClearInspectPlayer",
+        "IsInspectFrameShown", "InventoryItemLink", "InspectItemLevel", "InspectSpecID", "InspectTalents" }) do
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
     for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "IsSecret", "Classes", "ClassName",
-        "MaxLevel", "ModifyMenus", "GlobalString" }) do
+        "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect" }) do
         assertTrue(not wrapped[k], k .. " is pure and never wrapped")
     end
 end)
@@ -219,4 +220,32 @@ test("compat_secret_skip: IsSecret is the client's guard, and the seams degrade 
     assertEqual(sent[1], "n-Bob")
     assertEqual(#sent, 1)
     assertEqual(tags[2], "MENU_UNIT_FRIEND")
+end)
+
+test("compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone", function()
+    local restore = T.kit.installSecretValue(M)
+    M.__units.target = { name = "Dae'gun", guid = "Player-1-0A", items = { [1] = T.secret("x"), [2] = "|Hitem:1|h" },
+        ilvl = 0, spec = 0, talents = "CkEA" }
+    assertEqual(NS.Compat.InventoryItemLink("target", 1), nil, "a secret link")
+    assertEqual(NS.Compat.InventoryItemLink("target", 2), "|Hitem:1|h")
+    assertEqual(NS.Compat.InspectItemLevel("target"), nil, "0 is not known yet")
+    assertEqual(NS.Compat.InspectSpecID("target"), nil, "0 is not known")
+    assertEqual(NS.Compat.InspectTalents("target"), (not T.forever) and "CkEA" or nil)
+    M.__units.target.ilvl, M.__units.target.spec = T.secret(600), T.secret(71)
+    assertEqual(NS.Compat.InspectItemLevel("target"), nil, "a secret level")
+    assertEqual(NS.Compat.InspectSpecID("target"), nil, "a secret spec")
+    M.__units.target.inRange = T.secret(true)
+    local realRange = M.CheckInteractDistance
+    M.CheckInteractDistance = function() return T.secret(true) end
+    assertEqual(NS.Compat.InInspectRange("target"), false, "a secret range is out of range")
+    M.CheckInteractDistance = nil
+    assertEqual(NS.Compat.InInspectRange("target"), true, "no API lets the inspect through")
+    M.CheckInteractDistance = realRange
+    local realPD, realTraits = M.C_PaperDollInfo, M.C_Traits
+    M.C_PaperDollInfo, M.C_Traits = nil, { GenerateInspectImportString = function() error("boom") end }
+    assertEqual(NS.Compat.InspectItemLevel("target"), nil, "no API")
+    assertEqual(NS.Compat.InspectTalents("target"), nil, "a raise is nil")
+    M.C_PaperDollInfo, M.C_Traits = realPD, realTraits
+    M.__units.target = nil
+    restore()
 end)

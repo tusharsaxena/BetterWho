@@ -22,6 +22,7 @@ theme, and a retired number is never reused.
 | PROFILE-1..1 | Profile | A profile switch |
 | CAPTURE-1..3 | Capture | Sightings from units and the group, secret values in an instance |
 | GROUPS-1..2 | Groups | Groups with you: entries opened and closed, loot other members receive |
+| INSPECT-1..2 | Inspect | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window |
 | DIAG-1..2 | Diagnostics | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | A library-absent install |
 
@@ -220,6 +221,20 @@ theme, and a retired number is never reused.
 
 - **Do:** On each client, in a group, run a dungeon or kill a few creatures until another member loots an item, and loot one yourself. `/bwho diagnostics`. Retail: also inside a dungeon, with secret values in play.
 - **Expect:** No Lua error and no secret-value error. The `groups` line's `lootLines` has grown, and `loot` grew by the other members' items only: your own loot is never counted (probe P-LOOT).
+- **Result:**
+
+## Inspect
+
+### INSPECT-1
+
+- **Do:** On each client, out of combat, target another player in range, wait five seconds, `/bwho diagnostics`; target a second player, then the first again at once; `/bwho diagnostics`. Join a group of three or more, wait ten seconds, `/bwho diagnostics`.
+- **Expect:** No Lua error. The `inspect` line's `sent` and `stored` grow by one for the first target (probe P-INSPECT), by one more for the second, and not for the first again (an hour has not passed). In the group, `sent` grows by one per member in range, at least two seconds apart, and `queued` reads 0 once they are done. Retail: the inspect stores talents; WoW Forever stores none (probe P-TALENTS).
+- **Result:**
+
+### INSPECT-2
+
+- **Do:** On Retail, target a player and start a fight before the inspect is sent (or target one in combat); `/bwho diagnostics` in combat and again after it. Then open Blizzard's inspect window on a player (right-click > Inspect) and target another player while it is open.
+- **Expect:** No Lua error and no secret-value error. Nothing is sent in combat (`sent` does not grow until combat ends, and an automatic request made in combat is not sent at all). With Blizzard's inspect window open, Better Who sends nothing and the window keeps its player; the player it shows is stored too (`stored` grows).
 - **Result:**
 
 ## Diagnostics

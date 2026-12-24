@@ -17,6 +17,9 @@ local _, NS = ...
 -- closes and writes through OpenGroup, CloseGroup, GroupPlace, GroupLoot and StampGroups. At most one
 -- entry per person is open, and it is always the newest.
 --
+-- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, spec,
+-- talents}`, the last read only; modules/Inspect.lua decides when and writes through SetInspect.
+--
 -- THE KEY (spec §6.2) is an identity, never displayed: "Name-realm" with the name's letters folded
 -- to a capital and lower case and the realm stripped of spaces and hyphens and lowercased, the
 -- player's own realm filled in when a source gives none. With regional names (WoW Forever,
@@ -550,6 +553,45 @@ function Store.MarkContacted(key, t)
     changed(key)
 end
 
+-- ── the inspect cache (modules/Inspect.lua decides, this writes) ──────────────────────────────
+
+--- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
+--- class?, race?, sex?) as their `inspect` = { t, ilvl, items = {[slot] = link}, spec, talents },
+--- replacing the last one. The person is created when never seen. A secret or non-item link, and
+--- any other secret field, is dropped; a read with neither an item nor an item level stores nothing.
+--- Answers the key, or nil when nothing was stored.
+--- @param who table
+--- @param data table { t, ilvl?, items?, spec?, talents? }
+--- @return string|nil
+function Store.SetInspect(who, data)
+    if type(who) ~= "table" or type(data) ~= "table" then return nil end
+    local t = plainNumber(data.t)
+    if not t then return nil end
+    local items, any = {}, false
+    for slot, link in pairs(type(data.items) == "table" and data.items or {}) do
+        link = plainText(link)
+        if type(slot) == "number" and link and link:find("|Hitem:", 1, true) then
+            items[slot], any = link, true
+        end
+    end
+    local ilvl = plainNumber(data.ilvl)
+    if not (any or ilvl) then return nil end
+    local r = root()
+    local key, name, realm = resolveKey(r, who)
+    if not key then return nil end
+    local p = r.people[key]
+    if not p then
+        p = newPerson(key, nil)
+        r.people[key] = p
+    end
+    local guid = updateIdentity(p, name, realm, who)
+    if guid then r.guids[guid] = key end
+    p.inspect = { t = t, ilvl = ilvl, items = items, spec = plainNumber(data.spec),
+        talents = plainText(data.talents) }
+    changed(key)
+    return key
+end
+
 -- ── groups with you (spec §6.6; modules/Groups.lua decides, these write) ──────────────────────
 
 -- `key`'s open group entry (always the newest), or nil.
@@ -687,6 +729,10 @@ local function lastActive(p, now)
         local gt = g.stop or (g.seen and math.max(g.seen, g.start or 0)) or now
         if gt and gt > t then t = gt end
     end
+    -- an inspect made where sightings are not recorded (a capital with the switch off) is still a
+    -- meeting: it keeps the person as a group does
+    local it = p.inspect and p.inspect.t
+    if it and it > t then t = it end
     return t
 end
 
