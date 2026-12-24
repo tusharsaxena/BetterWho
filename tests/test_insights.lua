@@ -260,3 +260,22 @@ test("insights: the footer, the empty line and the export of the figures", fresh
     assertTrue(IT.Drawn().empty:IsShown(), "no sighting matches")
     assertEqual(IT.Drawn().empty:GetText(), "No sighting matches the filters.")
 end))
+
+test("insights: a re-read sizes the store in steps, never in the frame the tally lands", fresh(function()
+    -- red under: the landing calling Store.Stats (every packed sighting walked in one frame)
+    local realStats, realPeople = Store.Stats, Store.CHUNK_PEOPLE
+    Store.Stats = function() error("Store.Stats walks the whole store in one frame", 2) end
+    Store.CHUNK_PEOPLE = 1
+    local ok, err = pcall(function()
+        IT.Reload()
+        local n = 0
+        while IT.Loading() and n < 1000 do M.__fireTimers() n = n + 1 end
+        assertFalse(IT.Loading(), "settled")
+        assertEqual(IT.Result().tiles.sightings, 7)
+    end)
+    Store.Stats, Store.CHUNK_PEOPLE = realStats, realPeople
+    if not ok then error(err, 0) end
+    NS.MainWindow.Open("insights")
+    local right = select(2, IT.FooterText())
+    assertTrue(right ~= nil and right:find("%d+ KB") ~= nil, tostring(right))
+end))

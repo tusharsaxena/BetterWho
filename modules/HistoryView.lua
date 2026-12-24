@@ -28,6 +28,12 @@ local _, NS = ...
 -- filter's menu offers everything stored, not only what the other filters left. A filter change is a
 -- new gather; a sort or grouping change re-orders the rows in hand (HV.Order, HV.Items).
 --
+-- THE ORDER AND THE GROUPS RUN IN STEPS TOO (BW-VFY-M5). HV.NewOrder is a stable merge sort over the
+-- rows' sort values read once each, and HV.NewItems builds the group heads and the items; both answer
+-- a job whose Step(budgetMs) stops at the budget or HV.STEP_OPS operations, so a 150k history is
+-- sorted and grouped over many frames, never in one. HV.Order and HV.Items are the same jobs run to
+-- their end in one call, for the suites and small lists.
+--
 -- LOAD ORDER. After modules/Store.lua (NS.Store at call time) and before modules/HistoryTab.lua, which
 -- reads it at call time. No file-scope dependency.
 
@@ -36,6 +42,28 @@ local HV = NS.HistoryView
 local L = NS.L
 
 local DAY = 86400
+
+-- The most operations (comparisons, moves, rows read) one step of HV.NewOrder or HV.NewItems makes,
+-- whatever its time budget: the cap a step meets when the clock is coarse.
+HV.STEP_OPS = 20000
+-- How often, in operations, a step reads the clock.
+local CLOCK_EVERY = 128
+
+local function clock()
+    return debugprofilestop and debugprofilestop() or os.clock() * 1000
+end
+--- The millisecond clock the steps read (debugprofilestop, os.clock without it).
+HV.Clock = clock
+
+-- Whether a step started at `start` with `budgetMs` (nil: no limit) and `ops` done must stop.
+local function spent(start, budgetMs, ops)
+    return budgetMs ~= nil and (ops >= HV.STEP_OPS or clock() - start >= budgetMs)
+end
+
+-- The same, reading the clock only every CLOCK_EVERY operations (the inner loops).
+local function spentEvery(start, budgetMs, ops)
+    return budgetMs ~= nil and (ops >= HV.STEP_OPS or (ops % CLOCK_EVERY == 0 and clock() - start >= budgetMs))
+end
 
 HV.TABS = { history = true, insights = true }
 HV.GROUPS = { "none", "player", "guild", "zone", "day", "source" }
@@ -446,25 +474,134 @@ local function sortValue(row, col)
     return type(v) == "string" and v:lower() or v
 end
 
--- Whether `a` goes before `b`: the column, a blank value last either way, ties newest first then key.
-local function before(a, b, col, desc)
-    local va, vb = sortValue(a, col), sortValue(b, col)
-    if va ~= vb then
-        if va == nil or vb == nil then return vb == nil end
-        if desc then return va > vb end
-        return va < vb
+-- The run a merge sort starts from, sorted by insertion.
+local RUN = 12
+
+--- A stable merge sort of the positions 1..n under `less(i, j)`, in steps: `job.Step(budgetMs)` sorts
+--- on until the budget or HV.STEP_OPS operations are spent (nil: to the end) and answers whether it is
+--- done; `job.Result()` answers the positions in order once done.
+--- @param n number
+--- @param less function
+--- @return table { Step, Result }
+function HV.NewSort(n, less)
+    local a, b = {}, {}
+    local phase, pos = "fill", 1
+    local width, lo, i, j, k, mid, hi = RUN, 1, nil, nil, nil, nil, nil
+    local job = {}
+    function job.Step(budgetMs)
+        local start, ops = clock(), 0
+        if phase == "fill" then
+            while pos <= n do
+                a[pos], pos, ops = pos, pos + 1, ops + 1
+                if spentEvery(start, budgetMs, ops) then return false end
+            end
+            phase, pos = "runs", 1
+        end
+        if phase == "runs" then
+            while pos <= n do
+                local last = math.min(pos + RUN - 1, n)
+                for x = pos + 1, last do
+                    local v, y = a[x], x - 1
+                    while y >= pos and less(v, a[y]) do
+                        a[y + 1], y, ops = a[y], y - 1, ops + 1
+                    end
+                    a[y + 1], ops = v, ops + 1
+                end
+                pos = last + 1
+                if spent(start, budgetMs, ops) then return false end
+            end
+            phase = "merge"
+        end
+        while width < n do
+            if not k then
+                if lo > n then
+                    a, b, width, lo = b, a, width * 2, 1
+                else
+                    mid, hi = math.min(lo + width - 1, n), math.min(lo + 2 * width - 1, n)
+                    i, j, k = lo, mid + 1, lo
+                end
+            end
+            if k then
+                local src, dst, ci, cj, ck, cm, ch = a, b, i, j, k, mid, hi
+                while ck <= ch do
+                    if ci <= cm and (cj > ch or not less(src[cj], src[ci])) then
+                        dst[ck], ci = src[ci], ci + 1
+                    else
+                        dst[ck], cj = src[cj], cj + 1
+                    end
+                    ck, ops = ck + 1, ops + 1
+                    if ck <= ch and spentEvery(start, budgetMs, ops) then
+                        i, j, k = ci, cj, ck
+                        return false
+                    end
+                end
+                lo, k = ch + 1, nil
+            end
+        end
+        phase = "done"
+        return true
     end
-    if a.t ~= b.t then return (a.t or 0) > (b.t or 0) end
-    return (a.key or "") < (b.key or "")
+    function job.Result() return phase == "done" and a or nil end
+    return job
 end
 
---- Sort `rows` in place by the view's column and direction.
+--- The rows in the view's order (its column and direction; a blank last either way; ties newest
+--- first, then by key), in steps: `job.Step(budgetMs)` answers whether it is done, `job.Result()` a
+--- new list of the rows in order once done. The rows in hand are never moved, so they can stay on show
+--- until the job lands. Each row's sort value is read once.
+--- @param rows table
+--- @param view table { sort, desc }
+--- @return table { Step, Result }
+function HV.NewOrder(rows, view)
+    local col, desc, n = view.sort, view.desc == true, #rows
+    local vals, pos, out, sorter, perm = {}, 1, {}, nil, nil
+    -- Whether row x goes before row y: the column, a blank value last either way, ties newest first
+    -- then key.
+    local function less(x, y)
+        local va, vb = vals[x], vals[y]
+        if va ~= vb then
+            if va == nil or vb == nil then return vb == nil end
+            if desc then return va > vb end
+            return va < vb
+        end
+        local a, b = rows[x], rows[y]
+        if a.t ~= b.t then return (a.t or 0) > (b.t or 0) end
+        return (a.key or "") < (b.key or "")
+    end
+    local done = false
+    local job = {}
+    function job.Step(budgetMs)
+        if done then return true end
+        local start, ops = clock(), 0
+        while pos <= n and not sorter do
+            vals[pos], pos, ops = sortValue(rows[pos], col), pos + 1, ops + 1
+            if spentEvery(start, budgetMs, ops) then return false end
+        end
+        if not sorter then sorter, pos = HV.NewSort(n, less), 1 end
+        if not perm then
+            if not sorter.Step(budgetMs and math.max(0, budgetMs - (clock() - start))) then return false end
+            perm = sorter.Result()
+        end
+        while pos <= n do
+            out[pos], pos, ops = rows[perm[pos]], pos + 1, ops + 1
+            if pos <= n and spentEvery(start, budgetMs, ops) then return false end
+        end
+        done = true
+        return true
+    end
+    function job.Result() return done and out or nil end
+    return job
+end
+
+--- Sort `rows` in place by the view's column and direction, in one call (HV.NewOrder run to its end).
 --- @param rows table
 --- @param view table
 --- @return table rows
 function HV.Order(rows, view)
-    local col, desc = view.sort, view.desc
-    table.sort(rows, function(a, b) return before(a, b, col, desc) end)
+    local job = HV.NewOrder(rows, view)
+    job.Step(nil)
+    local out = job.Result()
+    for i = 1, #out do rows[i] = out[i] end
     return rows
 end
 
@@ -494,8 +631,9 @@ local function count(n, one, many) return n == 1 and one or many:format(n) end
 --- @param label string
 --- @param list table the group's rows
 --- @param now number
+--- @param players number|nil the group's players when already counted
 --- @return string
-function HV.GroupLabel(g, key, label, list, now)
+function HV.GroupLabel(g, key, label, list, now, players)
     local parts = { label, count(#list, L["1 sighting"], L["%d sightings"]) }
     if g == "player" then
         local p = NS.Store.Person(key)
@@ -508,67 +646,150 @@ function HV.GroupLabel(g, key, label, list, now)
         local lo, hi = p and p.firstLevel, p and p.level
         if lo and hi and lo ~= hi then parts[#parts + 1] = L["%d to %d"]:format(lo, hi) end
     else
-        local keys, n = {}, 0
-        for _, r in ipairs(list) do
-            if not keys[r.key] then keys[r.key], n = true, n + 1 end
+        local n = players
+        if not n then
+            local keys = {}
+            n = 0
+            for _, r in ipairs(list) do
+                if not keys[r.key] then keys[r.key], n = true, n + 1 end
+            end
         end
         parts[#parts + 1] = count(n, L["1 player"], L["%d players"])
     end
     return table.concat(parts, " · ")
 end
 
-local function groupHeads(rows, g, collapsed, now)
-    local byKey, order, blanks = {}, {}, {}
-    for _, r in ipairs(rows) do
-        local key, label = groupOf(r, g)
-        if key then
-            local grp = byKey[key]
-            if not grp then
-                grp = { key = key, label = label, rows = {} }
-                byKey[key] = grp
-                order[#order + 1] = grp
-            end
-            grp.rows[#grp.rows + 1] = r
-        else
-            blanks[#blanks + 1] = r
-        end
+-- A row's group key and label under grouping `g`, as groupOf answers them. The day grouping keeps
+-- them per quarter hour on `acc` (every UTC offset is a whole number of quarter hours, so a quarter
+-- hour never straddles a local midnight): a day's rows format their date a few times, not once each.
+local function groupOfCached(acc, r, g)
+    if g ~= "day" then return groupOf(r, g) end
+    local q = math.floor((r.t or 0) / 900)
+    local hit = acc.days[q]
+    if not hit then
+        hit = { groupOf(r, g) }
+        acc.days[q] = hit
     end
-    if g == "day" then
-        table.sort(order, function(a, b) return a.key > b.key end)
+    return hit[1], hit[2]
+end
+
+-- One row into its group (made on its first row), counting the group's players as it goes.
+local function bucket(acc, r, g)
+    local key, label = groupOfCached(acc, r, g)
+    local grp
+    if key then
+        grp = acc.byKey[key]
+        if not grp then
+            grp = { key = key, label = label, sortLabel = label:lower(), rows = {}, seen = {}, players = 0 }
+            acc.byKey[key] = grp
+            acc.order[#acc.order + 1] = grp
+        end
     else
-        table.sort(order, function(a, b)
-            local la, lb = a.label:lower(), b.label:lower()
-            if la ~= lb then return la < lb end
-            return a.key < b.key
-        end)
-    end
-    if #blanks > 0 then order[#order + 1] = { key = "", label = GROUP_BLANK[g] or L["Unknown"], rows = blanks } end
-    local out = {}
-    for _, grp in ipairs(order) do
-        local shut = collapsed and collapsed[grp.key] == true
-        out[#out + 1] = { kind = "group", key = grp.key, collapsed = shut,
-            label = HV.GroupLabel(g, grp.key ~= "" and grp.key or nil, grp.label, grp.rows, now) }
-        if not shut then
-            for _, r in ipairs(grp.rows) do out[#out + 1] = { kind = "row", row = r } end
+        grp = acc.blank
+        if not grp then
+            grp = { key = "", label = GROUP_BLANK[g] or L["Unknown"], rows = {}, seen = {}, players = 0 }
+            acc.blank = grp
         end
     end
-    return out
+    grp.rows[#grp.rows + 1] = r
+    if not grp.seen[r.key] then grp.seen[r.key], grp.players = true, grp.players + 1 end
+end
+
+-- Whether group `a` heads before group `b`: days newest first, the rest in label order.
+local function groupLess(g, groups)
+    if g == "day" then
+        return function(x, y) return groups[x].key > groups[y].key end
+    end
+    return function(x, y)
+        local a, b = groups[x], groups[y]
+        if a.sortLabel ~= b.sortLabel then return a.sortLabel < b.sortLabel end
+        return a.key < b.key
+    end
+end
+
+--- The display items for ordered `rows` under the view's grouping, in steps: `job.Step(budgetMs)`
+--- answers whether it is done, `job.Result()` the items once done (see HV.Items).
+--- @param rows table
+--- @param view table
+--- @param collapsed table|nil [groupKey] = true
+--- @param now number|nil
+--- @return table { Step, Result }
+function HV.NewItems(rows, view, collapsed, now)
+    local g = view.groupBy
+    local grouped = g ~= nil and g ~= "none"
+    now = now or time()
+    local out, pos, done = {}, 1, false
+    local acc = { byKey = {}, order = {}, blank = nil, days = {} }
+    local phase = grouped and "bucket" or "emit"
+    local sorter, groups, gi, ri = nil, nil, 1, 1
+    local job = {}
+    -- Emit the groups' heads and rows from (gi, ri) on; false when the step is spent first.
+    local function emit(start, budgetMs, ops)
+        while gi <= #groups do
+            local grp = groups[gi]
+            if ri == 1 then
+                local shut = collapsed and collapsed[grp.key] == true
+                out[#out + 1] = { kind = "group", key = grp.key, collapsed = shut,
+                    label = HV.GroupLabel(g, grp.key ~= "" and grp.key or nil, grp.label, grp.rows, now, grp.players) }
+                ops = ops + 1
+                if shut then ri = #grp.rows + 1 end
+            end
+            while ri <= #grp.rows do
+                out[#out + 1], ri, ops = { kind = "row", row = grp.rows[ri] }, ri + 1, ops + 1
+                if spentEvery(start, budgetMs, ops) then return false end
+            end
+            gi, ri = gi + 1, 1
+            if spent(start, budgetMs, ops) and gi <= #groups then return false end
+        end
+        return true
+    end
+    function job.Step(budgetMs)
+        if done then return true end
+        local start, ops = clock(), 0
+        if not grouped then
+            while pos <= #rows do
+                out[pos], pos, ops = { kind = "row", row = rows[pos] }, pos + 1, ops + 1
+                if pos <= #rows and spentEvery(start, budgetMs, ops) then return false end
+            end
+            done = true
+            return true
+        end
+        if phase == "bucket" then
+            while pos <= #rows do
+                bucket(acc, rows[pos], g)
+                pos, ops = pos + 1, ops + 1
+                if pos <= #rows and spentEvery(start, budgetMs, ops) then return false end
+            end
+            phase, sorter = "sort", HV.NewSort(#acc.order, groupLess(g, acc.order))
+        end
+        if phase == "sort" then
+            if not sorter.Step(budgetMs and math.max(0, budgetMs - (clock() - start))) then return false end
+            groups = {}
+            for i, x in ipairs(sorter.Result()) do groups[i] = acc.order[x] end
+            if acc.blank then groups[#groups + 1] = acc.blank end
+            phase = "emit"
+        end
+        if not emit(start, budgetMs, ops) then return false end
+        done = true
+        return true
+    end
+    function job.Result() return done and out or nil end
+    return job
 end
 
 --- The display items for ordered `rows` under the view's grouping: `{ kind = "row", row }` and, when
 --- grouped, `{ kind = "group", key, label, collapsed }` heads (a collapsed group's rows left out).
---- Groups in label order (days newest first), the blank group last; rows inside keep the sort.
+--- Groups in label order (days newest first), the blank group last; rows inside keep the sort. In one
+--- call (HV.NewItems run to its end).
 --- @param rows table
 --- @param view table
 --- @param collapsed table|nil [groupKey] = true
 --- @param now number|nil
 --- @return table
 function HV.Items(rows, view, collapsed, now)
-    local g = view.groupBy
-    if g and g ~= "none" then return groupHeads(rows, g, collapsed, now or time()) end
-    local items = {}
-    for i, r in ipairs(rows) do items[i] = { kind = "row", row = r } end
-    return items
+    local job = HV.NewItems(rows, view, collapsed, now)
+    job.Step(nil)
+    return job.Result()
 end
 
 -- ── the export ───────────────────────────────────────────────────────────────────────────────

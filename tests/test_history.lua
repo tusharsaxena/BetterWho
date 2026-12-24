@@ -372,3 +372,186 @@ test("store: Walker steps through every sighting; DeleteSighting drops one", fre
     assertEqual(Store.Sightings(key)(), nil, "Pom has no sighting left")
     assertTrue(Store.Person(key) ~= nil, "and keeps the summary")
 end))
+
+-- ── the stepped order, groups and size (BW-VFY-M5) ───────────────────────────────────────────────
+
+-- The order HV.Order promises, written out plainly: the column (lower case, a blank last either way),
+-- ties newest first, then by key.
+local function refBefore(col, desc)
+    local function val(r)
+        if col == "date" or col == "time" then return r.t end
+        if col == "player" then return r.name and r.name:lower() end
+        if col == "by" then return r.by and HV.CharName(r.by):lower() end
+        if col == "source" then return r.source and HV.SOURCE_LABEL[r.source] end
+        local v = r[col]
+        if v == nil or v == "" then return nil end
+        return type(v) == "string" and v:lower() or v
+    end
+    return function(a, b)
+        local va, vb = val(a), val(b)
+        if va ~= vb then
+            if va == nil or vb == nil then return vb == nil end
+            if desc then return va > vb end
+            return va < vb
+        end
+        if a.t ~= b.t then return (a.t or 0) > (b.t or 0) end
+        return (a.key or "") < (b.key or "")
+    end
+end
+
+-- 300 made-up rows with repeats and blanks in every column.
+local function madeRows()
+    local rows, zones, guilds = {}, { "Orgrimmar", "Durotar", "", nil, "Barrens" }, { "RUNT", "", "Alpha", nil }
+    for i = 1, 300 do
+        rows[i] = { t = NOW - (i * 7919) % 50 * 60, key = ("P%03d-Realm"):format(i % 97), name = ("P%03d"):format(i % 97),
+            level = (i % 5 == 0) and nil or (i * 13) % 60 + 1, zone = zones[i % 5 + 1], guild = guilds[i % 4 + 1],
+            subzone = (i % 3 == 0) and "Valley" or nil, source = HV.SOURCES[i % 6 + 1], by = (i % 2 == 0) and MAGE or BANK,
+            race = (i % 7 == 0) and "Orc" or "Troll", class = (i % 2 == 0) and "MAGE" or "ROGUE" }
+    end
+    return rows
+end
+
+test("history: NewOrder sorts a step at a time, in the order HV.Order promises", function()
+    -- red under: no stepped order (one table.sort in one frame)
+    local realOps = HV.STEP_OPS
+    HV.STEP_OPS = 40
+    local ok, err = pcall(function()
+        for _, col in ipairs(HV.SORTS) do
+            for _, desc in ipairs({ false, true }) do
+                local rows = madeRows()
+                local want, held = {}, {}
+                for i, r in ipairs(rows) do want[i], held[i] = r, r end
+                table.sort(want, refBefore(col, desc))
+                local job, steps = HV.NewOrder(rows, { sort = col, desc = desc }), 0
+                repeat steps = steps + 1 until job.Step(1000) or steps > 10000
+                local got = job.Result()
+                assertTrue(steps > 10, col .. ": " .. steps .. " steps")
+                assertEqual(#got, #want)
+                for i = 1, #want do
+                    if got[i] ~= want[i] then error(("%s %s: row %d out of order"):format(col, tostring(desc), i)) end
+                end
+                for i = 1, #held do
+                    if rows[i] ~= held[i] then error(col .. ": the rows in hand were moved") end
+                end
+            end
+        end
+    end)
+    HV.STEP_OPS = realOps
+    if not ok then error(err, 0) end
+end)
+
+test("history: NewItems groups a step at a time, the same items HV.Items answers", function()
+    local realOps = HV.STEP_OPS
+    local ok, err = pcall(function()
+        local rows = HV.Order(madeRows(), HV.Stock())
+        for _, g in ipairs(HV.GROUPS) do
+            local view = { groupBy = g, sort = "date", desc = true }
+            local want = HV.Items(rows, view, { Orgrimmar = true, RUNT = true }, NOW)
+            HV.STEP_OPS = 40
+            local job, steps = HV.NewItems(rows, view, { Orgrimmar = true, RUNT = true }, NOW), 0
+            repeat steps = steps + 1 until job.Step(1000) or steps > 10000
+            HV.STEP_OPS = realOps
+            local got = job.Result()
+            assertTrue(steps > 3, g .. ": " .. steps .. " steps")
+            assertEqual(#got, #want, g)
+            for i = 1, #want do
+                local a, b = got[i], want[i]
+                if a.kind ~= b.kind or a.row ~= b.row or a.label ~= b.label or a.collapsed ~= b.collapsed then
+                    error(("%s: item %d differs"):format(g, i))
+                end
+            end
+        end
+    end)
+    HV.STEP_OPS = realOps
+    if not ok then error(err, 0) end
+end)
+
+test("store: StatsWalker sizes the store a step at a time, as Stats does", fresh(function()
+    local realPeople = Store.CHUNK_PEOPLE
+    Store.CHUNK_PEOPLE = 1
+    local ok, err = pcall(function()
+        local w, steps = Store.StatsWalker(), 0
+        repeat steps = steps + 1 until w.Step(1000) or steps > 100
+        assertTrue(steps >= 3, "three people take three steps or more: " .. steps)
+        local got, want = w.Result(), Store.Stats()
+        assertEqual(got.people, want.people)
+        assertEqual(got.sightings, want.sightings)
+        assertEqual(got.bytes, want.bytes)
+        assertEqual(got.sightings, 7)
+    end)
+    Store.CHUNK_PEOPLE = realPeople
+    if not ok then error(err, 0) end
+end))
+
+-- Run `fn` with the one-frame reads refused: HV.Order, HV.Items and Store.Stats each raise.
+local function refusingOneFrameReads(fn)
+    local realOrder, realItems, realStats, realOps, realPeople = HV.Order, HV.Items, Store.Stats, HV.STEP_OPS,
+        Store.CHUNK_PEOPLE
+    HV.Order = function() error("HV.Order sorts every row in one frame", 2) end
+    HV.Items = function() error("HV.Items groups every row in one frame", 2) end
+    Store.Stats = function() error("Store.Stats walks the whole store in one frame", 2) end
+    HV.STEP_OPS, Store.CHUNK_PEOPLE = 8, 1
+    local ok, err = pcall(fn)
+    HV.Order, HV.Items, Store.Stats, HV.STEP_OPS, Store.CHUNK_PEOPLE = realOrder, realItems, realStats, realOps,
+        realPeople
+    if not ok then error(err, 0) end
+end
+
+local function settle()
+    local n = 0
+    while HT.Loading() and n < 1000 do M.__fireTimers() n = n + 1 end
+    assertFalse(HT.Loading(), "settled")
+    return n
+end
+
+test("history: a re-read lands in steps: no frame sorts, groups or sizes the whole store", fresh(function()
+    HT.Set("groupBy", "guild")
+    local want = HV.Items(gather(HV.Stock()), with{ groupBy = "guild" }, nil, NOW)
+    -- red under: landed() calling HV.Order and Store.Stats in the frame the gather ends
+    refusingOneFrameReads(function()
+        HT.Reload()
+        assertTrue(HT.Loading(), "in flight")
+        assertTrue(settle() > 3, "the order, the groups and the size took steps of their own")
+    end)
+    local got = HT.Items()
+    assertEqual(#got, #want)
+    for i = 1, #want do
+        assertEqual(got[i].label, want[i].label, "item " .. i)
+        assertTrue(got[i].row == nil or got[i].row.t == want[i].row.t, "item " .. i)
+    end
+    local _, right = HT.FooterText()
+    assertTrue(right:find("^Database ~%d+ KB") ~= nil, right)
+end))
+
+test("history: a sort or a fold re-orders in steps; the rows on show stay until it lands", fresh(function()
+    NS.MainWindow.Open("history")
+    local first = HT.Items()[1].row
+    refusingOneFrameReads(function()
+        HT.Set("sort", "level")   -- ascending: Pom (20) first
+        assertTrue(HT.Loading(), "the re-order is in flight")
+        assertTrue(HT.Items()[1].row == first, "the rows on show stay")
+        settle()
+        assertEqual(HT.Items()[1].row.name, "Pom", "landed: level ascending")
+        HT.Set("groupBy", "guild")
+        settle()
+        local n = #HT.Items()
+        HT.ToggleGroup("RUNT")
+        settle()
+        assertEqual(#HT.Items(), n - 5, "the fold landed")
+    end)
+end))
+
+test("history: All data's export sorts a step at a time", fresh(function()
+    refusingOneFrameReads(function()
+        local view, st, calls = HT.ExportView(), {}, 0
+        local done, all
+        repeat
+            calls = calls + 1
+            done, all = view.datasets[1].prepare(1000, st)
+        until done or calls > 1000
+        assertTrue(done)
+        assertTrue(calls > 3, "steps: " .. calls)
+        assertEqual(#all.rows, 7)
+        assertEqual(all.rows[1].name, "Stabbz", "newest first")
+    end)
+end))

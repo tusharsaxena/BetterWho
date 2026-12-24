@@ -166,11 +166,18 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   before the filters. Group heads fold on a click (session-only); a player's head reads their first seen
   and their level span from the summary ("41 to 60"; the arrow glyph is outside the safe set), every other
   head its player count. The footer reads "Showing n of N sightings · P players" (P among the rows) and
-  "Database ~size · kept D days" (`NS.Store.Stats`, read once per gather). Export is LibKa0s-Export-1.0's
-  modal (`NS.ExportWindow`): All data (every sighting, gathered a step a frame) or Current view, CSV or
+  "Database ~size · kept D days" (`NS.Store.StatsWalker`, read once per gather). Export is LibKa0s-Export-1.0's
+  modal (`NS.ExportWindow`): All data (every sighting, gathered and sorted a step a frame) or Current view, CSV or
   TSV, with a Level up column and the date as year-month-day. Delete sighting has no confirm (it drops
-  one row; the summary stays); Forget player asks first. Open for BW-PERF: the sort at the end of a
-  gather and the `Stats` walk each run in one frame, measured by the 150k scenario.
+  one row; the summary stays); Forget player asks first. Every stage of a read runs in steps
+  (BW-VFY-M5): the gather, the order (`NS.HistoryView.NewOrder`, a stable merge sort over sort values
+  read once each), the items (`NewItems`: buckets, the groups' own sort, heads and rows) and the size
+  (`NS.Store.StatsWalker`); each step stops at `NS.Store.CHUNK_MS` or `NS.HistoryView.STEP_OPS`
+  operations and the read lands in O(1). A sort, grouping or fold change re-orders the rows in hand the
+  same way, the items on show staying until it lands. The next stale re-read waits `RELOAD_S` from the
+  last landing, not its start. Offline at 150k rows (stock Lua, orientation only) the order takes about
+  0.7 to 1.4 s over 190 to 340 steps of at most about 5 ms; the day grouping formats each quarter hour's
+  date once. Open for BW-PERF: the walkers' key snapshots still run in one step.
 - The Insights tab (builder's calls, BW-INS): the filter bar is the History tab's
   (`modules/FilterBar.lua`, shared, not copied) on its own view (`savedViews.insights`; Save / Reset /
   Clear as on History) without Group by, which orders rows and Insights has none (the mockup's Group menu

@@ -162,8 +162,9 @@ friend and Ignore go through `NS.Compat` and store nothing.
 `modules/HistoryTab.lua` reads every sighting through `NS.HistoryView.NewGather`, which steps
 `NS.Store.Walker` one slice a frame (`NS.Store.CHUNK_MS`, `C_Timer.After` between slices), marks each
 level-up before the filters, keeps the rows the live view's filters pass and collects what each filter
-menu can offer; when the gather lands the rows are sorted and `NS.Store.Stats` gives the footer's size.
-A filter change starts a new gather; a sort, grouping or fold re-orders the rows in hand. Each
+menu can offer; then the rows are sorted (`NewOrder`), grouped (`NewItems`) and the store sized
+(`NS.Store.StatsWalker`) in steps of their own, and only then does the read land. A filter change starts
+a new read; a sort, grouping or fold re-orders the rows in hand, a step a frame as well. Each
 `NS.MSG.PERSON_UPDATED` marks the rows stale and, while the tab is on show, times one re-read two seconds
 on. The row menu writes only through the store (`NS.Store.DeleteSighting`, then a new gather; Forget
 player through the card's `BETTERWHO_FORGET` confirm) and `NS.Compat.SendTell`; Save and Reset write
@@ -176,7 +177,8 @@ rows on show, or a stepped gather of every sighting; nothing leaves the player's
 `NS.Store.AllSightings` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
 level-up mark and the person fields as the History gather reads them (`NS.HistoryView.MarkUps`,
 `Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`) keeps. The
-tally keeps no rows. When it lands, the tab lays the tiles, the bar sections and the heatmap out through
+tally keeps no rows. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
+the figures land, the tab lays the tiles, the bar sections and the heatmap out through
 LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is `modules/Heatmap.lua`'s, on the
 same chart context). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
 stale and, while the tab is on show, times one re-read two seconds on. The tab writes nothing but

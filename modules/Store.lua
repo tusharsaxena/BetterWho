@@ -45,6 +45,8 @@ local DAY = 86400
 Store.GLOBAL_CAP = 150000
 -- AllSightings walks this many people per step at most, inside the step's time budget.
 Store.CHUNK_PEOPLE = 400
+-- A StatsWalker step sizes this many intern entries at most.
+Store.STATS_ENTRIES = 2000
 Store.CHUNK_MS = 4
 -- Groups with you (builder's call): the newest GROUPS_CAP entries per person, and the first
 -- LOOT_CAP items per entry (a long farm group stops listing, it never grows without bound).
@@ -964,26 +966,75 @@ function Store.Purge()
     changed(nil)
 end
 
---- Counts and an estimate of the store's size in bytes: { people, sightings, bytes }. Walks every
---- list (one pass), so it is for the diagnostics and the settings page, not a frame loop.
---- @return table
-function Store.Stats()
+local function personBytes(p)
+    local bytes = 160 + #(p.note or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
+    for _, g in ipairs(p.groups or {}) do
+        bytes = bytes + 96
+        for _, l in ipairs(g.loot or {}) do bytes = bytes + 40 + #(l[2] or "") end
+    end
+    return bytes
+end
+
+local function listBytes(list, from, to)
+    local bytes = 0
+    for i = from, to do bytes = bytes + #list[i] + 24 end
+    return bytes
+end
+
+--- Counts and an estimate of the store's size in bytes, in steps (the History and Insights tabs'
+--- footers): `walker.Step(budgetMs)` sizes the next people, sighting lists or intern entries and
+--- answers whether it is done; `walker.Result()` answers { people, sightings, bytes } once done. A
+--- step stops at CHUNK_PEOPLE people or lists, or STATS_ENTRIES intern entries, or `budgetMs`; a nil
+--- budget sizes everything in one call. The keys are snapshotted when the walker is made, and a person
+--- or list gone since is skipped.
+--- @return table { Step = fn(budgetMs) -> done, Result = fn() -> table|nil }
+function Store.StatsWalker()
     local r = root()
     local people, sightings, bytes = 0, 0, 0
-    for _, p in pairs(r.people) do
-        people = people + 1
-        bytes = bytes + 160 + #(p.note or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
-        for _, g in ipairs(p.groups or {}) do
-            bytes = bytes + 96
-            for _, l in ipairs(g.loot or {}) do bytes = bytes + 40 + #(l[2] or "") end
+    local pkeys, skeys, lists = {}, {}, {}
+    for key in pairs(r.people) do pkeys[#pkeys + 1] = key end
+    for key in pairs(r.sightings) do skeys[#skeys + 1] = key end
+    for _, list in pairs(r.intern) do lists[#lists + 1] = list end
+    local phase, pos, entry, done = 1, 1, 1, false
+    local walker = {}
+    function walker.Step(budgetMs)
+        local start, walked = clock(), 0
+        local function more() return budgetMs == nil or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs) end
+        while phase == 1 and pos <= #pkeys and more() do
+            local p = r.people[pkeys[pos]]
+            if p then people, bytes = people + 1, bytes + personBytes(p) end
+            pos, walked = pos + 1, walked + 1
         end
+        if phase == 1 and pos > #pkeys then phase, pos = 2, 1 end
+        while phase == 2 and pos <= #skeys and more() do
+            local list = r.sightings[skeys[pos]]
+            if list then sightings, bytes = sightings + #list, bytes + listBytes(list, 1, #list) end
+            pos, walked = pos + 1, walked + 1
+        end
+        if phase == 2 and pos > #skeys then phase, pos = 3, 1 end
+        while phase == 3 and pos <= #lists and more() do
+            local list = lists[pos]
+            local to = budgetMs == nil and #list or math.min(#list, entry + Store.STATS_ENTRIES - 1)
+            bytes = bytes + listBytes(list, entry, to)
+            entry, walked = to + 1, walked + 1
+            if entry > #list then pos, entry = pos + 1, 1 end
+        end
+        if phase == 3 and pos > #lists then done = true end
+        return done
     end
-    for _, list in pairs(r.sightings) do
-        sightings = sightings + #list
-        for i = 1, #list do bytes = bytes + #list[i] + 24 end
+    function walker.Result()
+        if not done then return nil end
+        return { people = people, sightings = sightings, bytes = bytes }
     end
-    for _, list in pairs(r.intern) do
-        for i = 1, #list do bytes = bytes + #list[i] + 24 end
-    end
-    return { people = people, sightings = sightings, bytes = bytes }
+    return walker
+end
+
+--- Counts and an estimate of the store's size in bytes: { people, sightings, bytes }, in one call (a
+--- StatsWalker run to its end). Walks every list, so it is for the diagnostics and the settings page,
+--- never a frame loop: the tabs' footers step a StatsWalker.
+--- @return table
+function Store.Stats()
+    local w = Store.StatsWalker()
+    w.Step(nil)
+    return w.Result()
 end

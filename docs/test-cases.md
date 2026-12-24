@@ -231,7 +231,7 @@ Total.
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 
-### test_history.lua (11)
+### test_history.lua (17)
 
 - history_filter_each_dimension: every filter narrows the sightings, newest first
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
@@ -244,8 +244,14 @@ Total.
 - history: a store change is read again on show, at most once every RELOAD_S
 - history: a large store is gathered a step at a time
 - store: Walker steps through every sighting; DeleteSighting drops one
+- history: NewOrder sorts a step at a time, in the order HV.Order promises
+- history: NewItems groups a step at a time, the same items HV.Items answers
+- store: StatsWalker sizes the store a step at a time, as Stats does
+- history: a re-read lands in steps: no frame sorts, groups or sizes the whole store
+- history: a sort or a fold re-orders in steps; the rows on show stay until it lands
+- history: All data's export sorts a step at a time
 
-### test_insights.lua (6)
+### test_insights.lua (7)
 
 - insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
 - insights_by_class_level_zone_guild_source: each section's rows, largest first
@@ -253,6 +259,7 @@ Total.
 - insights_follows_filter: every figure follows the tab's own filter bar
 - insights: the tally runs a step at a time through Store.AllSightings and lands once
 - insights: the footer, the empty line and the export of the figures
+- insights: a re-read sizes the store in steps, never in the frame the tally lands
 
 ### test_guilds.lua (8)
 
@@ -484,8 +491,8 @@ Total.
 | test_searchtab.lua | 7 |
 | test_card.lua | 12 |
 | test_popup.lua | 7 |
-| test_history.lua | 11 |
-| test_insights.lua | 6 |
+| test_history.lua | 17 |
+| test_insights.lua | 7 |
 | test_guilds.lua | 8 |
 | test_saved.lua | 7 |
 | test_compat.lua | 12 |
@@ -509,4 +516,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **327** |
+| **Total** | **334** |

@@ -16,7 +16,9 @@ local _, NS = ...
 -- NS.Store.AllSightings, a step a frame, and only the last result is kept, keyed by the view's filter
 -- version. A filter change is a new tally; the figures on show stay until it lands. A change to the
 -- store (NS.MSG.PERSON_UPDATED) marks them stale: while the tab is on show they are read again at
--- most once every RELOAD_S seconds, and when the tab is next shown otherwise. Nothing is computed
+-- most once every RELOAD_S seconds, and when the tab is next shown otherwise. The footer's store size
+-- is read after the tally the same way, a step a frame (NS.Store.StatsWalker, BW-VFY-M5), and the
+-- figures land with it. Nothing is computed
 -- while the tab is not on show. The layout (LibKa0s-Charts-1.0 through NS.Charts, pooled) is redrawn
 -- only when the result or the width moves.
 --
@@ -66,14 +68,25 @@ function IT.Reload()
     local serial, sync, landed = state.serial, true, false
     state.computed = HV.Version(TAB).filter
     state.stale, state.lastLoad = false, time()
-    local handle = NS.Insights.Run(HV.View(TAB), time(), function(r)
-        if serial ~= state.serial then return end
+    local stats, handle
+    local function land(r)
         landed = true
         state.handle, state.result = nil, r
         state.resultSerial = state.resultSerial + 1
-        state.bytes = NS.Store.Stats().bytes
+        state.bytes = stats.Result().bytes
         -- no repaint from inside the paint that started it
         if not sync and NS.Window.IsShown() then NS.Window.Render() end
+    end
+    -- the store's size, a step a frame after the tally
+    local function size(r)
+        if serial ~= state.serial or (handle and handle.stopped) then return end
+        if stats.Step(NS.Store.CHUNK_MS) then return land(r) end
+        if C_Timer and C_Timer.After then C_Timer.After(0, function() size(r) end) else size(r) end
+    end
+    handle = NS.Insights.Run(HV.View(TAB), time(), function(r)
+        if serial ~= state.serial then return end
+        stats = NS.Store.StatsWalker()
+        size(r)
     end)
     sync = false
     if not landed then state.handle = handle end

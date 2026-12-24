@@ -11,10 +11,13 @@ local addonName, NS = ...
 -- matcher, the gather, the order and the groups. The filter bar is modules/FilterBar.lua's, shared
 -- with the Insights tab. This file keeps the tab's gathered rows and draws them.
 --
--- THE GATHER RUNS IN STEPS. The rows are read through NS.HistoryView.NewGather, one step a frame
--- (NS.Store.CHUNK_MS each, C_Timer.After between them), so a large history never stalls a frame on
--- the read; the rows on show stay until the new gather lands. A filter change starts a new gather; a
--- sort or grouping change re-orders the rows in hand. A change to the store (NS.MSG.PERSON_UPDATED)
+-- THE READ RUNS IN STEPS. A read is a job of stages, one step a frame (NS.Store.CHUNK_MS each,
+-- C_Timer.After between them): the gather (NS.HistoryView.NewGather), the order (NewOrder), the items
+-- (NewItems: group heads and rows) and the store's size (NS.Store.StatsWalker), so a large history
+-- never stalls a frame on the read, the sort, the grouping or the footer's size (BW-VFY-M5); the rows
+-- on show stay until the job lands, and it lands in O(1). A filter change starts a new read; a sort,
+-- grouping or fold change starts a re-order of the rows in hand (the order and the items stages
+-- only), its rows on show likewise until it lands. A change to the store (NS.MSG.PERSON_UPDATED)
 -- marks the rows stale: while the tab is on show they are read again at most once every RELOAD_S
 -- seconds, and when the tab is next shown otherwise. The row menu's own changes (Delete sighting,
 -- Forget player) read again at once. The list draws through LibKa0s-Widgets-1.0's VirtualList, a
@@ -53,7 +56,7 @@ HT.COLUMNS = {
 }
 
 local state = {
-    job = nil,          -- the gather in flight
+    job = nil,          -- the read or re-order in flight (job.kind "read" or "rework")
     serial = 0,         -- one more per gather started (a stale step stops)
     gathered = nil,     -- the filter version the rows in hand (or in flight) were gathered for
     result = nil,       -- the last gather's result, its rows ordered
@@ -64,7 +67,8 @@ local state = {
     bytes = nil,        -- the store's size at the last gather
     collapsed = {},     -- [groupKey] = true: the folded groups
     collapsedVersion = 0,
-    items = nil, itemsKey = nil,
+    items = nil,        -- the display items on show
+    itemsKey = nil,     -- the result, order and fold versions they were built for
 }
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
@@ -77,76 +81,154 @@ local function later(fn)
     if C_Timer and C_Timer.After then C_Timer.After(0, fn) else fn() end
 end
 
-local function landed()
-    local r = state.job.Result()
-    state.job = nil
-    HV.Order(r.rows, HV.View(TAB))
-    r.order = HV.Version(TAB).order
-    state.result = r
-    state.resultSerial = state.resultSerial + 1
-    state.bytes = NS.Store.Stats().bytes
+-- A job of stages run in turn, a step a frame: each stage is { name, make = fn(ctx) -> job } and its
+-- job's Result() lands in ctx[name]; `land(ctx)` once the last is done. A stage that finishes leaves
+-- the rest of the step's budget to the next.
+local function newChain(kind, stages, land, ctx)
+    local i, cur = 1, nil
+    ctx = ctx or {}
+    local job = { kind = kind }
+    function job.Step(budgetMs)
+        local start = HV.Clock()
+        while i <= #stages do
+            local left = budgetMs and math.max(0, budgetMs - (HV.Clock() - start))
+            if left == 0 then return false end
+            cur = cur or stages[i].make(ctx)
+            if not cur.Step(left) then return false end
+            ctx[stages[i].name], cur, i = cur.Result(), nil, i + 1
+        end
+        land(ctx)
+        return true
+    end
+    return job
 end
 
--- One step of the gather `serial`; `sync` while still inside the call that started it (no repaint
+-- What the order and the items stages read of the live view, copied when the stage is made (the live
+-- table moves under a click).
+local function snapshot()
+    local v = HV.View(TAB)
+    local folded = {}
+    for k in pairs(state.collapsed) do folded[k] = true end
+    return { sort = v.sort, desc = v.desc, groupBy = v.groupBy }, HV.Version(TAB).order, folded,
+        state.collapsedVersion
+end
+
+local function itemsKey(serial, order, folds) return serial .. ":" .. order .. ":" .. folds end
+
+local function sortedBy(view) return tostring(view.sort) .. ":" .. tostring(view.desc == true) end
+
+-- The order and the items stages over the rows `ctx.rows` (or the gather's), stamping what they were
+-- made for on ctx.
+local function orderStages(stages)
+    stages[#stages + 1] = { name = "ordered", make = function(ctx)
+        local view, order = snapshot()
+        ctx.view, ctx.order = view, order
+        return HV.NewOrder(ctx.rows or ctx.gather.rows, view)
+    end }
+    stages[#stages + 1] = { name = "items", make = function(ctx)
+        local view, _, folded, folds = snapshot()
+        ctx.folds = folds
+        return HV.NewItems(ctx.ordered, view, folded, time())
+    end }
+    return stages
+end
+
+-- The items stage alone, over the rows in hand already in the view's sort (a grouping or fold change).
+local function itemsStage(stages)
+    stages[#stages + 1] = { name = "items", make = function(ctx)
+        local view, order, folded, folds = snapshot()
+        ctx.view, ctx.order, ctx.folds = view, order, folds
+        return HV.NewItems(ctx.rows, view, folded, time())
+    end }
+    return stages
+end
+
+-- One step of the job `serial`; `sync` while still inside the call that started it (no repaint
 -- from inside a paint).
 local function step(serial, sync)
     if serial ~= state.serial or not state.job then return end
     if state.job.Step(NS.Store.CHUNK_MS) then
-        landed()
+        state.job = nil
         if not sync and NS.Window.IsShown() then NS.Window.Render() end
         return
     end
     later(function() step(serial, false) end)
 end
 
---- Read the rows again for the live view: a new gather, its first step now, the rest a step a frame.
---- The rows on show stay until it lands.
-function HT.Reload()
+local function start(job)
     state.serial = state.serial + 1
-    state.gathered = HV.Version(TAB).filter
-    state.stale, state.lastLoad = false, time()
-    state.job = HV.NewGather(HV.View(TAB), time())
+    state.job = job
     step(state.serial, true)
 end
 
---- Stop the gather in flight (the stand-down).
+-- A read lands: the result, its ordered rows, its items and the store's size, all in hand.
+local function landRead(ctx)
+    local r = ctx.gather
+    r.rows, r.order, r.sortedBy = ctx.ordered, ctx.order, sortedBy(ctx.view)
+    state.result = r
+    state.resultSerial = state.resultSerial + 1
+    state.items, state.itemsKey = ctx.items, itemsKey(state.resultSerial, ctx.order, ctx.folds)
+    state.bytes = ctx.stats.bytes
+    state.lastLoad = time()   -- the next stale re-read waits RELOAD_S from here, however long this took
+end
+
+--- Read the rows again for the live view: a new read (gather, order, items, size), its first step now,
+--- the rest a step a frame. The rows on show stay until it lands.
+function HT.Reload()
+    state.gathered = HV.Version(TAB).filter
+    state.stale, state.lastLoad = false, time()
+    local view, now = HV.View(TAB), time()
+    local stages = { { name = "gather", make = function() return HV.NewGather(view, now) end } }
+    orderStages(stages)
+    stages[#stages + 1] = { name = "stats", make = function() return NS.Store.StatsWalker() end }
+    start(newChain("read", stages, landRead))
+end
+
+-- The rows in hand re-ordered (a sort or grouping change) or re-grouped (a fold), a step a frame; the
+-- items on show stay until it lands.
+local function rework()
+    local r = state.result
+    local serial = state.resultSerial
+    local resort = r.sortedBy ~= sortedBy(HV.View(TAB))
+    local stages = resort and orderStages({}) or itemsStage({})
+    start(newChain("rework", stages, function(ctx)
+        if serial ~= state.resultSerial then return end
+        if ctx.ordered then r.rows, r.sortedBy = ctx.ordered, sortedBy(ctx.view) end
+        r.order = ctx.order
+        state.items, state.itemsKey = ctx.items, itemsKey(serial, ctx.order, ctx.folds)
+    end, { rows = r.rows }))
+end
+
+--- Stop the job in flight (the stand-down).
 function HT.Cancel()
     state.serial = state.serial + 1
     state.job, state.gathered = nil, nil
 end
 
---- Whether a gather is in flight.
+--- Whether a read or a re-order is in flight.
 --- @return boolean
 function HT.Loading() return state.job ~= nil end
 
---- The last gather's result ({ rows, total, people, players, options }), or nil before the first.
+--- The last read's result ({ rows, total, people, players, options }), or nil before the first.
 --- @return table|nil
 function HT.Result() return state.result end
 
--- The rows in hand re-ordered when the sort moved since they landed.
-local function ordered()
+-- Start a re-order when the items on show were built for another sort, grouping or fold, and nothing
+-- is in flight.
+local function ensureItems()
     local r = state.result
-    if not r then return nil end
-    local order = HV.Version(TAB).order
-    if r.order ~= order then
-        HV.Order(r.rows, HV.View(TAB))
-        r.order = order
-    end
-    return r
+    if not r or state.job then return end
+    if state.itemsKey == itemsKey(state.resultSerial, HV.Version(TAB).order, state.collapsedVersion) then return end
+    rework()
 end
 
---- The display items now (NS.HistoryView.Items over the rows in hand): rows and, when grouped, group
---- heads. Empty before the first gather lands.
+--- The display items on show (NS.HistoryView.Items over the rows in hand): rows and, when grouped,
+--- group heads. Empty before the first read lands. A sort, grouping or fold change since starts a
+--- re-order (a step a frame) and the items on show stay until it lands.
 --- @return table
 function HT.Items()
-    local r = ordered()
-    if not r then return {} end
-    local key = state.resultSerial .. ":" .. r.order .. ":" .. state.collapsedVersion
-    if state.itemsKey ~= key then
-        state.itemsKey = key
-        state.items = HV.Items(r.rows, HV.View(TAB), state.collapsed, time())
-    end
-    return state.items
+    ensureItems()
+    return state.items or {}
 end
 
 --- Fold or unfold the group `key` (a head's click).
@@ -232,12 +314,16 @@ function HT.ExportView()
         datasets = {
             { key = "allData", label = L["All data"], prepare = function(budgetMs, st)
                 st.job = st.job or HV.NewGather(HV.Stock(), time())
-                if not st.job.Step(budgetMs) then return false end
-                local rows = HV.Order(st.job.Result().rows, HV.Stock())
-                return true, HV.ExportTable(rows, title)
+                if not st.order then
+                    if not st.job.Step(budgetMs) then return false end
+                    st.order = HV.NewOrder(st.job.Result().rows, HV.Stock())
+                    if budgetMs then return false end
+                end
+                if not st.order.Step(budgetMs) then return false end
+                return true, HV.ExportTable(st.order.Result(), title)
             end },
             { key = "currentView", label = L["Current view"], get = function()
-                local r = ordered()
+                local r = state.result
                 return HV.ExportTable(r and r.rows or {}, title)
             end },
         },
@@ -513,9 +599,9 @@ local function paintHeader(pane)
 end
 
 -- Whether the rows in hand must be read again: none yet, a filter changed since, or stale and the
--- re-read interval has passed.
+-- re-read interval has passed. A re-order in flight gives way to a read.
 local function due()
-    if state.job then return state.gathered ~= HV.Version(TAB).filter end
+    if state.job and state.job.kind == "read" then return state.gathered ~= HV.Version(TAB).filter end
     if not state.result or state.gathered ~= HV.Version(TAB).filter then return true end
     return state.stale and time() - state.lastLoad >= HT.RELOAD_S
 end
