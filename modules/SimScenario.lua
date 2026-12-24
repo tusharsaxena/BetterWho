@@ -391,7 +391,7 @@ SC.defs.world = {
                 { unit = "mouseover", person = 22, event = "UPDATE_MOUSEOVER_UNIT" }),
             step("nameplates", L["A player levels up"],
                 L["A new level breaks the cooldown, so the sighting is kept and History marks the level-up."],
-                { people = { 6 }, levelUp = true }),
+                { people = { 7 }, levelUp = true }), -- under the cap (TestData puts every third one at it)
             step("nameplates", L["Six of them in another city"],
                 L["A new zone is a new sighting, inside the cooldown or not."], { people = range(1, 6), zone = other }),
         }

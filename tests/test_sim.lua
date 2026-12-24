@@ -156,8 +156,19 @@ test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, 
     assertEqual(steps[5].detail, "1 new, 0 deduped", "the level-up breaks the cooldown")
     assertEqual(steps[6].detail, "6 new, 0 deduped", "another city is another sighting")
     local people = NS.SimHost.World().people
-    local key = Store.Key(NS.TestData.Who(people[6]).name, NS.TestData.Who(people[6]).realm)
-    assertTrue(#(Store.Person(key).levels or {}) >= 1, "the level is on the person")
+    local cap, ups = NS.Compat.MaxLevel(), 0
+    for _, p in ipairs(people) do
+        local who = NS.TestData.Who(p)
+        local person = Store.Person(Store.Key(who.name, who.realm))
+        local levels = person and person.levels or {}
+        if #levels > 1 then ups = ups + 1 end
+        for i, l in ipairs(levels) do
+            -- red under: the level-up step raised a player already at the cap past it
+            assertTrue(l[2] <= cap, ("%s recorded at %d, past the cap %d"):format(who.name, l[2], cap))
+            if i > 1 then assertTrue(l[2] >= levels[i - 1][2], who.name .. ": no level drop") end
+        end
+    end
+    assertTrue(ups >= 1, "the level-up is on the person")
 end))
 
 test("testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear", session(function()
