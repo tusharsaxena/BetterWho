@@ -68,7 +68,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 
 | Feature | Retail | WoW Forever | Declared in |
 |---|---|---|---|
-| Every feature in this scaffold | yes | yes | nowhere: nothing differs yet |
+| Every feature not named below | yes | yes | nowhere: the same code on both clients |
 | The person key | `Name-realm`, own realm filled in | the whole name, no realm | `modules/Store.lua` `Store.Key`, through `NS.Compat.RegionalNames` (forever-quirks-§4) |
 | `/who` split lists: classes, races, level cap | 13 classes, 26 races, 90 | 9 classes, 8 races, 60 | `core/Compat.lua` seeds, picked once by `ClientKey()` (clients-§5) |
 | Blizzard's Who list (the `/who` hooks) | `FriendsFrame`'s `WhoFrame` tab | `LFGWhoListFrame`, the third tab of `LFGParentFrame` | `core/Compat.lua` `WhoListFrames`, names picked once by `ClientKey()` (clients-§5) |

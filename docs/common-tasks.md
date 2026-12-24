@@ -3,10 +3,11 @@
 ## Add a setting
 
 - Add its default to `defaults/Profile.lua`.
-- Register its row in the page file (`settings/General.lua`, or a new page) with a `group`, a
-  `label` and a `desc`.
+- Register its row in the page file (`settings/General.lua`, or a feature page's rows in
+  `settings/PageRows.lua`) with a `group`, a `label` and a `desc`.
 - Give it an `onChange` if something must react, and add the reaction to the module it belongs to.
-- Run `lua tests/run.lua`: `test_schema` holds every row to the defaults tree.
+- Run `lua tests/run.lua`: `test_schema` holds every row to the defaults tree. Add the row to
+  `docs/settings-panel.md` and `docs/schema.md`, and a smoke check to `docs/smoke-tests.md`.
 
 ## Add a slash verb
 
@@ -19,6 +20,8 @@
 
 - Add it to `NS.MSG` in `core/Bus.lua` as `Ka0s_BetterWho_<PascalCase>`.
 - Subscribe from a module's own bus target (`NS.NewBusTarget()`), never the addon object.
+- Add its row (sender, payload, receivers) to `docs/message-bus.md`, and its key to the list in
+  `tests/test_docs.lua` `docs_message_bus`, which fails until both name it.
 
 ## Add a locale string
 

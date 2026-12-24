@@ -179,9 +179,29 @@ the row's name; the row-to-button map is Better Who's own weak-keyed table, so n
 Blizzard's frame and nothing of Blizzard's is hidden, moved or reassigned. The name is read with
 `C_LFGList.GetApplicantMemberInfo` (a getter); a secret or missing name shows no button.
 
+## The card's and the Guilds tab's actions (`core/Compat.lua`)
+
+The card's Whisper, Invite, Add friend and Ignore and the recruiting view's Whisper and Guild invite
+call the game's social functions from an `OnClick` on Better Who's own button, a hardware event, and
+never from a hook, a timer or an event handler: `NS.Compat.InviteByName` (`C_PartyInfo.InviteUnit`,
+else `InviteUnit`), `NS.Compat.AddFriend` and `NS.Compat.AddIgnore` (`C_FriendList`),
+`NS.Compat.GuildInvite` (`C_GuildInfo.Invite`, else `GuildInvite`, offered only when the `CanGuildInvite`
+getter says yes) and `NS.Compat.OpenWhisper` (`ChatFrameUtil.SendTell`, else `ChatFrame_SendTell`,
+then `Insert` on the open edit box). None of them sends a chat line (events-frames-taint-§11): the
+whisper is typed and the player presses Enter.
+
+**Not yet read in source (BW-DOCS).** Unlike every touch above, these callees have not been checked
+against `wow-ui-source` at the pinned commits. The C_ functions are client calls; `SendTell` is
+Blizzard Lua that opens the chat edit box and sets its whisper target, which is Blizzard state written
+under Better Who's taint (events-frames-taint-§10's question). Whether a protected path later reads
+that state (a secure slash command typed into the same edit box, in combat) is the open question; the
+independent review (BW-REVIEW) reads the source, and smoke CARD-3 with `/console taintLog 1` is the
+in-game check.
+
 ### What the owner confirms in game
 
 Probe P-WHO9 ([forever-probes.md](forever-probes.md)) on both clients: the list stays shut, no
 `/who` line prints, the hand-opened list fills and docks, and the taint log names no BetterWho line.
 Probes P-SHIFT and P-MENU2 and smoke HOOKS-1..4 cover the popup card's ways in, the last with the
-taint log on.
+taint log on. Smoke CARD-3 covers the card's actions; run it once with `/console taintLog 1`, then type
+a secure slash command such as `/target` in combat, and read `Logs\taint.log`.

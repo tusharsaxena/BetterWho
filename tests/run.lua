@@ -166,6 +166,7 @@ Kit.run{
         -- environment, so it runs after every suite that reads a registration set.
         "test_disabled",
         "test_diagnostics",
+        "test_docs",
         { name = "test_diagnostics_contract", dir = "tests/_kit/" },
         { name = "test_eol", dir = "tests/_kit/" },
         { name = "test_prose", dir = "tests/_kit/" },
