@@ -254,10 +254,8 @@ local function fits(spec, rows)
     return true
 end
 
---- WHO_LIST_UPDATE: read the reply, record it, and (for the search's query) merge it and plan on.
-function NS.addon.OnWhoListUpdate()
-    if NS.IsStoodDown() then return end
-    local shown, total = NS.Compat.WhoCount()
+-- The reply's rows, each recorded as a sighting.
+local function readReply(shown)
     local rows = {}
     for i = 1, shown do
         local info = NS.Compat.WhoInfo(i)
@@ -266,8 +264,21 @@ function NS.addon.OnWhoListUpdate()
             NS.Capture.FromWho(info)
         end
     end
-    local mine = running and current ~= nil and (waiting or timedOut) and fits(current, rows)
-    if not mine then
+    return rows
+end
+
+-- Whether `rows` answer the search's outstanding query (see WHOSE REPLY).
+local function isMine(rows)
+    if not (running and current ~= nil) then return false end
+    return (waiting or timedOut) and fits(current, rows)
+end
+
+--- WHO_LIST_UPDATE: read the reply, record it, and (for the search's query) merge it and plan on.
+function NS.addon.OnWhoListUpdate()
+    if NS.IsStoodDown() then return end
+    local shown, total = NS.Compat.WhoCount()
+    local rows = readReply(shown)
+    if not isMine(rows) then
         if running and waiting then NS.Debug("Who", "a reply that is not %s's: recorded only", NS.WhoQuery.Format(current)) end
         return
     end

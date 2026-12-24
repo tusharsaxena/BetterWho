@@ -248,6 +248,25 @@ local function autoRefusal(key)
     return nil
 end
 
+-- Queue `guid`'s inspect, or refresh the job already queued for it (a manual request jumps the auto
+-- queue). Answers false when a full auto queue drops the request.
+local function enqueue(guid, unit, manual)
+    local job, i = findJob(guid)
+    if job then
+        job.unit = unit
+        if manual and not job.manual then
+            table.remove(queue, i)
+            job.manual = true
+            insert(job)
+        end
+        return true
+    end
+    if #queue >= Inspect.QUEUE_CAP and not manual then return false end
+    seq = seq + 1
+    insert({ guid = guid, unit = unit, manual = manual and true or false, seq = seq })
+    return true
+end
+
 --- Ask for `unit`'s inspect. `manual` (the card, a unit menu) ignores the switches and the TTL and
 --- jumps the auto queue. Answers "queued" (queued, already queued or in flight), or for an auto
 --- request "off" (a switch), "combat" or "fresh" (inspected inside TTL seconds); nil for a stood-down
@@ -266,21 +285,7 @@ function Inspect.Request(unit, manual)
         if refusal then return refusal end
     end
     if inFlight and inFlight.guid == guid then return "queued" end
-    local job, i = findJob(guid)
-    if job then
-        job.unit = unit
-        if manual and not job.manual then
-            table.remove(queue, i)
-            job.manual = true
-            insert(job)
-        end
-    elseif #queue < Inspect.QUEUE_CAP or manual then
-        seq = seq + 1
-        insert({ guid = guid, unit = unit, manual = manual and true or false, seq = seq })
-    else
-        return "queued"
-    end
-    schedulePump(0)
+    if enqueue(guid, unit, manual) then schedulePump(0) end
     return "queued"
 end
 

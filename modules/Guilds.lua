@@ -110,22 +110,25 @@ local function entry(acc, name)
     return g
 end
 
+-- Whether history entry `i` is the person joining their current guild inside the window: the last
+-- entry, the current guild, after an entry for another guild.
+local function joinedNow(acc, p, hist, i)
+    local e = hist[i]
+    if i ~= #hist or i <= 1 or e[2] ~= p.guild then return false end
+    return hist[i - 1][2] ~= p.guild and e[1] >= acc.since
+end
+
 -- First seen per guild, the joined count of the current guild and the left count of every guild the
 -- person moved out of inside the window.
 local function history(acc, p)
-    local hist, gone = p.guilds or {}, nil
+    local hist, gone = p.guilds or {}, {}
     for i, e in ipairs(hist) do
         local g = entry(acc, e[2])
         if not g.first or e[1] < g.first then g.first = e[1] end
-        if e[2] ~= p.guild and not blank(e[2]) then
-            gone = gone or {}
-            gone[e[2]] = true
-        end
-        if i == #hist and i > 1 and e[2] == p.guild and hist[i - 1][2] ~= p.guild and e[1] >= acc.since then
-            g.joined = g.joined + 1
-        end
+        if e[2] ~= p.guild and not blank(e[2]) then gone[e[2]] = true end
+        if joinedNow(acc, p, hist, i) then g.joined = g.joined + 1 end
     end
-    for name in pairs(gone or {}) do
+    for name in pairs(gone) do
         local at = G.LeftAt(p, name)
         if at and at >= acc.since then
             local g = entry(acc, name)
@@ -376,6 +379,14 @@ local function sample(rows, guild)
     return top, busiest(hours, total, weekend)
 end
 
+-- Count a member's level into the detail's bands: the cap, within 10 of it, or under; nil counts nowhere.
+local function countLevel(levels, lv, cap)
+    if not lv then return end
+    if lv == cap then levels.top = levels.top + 1
+    elseif lv >= cap - 10 then levels.near = levels.near + 1
+    else levels.under = levels.under + 1 end
+end
+
 --- One guild's detail at `now`, its members seen inside the window (`within` days, nil: any time):
 --- { guild, name, noGuild, seen, first, joined, left, classes = {{token, n}}, levels = { cap, top, near,
 --- under }, zones = {name}, hours = { from, to, weekends }|nil, members = {{key, name, level, class,
@@ -398,10 +409,7 @@ function G.Detail(result, guild, now, within)
         local row = memberRow(m)
         d.members[#d.members + 1] = row
         if row.class then classes[row.class] = (classes[row.class] or 0) + 1 end
-        local lv = row.level
-        if lv == cap then d.levels.top = d.levels.top + 1
-        elseif lv and lv >= cap - 10 then d.levels.near = d.levels.near + 1
-        elseif lv then d.levels.under = d.levels.under + 1 end
+        countLevel(d.levels, row.level, cap)
     end
     d.seen = #d.members
     table.sort(d.members, byLast)
@@ -452,10 +460,16 @@ function G.LevelBands()
     }
 end
 
-local function keeps(p, f, cutoff, text)
-    if p.contacted and not f.showContacted then return false end
+-- Whether `p` passes the level band and class filters (each optional).
+local function keepsLevelClass(p, f)
     if f.level and not (p.level and p.level >= f.level[1] and p.level <= f.level[2]) then return false end
     if f.classes and next(f.classes) and not (p.class and f.classes[p.class]) then return false end
+    return true
+end
+
+local function keeps(p, f, cutoff, text)
+    if p.contacted and not f.showContacted then return false end
+    if not keepsLevelClass(p, f) then return false end
     if cutoff and (p.lastSeen or 0) < cutoff then return false end
     if text and not lower(p.name):find(text, 1, true) then return false end
     return true

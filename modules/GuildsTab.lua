@@ -513,18 +513,27 @@ local function createRecruitRow(row)
     hover(row, recruitSelected)
 end
 
+-- A recruit row's cells for `it`, or blank cells for none.
+local function fillRecruitCells(c, it)
+    if not it then
+        for _, k in ipairs({ "name", "level", "seen", "last", "zone", "lastGuild", "note" }) do c[k]:SetText("") end
+        classCell(c.class, nil)
+        return
+    end
+    c.name:SetText(it.name or "")
+    c.level:SetText(it.level and tostring(it.level) or "")
+    classCell(c.class, it.class)
+    c.seen:SetText(L["%d×"]:format(it.seen))
+    c.last:SetText(age(it.last) or "")
+    c.zone:SetText(it.zone or "")
+    c.lastGuild:SetText(NS.Guilds.LastGuildText(it.lastGuild, it.leftAt, time()) or "")
+    c.note:SetText(it.note or "")
+end
+
 local function bindRecruitRow(view)
     return function(row, it)
         layCells(row, view.layout)
-        local c = row.cells
-        c.name:SetText(it and it.name or "")
-        c.level:SetText(it and it.level and tostring(it.level) or "")
-        classCell(c.class, it and it.class)
-        c.seen:SetText(it and L["%d×"]:format(it.seen) or "")
-        c.last:SetText(it and age(it.last) or "")
-        c.zone:SetText(it and it.zone or "")
-        c.lastGuild:SetText(it and NS.Guilds.LastGuildText(it.lastGuild, it.leftAt, time()) or "")
-        c.note:SetText(it and it.note or "")
+        fillRecruitCells(row.cells, it)
         row.whisper:SetShown(it ~= nil)
         row.invite:SetShown(it ~= nil and view.canInvite == true)
         NS.Skin.ListRow(row, rowState(row, recruitSelected(row)))

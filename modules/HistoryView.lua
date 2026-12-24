@@ -174,6 +174,35 @@ local function put(tab, view)
     bump(tab, "filter")
 end
 
+-- HV.Set for `groupBy` and `sort`: answers whether the value was taken.
+local function setOrder(tab, v, field, value, desc)
+    if field == "groupBy" then
+        if not HV.GROUP_LABEL[value] then return false end
+        v.groupBy = value
+    else
+        if not SORT_SET[value] then return false end
+        if desc == nil then desc = v.sort == value and not v.desc or false end
+        v.sort, v.desc = value, desc == true
+    end
+    bump(tab, "order")
+    return true
+end
+
+-- A filter's value as the view keeps it, and whether it is one the field takes; `same` when a search
+-- text is unchanged (nothing to do).
+local function filterValue(v, field, value)
+    if field == "date" then
+        value = value or "all"
+        return value, DATE_SET[value] ~= nil
+    elseif field == "search" then
+        value = type(value) == "string" and value or ""
+        return value, true, value == v.search
+    elseif value == false then
+        return nil, true
+    end
+    return value, true
+end
+
 --- Set one field of the tab's live view: a filter (HV.FILTERS, nil for Any), `groupBy`, `sort` (a
 --- new column ascending, the same column turned round; `desc` given wins) or `desc`. A guild and "no
 --- guild" replace each other. An unknown field or value changes nothing.
@@ -184,28 +213,12 @@ end
 --- @return boolean
 function HV.Set(tab, field, value, desc)
     local v = HV.View(tab)
-    if field == "groupBy" then
-        if not HV.GROUP_LABEL[value] then return false end
-        v.groupBy = value
-        bump(tab, "order")
-        return true
-    elseif field == "sort" then
-        if not SORT_SET[value] then return false end
-        if desc == nil then desc = v.sort == value and not v.desc or false end
-        v.sort, v.desc = value, desc == true
-        bump(tab, "order")
-        return true
-    end
+    if field == "groupBy" or field == "sort" then return setOrder(tab, v, field, value, desc) end
     if not FILTER_SET[field] then return false end
-    if field == "date" then
-        value = value or "all"
-        if not DATE_SET[value] then return false end
-    elseif field == "search" then
-        value = type(value) == "string" and value or ""
-        if value == v.search then return true end
-    elseif value == false then
-        value = nil
-    end
+    local ok, same
+    value, ok, same = filterValue(v, field, value)
+    if not ok then return false end
+    if same then return true end
     v[field] = copy(value)
     if field == "noGuild" and value then v.guild = nil end
     if field == "guild" and value then v.noGuild = nil end
@@ -494,54 +507,71 @@ function HV.NewSort(n, less)
     local phase, pos = "fill", 1
     local width, lo, i, j, k, mid, hi = RUN, 1, nil, nil, nil, nil, nil
     local job = {}
+    -- each phase answers the ops count and whether the step's budget ran out inside it
+    local function fill(start, budgetMs, ops)
+        while pos <= n do
+            a[pos], pos, ops = pos, pos + 1, ops + 1
+            if spentEvery(start, budgetMs, ops) then return ops, true end
+        end
+        phase, pos = "runs", 1
+        return ops, false
+    end
+    local function insertionRun(last, ops)
+        for x = pos + 1, last do
+            local v, y = a[x], x - 1
+            while y >= pos and less(v, a[y]) do
+                a[y + 1], y, ops = a[y], y - 1, ops + 1
+            end
+            a[y + 1], ops = v, ops + 1
+        end
+        return ops
+    end
+    local function runs(start, budgetMs, ops)
+        while pos <= n do
+            local last = math.min(pos + RUN - 1, n)
+            ops = insertionRun(last, ops)
+            pos = last + 1
+            if spent(start, budgetMs, ops) then return ops, true end
+        end
+        phase = "merge"
+        return ops, false
+    end
+    local function nextPair()
+        if lo > n then
+            a, b, width, lo = b, a, width * 2, 1
+        else
+            mid, hi = math.min(lo + width - 1, n), math.min(lo + 2 * width - 1, n)
+            i, j, k = lo, mid + 1, lo
+        end
+    end
+    local function mergePair(start, budgetMs, ops)
+        local src, dst, ci, cj, ck, cm, ch = a, b, i, j, k, mid, hi
+        while ck <= ch do
+            if ci <= cm and (cj > ch or not less(src[cj], src[ci])) then
+                dst[ck], ci = src[ci], ci + 1
+            else
+                dst[ck], cj = src[cj], cj + 1
+            end
+            ck, ops = ck + 1, ops + 1
+            if ck <= ch and spentEvery(start, budgetMs, ops) then
+                i, j, k = ci, cj, ck
+                return ops, true
+            end
+        end
+        lo, k = ch + 1, nil
+        return ops, false
+    end
     function job.Step(budgetMs)
-        local start, ops = clock(), 0
-        if phase == "fill" then
-            while pos <= n do
-                a[pos], pos, ops = pos, pos + 1, ops + 1
-                if spentEvery(start, budgetMs, ops) then return false end
-            end
-            phase, pos = "runs", 1
-        end
-        if phase == "runs" then
-            while pos <= n do
-                local last = math.min(pos + RUN - 1, n)
-                for x = pos + 1, last do
-                    local v, y = a[x], x - 1
-                    while y >= pos and less(v, a[y]) do
-                        a[y + 1], y, ops = a[y], y - 1, ops + 1
-                    end
-                    a[y + 1], ops = v, ops + 1
-                end
-                pos = last + 1
-                if spent(start, budgetMs, ops) then return false end
-            end
-            phase = "merge"
-        end
+        local start, ops, out = clock(), 0, false
+        if phase == "fill" then ops, out = fill(start, budgetMs, ops) end
+        if out then return false end
+        if phase == "runs" then ops, out = runs(start, budgetMs, ops) end
+        if out then return false end
         while width < n do
-            if not k then
-                if lo > n then
-                    a, b, width, lo = b, a, width * 2, 1
-                else
-                    mid, hi = math.min(lo + width - 1, n), math.min(lo + 2 * width - 1, n)
-                    i, j, k = lo, mid + 1, lo
-                end
-            end
+            if not k then nextPair() end
             if k then
-                local src, dst, ci, cj, ck, cm, ch = a, b, i, j, k, mid, hi
-                while ck <= ch do
-                    if ci <= cm and (cj > ch or not less(src[cj], src[ci])) then
-                        dst[ck], ci = src[ci], ci + 1
-                    else
-                        dst[ck], cj = src[cj], cj + 1
-                    end
-                    ck, ops = ck + 1, ops + 1
-                    if ck <= ch and spentEvery(start, budgetMs, ops) then
-                        i, j, k = ci, cj, ck
-                        return false
-                    end
-                end
-                lo, k = ch + 1, nil
+                ops, out = mergePair(start, budgetMs, ops)
+                if out then return false end
             end
         end
         phase = "done"
@@ -749,33 +779,46 @@ function HV.NewItems(rows, view, collapsed, now)
         end
         return true
     end
+    -- The ungrouped items: one per row, in order; false when the step is spent first.
+    local function flat(start, budgetMs, ops)
+        while pos <= #rows do
+            out[pos], pos, ops = { kind = "row", row = rows[pos] }, pos + 1, ops + 1
+            if pos <= #rows and spentEvery(start, budgetMs, ops) then return false end
+        end
+        return true
+    end
+    -- Bucket the rows into groups; false (and the ops spent) when the step is spent first.
+    local function bucketAll(start, budgetMs, ops)
+        while pos <= #rows do
+            bucket(acc, rows[pos], g)
+            pos, ops = pos + 1, ops + 1
+            if pos <= #rows and spentEvery(start, budgetMs, ops) then return false, ops end
+        end
+        phase, sorter = "sort", HV.NewSort(#acc.order, groupLess(g, acc.order))
+        return true, ops
+    end
+    -- Sort the groups by label; false when the step is spent first.
+    local function sortGroups(start, budgetMs)
+        if not sorter.Step(budgetMs and math.max(0, budgetMs - (clock() - start))) then return false end
+        groups = {}
+        for i, x in ipairs(sorter.Result()) do groups[i] = acc.order[x] end
+        if acc.blank then groups[#groups + 1] = acc.blank end
+        phase = "emit"
+        return true
+    end
+    local function groupedStep(start, budgetMs, ops)
+        local ok = true
+        if phase == "bucket" then ok, ops = bucketAll(start, budgetMs, ops) end
+        if not ok then return false end
+        if phase == "sort" and not sortGroups(start, budgetMs) then return false end
+        return emit(start, budgetMs, ops)
+    end
     function job.Step(budgetMs)
         if done then return true end
-        local start, ops = clock(), 0
-        if not grouped then
-            while pos <= #rows do
-                out[pos], pos, ops = { kind = "row", row = rows[pos] }, pos + 1, ops + 1
-                if pos <= #rows and spentEvery(start, budgetMs, ops) then return false end
-            end
-            done = true
-            return true
-        end
-        if phase == "bucket" then
-            while pos <= #rows do
-                bucket(acc, rows[pos], g)
-                pos, ops = pos + 1, ops + 1
-                if pos <= #rows and spentEvery(start, budgetMs, ops) then return false end
-            end
-            phase, sorter = "sort", HV.NewSort(#acc.order, groupLess(g, acc.order))
-        end
-        if phase == "sort" then
-            if not sorter.Step(budgetMs and math.max(0, budgetMs - (clock() - start))) then return false end
-            groups = {}
-            for i, x in ipairs(sorter.Result()) do groups[i] = acc.order[x] end
-            if acc.blank then groups[#groups + 1] = acc.blank end
-            phase = "emit"
-        end
-        if not emit(start, budgetMs, ops) then return false end
+        local start = clock()
+        local finished
+        if grouped then finished = groupedStep(start, budgetMs, 0) else finished = flat(start, budgetMs, 0) end
+        if not finished then return false end
         done = true
         return true
     end

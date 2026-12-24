@@ -76,13 +76,9 @@ local function place()
     return { zone = zone, instance = instance, difficulty = difficulty }
 end
 
---- One roster pass: open an entry for each member not already open, close each one who left (all of
---- them when the player is alone), and on a session's first pass close the saved open entries of
---- members no longer here at their stamp. Answers false for a stood-down addon, else true.
---- @return boolean
-function Groups.Sync()
-    if NS.IsStoodDown() then return false end
-    local Store, t = NS.Store, Groups.now()
+-- Open or keep each member's entry: answers the keys here now, and whether a loading member with no
+-- GUID holds every close.
+local function rosterPass(Store, t)
     local here, current, held = nil, {}, false
     for _, unit in ipairs(NS.Compat.GroupUnits()) do
         local u = NS.Compat.UnitPlayer(unit)
@@ -97,6 +93,26 @@ function Groups.Sync()
             if key then current[key] = true elseif loading and not guid then held = true end
         end
     end
+    return current, held
+end
+
+-- A session's first pass: close the saved open entries of members not here.
+local function reconcile(Store, current)
+    if reconciled then return end
+    reconciled = true
+    for _, key in ipairs(Store.OpenGroups()) do
+        if not current[key] and not open[key] then Store.CloseGroup(key) end
+    end
+end
+
+--- One roster pass: open an entry for each member not already open, close each one who left (all of
+--- them when the player is alone), and on a session's first pass close the saved open entries of
+--- members no longer here at their stamp. Answers false for a stood-down addon, else true.
+--- @return boolean
+function Groups.Sync()
+    if NS.IsStoodDown() then return false end
+    local Store, t = NS.Store, Groups.now()
+    local current, held = rosterPass(Store, t)
     -- in a group whose roster the client has not loaded yet (login, a zone change): no member
     -- answered, so nobody is closed; the roster event that follows makes the real pass
     if next(current) == nil and NS.Compat.IsInGroup() then return true end
@@ -105,12 +121,7 @@ function Groups.Sync()
         open = current
         return true
     end
-    if not reconciled then
-        reconciled = true
-        for _, key in ipairs(Store.OpenGroups()) do
-            if not current[key] and not open[key] then Store.CloseGroup(key) end
-        end
-    end
+    reconcile(Store, current)
     for key in pairs(open) do
         if not current[key] then Store.CloseGroup(key, t) end
     end

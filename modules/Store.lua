@@ -73,14 +73,17 @@ local overlay    -- the sample root Store.Overlay laid over it (test mode), else
 
 -- ── the root ─────────────────────────────────────────────────────────────────────────────────
 
+-- Whether every table of the root is there already.
+local function isMade(r)
+    local i = r.intern
+    if not (r.people and r.sightings and r.guids and r.groupsOpen and r.saved and i) then return false end
+    return (i.zones and i.guilds and i.chars) and true or false
+end
+
 local function ensure(r)
     -- every read goes through here (Store.Person once a row, 30,000 a Guilds list): a made root
     -- answers after reads alone (BW-PERF)
-    local made = r.intern
-    if r.people and r.sightings and r.guids and r.groupsOpen and r.saved and made and made.zones
-            and made.guilds and made.chars then
-        return r
-    end
+    if isMade(r) then return r end
     r.people = r.people or {}
     r.sightings = r.sightings or {}
     r.guids = r.guids or {}
@@ -594,6 +597,13 @@ end
 
 -- A walk's snapshot: the roster's array and its length now (THE ROSTER). The array only grows at
 -- its end until a compaction replaces it, so its first n keys never move.
+-- Whether a step that started at `start` and has walked `walked` entries may take one more: always
+-- for a nil budget, else under CHUNK_PEOPLE and inside `budgetMs`.
+local function inBudget(budgetMs, walked, start)
+    if budgetMs == nil then return true end
+    return walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs
+end
+
 local function snapshotKeys(r)
     local ro = roster(r)
     return ro.list, ro.n
@@ -680,8 +690,7 @@ function Store.Walker(filter, reuse)
     local walker = {}
     function walker.Step(budgetMs)
         local start, chunk, walked, got = clock(), own or {}, 0, 0
-        while pos <= n and (budgetMs == nil
-                or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs)) do
+        while pos <= n and inBudget(budgetMs, walked, start) do
             got = collect(r, keys[pos], filter, chunk, got, pool)
             pos, walked = pos + 1, walked + 1
         end
@@ -718,8 +727,7 @@ function Store.PeopleWalker()
     local walker = {}
     function walker.Step(budgetMs, fn)
         local start, walked = clock(), 0
-        while pos <= n and (budgetMs == nil
-                or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs)) do
+        while pos <= n and inBudget(budgetMs, walked, start) do
             local key = keys[pos]
             local p = r.people[key]
             if p then fn(key, p) end
@@ -1200,6 +1208,51 @@ local function listBytes(list, from, to)
     return bytes
 end
 
+-- A StatsWalker's three phases over its state `w`, each from `w.pos` while the step's budget lasts;
+-- each answers `walked`.
+local function sizePeople(w, budgetMs, start, walked)
+    local r, keys, n = w.r, w.keys, w.n
+    while w.pos <= n and inBudget(budgetMs, walked, start) do
+        local p = r.people[keys[w.pos]]
+        if p then w.people, w.bytes = w.people + 1, w.bytes + personBytes(p) end
+        w.pos, walked = w.pos + 1, walked + 1
+    end
+    if w.pos > n then w.phase, w.pos = 2, 1 end
+    return walked
+end
+
+local function sizeSightings(w, budgetMs, start, walked)
+    local r, keys, n = w.r, w.keys, w.n
+    while w.pos <= n and inBudget(budgetMs, walked, start) do
+        local list = r.sightings[keys[w.pos]]
+        if list then w.sightings, w.bytes = w.sightings + #list, w.bytes + listBytes(list, 1, #list) end
+        w.pos, walked = w.pos + 1, walked + 1
+    end
+    if w.pos > n then w.phase, w.pos = 3, 1 end
+    return walked
+end
+
+local function sizeIntern(w, budgetMs, start, walked)
+    local lists = w.lists
+    while w.pos <= #lists and inBudget(budgetMs, walked, start) do
+        local list = lists[w.pos]
+        local to = budgetMs == nil and #list or math.min(#list, w.entry + Store.STATS_ENTRIES - 1)
+        w.bytes = w.bytes + listBytes(list, w.entry, to)
+        w.entry, walked = to + 1, walked + 1
+        if w.entry > #list then w.pos, w.entry = w.pos + 1, 1 end
+    end
+    if w.pos > #lists then w.done = true end
+    return walked
+end
+
+local function statsStep(w, budgetMs)
+    local start, walked = clock(), 0
+    if w.phase == 1 then walked = sizePeople(w, budgetMs, start, walked) end
+    if w.phase == 2 then walked = sizeSightings(w, budgetMs, start, walked) end
+    if w.phase == 3 and not w.done then sizeIntern(w, budgetMs, start, walked) end
+    return w.done
+end
+
 --- Counts and an estimate of the store's size in bytes, in steps (the History and Insights tabs'
 --- footers): `walker.Step(budgetMs)` sizes the next people, sighting lists or intern entries and
 --- answers whether it is done; `walker.Result()` answers { people, sightings, bytes } once done. A
@@ -1209,42 +1262,18 @@ end
 --- @return table { Step = fn(budgetMs) -> done, Result = fn() -> table|nil }
 function Store.StatsWalker()
     local r = root()
-    local people, sightings, bytes = 0, 0, 0
     local keys, n = snapshotKeys(r)
     local lists = {}
     for _, list in pairs(r.intern) do lists[#lists + 1] = list end
-    local phase, pos, entry, done = 1, 1, 1, false
-    local walker = {}
-    function walker.Step(budgetMs)
-        local start, walked = clock(), 0
-        local function more() return budgetMs == nil or (walked < Store.CHUNK_PEOPLE and clock() - start < budgetMs) end
-        while phase == 1 and pos <= n and more() do
-            local p = r.people[keys[pos]]
-            if p then people, bytes = people + 1, bytes + personBytes(p) end
-            pos, walked = pos + 1, walked + 1
-        end
-        if phase == 1 and pos > n then phase, pos = 2, 1 end
-        while phase == 2 and pos <= n and more() do
-            local list = r.sightings[keys[pos]]
-            if list then sightings, bytes = sightings + #list, bytes + listBytes(list, 1, #list) end
-            pos, walked = pos + 1, walked + 1
-        end
-        if phase == 2 and pos > n then phase, pos = 3, 1 end
-        while phase == 3 and pos <= #lists and more() do
-            local list = lists[pos]
-            local to = budgetMs == nil and #list or math.min(#list, entry + Store.STATS_ENTRIES - 1)
-            bytes = bytes + listBytes(list, entry, to)
-            entry, walked = to + 1, walked + 1
-            if entry > #list then pos, entry = pos + 1, 1 end
-        end
-        if phase == 3 and pos > #lists then done = true end
-        return done
+    -- the walk's state rides on the walker (its Step and Result are all a caller reads)
+    local w = { r = r, keys = keys, n = n, lists = lists, phase = 1, pos = 1, entry = 1, done = false,
+        people = 0, sightings = 0, bytes = 0 }
+    w.Step = function(budgetMs) return statsStep(w, budgetMs) end
+    w.Result = function()
+        if not w.done then return nil end
+        return { people = w.people, sightings = w.sightings, bytes = w.bytes }
     end
-    function walker.Result()
-        if not done then return nil end
-        return { people = people, sightings = sightings, bytes = bytes }
-    end
-    return walker
+    return w
 end
 
 --- Counts and an estimate of the store's size in bytes: { people, sightings, bytes }, in one call (a

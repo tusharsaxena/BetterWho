@@ -108,6 +108,23 @@ local function quote(value)
     return '"' .. tostring(value):gsub('"', "") .. '"'
 end
 
+-- The level part of a spec's text ("10", "10-20", "10-", "-20"), or nil for none.
+local function formatLevels(spec)
+    local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
+    if lo and hi and lo == hi then return tostring(lo) end
+    if not (lo or hi) then return nil end
+    return (lo and tostring(lo) or "") .. "-" .. (hi and tostring(hi) or "")
+end
+
+-- A free word as text, quoted when it would read as a level or a prefixed filter; "" for none.
+local function formatFreeWord(word)
+    word = word:gsub('"', "")
+    local _, _, isLevel = levels(word)
+    local prefixed = word:sub(2, 2) == "-" and BY_PREFIX[word:sub(1, 1):lower()]
+    if isLevel or prefixed then return quote(word) end
+    return word
+end
+
 --- Write a spec back as /who text (see the file header): `n-"Bob" c-"Mage" 10-20 pvp`. An empty spec
 --- writes "".
 --- @param spec table
@@ -119,18 +136,10 @@ function Query.Format(spec)
         local v = spec[f[1]]
         if type(v) == "string" and v:gsub('"', "") ~= "" then parts[#parts + 1] = f[2] .. "-" .. quote(v) end
     end
-    local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
-    if lo and hi and lo == hi then
-        parts[#parts + 1] = tostring(lo)
-    elseif lo or hi then
-        parts[#parts + 1] = (lo and tostring(lo) or "") .. "-" .. (hi and tostring(hi) or "")
-    end
+    parts[#parts + 1] = formatLevels(spec)
     if type(spec.free) == "string" then
         for word in spec.free:gmatch("%S+") do
-            word = word:gsub('"', "")
-            local _, _, isLevel = levels(word)
-            local prefixed = word:sub(2, 2) == "-" and BY_PREFIX[word:sub(1, 1):lower()]
-            if isLevel or prefixed then word = quote(word) end
+            word = formatFreeWord(word)
             if word ~= "" then parts[#parts + 1] = word end
         end
     end

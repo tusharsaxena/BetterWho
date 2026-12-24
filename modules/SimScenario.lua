@@ -178,15 +178,23 @@ Host.PROVIDERS = P
 local function lower(s) return type(s) == "string" and s:lower() or nil end
 
 -- Whether `row` matches the /who spec (the filters the planner and the scenario use).
+-- Whether `row[field]` equals the spec's filter (`exact`) or holds it (otherwise); no filter matches.
+local function fieldMatches(spec, row, field, exact)
+    local want = spec[field]
+    if not want then return true end
+    if exact then return lower(want) == lower(row[field]) end
+    return (lower(row[field]) or ""):find(lower(want), 1, true) ~= nil
+end
+
+local EXACT_FIELDS = { class = true, race = true, guild = true, name = false, zone = false }
+
 local function matches(spec, row)
     local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
     if lo and row.level < lo then return false end
     if hi and row.level > hi then return false end
-    if spec.class and lower(spec.class) ~= lower(row.class) then return false end
-    if spec.race and lower(spec.race) ~= lower(row.race) then return false end
-    if spec.guild and lower(spec.guild) ~= lower(row.guild) then return false end
-    if spec.name and not (lower(row.name) or ""):find(lower(spec.name), 1, true) then return false end
-    if spec.zone and not (lower(row.zone) or ""):find(lower(spec.zone), 1, true) then return false end
+    for _, field in ipairs({ "class", "race", "guild", "name", "zone" }) do
+        if not fieldMatches(spec, row, field, EXACT_FIELDS[field]) then return false end
+    end
     return true
 end
 

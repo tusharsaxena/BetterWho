@@ -259,6 +259,31 @@ end
 
 local function byKey(a, b) return a < b end
 
+-- A row's level for the delta: its own when known, else the last run's (when above 0), else 0.
+local function rowLevel(r, was)
+    if type(r.level) == "number" then return r.level end
+    if was and was > 0 then return was end
+    return 0
+end
+
+-- The delta's entries for one row `key` at level `lv` that the last run had at `was` (nil: unseen).
+local function noteDelta(d, key, was, lv, kept)
+    if kept and was == nil then d.new[#d.new + 1] = key end
+    if was ~= nil and was > 0 and lv > was then
+        d.ups[#d.ups + 1] = { key = key, from = was, to = lv }
+    end
+end
+
+-- The delta's gone list (last run's people not online now) and every list sorted.
+local function finishDelta(d, last, online)
+    for key in pairs(last) do
+        if not online[key] then d.gone[#d.gone + 1] = key end
+    end
+    table.sort(d.new, byKey)
+    table.sort(d.gone, byKey)
+    table.sort(d.ups, function(a, b) return a.key < b.key end)
+end
+
 --- What changed since the last run (see THE DELTA), pure: `last` the last run's { [key] = level } (nil
 --- for a first run), `rows` this run's results (each with `key` and `level`), `filters` the saved ones.
 --- Answers the delta (nil for a first run), the new { [key] = level } and how many people passed.
@@ -274,26 +299,13 @@ function S.Delta(last, rows, filters)
         if key and not online[key] then
             online[key] = true
             local was = last and last[key]
-            local lv = type(r.level) == "number" and r.level or ((was and was > 0) and was or 0)
+            local lv = rowLevel(r, was)
             local kept = not filters or NS.SearchTab.Matches(r, filters)
-            if kept then
-                found = found + 1
-                now[key] = lv
-                if d and was == nil then d.new[#d.new + 1] = key end
-            end
-            if d and was ~= nil and was > 0 and lv > was then
-                d.ups[#d.ups + 1] = { key = key, from = was, to = lv }
-            end
+            if kept then found, now[key] = found + 1, lv end
+            if d then noteDelta(d, key, was, lv, kept) end
         end
     end
-    if d then
-        for key in pairs(last) do
-            if not online[key] then d.gone[#d.gone + 1] = key end
-        end
-        table.sort(d.new, byKey)
-        table.sort(d.gone, byKey)
-        table.sort(d.ups, function(a, b) return a.key < b.key end)
-    end
+    if d then finishDelta(d, last, online) end
     return d, now, found
 end
 

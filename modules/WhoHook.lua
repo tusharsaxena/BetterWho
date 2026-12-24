@@ -248,6 +248,45 @@ local function raceAndClass(run, sep)
     return run:sub(1, #run - bestLen), best
 end
 
+-- The line readers for this client's GlobalStrings, rebuilt only when those strings change.
+local function currentReaders()
+    local parts = {}
+    for i, row in ipairs(LINE_ROLES) do
+        local v = NS.Compat.GlobalString(row[1])
+        parts[i] = (type(v) == "string" and not NS.Compat.IsSecret(v)) and v or ""
+    end
+    local source = table.concat(parts, "\1")
+    if source == readerSource then return readers end
+    readers, readerSource = {}, source
+    for i, row in ipairs(LINE_ROLES) do
+        local pat, args, sep = nil, nil, nil
+        if parts[i] ~= "" then pat, args, sep = toCapture(parts[i], row[2]) end
+        if pat then readers[#readers + 1] = { pat = pat, args = args, sep = sep, roles = row[2] } end
+    end
+    return readers
+end
+
+-- A "Name-Realm" as name and realm; the whole text and nil on a regional-names client or with no realm.
+local function splitFullName(full)
+    if NS.Compat.RegionalNames() then return full, nil end
+    local n, rl = full:match("^([^%-]+)%-(.+)$")
+    if n then return n, rl end
+    return full, nil
+end
+
+-- The row reader `r` read out of its captures `caps`, or nil for a line with no name.
+local function readRow(r, caps)
+    local val = {}
+    for k, arg in ipairs(r.args) do val[arg] = caps[k] end
+    local full = val[r.roles.name]
+    if not full or full == "" then return nil end
+    local name, realm = splitFullName(full)
+    local race, token = raceAndClass(val[r.roles.race] or "", r.sep)
+    return { name = name, realm = realm, fullName = full, level = tonumber(val[r.roles.level]),
+        guild = r.roles.guild and val[r.roles.guild] or "", race = race, classToken = token,
+        class = token and NS.Compat.ClassName(token) or nil, zone = val[r.roles.zone] }
+end
+
 --- One chat line read as a /who result row (Compat.WhoInfo's shape, sex unknown), or nil: not a /who
 --- line, secret, or the client's GlobalStrings missing. The race and class are nil when the line's
 --- class is not one of this client's class names.
@@ -255,37 +294,9 @@ end
 --- @return table|nil
 function Hook.ParseLine(msg)
     if type(msg) ~= "string" or NS.Compat.IsSecret(msg) then return nil end
-    local parts = {}
-    for i, row in ipairs(LINE_ROLES) do
-        local v = NS.Compat.GlobalString(row[1])
-        parts[i] = (type(v) == "string" and not NS.Compat.IsSecret(v)) and v or ""
-    end
-    local source = table.concat(parts, "\1")
-    if source ~= readerSource then
-        readers, readerSource = {}, source
-        for i, row in ipairs(LINE_ROLES) do
-            local pat, args, sep = nil, nil, nil
-            if parts[i] ~= "" then pat, args, sep = toCapture(parts[i], row[2]) end
-            if pat then readers[#readers + 1] = { pat = pat, args = args, sep = sep, roles = row[2] } end
-        end
-    end
-    for _, r in ipairs(readers) do
+    for _, r in ipairs(currentReaders()) do
         local caps = { msg:match(r.pat) }
-        if caps[1] then
-            local val = {}
-            for k, arg in ipairs(r.args) do val[arg] = caps[k] end
-            local full = val[r.roles.name]
-            if not full or full == "" then return nil end
-            local name, realm = full, nil
-            if not NS.Compat.RegionalNames() then
-                local n, rl = full:match("^([^%-]+)%-(.+)$")
-                if n then name, realm = n, rl end
-            end
-            local race, token = raceAndClass(val[r.roles.race] or "", r.sep)
-            return { name = name, realm = realm, fullName = full, level = tonumber(val[r.roles.level]),
-                guild = r.roles.guild and val[r.roles.guild] or "", race = race, classToken = token,
-                class = token and NS.Compat.ClassName(token) or nil, zone = val[r.roles.zone] }
-        end
+        if caps[1] then return readRow(r, caps) end
     end
     return nil
 end

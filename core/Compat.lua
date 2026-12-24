@@ -481,6 +481,32 @@ local function inSight(unit)
   return v == true or v == 1
 end
 
+-- Another player's GUID for `unit` (plain text already), or nil: not a player, the player themself,
+-- or a player flag or GUID that is missing or secret.
+local function otherPlayerGUID(unit)
+  if not UnitIsPlayer then return nil end
+  local isPlayer = UnitIsPlayer(unit)
+  if isSecret(isPlayer) or not isPlayer then return nil end
+  local guid = unitGUID(unit)
+  if not guid or guid == unitGUID("player") then return nil end
+  return guid
+end
+
+-- `unit`'s level, or nil for one the client hides (-1, "??") or hands back as a secret.
+local function unitLevel(unit)
+  local level = UnitLevel and plainNumber(UnitLevel(unit))
+  if level and level <= 0 then return nil end
+  return level
+end
+
+-- `unit`'s class token and localized race, each nil when the client gives none or a secret.
+local function unitClassRace(unit)
+  local class, race
+  if UnitClass then class = plainText(select(2, UnitClass(unit))) end
+  if UnitRace then race = plainText((UnitRace(unit))) end
+  return class, race
+end
+
 --- Another player's unit as a sighting's facts, or nil: no unit, not a player, the player
 --- themself, a name, GUID or player flag that is missing or secret (a secret one skips the whole
 --- sighting, spec §6.1), or a name the client has not loaded yet (UNKNOWNOBJECT, "Unknown", which a
@@ -493,20 +519,13 @@ end
 --- @return table|nil
 function Compat.UnitPlayer(unit)
   unit = plainText(unit)
-  if not (unit and UnitIsPlayer) then return nil end
-  local isPlayer = UnitIsPlayer(unit)
-  if isSecret(isPlayer) or not isPlayer then return nil end
-  local guid = unitGUID(unit)
-  if not guid or guid == unitGUID("player") then return nil end
+  local guid = unit and otherPlayerGUID(unit)
+  if not guid then return nil end
   local name, realm = Compat.UnitCharacterName(unit)
   if not name or rawequal(name, plainString(_G.UNKNOWNOBJECT)) then return nil end
-  local level = UnitLevel and plainNumber(UnitLevel(unit))
-  if level and level <= 0 then level = nil end
-  local class, race
-  if UnitClass then class = plainText(select(2, UnitClass(unit))) end
-  if UnitRace then race = plainText((UnitRace(unit))) end
+  local class, race = unitClassRace(unit)
   return {
-    name = name, realm = realm, guid = guid, level = level, class = class, race = race,
+    name = name, realm = realm, guid = guid, level = unitLevel(unit), class = class, race = race,
     sex = UnitSex and plainNumber(UnitSex(unit)) or nil,
     guild = GetGuildInfo and plainText((GetGuildInfo(unit))) or nil,
     visible = inSight(unit),

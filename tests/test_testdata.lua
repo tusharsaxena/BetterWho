@@ -31,29 +31,33 @@ local function keysOf(root)
     return out
 end
 
+-- Check one sample person and count what they carry into `n` (groups, gear, notes, guilds, level-ups).
+local function tallySample(n, key)
+    local p = Store.Person(key)
+    assertTrue(p ~= nil, "the window reads the sample person " .. key)
+    assertTrue(tostring(p.name):find("^Sample") or tostring(p.name):find("^Mock"), "a made-up name: " .. tostring(p.name))
+    local hasGroups = p.groups ~= nil and #p.groups > 0
+    if hasGroups then n.grouped = n.grouped + 1 end
+    if p.inspect and next(p.inspect.items or {}) then n.geared = n.geared + 1 end
+    if p.note then n.noted = n.noted + 1 end
+    for _, g in ipairs(p.guilds or {}) do if g[2] and g[2] ~= "" then n.guilds[g[2]] = true end end
+    if #(p.levels or {}) > 1 then n.ups = n.ups + 1 end
+    assertTrue(Store.SightingCount(key) >= 1 or hasGroups, "sightings or a group: " .. key)
+end
+
 test("testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches", fresh(function()
     NS.ToggleTestMode()
     assertTrue(TD.IsShown(), "the sample world is laid over the store")
     local root = TD.Root()
     local keys = keysOf(root)
     assertTrue(#keys >= 30, "a crowd of sample people: " .. #keys)
-    local grouped, geared, guilds, noted, ups = 0, 0, {}, 0, 0
-    for _, key in ipairs(keys) do
-        local p = Store.Person(key)
-        assertTrue(p ~= nil, "the window reads the sample person " .. key)
-        assertTrue(tostring(p.name):find("^Sample") or tostring(p.name):find("^Mock"), "a made-up name: " .. tostring(p.name))
-        if p.groups and #p.groups > 0 then grouped = grouped + 1 end
-        if p.inspect and next(p.inspect.items or {}) then geared = geared + 1 end
-        if p.note then noted = noted + 1 end
-        for _, g in ipairs(p.guilds or {}) do if g[2] and g[2] ~= "" then guilds[g[2]] = true end end
-        if #(p.levels or {}) > 1 then ups = ups + 1 end
-        assertTrue(Store.SightingCount(key) >= 1 or (p.groups and #p.groups > 0), "sightings or a group: " .. key)
-    end
-    assertTrue(grouped >= 4, "groups with you: " .. grouped)
-    assertTrue(geared >= 5, "gear from an inspect: " .. geared)
-    assertTrue(noted >= 1, "a note")
-    assertTrue(ups >= 1, "a level-up")
-    assertTrue(guilds["Sample Company"] and guilds["Mock Brigade"], "the sample guilds")
+    local n = { grouped = 0, geared = 0, guilds = {}, noted = 0, ups = 0 }
+    for _, key in ipairs(keys) do tallySample(n, key) end
+    assertTrue(n.grouped >= 4, "groups with you: " .. n.grouped)
+    assertTrue(n.geared >= 5, "gear from an inspect: " .. n.geared)
+    assertTrue(n.noted >= 1, "a note")
+    assertTrue(n.ups >= 1, "a level-up")
+    assertTrue(n.guilds["Sample Company"] and n.guilds["Mock Brigade"], "the sample guilds")
     assertTrue(NS.Saved.Count() >= 3, "saved searches")
     local pinned = false
     for _, e in ipairs(NS.Saved.List()) do if e.pin then pinned = true end end
