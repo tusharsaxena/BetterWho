@@ -31,17 +31,30 @@ NS.addon:OnEnable()
 -- fold, test mode's start and end, and the diagnostics report. CEILINGS: the figures measured when
 -- the scenarios were added (2026-12-24, both client profiles, the same figures each run) plus about
 -- 2%, bytes rounded up to the next 100 and API calls up. A figure that has to grow moves its row in
--- the same commit, and the commit says why.
+-- the same commit, and the commit says why. Re-pinned 2026-12-25 (BW-PERF): the window grew its five
+-- tabs and the card in M3 to M5 (windowOpen 835974 / 904134 bytes and 297 / 282 calls, Retail / WoW
+-- Forever), the repaint and the fold their tab paint (1720, 2991), and test mode now lays the sample
+-- world over the store (960973 / 883603 bytes, 694 calls); the larger plus about 2%.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 261300, api = 80 } })
-B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 100, api = 1 } })
-B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 1600, api = 3 } })
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 700, api = 2 } })
+B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 922300, api = 303 } })
+B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 1800, api = 1 } })
+B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 3100, api = 3 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 980200, api = 708 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 66100, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 if NS.Window.IsFolded() then NS.Window.ToggleFold() end
-local budgetsOver = B:finish(true)
+
+-- THE 150K SCENARIOS (BW-PERF): tests/perf_bigdata.lua, on the same budget run.
+local checksFailed = 0
+local function check(name, ok, detail)
+    print(("%s  %s%s"):format(ok and "PASS" or "FAIL", name, detail and ("  (" .. detail .. ")") or ""))
+    if not ok then checksFailed = checksFailed + 1 end
+end
+print("")
+dofile("tests/perf_bigdata.lua").Run{ NS = NS, mocks = mocks, B = B, Loader = Loader, buildMocks = buildMocks,
+    check = check }
+local budgetsOver = B:finish(true) + checksFailed
 print("")
 
 -- api/iter: calls of the client's global functions (and C_* members) per iteration, through the

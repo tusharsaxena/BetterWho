@@ -67,13 +67,13 @@
   and every profile event call it.
 - The retention stays in the profile, like every setting (the plan's Global Constraints), though the
   history it prunes is account-wide.
-- The global cap is not a setting: BW-PERF sets it from the perf scenarios (below).
+- The global cap is not a setting: BW-PERF set it from the perf scenarios (below; docs/performance.md).
 
 ## Fixed by design
 
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
-| The history's global cap | `modules/Store.lua` `Store.GLOBAL_CAP` | 150,000 sightings | Set from the perf scenarios (spec §6.5, BW-PERF), so the database loads, prunes and renders inside the budgets; a higher player value would break them | BW-PERF measures a different safe cap, or a player asks for a smaller one | 2026-12-25, BW-SETTINGS (builder's call) |
+| The history's global cap | `modules/Store.lua` `Store.GLOBAL_CAP` | 150,000 sightings | Set from the perf scenarios (spec §6.5, BW-PERF), so the database loads, prunes and renders inside the budgets; a higher player value would break them | BW-PERF measures a different safe cap, or a player asks for a smaller one | 2026-12-25, BW-SETTINGS (builder's call); kept by BW-PERF from the 150k scenarios, 2026-12-25 |
 | The prune's pace | `modules/Capture.lua` `PRUNE_DELAY`, `PRUNE_MS`, `PRUNE_STEP` | 10 seconds after login, 4 ms a slice, a slice a frame | A frame-budget value with no player meaning | The perf budgets change | 2026-12-25, BW-SETTINGS |
 | The server's rows per `/who` reply | `modules/WhoRunner.lua` `Runner.CAP` | 50 | A client limit (P-WHO3) | The server changes its cap | 2026-12-25, BW-SETTINGS |
 | The chat's quiet time after a reply | `modules/WhoHook.lua` `Hook.GRACE` | 2 seconds | A value with no player meaning: it only covers a chat line that trails the reply | A player sees a stray `/who` line | 2026-12-25, BW-SETTINGS |

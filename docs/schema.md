@@ -107,7 +107,12 @@ known "no guild" and does.
 **Retention.** `NS.Store.Prune(now, budgetMs)` runs in slices: sightings older than
 `retention.sightingsDays`, then the per-person cap, then people not seen for `retention.peopleDays`
 (never one with a note or a tag), then the global cap (`NS.Store.GLOBAL_CAP`, 150,000 sightings,
-the perf target BW-PERF measures), dropping whole hours, oldest first, until the total fits. *Purge
+kept at that by BW-PERF's scenarios, [performance.md](performance.md)), dropping whole hours, oldest
+first, until the total fits, then the roster's compaction when a quarter of it is gone.
+
+**The roster** is never saved: per root, an append-only list of every key with a person or a
+sighting list, kept by the store's writes and built on the loading screen (`NS.Store.Warm`). Walks and
+prune passes read it as their snapshot. *Purge
 all history* empties `sightings`, `guids`, `intern` and `groupsOpen` and every summary (groups with
 you included); a person with a note or
 a tag keeps the note, the tags and their identity. The interned lists only grow between purges

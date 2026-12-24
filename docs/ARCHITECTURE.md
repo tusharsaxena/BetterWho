@@ -174,18 +174,19 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   read once each), the items (`NewItems`: buckets, the groups' own sort, heads and rows) and the size
   (`NS.Store.StatsWalker`); each step stops at `NS.Store.CHUNK_MS` or `NS.HistoryView.STEP_OPS`
   operations and the read lands in O(1). A sort, grouping or fold change re-orders the rows in hand the
-  same way, the items on show staying until it lands. The next stale re-read waits `RELOAD_S` from the
-  last landing, not its start. Offline at 150k rows (stock Lua, orientation only) the order takes about
-  0.7 to 1.4 s over 190 to 340 steps of at most about 5 ms; the day grouping formats each quarter hour's
-  date once. Open for BW-PERF: the walkers' key snapshots still run in one step.
+  same way, the items on show staying until it lands. The next stale re-read waits `HT.Interval()` from
+  the last landing, not its start: `RELOAD_S`, or `RELOAD_SCALE` (3) times as long as the last read took
+  when that is longer (BW-PERF). The day grouping formats each quarter hour's date once. The walks take
+  the store's roster as their snapshot, with no copy; the 150k figures are in
+  [performance.md](performance.md) (BW-PERF).
 - The Insights tab (builder's calls, BW-INS): the filter bar is the History tab's
   (`modules/FilterBar.lua`, shared, not copied) on its own view (`savedViews.insights`; Save / Reset /
   Clear as on History) without Group by, which orders rows and Insights has none (the mockup's Group menu
   is left out on purpose). The figures (`modules/Insights.lua`) are a tally driven through
   `NS.Store.AllSightings`, a step a frame: it marks the level-up and reads the person fields as the
   History gather does, then keeps counters only, never the rows. Caching: only the last result is kept,
-  keyed by the view's filter version; a store change is read again at most once every `RELOAD_S` (2)
-  seconds while the tab is on show; nothing is computed off screen; the layout is redrawn only when the
+  keyed by the view's filter version; a store change is read again at most once every `IT.Interval()`
+  seconds while the tab is on show (`RELOAD_S`, 2, or three times the last tally's length, BW-PERF); nothing is computed off screen; the layout is redrawn only when the
   result or the width moves. Players by class counts each player once by their class; Players by level by
   the band of their newest kept sighting (`NS.HistoryView.Band`, highest band first); Top zones and By
   source count sightings (By source as a share); Top guilds counts the players seen in each guild; each
@@ -196,8 +197,10 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   the LibKa0s-Charts-1.0 context alone so it can move into the library (a LibKa0s issue proposes it,
   spec §13). The tiles, bars and heatmap draw through `NS.Charts` (`core/ChartsSetup.lua`); without the
   library the tab keeps its bar and footer and says the charts are unavailable. The most seen tile opens
-  that person's card. Export writes the figures on show (Section, Label, Value). Open for BW-PERF:
-  `insights_compute_150k` times the tally and the layout.
+  that person's card. Export writes the figures on show (Section, Label, Value); before the first tally
+  lands it tallies its own a step at a time. The class, level and guild sections and the most seen tile
+  are counted as the tally goes, so the layout walks no player; the tally's walk reuses its rows
+  (BW-PERF, [performance.md](performance.md)).
 - The Guilds tab (builder's calls, BW-GUILDS, spec §8): the model is its own file, `modules/Guilds.lua`.
   The tally walks the person summaries a step a frame (`NS.Store.PeopleWalker`, `NS.Store.CHUNK_MS` each)
   and keeps each guild's member keys, its first seen and who joined and left; the counts, the detail and
@@ -221,8 +224,9 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   only when `CanGuildInvite` says yes (probe P-GUILD); either marks the person contacted with the date.
   The message has no settings row until BW-SETTINGS (its Recruit page). **/who all of <guild> ›** opens
   the Search tab and starts the guild search there from the click (split past the cap like any search).
-  Everything but the message is session-only. Open for BW-PERF: the tally and the list read at 150k
-  sightings.
+  Everything but the message is session-only. The guild list is read a step at a time after the tally
+  lands (`NS.Guilds.NewList`, BW-PERF); the recruiting view and No guild's detail are still read in one
+  call on the click that opens them (an open follow-up in [performance.md](performance.md)).
 - The Saved tab (builder's calls, BW-SAVED): saved searches live in the history store's root
   (`global.saved`, account-wide; a scratch root has its own), never pruned or purged. Terms are typed
   joined by " + " (the runner's own way of writing a search of several); a blank name is the search
