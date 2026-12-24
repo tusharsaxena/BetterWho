@@ -1,0 +1,383 @@
+  PASS  loadorder: the runner loads exactly the TOC's files and the library XML's files
+  PASS  loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
+  PASS  loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
+  PASS  toc: the dual-client shape (clients-§9): one Interface line with both numbers, no load gating
+  PASS  clients: the client is read in core/Compat.lua alone (clients-§3)
+  PASS  loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+  PASS  schema: every row resolves against the defaults tree
+  PASS  schema: every row carries a group, a label and a desc (options-ui-§13)
+  PASS  schema: the Master controls come first, General visibility omitted, Test mode present
+  PASS  schema: a write through the seam lands in the profile and reaches its reaction
+  PASS  schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
+  PASS  schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+  PASS  schema: Reset all settings refuses in combat on the press and on the accept, through the library
+  PASS  settings: the pages register General, the six feature pages, then Profiles
+  PASS  settings: every feature row defaults to what the addon did before the row (options-ui-§26)
+  PASS  settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
+  PASS  settings: a /bwho set past a number row's range is held inside it (options-ui-§28)
+  PASS  settings: the Hooks and Search switches reach their Sync
+  PASS  settings: the applicant row is Retail's alone
+  PASS  settings: Reply timeout reaches the runner and the shift-click's wait, on every route
+  PASS  settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
+  PASS  settings: the capture switches reach the capture
+  PASS  settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
+  PASS  settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
+  PASS  settings: a shorter retention asks first; No writes the old value back, Yes prunes
+  PASS  settings: Purge history… confirms, refuses in combat, and keeps notes and tags
+  PASS  settings: the recruit message reaches the recruiting view's Whisper
+  PASS  settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
+  PASS  locale: the TOC loads one enUS file, locales/enUS.lua
+  PASS  locale: every enUS key is written once
+  PASS  locale: the scan finds routed literals in the addon's files
+  PASS  locale: enUS carries every string routed through NS.L
+  PASS  locale: every enUS key is still read by the addon's or the library's files
+  PASS  database: the defaults stamp 0 and the runner raises it to the code's target
+  PASS  database: the runner is idempotent
+  PASS  database: the store is the addon's own; nothing names another addon's SavedVariables
+  PASS  database: a fresh profile wears the library's per-client default skin (skinning-§2)
+  PASS  bus: the message is declared once, PascalCase on the wire
+  PASS  bus: the catalog is strict, so a misspelled constant raises instead of going silent
+  PASS  bus: a subscriber on its own target receives a published message
+  PASS  store_record_new
+  PASS  store_cooldown_same_zone_1h
+  PASS  store_level_change_breaks_cooldown
+  PASS  store_guild_change_breaks_cooldown
+  PASS  store_lastseen_updates_when_deduped
+  PASS  store_zone_change_records
+  PASS  key_normalization_sources
+  PASS  store_guid_name_merge
+  PASS  store_prune_30d
+  PASS  store_prune_keeps_noted_people
+  PASS  store_people_365d
+  PASS  store_per_person_cap_50
+  PASS  store_global_cap_drops_oldest
+  PASS  store_forget
+  PASS  store_purge
+  PASS  store_encode_roundtrip
+  PASS  store: a secret name or an unknown source is skipped, a secret field is dropped
+  PASS  store: AllSightings walks every person in chunks and reports done
+  PASS  store_roster_walkers_take_no_copy
+  PASS  store_roster_follows_every_write
+  PASS  store_roster_forget_then_record_lists_once
+  PASS  store_roster_compacts_in_slices_and_loses_nobody
+  PASS  store_roster_purge_rebuilds
+  PASS  capture_capital_excluded_when_off
+  PASS  capture_zone_list
+  PASS  capture_nonplayer_nameplate_ignored
+  PASS  capture_secret_name_skipped
+  PASS  capture_seen_by_character
+  PASS  capture_handler_o1
+  PASS  capture_from_who: the row's fields, a known guildless, the who switch
+  PASS  capture_from_who: Compat.WhoInfo keeps a plain empty guild as known guildless
+  PASS  capture_world_off: the world switch stops every unit source, /who still records
+  PASS  capture_skips_self_and_far_units
+  PASS  capture_group_scan: one debounced pass over the members
+  PASS  capture_inspect_ready: the inspected unit is found by its GUID
+  PASS  capture_events_wired: the five events reach the handlers, and a stood-down addon records nothing
+  PASS  capture_prune_after_login: the stand-up runs the prune in slices
+  PASS  groups_open_close
+  PASS  groups_loot_other_member
+  PASS  groups_ignores_own_loot
+  PASS  groups_count
+  PASS  groups: a /reload inside the group continues the entry, a stale one closes where it was last seen
+  PASS  groups: a pass before the client has loaded the roster closes nothing
+  PASS  groups: a member still loading after a reload keeps their entry, never a second one
+  PASS  groups: a loading member with no readable GUID holds every close until the next pass
+  PASS  groups: a member's secret name is skipped, and a group-only person survives the prune
+  PASS  groups: purge and forget drop the entries
+  PASS  groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
+  PASS  inspect_queue_throttle
+  PASS  inspect_skips_in_combat
+  PASS  inspect_stores_on_person
+  PASS  inspect: an auto request inside the TTL is fresh; a manual one inspects again
+  PASS  inspect: the switches, non-players, the player and a stood-down addon
+  PASS  inspect: a job whose unit cannot be inspected or left is dropped
+  PASS  inspect: no reply frees the queue after the timeout
+  PASS  inspect: someone else's inspect of a player in sight is read too
+  PASS  inspect: a secret link or level is skipped, an empty read stores nothing
+  PASS  inspect: Blizzard's inspect window holds the queue
+  PASS  inspect: target and roster events request auto inspects, combat's end resumes
+  PASS  inspect: a person met only by an inspect is kept by it through the prune
+  PASS  inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
+  PASS  query_parse_all_prefixes
+  PASS  query_roundtrip
+  PASS  planner_bisect_levels
+  PASS  planner_class_then_race
+  PASS  planner_floor (Review Focus 4)
+  PASS  planner_floor: a level-60 search at the cap for every class stops and says so
+  PASS  runner_merge_dedupe
+  PASS  runner_continue_waits_for_reply
+  PASS  runner_reply_timeout (Review Focus 3)
+  PASS  runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)
+  PASS  runner_records_sightings
+  PASS  runner: refuses an empty search
+  PASS  whohook_replace_on: a typed /who runs Better Who's search, keeps Blizzard's list shut and its chat lines quiet
+  PASS  whohook_replace_off_passthrough: with Replace /who output off, the typed /who goes to the game as typed, with no Blizzard Lua run under Better Who
+  PASS  whohook: the typed /who is wrapped only once Replace /who output is on with the addon up
+  PASS  whohook_whoframe_opens_alongside: the Who list opened by hand opens Better Who docked beside it
+  PASS  whohook: an already open Better Who is left where it is
+  PASS  whohook: the Who list loaded after login is hooked on its ADDON_LOADED
+  PASS  whohook: Compat's /who seams answer nothing without Blizzard's side
+  PASS  hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the popup card
+  PASS  hooks_shiftclick_chat_reply_recorded: the game's /who reply printed in chat refreshes the clicked person (M3 review)
+  PASS  hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone
+  PASS  hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better Who entry
+  PASS  hooks_applicant_retail_only: a look-up button on each Group Finder applicant, on Retail only
+  PASS  hooks_setting_off: each hook stays out of the way with its setting off, and all while stood down
+  PASS  hooks: Popup absent, a hook opens the main window instead
+  PASS  hooks: Compat's hook seams answer nothing without Blizzard's side
+  PASS  slash: every entry is a positional triple
+  PASS  slash: the reserved verbs are all present, `skin` directly after `config`
+  PASS  slash: /bwho lock and /bwho unlock write `locked` through the seam and echo it
+  PASS  slash: /bwho test flips test mode, and again turns it off
+  PASS  slash: the stub's one library string is pinned to the live major
+  PASS  slash: on a library-absent load, /bwho enable still lands through writeThrough
+  PASS  slash_bw_claim_free: with /bw free, /bw, /bwho and /betterwho all reach the dispatcher
+  PASS  slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
+  PASS  slash: the /bw check reads the client's hash cache and any alias case
+  PASS  window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
+  PASS  window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
+  PASS  window: the lock mark writes `locked` through the seam, and the lock holds the drag
+  PASS  window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
+  PASS  window: a title-bar drag's end stores the drop point, and Reset position clears it
+  PASS  window: a locked window does not start a drag
+  PASS  window: test mode opens the window with the strip, and off takes both down
+  PASS  window: combat ends test mode (preview-mode)
+  PASS  window: test mode refuses to start in combat
+  PASS  window: Master scale and opacity reach the window
+  PASS  window: the sim strip docks under the title bar while a simulation is active, and hides after
+  PASS  window: the fold collapses the body and a second toggle restores it
+  PASS  window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
+  PASS  mainwindow_tabs_order: the strip is Search, Saved, Guilds, History, Insights, left to right
+  PASS  mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
+  PASS  mainwindow_open_tab_remembered: Open(tab) selects the tab, stores it and the next open keeps it
+  PASS  mainwindow_tab_click: clicking a tab selects it
+  PASS  mainwindow_lazy_build: a registered tab body is built once, on its first show, and refreshed on each paint
+  PASS  mainwindow_showcard: ShowCard opens the window and hands the key to the card host
+  PASS  mainwindow_card_placeholder: with no card picked the right pane says how to pick one
+  PASS  mainwindow_card_follows_person_updated: the shown card repaints on its person's message only
+  PASS  mainwindow_toggle: Toggle opens a closed window and closes an open one
+  PASS  mainwindow_stood_down: Open and ShowCard refuse while the addon is stood down
+  PASS  mainwindow_fold: the fold hides the tabs and the panes and the expand brings them back
+  PASS  splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
+  PASS  mainwindow: the typed /who's window opens on the Search tab
+  PASS  searchtab_filters_local: the filters narrow the results without a new /who
+  PASS  searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
+  PASS  searchtab_progress_line: the line follows the runner, Continue enables on the reply, Stop ends it
+  PASS  searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply
+  PASS  searchtab_known_follows_the_store: a tag added after the search marks the row Known at once
+  PASS  searchtab: a row click shows that person's card
+  PASS  searchtab: an empty box searches nothing and says how to search
+  PASS  card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
+  PASS  card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
+  PASS  card_new_to_you_tag: New to you marks a person with no history before today
+  PASS  card_grouped_tag: Grouped N× with when last, from Better Who's own group record
+  PASS  card_with_you_and_seen: the timeline lists groups and their loot; Seen reads the history
+  PASS  card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
+  PASS  card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
+  PASS  card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm
+  PASS  card_note_draft_follows_its_person: a focused draft is saved to its own person, never the next
+  PASS  card_forget_with_a_focused_note: Forget never brings the person back through the note
+  PASS  card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
+  PASS  card_age_text: ages read now, minutes, hours, days, months
+  PASS  popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
+  PASS  popup_model: the verdict strip, the item level with its age, first seen and the note
+  PASS  popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
+  PASS  popup_scaled_at_cursor: the popup's offsets count in its own scale, so it opens at the cursor
+  PASS  popup_open_in_main: Open in Better Who shows the full card in the main window and closes the popup
+  PASS  popup_reused: one popup frame, the next Show takes it over
+  PASS  popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
+  PASS  history_filter_each_dimension: every filter narrows the sightings, newest first
+  PASS  history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
+  PASS  history_save_reset_clear: Loot History's semantics, only a saved view survives
+  PASS  history_export_csv: Current view and All data, the History columns
+  PASS  history: the level-up mark is read before the filters
+  PASS  history: the sort turns round and keeps blanks last
+  PASS  history: the row menu opens the card, whispers, deletes a sighting and forgets
+  PASS  history: the footer says shown of total, players, the database size and the retention
+  PASS  history: a store change is read again on show, at most once every RELOAD_S
+  PASS  history_reread_interval_scales: a slow read waits longer before the next stale re-read
+  PASS  history: a large store is gathered a step at a time
+  PASS  store: Walker steps through every sighting; DeleteSighting drops one
+  PASS  history: NewOrder sorts a step at a time, in the order HV.Order promises
+  PASS  history: NewItems groups a step at a time, the same items HV.Items answers
+  PASS  store: StatsWalker sizes the store a step at a time, as Stats does
+  PASS  history: a re-read lands in steps: no frame sorts, groups or sizes the whole store
+  PASS  history: a sort or a fold re-orders in steps; the rows on show stay until it lands
+  PASS  history: All data's export sorts a step at a time
+  PASS  insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
+  PASS  insights_by_class_level_zone_guild_source: each section's rows, largest first
+  PASS  insights_heatmap_buckets: weekday by hour, Monday first, and the shades
+  PASS  insights_follows_filter: every figure follows the tab's own filter bar
+  PASS  insights: the tally runs a step at a time through Store.AllSightings and lands once
+  PASS  insights_reread_interval_scales: a slow tally waits longer before the next stale re-read
+  PASS  insights: the footer, the empty line and the export of the figures
+  PASS  insights: a re-read sizes the store in steps, never in the frame the tally lands
+  PASS  guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
+  PASS  guilds_left_rule: last seen in the guild, later seen in another or in none
+  PASS  recruit_filters: level, class, seen within and the search narrow the unguilded
+  PASS  recruit_contacted_hidden: a contacted player hides until Contacted: Show
+  PASS  recruit_whisper_prefills_never_sends: Whisper opens the chat box with the message; Invite when permitted
+  PASS  guilds: the Compat seams open a whisper and type into the box, and invite through C_GuildInfo
+  PASS  guilds: the tally walks the people a step at a time and lands once
+  PASS  guilds_list_steps: the guild list is read a step at a time and lands G.List's rows
+  PASS  guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
+  PASS  saved_crud: make, list, edit, rename, the options and delete; bad input refused
+  PASS  saved_delta: new names, names not online now and level-ups since the last run
+  PASS  saved_login_reminder_never_runs: the login line's link runs it on a click, never by itself
+  PASS  saved_multiterm_merge: each term run in turn, one click each, merged by person
+  PASS  saved: the tab lists the searches, the detail shows what changed, the buttons act
+  PASS  saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
+  PASS  saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
+  PASS  compat: the client key matches the kit profile this run loads
+  PASS  compat: every world read answers a plain value, and the API's absence answers no
+  PASS  compat: a secret unit name is never answered
+  PASS  compat: the simulator wraps every member that is not a fact of the install (Sim-1.0 H2)
+  PASS  compat: InstanceInfo names the instance only inside one, and skips a secret
+  PASS  compat: a unit whose name the client has not loaded (Unknown) is no player yet
+  PASS  compat_classes_per_client: each client splits by its own classes, never a filtered Retail list
+  PASS  compat_classes_per_client: races follow the client and the player's faction, neutral ones in both
+  PASS  compat_secret_skip: a secret /who field is dropped, a secret name drops the whole row
+  PASS  compat: a /who row's gender reads in UnitSex's numbering, as a unit's sex does (BW-VFY-M2)
+  PASS  compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
+  PASS  compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
+  PASS  sim: the instance is the library's, its verb /bwho sim
+  PASS  sim: Sim mode reads the panel and ToggleSim opens and closes it
+  PASS  sim: each refusal answers its own line, and none answers nil
+  PASS  sim: the sample people are the library's, per client
+  PASS  sim: the stand-down stops a session and closes the panel
+  PASS  testsim_scenarios: who, world and group are listed, each with a timeline
+  PASS  testsim_guarded: nothing outward reaches the client while a session runs
+  PASS  testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
+  PASS  testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
+  PASS  testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear
+  PASS  testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
+  PASS  testsim_purge_refused: Purge history refuses while a session runs
+  PASS  testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
+  PASS  testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
+  PASS  testsim_real_untouched: the real history comes back unchanged when test mode ends
+  PASS  testsim_capture_live: a sighting captured while test mode is on lands in the real history
+  PASS  testsim_combat_ends: combat ends test mode and takes the sample world away
+  PASS  testsim_purge_refused: Purge history refuses in test mode and empties nothing
+  PASS  testsim_no_invented_id: every sample item link names one of the real items
+  PASS  testsim_seen_by: "seen by" names the library's sample you, never the real character
+  PASS  testsim_refuse_during_sim: test mode refuses to start while a simulation runs
+  PASS  testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
+  PASS  testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
+  PASS  launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
+  PASS  launcher: left-click opens the settings panel through the same opener as /bwho config
+  PASS  launcher: the menu is Enabled, Locked, Test mode, Sim mode, Show window in that order (launcher-§2)
+  PASS  launcher: each entry runs the verb's own handler and reads its state
+  PASS  keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+  PASS  keybinds: the bound button is plain and runs the window's one toggle handler
+  PASS  keybinds: a press while stood down refuses on the toggle verb's line
+  PASS  keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+  PASS  skin: this addon is a registered owner wearing its stored choice
+  PASS  skin: writing the skin row applies it through the owner
+  PASS  skin: the picker's preview is the test mode (skinning-§10)
+  PASS  skin: /bwho skin opens the library's picker
+  PASS  skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+  PASS  perf: the perf window's title is the short brand
+  PASS  perf: windowRender is noted while a capture is on, and nothing is noted while off
+  PASS  parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
+  PASS  parity: the DebugLog stub carries the whole live surface
+  PASS  parity: the Options stub carries every helper the degraded build can reach
+  PASS  parity: the Slash stub carries every dispatcher member the addon calls
+  PASS  parity: the Launcher stub carries the whole live surface
+  PASS  parity: the Lifecycle stub carries the whole live surface
+  PASS  parity: the Bus stub carries the library's whole surface
+  PASS  parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
+  PASS  parity: the Perf and Widgets stubs carry every member the addon reaches
+  PASS  parity: the degraded load completes: options, slash, launcher and the window answer
+  PASS  libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
+  PASS  tests/_kit is the test kit that shipped with that release
+  PASS  the automated-test runner is recorded executable (100755)
+  PASS  disabled 1: the enabled addon registers something to stand down from
+  PASS  disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
+  PASS  disabled 4: no timer is left armed
+  PASS  disabled 4b: a raising stand-down step still leaves nothing registered or armed
+  PASS  disabled 5: every frame that was on screen is hidden, and Show refuses
+  PASS  disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
+  PASS  disabled 7: every live verb answers, and each feature verb refuses on one line
+  PASS  disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing
+  PASS  disabled 8: the launcher's clicks and the key bindings while disabled
+  PASS  disabled 9: re-enabling restores the registration set from current state
+  PASS  disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+  PASS  diagnostics: the console's title is the short brand, the report's markers the full one
+  PASS  diagnostics: the report carries this addon's sections and raises in none
+  PASS  diagnostics: stood down, the state section says so and reads nothing else
+  PASS  diagnostics: the integrations section names the client, the /bw claim, the sim, the launcher and the hooks
+  PASS  docs_message_bus: every NS.MSG constant and its wire name is in docs/message-bus.md
+  PASS  docs_map: every docs/ page is in the Documentation map and every row names a file that exists
+  PASS  docs_hub_spill: no ARCHITECTURE.md content section passes the spill threshold (~60 lines)
+  PASS  docs_smoke: every check has Do, Expect and Result, the index counts each theme, no Result is filled by the build
+  PASS  docs_readme: canonical section order, no placeholder or numbered list, tests badge equals the inventory
+  PASS  diagnostics contract: both forms run the report
+  PASS  diagnostics contract: the debug word is matched in any case
+  PASS  diagnostics contract: both markers carry the brand and the end counts the report
+  PASS  diagnostics contract: the report appends after what the console already holds
+  PASS  diagnostics contract: the report lands with logging off and turns it on for the session
+  SKIP  diagnostics contract: an addon that opts out lands the report and leaves logging off — this addon keeps the default (Kit.diagnostics.enablesLogging is not false), so its report turns logging on; the case above holds it
+  PASS  diagnostics contract: with logging already on, the report writes no second enable line
+  PASS  diagnostics contract: both forms run while the addon is disabled
+  PASS  diagnostics contract: no other name runs the report
+  PASS  eol: every tracked file carries the terminator .gitattributes declares for it
+  PASS  eol: .gitattributes is line-endings-§5's canonical body for this repo kind
+  PASS  prose: no authored file carries a British spelling from localization-§5's published list
+  PASS  prose: the gate carries localization-§5's two lists whole, and nothing of its own
+  PASS  prose self-test: the carve-out suppresses the named generated folder, and only it
+  PASS  prose self-test: a path the carve-out does not name is not covered by one that looks like it
+  PASS  prose self-test: a carve-out that is not a set of path strings is a failure, not a silence
+  PASS  prose self-test: a TOC's file lines are read as paths, and its directives and comments are not
+  PASS  prose self-test: a .pkgmeta's ignore block is read, and the keys around it are not
+  PASS  prose self-test: an ignore entry covers a path exactly, by folder, and by wildcard
+  PASS  prose self-test: the carve-out admits a generated dump and refuses a file the TOC loads
+  PASS  prose self-test: a waiver-file exclusion meets the same two refusals as the carve-out
+  PASS  prose self-test: each list is refused on the matching rule its own scan uses
+  PASS  prose self-test: the scan and the refusals read the added exclusions through one reader
+  PASS  prose self-test: a narrowing is refused by what it suppresses, not by how it is written
+  PASS  prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+  PASS  prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
+  PASS  prose self-test: a malformed waived is a failure, not a silence
+  PASS  layoutcap: every authored file over the 1500-line cap is named in the census
+  PASS  layoutcap: no census row outlives the breach it records
+  PASS  layoutcap: every over-cap census row carries one of layout-§1's three terminal states
+  PASS  layoutcap: the census and the exempt set agree about which paths were exempted
+  PASS  layoutcap: an empty census is written as a result rather than left standing empty
+  PASS  layoutcap self-test: the parser reads the census nested under the register, and stops there
+  PASS  layoutcap self-test: a census outside its register, or at the wrong level, is not read
+  PASS  layoutcap self-test: an over-cap file missing from the census is reported, and an exempt one is not
+  PASS  layoutcap self-test: a census row that outlives its breach is reported
+  PASS  layoutcap self-test: an over-cap row that names no terminal state is reported
+  PASS  layoutcap self-test: the census and the exempt set are held to naming the same paths
+  PASS  layoutcap self-test: a census that states nothing is told apart from one that states none
+  PASS  layoutcap self-test: the exempt set takes folders as well as paths
+  PASS  lizard sighted: every hazard lizard loses a function over is neutralized
+  PASS  lizard sighted: fields, strings, comments and look-alike names come through unchanged
+  PASS  lizard sighted: a method definition is rewritten to its dot form with self
+  PASS  lizard sighted: no line is added or removed, CRLF included
+  PASS  lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
+  PASS  lizard sighted: listedCounts reads the per-file table, once per file
+  PASS  lizard sighted: parity names every file whose counts differ, and only those
+  PASS  lizard sighted: lizard lists every function of a hazard fixture once it is sanitized
+  PASS  skin values: every host row carries its file, substring, why and a cause id or kit row category
+  PASS  skin values: no typed value outside the kit's categories and the host's rows
+  PASS  skin values: the check is falsifiable, a planted value of each shape is reported
+  PASS  skin switch: the check is falsifiable, a surface that redraws a literal is reported
+  PASS  skin switch: the check is falsifiable, a bar whose texture never moves is reported
+  PASS  skin switch: the Better Who window changes
+  PASS  skin switch: the Better Who window changes with the Scope ignored
+  PASS  skin switch: the Better Who window in test mode changes
+  PASS  skin switch: the Better Who window in test mode changes with the Scope ignored
+  PASS  skin switch: the debug console changes
+  PASS  skin switch: the debug console changes with the Scope ignored
+  PASS  client globals: no call of a global a client lacks
+  PASS  client globals: every allowlist row has a reason and a finding to excuse
+  PASS  client globals: the check is falsifiable, a planted bare call is flagged for both clients
+  PASS  toc paths: every core/modules/settings path a TOC comment names exists
+  PASS  toc paths: the check is falsifiable, a planted stale path fails and a live one passes
+  PASS  foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+  PASS  foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+  PASS  foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
+380 passed, 0 failed, 1 skipped, 381 total

@@ -1,0 +1,581 @@
+# Test Cases
+
+The full inventory of every headless test case in this repo, grouped by the suite file it
+lives in. The `## Totals` table below counts the cases that run: its **Total** is the
+authoritative pass count, and the README test badge and any count quoted in the docs must equal
+it. A declared skip is listed by name in its group and counted on the `Skipped` row, never in
+Total.
+
+**Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
+
+### test_loadorder.lua (6)
+
+- loadorder: the runner loads exactly the TOC's files and the library XML's files
+- loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
+- loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
+- toc: the dual-client shape (clients-§9): one Interface line with both numbers, no load gating
+- clients: the client is read in core/Compat.lua alone (clients-§3)
+- loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+
+### test_schema.lua (7)
+
+- schema: every row resolves against the defaults tree
+- schema: every row carries a group, a label and a desc (options-ui-§13)
+- schema: the Master controls come first, General visibility omitted, Test mode present
+- schema: a write through the seam lands in the profile and reaches its reaction
+- schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
+- schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+- schema: Reset all settings refuses in combat on the press and on the accept, through the library
+
+### test_settings.lua (15)
+
+- settings: the pages register General, the six feature pages, then Profiles
+- settings: every feature row defaults to what the addon did before the row (options-ui-§26)
+- settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
+- settings: a /bwho set past a number row's range is held inside it (options-ui-§28)
+- settings: the Hooks and Search switches reach their Sync
+- settings: the applicant row is Retail's alone
+- settings: Reply timeout reaches the runner and the shift-click's wait, on every route
+- settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
+- settings: the capture switches reach the capture
+- settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
+- settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
+- settings: a shorter retention asks first; No writes the old value back, Yes prunes
+- settings: Purge history… confirms, refuses in combat, and keeps notes and tags
+- settings: the recruit message reaches the recruiting view's Whisper
+- settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
+
+### test_locale.lua (5)
+
+- locale: the TOC loads one enUS file, locales/enUS.lua
+- locale: every enUS key is written once
+- locale: the scan finds routed literals in the addon's files
+- locale: enUS carries every string routed through NS.L
+- locale: every enUS key is still read by the addon's or the library's files
+
+### test_database.lua (4)
+
+- database: the defaults stamp 0 and the runner raises it to the code's target
+- database: the runner is idempotent
+- database: the store is the addon's own; nothing names another addon's SavedVariables
+- database: a fresh profile wears the library's per-client default skin (skinning-§2)
+
+### test_bus.lua (3)
+
+- bus: the message is declared once, PascalCase on the wire
+- bus: the catalog is strict, so a misspelled constant raises instead of going silent
+- bus: a subscriber on its own target receives a published message
+
+### test_store.lua (18)
+
+- store_record_new
+- store_cooldown_same_zone_1h
+- store_level_change_breaks_cooldown
+- store_guild_change_breaks_cooldown
+- store_lastseen_updates_when_deduped
+- store_zone_change_records
+- key_normalization_sources
+- store_guid_name_merge
+- store_prune_30d
+- store_prune_keeps_noted_people
+- store_people_365d
+- store_per_person_cap_50
+- store_global_cap_drops_oldest
+- store_forget
+- store_purge
+- store_encode_roundtrip
+- store: a secret name or an unknown source is skipped, a secret field is dropped
+- store: AllSightings walks every person in chunks and reports done
+
+### test_store_roster.lua (5)
+
+- store_roster_walkers_take_no_copy
+- store_roster_follows_every_write
+- store_roster_forget_then_record_lists_once
+- store_roster_compacts_in_slices_and_loses_nobody
+- store_roster_purge_rebuilds
+
+### test_capture.lua (14)
+
+- capture_capital_excluded_when_off
+- capture_zone_list
+- capture_nonplayer_nameplate_ignored
+- capture_secret_name_skipped
+- capture_seen_by_character
+- capture_handler_o1
+- capture_from_who: the row's fields, a known guildless, the who switch
+- capture_from_who: Compat.WhoInfo keeps a plain empty guild as known guildless
+- capture_world_off: the world switch stops every unit source, /who still records
+- capture_skips_self_and_far_units
+- capture_group_scan: one debounced pass over the members
+- capture_inspect_ready: the inspected unit is found by its GUID
+- capture_events_wired: the five events reach the handlers, and a stood-down addon records nothing
+- capture_prune_after_login: the stand-up runs the prune in slices
+
+### test_groups.lua (11)
+
+- groups_open_close
+- groups_loot_other_member
+- groups_ignores_own_loot
+- groups_count
+- groups: a /reload inside the group continues the entry, a stale one closes where it was last seen
+- groups: a pass before the client has loaded the roster closes nothing
+- groups: a member still loading after a reload keeps their entry, never a second one
+- groups: a loading member with no readable GUID holds every close until the next pass
+- groups: a member's secret name is skipped, and a group-only person survives the prune
+- groups: purge and forget drop the entries
+- groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
+
+### test_inspect.lua (13)
+
+- inspect_queue_throttle
+- inspect_skips_in_combat
+- inspect_stores_on_person
+- inspect: an auto request inside the TTL is fresh; a manual one inspects again
+- inspect: the switches, non-players, the player and a stood-down addon
+- inspect: a job whose unit cannot be inspected or left is dropped
+- inspect: no reply frees the queue after the timeout
+- inspect: someone else's inspect of a player in sight is read too
+- inspect: a secret link or level is skipped, an empty read stores nothing
+- inspect: Blizzard's inspect window holds the queue
+- inspect: target and roster events request auto inspects, combat's end resumes
+- inspect: a person met only by an inspect is kept by it through the prune
+- inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
+
+### test_who.lua (12)
+
+- query_parse_all_prefixes
+- query_roundtrip
+- planner_bisect_levels
+- planner_class_then_race
+- planner_floor (Review Focus 4)
+- planner_floor: a level-60 search at the cap for every class stops and says so
+- runner_merge_dedupe
+- runner_continue_waits_for_reply
+- runner_reply_timeout (Review Focus 3)
+- runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)
+- runner_records_sightings
+- runner: refuses an empty search
+
+### test_whohook.lua (7)
+
+- whohook_replace_on: a typed /who runs Better Who's search, keeps Blizzard's list shut and its chat lines quiet
+- whohook_replace_off_passthrough: with Replace /who output off, the typed /who goes to the game as typed, with no Blizzard Lua run under Better Who
+- whohook: the typed /who is wrapped only once Replace /who output is on with the addon up
+- whohook_whoframe_opens_alongside: the Who list opened by hand opens Better Who docked beside it
+- whohook: an already open Better Who is left where it is
+- whohook: the Who list loaded after login is hooked on its ADDON_LOADED
+- whohook: Compat's /who seams answer nothing without Blizzard's side
+
+### test_hooks.lua (8)
+
+- hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the popup card
+- hooks_shiftclick_chat_reply_recorded: the game's /who reply printed in chat refreshes the clicked person (M3 review)
+- hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone
+- hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better Who entry
+- hooks_applicant_retail_only: a look-up button on each Group Finder applicant, on Retail only
+- hooks_setting_off: each hook stays out of the way with its setting off, and all while stood down
+- hooks: Popup absent, a hook opens the main window instead
+- hooks: Compat's hook seams answer nothing without Blizzard's side
+
+### test_slash.lua (9)
+
+- slash: every entry is a positional triple
+- slash: the reserved verbs are all present, `skin` directly after `config`
+- slash: /bwho lock and /bwho unlock write `locked` through the seam and echo it
+- slash: /bwho test flips test mode, and again turns it off
+- slash: the stub's one library string is pinned to the live major
+- slash: on a library-absent load, /bwho enable still lands through writeThrough
+- slash_bw_claim_free: with /bw free, /bw, /bwho and /betterwho all reach the dispatcher
+- slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
+- slash: the /bw check reads the client's hash cache and any alias case
+
+### test_window.lua (13)
+
+- window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
+- window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
+- window: the lock mark writes `locked` through the seam, and the lock holds the drag
+- window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
+- window: a title-bar drag's end stores the drop point, and Reset position clears it
+- window: a locked window does not start a drag
+- window: test mode opens the window with the strip, and off takes both down
+- window: combat ends test mode (preview-mode)
+- window: test mode refuses to start in combat
+- window: Master scale and opacity reach the window
+- window: the sim strip docks under the title bar while a simulation is active, and hides after
+- window: the fold collapses the body and a second toggle restores it
+- window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
+
+### test_mainwindow.lua (13)
+
+- mainwindow_tabs_order: the strip is Search, Saved, Guilds, History, Insights, left to right
+- mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
+- mainwindow_open_tab_remembered: Open(tab) selects the tab, stores it and the next open keeps it
+- mainwindow_tab_click: clicking a tab selects it
+- mainwindow_lazy_build: a registered tab body is built once, on its first show, and refreshed on each paint
+- mainwindow_showcard: ShowCard opens the window and hands the key to the card host
+- mainwindow_card_placeholder: with no card picked the right pane says how to pick one
+- mainwindow_card_follows_person_updated: the shown card repaints on its person's message only
+- mainwindow_toggle: Toggle opens a closed window and closes an open one
+- mainwindow_stood_down: Open and ShowCard refuse while the addon is stood down
+- mainwindow_fold: the fold hides the tabs and the panes and the expand brings them back
+- splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
+- mainwindow: the typed /who's window opens on the Search tab
+
+### test_searchtab.lua (7)
+
+- searchtab_filters_local: the filters narrow the results without a new /who
+- searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
+- searchtab_progress_line: the line follows the runner, Continue enables on the reply, Stop ends it
+- searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply
+- searchtab_known_follows_the_store: a tag added after the search marks the row Known at once
+- searchtab: a row click shows that person's card
+- searchtab: an empty box searches nothing and says how to search
+
+### test_card.lua (12)
+
+- card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
+- card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
+- card_new_to_you_tag: New to you marks a person with no history before today
+- card_grouped_tag: Grouped N× with when last, from Better Who's own group record
+- card_with_you_and_seen: the timeline lists groups and their loot; Seen reads the history
+- card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
+- card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
+- card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm
+- card_note_draft_follows_its_person: a focused draft is saved to its own person, never the next
+- card_forget_with_a_focused_note: Forget never brings the person back through the note
+- card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
+- card_age_text: ages read now, minutes, hours, days, months
+
+### test_popup.lua (7)
+
+- popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
+- popup_model: the verdict strip, the item level with its age, first seen and the note
+- popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
+- popup_scaled_at_cursor: the popup's offsets count in its own scale, so it opens at the cursor
+- popup_open_in_main: Open in Better Who shows the full card in the main window and closes the popup
+- popup_reused: one popup frame, the next Show takes it over
+- popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
+
+### test_history.lua (18)
+
+- history_filter_each_dimension: every filter narrows the sightings, newest first
+- history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
+- history_save_reset_clear: Loot History's semantics, only a saved view survives
+- history_export_csv: Current view and All data, the History columns
+- history: the level-up mark is read before the filters
+- history: the sort turns round and keeps blanks last
+- history: the row menu opens the card, whispers, deletes a sighting and forgets
+- history: the footer says shown of total, players, the database size and the retention
+- history: a store change is read again on show, at most once every RELOAD_S
+- history_reread_interval_scales: a slow read waits longer before the next stale re-read
+- history: a large store is gathered a step at a time
+- store: Walker steps through every sighting; DeleteSighting drops one
+- history: NewOrder sorts a step at a time, in the order HV.Order promises
+- history: NewItems groups a step at a time, the same items HV.Items answers
+- store: StatsWalker sizes the store a step at a time, as Stats does
+- history: a re-read lands in steps: no frame sorts, groups or sizes the whole store
+- history: a sort or a fold re-orders in steps; the rows on show stay until it lands
+- history: All data's export sorts a step at a time
+
+### test_insights.lua (8)
+
+- insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
+- insights_by_class_level_zone_guild_source: each section's rows, largest first
+- insights_heatmap_buckets: weekday by hour, Monday first, and the shades
+- insights_follows_filter: every figure follows the tab's own filter bar
+- insights: the tally runs a step at a time through Store.AllSightings and lands once
+- insights_reread_interval_scales: a slow tally waits longer before the next stale re-read
+- insights: the footer, the empty line and the export of the figures
+- insights: a re-read sizes the store in steps, never in the frame the tally lands
+
+### test_guilds.lua (9)
+
+- guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
+- guilds_left_rule: last seen in the guild, later seen in another or in none
+- recruit_filters: level, class, seen within and the search narrow the unguilded
+- recruit_contacted_hidden: a contacted player hides until Contacted: Show
+- recruit_whisper_prefills_never_sends: Whisper opens the chat box with the message; Invite when permitted
+- guilds: the Compat seams open a whisper and type into the box, and invite through C_GuildInfo
+- guilds: the tally walks the people a step at a time and lands once
+- guilds_list_steps: the guild list is read a step at a time and lands G.List's rows
+- guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
+
+### test_saved.lua (7)
+
+- saved_crud: make, list, edit, rename, the options and delete; bad input refused
+- saved_delta: new names, names not online now and level-ups since the last run
+- saved_login_reminder_never_runs: the login line's link runs it on a click, never by itself
+- saved_multiterm_merge: each term run in turn, one click each, merged by person
+- saved: the tab lists the searches, the detail shows what changed, the buttons act
+- saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
+- saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
+
+### test_compat.lua (12)
+
+- compat: the client key matches the kit profile this run loads
+- compat: every world read answers a plain value, and the API's absence answers no
+- compat: a secret unit name is never answered
+- compat: the simulator wraps every member that is not a fact of the install (Sim-1.0 H2)
+- compat: InstanceInfo names the instance only inside one, and skips a secret
+- compat: a unit whose name the client has not loaded (Unknown) is no player yet
+- compat_classes_per_client: each client splits by its own classes, never a filtered Retail list
+- compat_classes_per_client: races follow the client and the player's faction, neutral ones in both
+- compat_secret_skip: a secret /who field is dropped, a secret name drops the whole row
+- compat: a /who row's gender reads in UnitSex's numbering, as a unit's sex does (BW-VFY-M2)
+- compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
+- compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
+
+### test_sim.lua (13)
+
+- sim: the instance is the library's, its verb /bwho sim
+- sim: Sim mode reads the panel and ToggleSim opens and closes it
+- sim: each refusal answers its own line, and none answers nil
+- sim: the sample people are the library's, per client
+- sim: the stand-down stops a session and closes the panel
+- testsim_scenarios: who, world and group are listed, each with a timeline
+- testsim_guarded: nothing outward reaches the client while a session runs
+- testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
+- testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
+- testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear
+- testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
+- testsim_purge_refused: Purge history refuses while a session runs
+- testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
+
+### test_testdata.lua (10)
+
+- testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
+- testsim_real_untouched: the real history comes back unchanged when test mode ends
+- testsim_capture_live: a sighting captured while test mode is on lands in the real history
+- testsim_combat_ends: combat ends test mode and takes the sample world away
+- testsim_purge_refused: Purge history refuses in test mode and empties nothing
+- testsim_no_invented_id: every sample item link names one of the real items
+- testsim_seen_by: "seen by" names the library's sample you, never the real character
+- testsim_refuse_during_sim: test mode refuses to start while a simulation runs
+- testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
+- testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
+
+### test_launcher.lua (4)
+
+- launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
+- launcher: left-click opens the settings panel through the same opener as /bwho config
+- launcher: the menu is Enabled, Locked, Test mode, Sim mode, Show window in that order (launcher-§2)
+- launcher: each entry runs the verb's own handler and reads its state
+
+### test_keybinds.lua (4)
+
+- keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+- keybinds: the bound button is plain and runs the window's one toggle handler
+- keybinds: a press while stood down refuses on the toggle verb's line
+- keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+
+### test_skinsetup.lua (5)
+
+- skin: this addon is a registered owner wearing its stored choice
+- skin: writing the skin row applies it through the owner
+- skin: the picker's preview is the test mode (skinning-§10)
+- skin: /bwho skin opens the library's picker
+- skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+
+### test_perf.lua (2)
+
+- perf: the perf window's title is the short brand
+- perf: windowRender is noted while a capture is on, and nothing is noted while off
+
+### test_surface_parity.lua (10)
+
+- parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
+- parity: the DebugLog stub carries the whole live surface
+- parity: the Options stub carries every helper the degraded build can reach
+- parity: the Slash stub carries every dispatcher member the addon calls
+- parity: the Launcher stub carries the whole live surface
+- parity: the Lifecycle stub carries the whole live surface
+- parity: the Bus stub carries the library's whole surface
+- parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
+- parity: the Perf and Widgets stubs carry every member the addon reaches
+- parity: the degraded load completes: options, slash, launcher and the window answer
+
+### test_vendor_sync.lua (3)
+
+- libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
+- tests/_kit is the test kit that shipped with that release
+- the automated-test runner is recorded executable (100755)
+
+### test_disabled.lua (11)
+
+- disabled 1: the enabled addon registers something to stand down from
+- disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
+- disabled 4: no timer is left armed
+- disabled 4b: a raising stand-down step still leaves nothing registered or armed
+- disabled 5: every frame that was on screen is hidden, and Show refuses
+- disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
+- disabled 7: every live verb answers, and each feature verb refuses on one line
+- disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing
+- disabled 8: the launcher's clicks and the key bindings while disabled
+- disabled 9: re-enabling restores the registration set from current state
+- disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+
+### test_diagnostics.lua (4)
+
+- diagnostics: the console's title is the short brand, the report's markers the full one
+- diagnostics: the report carries this addon's sections and raises in none
+- diagnostics: stood down, the state section says so and reads nothing else
+- diagnostics: the integrations section names the client, the /bw claim, the sim, the launcher and the hooks
+
+### test_docs.lua (5)
+
+- docs_message_bus: every NS.MSG constant and its wire name is in docs/message-bus.md
+- docs_map: every docs/ page is in the Documentation map and every row names a file that exists
+- docs_hub_spill: no ARCHITECTURE.md content section passes the spill threshold (~60 lines)
+- docs_smoke: every check has Do, Expect and Result, the index counts each theme, no Result is filled by the build
+- docs_readme: canonical section order, no placeholder or numbered list, tests badge equals the inventory
+
+### test_diagnostics_contract.lua (9)
+
+- diagnostics contract: both forms run the report
+- diagnostics contract: the debug word is matched in any case
+- diagnostics contract: both markers carry the brand and the end counts the report
+- diagnostics contract: the report appends after what the console already holds
+- diagnostics contract: the report lands with logging off and turns it on for the session
+- diagnostics contract: an addon that opts out lands the report and leaves logging off (skipped: this addon keeps the default (Kit.diagnostics.enablesLogging is not false), so its report turns logging on; the case above holds it)
+- diagnostics contract: with logging already on, the report writes no second enable line
+- diagnostics contract: both forms run while the addon is disabled
+- diagnostics contract: no other name runs the report
+
+### test_eol.lua (2)
+
+- eol: every tracked file carries the terminator .gitattributes declares for it
+- eol: .gitattributes is line-endings-§5's canonical body for this repo kind
+
+### test_prose.lua (16)
+
+- prose: no authored file carries a British spelling from localization-§5's published list
+- prose: the gate carries localization-§5's two lists whole, and nothing of its own
+- prose self-test: the carve-out suppresses the named generated folder, and only it
+- prose self-test: a path the carve-out does not name is not covered by one that looks like it
+- prose self-test: a carve-out that is not a set of path strings is a failure, not a silence
+- prose self-test: a TOC's file lines are read as paths, and its directives and comments are not
+- prose self-test: a .pkgmeta's ignore block is read, and the keys around it are not
+- prose self-test: an ignore entry covers a path exactly, by folder, and by wildcard
+- prose self-test: the carve-out admits a generated dump and refuses a file the TOC loads
+- prose self-test: a waiver-file exclusion meets the same two refusals as the carve-out
+- prose self-test: each list is refused on the matching rule its own scan uses
+- prose self-test: the scan and the refusals read the added exclusions through one reader
+- prose self-test: a narrowing is refused by what it suppresses, not by how it is written
+- prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+- prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
+- prose self-test: a malformed waived is a failure, not a silence
+
+### test_layout_cap.lua (13)
+
+- layoutcap: every authored file over the 1500-line cap is named in the census
+- layoutcap: no census row outlives the breach it records
+- layoutcap: every over-cap census row carries one of layout-§1's three terminal states
+- layoutcap: the census and the exempt set agree about which paths were exempted
+- layoutcap: an empty census is written as a result rather than left standing empty
+- layoutcap self-test: the parser reads the census nested under the register, and stops there
+- layoutcap self-test: a census outside its register, or at the wrong level, is not read
+- layoutcap self-test: an over-cap file missing from the census is reported, and an exempt one is not
+- layoutcap self-test: a census row that outlives its breach is reported
+- layoutcap self-test: an over-cap row that names no terminal state is reported
+- layoutcap self-test: the census and the exempt set are held to naming the same paths
+- layoutcap self-test: a census that states nothing is told apart from one that states none
+- layoutcap self-test: the exempt set takes folders as well as paths
+
+### test_lizard_sighted.lua (8)
+
+- lizard sighted: every hazard lizard loses a function over is neutralized
+- lizard sighted: fields, strings, comments and look-alike names come through unchanged
+- lizard sighted: a method definition is rewritten to its dot form with self
+- lizard sighted: no line is added or removed, CRLF included
+- lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
+- lizard sighted: listedCounts reads the per-file table, once per file
+- lizard sighted: parity names every file whose counts differ, and only those
+- lizard sighted: lizard lists every function of a hazard fixture once it is sanitized
+
+### test_skin_values.lua (3)
+
+- skin values: every host row carries its file, substring, why and a cause id or kit row category
+- skin values: no typed value outside the kit's categories and the host's rows
+- skin values: the check is falsifiable, a planted value of each shape is reported
+
+### test_skin_switch.lua (8)
+
+- skin switch: the check is falsifiable, a surface that redraws a literal is reported
+- skin switch: the check is falsifiable, a bar whose texture never moves is reported
+- skin switch: the Better Who window changes
+- skin switch: the Better Who window changes with the Scope ignored
+- skin switch: the Better Who window in test mode changes
+- skin switch: the Better Who window in test mode changes with the Scope ignored
+- skin switch: the debug console changes
+- skin switch: the debug console changes with the Scope ignored
+
+### test_client_globals.lua (3)
+
+- client globals: no call of a global a client lacks
+- client globals: every allowlist row has a reason and a finding to excuse
+- client globals: the check is falsifiable, a planted bare call is flagged for both clients
+
+### test_toc_paths.lua (2)
+
+- toc paths: every core/modules/settings path a TOC comment names exists
+- toc paths: the check is falsifiable, a planted stale path fails and a live one passes
+
+### test_foreverdb_loads.lua (3)
+
+- foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+- foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+- foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
+## Totals
+
+| Suite | Cases |
+|-------|------:|
+| test_loadorder.lua | 6 |
+| test_schema.lua | 7 |
+| test_settings.lua | 15 |
+| test_locale.lua | 5 |
+| test_database.lua | 4 |
+| test_bus.lua | 3 |
+| test_store.lua | 18 |
+| test_store_roster.lua | 5 |
+| test_capture.lua | 14 |
+| test_groups.lua | 11 |
+| test_inspect.lua | 13 |
+| test_who.lua | 12 |
+| test_whohook.lua | 7 |
+| test_hooks.lua | 8 |
+| test_slash.lua | 9 |
+| test_window.lua | 13 |
+| test_mainwindow.lua | 13 |
+| test_searchtab.lua | 7 |
+| test_card.lua | 12 |
+| test_popup.lua | 7 |
+| test_history.lua | 18 |
+| test_insights.lua | 8 |
+| test_guilds.lua | 9 |
+| test_saved.lua | 7 |
+| test_compat.lua | 12 |
+| test_sim.lua | 13 |
+| test_testdata.lua | 10 |
+| test_launcher.lua | 4 |
+| test_keybinds.lua | 4 |
+| test_skinsetup.lua | 5 |
+| test_perf.lua | 2 |
+| test_surface_parity.lua | 10 |
+| test_vendor_sync.lua | 3 |
+| test_disabled.lua | 11 |
+| test_diagnostics.lua | 4 |
+| test_docs.lua | 5 |
+| test_diagnostics_contract.lua | 8 |
+| test_eol.lua | 2 |
+| test_prose.lua | 16 |
+| test_layout_cap.lua | 13 |
+| test_lizard_sighted.lua | 8 |
+| test_skin_values.lua | 3 |
+| test_skin_switch.lua | 8 |
+| test_client_globals.lua | 3 |
+| test_toc_paths.lua | 2 |
+| test_foreverdb_loads.lua | 3 |
+| Skipped | 1 |
+| **Total** | **380** |
