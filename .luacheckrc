@@ -29,7 +29,7 @@ read_globals = {
   "UnitName", "UnitClass",
   -- the probed seams (core/Compat.lua, docs/forever-probes.md)
   "C_FriendList", "CanInspect", "Menu", "UnitFactionGroup", "GetMaxLevelForLatestExpansion",
-  "LOCALIZED_CLASS_NAMES_MALE",
+  "LOCALIZED_CLASS_NAMES_MALE", "C_ClassColor", "RAID_CLASS_COLORS",
   -- the sighting reads (core/Compat.lua, probes P-NAMEPLATE and P-ZONE)
   "UnitIsPlayer", "UnitGUID", "UnitLevel", "UnitRace", "UnitSex", "UnitIsVisible", "UnitExists", "GetGuildInfo",
   "GetRealZoneText", "GetSubZoneText", "GetNumGroupMembers", "IsInRaid", "GetInstanceInfo",

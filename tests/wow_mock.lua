@@ -56,6 +56,20 @@ return function()
     installLayers(M)
     -- Distinct, recording regions: the window's title and the test strip's line are read back.
     installPaint(M)
+    -- An edit box's text and focus (the Search tab's box, modules/SearchTab.lua): the kit's frame
+    -- answers its own table to every getter it does not model, so the box records what it is told.
+    local createFrame = M.CreateFrame
+    M.CreateFrame = function(kind, ...)
+        local f = createFrame(kind, ...)
+        if kind == "EditBox" then
+            rawset(f, "SetText", function(self, t) self.__text = t; return self end)
+            rawset(f, "GetText", function(self) return self.__text or "" end)
+            rawset(f, "SetFocus", function(self) self.__focus = true; return self end)
+            rawset(f, "ClearFocus", function(self) self.__focus = false; return self end)
+            rawset(f, "HasFocus", function(self) return self.__focus == true end)
+        end
+        return f
+    end
     -- Other players' units (modules/Capture.lua through core/Compat.lua's UnitPlayer):
     -- `M.__units[unit]` = { name, realm, guid, level, class, classToken, race, sex, guild, player,
     -- visible }. A unit with no row reads as the base mock reads it (the player's own context), and is

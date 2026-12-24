@@ -56,6 +56,8 @@ local stopped = false
 local sent, planned = 0, 0   -- queries sent; queries known (sent + queued)
 local results, byKey = {}, {}
 local timer
+local serial = 0      -- one more for every search started or cleared (the Search tab's cache key)
+local searchText      -- the search's own text: its first query written out, " + " and the rest
 
 local function send(name, ...)
     if NS.bus and NS.MSG and not NS.IsStoodDown() then NS.bus:SendMessage(NS.MSG[name], ...) end
@@ -99,6 +101,13 @@ local function finish()
     send("WHO_DONE", floorHit)
 end
 
+-- The search's text for the Search tab's box: each query written out, joined by " + ".
+local function textOf(specs)
+    local parts = {}
+    for i, spec in ipairs(specs) do parts[i] = NS.WhoQuery.Format(spec) end
+    return table.concat(parts, " + ")
+end
+
 -- A list of specs from Start's argument: text, one spec, or a list of specs.
 local function specsOf(arg)
     if type(arg) == "string" then
@@ -125,6 +134,7 @@ function Runner.Start(textOrSpecs)
     if NS.IsStoodDown() then return false end
     local specs = specsOf(textOrSpecs)
     if #specs == 0 or NS.WhoQuery.Format(specs[1]) == "" then return false end
+    local text = textOf(specs)   -- before the send, which takes the first spec off this same list
     local was = { queue, current, waiting, timedOut, running, floorHit, stopped, sent, planned }
     queue, current, waiting, timedOut, running, floorHit, stopped = specs, nil, false, false, true, false, false
     sent, planned = 0, #specs
@@ -133,6 +143,7 @@ function Runner.Start(textOrSpecs)
         return false
     end
     results, byKey = {}, {}
+    serial, searchText = serial + 1, text
     return true
 end
 
@@ -159,17 +170,19 @@ function Runner.Clear()
     cancelTimer()
     queue, current, waiting, timedOut, running, floorHit, stopped = {}, nil, false, false, false, false, false
     sent, planned, results, byKey = 0, 0, {}, {}
+    serial, searchText = serial + 1, nil
 end
 
 --- The search's state for the Search tab: { running, waiting (a reply outstanding), canContinue,
 --- timedOut, stopped, floorHit, i (queries sent), n (queries known), found (people merged), query (the
---- text in flight, or the next one) }.
+--- text in flight, or the next one), search (the search's own text, its queries joined by " + "), serial
+--- (one more for every search started or cleared) }.
 --- @return table
 function Runner.State()
     local spec = current or queue[1]
     return { running = running, waiting = waiting, canContinue = running and not waiting and queue[1] ~= nil,
         timedOut = timedOut, stopped = stopped, floorHit = floorHit, i = sent, n = planned, found = #results,
-        query = spec and NS.WhoQuery.Format(spec) or nil }
+        query = spec and NS.WhoQuery.Format(spec) or nil, search = searchText, serial = serial }
 end
 
 --- The search's people, first-seen order: each a copy of Compat.WhoInfo's row plus `key`.

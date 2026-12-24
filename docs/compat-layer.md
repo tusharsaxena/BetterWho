@@ -26,6 +26,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `IsSecret(v)` | whether `v` is a 12.0 secret value | LibKa0s-Compat-1.0, with the one-rung stub |
 | `Classes()` | this client's class tokens (a copy) | per-client seed (clients-§5) |
 | `ClassName(token)` | a class's name as `/who`'s `c-"…"` takes it | `LOCALIZED_CLASS_NAMES_MALE`, else the token |
+| `ClassColor(token)` | a class's color as r, g, b (the Search tab's Class column), nil when unknown or secret | `C_ClassColor.GetClassColor`, else `RAID_CLASS_COLORS` |
 | `Races()` | the race names the player's `/who` can return: own faction plus neutral | per-client seed, `UnitFactionGroup` |
 | `MaxLevel()` | the level cap | `GetMaxLevelForLatestExpansion` (the highest level on the server, never the account's own cap), else the seed (Retail 90, Forever 60) |
 | `SendWho(text, origin)` | sends a `/who` (hardware-event paths only); `origin` names an `Enum.SocialWhoOrigin` member (`"Chat"` for a typed line), dropped when the client lacks it | `C_FriendList.SendWho` |
@@ -63,7 +64,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
 
 The client and name members are pure: the simulator never wraps them, and neither does it wrap
-`IsSecret`, `Classes`, `ClassName`, `MaxLevel`, `ModifyMenus`, `GlobalString`,
+`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, `ModifyMenus`, `GlobalString`,
 `HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
 through `InspectTalents`), `Races`, the four sighting reads and `InstanceInfo` are wrapped by `core/SimSetup.lua`, so a

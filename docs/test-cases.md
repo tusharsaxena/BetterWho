@@ -196,6 +196,14 @@ Total.
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
+### test_searchtab.lua (5)
+
+- searchtab_filters_local: the filters narrow the results without a new /who
+- searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
+- searchtab_progress_line: the line follows the runner, Continue enables on the reply, Stop ends it
+- searchtab: a row click shows that person's card
+- searchtab: an empty box searches nothing and says how to search
+
 ### test_compat.lua (12)
 
 - compat: the client key matches the kit profile this run loads
@@ -402,6 +410,7 @@ Total.
 | test_slash.lua | 9 |
 | test_window.lua | 13 |
 | test_mainwindow.lua | 13 |
+| test_searchtab.lua | 5 |
 | test_compat.lua | 12 |
 | test_sim.lua | 5 |
 | test_launcher.lua | 4 |
@@ -423,4 +432,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **269** |
+| **Total** | **274** |

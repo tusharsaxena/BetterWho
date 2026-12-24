@@ -144,6 +144,7 @@ Kit.run{
         "test_slash",
         "test_window",
         "test_mainwindow",
+        "test_searchtab",
         "test_compat",
         "test_sim",
         "test_launcher",

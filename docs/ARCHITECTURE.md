@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -34,7 +34,7 @@ the skin, the capture switches (*Inspect automatically* among them), cooldown an
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
-`modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone. Every key, writer and migration: [schema.md](schema.md).
+`modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone; the Search tab's sort and grouping (`search.*`) by `modules/SearchTab.lua` alone. Every key, writer and migration: [schema.md](schema.md).
 
 ## Message Bus
 
@@ -46,8 +46,8 @@ that changed many; `modules/MainWindow.lua`'s own bus target hears it and repain
 the key is that card's person or nil. `NS.MSG.WHO_PROGRESS` (`Ka0s_BetterWho_WhoProgress`; payload i, n, found),
 `NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
 payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
-`modules/WhoRunner.lua` for the Search tab; `WHO_PROGRESS` is also heard by `modules/WhoHook.lua`'s own
-bus target (the chat's quiet window). `NS.MSG` is strict, so a misspelled constant raises.
+`modules/WhoRunner.lua` and heard by `modules/SearchTab.lua`'s own bus target, which repaints an open window
+on the Search tab; `WHO_PROGRESS` is also heard by `modules/WhoHook.lua`'s own bus target (the chat's quiet window). `NS.MSG` is strict, so a misspelled constant raises.
 
 ## Slash Commands
 
@@ -135,10 +135,23 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   applicant row calls `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's applicant
   rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
-- The window has its tabs (Search · Saved · Guilds · History · Insights) and its two panes (BW-WIN), but
-  every tab shows its placeholder line, and the right pane a picked person's name, until BW-SEARCH,
-  BW-SAVED, BW-GUILDS, BW-HIST, BW-INS and BW-CARD register their bodies (`NS.MainWindow.RegisterTab`,
-  `NS.MainWindow.RegisterCard`).
+- The window has its tabs (Search · Saved · Guilds · History · Insights) and its two panes (BW-WIN).
+  The Search tab has its body (BW-SEARCH); every other tab shows its placeholder line, and the right pane
+  a picked person's name, until BW-SAVED, BW-GUILDS, BW-HIST, BW-INS and BW-CARD register their bodies
+  (`NS.MainWindow.RegisterTab`, `NS.MainWindow.RegisterCard`). A tab body may answer the footer's
+  status line (`footer`); a tab without one leaves it empty.
+- The Search tab (builder's calls, BW-SEARCH): the Search button and Enter in the box continue the
+  search in hand when it can go on and the box holds its own text (spec §4.2's "the Search key and
+  Enter"), and start a new search otherwise. The Filter menu narrows the results without a new `/who`,
+  each dimension offering only the values the results hold (level bands of ten and the level cap on
+  its own, the classes, races, zones and guilds found, and "No guild"); the filters are session-only,
+  the sort and grouping remembered (`search.*`). A result is *known* when the person was first seen
+  before today or carries a note, a tag or a group with you: every result is recorded the moment it
+  arrives, so "has history" cannot mean "is in the store", and the day line is the card's *New to
+  you* one. A floor hit is said on the progress line in every state ("50+ (could not split
+  further)"). Saved searches pin their rows to the top of the Filter menu through
+  `NS.SearchTab.AddMenuSource` (BW-SAVED). The list draws through LibKa0s's VirtualList. Test mode
+  still shows the runner's real results until BW-TESTSIM gives it sample people.
 - The two panes (builder's call, BW-WIN): the card keeps a fixed width (`C.WINDOW.CARD_W`) and the list
   takes the rest; a narrow window shrinks the card to `CARD_MIN` before the list gives up `LIST_MIN`.
   The split is not draggable and not saved: the window's size is the one thing the player sets. The

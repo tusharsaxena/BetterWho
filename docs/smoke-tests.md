@@ -13,6 +13,7 @@ theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on both clients, the first-run skin picker |
 | SLASH-1..3 | Slash | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
 | WINDOW-1..8 | Window | Toggle, position, lock, fold, the key binding, the tabs and the two panes |
+| SEARCH-1..4 | Search tab | A search, past the 50 cap with Continue and Stop, the filters, the sort and Group by |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | TEST-1..2 | Test mode | Test mode and its end in combat |
@@ -125,6 +126,45 @@ theme, and a retired number is never reused.
 - **Expect:** The list stays on the left and the card pane on the right with a rule between them; the
   card pane narrows a little before the list does and never overlaps it; the fold hides the tabs and
   both panes, and the expand brings them back.
+- **Result:**
+
+## Search tab
+
+### SEARCH-1
+
+- **Do:** `/bwho show`, Search tab; type a guild or a zone you are in (for example `z-"Orgrimmar"`) and
+  press Enter.
+- **Expect:** The list fills with Name, Lvl, Race, Class (in class colors), Guild, Zone and a check mark
+  under Known for people you saw before today; the footer reads "N people found"; nothing prints in
+  chat. Clicking a row puts that person in the right pane.
+- **Result:**
+
+### SEARCH-2
+
+- **Do:** Search something that matches more than 50 people (a capital at the level cap, or `1-90` on
+  Retail, `1-60` on WoW Forever). Press Continue, then Enter in the box, then the Search button, after
+  each reply; on a second run press Stop half way.
+- **Expect:** The line reads "Searching 2 of 3 (needs a click to continue) · 50 found"; Continue is
+  grayed while a reply is awaited and lights when it lands; Enter and Search continue the same search;
+  Stop leaves "Stopped after i of n · N found" and the people found so far. A split that cannot go
+  further says "50+ (could not split further)".
+- **Result:**
+
+### SEARCH-3
+
+- **Do:** After a search, open Filter and pick a level band, a class, a race, a zone, a guild and then
+  No guild; then Clear filters.
+- **Expect:** Each pick narrows the list at once and sends no `/who`; the footer reads "n of N people
+  shown"; each submenu offers only what the results hold; No guild and a guild replace each other;
+  Clear filters brings everyone back.
+- **Result:**
+
+### SEARCH-4
+
+- **Do:** Click each column header twice; pick Group by: Guild, Zone and Class; `/reload` and reopen.
+- **Expect:** The sorted column shows an up or down arrow and turns round on the second click, ties in
+  name order and blanks last; each group is headed with its name and count, the guildless last; the
+  sort and the grouping survive the reload.
 - **Result:**
 
 ## Launcher

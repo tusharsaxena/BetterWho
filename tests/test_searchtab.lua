@@ -1,0 +1,285 @@
+-- tests/test_searchtab.lua — modules/SearchTab.lua (BW-SEARCH, spec §4.1, §4.2): the Search tab's local
+-- filters, its sort and grouping, its progress line with Continue and Stop, and the footer's count.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local Store, Runner, ST = NS.Store, NS.WhoRunner, NS.SearchTab
+
+-- ── a fake /who server (tests/test_who.lua's, cut down) ─────────────────────────────────────────
+
+local server
+
+local function row(name, over)
+    local r = { fullName = name, fullGuildName = "", level = 60, raceStr = "Orc", classStr = "Warrior",
+        filename = "WARRIOR", area = "Durotar", gender = 0 }
+    for k, v in pairs(over or {}) do r[k] = v end
+    return r
+end
+
+local function install(answer)
+    server = { sent = {}, rows = {}, total = 0, pending = nil }
+    M.C_FriendList = {
+        SendWho = function(text)
+            server.sent[#server.sent + 1] = text
+            local rows, total = answer(text)
+            server.pending = { rows = rows or {}, total = total }
+        end,
+        SetWhoToUi = function() end,
+        GetNumWhoResults = function() return #server.rows, server.total end,
+        GetWhoInfo = function(i) return server.rows[i] end,
+    }
+end
+
+local function reply()
+    local p = assert(server.pending, "a reply with no query in flight")
+    server.pending = nil
+    server.rows, server.total = p.rows, p.total or #p.rows
+    NS.addon.OnWhoListUpdate(NS.addon, "WHO_LIST_UPDATE")
+end
+
+-- Five people: two guilds and the guildless, three classes, three zones, levels 12 to 60.
+local FIVE = {
+    row("Zul", { fullGuildName = "Raiders", level = 60, classStr = "Rogue", filename = "ROGUE", area = "Orgrimmar" }),
+    row("Kim", { fullGuildName = "Raiders", level = 58, raceStr = "Troll", classStr = "Mage", filename = "MAGE" }),
+    row("Bob", { level = 12, classStr = "Mage", filename = "MAGE", area = "Mulgore", raceStr = "Tauren" }),
+    row("Ann", { fullGuildName = "Night Watch", level = 60, area = "Orgrimmar" }),
+    row("Dae'gun", { fullGuildName = "Night Watch", level = 41 }),
+}
+
+-- Each case: a fresh store, the runner cleared, the tab's filters and sort put back, the window shut,
+-- the real C_FriendList back after.
+local function fresh(fn)
+    return function()
+        local before = Store.Attach({})
+        Runner.Stop()
+        Runner.Clear()
+        ST.ClearFilters()
+        ST.SetSort("name", false)
+        ST.SetGroupBy("none")
+        local realFL = M.C_FriendList
+        local ok, err = pcall(fn)
+        NS.Window.Hide()
+        Runner.Stop()
+        Runner.Clear()
+        ST.ClearFilters()
+        ST.SetSort("name", false)
+        ST.SetGroupBy("none")
+        M.C_FriendList = realFL
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+-- The five people found by one search typed into the open Search tab; answers the tab's pane.
+local function searchFive()
+    install(function() return FIVE end)
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    pane.box:SetText("orc")
+    pane.searchButton:GetScript("OnClick")(pane.searchButton, "LeftButton")
+    reply()
+    NS.Window.Render()
+    return pane
+end
+
+local function names(items)
+    local out = {}
+    for _, it in ipairs(items) do
+        if it.kind == "row" then out[#out + 1] = it.row.name else out[#out + 1] = "[" .. it.label .. "]" end
+    end
+    return table.concat(out, ",")
+end
+
+-- ── the cases ───────────────────────────────────────────────────────────────────────────────────
+
+test("searchtab_filters_local: the filters narrow the results without a new /who", fresh(function()
+    local pane = searchFive()
+    assertEqual(#server.sent, 1, "one search sent")
+    assertEqual(ST.Counts(), 5)
+    assertEqual(NS.Window.Frame().foot.left:GetText(), "5 people found", "the footer's count")
+
+    ST.SetFilter("class", "MAGE")
+    assertEqual(names(ST.View()), "Bob,Kim", "class")
+    local shown, total = ST.Counts()
+    assertEqual(shown, 2)
+    assertEqual(total, 5)
+    NS.Window.Render()
+    assertEqual(NS.Window.Frame().foot.left:GetText(), "2 of 5 people shown", "the footer says what the filters left")
+
+    ST.SetFilter("level", { 50, 59 })
+    assertEqual(names(ST.View()), "Kim", "class and level band together")
+    ST.ClearFilters()
+    ST.SetFilter("level", { 60, 60 })
+    assertEqual(names(ST.View()), "Ann,Zul", "level")
+    ST.ClearFilters()
+    ST.SetFilter("race", "Tauren")
+    assertEqual(names(ST.View()), "Bob", "race")
+    ST.ClearFilters()
+    ST.SetFilter("zone", "Orgrimmar")
+    assertEqual(names(ST.View()), "Ann,Zul", "zone")
+    ST.ClearFilters()
+    ST.SetFilter("guild", "Night Watch")
+    assertEqual(names(ST.View()), "Ann,Dae'gun", "guild")
+    ST.SetFilter("noGuild", true)
+    assertEqual(names(ST.View()), "Bob", "no guild replaces the guild filter")
+    assertEqual(ST.Filters().guild, nil)
+    ST.SetFilter("guild", "Raiders")
+    assertEqual(ST.Filters().noGuild, nil, "and a guild replaces no guild")
+    assertEqual(names(ST.View()), "Kim,Zul")
+    ST.ClearFilters()
+    assertEqual(#ST.View(), 5, "Clear filters shows everyone again")
+    assertEqual(#server.sent, 1, "no filter sent a /who")
+
+    -- the Filter menu offers what the results hold
+    local classes = ST.Options("class")
+    assertEqual(#classes, 3, "three classes in the results")
+    local zones = ST.Options("zone")
+    assertEqual(zones[1].value, "Durotar")
+    local bands = ST.Options("level")
+    assertTrue(#bands >= 3, "level bands of the results")
+    assertTrue(pane.filterButton ~= nil, "the Filter button")
+    assertEqual(ST.MatchCount({ class = "MAGE" }), 2, "MatchCount counts a filter set without keeping it")
+end))
+
+test("searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups", fresh(function()
+    local pane = searchFive()
+    assertEqual(names(ST.View()), "Ann,Bob,Dae'gun,Kim,Zul", "name ascending by default")
+    ST.SetSort("level")
+    assertEqual(names(ST.View()), "Bob,Dae'gun,Kim,Ann,Zul", "level ascending, ties by name")
+    ST.SetSort("level")
+    local st = ST.Sort()
+    assertEqual(st.col, "level")
+    assertTrue(st.desc, "a second click on the column turns it round")
+    assertEqual(names(ST.View()), "Ann,Zul,Kim,Dae'gun,Bob", "level descending, ties still by name")
+    ST.SetSort("guild")
+    assertFalse(ST.Sort().desc, "a new column starts ascending")
+    assertEqual(names(ST.View()), "Ann,Dae'gun,Kim,Zul,Bob", "guild ascending, the guildless last")
+    ST.SetSort("class")
+    assertEqual(names(ST.View()), "Bob,Kim,Zul,Ann,Dae'gun", "class")
+    ST.SetSort("zone")
+    assertEqual(names(ST.View()), "Dae'gun,Kim,Bob,Ann,Zul", "zone")
+    ST.SetSort("race")
+    assertEqual(names(ST.View()), "Ann,Dae'gun,Zul,Bob,Kim", "race")
+    assertEqual(NS.db.profile.search.sort, "race", "the sort is remembered")
+
+    -- known: a person with history before today sorts first when descending
+    local old = NS.Capture.now() - 10 * 86400
+    Store.Record({ name = "Kim", level = 50, zone = "Durotar", source = "nameplate", t = old })
+    assertTrue(ST.Known(Store.Key("Kim")), "seen ten days ago")
+    assertFalse(ST.Known(Store.Key("Bob")), "first seen by this search")
+    ST.SetSort("known", true)
+    assertEqual(ST.View()[1].row.name, "Kim", "the known person first")
+
+    -- the header's column click sorts
+    ST.SetSort("name", false)
+    NS.Window.Render()
+    local head = pane.columns.level
+    head:GetScript("OnClick")(head, "LeftButton")
+    assertEqual(ST.Sort().col, "level")
+
+    -- Group by heads each group, groups in order, the guildless last
+    ST.SetSort("name", false)
+    ST.SetGroupBy("guild")
+    assertEqual(names(ST.View()), "[Night Watch (2)],Ann,Dae'gun,[Raiders (2)],Kim,Zul,[No guild (1)],Bob")
+    ST.SetGroupBy("class")
+    assertEqual(names(ST.View()), "[Mage (2)],Bob,Kim,[Rogue (1)],Zul,[Warrior (2)],Ann,Dae'gun")
+    ST.SetGroupBy("zone")
+    assertEqual(ST.View()[1].label, "Durotar (2)")
+    assertEqual(NS.db.profile.search.groupBy, "zone", "the grouping is remembered")
+    ST.SetGroupBy("nope")
+    assertEqual(ST.GroupBy(), "zone", "an unknown grouping changes nothing")
+end))
+
+test("searchtab_progress_line: the line follows the runner, Continue enables on the reply, Stop ends it", fresh(function()
+    -- the pure line, state by state
+    assertEqual(ST.ProgressLine({ running = false }), nil, "no search, no line")
+    assertEqual(ST.ProgressLine({ running = true, waiting = true, i = 4, n = 6, found = 143 }),
+        "Searching 4 of 6 · 143 found")
+    assertEqual(ST.ProgressLine({ running = true, canContinue = true, i = 3, n = 6, found = 143 }),
+        "Searching 4 of 6 (needs a click to continue) · 143 found")
+    assertEqual(ST.ProgressLine({ running = true, canContinue = true, timedOut = true, i = 2, n = 6, found = 9 }),
+        "No reply to search 2 of 6 · 9 found · press Continue to try again")
+    assertEqual(ST.ProgressLine({ running = false, stopped = true, i = 2, n = 6, found = 9 }),
+        "Stopped after 2 of 6 · 9 found")
+    assertEqual(ST.ProgressLine({ running = false, floorHit = true, i = 30, n = 30, found = 450 }),
+        "450 found · 50+ (could not split further)")
+    assertEqual(ST.ProgressLine({ running = false, i = 1, n = 1, found = 5 }), nil, "a clean finish needs no line")
+
+    -- live: a search at the cap plans two halves, each sent by a click
+    install(function(text)
+        local rows = {}
+        local lv = text == "1-60" and 60 or tonumber(text:match("(%d+)$"))
+        local stem = "P" .. text:gsub("%d", function(d) return string.char(97 + tonumber(d)) end):gsub("%W", "")
+        for i = 1, (text == "1-60" and 50 or 3) do
+            rows[i] = row(stem .. string.char(96 + (i - 1) % 26 + 1) .. string.char(97 + math.floor((i - 1) / 26)),
+                { level = lv })
+        end
+        return rows, text == "1-60" and 120 or nil
+    end)
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    pane.box:SetText("1-60")
+    pane.box:GetScript("OnEnterPressed")(pane.box)
+    assertEqual(server.sent[1], "1-60", "Enter in the box searches")
+    NS.Window.Render()
+    assertEqual(pane.progress:GetText(), "Searching 1 of 1 · 0 found")
+    assertFalse(pane.continueButton:IsEnabled(), "Continue waits for the reply")
+    assertTrue(pane.stopButton:IsShown(), "Stop shows while a search runs")
+    reply()
+    assertEqual(pane.progress:GetText(), "Searching 2 of 3 (needs a click to continue) · 50 found",
+        "the reply repaints the line by itself")
+    assertTrue(pane.continueButton:IsEnabled(), "Continue enables on the reply")
+    pane.continueButton:GetScript("OnClick")(pane.continueButton, "LeftButton")
+    assertEqual(server.sent[2], "1-30", "Continue sends the next part")
+    assertFalse(pane.continueButton:IsEnabled())
+    reply()
+    -- Enter in the box with the same text continues; the Search button does too
+    pane.box:GetScript("OnEnterPressed")(pane.box)
+    assertEqual(server.sent[3], "31-60", "Enter on the running search's text continues it")
+    reply()
+    assertFalse(Runner.State().running, "done")
+    NS.Window.Render()
+    assertFalse(pane.progress:IsShown(), "a clean finish hides the line")
+    assertFalse(pane.stopButton:IsShown())
+    assertEqual(NS.Window.Frame().foot.left:GetText(), "56 people found")
+
+    -- Stop abandons the rest and says so
+    pane.searchButton:GetScript("OnClick")(pane.searchButton, "LeftButton")
+    assertEqual(server.sent[4], "1-60", "Search on a finished search runs it again")
+    reply()
+    pane.stopButton:GetScript("OnClick")(pane.stopButton, "LeftButton")
+    assertFalse(Runner.State().running)
+    assertEqual(pane.progress:GetText(), "Stopped after 1 of 3 · 50 found")
+
+    -- a typed /who (another way in) shows its text in the box
+    NS.WhoRunner.Start("n-Zul")
+    NS.Window.Render()
+    assertEqual(pane.box:GetText(), 'n-"Zul"', "the box shows the search the runner started")
+end))
+
+test("searchtab: a row click shows that person's card", fresh(function()
+    local pane = searchFive()
+    pane.list.frame:__setGeom(400, 200)   -- the list measures its viewport for its pool of rows
+    pane.list:Resize()
+    local first
+    for _, r in ipairs(pane.list.rows) do
+        if r:IsShown() and r.item and r.item.kind == "row" then first = r break end
+    end
+    assertTrue(first ~= nil, "a bound row")
+    first:GetScript("OnClick")(first, "LeftButton")
+    assertEqual(NS.MainWindow.CardKey(), first.item.row.key)
+    NS.MainWindow.ClearCard()
+end))
+
+test("searchtab: an empty box searches nothing and says how to search", fresh(function()
+    install(function() return {} end)
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    pane.box:SetText("")
+    pane.searchButton:GetScript("OnClick")(pane.searchButton, "LeftButton")
+    assertEqual(#server.sent, 0)
+    NS.Window.Render()
+    assertTrue(pane.empty:IsShown(), "the empty line shows")
+    assertEqual(NS.Window.Frame().foot.left:GetText(), "", "no search, no count")
+end))

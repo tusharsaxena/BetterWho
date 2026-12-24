@@ -14,9 +14,10 @@ local _, NS = ...
 -- (a tab's own right-pane view, built on demand).
 --
 -- THE TAB BODIES register here (MainWindow.RegisterTab), each `{ build(pane), refresh(pane),
--- detail = { build(host), refresh(host) }|nil }`: built on the tab's first show, refreshed on every
--- paint while it is the active tab. A tab with no body keeps its placeholder line, so the window is
--- never blank. The card registers once (MainWindow.RegisterCard, `{ build(host), show(host, key) }`).
+-- footer(pane)|nil, detail = { build(host), refresh(host) }|nil }`: built on the tab's first show,
+-- refreshed on every paint while it is the active tab. `footer` answers the footer's status line while
+-- the tab is active (the Search tab's "143 people found"); a tab without one leaves the line empty. A
+-- tab with no body keeps its placeholder line, so the window is never blank. The card registers once (MainWindow.RegisterCard, `{ build(host), show(host, key) }`).
 --
 -- THE RIGHT PANE shows the card of the person last asked for (ShowCard, a row click in any tab), or
 -- the active tab's own detail view when it has one and no card was asked for since the tab was picked
@@ -87,7 +88,7 @@ function MW.CardKey() return cardKey end
 
 --- Keep a tab's body (see the header).
 --- @param key string one of MW.TABS
---- @param spec table { build = fn(pane), refresh = fn(pane), detail = { build, refresh }|nil }
+--- @param spec table { build = fn(pane), refresh = fn(pane), footer = fn(pane)|nil, detail = { build, refresh }|nil }
 function MW.RegisterTab(key, spec)
     assert(TAB_SET[key], "unknown tab " .. tostring(key))
     tabSpecs[key] = spec
@@ -191,18 +192,28 @@ local function paintTabs(f, active)
     end
 end
 
+-- The footer's status line: the active tab's `footer`, else empty.
+local function paintFooter(f, spec, pane)
+    local foot = f.foot
+    if not (foot and foot.SetLeft) then return end
+    local text = spec and pane.built and spec.footer and spec.footer(pane)
+    foot:SetLeft(type(text) == "string" and text or "")
+end
+
 local function paintPane(f, active)
     for key, pane in pairs(f.panes) do
         pane:SetShown(key == active)
         pane.placeholder:SetShown(tabSpecs[key] == nil)
     end
     local spec, pane = tabSpecs[active], f.panes[active]
-    if not spec then return end
-    if not pane.built then
-        pane.built = true
-        if spec.build then spec.build(pane) end
+    if spec then
+        if not pane.built then
+            pane.built = true
+            if spec.build then spec.build(pane) end
+        end
+        if spec.refresh then spec.refresh(pane) end
     end
-    if spec.refresh then spec.refresh(pane) end
+    paintFooter(f, spec, pane)
 end
 
 -- The active tab's own detail view, built on its first show; nil when it has none.

@@ -19,6 +19,9 @@ NS.defaults = {
         -- mark's state, stored like the lock and written by modules/Window.lua alone). `tab` is the
         -- window's active tab (modules/MainWindow.lua's MW.TABS), written by modules/MainWindow.lua alone.
         window = { minimized = false, tab = "search" },
+        -- The Search tab (modules/SearchTab.lua, its only writer): the results' sort column (one of
+        -- NS.SearchTab.COLUMNS' keys), its direction, and the grouping (none, guild, zone or class).
+        search = { sort = "name", desc = false, groupBy = "none" },
         -- The history store's rules (modules/Store.lua, spec §6.3 and §6.5). `capture.cooldown`: a
         -- sighting of the same person in the same zone inside this many seconds is a dedupe.
         -- `retention`: raw sightings are kept `sightingsDays`, a person's summary `peopleDays` after

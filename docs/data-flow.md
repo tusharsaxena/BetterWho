@@ -88,7 +88,9 @@ one level with a class and a race is the floor (`floorHit`). The parts go to the
 `NS.WhoRunner.Continue` (the Continue button, a click) sends the next once the reply is in. No reply
 within the timeout puts the query back, enables Continue and says so in chat; a late reply before
 Continue still counts. The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULTS` and
-`WHO_DONE(floorHit)`. A reply that cannot be the waiting query's (a row outside its levels, or of
+`WHO_DONE(floorHit)`; the Search tab (`modules/SearchTab.lua`) hears all three and repaints its progress
+line, its Continue and Stop buttons and its list, read from `NS.WhoRunner.State` and
+`NS.WhoRunner.Results` (filtered, sorted and grouped there, never sent again). A reply that cannot be the waiting query's (a row outside its levels, or of
 another class when it names one) counts as one no search asked for. A reply no search asked for (Blizzard's Who list, another addon) is recorded
 as sightings and never merged. The stand-down drops the search and keeps its results.
 

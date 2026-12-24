@@ -241,6 +241,22 @@ function Compat.ClassName(token)
   return type(names) == "table" and plainText(names[token]) or token
 end
 
+--- A class token's color as r, g, b (the Search tab's Class column): C_ClassColor.GetClassColor, then
+--- the RAID_CLASS_COLORS table. Nil for an unknown class, a secret answer or neither source.
+--- @param token string
+--- @return number|nil r, number|nil g, number|nil b
+function Compat.ClassColor(token)
+  token = plainText(token)
+  if not token then return nil end
+  local api = C_ClassColor and C_ClassColor.GetClassColor
+  local c = api and api(token)
+  if c == nil and type(RAID_CLASS_COLORS) == "table" then c = RAID_CLASS_COLORS[token] end
+  if isSecret(c) or type(c) ~= "table" then return nil end
+  local r, g, b = plainNumber(c.r), plainNumber(c.g), plainNumber(c.b)
+  if not (r and g and b) then return nil end
+  return r, g, b
+end
+
 --- This client's race names the player's /who can return: the player's faction's and the neutral
 --- ones, or every race when the faction is not known (a fresh copy).
 --- @return string[]

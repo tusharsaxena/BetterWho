@@ -13,7 +13,7 @@ local addonName, NS = ...
 -- PURE. Which client this is (IsForever, IsRetail, ClientKey, ForClient) and how this client spells
 -- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey) are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
--- (Classes, ClassName, MaxLevel), the menu registration (ModifyMenus), the client's GlobalStrings
+-- (Classes, ClassName, ClassColor, MaxLevel), the menu registration (ModifyMenus), the client's GlobalStrings
 -- (GlobalString), the hooks' installs (HookNotifyInspect, HookSetItemRef, HookApplicantMember) and Blizzard's /who surfaces
 -- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter). The /who reads (SendWho,
 -- WhoCount, WhoInfo, DefaultWhoQuery), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
@@ -37,7 +37,7 @@ NS.SimHost = NS.SimHost or {}
 local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
   RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true,
-  IsSecret = true, Classes = true, ClassName = true, MaxLevel = true, ModifyMenus = true,
+  IsSecret = true, Classes = true, ClassName = true, ClassColor = true, MaxLevel = true, ModifyMenus = true,
   GlobalString = true, HookNotifyInspect = true, HookSetItemRef = true, HookApplicantMember = true,
   WhoListFrames = true, SlashWho = true, SetSlashWho = true, WhoListDisabled = true, AddChatFilter = true,
 }
