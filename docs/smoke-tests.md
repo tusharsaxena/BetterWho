@@ -22,7 +22,7 @@ theme, and a retired number is never reused.
 | SAVED-1..6 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin, a partial run |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
-| SETTINGS-1..12 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout |
+| SETTINGS-1..13 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
 | TEST-1..5 | Test mode | Test mode, its end in combat, the sample world, actions on sample players, capture underneath |
 | SIM-1..6 | Simulator | The simulator's panel, the Sim mode row, the three scenarios, the refusals |
 | STATE-1..1 | State | Disable and enable |
@@ -526,6 +526,12 @@ theme, and a retired number is never reused.
 
 - **Do:** Data > History: read the readout under the three rows, then press *Purge history…*, press No, press it again and press Yes (out of combat). Try the button once in combat.
 - **Expect:** The readout shows people, sightings and the database size. No changes nothing; Yes empties the History tab, the readout drops to the people with a note or a tag, and their notes and tags are still on their cards. In combat the panel's combat lock refuses the press and nothing is purged.
+- **Result:**
+
+### SETTINGS-13
+
+- **Do:** Data > History: set *Keep sightings for* to 90 (press Yes if asked), then press the Data page's **Defaults**; press No, then press it again and press Yes. Then set *Keep people for* to 30 (Yes) and press **Defaults** again.
+- **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 30, 365 and 50 and sightings older than 30 days leave the History tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
 - **Result:**
 
 ## Test mode

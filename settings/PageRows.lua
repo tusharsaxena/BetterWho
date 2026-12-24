@@ -15,8 +15,10 @@ local _, NS = ...
 -- A SHORTER RETENTION ASKS (BETTERWHO_SHORTEN). Lowering Keep sightings for, Keep people for or
 -- Maximum sightings per person deletes history at the next prune, so a row change that lowers one
 -- asks first: Yes starts the prune now, No (or Escape) writes the last confirmed value back through
--- the seam. A bulk write (a page's Defaults, Reset all settings) has its own confirmation or none to
--- give, so it never asks; it starts the prune. Raising a value deletes nothing and asks nothing.
+-- the seam. A bulk write (a page's Defaults, Reset all settings) never asks here; it starts the
+-- prune. Each has its own confirmation first: the Data page's Defaults asks (BETTERWHO_DATA_DEFAULTS,
+-- settings/Pages.lua) whenever PR.DefaultsShortens says it would lower a retention, and Reset all
+-- settings always asks. Raising a value deletes nothing and asks nothing.
 --
 -- LOAD ORDER. After settings/OptionsSetup.lua (NS.Helpers) and settings/General.lua; before
 -- settings/Pages.lua, which reads NS.PageRows at FILE SCOPE.
@@ -159,6 +161,18 @@ function PR.DeclineShorten()
     restoring = true
     NS.SetByPath(p.path, p.old)
     restoring = false
+end
+
+--- Whether restoring the Data page's defaults would lower a retention (and so delete history).
+--- @return boolean
+function PR.DefaultsShortens()
+    for _, path in ipairs(RETENTION) do
+        local row, value = NS.FindSchemaRow(path), NS.GetSetting(path)
+        if row and type(value) == "number" and type(row.default) == "number" and value > row.default then
+            return true
+        end
+    end
+    return false
 end
 
 local function retentionChanged(path)

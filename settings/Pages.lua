@@ -12,7 +12,8 @@ local addonName, NS = ...
 --             (options-ui-§21's data-lifetime family).
 --
 -- Each page's Defaults resets that page's rows. The Capture page's asks first, because it empties
--- the zone list, a list the player built entry by entry (options-ui-§13). The global reset is
+-- the zone list, a list the player built entry by entry (options-ui-§13). The Data page's asks first
+-- when it would lower a retention, because the prune it starts deletes history. The global reset is
 -- General's. The rows are settings/PageRows.lua's.
 
 local H  = NS.Helpers
@@ -112,6 +113,33 @@ local function confirmCaptureDefaults()
     StaticPopup_Show("BETTERWHO_CAPTURE_DEFAULTS")
 end
 
+-- ── Data's Defaults asks first when it would shorten retention (it deletes history) ──────────
+
+local dataPageCtx
+
+StaticPopupDialogs.BETTERWHO_DATA_DEFAULTS = {
+    text         = L["Restore every Data setting on this profile to its default? History past the default limits is deleted. This cannot be undone."],
+    button1      = YES,
+    button2      = NO,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+    OnAccept     = function()
+        if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("defaults", "data") then return end
+        H.RestoreDefaults("data", dataPageCtx)
+    end,
+}
+
+-- A Defaults that only lengthens (or keeps) every retention deletes nothing, so it asks nothing.
+local function confirmDataDefaults()
+    if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("defaults", "data") then return end
+    if PR.DefaultsShortens() then
+        StaticPopup_Show("BETTERWHO_DATA_DEFAULTS")
+    else
+        H.RestoreDefaults("data", dataPageCtx)
+    end
+end
+
 -- ── Data > History's tail: the storage readout, then Purge history… ──────────────────────────
 
 local dataCtx, readout
@@ -159,7 +187,8 @@ local PAGES = {
     { key = "recruit", title = L["Recruit"],
       tip = L["Restore every Recruit setting on this profile to its default: the recruit message."] },
     { key = "data", title = L["Data"],
-      tip = L["Restore every Data setting on this profile to its default: Keep sightings for, Keep people for and Maximum sightings per person. Your history itself is not touched until the next prune."],
+      tip = L["Restore every Data setting on this profile to its default: Keep sightings for, Keep people for and Maximum sightings per person. When that shortens one, it asks first, then deletes the history past the new limits."],
+      defaults = confirmDataDefaults,
       afterGroup = { [PR.HISTORY_TAB] = function(ctx) PR.HistoryTail(ctx) end } },
 }
 
@@ -169,6 +198,7 @@ local function builder(page)
             pageKey = page.key, defaultsButton = true, defaultsTooltip = page.tip,
         })
         if page.key == "capture" then captureCtx = ctx end
+        if page.key == "data" then dataPageCtx = ctx end
         ctx.panel.defaultsOnClick = page.defaults or function() H.RestoreDefaults(page.key, ctx) end
         local opts = { tabs = page.tabs }
         H.SetRenderer(ctx, function(c)

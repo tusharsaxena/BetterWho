@@ -41,6 +41,7 @@ Total.
 - settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
 - settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
 - settings: a shorter retention asks first; No writes the old value back, Yes prunes
+- settings: the Data page's Defaults confirms before it shortens retention, and refuses in combat
 - settings: Purge history… confirms, refuses in combat, and keeps notes and tags
 - settings: the recruit message reaches the recruiting view's Whisper
 - settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
@@ -533,7 +534,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 15 |
+| test_settings.lua | 16 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
 | test_bus.lua | 3 |
@@ -578,4 +579,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **380** |
+| **Total** | **381** |

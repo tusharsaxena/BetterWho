@@ -241,9 +241,45 @@ test("settings: a shorter retention asks first; No writes the old value back, Ye
     m.__popups = {}
     NS.SetByPath("retention.perPerson", 100)
     NS.Helpers.RestoreDefaults("data")
-    assertEqual(#m.__popups, 0, "a page Defaults asks nothing of its own")
+    assertEqual(#m.__popups, 0, "the bulk write itself asks nothing (the Defaults button asks, below)")
     assertEqual(NS.GetSetting("retention.perPerson"), 50)
     assertTrue(PR ~= nil)
+    NS.Capture.SchedulePrune = realSchedule
+end)
+
+test("settings: the Data page's Defaults confirms before it shortens retention, and refuses in combat", function()
+    local NS, m = T.enableAddon()
+    local pruned = 0
+    local realSchedule = NS.Capture.SchedulePrune
+    NS.Capture.SchedulePrune = function() pruned = pruned + 1 end
+    local ctx = showPage(NS, "data")
+    -- nothing above its default: Defaults deletes nothing, so it resets with no popup
+    NS.SetByPath("retention.peopleDays", 30)
+    m.__popups = {}
+    ctx.panel.defaultsOnClick()
+    assertEqual(#m.__popups, 0, "a Defaults that only lengthens asks nothing")
+    assertEqual(NS.GetSetting("retention.peopleDays"), 365)
+    assertEqual(pruned, 0, "and prunes nothing")
+    -- a value above its default: the press asks, and nothing changes until Yes
+    NS.SetByPath("retention.sightingsDays", 365)
+    NS.SetByPath("retention.perPerson", 500)
+    m.__popups = {}
+    ctx.panel.defaultsOnClick()
+    -- red under: the click resetting and pruning at once
+    assertEqual(m.__popups[1], "BETTERWHO_DATA_DEFAULTS", "a shortening Defaults asks")
+    assertEqual(NS.GetSetting("retention.sightingsDays"), 365, "nothing reset on the click")
+    assertEqual(pruned, 0, "nothing pruned on the click")
+    local popup = m.StaticPopupDialogs.BETTERWHO_DATA_DEFAULTS
+    assertTrue(popup.text:find("deleted", 1, true) ~= nil, "the popup says history is deleted")
+    local realCombat = m.InCombatLockdown
+    m.InCombatLockdown = function() return true end
+    popup.OnAccept()
+    assertEqual(NS.GetSetting("retention.perPerson"), 500, "the accept refused in combat")
+    m.InCombatLockdown = realCombat
+    popup.OnAccept()
+    assertEqual(NS.GetSetting("retention.sightingsDays"), 30, "Yes restores the defaults")
+    assertEqual(NS.GetSetting("retention.perPerson"), 50)
+    assertTrue(pruned >= 1, "and starts the prune")
     NS.Capture.SchedulePrune = realSchedule
 end)
 

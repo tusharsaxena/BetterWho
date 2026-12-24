@@ -50,8 +50,10 @@
     to 500, step 5); then the storage readout (people, sightings, the database size; read when the tab
     draws and after a purge) and **Purge history…** last (options-ui-§21). A row change that lowers a
     retention asks first (`BETTERWHO_SHORTEN`): Yes starts the chunked prune, No or Escape writes the
-    last confirmed value back. A page Defaults or Reset all settings asks nothing more and starts the
-    prune. Purge history… confirms (`BETTERWHO_PURGE`) and refuses in combat on the press and the accept.
+    last confirmed value back. The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
+    would lower a retention, and refuses in combat on the press and the accept; one that only raises
+    or keeps them resets at once. Reset all settings asks its own confirmation. Either bulk write then
+    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`) and refuses in combat on the press and the accept.
 - **Profiles**: AceDBOptions.
 
 ## Builder's calls (BW-SETTINGS)
