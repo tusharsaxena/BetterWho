@@ -179,3 +179,13 @@ false otherwise, one of the two invite functions is there (`Compat.GuildInvite` 
 first), and Whisper leaves the chat box open as a whisper to the whole name with the recruit message
 typed in and nothing sent (`Compat.OpenWhisper`: `SendTell`, then the open box's `Insert`). A missing
 API hides Guild invite or leaves the whisper box empty, never an error. Result:
+
+## Saved searches
+
+**P-LINK. The login reminder's link.** On Forever and on Retail, make a saved search with *Remind me on
+login* on, `/reload`, and click the chat line's **[Run]**. Assumed: the chat shows the line with a
+clickable link of the `addon:BetterWho:saved:<id>` type, a click reaches `SetItemRef` (whose post-hook,
+`modules/Hooks.lua`'s, hands it to `NS.Saved.OnItemRef`) with no error from Blizzard's own link handler,
+and the click counts as the hardware event the `/who` needs (P-WHO1), so the search's first query is sent
+and the window opens on the Search tab. A client that does not show or route the link leaves a line with
+no working link, never an error and never a `/who` sent by itself (`modules/Saved.lua`). Result:

@@ -23,7 +23,7 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 ## Module Map
 
 `core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab; `modules/HistoryTab.lua`, the History tab, over `modules/HistoryView.lua`, its views, filters and gather; `modules/FilterBar.lua`, the filter bar both History and Insights draw; `modules/InsightsTab.lua`, the Insights tab, over `modules/Insights.lua`, its tally and figures, and `modules/Heatmap.lua`, its weekday by hour grid; `modules/GuildsTab.lua`, the Guilds tab and its recruiting view, over `modules/Guilds.lua`, its tally, list, detail and recruits), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab; `modules/HistoryTab.lua`, the History tab, over `modules/HistoryView.lua`, its views, filters and gather; `modules/FilterBar.lua`, the filter bar both History and Insights draw; `modules/InsightsTab.lua`, the Insights tab, over `modules/Insights.lua`, its tally and figures, and `modules/Heatmap.lua`, its weekday by hour grid; `modules/GuildsTab.lua`, the Guilds tab and its recruiting view, over `modules/Guilds.lua`, its tally, list, detail and recruits; `modules/SavedTab.lua`, the Saved tab, over `modules/Saved.lua`, the saved searches, their runs, deltas, login reminder and pin), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
@@ -32,7 +32,7 @@ store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), group
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
 the skin, the capture switches (*Inspect automatically* among them), cooldown and never-record zones, the retention rules and the hook switches (*Replace /who output*, *Open beside the Who list*)) and a global part (`schemaVersion`, the
 minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
-sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect). Every write goes through
+sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect; and the saved searches, `saved`, written by `modules/Saved.lua` alone through `NS.Store.SavedSearches`). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
 `modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone; the Search tab's sort and grouping (`search.*`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).
 
@@ -47,7 +47,7 @@ the key is that card's person or nil, and so does `modules/Popup.lua`'s for an o
 `NS.MSG.WHO_RESULTS` (`Ka0s_BetterWho_WhoResults`) and `NS.MSG.WHO_DONE` (`Ka0s_BetterWho_WhoDone`;
 payload floorHit) are the plan's `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and `BW_WHO_DONE`, sent by
 `modules/WhoRunner.lua` and heard by `modules/SearchTab.lua`'s own bus target, which repaints an open window
-on the Search tab; `WHO_PROGRESS` is also heard by `modules/WhoHook.lua`'s own bus target (the chat's quiet window). `NS.MSG` is strict, so a misspelled constant raises.
+on the Search tab; `WHO_PROGRESS` is also heard by `modules/WhoHook.lua`'s own bus target (the chat's quiet window), and `WHO_DONE` by `modules/Saved.lua`'s, which stamps a saved search's finished run. `NS.MSG` is strict, so a misspelled constant raises.
 
 ## Slash Commands
 
@@ -146,8 +146,8 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
 - The window has its tabs (Search · Saved · Guilds · History · Insights) and its two panes (BW-WIN).
-  The Search tab (BW-SEARCH), the History tab (BW-HIST), the Insights tab (BW-INS) and the Guilds tab (BW-GUILDS) have their
-  bodies; the Saved tab shows its placeholder line until BW-SAVED registers its body (BW-CARD's card is registered)
+  Every tab has its body: Search (BW-SEARCH), Saved (BW-SAVED), Guilds (BW-GUILDS), History (BW-HIST)
+  and Insights (BW-INS); BW-CARD's card is registered
   (`NS.MainWindow.RegisterTab`, `NS.MainWindow.RegisterCard`). A tab body may answer the footer's
   status line (`footer`), and a second string for its right line; a tab without one leaves both empty.
 - The History tab (builder's calls, BW-HIST): the model is its own file, `modules/HistoryView.lua`, so
@@ -216,6 +216,21 @@ down. The reasoning, with the Blizzard source each step was checked against: [ta
   the Search tab and starts the guild search there from the click (split past the cap like any search).
   Everything but the message is session-only. Open for BW-PERF: the tally and the list read at 150k
   sightings.
+- The Saved tab (builder's calls, BW-SAVED): saved searches live in the history store's root
+  (`global.saved`, account-wide; a scratch root has its own), never pruned or purged. Terms are typed
+  joined by " + " (the runner's own way of writing a search of several); a blank name is the search
+  itself. A run is always a click (the Saved tab's Run buttons, a pinned row, the login reminder's link):
+  it starts the terms in the `/who` runner, puts the saved filters on the Search tab and opens it, where
+  Continue is. The delta is stamped when the runner says `WHO_DONE` for that run (same runner serial);
+  a stopped run, or a search started over it, stamps nothing. Only results that pass the saved filters
+  count. An unread level is never a level-up. Editing the terms or the filters forgets the last run.
+  The login reminder is one chat line per search with the option on, once a session at the first
+  stand-up, its link `|Haddon:BetterWho:saved:<id>|h` handed to `NS.Saved.OnItemRef` by
+  `modules/Hooks.lua`'s one `SetItemRef` post-hook (probe P-LINK; the shift-click setting does not
+  gate it). The pin puts the search at the top of the Search tab's Filter menu (the dropdown the spec
+  names), with **Save this search** under it; **+ Save current search** on the Saved tab does the same
+  and opens the edit form on the new search's name. Delete asks first. Edit and Rename share one form
+  (name, terms) in the detail. Selection and the form are session-only.
 - The Search tab (builder's calls, BW-SEARCH): the Search button and Enter in the box continue the
   search in hand when it can go on and the box holds its own text (spec §4.2's "the Search key and
   Enter"), and start a new search otherwise. The Filter menu narrows the results without a new `/who`,

@@ -1,0 +1,407 @@
+-- tests/test_saved.lua — modules/Saved.lua and modules/SavedTab.lua (BW-SAVED, spec §4.3; approved in
+-- inputs/mockups/guilds-saved.html): saved searches made, edited, renamed and deleted; several /who terms
+-- run in turn and merged; what changed since the last run (new, not online now, level-ups); the login
+-- reminder, a chat line whose link runs the search on a click and never by itself; the pin to the Search
+-- tab's Filter menu; the tab's drawing.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local Store, S, Runner, ST = NS.Store, NS.Saved, NS.WhoRunner, NS.SearchTab
+
+-- ── a fake /who server (tests/test_who.lua's) ───────────────────────────────────────────────────
+
+local server
+
+local function row(name, over)
+    local r = { fullName = name, fullGuildName = "RUNT", level = 60, raceStr = "Orc", classStr = "Warrior",
+        filename = "WARRIOR", area = "Orgrimmar", gender = 0 }
+    for k, v in pairs(over or {}) do r[k] = v end
+    return r
+end
+
+local function install(answer)
+    server = { sent = {}, rows = {}, total = 0, pending = nil }
+    M.C_FriendList = {
+        SendWho = function(text)
+            server.sent[#server.sent + 1] = text
+            local rows, total = answer(text)
+            server.pending = { rows = rows or {}, total = total }
+        end,
+        SetWhoToUi = function() end,
+        GetNumWhoResults = function() return #server.rows, server.total end,
+        GetWhoInfo = function(i) return server.rows[i] end,
+    }
+end
+
+local function reply()
+    local p = server.pending or error(debug.traceback("a reply with no query in flight"), 2)
+    server.pending = nil
+    server.rows, server.total = p.rows, p.total or #p.rows
+    NS.addon.OnWhoListUpdate(NS.addon, "WHO_LIST_UPDATE")
+end
+
+-- Each case: a fresh store, the runner stopped and cleared, the Search tab's filters dropped, the
+-- module's session state reset, the real C_FriendList put back after, the window shut.
+local function fresh(fn)
+    return function()
+        local before = Store.Attach({})
+        Runner.Stop()
+        Runner.Clear()
+        S.ResetState()
+        NS.SavedTab.ResetState()
+        local realFL = M.C_FriendList
+        local ok, err = pcall(fn)
+        Runner.Stop()
+        Runner.Clear()
+        ST.ClearFilters()
+        S.ResetState()
+        NS.SavedTab.ResetState()
+        NS.Window.Hide()
+        M.C_FriendList = realFL
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+local function keys(list)
+    local out = {}
+    for _, k in ipairs(list or {}) do out[#out + 1] = type(k) == "table" and k.key or k end
+    table.sort(out)
+    return table.concat(out, ",")
+end
+
+local function key(name) return Store.Key(name) end
+
+-- ── the cases ───────────────────────────────────────────────────────────────────────────────────
+
+test("saved_crud: make, list, edit, rename, the options and delete; bad input refused", fresh(function()
+    assertEqual(S.Count(), 0)
+    local a = S.Create("RUNT online", 'g-"RUNT"')
+    assertTrue(a ~= nil, "made")
+    assertEqual(a.name, "RUNT online")
+    assertEqual(#a.terms, 1)
+    assertEqual(a.terms[1], 'g-"RUNT"')
+    assertEqual(a.lastRun, nil, "never run")
+    assertFalse(a.remind, "Remind me on login starts off")
+    assertFalse(a.pin, "Pin starts off")
+
+    -- several terms, from text joined by " + " or from a list; the name defaults to the search
+    local b = S.Create(nil, '60 c-Priest z-Orgrimmar + 60 c-Druid z-Orgrimmar + 60 c-Shaman z-Orgrimmar')
+    assertEqual(#b.terms, 3)
+    assertEqual(b.terms[2], "60 c-Druid z-Orgrimmar")
+    assertEqual(b.name, table.concat(b.terms, " + "), "no name: the search itself")
+    local c = S.Create("Friends' alts", { 'n-"Stabbz"', '  n-"Pom"  ', "" })
+    assertEqual(#c.terms, 2, "blank terms dropped, the rest trimmed")
+    assertEqual(c.terms[2], 'n-"Pom"')
+    assertEqual(S.SearchText(c), 'n-"Stabbz" · n-"Pom"')
+    assertEqual(S.Count(), 3)
+    assertEqual(S.List()[1].id, a.id, "in the order made")
+    assertTrue(a.id ~= b.id and b.id ~= c.id, "each its own id")
+
+    -- refused: no terms, only blanks, a secret
+    assertEqual(S.Create("Empty", ""), nil)
+    assertEqual(S.Create("Blanks", { " ", "" }), nil)
+    assertEqual(S.Create("Secret", T.secret('g-"RUNT"')), nil)
+    assertEqual(S.Count(), 3)
+
+    -- Rename; a blank name keeps the old one
+    assertTrue(S.Rename(a.id, "  RUNT, all of it "))
+    assertEqual(S.Get(a.id).name, "RUNT, all of it")
+    assertFalse(S.Rename(a.id, "   "))
+    assertEqual(S.Get(a.id).name, "RUNT, all of it")
+    assertFalse(S.Rename(999, "x"), "no such search")
+
+    -- Edit: a new search forgets the last run (its delta belongs to the old one); the same keeps it
+    S.Get(a.id).lastRun, S.Get(a.id).found, S.Get(a.id).last = 100, 3, { [key("Pom")] = 60 }
+    assertTrue(S.Edit(a.id, ' g-"RUNT" '))
+    assertEqual(S.Get(a.id).lastRun, 100, "the same terms and filters keep the last run")
+    assertTrue(S.Edit(a.id, 'g-"RUNT"', { level = { 60, 60 } }))
+    assertEqual(S.Get(a.id).lastRun, nil, "new filters: never run")
+    assertEqual(S.Get(a.id).filters.level[1], 60, "the filters kept")
+    S.Get(a.id).lastRun = 100
+    assertTrue(S.Edit(a.id, 'g-"RUNT"', { level = { 60, 60 } }))
+    assertEqual(S.Get(a.id).lastRun, 100, "the same filters again keep it")
+    assertTrue(S.Edit(a.id, 'g-"RUNT" 60 + g-"RUNT" 1-59'))
+    assertEqual(#S.Get(a.id).terms, 2)
+    assertEqual(S.Get(a.id).lastRun, nil, "new terms: never run")
+    assertEqual(S.Get(a.id).last, nil)
+    assertFalse(S.Edit(a.id, ""), "an edit to nothing is refused")
+    assertEqual(#S.Get(a.id).terms, 2)
+
+    -- the options
+    assertTrue(S.SetOption(a.id, "remind", true))
+    assertTrue(S.SetOption(a.id, "pin", true))
+    assertTrue(S.Get(a.id).remind and S.Get(a.id).pin)
+    assertFalse(S.SetOption(a.id, "sound", true), "an unknown option")
+
+    -- Delete
+    assertTrue(S.Delete(b.id))
+    assertEqual(S.Get(b.id), nil)
+    assertEqual(S.Count(), 2)
+    assertFalse(S.Delete(b.id), "gone already")
+
+    -- account-wide: they live in the store's root (BetterWhoDB.global), so a scratch root has none
+    local mine = Store.Attach({})
+    assertEqual(S.Count(), 0, "a fresh root has no saved searches")
+    Store.Attach(mine)
+    assertEqual(S.Count(), 2)
+
+    -- Save current search: the runner's search and the Search tab's filters
+    assertEqual(S.SaveCurrent(), nil, "no search in hand")
+    install(function() return { row("Pom") } end)
+    assertTrue(Runner.Start({ 'g-"RUNT"', 'g-"Stormchasers"' }), "a search of two terms")
+    ST.SetFilter("class", "WARRIOR")
+    local cur = S.SaveCurrent()
+    assertEqual(#cur.terms, 2)
+    assertEqual(cur.terms[2], 'g-"Stormchasers"')
+    assertEqual(cur.filters.class, "WARRIOR", "the filters in force")
+    assertEqual(cur.name, 'g-"RUNT" + g-"Stormchasers"', "named after the search")
+end))
+
+test("saved_delta: new names, names not online now and level-ups since the last run", fresh(function()
+    local s = S.Create("RUNT online", 'g-"RUNT"')
+    local function r(name, level, over)
+        local o = { key = key(name), name = name, level = level, guild = "RUNT", classToken = "ROGUE" }
+        for k, v in pairs(over or {}) do o[k] = v end
+        return o
+    end
+
+    -- the pure delta
+    local d, last, found = S.Delta(nil, { r("Pom", 48), r("Selwyn", 33) })
+    assertEqual(d, nil, "a first run has nothing to compare with")
+    assertEqual(found, 2)
+    assertEqual(last[key("Pom")], 48)
+    d, last, found = S.Delta(last, { r("Selwyn", 35), r("Grimtusk", 60), r("Grimtusk", 60) })
+    assertEqual(found, 2, "one person in two replies counts once")
+    assertEqual(keys(d.new), key("Grimtusk"))
+    assertEqual(keys(d.gone), key("Pom"), "not online now")
+    assertEqual(#d.ups, 1)
+    assertEqual(d.ups[1].key, key("Selwyn"))
+    assertEqual(d.ups[1].from, 33)
+    assertEqual(d.ups[1].to, 35)
+    assertEqual(last[key("Pom")], nil)
+    -- an unread level is never a level-up, and never forgets the known one
+    d, last = S.Delta(last, { r("Selwyn"), r("Grimtusk", 60) })
+    assertEqual(#d.ups, 0)
+    assertEqual(last[key("Selwyn")], 35, "the known level kept")
+    assertEqual(#d.new + #d.gone, 0)
+
+    -- the filters narrow what is compared
+    d, last, found = S.Delta(nil, { r("Pom", 48, { classToken = "MAGE" }), r("Selwyn", 33) }, { class = "ROGUE" })
+    assertEqual(d, nil, "a first run")
+    assertEqual(found, 1, "the mage is filtered out")
+    assertEqual(last[key("Pom")], nil)
+
+    -- Commit stamps the search: last run, found, the delta's count
+    S.Commit(s.id, { r("Pom", 48), r("Selwyn", 33) }, 1000, 1)
+    local e = S.Get(s.id)
+    assertEqual(e.lastRun, 1000)
+    assertEqual(e.found, 2)
+    assertEqual(e.delta, nil)
+    assertEqual(S.FoundText(e), "2")
+    S.Commit(s.id, { r("Pom", 49), r("Selwyn", 33), r("Grimtusk", 60), r("Alistair", 52) }, 2000, 3)
+    e = S.Get(s.id)
+    assertEqual(e.found, 4)
+    assertEqual(e.queries, 3, "the run took three queries")
+    assertEqual(keys(e.delta.new), key("Alistair") .. "," .. key("Grimtusk"))
+    assertEqual(S.FoundText(e), "4 +2")
+    local lines = S.DeltaLines(e)
+    assertTrue(lines.new:find("Grimtusk", 1, true) ~= nil, lines.new)
+    assertTrue(lines.new:find("2 new", 1, true) ~= nil, lines.new)
+    assertTrue(lines.ups:find("Pom 48 → 49", 1, true) ~= nil, lines.ups)
+    assertEqual(lines.gone, nil, "no one dropped off")
+    assertEqual(S.LastRunText(e, 2000 + 600), "10 min")
+    assertEqual(S.LastRunText(S.Create("x", "Bob"), 2000), "never")
+
+    -- through the runner: a run's results land when the run finishes, never on Stop
+    install(function() return { row("Pom", { level = 50 }), row("Selwyn", { level = 33 }) } end)
+    assertTrue(S.Run(s.id))
+    assertEqual(S.Pending(), s.id)
+    reply()
+    e = S.Get(s.id)
+    assertTrue(e.lastRun ~= nil and e.lastRun > 2000, "stamped when the run finished")
+    assertEqual(e.found, 2)
+    assertEqual(keys(e.delta.gone), key("Alistair") .. "," .. key("Grimtusk"))
+    assertEqual(e.delta.ups[1].to, 50)
+    assertEqual(S.Pending(), nil)
+
+    local stamp = e.lastRun
+    S.Edit(s.id, 'g-"RUNT" + g-"Other"')
+    S.Commit(s.id, { r("Pom", 50) }, stamp, 1)
+    assertTrue(S.Run(s.id))
+    reply()
+    assertTrue(Runner.Stop(), "stopped before the second term")
+    assertEqual(S.Get(s.id).lastRun, stamp, "a stopped run changes nothing")
+    assertEqual(S.Pending(), nil)
+
+    -- another search started meanwhile is never taken for the saved one
+    assertTrue(S.Run(s.id))
+    assertTrue(Runner.Start("Bob"))
+    reply()
+    assertEqual(S.Get(s.id).lastRun, stamp, "Bob's search is not the saved search's run")
+end))
+
+test("saved_login_reminder_never_runs: the login line's link runs it on a click, never by itself", fresh(function()
+    local a = S.Create("RUNT online", 'g-"RUNT"')
+    S.Create("Rivals", 'g-"Stormchasers" 60')
+    S.SetOption(a.id, "remind", true)
+    install(function() return { row("Pom") } end)
+    M.__resetPrinted()
+    assertEqual(S.Remind(), 1, "one line for the one search with the option on")
+    local out = M.__printed()
+    assertEqual(#out, 1)
+    assertTrue(out[1]:find("RUNT online", 1, true) ~= nil, out[1])
+    local link = out[1]:match("|H(addon:BetterWho:saved:%d+)|h")
+    assertTrue(link ~= nil, "a clickable link: " .. out[1])
+    assertEqual(#server.sent, 0, "the reminder never runs the search")
+    assertEqual(S.Remind(), 0, "once a session")
+    assertEqual(#server.sent, 0)
+
+    -- the stand-up step reminds once too, and never sends
+    S.ResetState()
+    M.__resetPrinted()
+    for _, step in ipairs(NS.STAND_UP) do pcall(step) end
+    assertEqual(#M.__printed(), 1, "the stand-up's reminder")
+    for _, step in ipairs(NS.STAND_UP) do pcall(step) end
+    assertEqual(#M.__printed(), 1, "a second stand-up in the session says nothing")
+    assertEqual(#server.sent, 0, "still nothing sent")
+
+    -- a click on the link (SetItemRef's post-hook) runs it
+    S.OnItemRef(link)
+    assertEqual(#server.sent, 1, "the click sent the search")
+    assertEqual(server.sent[1], 'g-"RUNT"')
+    assertEqual(S.Pending(), a.id)
+    assertEqual(NS.MainWindow.ActiveTab(), "search", "the Search tab, where Continue is")
+    -- other links and a deleted search do nothing
+    reply()
+    S.OnItemRef("player:Pom")
+    S.OnItemRef("addon:OtherAddon:saved:1")
+    S.Delete(a.id)
+    S.OnItemRef(link)
+    assertEqual(#server.sent, 1, "nothing more sent")
+    assertEqual(S.Remind(), 0)
+end))
+
+test("saved_multiterm_merge: each term run in turn, one click each, merged by person", fresh(function()
+    local s = S.Create("60 healers in Org", { "60 c-Priest z-Orgrimmar", "60 c-Druid z-Orgrimmar",
+        "60 c-Shaman z-Orgrimmar" }, { zone = "Orgrimmar" })
+    local answers = {
+        Priest = { row("Mendsalot", { classStr = "Priest", filename = "PRIEST" }),
+            row("Holypally", { classStr = "Priest", filename = "PRIEST" }) },
+        Druid = { row("Barkbark", { classStr = "Druid", filename = "DRUID" }) },
+        Shaman = { row("Totems", { classStr = "Shaman", filename = "SHAMAN" }),
+            row("Elsewhere", { classStr = "Shaman", filename = "SHAMAN", area = "Durotar" }) },
+    }
+    -- the runner writes each term out again (NS.WhoQuery.Format): answer by the class it names
+    install(function(text) return answers[text:match('c%-"?(%a+)')] or {} end)
+    ST.SetFilter("class", "MAGE")
+    assertTrue(S.Run(s.id))
+    assertEqual(#server.sent, 1, "one query per click")
+    assertEqual(ST.Filters().zone, "Orgrimmar", "the saved filters replace the tab's")
+    assertEqual(ST.Filters().class, nil)
+    reply()
+    assertEqual(Runner.State().canContinue, true, "the next term waits for a click")
+    assertTrue(Runner.Continue())
+    reply()
+    assertTrue(Runner.Continue())
+    assertEqual(server.sent[3], NS.WhoQuery.Format(NS.WhoQuery.Parse("60 c-Shaman z-Orgrimmar")),
+        "the terms in turn")
+    reply()
+    assertFalse(Runner.State().running, "done")
+    local e = S.Get(s.id)
+    assertEqual(e.found, 4, "five people merged; the shaman in Durotar is outside the saved zone filter")
+    assertEqual(e.queries, 3)
+    assertEqual(#Runner.Results(), 5, "the runner merged all five")
+
+    -- the same again: nothing changed
+    assertTrue(S.Run(s.id))
+    reply()
+    Runner.Continue()
+    reply()
+    Runner.Continue()
+    reply()
+    e = S.Get(s.id)
+    assertEqual(e.found, 4)
+    assertEqual(#e.delta.new + #e.delta.gone + #e.delta.ups, 0, "nothing changed")
+
+    -- a person in two terms' replies is one person
+    local g = S.Create("RUNT and Org", { 'g-"RUNT"', 'z-"Orgrimmar"' })
+    install(function(text)
+        if text:find("RUNT", 1, true) then return { row("Pom"), row("Selwyn") } end
+        return { row("Selwyn"), row("Grimtusk") }
+    end)
+    assertTrue(S.Run(g.id))
+    reply()
+    assertTrue(Runner.Continue())
+    reply()
+    assertEqual(S.Get(g.id).found, 3, "Selwyn in both replies counts once")
+
+    -- the pin: the Search tab's Filter menu runs it from the click
+    S.SetOption(s.id, "pin", true)
+    local rows = S.MenuRows()
+    assertEqual(rows[1].label, "60 healers in Org")
+    local before = #server.sent
+    rows[1].onClick()
+    assertEqual(#server.sent, before + 1, "the pinned row ran the search")
+    assertTrue(rows[#rows].label ~= nil and rows[#rows].onClick ~= nil, "Save this search")
+end))
+
+test("saved: the tab lists the searches, the detail shows what changed, the buttons act", fresh(function()
+    local a = S.Create("RUNT online", 'g-"RUNT"')
+    S.Create("Rivals", 'g-"Stormchasers" 60')
+    S.Commit(a.id, { { key = key("Pom"), name = "Pom", level = 48 } }, os.time() - 600, 1)
+    S.Commit(a.id, { { key = key("Pom"), name = "Pom", level = 49 }, { key = key("Selwyn"), name = "Selwyn",
+        level = 33 } }, os.time() - 600, 3)
+    NS.MainWindow.Open("saved")
+    local d = NS.SavedTab.Drawn()
+    assertTrue(d ~= nil, "built")
+    d.pane.listHost:__setGeom(400, 200)   -- the mock answers no geometry unarmed: give the list room
+    d.list:Resize()
+    d = NS.SavedTab.Drawn()
+    assertEqual(#d.items, 2)
+    assertEqual(#d.rows, 2, "two rows on screen")
+    assertEqual(d.rows[1].cells.name:GetText(), "RUNT online")
+    assertEqual(d.rows[1].cells.found:GetText(), "2 +1")
+    assertEqual(d.rows[2].cells.last:GetText(), "never")
+    assertEqual(NS.SavedTab.FooterText(), "2 saved searches")
+
+    -- a row click selects it; the detail shows the delta
+    d.rows[1]:GetScript("OnClick")(d.rows[1])
+    d = NS.SavedTab.Drawn()
+    assertEqual(NS.SavedTab.Selected(), a.id)
+    assertEqual(d.detail.title:GetText(), "RUNT online")
+    assertTrue(d.detail.newLine:GetText():find("Selwyn", 1, true) ~= nil, d.detail.newLine:GetText())
+    assertTrue(d.detail.sub:GetText():find("3 searches", 1, true) ~= nil, d.detail.sub:GetText())
+
+    -- the options' toggles write through
+    d.detail.remind:GetScript("OnClick")(d.detail.remind)
+    assertTrue(S.Get(a.id).remind)
+    d.detail.pin:GetScript("OnClick")(d.detail.pin)
+    assertTrue(S.Get(a.id).pin)
+
+    -- Rename through the edit form
+    d.detail.rename:GetScript("OnClick")(d.detail.rename)
+    d = NS.SavedTab.Drawn()
+    assertTrue(d.detail.form:IsShown(), "the edit form")
+    d.detail.nameBox:SetText("RUNT, all")
+    d.detail.save:GetScript("OnClick")(d.detail.save)
+    assertEqual(S.Get(a.id).name, "RUNT, all")
+    assertFalse(NS.SavedTab.Drawn().detail.form:IsShown(), "closed on save")
+
+    -- Delete asks first
+    local asked
+    local realShow = M.StaticPopup_Show
+    M.StaticPopup_Show = function(which, _, _, data) asked = { which, data } end
+    local ok, err = pcall(function()
+        d.detail.delete:GetScript("OnClick")(d.detail.delete)
+        assertEqual(asked[1], "BETTERWHO_SAVED_DELETE")
+        assertEqual(asked[2], a.id)
+        assertTrue(S.Get(a.id) ~= nil, "not deleted until confirmed")
+        M.StaticPopupDialogs.BETTERWHO_SAVED_DELETE.OnAccept(nil, a.id)
+        assertEqual(S.Get(a.id), nil)
+    end)
+    M.StaticPopup_Show = realShow
+    if not ok then error(err, 0) end
+    assertEqual(NS.SavedTab.FooterText(), "1 saved search")
+end))

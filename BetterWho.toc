@@ -152,6 +152,13 @@ modules\Guilds.lua
 # SCOPE, core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN),
 # which it appends a step to at FILE SCOPE.
 modules\GuildsTab.lua
+# Conventional: NS.Saved, the saved searches; it calls modules\SearchTab.lua's AddMenuSource at FILE SCOPE (the
+# pin), registers on core\Bus.lua's bus target maker and appends to core\BetterWho.lua's NS.STAND_UP and
+# NS.STAND_DOWN at FILE SCOPE; modules\Store.lua, modules\WhoRunner.lua and modules\SavedTab.lua at CALL time.
+modules\Saved.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the Saved tab's body and detail into at FILE
+# SCOPE; it reads modules\Saved.lua at CALL time.
+modules\SavedTab.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

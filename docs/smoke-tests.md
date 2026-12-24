@@ -17,6 +17,7 @@ theme, and a retired number is never reused.
 | HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
 | INS-1..4 | Insights tab | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export |
 | GLD-1..5 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite |
+| SAVED-1..5 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
 | TEST-1..2 | Test mode | Test mode and its end in combat |
@@ -313,6 +314,55 @@ theme, and a retired number is never reused.
   typed in ("Hi <name>! My guild is recruiting...") and sends nothing; the player drops out of the list
   (contacted). Invite shows only for a rank that may invite, sends the guild invite, and drops the player
   too. Contacted: Show brings both back.
+- **Result:**
+
+## Saved tab
+
+### SAVED-1
+
+- **Do:** On the Search tab search `g-"<a guild you can see>"`. Open the Saved tab and press **+ Save current
+  search**; type a name in the form and press Save. Then on the Search tab set a Class filter, open Filter and
+  pick **Save this search**.
+- **Expect:** The Saved tab lists the new search (Name, Search, Last run "never", Found empty, a Run button)
+  and the form opens on its name; Save keeps the new name. The second save keeps the class filter (the detail's
+  line says "filtered: <class>"). The footer reads "N saved searches". On both clients.
+- **Result:**
+
+### SAVED-2
+
+- **Do:** Select a saved search, press **Edit**, change the search to three terms joined by " + " (for example
+  `60 c-Priest + 60 c-Druid + 60 c-Shaman`), press Save, then **Run ›**. Press Continue until the search ends.
+- **Expect:** Run opens the Search tab with the first term sent; each further term (and each split past the
+  cap) waits for a Continue click; the results are merged, a person in two replies listed once. Back on the Saved
+  tab the search shows Last run "now" and Found with the merged count; the detail says "split into N searches"
+  when it took more queries than terms.
+- **Result:**
+
+### SAVED-3
+
+- **Do:** Run the same saved search again some minutes later (or after someone joins or leaves the guild, or
+  levels). Then run it once more and press Stop before it finishes.
+- **Expect:** The detail's Since last run lists "+N new: <names>", "N not online now: <names>" and "N leveled
+  up: <name> 48 → 49"; Found shows "143 +4" with the new names. The stopped run changes nothing (Last run keeps
+  the earlier time).
+- **Result:**
+
+### SAVED-4
+
+- **Do:** Press **Rename**, type a new name, press Enter. Press **Delete**, answer No, then press Delete again
+  and answer Yes.
+- **Expect:** The list and the detail take the new name. No keeps the search; Yes removes it and the detail
+  goes back to "Pick a saved search to see what changed since its last run."
+- **Result:**
+
+### SAVED-5
+
+- **Do:** On a saved search tick **Remind me on login** and **Pin to the Search tab's Filter menu**. `/reload`,
+  then log in on another character. Do not click anything for a while; then click the chat line's **[Run]**. On
+  the Search tab, open Filter.
+- **Expect:** After each login one chat line "Saved search <name>: [Run]" and no `/who` is sent until the
+  click (probe P-LINK). The click opens the Search tab with the search running. The pinned search heads the
+  Filter menu and runs on a click. The saved searches are the same on the other character (account-wide).
 - **Result:**
 
 ## Launcher

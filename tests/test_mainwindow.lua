@@ -83,6 +83,7 @@ test("mainwindow_lazy_build: a registered tab body is built once, on its first s
     NS.MainWindow.UnregisterTab("saved")
     NS.Window.Render()
     assertTrue(f.panes.saved.placeholder:IsShown(), "a tab without one keeps it")
+    NS.SavedTab.Register()   -- the real Saved tab back
     NS.MainWindow.Open("search")
     NS.Window.Hide()
 end)

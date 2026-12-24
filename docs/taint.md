@@ -152,6 +152,9 @@ Blizzard code that writes Blizzard state.
   event handler of Better Who's own (`CHAT_MSG_SYSTEM`) reads the clicked name's result line for a
   few seconds after the click. Reading an event's text calls nothing of Blizzard's.
   A secret link is never read.
+- The same one post-hook hands every link to `NS.Saved.OnItemRef` (BW-SAVED). Only Better Who's own
+  `addon:BetterWho:saved:<id>` link (the saved-search login reminder's) does anything: it starts that
+  search's first `/who` inside the click (P-WHO1, probe P-LINK). No second hook is installed.
 
 ### The menus: Menu.ModifyMenu
 

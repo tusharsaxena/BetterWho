@@ -150,6 +150,7 @@ Kit.run{
         "test_history",
         "test_insights",
         "test_guilds",
+        "test_saved",
         "test_compat",
         "test_sim",
         "test_launcher",

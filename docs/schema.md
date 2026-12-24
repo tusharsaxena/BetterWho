@@ -44,6 +44,7 @@
 | `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (1) |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua` |
+| `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
 
 ## The history store (`BetterWhoDB.global`, account-wide)
 
@@ -56,6 +57,7 @@
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
 | `groupsOpen[key]` | `true` for each person whose newest group entry is still open, so a new session closes the stale ones without walking everyone |
+| `saved` | the saved searches (BW-SAVED): `nextId`, and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild }|nil, remind, pin, created, lastRun, found, queries, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }} } }` (the last five absent before the first run; `delta` absent after a first run). Written by `modules/Saved.lua` alone; prune and purge never touch it |
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, spec,
 talents }`, the last inspect only. `t` is when it was read, `ilvl` the client's equipped item level,

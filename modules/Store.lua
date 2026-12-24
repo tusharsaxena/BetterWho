@@ -9,8 +9,9 @@ local _, NS = ...
 -- table), `sightings[key]` (an array of packed strings, oldest first), `guids[guid] = key`,
 -- `intern` (the zone, guild and "seen by" name lists the packed strings index) and `groupsOpen[key]`
 -- (the people whose newest group entry is still open, so a new session can close the stale ones
--- without walking everyone). Store.Attach swaps in another root (the suites and the offline perf
--- scenarios build their own).
+-- without walking everyone), and `saved` (the saved searches, `{ list, nextId }`: modules/Saved.lua owns
+-- what is in it and reaches it through Store.SavedSearches; prune and purge never touch it). Store.Attach
+-- swaps in another root (the suites and the offline perf scenarios build their own).
 --
 -- GROUPS WITH YOU (spec §6.6) live on the person, `groups = {{start, stop, seen, zone, instance,
 -- difficulty, loot = {{t, link}}}}`, oldest first; modules/Groups.lua decides when an entry opens and
@@ -63,6 +64,7 @@ local function ensure(r)
     r.sightings = r.sightings or {}
     r.guids = r.guids or {}
     r.groupsOpen = r.groupsOpen or {}
+    r.saved = r.saved or { list = {}, nextId = 1 }
     local i = r.intern or {}
     r.intern = i
     i.zones, i.guilds, i.chars = i.zones or {}, i.guilds or {}, i.chars or {}
@@ -92,6 +94,13 @@ end
 --- Create the store's tables (the schema step 2 migration, core/Database.lua).
 function Store.EnsureTables(r)
     ensure(r)
+end
+
+--- The saved searches' table, `{ list = {entry...}, nextId }`, made on first use. Live: modules/Saved.lua
+--- is its only writer (docs/schema.md).
+--- @return table
+function Store.SavedSearches()
+    return root().saved
 end
 
 -- ── values ───────────────────────────────────────────────────────────────────────────────────

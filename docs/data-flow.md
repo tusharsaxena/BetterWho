@@ -193,3 +193,14 @@ tally stale and, while the tab is on show, times one re-read two seconds on. Whi
 write the person's contacted mark through `NS.Store.MarkContacted`; Whisper hands the chat box the
 recruit message (`profile.recruit.message`) and sends nothing. **/who all of <guild> ›** hands the Search
 tab a `g-"<guild>"` search (`NS.SearchTab.Submit`, the `/who` runner).
+
+## The Saved tab
+
+`modules/SavedTab.lua` draws `NS.Saved`'s list (`global.saved`, reached through `NS.Store.SavedSearches`).
+A Run (a click: a row's Run, the detail's Run ›, a pinned row in the Search tab's Filter menu, or the login
+reminder's chat link, which `modules/Hooks.lua`'s `SetItemRef` post-hook hands to `NS.Saved.OnItemRef`)
+starts the terms in `NS.WhoRunner`, puts the saved filters on the Search tab and opens it; the rest of the
+run is the Search tab's Continue clicks. On `WHO_DONE` for that run (`modules/Saved.lua`'s own bus target),
+`NS.Saved.Commit` compares the results that pass the saved filters with the last run's people and stores
+the delta, the count, the queries and the time on the entry. The login reminder prints one line per search
+with the option on, at the first stand-up of the session, and sends nothing.

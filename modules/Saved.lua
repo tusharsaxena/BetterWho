@@ -1,0 +1,470 @@
+local addonName, NS = ...
+-- modules/Saved.lua — NS.Saved, the saved searches (BW-SAVED, spec §4.3; approved in
+-- inputs/mockups/guilds-saved.html): a name, one or more /who terms run in turn and merged, and the
+-- Search tab's filters when it was saved. Make, Edit, Rename, Delete, Run, Save current search, what
+-- changed since the last run (new names, names not online now, level-ups), *Remind me on login* and *Pin to
+-- the Search tab's dropdown*. modules/SavedTab.lua draws them.
+--
+-- ACCOUNT-WIDE. The list lives in the history store's root (BetterWhoDB.global.saved, reached through
+-- NS.Store.SavedSearches), so every character shares it and a scratch root (the suites, test and sim
+-- mode) has its own. Each entry: { id, name, terms = {text...}, filters|nil, remind, pin, created,
+-- lastRun|nil, found|nil, queries|nil, last|nil = { [key] = level }, delta|nil = { new = {key...},
+-- gone = {key...}, ups = {{ key, from, to }...} } } (docs/schema.md). Prune and purge never touch it.
+--
+-- A RUN IS A CLICK. Saved.Run starts the terms in NS.WhoRunner (one query sent, the rest each on a
+-- Continue click, P-WHO1), puts the saved filters on the Search tab and opens it, where the progress
+-- line and Continue are. It MUST be called from a hardware-event path: the Saved tab's Run buttons, the
+-- pinned row in the Search tab's Filter menu, or a click on the login reminder's link.
+--
+-- THE DELTA. When the runner says WHO_DONE for the search Saved.Run started (the same runner serial, not
+-- stopped), the results that pass the saved filters are compared with the last run's people: new (not
+-- there last time), not online now (there last time, not now) and level-ups (a known level that went
+-- up). A first run has nothing to compare with. A stopped run changes nothing (a partial result would
+-- call everyone not reached "not online"). An unread level never counts as a change and keeps the known one.
+--
+-- EDIT (builder's call). New terms or new filters forget the last run: its people belong to the old
+-- search, so the next run is a first run.
+--
+-- THE LOGIN REMINDER prints one chat line per search with the option on, once a session, at the first
+-- stand-up. Its link (`|Haddon:BetterWho:saved:<id>|h`) runs the search when clicked: modules/Hooks.lua's
+-- one SetItemRef post-hook hands every clicked link to Saved.OnItemRef (probe P-LINK). The line itself
+-- NEVER runs anything.
+--
+-- THE PIN puts the search at the top of the Search tab's Filter menu (NS.SearchTab.AddMenuSource), with a
+-- "Save this search" row under the pinned ones.
+--
+-- LOAD ORDER. After modules/SearchTab.lua, whose AddMenuSource it calls at FILE SCOPE, core/Bus.lua
+-- (NS.MSG, NS.NewBusTarget), its bus target's maker, and core/BetterWho.lua (NS.STAND_UP, NS.STAND_DOWN),
+-- which it appends steps to at FILE SCOPE. modules/Store.lua, modules/WhoRunner.lua, modules/WhoQuery.lua,
+-- modules/MainWindow.lua and modules/SavedTab.lua are reached at call time.
+
+NS.Saved = NS.Saved or {}
+local S = NS.Saved
+local L = NS.L
+
+S.SEP = " + "          -- between the terms in typed text (the runner's own search text uses it too)
+S.NAMES_SHOWN = 8      -- names listed in one delta line before "and N more"
+S.OPTIONS = { remind = true, pin = true }
+
+local pending          -- { id, serial }: the run Saved.Run started, until its WHO_DONE
+local reminded = false -- the login reminder printed this session
+local version = 0      -- one more for every change (the Saved tab's cache key)
+
+local function isSecret(v) return NS.Compat.IsSecret(v) end
+local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+
+local function data() return NS.Store.SavedSearches() end
+
+local function changed()
+    version = version + 1
+    if NS.Window and NS.Window.Render then NS.Window.Render() end
+end
+
+--- One more for every change to the saved searches (the Saved tab's cache key).
+--- @return number
+function S.Version() return version end
+
+-- ── reading ─────────────────────────────────────────────────────────────────────────────────
+
+--- Every saved search, in the order made (the live list: read, never write).
+--- @return table[]
+function S.List() return data().list end
+
+--- How many searches are saved.
+--- @return number
+function S.Count() return #data().list end
+
+--- The search with `id`, or nil.
+--- @param id number
+--- @return table|nil
+function S.Get(id)
+    for _, e in ipairs(data().list) do
+        if e.id == id then return e end
+    end
+    return nil
+end
+
+--- A search's terms for the list's Search column: "g-\"RUNT\" · n-\"Pom\"".
+--- @param e table
+--- @return string
+function S.SearchText(e) return table.concat(e and e.terms or {}, " · ") end
+
+--- The run in flight that Saved.Run started, or nil.
+--- @return number|nil
+function S.Pending() return pending and pending.id or nil end
+
+-- ── the terms and the filters ───────────────────────────────────────────────────────────────
+
+local function validTerm(t)
+    if isSecret(t) or type(t) ~= "string" then return nil end
+    t = trim(t)
+    if t == "" or NS.WhoQuery.Format(NS.WhoQuery.Parse(t)) == "" then return nil end
+    return t
+end
+
+--- The terms in `input`: text with the terms joined by " + ", or a list of texts. Blanks are dropped,
+--- the rest trimmed; a secret is nothing.
+--- @param input string|table
+--- @return string[]
+function S.Terms(input)
+    local raw = {}
+    if type(input) == "string" and not isSecret(input) then
+        for part in (input .. S.SEP):gmatch("(.-)%s+%+%s+") do raw[#raw + 1] = part end
+    elseif type(input) == "table" then
+        raw = input
+    end
+    local out = {}
+    for _, t in ipairs(raw) do
+        t = validTerm(t)
+        if t then out[#out + 1] = t end
+    end
+    return out
+end
+
+local FILTER_KEYS = { "level", "class", "race", "zone", "guild", "noGuild" }
+
+-- A copy of the Search tab's filter set `f`, nil when it filters nothing.
+local function copyFilters(f)
+    if type(f) ~= "table" then return nil end
+    local out
+    for _, k in ipairs(FILTER_KEYS) do
+        local v = f[k]
+        if v ~= nil and v ~= false and not isSecret(v) then
+            out = out or {}
+            out[k] = type(v) == "table" and { v[1], v[2] } or v
+        end
+    end
+    return out
+end
+
+local function sameFilters(a, b)
+    a, b = a or {}, b or {}
+    for _, k in ipairs(FILTER_KEYS) do
+        local va, vb = a[k], b[k]
+        if type(va) == "table" and type(vb) == "table" then
+            if va[1] ~= vb[1] or va[2] ~= vb[2] then return false end
+        elseif va ~= vb then
+            return false
+        end
+    end
+    return true
+end
+
+local function forgetRun(e)
+    e.lastRun, e.found, e.queries, e.last, e.delta = nil, nil, nil, nil, nil
+end
+
+-- ── making and changing ─────────────────────────────────────────────────────────────────────
+
+--- Save a search: `terms` (see Saved.Terms) and the Search tab's filters `filters` (optional). A blank
+--- name is the search itself. Nil, with nothing saved, when no term is left.
+--- @param name string|nil
+--- @param terms string|table
+--- @param filters table|nil
+--- @return table|nil entry
+function S.Create(name, terms, filters)
+    local list = S.Terms(terms)
+    if #list == 0 then return nil end
+    name = not isSecret(name) and trim(name) or ""
+    if name == "" then name = table.concat(list, S.SEP) end
+    local d = data()
+    local e = { id = d.nextId, name = name, terms = list, filters = copyFilters(filters), remind = false,
+        pin = false, created = time() }
+    d.nextId = d.nextId + 1
+    d.list[#d.list + 1] = e
+    changed()
+    return e
+end
+
+--- Give the search new terms and filters (Edit). New terms or filters forget the last run (see EDIT).
+--- False, with nothing changed, for no such search or no term left.
+--- @param id number
+--- @param terms string|table
+--- @param filters table|nil
+--- @return boolean
+function S.Edit(id, terms, filters)
+    local e, list = S.Get(id), S.Terms(terms)
+    if not e or #list == 0 then return false end
+    filters = copyFilters(filters)
+    if table.concat(list, "\n") ~= table.concat(e.terms, "\n") or not sameFilters(filters, e.filters) then
+        forgetRun(e)
+    end
+    e.terms, e.filters = list, filters
+    changed()
+    return true
+end
+
+--- Rename the search; a blank (or secret) name is refused.
+--- @param id number
+--- @param name string
+--- @return boolean
+function S.Rename(id, name)
+    local e = S.Get(id)
+    name = not isSecret(name) and trim(name) or ""
+    if not e or name == "" then return false end
+    e.name = name
+    changed()
+    return true
+end
+
+--- Delete the search.
+--- @param id number
+--- @return boolean
+function S.Delete(id)
+    local list = data().list
+    for i, e in ipairs(list) do
+        if e.id == id then
+            table.remove(list, i)
+            if pending and pending.id == id then pending = nil end
+            changed()
+            return true
+        end
+    end
+    return false
+end
+
+--- Turn one of the search's options on or off: `remind` (*Remind me on login*) or `pin` (*Pin to the
+--- Search tab's dropdown*).
+--- @param id number
+--- @param opt string
+--- @param on boolean
+--- @return boolean
+function S.SetOption(id, opt, on)
+    local e = S.Get(id)
+    if not (e and S.OPTIONS[opt]) then return false end
+    e[opt] = on == true
+    changed()
+    return true
+end
+
+--- Save the search in hand (the runner's, a typed /who included) with the Search tab's filters. Nil when
+--- there is no search.
+--- @param name string|nil
+--- @return table|nil entry
+function S.SaveCurrent(name)
+    local text = NS.WhoRunner.State().search
+    if type(text) ~= "string" or text == "" then return nil end
+    return S.Create(name, text, NS.SearchTab.Filters())
+end
+
+-- ── the delta ───────────────────────────────────────────────────────────────────────────────
+
+local function byKey(a, b) return a < b end
+
+--- What changed since the last run (see THE DELTA), pure: `last` the last run's { [key] = level } (nil
+--- for a first run), `rows` this run's results (each with `key` and `level`), `filters` the saved ones.
+--- Answers the delta (nil for a first run), the new { [key] = level } and how many people passed.
+--- @param last table|nil
+--- @param rows table[]
+--- @param filters table|nil
+--- @return table|nil delta, table last, number found
+function S.Delta(last, rows, filters)
+    local now, found = {}, 0
+    local d = last and { new = {}, gone = {}, ups = {} } or nil
+    for _, r in ipairs(rows or {}) do
+        local key = r.key
+        if key and now[key] == nil and (not filters or NS.SearchTab.Matches(r, filters)) then
+            found = found + 1
+            local was = last and last[key]
+            local lv = type(r.level) == "number" and r.level or ((was and was > 0) and was or 0)
+            now[key] = lv
+            if d and was == nil then
+                d.new[#d.new + 1] = key
+            elseif d and was > 0 and lv > was then
+                d.ups[#d.ups + 1] = { key = key, from = was, to = lv }
+            end
+        end
+    end
+    if d then
+        for key in pairs(last) do
+            if now[key] == nil then d.gone[#d.gone + 1] = key end
+        end
+        table.sort(d.new, byKey)
+        table.sort(d.gone, byKey)
+        table.sort(d.ups, function(a, b) return a.key < b.key end)
+    end
+    return d, now, found
+end
+
+--- Stamp a finished run on the search: the delta against its last run, the people found, when, and how
+--- many queries it took.
+--- @param id number
+--- @param rows table[]
+--- @param now number
+--- @param queries number|nil
+--- @return boolean
+function S.Commit(id, rows, now, queries)
+    local e = S.Get(id)
+    if not e then return false end
+    local d, last, found = S.Delta(e.last, rows, e.filters)
+    e.delta, e.last, e.found, e.lastRun, e.queries = d, last, found, now, queries
+    changed()
+    return true
+end
+
+-- ── the lines ───────────────────────────────────────────────────────────────────────────────
+
+--- A person's name for the delta lines: the stored name, else the key's name part.
+--- @param key string
+--- @return string
+function S.NameOf(key)
+    local p = NS.Store.Person(key)
+    if p and type(p.name) == "string" then return p.name end
+    return (tostring(key):match("^([^-]+)")) or tostring(key)
+end
+
+local function nameList(keys, fmt)
+    local parts = {}
+    for i = 1, math.min(#keys, S.NAMES_SHOWN) do parts[i] = fmt(keys[i]) end
+    local text = table.concat(parts, ", ")
+    if #keys > S.NAMES_SHOWN then text = L["%s and %d more"]:format(text, #keys - S.NAMES_SHOWN) end
+    return text
+end
+
+--- The detail's lines for search `e`: { new, gone, ups }, each nil when empty, or { first } before a
+--- second run.
+--- @param e table
+--- @return table
+function S.DeltaLines(e)
+    local d = e and e.delta
+    if not d then
+        if e and e.lastRun then return { first = L["First run: nothing to compare with yet."] } end
+        return { first = L["Not run yet."] }
+    end
+    local out = {}
+    if #d.new > 0 then out.new = L["+%d new: %s"]:format(#d.new, nameList(d.new, S.NameOf)) end
+    if #d.gone > 0 then out.gone = L["%d not online now: %s"]:format(#d.gone, nameList(d.gone, S.NameOf)) end
+    if #d.ups > 0 then
+        out.ups = L["%d leveled up: %s"]:format(#d.ups, nameList(d.ups, function(u)
+            return L["%s %d → %d"]:format(S.NameOf(u.key), u.from, u.to)
+        end))
+    end
+    if not (out.new or out.gone or out.ups) then out.first = L["No change since the last run."] end
+    return out
+end
+
+--- The list's Found cell: "143", "143 +4" with new names, "" before the first run.
+--- @param e table
+--- @return string
+function S.FoundText(e)
+    if not (e and e.found) then return "" end
+    local n = e.delta and #e.delta.new or 0
+    if n > 0 then return L["%d +%d"]:format(e.found, n) end
+    return tostring(e.found)
+end
+
+--- The list's Last run cell: "10 min", "now" or "never".
+--- @param e table
+--- @param now number|nil
+--- @return string
+function S.LastRunText(e, now)
+    if not (e and e.lastRun) then return L["never"] end
+    local secs = (now or time()) - e.lastRun
+    if secs < 60 then return L["now"] end
+    return NS.CardData.Span(secs)
+end
+
+-- ── running ─────────────────────────────────────────────────────────────────────────────────
+
+local function applyFilters(f)
+    local ST = NS.SearchTab
+    ST.ClearFilters()
+    for k, v in pairs(f or {}) do
+        ST.SetFilter(k, type(v) == "table" and { v[1], v[2] } or v)
+    end
+end
+
+--- Run the search (see A RUN IS A CLICK): MUST be called from a hardware-event path. False for no such
+--- search, a stood-down addon or a query the client refuses.
+--- @param id number
+--- @return boolean
+function S.Run(id)
+    local e = S.Get(id)
+    if not e or NS.IsStoodDown() then return false end
+    if not NS.WhoRunner.Start(e.terms) then return false end
+    pending = { id = id, serial = NS.WhoRunner.State().serial }
+    applyFilters(e.filters)
+    NS.MainWindow.Open("search")
+    return true
+end
+
+--- WHO_DONE: stamp the run Saved.Run started, when it is that search's and it ran to the end.
+function S.OnDone()
+    local p = pending
+    pending = nil
+    if not p then return end
+    local st = NS.WhoRunner.State()
+    if st.serial ~= p.serial or st.stopped then return end
+    S.Commit(p.id, NS.WhoRunner.Results(), time(), st.i)
+end
+
+-- ── the login reminder ──────────────────────────────────────────────────────────────────────
+
+local LINK_PREFIX = "addon:" .. addonName .. ":saved:"
+
+--- The reminder's chat link for search `e`: a click runs it.
+--- @param e table
+--- @return string
+function S.Link(e)
+    return ("|cff4fc3f7|H%s%d|h[%s]|h|r"):format(LINK_PREFIX, e.id, L["Run"])
+end
+
+--- Print the login reminder (see THE LOGIN REMINDER), once a session. Answers the lines printed.
+--- @return number
+function S.Remind()
+    if reminded then return 0 end
+    reminded = true
+    local n = 0
+    for _, e in ipairs(data().list) do
+        if e.remind then
+            NS.Print(L["Saved search %s: %s"]:format(e.name, S.Link(e)))
+            n = n + 1
+        end
+    end
+    return n
+end
+
+--- SetItemRef's post-hook (modules/Hooks.lua's, which hands every link here): a click on a reminder's
+--- link runs its search.
+--- @param link string
+function S.OnItemRef(link)
+    if type(link) ~= "string" or isSecret(link) or NS.IsStoodDown() then return end
+    if link:sub(1, #LINK_PREFIX) ~= LINK_PREFIX then return end
+    local id = tonumber(link:sub(#LINK_PREFIX + 1))
+    if id then S.Run(id) end
+end
+
+-- ── the pin ─────────────────────────────────────────────────────────────────────────────────
+
+--- The Search tab's Filter menu rows: each pinned search (a click runs it), then Save this search.
+--- @return table[]
+function S.MenuRows()
+    local rows = {}
+    for _, e in ipairs(data().list) do
+        if e.pin then
+            local id = e.id
+            rows[#rows + 1] = { label = e.name, onClick = function() S.Run(id) end }
+        end
+    end
+    rows[#rows + 1] = { label = L["Save this search"], disabled = not NS.WhoRunner.State().search,
+        onClick = function()
+            local e = S.SaveCurrent()
+            if e and NS.SavedTab then NS.SavedTab.Select(e.id, true) end
+        end }
+    return rows
+end
+
+NS.SearchTab.AddMenuSource(S.MenuRows)
+
+--- Forget the session state: the pending run and the reminder's once (the suites).
+function S.ResetState()
+    pending, reminded = nil, false
+end
+
+-- The runner's WHO_DONE stamps a saved run. On this file's own bus target (architecture-§4), which the
+-- bus record takes down with the addon and replays on the stand-up (core/Bus.lua).
+S.__ev = NS.NewBusTarget()
+if S.__ev then S.__ev:RegisterMessage(NS.MSG.WHO_DONE, function() S.OnDone() end) end
+
+NS.STAND_UP[#NS.STAND_UP + 1] = function() S.Remind() end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() pending = nil end

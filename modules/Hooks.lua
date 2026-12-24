@@ -15,7 +15,9 @@ local _, NS = ...
 -- handler records it; in chat (no WHO_LIST_UPDATE, probe P-WHO4), the CHAT_MSG_SYSTEM row below reads
 -- the one result line for the clicked name (NS.WhoHook.ParseLine), for REPLY_WINDOW seconds after the
 -- click, and records it through NS.Capture.FromWho (M3 review). An open edit box or name dialog takes
--- the name instead, and the hook does nothing.
+-- the name instead, and the hook does nothing. The same one post-hook hands every link to
+-- NS.Saved.OnItemRef too, which runs a saved search from its login reminder's link (BW-SAVED); that part
+-- does not follow `hooks.shiftClick`.
 --
 -- THE MENUS (`hooks.chatMenu`, `hooks.unitMenu`). NS.Compat.ModifyMenus adds one callback to each tag
 -- in CHAT_MENUS and UNIT_MENUS, once (Menu.ModifyMenu cannot be undone). Each callback adds a divider
@@ -217,7 +219,10 @@ end
 --- has it. Run by the stand-up and by ADDON_LOADED.
 function Hooks.Install()
     if not itemRefHooked then
-        itemRefHooked = NS.Compat.HookSetItemRef(function(link) Hooks.OnItemRef(link) end)
+        itemRefHooked = NS.Compat.HookSetItemRef(function(link)
+            Hooks.OnItemRef(link)
+            if NS.Saved then NS.Saved.OnItemRef(link) end   -- the saved-search reminder's link (BW-SAVED)
+        end)
     end
     if chatMenus == 0 then
         chatMenus = NS.Compat.ModifyMenus(Hooks.CHAT_MENUS, function(...) Hooks.OnChatMenu(...) end)
