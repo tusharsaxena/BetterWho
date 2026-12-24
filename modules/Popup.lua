@@ -191,7 +191,10 @@ local function place()
     frame:ClearAllPoints()
     local x, y = NS.Compat.CursorPosition()
     if x and y then
-        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x + P.CURSOR_X, y + P.CURSOR_Y)
+        -- the cursor is in UIParent's units; a SetPoint offset counts in the frame's own (Scale)
+        local s = frame:GetScale()
+        if type(s) ~= "number" or s <= 0 then s = 1 end
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (x + P.CURSOR_X) / s, (y + P.CURSOR_Y) / s)
     else
         frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end

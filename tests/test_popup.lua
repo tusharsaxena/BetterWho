@@ -108,6 +108,28 @@ test("popup_updates_on_message: the shown popup repaints on its person's PERSON_
     assertEqual(Popup.__paints, before, "a closed popup is not painted")
 end))
 
+test("popup_scaled_at_cursor: the popup's offsets count in its own scale, so it opens at the cursor", fresh(function()
+    local key = Store.Key("Nobody", "Argent Dawn")
+    assertTrue(Popup.Show(key))
+    Popup.Hide()
+    local f = Popup.Frame()
+    local realCursor, P = NS.Compat.CursorPosition, NS.Constants.POPUP
+    NS.Compat.CursorPosition = function() return 900, 400 end
+    local point
+    local rawScale, rawPoint = rawget(f, "GetScale"), rawget(f, "SetPoint")
+    rawset(f, "GetScale", function() return 2 end)
+    rawset(f, "SetPoint", function(_, ...) point = { ... } end)
+    local ok, err = pcall(function()
+        assertTrue(Popup.Show(key))
+        assertEqual(point[4], (900 + P.CURSOR_X) / 2, "x in the frame's own units")
+        assertEqual(point[5], (400 + P.CURSOR_Y) / 2, "y in the frame's own units")
+    end)
+    rawset(f, "GetScale", rawScale)
+    rawset(f, "SetPoint", rawPoint)
+    NS.Compat.CursorPosition = realCursor
+    if not ok then error(err, 0) end
+end))
+
 test("popup_open_in_main: Open in Better Who shows the full card in the main window and closes the popup", fresh(function()
     local key = seeDaegun()
     assertTrue(Popup.Show(key))
