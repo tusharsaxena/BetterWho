@@ -13,7 +13,9 @@ theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on both clients, the first-run skin picker |
 | SLASH-1..3 | Slash | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
 | WINDOW-1..8 | Window | Toggle, position, lock, fold, the key binding, the tabs and the two panes |
+| WAYS-1..2 | Ways in | Every way into Better Who opens it, on both clients |
 | SEARCH-1..4 | Search tab | A search, past the 50 cap with Continue and Stop, the filters, the sort and Group by |
+| CARD-1..4 | Character card | The card's sections, the note and the tags, the actions, a never-seen player |
 | HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
 | INS-1..4 | Insights tab | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export |
 | GLD-1..5 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite |
@@ -116,7 +118,9 @@ theme, and a retired number is never reused.
 
 - **Do:** `/bwho show`; click each tab in turn (Search, Saved, Guilds, History, Insights).
 - **Expect:** The tab strip sits under the title bar in that order; the clicked tab is marked selected
-  and its pane shows its line; the right pane says "Select a player to see their card."
+  and its pane shows that tab's list or its empty line; with no player picked the right pane says
+  "Select a player to see their card." (on Guilds and Saved it shows the selected guild or search
+  instead, once one is picked).
 - **Result:**
 
 ### WINDOW-7
@@ -132,6 +136,20 @@ theme, and a retired number is never reused.
 - **Expect:** The list stays on the left and the card pane on the right with a rule between them; the
   card pane narrows a little before the list does and never overlaps it; the fold hides the tabs and
   both panes, and the expand brings them back.
+- **Result:**
+
+## Ways in
+
+### WAYS-1
+
+- **Do:** On each client, with the window closed each time, open Better Who by: `/bwho show`, `/betterwho show`, `/bw show` (only without BigWigs), the key binding, the minimap button's menu (Show window), a typed `/who 60`, and Blizzard's Who list opened by hand.
+- **Expect:** No Lua error. Each one opens the same window: the slash verbs and the binding on the tab you left, a typed `/who` on the Search tab with the search running, the Who list with Better Who docked beside it. Left-clicking the minimap button opens the settings instead. `/bwho` alone opens the settings.
+- **Result:**
+
+### WAYS-2
+
+- **Do:** On each client, open the popup card by: shift-clicking a name in chat, a chat name's right-click menu, a unit frame's right-click menu (your target, a party member), and on Retail a Group Finder applicant's magnifier; from the popup press **Open in Better Who ▸**. Then click a saved search's login reminder link, the Guilds tab's **/who all of**, and the Insights tab's most seen tile.
+- **Expect:** No Lua error. Every popup way in opens the same small popup card for that player; Open in Better Who opens the window on the full card. The reminder link and **/who all of** open the Search tab with that search running; the most seen tile opens that player's card in the right pane.
 - **Result:**
 
 ## Search tab
@@ -171,6 +189,32 @@ theme, and a retired number is never reused.
 - **Expect:** The sorted column shows an up or down arrow and turns round on the second click, ties in
   name order and blanks last; each group is headed with its name and count, the guildless last; the
   sort and the grouping survive the reload.
+- **Result:**
+
+## Character card
+
+### CARD-1
+
+- **Do:** On each client, open the card of a player you have grouped with and inspected (click them in the Search or History tab). On Retail, with the Raider.IO addon loaded, open the card of a player it knows.
+- **Expect:** No Lua error. From the top: the verdict strip (name in class color, realm, the level, race and class line, the guild, tags such as Grouped N× and New to you), Raider.IO (Retail with the addon only: the M+ score and role, the best run, the raid progress, and Main when their main scores higher), Gear with slot icons whose tooltips are the real items and the item level with its age, With you (the groups you shared, the instance and the loot, at most eight lines then "and N more"), Seen (first seen with the level, last seen with the zone, the leveling pace, the usual zones, the guild history), the note, then the actions. On WoW Forever there is no Raider.IO section and no talents. It matches the approved card mockup.
+- **Result:**
+
+### CARD-2
+
+- **Do:** Click the note line, type a note, press Enter; edit it again and press Escape; edit it once more and click elsewhere. Press **+ tag**, type `healer`, pick Good; add a second tag with Caution; click a tag and pick Remove. `/reload` and reopen the card.
+- **Expect:** Enter saves, Escape puts the stored note back, clicking away saves. Each tag shows in its tone's color (green, amber); Remove takes one off. After the reload the note and the remaining tag are still there, and the player shows as Known in a search.
+- **Result:**
+
+### CARD-3
+
+- **Do:** On the card of an online player, press Whisper, Invite and Add friend; open the … menu and try Copy name, Copy talent loadout (Retail), Inspect (only while the player is your target or in your group), Ignore, and Forget player (answer No, then Yes on a throwaway player). Finally `/console taintLog 1`, `/reload`, press Whisper on a card, close the chat box, enter combat and type `/target` plus a nearby name, then read `Logs\taint.log`.
+- **Expect:** Whisper opens the chat box addressed to the player, unsent. Invite and Add friend do what the game's own menu does. Copy name and Copy talent loadout open a box with the text selected. Inspect is offered only while the player can be inspected and fills Gear. Ignore adds them to the ignore list. Forget player asks first; Yes closes the card and the player is gone from History and Search's Known column. The `/target` works and the taint log names no BetterWho line ([taint.md](taint.md)).
+- **Result:**
+
+### CARD-4
+
+- **Do:** Shift-click in chat the name of a player Better Who has never seen (an old chat line from someone offline), then press the popup's **Open in Better Who ▸**.
+- **Expect:** No Lua error. The card shows the verdict strip with "Never seen", the note line and the actions, and no other section.
 - **Result:**
 
 ## History tab
@@ -636,7 +680,7 @@ theme, and a retired number is never reused.
 
 ### WHOHOOK-2
 
-- **Do:** On each client, on the Default profile (no settings row yet; BW-SETTINGS adds it): `/run local p = BetterWhoDB.profiles.Default p.hooks = p.hooks or {} p.hooks.who = false`, `/reload`, then `/who 1-10`. Afterwards put it back with `/run BetterWhoDB.profiles.Default.hooks.who = nil` and `/reload`.
+- **Do:** On each client, untick Search > General > *Replace /who output*, then type `/who 1-10`. Tick it again afterwards.
 - **Expect:** No Lua error. The `/who` goes to the game as without Better Who: its Who list opens with the results (or a small reply prints in chat), and Better Who opens beside the list (WHOHOOK-3). The results are still recorded. Then type a bare `/who`: the Who list opens with the default search (your zone and the levels around yours). With `/console taintLog 1` on, `Logs\taint.log` names no BetterWho line for either.
 - **Result:**
 
@@ -688,7 +732,7 @@ theme, and a retired number is never reused.
 
 ### HOOKS-4
 
-- **Do:** On each client, on the Default profile (no settings rows yet; BW-SETTINGS adds them): `/run local h = BetterWhoDB.profiles.Default.hooks or {} BetterWhoDB.profiles.Default.hooks = h h.shiftClick, h.chatMenu, h.unitMenu, h.applicant = false, false, false, false`, `/reload`, then repeat HOOKS-1..3. Afterwards put them back with `/run BetterWhoDB.profiles.Default.hooks = nil` and `/reload`. Finally `/console taintLog 1`, `/reload`, use each hook once, open and close the Group Finder and a few unit menus, and read `Logs\taint.log`.
+- **Do:** On each client, untick the four rows of Hooks > Popup card (on WoW Forever there are three), then repeat HOOKS-1..3. Tick them again afterwards. Finally `/console taintLog 1`, `/reload`, use each hook once, open and close the Group Finder and a few unit menus, and read `Logs\taint.log`.
 - **Expect:** No Lua error. With the switches off, shift-click behaves as without Better Who, the menus carry no entry and the applicant rows no button. With them back on, the taint log names no BetterWho line.
 - **Result:**
 

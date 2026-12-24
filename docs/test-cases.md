@@ -422,6 +422,14 @@ Total.
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the integrations section names the client, the /bw claim, the sim, the launcher and the hooks
 
+### test_docs.lua (5)
+
+- docs_message_bus: every NS.MSG constant and its wire name is in docs/message-bus.md
+- docs_map: every docs/ page is in the Documentation map and every row names a file that exists
+- docs_hub_spill: no ARCHITECTURE.md content section passes the spill threshold (~60 lines)
+- docs_smoke: every check has Do, Expect and Result, the index counts each theme, no Result is filled by the build
+- docs_readme: canonical section order, no placeholder or numbered list, tests badge equals the inventory
+
 ### test_diagnostics_contract.lua (9)
 
 - diagnostics contract: both forms run the report
@@ -558,6 +566,7 @@ Total.
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
 | test_diagnostics.lua | 4 |
+| test_docs.lua | 5 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -569,4 +578,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **375** |
+| **Total** | **380** |
