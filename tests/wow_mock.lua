@@ -18,8 +18,8 @@ return function()
     M.StaticPopup_Show = function(name) M.__popups[#M.__popups + 1] = name end
     -- The TOC fields the addon reads through NS.Meta.
     M.__metadata = {
-        Version = "2.1.0",
-        Notes   = "Search any item on WoW Forever: where it drops, how it is made or gathered, what it sells for and whether it is an upgrade for you.",
+        Version = "0.1.0",
+        Notes   = "A better /who: search, remember and get to know the players you meet.",
     }
     M.C_AddOns = M.C_AddOns or {}
     M.C_AddOns.GetAddOnMetadata = function(_, field) return M.__metadata[field] end

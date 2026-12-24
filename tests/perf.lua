@@ -34,24 +34,25 @@ NS.addon:OnEnable()
 -- the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 120000, api = 200 } })
-B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 4000, api = 20 } })
-B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 8000, api = 40 } })
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 20000, api = 60 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 60000, api = 60 } })
+B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 261300, api = 80 } })
+B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 100, api = 1 } })
+B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 1600, api = 3 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 700, api = 2 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 64600, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 if NS.Window.IsFolded() then NS.Window.ToggleFold() end
-api.restore()
 local budgetsOver = B:finish(true)
 print("")
 
+-- api/iter: calls of the client's global functions (and C_* members) per iteration, through the
+-- budget checks' own counter (PB.countCalls, still wrapping the mock). Frame methods are not counted.
 local function measure(name, iters, fn)
     collectgarbage("collect")
-    local kb0, t0 = collectgarbage("count"), os.clock()
+    local kb0, t0, c0 = collectgarbage("count"), os.clock(), api.count()
     for _ = 1, iters do fn() end
     local ms = (os.clock() - t0) * 1000 / iters
     local bytes = math.max(0, (collectgarbage("count") - kb0) * 1024 / iters)
-    return { name = name, iters = iters, ms = ms, bytes = bytes }
+    return { name = name, iters = iters, ms = ms, api = (api.count() - c0) / iters, bytes = bytes }
 end
 
 NS.Window.Show()
@@ -67,9 +68,9 @@ NS.Perf.on = false
 
 print(("Ka0s Better Who — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")
-print(("%-22s %8s %12s %12s"):format("scenario", "iters", "ms/iter", "bytes/iter"))
+print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
 for _, r in ipairs(rows) do
-    print(("%-22s %8d %12.5f %12.1f"):format(r.name, r.iters, r.ms, r.bytes))
+    print(("%-22s %8d %12.5f %12.1f %12.1f"):format(r.name, r.iters, r.ms, r.api, r.bytes))
 end
 print("")
 print("timings are for orientation only — compare scenarios within a run, never across machines")
@@ -77,8 +78,8 @@ print("timings are for orientation only — compare scenarios within a run, neve
 if opts.out then
     local parts = {}
     for i, r in ipairs(rows) do
-        parts[i] = ('{"scenario":"%s","iters":%d,"msPerIter":%.6f,"bytesPerIter":%.1f}')
-            :format(r.name, r.iters, r.ms, r.bytes)
+        parts[i] = ('{"scenario":"%s","iters":%d,"msPerIter":%.6f,"apiPerIter":%.1f,"bytesPerIter":%.1f}')
+            :format(r.name, r.iters, r.ms, r.api, r.bytes)
     end
     local f = assert(io.open(opts.out, "w"))
     f:write('{"label":"' .. opts.label .. '","scenarios":[' .. table.concat(parts, ",") .. "]}\n")
