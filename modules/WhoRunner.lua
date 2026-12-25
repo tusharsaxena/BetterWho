@@ -45,7 +45,9 @@ local _, NS = ...
 --
 -- THE PREVIEW (test mode, modules/TestData.lua). Runner.Preview lays a sample search over the runner's
 -- own: Results and State answer it until test mode takes it away, a search starts or the results are
--- cleared. The runner's own state underneath is never touched.
+-- cleared. The runner's own state underneath is never touched. HidePreview empties the sample in place (the
+-- Search tab going back to its start page): no search is in hand until test mode takes the preview away and
+-- the runner's own shows again, a search still in flight included.
 
 NS.WhoRunner = NS.WhoRunner or {}
 local Runner = NS.WhoRunner
@@ -204,6 +206,14 @@ function Runner.Preview(rows, text)
     preview = type(rows) == "table" and { rows = rows, text = text } or nil
     serial = serial + 1
     send("WHO_RESULTS")
+end
+
+--- Empty the sample search laid over the runner's own, which stays under it. False with none there.
+--- @return boolean
+function Runner.HidePreview()
+    if not preview then return false end
+    Runner.Preview({})
+    return true
 end
 
 --- The search's state for the Search tab: { running, waiting (a reply outstanding), canContinue,

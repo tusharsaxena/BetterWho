@@ -330,6 +330,26 @@ test("searchtab_colors: a name wears its class's color, and every header says wh
     if not ok then error(err, 0) end
 end))
 
+test("searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must", fresh(function()
+    local K = NS.Constants.WINDOW
+    for width = K.MIN_W, K.WIDTH do
+        local list = NS.SplitPane.Widths(width - 2 * K.INSET)
+        local rows, box, second = ST.BarLayout(list)
+        assertTrue(box >= ST.BOX_MIN, ("a box of %d in a window of %d"):format(box, width))
+        assertTrue(second <= list, "the second row fits")
+        if width == K.MIN_W then assertEqual(rows, 2) end
+        if width == K.WIDTH then assertEqual(rows, 1) end
+    end
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    pane.bar:__setGeom(340, ST.BAR_H)
+    pane.bar:__fire("OnSizeChanged", 340, ST.BAR_H)
+    assertEqual(pane.bar.rows, 2)
+    pane.bar:__setGeom(800, ST.BAR_H)
+    pane.bar:__fire("OnSizeChanged", 800, ST.BAR_H)
+    assertEqual(pane.bar.rows, 1, "and back")
+end))
+
 test("searchtab: an empty box searches nothing and shows the start page", fresh(function()
     install(function() return {} end)
     NS.MainWindow.Open("search")

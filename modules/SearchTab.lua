@@ -9,7 +9,8 @@ local addonName, NS = ...
 -- and the recent ones; a search puts its results there. Enter on an empty box, the Search button on one,
 -- or the box's clear mark goes back to it (ST.ToStart), dropping the results and their filters. Never
 -- while a search is running: it goes on until it is done or Stop ends it. A saved search clicked there
--- shows in the right pane (modules/SavedDetail.lua, this tab's detail).
+-- shows in the right pane (modules/SavedDetail.lua, this tab's detail). Test mode's sample search goes back
+-- alone: the runner's own under it is left as it was (NS.WhoRunner.HidePreview).
 --
 -- THE SEARCH IS THE RUNNER'S (modules/WhoRunner.lua). This file sends nothing itself: the Search
 -- button, Enter in the box and Continue are clicks and key presses (hardware events), and each calls
@@ -19,6 +20,13 @@ local addonName, NS = ...
 -- in turn (NS.Saved.Terms). The results are NS.WhoRunner.Results(); a typed /who (modules/WhoHook.lua)
 -- runs in the same runner, so its text shows in the box and its people in the list. A search that starts,
 -- from any way in, clears the right pane.
+--
+-- THE BOX SAYS WHAT RAN. A search a control here started (a saved or recent row, Run now, a pinned search, the
+-- login reminder's link, the builder) is written into the box, which lets go of the keys (ST.ShowSearch). A
+-- typed /who is written too, but never into a box being typed in.
+--
+-- THE BAR'S ROOM (ST.BarLayout). The box keeps BOX_MIN pixels: a pane too narrow for it beside all five buttons
+-- puts Build…, Save, Filter and Group on a second row, the box and Search keeping the first.
 --
 -- THE NEXT STEP. Search is the primary button while nothing is running or the box holds another search;
 -- while one runs it is Continue (green) or Stop (red), each on show only while a press does something.
@@ -51,7 +59,11 @@ local ST = NS.SearchTab
 local L = NS.L
 
 ST.BAR_H, ST.LINE_H, ST.TRACK_H, ST.HEADER_H, ST.ROW_H = 24, 22, 3, 20, 18
+ST.BOX_MIN = 140
 local GAP = 4
+-- The bar's buttons, right to left.
+local BAR_BUTTONS = { { "groupButton", 100 }, { "filterButton", 60 }, { "saveButton", 54 }, { "buildButton", 62 },
+    { "searchButton", 68 } }
 
 -- The columns, left to right: a fixed width, or a share of what the fixed ones leave.
 ST.COLUMNS = {
@@ -425,10 +437,12 @@ function ST.ToStart()
     local st = NS.WhoRunner.State()
     if st.running then return false end
     if not atStart(st) then
-        NS.WhoRunner.Clear()
+        if not NS.WhoRunner.HidePreview() then NS.WhoRunner.Clear() end
         filters = {}
         version = version + 1
     end
+    local pane = thePane()
+    if pane then pane.ranText = nil end
     NS.SavedDetail.Clear()
     NS.MainWindow.ClearCard()
     return true
@@ -459,11 +473,23 @@ function ST.SaveSearch()
     NS.SearchBuilder.Open({ spec = text, saving = true, filters = mine and ST.Filters() or nil })
 end
 
+--- Write the search in hand into the box and take the keys from it (see THE BOX SAYS WHAT RAN): each control
+--- that starts a search calls it once the search has started.
+function ST.ShowSearch()
+    local pane, st = thePane(), NS.WhoRunner.State()
+    if not (pane and pane.box and st.search) then return end
+    pane.ranText, pane.boxSerial = nil, st.serial
+    pane.box:ClearFocus()
+    pane.box:SetText(st.search)
+    ST.PaintBar(pane)
+end
+
 --- Search for `text`, or continue the search in hand when it can go on and `text` is its own (or the
 --- text this tab last ran). No text goes back to the start page. MUST run from a hardware-event path.
 --- Answers whether a query was sent.
 --- @param text string
---- @param pane table|nil the tab's pane (remembers what it ran)
+--- @param pane table|nil the tab's pane when `text` is its box's (it remembers what it ran); nil from any
+---   other control, whose text the box then takes
 --- @return boolean
 function ST.Submit(text, pane)
     text = trim(text)
@@ -479,7 +505,9 @@ function ST.Submit(text, pane)
     end
     if pane then pane.ranText = text end
     local terms = NS.Saved.Terms(text)
-    return NS.WhoRunner.Start(#terms > 1 and terms or text)
+    local sent = NS.WhoRunner.Start(#terms > 1 and terms or text)
+    if sent and not pane then ST.ShowSearch() end
+    return sent
 end
 
 -- ── construction ────────────────────────────────────────────────────────────────────────────
@@ -551,9 +579,43 @@ local function groupRows()
     return rows
 end
 
--- A button of the row over the list, its tooltip above it.
-local function barButton(bar, width, text, onClick, tip)
-    return NS.UI.Button(bar, width, text, onClick, { height = ST.BAR_H - 2, tip = tip, tipPlace = "chrome" })
+--- How the bar fits a pane `width` pixels wide (see THE BAR'S ROOM), pure: the rows it takes, the box's width
+--- and the second row's (0 with one). An unmeasured width reads as one row.
+--- @param width number|nil
+--- @return number rows, number box, number second
+function ST.BarLayout(width)
+    local all, first = 0, BAR_BUTTONS[#BAR_BUTTONS][2] + GAP
+    for _, b in ipairs(BAR_BUTTONS) do all = all + b[2] + GAP end
+    if type(width) ~= "number" or width <= 0 then return 1, ST.BOX_MIN, 0 end
+    if width - all >= ST.BOX_MIN then return 1, width - all, 0 end
+    return 2, math.max(0, width - first), all - first - GAP
+end
+
+-- The buttons right to left, and the box in what Search leaves it.
+local function layBar(pane)
+    local bar = pane.bar
+    local rows = ST.BarLayout(bar:GetWidth())
+    if bar.rows == rows then return end
+    bar.rows = rows
+    local y, after = rows == 2 and -(ST.BAR_H + GAP) or 0, nil
+    for _, spec in ipairs(BAR_BUTTONS) do
+        local b = pane[spec[1]]
+        if rows == 2 and b == pane.searchButton then after, y = nil, 0 end   -- the first row again
+        b:ClearAllPoints()
+        if after then b:SetPoint("RIGHT", after, "LEFT", -GAP, 0) else b:SetPoint("TOPRIGHT", bar, "TOPRIGHT", 0, y - 1) end
+        after = b
+    end
+    pane.box:ClearAllPoints()
+    pane.box:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, -1)
+    pane.box:SetPoint("RIGHT", pane.searchButton, "LEFT", -GAP, 0)
+    bar:SetHeight(rows * ST.BAR_H + (rows - 1) * GAP)
+end
+
+-- The bar's button `key` (BAR_BUTTONS has its width), its tooltip above it.
+local function barButton(pane, key, text, onClick, tip)
+    local width
+    for _, b in ipairs(BAR_BUTTONS) do if b[1] == key then width = b[2] end end
+    pane[key] = NS.UI.Button(pane.bar, width, text, onClick, { height = ST.BAR_H - 2, tip = tip, tipPlace = "chrome" })
 end
 
 -- The search box, its Enter and its clear mark.
@@ -579,25 +641,20 @@ local function buildBar(pane)
     local bar = CreateFrame("Frame", nil, pane)
     bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
     bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, 0)
-    bar:SetHeight(ST.BAR_H)
-    pane.groupButton = barButton(bar, 100, "", function(b) NS.ContextMenu(b, groupRows()) end,
+    pane.bar = bar
+    barButton(pane, "groupButton", "", function(b) NS.ContextMenu(b, groupRows()) end,
         L["Group the results by guild, zone or class."])
-    pane.filterButton = barButton(bar, 60, L["Filter"], function(b) NS.ContextMenu(b, filterRows()) end,
+    barButton(pane, "filterButton", L["Filter"], function(b) NS.ContextMenu(b, filterRows()) end,
         L["Narrow the results you already have. Your pinned searches are here too."])
-    pane.saveButton = barButton(bar, 54, L["Save"], function() ST.SaveSearch() end, L["Keep this search to run again."])
-    pane.buildButton = barButton(bar, 62, L["Build…"], function() NS.SearchBuilder.Open() end,
+    barButton(pane, "saveButton", L["Save"], function() ST.SaveSearch() end, L["Keep this search to run again."])
+    barButton(pane, "buildButton", L["Build…"], function() NS.SearchBuilder.Open() end,
         L["Fill in a form instead of typing the syntax."])
-    pane.searchButton = barButton(bar, 68, L["Search"], function() ST.Submit(pane.box:GetText(), pane) end,
+    barButton(pane, "searchButton", L["Search"], function() ST.Submit(pane.box:GetText(), pane) end,
         L["Send this search. Enter does the same."])
-    local after
-    for _, b in ipairs({ pane.groupButton, pane.filterButton, pane.saveButton, pane.buildButton, pane.searchButton }) do
-        b:SetPoint("RIGHT", after or bar, after and "LEFT" or "RIGHT", after and -GAP or 0, 0)
-        after = b
-    end
     pane.box = buildBox(pane, bar)
     pane.box:SetHeight(ST.BAR_H - 2)
-    pane.box:SetPoint("LEFT", bar, "LEFT", 0, 0)
-    pane.box:SetPoint("RIGHT", pane.searchButton, "LEFT", -GAP, 0)
+    layBar(pane)
+    bar:SetScript("OnSizeChanged", function() layBar(pane) end)
     return bar
 end
 
@@ -877,8 +934,7 @@ local function syncBox(pane, st)
     if pane.boxSerial == st.serial then return end
     pane.boxSerial = st.serial
     local box = pane.box
-    if st.search and not (box.HasFocus and box:HasFocus()) and trim(box:GetText()) ~= st.search
-        and st.search ~= pane.ranText then
+    if st.search and not (box.HasFocus and box:HasFocus()) and trim(box:GetText()) ~= st.search then
         box:SetText(st.search)
     end
 end

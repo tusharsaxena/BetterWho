@@ -504,6 +504,7 @@ function S.Run(id)
     pending = { id = id, serial = NS.WhoRunner.State().serial, root = data() }
     applyFilters(e.filters)
     NS.MainWindow.Open("search")
+    NS.SearchTab.ShowSearch()
     return true
 end
 
