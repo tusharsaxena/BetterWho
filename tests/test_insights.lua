@@ -304,6 +304,35 @@ test("insights_narrow: the tiles wrap to two rows and the charts stack", fresh(f
     end)
 end))
 
+test("insights_scroll_clamp: content that got shorter never leaves the scroll past its end", fresh(function()
+    atWidth(640, function(d)
+        local scroll, content = d.pane.scroll, d.pane.content
+        local height
+        local getHeight = content.GetHeight
+        rawset(content, "SetSize", function(_, _, h) height = h end)   -- the kit's frames keep no size
+        rawset(content, "GetHeight", function() return height end)
+        IT.MarkLayout()
+        -- the client's range lags the layout by a frame: here it always answers the first one
+        local tall = content:GetHeight()
+        rawset(scroll, "GetVerticalScrollRange", function() return tall - 200 end)
+        scroll:__setGeom(640, 200)
+        for _ = 1, 100 do scroll:__fire("OnMouseWheel", -1) end
+        assertEqual(scroll:GetVerticalScroll(), tall - 200, "the wheel stops at the bottom")
+
+        d.pane:__setGeom(1268, 600)
+        IT.MarkLayout()
+        local short = content:GetHeight()
+        assertTrue(short < tall, "two columns are shorter")
+        assertEqual(scroll:GetVerticalScroll(), short - 200, "the offset comes back with the content")
+
+        scroll:__setGeom(1268, short + 50)   -- a window tall enough for all of it
+        scroll:__fire("OnSizeChanged", 1268, short + 50)
+        assertEqual(scroll:GetVerticalScroll(), 0, "nothing left to scroll")
+        content.SetSize, content.GetHeight = nil, getHeight
+        scroll.GetVerticalScrollRange, scroll.__geomLive = nil, nil
+    end)
+end))
+
 test("insights_mostseen_card: the most seen tile says a click opens the card, on the History tab", fresh(function()
     atWidth(1268, function(d)
         local tile

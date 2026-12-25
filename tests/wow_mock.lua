@@ -58,6 +58,7 @@ return function()
     installPaint(M)
     -- An edit box's text and focus (the Search tab's box, modules/SearchTab.lua): the kit's frame
     -- answers its own table to every getter it does not model, so the box records what it is told.
+    -- A scroll frame keeps the offset it is given and, as the client's does, never clamps it.
     local createFrame = M.CreateFrame
     M.CreateFrame = function(kind, ...)
         local f = createFrame(kind, ...)
@@ -67,6 +68,9 @@ return function()
             rawset(f, "SetFocus", function(self) self.__focus = true; return self end)
             rawset(f, "ClearFocus", function(self) self.__focus = false; return self end)
             rawset(f, "HasFocus", function(self) return self.__focus == true end)
+        elseif kind == "ScrollFrame" then
+            rawset(f, "SetVerticalScroll", function(self, v) self.__scroll = v; return self end)
+            rawset(f, "GetVerticalScroll", function(self) return self.__scroll or 0 end)
         end
         return f
     end

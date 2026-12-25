@@ -245,6 +245,14 @@ local BAR = {
     exportTip = L["Copy the figures as CSV or TSV."],
 }
 
+-- Scroll to `offset`, held inside the content. The range is worked out from the two heights: a plain
+-- scroll frame never pulls its own offset back when the content gets shorter, and the client's
+-- GetVerticalScrollRange can lag a layout by a frame.
+local function scrollTo(pane, offset)
+    local max = math.max(0, (pane.content:GetHeight() or 0) - (pane.scroll:GetHeight() or 0))
+    pane.scroll:SetVerticalScroll(math.max(0, math.min(max, offset)))
+end
+
 local function buildScroll(pane, bar)
     local scroll = CreateFrame("ScrollFrame", nil, pane)
     scroll:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -4)
@@ -253,12 +261,14 @@ local function buildScroll(pane, bar)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
     scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
-        local max = self:GetVerticalScrollRange() or 0
-        self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - delta * SCROLL_STEP)))
-    end)
-    scroll:SetScript("OnSizeChanged", function() pane.layoutKey = nil end)
     pane.scroll, pane.content = scroll, content
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        scrollTo(pane, (self:GetVerticalScroll() or 0) - delta * SCROLL_STEP)
+    end)
+    scroll:SetScript("OnSizeChanged", function(self)
+        pane.layoutKey = nil
+        scrollTo(pane, self:GetVerticalScroll() or 0)
+    end)
 end
 
 local function buildCharts(pane)
@@ -396,6 +406,7 @@ local function layout(pane, w)
     local y = placeSections(pane, placeCards(pane, r, w), w)
     y, pane.heatCells = NS.Heatmap.Render(ctx, "heat", pane.headers.heat, heatGrid(r), y, w, IT.PAD)
     pane.content:SetSize(w, math.max(1, IT.PAD - y))
+    scrollTo(pane, pane.scroll:GetVerticalScroll() or 0)
 end
 
 -- Whether the figures in hand must be tallied again: none yet, a filter changed since, or stale and
