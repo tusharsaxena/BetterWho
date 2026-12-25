@@ -60,7 +60,7 @@ Work happens in `GIT/#Worktrees/ux/<repo>` on `feat/2026-12-26-ux-redesign`; a l
 | Q1 | Build modal | modules/SearchBuilder.lua | done | 93028bb, 781ec71 |
 | Q2 | Start page, recent searches, saved detail in Search, no Saved tab, Continue and Stop | modules/SearchTab.lua, SavedTab.lua, Saved.lua | done | 6acb2e2, cc7fb12 |
 | G1 | Guilds pick text, buttons through NS.UI | modules/GuildsTab.lua | done | 942bc91 |
-| T1 | Tooltip sweep over every control, with a case that fails on a bare one | all tabs | todo | |
-| D1 | Test mode data, docs, smoke rows, test-cases.md, README | docs/, modules/TestData.lua | todo | |
-| R1 | Whole-branch review and fixes | | todo | |
+| T1 | Tooltip sweep over every control, with a case that fails on a bare one | all tabs | done | 3e9032a..d8a68e7 |
+| D1 | Test mode data, docs, smoke rows, test-cases.md, README | docs/, modules/TestData.lua | done | df6ceaa..340ea54, 030b381 |
+| R1 | Whole-branch review and fixes | | done | 846a32d, 5012986, d94e806, 3ea0356 and later |
 | M1 | Owner's in-game check, merge, delete branches and worktrees | | owner | |
