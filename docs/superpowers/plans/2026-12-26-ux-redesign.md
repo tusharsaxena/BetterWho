@@ -48,10 +48,12 @@ Work happens in `GIT/#Worktrees/ux/<repo>` on `feat/2026-12-26-ux-redesign`; a l
 
 | Id | Task | Files | Status | Commit |
 |---|---|---|---|---|
-| F1 | Tip, UI helpers; no tab line; size; right pane clears on tab switch; `wide`, `pick` | core/Tip.lua, core/UI.lua, core/Constants.lua, modules/MainWindow.lua, SplitPane.lua, Window.lua | todo | |
-| F2 | Lifetime count, character classes, schema step 4 | modules/Store.lua, core/Database.lua, defaults/Profile.lua | todo | |
-| F3 | Inspect retries, slot states, incomplete reads | modules/Inspect.lua, core/Compat.lua | todo | |
-| S1 | The standard's rule; Combat Trail and Bank Ledger lines | the three sibling repos | todo | |
+| F1 | Tip, UI helpers; no tab line; size; right pane clears on tab switch; `wide`, `pick` | core/Tip.lua, core/UI.lua, core/Constants.lua, modules/MainWindow.lua, SplitPane.lua, Window.lua | done | 842a1e7 |
+| F2 | Lifetime count, character classes, schema step 4 | modules/Store.lua, core/Database.lua, defaults/Profile.lua | done | dd2ac3a |
+| F3 | Inspect retries, slot states, incomplete reads | modules/Inspect.lua, core/Compat.lua | done | b58b3c5 |
+| S1 | The standard's rule; Combat Trail and Bank Ledger lines | the three sibling repos | done | CT f5a860a, BL abf5de9, Std 9181c68 |
+| F4 | Review fixes: partial reads, extra slots, kept item level; WoW Forever's ranged slot is a gear slot there | modules/Store.lua, Inspect.lua | todo | |
+| F5 | Docked opening fits beside the Who list; Character Ledger's tab line | modules/Window.lua, CharacterLedger | todo | |
 | C1 | CardView, the full card, the popup and its place | modules/CardView.lua, Card.lua, CardData.lua, Popup.lua | todo | |
 | H1 | LetterMenu, class colors, filter outline, History columns | modules/LetterMenu.lua, FilterBar.lua, HistoryTab.lua | todo | |
 | H2 | Insights full width, tiles, two columns, heatmap shading | modules/InsightsTab.lua, Heatmap.lua | todo | |

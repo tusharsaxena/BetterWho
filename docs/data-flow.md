@@ -65,13 +65,18 @@ stored with `NS.Store.GroupLoot`. The card reads `NS.Groups.For(key)` and `NS.Gr
 
 `NS.Inspect.Request(unit, manual)` queues one job per GUID: automatic ones from the target and the
 roster (only out of combat, with `capture.inspect` and `capture.world` on, and not within
-`Inspect.TTL`, an hour, of the person's last inspect), manual ones from the card ahead of them.
+`Inspect.TTL`, an hour, of the person's last inspect, or `Inspect.PARTIAL_TTL`, a minute, when that one
+ended with slots still loading), manual ones from the card ahead of them.
 `NS.Inspect.Pump` sends one `NS.Compat.NotifyInspect` at a time, `Inspect.SPACING` (2 s) after the
 last one anyone made (the `NotifyInspect` hook), never in combat and never while Blizzard's inspect
 window is open; the job's unit is found again by GUID, and a job whose player has gone, cannot be
-inspected or is out of range is dropped. `INSPECT_READY` is read `Inspect.READ_DELAY` later: slots
-1-19's links, the item level, the spec and (Retail) the talent string go to `NS.Store.SetInspect`,
-which keeps them on the person as `inspect` and sends `PERSON_UPDATED`; then the client's inspect is
+inspected or is out of range is dropped. `INSPECT_READY` is read `Inspect.READ_DELAY` later: the gear
+slots' links (`NS.Inspect.GEAR_SLOTS`), the item level, the spec and (Retail) the talent string go to
+`NS.Store.SetInspect`, which keeps them on the person as `inspect` and sends `PERSON_UPDATED`. A slot
+whose item has an id but no link yet is `pending`: the client is asked to load the item
+(`NS.Compat.RequestItemData`), and the pending slots are read again every `Inspect.RETRY_EVERY` (0.6 s),
+`Inspect.RETRIES` (5) times at most, while a unit still holds the GUID, each better read stored. After
+the last read the client's inspect is
 released. No reply within `Inspect.READY_TIMEOUT` (4 s) ends the flight. The stand-down releases an
 inspect in flight and forgets the queue.
 

@@ -139,7 +139,8 @@ return function()
         return ctx.instanceName, ctx.instanceType, ctx.difficultyID or 0, ctx.difficultyName
     end
     -- The inspect reads (modules/Inspect.lua through core/Compat.lua): a unit row's `items`
-    -- ({[slot] = link}), `ilvl`, `spec`, `talents`, `canInspect` (default true) and `inRange` (default
+    -- ({[slot] = link}), `ids` ({[slot] = item id}, for an item whose link the client has not loaded; a
+    -- slot with a link answers the link's own id), `ilvl`, `spec`, `talents`, `canInspect` (default true) and `inRange` (default
     -- true). NotifyInspect records each unit in `M.__notified`; ClearInspectPlayer counts in
     -- `M.__inspectCleared`.
     M.__notified, M.__inspectCleared = {}, 0
@@ -157,6 +158,18 @@ return function()
         local u = row(unit)
         return u and u.items and u.items[slot] or nil
     end
+    M.GetInventoryItemID = function(unit, slot)
+        local u = row(unit)
+        if not u then return nil end
+        if u.ids and u.ids[slot] then return u.ids[slot] end
+        local link = u.items and u.items[slot]
+        if type(link) == "string" then return tonumber(link:match("|Hitem:(%d+)")) end
+        return link   -- a secret link's id is a secret too
+    end
+    -- the items the client was asked to load, in order (Compat.RequestItemData)
+    M.__itemRequests = {}
+    M.C_Item = M.C_Item or {}
+    M.C_Item.RequestLoadItemDataByID = function(id) M.__itemRequests[#M.__itemRequests + 1] = id end
     M.C_PaperDollInfo = M.C_PaperDollInfo or {}
     M.C_PaperDollInfo.GetInspectItemLevel = function(unit)
         local u = row(unit)

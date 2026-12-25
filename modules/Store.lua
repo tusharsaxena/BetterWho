@@ -24,8 +24,18 @@ local _, NS = ...
 -- closes and writes through OpenGroup, CloseGroup, GroupPlace, GroupLoot and StampGroups. At most one
 -- entry per person is open, and it is always the newest.
 --
--- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, spec,
--- talents}`, the last read only; modules/Inspect.lua decides when and writes through SetInspect.
+-- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, slots,
+-- spec, talents}`, the last read only; modules/Inspect.lua decides when and writes through SetInspect,
+-- which keeps a link already known when the new read has the same item with no link yet.
+--
+-- TIMES SEEN is a lifetime count on the person, `seen`: Record raises it by one each time it stores a
+-- new sighting (never for one inside the cooldown), and nothing lowers it. The per-person cap, the
+-- prune and a deleted row leave it alone; it goes with the person (Forget) and with the history
+-- (Purge). Schema step 4 starts it from the sightings still kept (BackfillSeen).
+--
+-- THE PLAYER'S CHARACTERS: `charClass[name]` is the class token of each of the player's own characters,
+-- by the "seen by" name (Compat.CharacterKey), stamped at login (a STAND_UP step, at the end). It is
+-- not history, so neither prune nor Purge touches it.
 --
 -- THE KEY (spec §6.2) is an identity, never displayed: "Name-realm" with the name's letters folded
 -- to a capital and lower case and the realm stripped of spaces and hyphens and lowercased, the
@@ -444,8 +454,11 @@ local function config()
         ret.peopleDays or dr.peopleDays, ret.perPerson or dr.perPerson
 end
 
+-- A person with every fact a unit gives is sixteen fields, which is one table size: a seventeenth
+-- doubles the table (640 bytes a person, 30,000 at the cap). So `tags` is made by the first tag (AddTag),
+-- and its readers take nil for none.
 local function newPerson(key, t)
-    return { key = key, firstSeen = t, levels = {}, guilds = {}, tags = {} }
+    return { key = key, firstSeen = t, levels = {}, guilds = {} }
 end
 
 -- Whether a stored sighting in `zoneId` falls inside the cooldown before `t` (newest first; the
@@ -562,6 +575,7 @@ function Store.Record(s)
         t = t, zone = zone, subzone = plainText(s.subzone), level = level, guild = guild, source = source,
         by = plainText(s.by) or NS.Compat.CharacterKey(),
     })
+    if stored then p.seen = (p.seen or 0) + 1 end
     changed(key)
     return stored and "new" or "deduped"
 end
@@ -757,6 +771,55 @@ function Store.SightingCount(key)
     return list and #list or 0
 end
 
+--- How many times `key` was seen, over the person's whole life in the store (TIMES SEEN): 0 for
+--- someone never seen.
+--- @param key string
+--- @return number
+function Store.SeenCount(key)
+    local p = Store.Person(key)
+    return p and p.seen or 0
+end
+
+--- Start TIMES SEEN on root `r` for people stored before it was counted (schema step 4,
+--- core/Database.lua): the sightings still kept, and at least 1 for a person with a first or last seen
+--- time. A count already there is never lowered, so a second run changes nothing.
+--- @param r table
+function Store.BackfillSeen(r)
+    ensure(r)
+    for key, p in pairs(r.people) do
+        local list = r.sightings[key]
+        local n = list and #list or 0
+        if n == 0 and (p.firstSeen or p.lastSeen) then n = 1 end
+        if n > (p.seen or 0) then p.seen = n end
+    end
+end
+
+-- ── the player's own characters ──────────────────────────────────────────────────────────────
+
+--- Remember that the player's own character `name` (a sighting's "seen by" name) is of class `token`.
+--- A missing or secret name or class changes nothing.
+--- @param name string
+--- @param token string
+function Store.SetCharClass(name, token)
+    name, token = plainText(name), plainText(token)
+    if not (name and token) then return end
+    local r = home()
+    r.charClass = r.charClass or {}
+    r.charClass[name] = token
+end
+
+--- The class token of the player's own character `name`, or nil when it has not logged in since the
+--- classes were kept. Asks the overlay, then the real root.
+--- @param name string
+--- @return string|nil
+function Store.CharClass(name)
+    name = plainText(name)
+    if not name then return nil end
+    local own = home().charClass
+    local sample = overlay and overlay.charClass
+    return sample and sample[name] or own and own[name] or nil
+end
+
 -- ── notes, tags, contact ─────────────────────────────────────────────────────────────────────
 
 -- The person for `key`, created bare when a note or tag lands on someone never seen.
@@ -810,27 +873,62 @@ end
 
 -- ── the inspect cache (modules/Inspect.lua decides, this writes) ──────────────────────────────
 
---- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
---- class?, race?, sex?) as their `inspect` = { t, ilvl, items = {[slot] = link}, spec, talents },
---- replacing the last one. The person is created when never seen. A secret or non-item link, and
---- any other secret field, is dropped; a read with neither an item nor an item level stores nothing.
---- Answers the key, or nil when nothing was stored.
---- @param who table
---- @param data table { t, ilvl?, items?, spec?, talents? }
---- @return string|nil
-function Store.SetInspect(who, data)
-    if type(who) ~= "table" or type(data) ~= "table" then return nil end
-    local t = plainNumber(data.t)
-    if not t then return nil end
+local function linkID(link)
+    return tonumber(link:match("|Hitem:(%d+)"))
+end
+
+-- The item links of a read that are plain item links, and whether there is one.
+local function plainLinks(given)
     local items, any = {}, false
-    for slot, link in pairs(type(data.items) == "table" and data.items or {}) do
+    for slot, link in pairs(type(given) == "table" and given or {}) do
         link = plainText(link)
         if type(slot) == "number" and link and link:find("|Hitem:", 1, true) then
             items[slot], any = link, true
         end
     end
+    return items, any
+end
+
+-- Whether a read names an item in some slot without its link.
+local function namesItem(data)
+    for slot, id in pairs(type(data.ids) == "table" and data.ids or {}) do
+        if plainNumber(id) and data.slots and data.slots[slot] == "pending" then return true end
+    end
+    return false
+end
+
+-- The slot states of a read laid over the links known before (`known`): a pending slot whose item is
+-- the known link's (or cannot be told) takes that link into `items`. Nil for a read with no states.
+local function mergeSlots(data, items, known)
+    if type(data.slots) ~= "table" then return nil end
+    local slots, ids = {}, type(data.ids) == "table" and data.ids or {}
+    for slot, state in pairs(data.slots) do
+        local id, old = plainNumber(ids[slot]), known[slot]
+        if state ~= "empty" and not items[slot] and old and (id == nil or linkID(old) == id) then
+            items[slot] = old
+        end
+        slots[slot] = items[slot] and "item" or state == "empty" and "empty" or "pending"
+    end
+    return slots
+end
+
+--- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
+--- class?, race?, sex?) as their `inspect` = { t, ilvl, items = {[slot] = link}, slots = {[slot] =
+--- "item"|"empty"|"pending"}, spec, talents }, replacing the last one, except that a pending slot (an
+--- item with no link yet, its id in `ids`) keeps the link already known for the same item and is then
+--- an "item" slot. The person is created when never seen. A secret or non-item link, and any other
+--- secret field, is dropped; a read with no item and no item level stores nothing. A read without
+--- `slots` stores none. Answers the key, or nil when nothing was stored.
+--- @param who table
+--- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents? }
+--- @return string|nil
+function Store.SetInspect(who, data)
+    if type(who) ~= "table" or type(data) ~= "table" then return nil end
+    local t = plainNumber(data.t)
+    if not t then return nil end
+    local items, any = plainLinks(data.items)
     local ilvl = plainNumber(data.ilvl)
-    if not (any or ilvl) then return nil end
+    if not (any or ilvl or namesItem(data)) then return nil end
     local r = home()
     local key, name, realm = resolveKey(r, who)
     if not key then return nil end
@@ -842,7 +940,8 @@ function Store.SetInspect(who, data)
     end
     local guid = updateIdentity(p, name, realm, who)
     if guid then r.guids[guid] = key end
-    p.inspect = { t = t, ilvl = ilvl, items = items, spec = plainNumber(data.spec),
+    local slots = mergeSlots(data, items, p.inspect and p.inspect.items or {})
+    p.inspect = { t = t, ilvl = ilvl, items = items, slots = slots, spec = plainNumber(data.spec),
         talents = plainText(data.talents) }
     changed(key)
     return key
@@ -1245,8 +1344,17 @@ function Store.Purge()
     changed(nil)
 end
 
+-- A stored inspect: its fields, each item link and each slot's state.
+local function inspectBytes(ins)
+    local bytes = 64 + #(ins.talents or "")
+    for _, link in pairs(ins.items or {}) do bytes = bytes + 16 + #link end
+    for _, state in pairs(ins.slots or {}) do bytes = bytes + 16 + #state end
+    return bytes
+end
+
 local function personBytes(p)
-    local bytes = 160 + #(p.note or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
+    local bytes = 176 + #(p.note or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
+    if p.inspect then bytes = bytes + inspectBytes(p.inspect) end
     for _, g in ipairs(p.groups or {}) do
         bytes = bytes + 96
         for _, l in ipairs(g.loot or {}) do bytes = bytes + 40 + #(l[2] or "") end
@@ -1336,4 +1444,9 @@ function Store.Stats()
     local w = Store.StatsWalker()
     w.Step(nil)
     return w.Result()
+end
+
+-- THE PLAYER'S CHARACTERS: this one, at every login (and stand-up).
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    Store.SetCharClass(NS.Compat.CharacterKey(), NS.Compat.PlayerClass())
 end

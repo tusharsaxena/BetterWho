@@ -82,7 +82,8 @@ local function lib()
     return LibStub and LibStub("LibKa0s-Sim-1.0", true)
 end
 
---- The sample player ("you") and their alt, as "seen by" names: { you, alt }, or {} without the library.
+--- The sample player ("you") and their alt, as "seen by" names, with the alt's class
+--- token: { you, alt, altClass }, or {} without the library.
 --- @return table
 function TD.Seers()
     local Sim = lib()
@@ -91,7 +92,8 @@ function TD.Seers()
     -- the alt is the crowd's next person past the ones seen, so it is never one of them
     local crowd = NS.SampleCrowd(TD.CROWD + 1, TD.SEED)
     local alt = crowd[TD.CROWD + 1]
-    return { you = you.fullName, alt = alt and alt.fullName or you.fullName }
+    return { you = you.fullName, alt = alt and alt.fullName or you.fullName,
+        altClass = alt and alt.classFile or nil }
 end
 
 --- The sample people in order: the five protagonists, then `crowd` of the library's crowd (default
@@ -180,12 +182,13 @@ local function gear(Store, people, now)
     local base = ILVL[client()] or ILVL.retail
     for _, p in ipairs(people) do
         if p.i <= 5 or p.i % 5 == 0 then
-            local items, worn = {}, 0
+            local items, slots, worn = {}, {}, 0
+            for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
             for g, row in ipairs(TD.GEAR) do
-                if g <= 6 + p.i % 5 then items[row[1]], worn = TD.Link(row), worn + 1 end
+                if g <= 6 + p.i % 5 then items[row[1]], slots[row[1]], worn = TD.Link(row), "item", worn + 1 end
             end
             Store.SetInspect(who(p), { t = now - HOUR * (p.i % 12 + 1), ilvl = base + worn, items = items,
-                spec = p.specID })
+                slots = slots, spec = p.specID })
         end
     end
 end
@@ -257,6 +260,9 @@ function TD.Build(now)
     local was = Store.Overlay(nil)
     local ok, err = pcall(function()
         local people, seers = TD.People(), TD.Seers()
+        -- the sample "you" is of the player's own class, as the library's SampleYouAs has it
+        Store.SetCharClass(seers.you, NS.Compat.PlayerClass())
+        Store.SetCharClass(seers.alt, seers.altClass)
         for _, p in ipairs(people) do sightings(Store, p, now, seers) end
         groups(Store, people, now)
         gear(Store, people, now)

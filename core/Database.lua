@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 3
+NS.SCHEMA_VERSION = 4
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -28,11 +28,31 @@ local function liftRetention(sv)
     for k, v in pairs(best) do keep[k] = v end
 end
 
+-- 3 -> 4 (the UX redesign of 2026-12-26). TIMES SEEN starts from the sightings still kept
+-- (modules/Store.lua's BackfillSeen). The window opens larger now, so a stored size under the new
+-- default is raised to it, each dimension on its own, in every profile; the stamp makes that once, so a
+-- window made smaller afterwards stays smaller. The Saved tab is gone (its searches are on Search), so
+-- a window left on it opens on Search. The two numbers are this step's own, not C.WINDOW's: a later
+-- default must not change what this step does.
+local OPEN_W, OPEN_H = 1280, 740
+
+local function redesign(sv)
+    NS.Store.BackfillSeen(sv and sv.global or NS.db.global)
+    for _, profile in pairs(sv and sv.profiles or {}) do
+        local w = type(profile.window) == "table" and profile.window or {}
+        if type(w.size) == "table" then
+            w.size = { math.max(tonumber(w.size[1]) or 0, OPEN_W), math.max(tonumber(w.size[2]) or 0, OPEN_H) }
+        end
+        if w.tab == "saved" then w.tab = "search" end
+    end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
     { to = 2, run = function(sv) NS.Store.EnsureTables(sv and sv.global or NS.db.global) end },
     { to = 3, run = liftRetention },
+    { to = 4, run = redesign },
 }
 
 function NS:InitDB()

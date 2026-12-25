@@ -4,18 +4,21 @@ local _, NS = ...
 -- a time and stored on the person (NS.Store.SetInspect), so the card shows them long after the player
 -- has gone. Adapted from Drop Watcher's inspect broker, cut down to what a card needs.
 --
--- WHAT IS STORED. person.inspect = { t, ilvl, items = {[slot] = link}, spec, talents } (docs/schema.md):
--- `t` the time of the read, `ilvl` the client's equipped item level, `items` the links of slots 1-19
--- that answered, `spec` the specialization id (class-wide on WoW Forever, forever-quirks-§6) and
--- `talents` the loadout import string (Retail only, probe P-TALENTS). Each read replaces the last; a
--- read with neither an item nor an item level (the client cleared its inspect first) stores nothing.
+-- WHAT IS STORED. person.inspect = { t, ilvl, items = {[slot] = link}, slots = {[slot] = state}, spec,
+-- talents } (docs/schema.md): `t` the time of the read, `ilvl` the client's equipped item level, `items`
+-- the links that answered, `slots` what is known of each of the sixteen GEAR_SLOTS (below), `spec` the
+-- specialization id (class-wide on WoW Forever, forever-quirks-§6) and `talents` the loadout import string
+-- (Retail only, probe P-TALENTS). Each read replaces the last, but never drops a link already
+-- known for an item it saw without its link (Store.SetInspect); a read with neither an item nor an item
+-- level (the client cleared its inspect first) stores nothing.
 -- Secret values are skipped field by field (spec §6.1).
 --
 -- AUTO AND MANUAL. Request(unit, manual). Auto requests come from PLAYER_TARGET_CHANGED (the target)
 -- and the roster (each member, one pass a second after a burst settles); they run only with *Inspect
 -- automatically* (`capture.inspect`) and *Record in the open world* (`capture.world`) on, only out
--- of combat, and never again inside TTL seconds of the person's last inspect. A manual request (the
--- card's Inspect, the unit-frame menu) ignores the switches and the TTL and goes ahead of every auto
+-- of combat, and never again inside TTL seconds of the person's last inspect (PARTIAL_TTL when that one
+-- ended with slots still pending: soon, but not at every target swap). A manual request (the card's
+-- Inspect, the unit-frame menu) ignores the switches and the TTL and goes ahead of every auto
 -- job. Neither inspects a non-player, the player, or a unit whose name or GUID is secret.
 --
 -- THE QUEUE. One job per GUID, manual ones first, each in arrival order, at most QUEUE_CAP. One
@@ -26,8 +29,16 @@ local _, NS = ...
 -- again by GUID (a token can move); a job whose player is gone, cannot be inspected or is out of
 -- range is dropped, not retried: the next target change or roster pass asks again.
 --
--- THE READ. INSPECT_READY for the job in flight is read READ_DELAY seconds later, then the client's
--- inspect is released (ClearInspectPlayer), unless Blizzard's inspect window has taken it. An
+-- THE READ. INSPECT_READY for the job in flight is read READ_DELAY seconds later. The client knows a
+-- worn item's id at once but answers no link until it has loaded the item (midnight-quirks §3), so each
+-- slot is one of three: "item" (its link), "pending" (an item, no link yet) or "empty" (neither). What
+-- was read is stored at once; the client is asked to load the pending items, and their slots are read
+-- again every RETRY_EVERY seconds, RETRIES times at most, each better read stored over the last. An item
+-- level with no item in any slot is gear that has not arrived, not a bare player: every slot is pending.
+-- A retry that finds nothing in a pending slot leaves it pending (the client let the inspect go). The
+-- retries end when nothing is pending, when they run out, or when no unit holds the GUID any more; only
+-- then is the flight over and the client's inspect released (ClearInspectPlayer), unless Blizzard's
+-- inspect window has taken it, and only then does the queue move on. An
 -- INSPECT_READY nobody here asked for (the player's own inspect, another addon's) is read the same
 -- way when the player is in sight, for free. No reply within READY_TIMEOUT seconds ends the flight and
 -- the queue moves on.
@@ -54,7 +65,16 @@ Inspect.TTL           = 3600   -- seconds: an auto request inside this of the la
 Inspect.ROSTER_DELAY  = 1      -- seconds: a burst of GROUP_ROSTER_UPDATE becomes one pass
 Inspect.QUEUE_CAP     = 40     -- jobs; a raid's worth
 Inspect.RECHECK       = 1      -- seconds between looks while Blizzard's inspect window holds the queue
-Inspect.FIRST_SLOT, Inspect.LAST_SLOT = 1, 19   -- head .. tabard
+Inspect.RETRY_EVERY   = 0.6    -- seconds between two reads of the slots still pending
+Inspect.RETRIES       = 5      -- reads after the first, about three seconds in all
+Inspect.PARTIAL_TTL   = 60     -- seconds: TTL for a person whose last inspect ended with pending slots
+
+--- The sixteen gear slots in the card's order: head, neck, shoulders, back, chest, wrists, hands, waist,
+--- legs, feet, the two rings, the two trinkets, main hand, off hand.
+Inspect.GEAR_SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17 }
+-- Read for their links alone, with no state and no retry of their own: the shirt and the tabard, which
+-- are not gear, and WoW Forever's ranged slot.
+local EXTRA_SLOTS = { 4, 18, 19 }
 
 --- The clock the spacing and timeouts read (seconds, GetTime). A field so the suites can hold it.
 --- @return number
@@ -141,22 +161,71 @@ end
 
 -- ── the read ─────────────────────────────────────────────────────────────────────────────────
 
--- Read `unit` (which must still hold `guid`) and store it. Answers the key, or nil.
-local function read(unit, guid)
-    if not (unit and names(unit, guid)) then return nil end
-    local who = NS.Compat.UnitPlayer(unit)
-    if not who then return nil end
-    local Compat, items = NS.Compat, {}
-    for slot = Inspect.FIRST_SLOT, Inspect.LAST_SLOT do
-        items[slot] = Compat.InventoryItemLink(unit, slot)
+-- A read in progress is `rd` = { guid, unit, flight, t, tries, items, slots, ids, ilvl, spec, talents,
+-- stored }: `items`, `slots` and `ids` by slot, filled over the first read and its retries.
+
+-- Read one slot of `unit` into `rd`; answers whether that taught anything new.
+local function readSlot(rd, unit, slot)
+    local link = NS.Compat.InventoryItemLink(unit, slot)
+    if link then
+        rd.items[slot], rd.slots[slot] = link, "item"
+        return true
     end
-    local key = NS.Store.SetInspect(who, {
-        t = Inspect.stamp(), ilvl = Compat.InspectItemLevel(unit), items = items,
-        spec = Compat.InspectSpecID(unit), talents = Compat.InspectTalents(unit),
-    })
-    if key then counters.stored = counters.stored + 1 end
-    NS.Debug(TAG, "read %s: %s", tostring(key or guid), key and "stored" or "nothing to store")
-    return key
+    local id, hidden = NS.Compat.InventoryItemID(unit, slot)
+    local news = rd.slots[slot] == nil
+    if news then rd.slots[slot] = (id or hidden) and "pending" or "empty" end
+    if id and id ~= rd.ids[slot] then
+        rd.ids[slot], news = id, true
+        NS.Compat.RequestItemData(id)
+    end
+    return news
+end
+
+-- How many of `slots` are in `state`.
+local function countSlots(slots, state)
+    local n = 0
+    for _, s in pairs(slots) do
+        if s == state then n = n + 1 end
+    end
+    return n
+end
+
+-- Read the gear slots not settled yet, and the extra ones; answers whether anything changed.
+local function readGear(rd, unit)
+    local changed, wasBare = false, rd.bare
+    if wasBare then rd.slots = {} end
+    for _, slot in ipairs(Inspect.GEAR_SLOTS) do
+        local state = rd.slots[slot]
+        if state == nil or state == "pending" then changed = readSlot(rd, unit, slot) or changed end
+    end
+    rd.bare = countSlots(rd.slots, "empty") == #Inspect.GEAR_SLOTS
+    if rd.bare then
+        for _, slot in ipairs(Inspect.GEAR_SLOTS) do rd.slots[slot] = "pending" end
+    end
+    for _, slot in ipairs(EXTRA_SLOTS) do
+        rd.items[slot] = rd.items[slot] or NS.Compat.InventoryItemLink(unit, slot)
+    end
+    return changed and not (wasBare and rd.bare)
+end
+
+-- Read `unit` (which holds the read's GUID) and store what is better than before.
+local function read(rd, unit, who)
+    local Compat = NS.Compat
+    local changed = readGear(rd, unit)
+    local ilvl = Compat.InspectItemLevel(unit) or rd.ilvl
+    local spec = rd.spec or Compat.InspectSpecID(unit)
+    local talents = rd.talents or Compat.InspectTalents(unit)
+    if ilvl ~= rd.ilvl or spec ~= rd.spec or talents ~= rd.talents then changed = true end
+    rd.ilvl, rd.spec, rd.talents = ilvl, spec, talents
+    if not changed then return end
+    local key = NS.Store.SetInspect(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
+        ids = rd.ids, spec = rd.spec, talents = rd.talents })
+    if key and not rd.stored then
+        rd.stored = true
+        counters.stored = counters.stored + 1
+    end
+    NS.Debug(TAG, "read %s (try %d): %s, %d slots pending", tostring(key or rd.guid), rd.tries,
+        key and "stored" or "nothing to store", countSlots(rd.slots, "pending"))
 end
 
 -- ── the pump ─────────────────────────────────────────────────────────────────────────────────
@@ -238,13 +307,19 @@ local function insert(job)
     table.insert(queue, at, job)
 end
 
+-- How long the stored inspect `ins` counts as fresh: TTL, or PARTIAL_TTL while a slot is pending.
+local function freshFor(ins)
+    if countSlots(ins.slots or {}, "pending") == 0 then return Inspect.TTL end
+    return math.min(Inspect.PARTIAL_TTL, Inspect.TTL)
+end
+
 -- Why an auto request is not queued, or nil when it may be.
 local function autoRefusal(key)
     if setting("inspect") == false or setting("world") == false then return "off" end
     if parked() then return "combat" end
     local p = key and NS.Store.Person(key)
-    local last = p and p.inspect and p.inspect.t
-    if last and Inspect.stamp() - last < Inspect.TTL then return "fresh" end
+    local last = p and p.inspect
+    if last and last.t and Inspect.stamp() - last.t < freshFor(last) then return "fresh" end
     return nil
 end
 
@@ -269,8 +344,8 @@ end
 
 --- Ask for `unit`'s inspect. `manual` (the card, a unit menu) ignores the switches and the TTL and
 --- jumps the auto queue. Answers "queued" (queued, already queued or in flight), or for an auto
---- request "off" (a switch), "combat" or "fresh" (inspected inside TTL seconds); nil for a stood-down
---- addon, no unit, a non-player, the player or a secret name or GUID.
+--- request "off" (a switch), "combat" or "fresh" (inspected inside TTL seconds, or PARTIAL_TTL); nil for
+--- a stood-down addon, no unit, a non-player, the player or a secret name or GUID.
 --- @param unit string
 --- @param manual boolean|nil
 --- @return string|nil
@@ -299,6 +374,29 @@ end
 
 -- ── the events (NS.FEATURE_EVENTS rows; methods of NS.addon) ─────────────────────────────────
 
+-- One step of the read `rd`: read what is not known yet, then wait for the next step or, with nothing
+-- left to wait for, end the read and its flight.
+local function step(rd)
+    local unit = unitFor(rd.guid, rd.unit)
+    local who = unit and NS.Compat.UnitPlayer(unit)
+    if who then
+        read(rd, unit, who)
+        if rd.tries < Inspect.RETRIES and countSlots(rd.slots, "pending") > 0 then
+            rd.tries = rd.tries + 1
+            local name = "read:" .. rd.guid
+            timers[name] = addon:ScheduleTimer(function()
+                timers[name] = nil
+                step(rd)
+            end, Inspect.RETRY_EVERY)
+            return
+        end
+    end
+    if rd.flight and inFlight == rd.flight then
+        endFlight()
+        schedulePump(0)
+    end
+end
+
 addon.OnInspectReady = function(_, _, guid)
     if NS.IsStoodDown() or type(guid) ~= "string" or NS.Compat.IsSecret(guid) then return end
     local f = inFlight and inFlight.guid == guid and inFlight or nil
@@ -312,11 +410,8 @@ addon.OnInspectReady = function(_, _, guid)
     cancel(name)
     timers[name] = addon:ScheduleTimer(function()
         timers[name] = nil
-        read(unit, guid)
-        if inFlight == f and f then
-            endFlight()
-            schedulePump(0)
-        end
+        step({ guid = guid, unit = unit, flight = f, t = Inspect.stamp(), tries = 0, items = {}, slots = {},
+            ids = {} })
     end, Inspect.READ_DELAY)
 end
 
