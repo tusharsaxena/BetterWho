@@ -122,7 +122,8 @@ docked beside the list's window (`NS.Window.DockBeside`); the dock is never save
 
 `modules/Hooks.lua` (spec §3.2 to §3.5; the taint reasoning in [taint.md](taint.md)). Every hook
 turns a name into a person key (`NS.Store.Key`) and calls `NS.Popup.Show(key)` (`modules/Popup.lua`; the main
-window's card only on an install without it). A shift-clicked `player:` link with no chat edit box or name dialog open
+window's card only on an install without it). The popup opens at the screen's center, or where it was
+last dropped (`profile.popup.point`), and asks for one manual inspect when the person is a unit in range. A shift-clicked `player:` link with no chat edit box or name dialog open
 (`hooks.shiftClick`) opens the card; the game's own exact-name `/who` from the same click is
 recorded by the runner's `WHO_LIST_UPDATE` handler when its reply goes to the list, or, when it
 prints in chat, from that result line (`CHAT_MSG_SYSTEM`, `Hooks.REPLY_WINDOW` seconds after the
@@ -164,20 +165,26 @@ group set and the inspect queue. While one runs the sim strip docks under the ti
 
 ## The character card
 
-`modules/CardData.lua` reads one person through `NS.Store.Person` and `NS.Store.Sightings` (Seen's usual
-zones), `NS.Groups.For` and `NS.Groups.Count` (With you, *Grouped N×*), `NS.SearchTab.Known` (*New to
+`modules/CardData.lua` reads one person through `NS.Store.Person`, `NS.Store.SeenCount` (the *seen*
+figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (With you, *Grouped N×*), `NS.SearchTab.Known` (*New to
 you*) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing.
-`modules/Card.lua` draws that model in the right pane and writes only through the store's setters
+`modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the
+whereabouts, the note) for both cards: `modules/Card.lua` in the right pane, with Raider.IO, With you and
+the line that adds a tag; `modules/Popup.lua` in the popup. Both write only through the store's setters
 (`SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
-`NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`). Whisper, Invite, Add
+`NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note still being typed is
+saved to the person it was typed for when the card shows someone else or goes away, and before test mode
+or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, Invite, Add
 friend and Ignore go through `NS.Compat` and store nothing.
 
 ## The History tab
 
-`modules/HistoryTab.lua` reads every sighting through `NS.HistoryView.NewGather`, which steps
+`modules/HistoryTab.lua` lists one row per sighting: When, Player, Lvl, Race, Class, Guild, Zone (the
+sub-zone after it), Source and Seen by, the last in the class color `NS.Store.CharClass` has for that
+character. It reads every sighting through `NS.HistoryView.NewGather`, which steps
 `NS.Store.Walker` one slice a frame (`NS.Store.CHUNK_MS`, `C_Timer.After` between slices), marks each
 level-up before the filters, keeps the rows the live view's filters pass and collects what each filter
-menu can offer; then the rows are sorted (`NewOrder`), grouped (`NewItems`) and the store sized
+menu can offer (the Guild and Zone menus open by letter past twenty names, `NS.LetterMenu.Rows`); then the rows are sorted (`NewOrder`), grouped (`NewItems`) and the store sized
 (`NS.Store.StatsWalker`) in steps of their own, and only then does the read land. A filter change starts
 a new read; a sort, grouping or fold re-orders the rows in hand, a step a frame as well. Each
 `NS.MSG.PERSON_UPDATED` marks the rows stale and, while the tab is on show, times one re-read two seconds
@@ -193,10 +200,12 @@ rows on show, or a stepped gather of every sighting; nothing leaves the player's
 level-up mark and the person fields as the History gather reads them (`NS.HistoryView.MarkUps`,
 `Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`) keeps. The
 tally keeps no rows. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
-the figures land, the tab lays the tiles, the bar sections and the heatmap out through
+the figures land, the tab, which spans the window with no right pane, lays the tiles, the bar sections
+and the heatmap out through
 LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is `modules/Heatmap.lua`'s, on the
 same chart context). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
-stale and, while the tab is on show, times one re-read two seconds on. The tab writes nothing but
+stale and, while the tab is on show, times one re-read two seconds on. The most seen tile's card opens on
+the History tab. The tab writes nothing but
 `profile.savedViews.insights` (Save and Reset); Export hands the modal the figures on show.
 
 ## The Guilds tab
@@ -209,12 +218,26 @@ so a filter or a contacted mark repaints without a new tally; each `NS.MSG.PERSO
 tally stale and, while the tab is on show, times one re-read two seconds on. Whisper and Guild invite
 write the person's contacted mark through `NS.Store.MarkContacted`; Whisper hands the chat box the
 recruit message (`profile.recruit.message`) and sends nothing. **/who all of <guild> ›** hands the Search
-tab a `g-"<guild>"` search (`NS.SearchTab.Submit`, the `/who` runner).
+tab a `g-"<guild>"` search (`NS.SearchTab.Submit`, the `/who` runner). Leaving the tab drops the selected
+guild.
 
-## The Saved tab
+## The start page and the saved searches
 
-`modules/SavedTab.lua` draws `NS.Saved`'s list (`global.saved`, reached through `NS.Store.SavedSearches`).
-A Run (a click: a row's Run, the detail's Run ›, a pinned row in the Search tab's Filter menu, or the login
+With no search in hand the Search tab shows `modules/SearchStart.lua`'s page: `NS.Saved.List`
+(`global.saved`, reached through `NS.Store.SavedSearches`) and `NS.Saved.Recent` (`global.recentSearches`:
+`NS.WhoRunner.Start` notes every search that really started, a typed `/who` included). A search puts its
+results in the page's place; Enter or Search on an empty box, or the box's clear mark, goes back
+(`NS.SearchTab.ToStart`), never while one is running. A saved row's click shows it in the right pane
+(`modules/SavedDetail.lua`: Run now, Edit, Delete, the figures, the new names, the two options).
+
+**Build…**, **Save** and a saved search's **Edit** open `modules/SearchBuilder.lua`'s window over the body.
+Its fields become one spec, `NS.WhoQuery.Format` writes the text it sends on every key, and Search calls
+`NS.WhoRunner.Start` straight from the press, closing the window only after the send. Save asks for the
+name, then calls `NS.Saved.Create`, or `Rename` and `Edit`. The guild and zone suggestions are counted
+from the people summaries, a step a frame, as the window opens. It closes with the window, on a fold, a
+tab pick and the stand-down, and when the store's root is swapped under it.
+
+A Run (a click: a saved row's Run, the detail's Run now, a pinned row in the Search tab's Filter menu, or the login
 reminder's chat link, which `modules/Hooks.lua`'s `SetItemRef` post-hook hands to `NS.Saved.OnItemRef`)
 starts the terms in `NS.WhoRunner`, puts the saved filters on the Search tab and opens it; the rest of the
 run is the Search tab's Continue clicks. On `WHO_DONE` for that run (`modules/Saved.lua`'s own bus target),
