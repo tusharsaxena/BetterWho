@@ -19,7 +19,9 @@ local addonName, NS = ...
 -- rename unbinds every player's key. A press while stood down refuses on the one refusal line.
 --
 -- GEOMETRY (architecture-§5's named owner): `window.point`, `window.size` and `window.minimized`
--- are written here alone, by a drag, a resize and the minimize mark; no control sets them.
+-- are written here alone, by a drag, a resize and the minimize mark; no control sets them. The size
+-- the window opens at is the stored one (else the default) cut to the screen at the window's scale;
+-- the cut is never stored, so a larger screen gets the player's size back.
 --
 -- LOAD-BEARING: creates the binding button and publishes NS.BINDINGS at FILE SCOPE, read by
 -- settings/General.lua's Keybindings tab at FILE SCOPE (the # Modules -> # Settings order).
@@ -95,16 +97,28 @@ local function applyPoint()
     end
 end
 
--- The saved size, at least the minimum (no saved size: the default).
-local function savedSize()
+-- `size` cut to `screen` (UIParent's size, one axis) at the window's `scale`. A screen that cannot be
+-- read cuts nothing.
+local function fit(size, screen, scale)
+    screen = coord(screen)
+    if not screen or screen <= 0 then return size end
+    return math.min(size, math.floor(screen / scale))
+end
+
+-- The size to open at: the saved one (else the default), at least the minimum, and never larger than
+-- the screen, which wins over the minimum.
+local function openSize()
     local s = geometry().size
     local w = type(s) == "table" and tonumber(s[1]) or WIN.WIDTH
     local h = type(s) == "table" and tonumber(s[2]) or WIN.HEIGHT
-    return math.max(WIN.MIN_W, w), math.max(WIN.MIN_H, h)
+    local scale = tonumber(NS.GetSetting("scale")) or 1
+    if scale <= 0 then scale = 1 end
+    return fit(math.max(WIN.MIN_W, w), UIParent:GetWidth(), scale),
+        fit(math.max(WIN.MIN_H, h), UIParent:GetHeight(), scale)
 end
 
 local function applySize()
-    local w, h = savedSize()
+    local w, h = openSize()
     frame:SetSize(w, h)
 end
 
@@ -383,6 +397,8 @@ function W.Show()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
     if W.IsShown() then return true end
+    -- the screen may have changed since the window was built
+    if frame and not frame._folded then applySize() end
     local f = frame or build()
     NS.FadeShow(f)
     W.Render()

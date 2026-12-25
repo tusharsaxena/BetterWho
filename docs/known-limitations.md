@@ -87,7 +87,8 @@ spill rule).
   The split is not draggable and not saved: the window's size is the one thing the player sets. The
   right pane shows the card of the last person asked for, or the active tab's own detail view (a
   tab body's `detail`: Guilds' selected guild, Saved's changes) when it has one and no card was asked
-  for since the tab was picked. The card's person is session-only; the active tab is remembered.
+  for since the tab was picked, else one centered line. Picking a tab drops the card, and leaving
+  Guilds drops the selected guild. A `wide` tab has no right pane. The card's person is session-only; the active tab is remembered.
 - The character card (builder's calls, BW-CARD): the verdict strip, the note and the actions show for
   everyone, a never-seen player included ("Never seen"); every other section hides without data
   (`NS.CardData.Build` leaves it out). The note is one line edited in place: Enter or leaving the box

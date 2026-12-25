@@ -185,3 +185,32 @@ test("window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejec
     f.GetLeft, f.GetTop, f.SetPoint = realLeft, realTop, realSet
     NS.Window.Hide()
 end)
+
+test("window: it opens at 1280 x 740, cut to the screen at the window's scale, and the cut is never stored", function()
+    fresh()
+    local ui, scale = M.UIParent, NS.GetSetting("scale")
+    local realW, realH, realSize = rawget(ui, "GetWidth"), rawget(ui, "GetHeight"), NS.db.profile.window.size
+    NS.Window.Show()
+    NS.Window.Hide()
+    local f = NS.Window.Frame()
+    local realSet, w, h = rawget(f, "SetSize"), nil, nil
+    rawset(f, "SetSize", function(_, x, y) w, h = x, y end)
+    local function openOn(sw, sh, s, size)
+        ui.GetWidth, ui.GetHeight = function() return sw end, function() return sh end
+        NS.db.profile.scale, NS.db.profile.window.size = s, size
+        NS.Window.Show()
+        NS.Window.Hide()
+        return w .. "x" .. h
+    end
+    local got = {
+        openOn(1920, 1080, 1), openOn(1024, 768, 1), openOn(1920, 1080, 2), openOn(0, 0, 1),
+        openOn(1100, 600, 1, { 1500, 900 }),
+    }
+    local stored = NS.db.profile.window.size
+    rawset(f, "SetSize", realSet)
+    rawset(ui, "GetWidth", realW)
+    rawset(ui, "GetHeight", realH)
+    NS.db.profile.scale, NS.db.profile.window.size = scale, realSize
+    assertEqual(table.concat(got, " "), "1280x740 1024x740 960x540 1280x740 1100x600")
+    assertEqual(stored[1], 1500, "the player's own size stands in the profile")
+end)

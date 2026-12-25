@@ -14,15 +14,18 @@ local _, NS = ...
 -- (a tab's own right-pane view, built on demand).
 --
 -- THE TAB BODIES register here (MainWindow.RegisterTab), each `{ build(pane), refresh(pane),
--- footer(pane)|nil, detail = { build(host), refresh(host) }|nil }`: built on the tab's first show,
--- refreshed on every paint while it is the active tab. `footer` answers the footer's status line while
+-- footer(pane)|nil, detail = { build(host), refresh(host), clear()|nil }|nil, wide|nil, pick|nil }`:
+-- built on the tab's first show, refreshed on every paint while it is the active tab. `footer` answers the footer's status line while
 -- the tab is active (the Search tab's "143 people found"), and may answer a second string for the
 -- footer's right line (the History tab's database size); a tab without one leaves both lines empty. A
 -- tab with no body keeps its placeholder line, so the window is never blank. The card registers once (MainWindow.RegisterCard, `{ build(host), show(host, key), hide(host) }`).
 --
--- THE RIGHT PANE shows the card of the person last asked for (ShowCard, a row click in any tab), or
--- the active tab's own detail view when it has one and no card was asked for since the tab was picked
--- (Guilds: the selected guild; Saved: what changed). Picking a tab with a detail view goes back to it.
+-- THE RIGHT PANE shows the card of the person last asked for (ShowCard, a row click in any tab) until
+-- a tab is picked. Picking a tab, the active one too, drops the card: the pane shows the tab's own
+-- detail view when it has one (Guilds: the selected guild; Saved: what changed), else its one centered
+-- line, the tab's `pick`. LEAVING a tab also calls its detail's `clear`, which drops what was selected
+-- there, so a tab is come back to with its pick text. A `wide` tab (Insights) has no right pane: its
+-- list pane spans the window, and a card asked for from it opens on the History tab.
 -- The shown card repaints on NS.MSG.PERSON_UPDATED for its person, or for everyone (a nil key).
 --
 -- STATE. The active tab is `profile.window.tab` (written here alone, by a tab click and Open(tab);
@@ -37,6 +40,7 @@ local MW = NS.MainWindow
 local L, K = NS.L, NS.Constants.WINDOW
 
 MW.TABS = { "search", "saved", "guilds", "history", "insights" }
+local WIDE_CARD_TAB = "history"   -- where a card asked for from a wide tab opens
 local TAB_SET = {}
 for _, key in ipairs(MW.TABS) do TAB_SET[key] = true end
 local TAB_LABEL = { search = L["Search"], saved = L["Saved"], guilds = L["Guilds"], history = L["History"],
@@ -50,10 +54,18 @@ local TAB_PLACEHOLDER = {
     insights = L["Figures over your sightings appear here."],
 }
 
-local tabSpecs = {}   -- [tab] = { build, refresh, detail }
+-- What each tab is for, its tooltip.
+local TAB_TIP = {
+    search   = L["Find players with /who, past the game's 50-player cap."],
+    saved    = L["Your saved searches, and what changed since each last ran."],
+    guilds   = L["Every guild you have seen, its members, and players without a guild."],
+    history  = L["Every time you saw a player: filter, group and export."],
+    insights = L["Charts over your sightings: classes, levels, zones, guilds and busy hours."],
+}
+
+local tabSpecs = {}   -- [tab] = the spec RegisterTab was handed
 local cardSpec        -- { build, show }
 local cardKey         -- the person the right pane shows, or nil
-local cardMode = false
 
 -- ── state ───────────────────────────────────────────────────────────────────────────────────
 
@@ -89,7 +101,9 @@ function MW.CardKey() return cardKey end
 
 --- Keep a tab's body (see the header).
 --- @param key string one of MW.TABS
---- @param spec table { build = fn(pane), refresh = fn(pane), footer = fn(pane)|nil, detail = { build, refresh }|nil }
+--- @param spec table { build = fn(pane), refresh = fn(pane), footer = fn(pane)|nil,
+---   detail = { build, refresh, clear = fn()|nil }|nil, wide = true|nil (no right pane),
+---   pick = string|nil (the empty right pane's text) }
 function MW.RegisterTab(key, spec)
     assert(TAB_SET[key], "unknown tab " .. tostring(key))
     tabSpecs[key] = spec
@@ -124,17 +138,14 @@ local function buildTab(strip, key, i)
     tab.label:SetText(TAB_LABEL[key])
     NS.Skin.Tab(tab, { text = tab.label, selected = false })
     tab:SetScript("OnClick", function() MW.SelectTab(key) end)
+    NS.Tip.Attach(tab, TAB_TIP[key], TAB_LABEL[key], "chrome")
     return tab
 end
 
-local function placeholder(host, text)
-    local fs = host:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    fs:SetPoint("LEFT", host, "LEFT", 12, 0)
-    fs:SetPoint("RIGHT", host, "RIGHT", -12, 0)
-    fs:SetText(text)
-    NS.Skin.Font(fs)
-    NS.Skin.Text(fs, "text.muted")
-    return fs
+-- The empty right pane's line on tab `key`.
+local function pickText(key)
+    local spec = tabSpecs[key]
+    return spec and spec.pick or L["Pick a player to see their card."]
 end
 
 local function fill(child, host)
@@ -153,16 +164,10 @@ function MW.Build(f)
     strip:SetHeight(K.TAB_H)
     f.tabStrip, f.tabs = strip, {}
     for i, key in ipairs(MW.TABS) do f.tabs[key] = buildTab(strip, key, i) end
-    local rule = strip:CreateTexture(nil, "ARTWORK")
-    rule:SetHeight(1)
-    rule:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, 0)
-    rule:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, 0)
-    NS.Skin.Divider(rule, { token = "tab.rule" })
-    strip.rule = rule
 
     local split = NS.SplitPane.New(f)
-    -- the strip's rule and the panes' first row keep a little air between them, and so do the
-    -- panes' last row and the footer
+    -- no line under the tabs (the owner's rule): a little air parts them from the panes' first row,
+    -- as it does the panes' last row from the footer
     split:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -4)
     split:SetPoint("BOTTOMRIGHT", f.foot, "TOPRIGHT", -K.INSET, 4)
     f.split = split
@@ -171,14 +176,14 @@ function MW.Build(f)
     for _, key in ipairs(MW.TABS) do
         local pane = CreateFrame("Frame", nil, split.left)
         fill(pane, split.left)
-        pane.placeholder = placeholder(pane, TAB_PLACEHOLDER[key])
+        pane.placeholder = NS.UI.PickText(pane, TAB_PLACEHOLDER[key])
         pane:Hide()
         f.panes[key] = pane
     end
 
     local card = CreateFrame("Frame", nil, split.right)
     fill(card, split.right)
-    card.placeholder = placeholder(card, L["Select a player to see their card."])
+    card.placeholder = NS.UI.PickText(card, pickText(MW.ActiveTab()))
     f.cardHost, f.details = card, {}
 end
 
@@ -235,11 +240,11 @@ local function detailFor(f, active)
     return host, spec
 end
 
-local function paintCard(card)
+local function paintCard(card, active)
     if not (cardKey and cardSpec) then
         if card.built and cardSpec and cardSpec.hide then cardSpec.hide(card) end
         local p = cardKey and NS.Store.Person(cardKey)
-        card.placeholder:SetText(cardKey and (p and p.name or cardKey) or L["Select a player to see their card."])
+        card.placeholder:SetText(cardKey and (p and p.name or cardKey) or pickText(active))
         card.placeholder:Show()
         return
     end
@@ -252,14 +257,15 @@ local function paintCard(card)
 end
 
 local function paintRight(f, active)
+    if f.split.wide then return end   -- the whole pane is hidden
     local host, spec = detailFor(f, active)
-    local showDetail = host ~= nil and not cardMode
+    local showDetail = host ~= nil and not cardKey
     for key, d in pairs(f.details) do d:SetShown(showDetail and key == active) end
     f.cardHost:SetShown(not showDetail)
     if showDetail then
         if spec.refresh then spec.refresh(host) end
     else
-        paintCard(f.cardHost)
+        paintCard(f.cardHost, active)
     end
 end
 
@@ -270,20 +276,31 @@ function MW.Paint(f)
     if not f.tabs then return end
     local active = MW.ActiveTab()
     paintTabs(f, active)
+    -- before the pane, whose body measures itself
+    f.split:SetWide(tabSpecs[active] ~= nil and tabSpecs[active].wide == true)
     paintPane(f, active)
     paintRight(f, active)
 end
 
 -- ── the openers ─────────────────────────────────────────────────────────────────────────────
 
---- Make `key` the active tab and remember it; the right pane goes back to the tab's own detail view
---- when it has one. An unknown key changes nothing.
+-- Remember `key` as the active tab, first dropping what was selected on a tab being left.
+local function moveTo(key)
+    local from = MW.ActiveTab()
+    window().tab = key
+    if from == key then return end
+    local detail = tabSpecs[from] and tabSpecs[from].detail
+    if detail and detail.clear then detail.clear() end
+end
+
+--- Make `key` the active tab and remember it. The card is dropped: the right pane shows the tab's own
+--- detail view when it has one, else its pick text. An unknown key changes nothing.
 --- @param key string
 --- @return boolean
 function MW.SelectTab(key)
     if not TAB_SET[key] then return false end
-    window().tab = key
-    cardMode = false
+    moveTo(key)
+    cardKey = nil
     NS.Window.Render()
     return true
 end
@@ -298,20 +315,23 @@ function MW.Open(tab)
     return true
 end
 
---- Show the window with `key`'s card in the right pane, on the tab it is on.
+--- Show the window with `key`'s card in the right pane, on the tab it is on (from a wide tab, on
+--- History).
 --- @param key string
 --- @return boolean shown
 function MW.ShowCard(key)
     if type(key) ~= "string" or key == "" then return false end
     if not NS.Window.Show() then return false end
-    cardKey, cardMode = key, true
+    local spec = tabSpecs[MW.ActiveTab()]
+    if spec and spec.wide then moveTo(WIDE_CARD_TAB) end
+    cardKey = key
     NS.Window.Render()
     return true
 end
 
 --- The right pane back to its empty line (or the tab's detail view).
 function MW.ClearCard()
-    cardKey, cardMode = nil, false
+    cardKey = nil
     NS.Window.Render()
 end
 

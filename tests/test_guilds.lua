@@ -463,6 +463,9 @@ test("guilds: the tab lists the guilds, opens the recruiting view and runs /who 
 
             -- No guild opens the recruiting view
             NS.MainWindow.Open("guilds")
+            d = GT.Drawn()
+            assertTrue(d.detail.placeholder:IsShown() and not d.detail.title:IsShown(),
+                "come back to, the tab has no guild selected: only its pick text")
             GT.Select("")
             NS.Window.Render()
             d = GT.Drawn()

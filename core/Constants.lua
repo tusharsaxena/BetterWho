@@ -45,19 +45,20 @@ C.LAYERS = {
 }
 
 -- The window's metrics (modules/Window.lua): its global name (the UISpecialFrames entry), its default
--- size and its least one. The chrome heights (title bar, test strip, footer) are the library's
--- (standalone-windows, *Window chrome geometry*), never restated here.
+-- size and its least one (modules/Window.lua fits the opened size to the screen). The chrome heights
+-- (title bar, test strip, footer) are the library's (standalone-windows, *Window chrome geometry*),
+-- never restated here.
 C.WINDOW = {
-    NAME = "BetterWhoWindow", WIDTH = 900, HEIGHT = 560, MIN_W = 640, MIN_H = 400,
+    NAME = "BetterWhoWindow", WIDTH = 1280, HEIGHT = 740, MIN_W = 640, MIN_H = 400,
     INSET = 6,      -- the body's side margin
     DOCK_GAP = 4,   -- the gap beside Blizzard's Who list when the window opens docked to it
     -- The tab strip under the title bar (modules/MainWindow.lua): each tab's width and height, the gap
     -- between tabs.
-    TAB_W = 84, TAB_H = 24, TAB_GAP = 2,
+    TAB_W = 104, TAB_H = 24, TAB_GAP = 2,
     -- The two panes under the strip (modules/SplitPane.lua): the card's width on the right, the least
     -- it shrinks to, the list's least width on the left and the gap between them. MIN_W holds both
     -- least widths with the gap and the insets.
-    CARD_W = 320, CARD_MIN = 260, LIST_MIN = 340, PANE_GAP = 6,
+    CARD_W = 350, CARD_MIN = 260, LIST_MIN = 340, PANE_GAP = 6,
 }
 
 -- The popup card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed

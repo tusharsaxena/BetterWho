@@ -183,6 +183,9 @@ function GT.Select(guild)
     NS.MainWindow.SelectTab(TAB)
 end
 
+--- Drop the selected guild (the window's call when the player leaves the tab).
+function GT.ClearSelection() state.selected = nil end
+
 --- Back from the recruiting view to the guild list.
 function GT.Back()
     state.mode = "list"
@@ -958,7 +961,7 @@ NS.MainWindow.RegisterTab(TAB, {
     build = GT.Build,
     refresh = GT.Refresh,
     footer = function(pane) return GT.FooterText(pane) end,
-    detail = { build = GT.BuildDetail, refresh = GT.RefreshDetail },
+    detail = { build = GT.BuildDetail, refresh = GT.RefreshDetail, clear = GT.ClearSelection },
 })
 
 -- A store change repaints the views (a contacted mark, a note) and marks the tally stale; while the

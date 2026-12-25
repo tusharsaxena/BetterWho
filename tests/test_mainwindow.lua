@@ -107,7 +107,109 @@ test("mainwindow_card_placeholder: with no card picked the right pane says how t
     NS.MainWindow.Open()
     local ph = NS.Window.Frame().cardHost.placeholder
     assertTrue(ph:IsShown(), "the empty card line shows")
-    assertEqual(ph:GetText(), "Select a player to see their card.")
+    assertEqual(ph:GetText(), "Pick a player to see their card.")
+    NS.Window.Hide()
+end)
+
+-- A stand-in body for `key` for the length of `fn`, the real one put back after.
+local function withTab(key, spec, fn)
+    local real, reg = nil, NS.MainWindow.RegisterTab
+    if key == "insights" then
+        local IT = NS.InsightsTab
+        real = { build = IT.Build, refresh = IT.Refresh, footer = function() return IT.FooterText() end }
+    end
+    NS.MainWindow.UnregisterTab(key)
+    reg(key, spec)
+    local ok, err = pcall(fn)
+    NS.MainWindow.UnregisterTab(key)
+    local f = NS.Window.Frame()
+    if f and f.details[key] then
+        f.details[key]:Hide()
+        f.details[key] = nil   -- the stand-in's detail host, so the real one is built again
+    end
+    if real then reg(key, real) else NS.SavedTab.Register() end
+    NS.MainWindow.Open("search")
+    NS.Window.Hide()
+    if not ok then error(err, 0) end
+end
+
+test("mainwindow_tab_clears_card: picking a tab, another or the same, drops the card for the pick text", function()
+    fresh()
+    NS.MainWindow.Open("search")
+    local f = NS.Window.Frame()
+    for _, to in ipairs({ "history", "history" }) do
+        NS.MainWindow.ShowCard("Zul-stormrage")
+        assertFalse(f.cardHost.placeholder:IsShown(), "the card shows")
+        f.tabs[to]:__fire("OnClick", "LeftButton")
+        assertEqual(NS.MainWindow.CardKey(), nil, "no card kept")
+        assertTrue(f.cardHost:IsShown() and f.cardHost.placeholder:IsShown(), "the pick text shows")
+    end
+    NS.MainWindow.Open("search")
+    NS.Window.Hide()
+end)
+
+test("mainwindow_pick: the empty right pane shows the tab's own pick text, centered", function()
+    fresh()
+    withTab("saved", { pick = "Pick a thing" }, function()
+        NS.MainWindow.Open("saved")
+        local ph = NS.Window.Frame().cardHost.placeholder
+        assertEqual(ph:GetText(), "Pick a thing")
+        assertEqual(ph:GetJustifyH(), "CENTER")
+        NS.MainWindow.Open("history")
+        assertEqual(ph:GetText(), "Pick a player to see their card.", "a tab without one has the player's")
+    end)
+end)
+
+test("mainwindow_detail_clear: leaving a tab drops what was selected in it, re-picking it does not", function()
+    fresh()
+    local cleared = 0
+    withTab("saved", { detail = { clear = function() cleared = cleared + 1 end } }, function()
+        NS.MainWindow.Open("saved")
+        NS.MainWindow.Open("saved")
+        assertEqual(cleared, 0, "the same tab keeps its selection")
+        NS.MainWindow.Open("history")
+        assertEqual(cleared, 1, "leaving it clears")
+    end)
+end)
+
+test("mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on History", function()
+    fresh()
+    withTab("insights", { wide = true }, function()
+        NS.MainWindow.Open("insights")
+        local sp = NS.Window.Frame().split
+        assertFalse(sp.right:IsShown(), "no right pane")
+        assertFalse(sp.rule:IsShown(), "no rule")
+        NS.MainWindow.Open("search")
+        assertTrue(sp.right:IsShown() and sp.rule:IsShown(), "both back on another tab")
+        NS.MainWindow.Open("insights")
+        NS.MainWindow.ShowCard("Zul-stormrage")
+        assertEqual(NS.MainWindow.ActiveTab(), "history")
+        assertEqual(NS.MainWindow.CardKey(), "Zul-stormrage")
+        assertTrue(sp.right:IsShown() and NS.Window.Frame().cardHost:IsShown(), "the card is on show")
+        NS.MainWindow.ClearCard()
+    end)
+end)
+
+test("splitpane_wide: the left pane spans the host while wide and stops at the right pane otherwise", function()
+    local sp = NS.SplitPane.New(T.mocks.CreateFrame("Frame", nil, T.mocks.UIParent))
+    local to
+    sp.left.SetPoint = function(_, point, rel) if point == "BOTTOMRIGHT" then to = rel end end
+    sp:SetWide(true)
+    assertTrue(to == sp, "to the host's edge")
+    sp:SetWide(false)
+    assertTrue(to == sp.right, "to the right pane")
+end)
+
+test("mainwindow_tab_strip: no line under the tabs, and each tab says what it is for", function()
+    fresh()
+    NS.MainWindow.Open()
+    local f = NS.Window.Frame()
+    assertEqual(f.tabStrip.rule, nil, "no rule")
+    for _, key in ipairs(NS.MainWindow.TABS) do
+        local text, title = NS.Tip.Read(f.tabs[key])
+        assertTrue(text ~= nil, key .. " has a tooltip")
+        assertEqual(title, NS.MainWindow.Label(key))
+    end
     NS.Window.Hide()
 end)
 

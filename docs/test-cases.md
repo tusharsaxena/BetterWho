@@ -207,7 +207,7 @@ Total.
 - ui_picktext: an empty pane's line is centered and muted
 - ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
 
-### test_window.lua (13)
+### test_window.lua (14)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
@@ -222,8 +222,9 @@ Total.
 - window: the sim strip docks under the title bar while a simulation is active, and hides after
 - window: the fold collapses the body and a second toggle restores it
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
+- window: it opens at 1280 x 740, cut to the screen at the window's scale, and the cut is never stored
 
-### test_mainwindow.lua (13)
+### test_mainwindow.lua (19)
 
 - mainwindow_tabs_order: the strip is Search, Saved, Guilds, History, Insights, left to right
 - mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
@@ -232,6 +233,12 @@ Total.
 - mainwindow_lazy_build: a registered tab body is built once, on its first show, and refreshed on each paint
 - mainwindow_showcard: ShowCard opens the window and hands the key to the card host
 - mainwindow_card_placeholder: with no card picked the right pane says how to pick one
+- mainwindow_tab_clears_card: picking a tab, another or the same, drops the card for the pick text
+- mainwindow_pick: the empty right pane shows the tab's own pick text, centered
+- mainwindow_detail_clear: leaving a tab drops what was selected in it, re-picking it does not
+- mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on History
+- splitpane_wide: the left pane spans the host while wide and stops at the right pane otherwise
+- mainwindow_tab_strip: no line under the tabs, and each tab says what it is for
 - mainwindow_card_follows_person_updated: the shown card repaints on its person's message only
 - mainwindow_toggle: Toggle opens a closed window and closes an open one
 - mainwindow_stood_down: Open and ShowCard refuse while the addon is stood down
@@ -570,8 +577,8 @@ Total.
 | test_hooks.lua | 8 |
 | test_slash.lua | 9 |
 | test_ui.lua | 7 |
-| test_window.lua | 13 |
-| test_mainwindow.lua | 13 |
+| test_window.lua | 14 |
+| test_mainwindow.lua | 19 |
 | test_searchtab.lua | 7 |
 | test_card.lua | 12 |
 | test_popup.lua | 7 |
@@ -602,4 +609,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **400** |
+| **Total** | **407** |
