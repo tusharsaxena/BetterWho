@@ -29,8 +29,9 @@
 ## Named non-setting state
 
 - `profile.window.point` and `profile.window.size`: the drop point and size, no default (the window
-  opens centered at `C.WINDOW`'s size; either size is cut to the screen when it opens, never in storage). Owner and only writer: `modules/Window.lua` (a title-bar drag's
-  end, a resize's end, Reset position).
+  opens centered at `C.WINDOW`'s size; either size is cut to the screen when it opens, and to the room right of Blizzard's
+  Who list when it opens docked beside it, never in storage). Owner and only writer: `modules/Window.lua`
+  (a title-bar drag's end, a resize's end, which stores only the axis it moved, Reset position).
 - `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
   `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, search }`, no
   default (a tab without one opens on the stock view: every sighting, newest first); the table goes
