@@ -72,7 +72,7 @@ local MEMBER_COLUMNS = {
 
 local function stockState()
     return {
-        handle = nil, serial = 0, result = nil, resultSerial = 0, stale = false, lastLoad = 0, pendingUntil = 0,
+        handle = nil, serial = 0, result = nil, resultSerial = 0, stale = false, lastLoad = 0, timerPending = false,
         mode = "list", selected = nil,
         list = { text = "", within = 30, sort = "seen", desc = true },
         recruit = { level = nil, classes = {}, within = 0, showContacted = false, text = "" },
@@ -88,11 +88,27 @@ local slots = { list = newSlot(), recruit = newSlot(), detail = newSlot() }
 local list = slots.list
 local pumping = false   -- a step is timed for the next frame (see pump)
 local pumpGen = 0       -- one more per Cancel, so a step timed before it never runs
+-- A store change while a read is in flight is held here rather than put in the views' key, so a busy store
+-- (a capital's nameplates) never restarts the reads before they land; it is folded in by the timed
+-- re-read, at most once every RELOAD_S (review of BetterWho#2).
+local storeDirty = false
 
 -- ── the tally ───────────────────────────────────────────────────────────────────────────────
 
 local function shownOnTab()
     return NS.Window.IsShown() and NS.MainWindow.ActiveTab() == TAB
+end
+
+-- One timed re-read RELOAD_S seconds on, unless one is already timed: it folds a held store change in
+-- when no read is in flight, then repaints the tab if it is on show.
+local function timeReload()
+    if state.timerPending or not (C_Timer and C_Timer.After) then return end
+    state.timerPending = true
+    C_Timer.After(GT.RELOAD_S, function()
+        state.timerPending = false
+        if storeDirty and not GT.Loading() then storeDirty, version = false, version + 1 end
+        if shownOnTab() then NS.Window.Render() end
+    end)
 end
 
 --- Tally the people again: the first step now, the rest a step a frame. The views on show stay until
@@ -129,6 +145,7 @@ function GT.ResetState()
     local serial = state.serial
     state = stockState()
     state.serial = serial
+    storeDirty = false
     for _, slot in pairs(slots) do slot.items, slot.total, slot.done = nil, nil, nil end
     version = version + 1
 end
@@ -239,7 +256,12 @@ local function pump(sync, gen)
         slot.done, slot.job = slot.key, nil
         if not sync and shownOnTab() then NS.Window.Render() end
     end
-    if pumping or not activeSlot() then return end
+    if not activeSlot() then
+        -- every read landed: a store change held during them is read at the next timed re-read
+        if storeDirty then timeReload() end
+        return
+    end
+    if pumping then return end
     if C_Timer and C_Timer.After then
         pumping = true
         local g = pumpGen
@@ -944,13 +966,9 @@ NS.MainWindow.RegisterTab(TAB, {
 -- (architecture-§4), which the bus record takes down with the addon and replays on the stand-up
 -- (core/Bus.lua).
 local function onPersonUpdated()
-    state.stale, version = true, version + 1
-    if time() < state.pendingUntil or not shownOnTab() then return end
-    if not (C_Timer and C_Timer.After) then return end
-    state.pendingUntil = time() + GT.RELOAD_S
-    C_Timer.After(GT.RELOAD_S, function()
-        if shownOnTab() then NS.Window.Render() end
-    end)
+    state.stale = true
+    if GT.Loading() then storeDirty = true else version = version + 1 end
+    if shownOnTab() then timeReload() end
 end
 GT.__ev = NS.NewBusTarget()
 if GT.__ev then GT.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, onPersonUpdated) end

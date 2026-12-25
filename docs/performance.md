@@ -109,6 +109,8 @@ over database (32,000 people) exercises it: 29,888 people are left.
   detail's sightings sampled, each a step at a time). In one call they were 40 to 67 ms and 56 to 109 ms at
   30,000 people. The tab's reads share one step a frame (the list, then the recruiting view, then the
   detail), so No guild's click, which opens two of them, never doubles a frame's work.
+  A store change while one is in flight (a capital's nameplates) is held, not put in their cache key, and
+  read at the next timed re-read once they land, so a busy store never restarts them before they land.
 - **The stale re-read** on the History and Insights tabs waits `RELOAD_SCALE` (3) times as long as the
   last read took when that is longer than `RELOAD_S` (builder's call): at 150k a read is seconds of
   4 ms frames, and in a busy city it re-ran every 2 seconds, so the tab read about all of the time; now

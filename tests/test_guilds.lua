@@ -381,6 +381,52 @@ test("guilds: the tab reads the recruiting view and the detail in steps, and lan
         assertTrue(d.detail.placeholder ~= nil and not d.detail.placeholder:IsShown(), "the detail landed too")
     end))
 
+test("guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)",
+    fresh(function()
+        for i = 1, 300 do record("Bulk" .. i, { guild = "", t = NOW - i * 60 }) end
+        NS.MainWindow.Open("guilds")
+        for _ = 1, 50 do if not GT.Loading() then break end M.__fireTimers() end
+        -- a frame runs only the timers timed for the next frame; the RELOAD_S re-reads wait
+        local function frame()
+            local due, later = M.__timers, {}
+            M.__timers = setmetatable({}, getmetatable(due))
+            for _, t in ipairs(due) do
+                if t.delay == 0 then t.fn() else later[#later + 1] = t end
+            end
+            for _, t in ipairs(later) do M.__timers[#M.__timers + 1] = t end
+        end
+        local function reloads()
+            local n = 0
+            for _, t in ipairs(M.__timers) do if t.delay == GT.RELOAD_S then n = n + 1 end end
+            return n
+        end
+        local realClock, ms = M.debugprofilestop, 0
+        M.debugprofilestop = function() ms = ms + 1 return ms end
+        local ok, err = pcall(function()
+            GT.Select("")
+            NS.Window.Render()
+            -- a sighting arrives every frame (nameplates in a capital)
+            for _ = 1, 500 do
+                if not GT.Loading() then break end
+                NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil)
+                frame()
+            end
+            -- red under: every store change in the views' key, so each landing starts the reads again
+            assertFalse(GT.Loading(), "the reads land while sightings keep arriving")
+            assertEqual(reloads(), 1, "one re-read timed for the held store change")
+            local d = GT.Drawn()
+            assertTrue(d.detail.detail ~= nil and d.detail.detail.noGuild == true, "No guild's detail landed")
+            -- the timed re-read folds the held change in and reads again, once
+            M.__fireTimers()
+            assertTrue(GT.Loading(), "the held store change is read at the timed re-read")
+            for _ = 1, 500 do if not GT.Loading() then break end frame() end
+            assertFalse(GT.Loading())
+            assertEqual(reloads(), 0, "nothing more held")
+        end)
+        M.debugprofilestop = realClock
+        if not ok then error(err, 0) end
+    end))
+
 test("guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click",
     fresh(function()
         local real = { start = NS.WhoRunner.Start, open = NS.Compat.OpenWhisper, can = NS.Compat.CanGuildInvite }

@@ -285,6 +285,25 @@ test("store_people_cap_with_global_cap: both caps over trims sightings only as f
         if not ok then error(err, 0) end
     end))
 
+test("store_people_cap_all_kept: people with notes over both caps still end the prune (review of BetterWho#3)",
+    fresh(function()
+        local saved = { Store.PEOPLE_CAP, Store.GLOBAL_CAP }
+        Store.PEOPLE_CAP, Store.GLOBAL_CAP = 2, 3
+        local ok, err = pcall(function()
+            for i = 1, 3 do
+                for j = 1, 2 do Store.Record(sighting{ name = "N" .. i, zone = "Z" .. j, t = T0 + i * DAY + j * 3600 }) end
+                Store.SetNote(Store.Key("N" .. i, "Argent Dawn"), "noted")
+            end
+            -- red under: a restarted pass that takes the people cap again and again, never the global cap
+            pruneAll(T0 + 5 * DAY)
+            local st = Store.Stats()
+            assertEqual(st.people, 3, "a note keeps everyone, over the people cap")
+            assertEqual(st.sightings, 3, "the global cap still applies")
+        end)
+        Store.PEOPLE_CAP, Store.GLOBAL_CAP = saved[1], saved[2]
+        if not ok then error(err, 0) end
+    end))
+
 test("store_forget", fresh(function()
     Store.Record(sighting{ guid = "Player-1-0A" })
     local key = Store.Key("Dae'gun", "Argent Dawn")

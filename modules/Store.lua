@@ -1148,12 +1148,11 @@ local function pruneSlice(st, budgetMs, start)
         st.phase, st.pos, st.removed = 2, 1, true
         -- the people cap first: the sightings of the people it drops would still count toward the global
         -- cap's cutoff, so with both over, this pass drops people and the next pass (Store.Prune starts it
-        -- at once) measures the sightings again
-        if st.people > Store.PEOPLE_CAP then
-            st.peopleCap = peopleCapCutoff(st)
-            st.again = st.total > Store.GLOBAL_CAP
-        else
-            st.capCutoff = capCutoff(st)
+        -- at once) measures the sightings again. That second pass applies both, so people a note or a tag
+        -- keeps past the people cap never restart it again.
+        if st.people > Store.PEOPLE_CAP then st.peopleCap = peopleCapCutoff(st) end
+        if st.total > Store.GLOBAL_CAP then
+            if st.peopleCap and not st.second then st.again = true else st.capCutoff = capCutoff(st) end
         end
         return false
     end
@@ -1185,7 +1184,7 @@ function Store.Prune(now, budgetMs)
     if st.again then
         -- both caps were over: the people cap ran; a fresh pass trims the sightings to the global cap
         pruneState = startPrune(r, now)
-        pruneState.removed = true
+        pruneState.removed, pruneState.second = true, true
         return false
     end
     if st.removed then changed(nil) end

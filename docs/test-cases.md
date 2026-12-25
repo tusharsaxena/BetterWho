@@ -69,7 +69,7 @@ Total.
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 
-### test_store.lua (20)
+### test_store.lua (21)
 
 - store_record_new
 - store_cooldown_same_zone_1h
@@ -86,6 +86,7 @@ Total.
 - store_global_cap_drops_oldest
 - store_people_cap_drops_least_recent: the person summaries have a cap of their own (BetterWho#3)
 - store_people_cap_with_global_cap: both caps over trims sightings only as far as the global cap needs (BetterWho#3)
+- store_people_cap_all_kept: people with notes over both caps still end the prune (review of BetterWho#3)
 - store_forget
 - store_purge
 - store_encode_roundtrip
@@ -295,7 +296,7 @@ Total.
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (12)
+### test_guilds.lua (13)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -308,6 +309,7 @@ Total.
 - guilds_recruits_steps: the recruiting view is read a step at a time and lands G.Recruits' rows (BetterWho#2)
 - guilds_detail_steps: a guild's detail is read a step at a time and lands G.Detail's (BetterWho#2)
 - guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)
+- guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 
 ### test_saved.lua (8)
@@ -548,7 +550,7 @@ Total.
 | test_locale.lua | 5 |
 | test_database.lua | 5 |
 | test_bus.lua | 3 |
-| test_store.lua | 20 |
+| test_store.lua | 21 |
 | test_store_roster.lua | 5 |
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
@@ -564,7 +566,7 @@ Total.
 | test_popup.lua | 7 |
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
-| test_guilds.lua | 12 |
+| test_guilds.lua | 13 |
 | test_saved.lua | 8 |
 | test_compat.lua | 12 |
 | test_sim.lua | 13 |
@@ -589,4 +591,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **391** |
+| **Total** | **393** |
