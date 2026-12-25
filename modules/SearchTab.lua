@@ -1,22 +1,32 @@
 local addonName, NS = ...
--- modules/SearchTab.lua — NS.SearchTab, the window's Search tab (BW-SEARCH, spec §4.1 and §4.2; owner
--- layout A, inputs/mockups/layout.html): the search box with the full /who syntax, the Search button,
--- the Filter and Group by menus, the progress line with Continue › and Stop, the results list with its
--- sortable columns (Name, Lvl, Race, Class, Guild, Zone, Known) and the footer's count. A row click
--- shows that person's card in the right pane (NS.MainWindow.ShowCard).
+-- modules/SearchTab.lua — NS.SearchTab, the window's Search tab (BW-SEARCH, spec §4.1 and §4.2; the UX
+-- redesign of 2026-12-26): the search box with the full /who syntax and its row (Search, Build…, Save,
+-- the Filter and Group menus), the progress line with Continue, Stop and its thin bar, the results list
+-- with its sortable columns (Name, Lvl, Race, Class, Guild, Zone, Known) and the footer's count. A row
+-- click shows that person's card in the right pane (NS.MainWindow.ShowCard).
+--
+-- THE START PAGE. With no search in hand the list area is modules/SearchStart.lua's: the saved searches
+-- and the recent ones; a search puts its results there. Enter on an empty box, the Search button on one,
+-- or the box's clear mark goes back to it (ST.ToStart), dropping the results and their filters. Never
+-- while a search is running: it goes on until it is done or Stop ends it. A saved search clicked there
+-- shows in the right pane (modules/SavedDetail.lua, this tab's detail).
 --
 -- THE SEARCH IS THE RUNNER'S (modules/WhoRunner.lua). This file sends nothing itself: the Search
--- button, Enter in the box and Continue › are clicks and key presses (hardware events), and each calls
+-- button, Enter in the box and Continue are clicks and key presses (hardware events), and each calls
 -- NS.WhoRunner.Start or NS.WhoRunner.Continue straight from its handler (P-WHO1). While a search can
 -- go on, Search and Enter on the search's own text continue it (spec §4.2: Continue is "also bound to
--- the Search key and Enter in the search box"); other text starts a new search. The results are
--- NS.WhoRunner.Results(); a typed /who (modules/WhoHook.lua) runs in the same runner, so its text
--- shows in the box and its people in the list.
+-- the Search key and Enter in the search box"); other text starts a new search, terms joined by " + " run
+-- in turn (NS.Saved.Terms). The results are NS.WhoRunner.Results(); a typed /who (modules/WhoHook.lua)
+-- runs in the same runner, so its text shows in the box and its people in the list. A search that starts,
+-- from any way in, clears the right pane.
+--
+-- THE NEXT STEP. Search is the primary button while nothing is running or the box holds another search;
+-- while one runs it is Continue (green) or Stop (red), each on show only while a press does something.
 --
 -- THE VIEW (pure, ST.View): the results narrowed by the filters, sorted, then grouped. The filters
 -- narrow what the search found without a new /who (spec §4.1): a level band, a class, a race, a zone,
 -- a guild or "no guild", each picked in the Filter menu from what the results hold. The sort is one
--- column, ascending or descending, ties by name then key, a blank value last either way. Group by None,
+-- column, ascending or descending, ties by name then key, a blank value last either way. Group None,
 -- Guild, Zone or Class heads each group with its name and count, groups in name order and the blank
 -- group (No guild, the unknown zone) last; the rows inside keep the sort.
 --
@@ -40,18 +50,25 @@ NS.SearchTab = NS.SearchTab or {}
 local ST = NS.SearchTab
 local L = NS.L
 
-ST.BAR_H, ST.LINE_H, ST.HEADER_H, ST.ROW_H = 24, 20, 20, 18
+ST.BAR_H, ST.LINE_H, ST.TRACK_H, ST.HEADER_H, ST.ROW_H = 24, 22, 3, 20, 18
 local GAP = 4
 
 -- The columns, left to right: a fixed width, or a share of what the fixed ones leave.
 ST.COLUMNS = {
-    { key = "name",  label = L["Name"],  flex = 4 },
-    { key = "level", label = L["Lvl"],   width = 34, justify = "RIGHT" },
-    { key = "race",  label = L["Race"],  width = 78 },
-    { key = "class", label = L["Class"], width = 78 },
-    { key = "guild", label = L["Guild"], flex = 3 },
-    { key = "zone",  label = L["Zone"],  flex = 3 },
-    { key = "known", label = L["Known"], width = 44, justify = "CENTER" },
+    { key = "name",  label = L["Name"],  flex = 4,
+        tip = L["The player, in their class's color. Click a header to sort, again to turn it round."] },
+    { key = "level", label = L["Lvl"],   width = 34, justify = "RIGHT",
+        tip = L["Their level."] },
+    { key = "race",  label = L["Race"],  width = 78,
+        tip = L["Their race."] },
+    { key = "class", label = L["Class"], width = 78,
+        tip = L["Their class."] },
+    { key = "guild", label = L["Guild"], flex = 3,
+        tip = L["Their guild, empty for none."] },
+    { key = "zone",  label = L["Zone"],  flex = 3,
+        tip = L["Where they are now."] },
+    { key = "known", label = L["Known"], width = 44, justify = "CENTER",
+        tip = L["A mark on players you saw before today, or gave a note or a tag, or grouped with."] },
 }
 local COLUMN_SET = {}
 for _, c in ipairs(ST.COLUMNS) do COLUMN_SET[c.key] = c end
@@ -66,6 +83,7 @@ local filters = {}      -- level = {min, max}, class (token), race, zone, guild,
 local version = 0       -- one more for every filter, sort or grouping change (the paint's cache key)
 local storeVersion = 0  -- one more for every PERSON_UPDATED: a note, tag or group changes Known
 local menuSources = {}  -- BW-SAVED's pinned rows
+local seenSerial        -- the runner's search the right pane was last cleared for
 
 -- ── state ───────────────────────────────────────────────────────────────────────────────────
 
@@ -346,7 +364,7 @@ function ST.ProgressLine(st)
     if st.running and st.timedOut then
         line = L["No reply to search %d of %d · %d found · press Continue to try again"]:format(i, n, found)
     elseif st.running and st.canContinue then
-        line = L["Searching %d of %d (needs a click to continue) · %d found"]:format(i + 1, n, found)
+        line = L["Search %d of %d is ready · %d found so far"]:format(i + 1, n, found)
     elseif st.running then
         line = L["Searching %d of %d · %d found"]:format(i, n, found)
     elseif st.stopped then
@@ -358,15 +376,18 @@ function ST.ProgressLine(st)
     return line
 end
 
---- The footer's status line: "143 people found", "12 of 143 people shown" while the filters narrow
---- it, or empty before any search. `shown` and `total` are the paint's counts; without them the view
+-- Whether the start page is on show: no search in hand.
+local function atStart(st) return not (st.search or st.running) end
+
+--- The footer's status line: on the start page how many searches are saved, else "143 people found", "12 of 143 people shown" while the filters narrow
+--- it. `shown` and `total` are the paint's counts; without them the view
 --- is counted now.
 --- @param shown number|nil
 --- @param total number|nil
 --- @return string
 function ST.FooterText(shown, total)
+    if atStart(NS.WhoRunner.State()) then return NS.SearchStart.FooterText() end
     if not (shown and total) then shown, total = ST.Counts() end
-    if not NS.WhoRunner.State().search and total == 0 then return "" end
     if shown < total then return L["%d of %d people shown"]:format(shown, total) end
     if total == 1 then return L["1 person found"] end
     return L["%d people found"]:format(total)
@@ -377,55 +398,91 @@ local function emptyText(st, shown, total)
     if total > 0 and shown == 0 then return L["No one matches the filters."] end
     if total > 0 then return nil end
     if st.running then return L["Waiting for the reply."] end
-    if st.search then return L["No one matched that search."] end
-    return L["Type a /who search above and press Search: a name, a guild, a class, a zone or a level range."]
+    return L["No one matched that search."]
 end
 
 -- ── the actions (each from a click or a key press: a hardware event) ────────────────────────
 
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 
+-- The tab's pane, or nil before the window is built.
+local function thePane()
+    local f = NS.Window.Frame()
+    return f and f.panes.search
+end
+
 --- What the search box holds now, trimmed ("" before the tab is built).
 --- @return string
 function ST.BoxText()
-    local f = NS.Window.Frame()
-    local pane = f and f.panes.search
+    local pane = thePane()
     return pane and pane.box and trim(pane.box:GetText()) or ""
 end
 
+--- Back to the start page (see THE START PAGE): the results, their filters and the right pane dropped.
+--- False, with nothing changed, while a search is running.
+--- @return boolean
+function ST.ToStart()
+    local st = NS.WhoRunner.State()
+    if st.running then return false end
+    if not atStart(st) then
+        NS.WhoRunner.Clear()
+        filters = {}
+        version = version + 1
+    end
+    NS.SavedDetail.Clear()
+    NS.MainWindow.ClearCard()
+    return true
+end
+
+-- Whether `text` is the search in hand `st`: its own text, or what was typed for it.
+local function isInHand(text, st, pane)
+    return st.search ~= nil and (text == st.search or (pane ~= nil and pane.ranText == text))
+end
+
+-- What Save would keep: the box's text, else the search in hand; nil for neither.
+local function toSave()
+    local text = ST.BoxText()
+    if text == "" then text = NS.WhoRunner.State().search or "" end
+    return text ~= "" and text or nil
+end
+
+--- Whether there is a search to save.
+--- @return boolean
+function ST.CanSave() return toSave() ~= nil end
+
+--- Save: the box's search (else the one in hand) in the builder, asking for its name. The filters in
+--- force are kept with the search in hand, never with another one.
+function ST.SaveSearch()
+    local text = toSave()
+    if not text then return end
+    local mine = isInHand(text, NS.WhoRunner.State(), thePane())
+    NS.SearchBuilder.Open({ spec = text, saving = true, filters = mine and ST.Filters() or nil })
+end
+
 --- Search for `text`, or continue the search in hand when it can go on and `text` is its own (or the
---- text this tab last ran). MUST run from a hardware-event path. Answers whether a query was sent.
+--- text this tab last ran). No text goes back to the start page. MUST run from a hardware-event path.
+--- Answers whether a query was sent.
 --- @param text string
 --- @param pane table|nil the tab's pane (remembers what it ran)
 --- @return boolean
 function ST.Submit(text, pane)
     text = trim(text)
     local st = NS.WhoRunner.State()
-    if st.running and (text == st.search or (pane and text == pane.ranText)) then
+    if text == "" then
+        ST.ToStart()
+        return false
+    end
+    if st.running and isInHand(text, st, pane) then
         -- the search in hand: on when it can go on, nothing while its reply is outstanding (spec §4.2)
         if st.canContinue then return NS.WhoRunner.Continue() end
         return false
     end
-    if text == "" then return false end
     if pane then pane.ranText = text end
-    return NS.WhoRunner.Start(text)
+    local terms = NS.Saved.Terms(text)
+    return NS.WhoRunner.Start(#terms > 1 and terms or text)
 end
 
 -- ── construction ────────────────────────────────────────────────────────────────────────────
-
--- A flat text button in the skin (the filter bar's), `onClick(b)` on a click.
-local function button(parent, width, text, onClick)
-    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    b:SetSize(width, ST.BAR_H - 2)
-    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    NS.Skin.Font(fs)
-    fs:SetPoint("CENTER", b, "CENTER", 0, 0)
-    fs:SetText(text)
-    b.text = fs
-    b:SetScript("OnClick", onClick)
-    NS.Skin.Button(b)
-    return b
-end
 
 -- The widths of the columns inside `total` pixels: { [key] = { x, w } }.
 function ST.ColumnLayout(total)
@@ -494,44 +551,74 @@ local function groupRows()
     return rows
 end
 
-local function buildBar(pane)
-    local bar = CreateFrame("Frame", nil, pane)
-    bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
-    bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, 0)
-    bar:SetHeight(ST.BAR_H)
-    pane.groupButton = button(bar, 118, "", function(b) NS.ContextMenu(b, groupRows()) end)
-    pane.groupButton:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
-    pane.filterButton = button(bar, 70, L["Filter"], function(b) NS.ContextMenu(b, filterRows()) end)
-    pane.filterButton:SetPoint("RIGHT", pane.groupButton, "LEFT", -GAP, 0)
-    pane.searchButton = button(bar, 70, L["Search"], function() ST.Submit(pane.box:GetText(), pane) end)
-    pane.searchButton:SetPoint("RIGHT", pane.filterButton, "LEFT", -GAP, 0)
-    local hint = L["A /who search: n-\"name\" g-\"guild\" c-\"class\" r-\"race\" z-\"zone\" 10-20"]
-    local box = NS.MakeSearchBox(bar, nil, { hint = hint, clear = true })
+-- A button of the row over the list, its tooltip above it.
+local function barButton(bar, width, text, onClick, tip)
+    return NS.UI.Button(bar, width, text, onClick, { height = ST.BAR_H - 2, tip = tip, tipPlace = "chrome" })
+end
+
+-- The search box, its Enter and its clear mark.
+local function buildBox(pane, bar)
+    local box = NS.MakeSearchBox(bar, nil, { hint = L["Name, guild, zone or level range"], clear = true, debounce = 0,
+        clearTip = L["Empty the box and go back to your saved searches"], onChange = function() ST.PaintBar(pane) end })
     if not box then
         box = CreateFrame("EditBox", nil, bar)
         box:SetAutoFocus(false)
         box:SetFontObject("GameFontHighlightSmall")
         box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
         box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+        box:SetScript("OnTextChanged", function() ST.PaintBar(pane) end)
     end
-    box:SetHeight(ST.BAR_H - 2)
-    box:SetPoint("LEFT", bar, "LEFT", 0, 0)
-    box:SetPoint("RIGHT", pane.searchButton, "LEFT", -GAP, 0)
     box:HookScript("OnEnterPressed", function(self) ST.Submit(self:GetText(), pane) end)
-    pane.box = box
+    if box.clear then box.clear:HookScript("OnClick", function() ST.ToStart() end) end
+    NS.Tip.Attach(box, L["Type a name, a guild, a zone or levels like 10-20. The full /who syntax works too: n-\"name\" g-\"guild\" c-\"class\" r-\"race\" z-\"zone\" 10-20."],
+        nil, "chrome")
+    return box
+end
+
+local function buildBar(pane)
+    local bar = CreateFrame("Frame", nil, pane)
+    bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
+    bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, 0)
+    bar:SetHeight(ST.BAR_H)
+    pane.groupButton = barButton(bar, 100, "", function(b) NS.ContextMenu(b, groupRows()) end,
+        L["Group the results by guild, zone or class."])
+    pane.filterButton = barButton(bar, 60, L["Filter"], function(b) NS.ContextMenu(b, filterRows()) end,
+        L["Narrow the results you already have. Your pinned searches are here too."])
+    pane.saveButton = barButton(bar, 54, L["Save"], function() ST.SaveSearch() end, L["Keep this search to run again."])
+    pane.buildButton = barButton(bar, 62, L["Build…"], function() NS.SearchBuilder.Open() end,
+        L["Fill in a form instead of typing the syntax."])
+    pane.searchButton = barButton(bar, 68, L["Search"], function() ST.Submit(pane.box:GetText(), pane) end,
+        L["Send this search. Enter does the same."])
+    local after
+    for _, b in ipairs({ pane.groupButton, pane.filterButton, pane.saveButton, pane.buildButton, pane.searchButton }) do
+        b:SetPoint("RIGHT", after or bar, after and "LEFT" or "RIGHT", after and -GAP or 0, 0)
+        after = b
+    end
+    pane.box = buildBox(pane, bar)
+    pane.box:SetHeight(ST.BAR_H - 2)
+    pane.box:SetPoint("LEFT", bar, "LEFT", 0, 0)
+    pane.box:SetPoint("RIGHT", pane.searchButton, "LEFT", -GAP, 0)
     return bar
 end
 
-local function buildProgress(pane, bar)
-    local line = CreateFrame("Frame", nil, pane)
-    line:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -2)
-    line:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -2)
+-- A flat fill in the skin's `token` over the whole of `frame`, repainted on a skin switch.
+local function fillOf(frame, layer, token)
+    local t = frame:CreateTexture(nil, layer)
+    NS.SkinPaint(t, function() t:SetColorTexture(NS.SkinColor(token)) end)
+    return t
+end
+
+local function buildProgress(pane)
+    local line = CreateFrame("Frame", nil, pane.results)
+    line:SetPoint("TOPLEFT", pane.results, "TOPLEFT", 0, 0)
+    line:SetPoint("TOPRIGHT", pane.results, "TOPRIGHT", 0, 0)
     line:SetHeight(ST.LINE_H)
-    pane.stopButton = button(line, 56, L["Stop"], function() NS.WhoRunner.Stop() end)
-    pane.stopButton:SetHeight(ST.LINE_H - 2)
+    pane.stopButton = NS.UI.Button(line, 56, L["Stop"], function() NS.WhoRunner.Stop() end,
+        { height = ST.LINE_H - 2, tone = "bad", tip = L["Keep what was found and stop here."], tipPlace = "chrome" })
     pane.stopButton:SetPoint("RIGHT", line, "RIGHT", 0, 0)
-    pane.continueButton = button(line, 84, L["Continue ›"], function() NS.WhoRunner.Continue() end)
-    pane.continueButton:SetHeight(ST.LINE_H - 2)
+    pane.continueButton = NS.UI.Button(line, 80, L["Continue"], function() NS.WhoRunner.Continue() end,
+        { height = ST.LINE_H - 2, tone = "good", tipPlace = "chrome",
+          tip = L["The game allows one /who per click. This sends the next one."] })
     pane.continueButton:SetPoint("RIGHT", pane.stopButton, "LEFT", -GAP, 0)
     local fs = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("LEFT", line, "LEFT", 2, 0)
@@ -540,8 +627,25 @@ local function buildProgress(pane, bar)
     fs:SetWordWrap(false)
     NS.Skin.Font(fs)
     NS.Skin.Text(fs, "text.accent")
-    pane.progress = fs
-    return line
+    pane.progress, pane.progressLine = fs, line
+    local track = CreateFrame("Frame", nil, line)
+    track:SetPoint("TOPLEFT", line, "BOTTOMLEFT", 0, -2)
+    track:SetPoint("TOPRIGHT", line, "BOTTOMRIGHT", 0, -2)
+    track:SetHeight(ST.TRACK_H)
+    fillOf(track, "BACKGROUND", "divider"):SetAllPoints(track)
+    track.fill = fillOf(track, "ARTWORK", "text.accent")
+    track.fill:SetPoint("TOPLEFT", track, "TOPLEFT", 0, 0)
+    track.fill:SetPoint("BOTTOMLEFT", track, "BOTTOMLEFT", 0, 0)
+    track:SetScript("OnSizeChanged", function() ST.LayTrack(track) end)
+    pane.track = track
+end
+
+--- The bar's fill over its track: `track.share` of its width, none at 0.
+--- @param track table
+function ST.LayTrack(track)
+    local w, share = track:GetWidth(), track.share or 0
+    track.fill:SetShown(share > 0)
+    if share > 0 and type(w) == "number" then track.fill:SetWidth(math.max(1, w * share)) end
 end
 
 local function barInset()
@@ -549,10 +653,18 @@ local function barInset()
     return V and (V.BAR_W + V.BAR_GAP) or 0
 end
 
-local function buildHeader(pane, above)
-    local head = CreateFrame("Frame", nil, pane)
-    head:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2)
-    head:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", -barInset(), -2)
+-- The header's place: under the progress line and its bar, or at the top while they have nothing to say.
+local function placeHeader(pane, lineShown)
+    if pane.lineShown == lineShown then return end
+    pane.lineShown = lineShown
+    local y = lineShown and -(ST.LINE_H + ST.TRACK_H + 6) or 0
+    pane.header:ClearAllPoints()
+    pane.header:SetPoint("TOPLEFT", pane.results, "TOPLEFT", 0, y)
+    pane.header:SetPoint("TOPRIGHT", pane.results, "TOPRIGHT", -barInset(), y)
+end
+
+local function buildHeader(pane)
+    local head = CreateFrame("Frame", nil, pane.results)
     head:SetHeight(ST.HEADER_H)
     pane.columns = {}
     local texts, arrows = {}, {}
@@ -570,6 +682,7 @@ local function buildHeader(pane, above)
         b.arrow:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b.arrow:Hide()
         b:SetScript("OnClick", function() ST.SetSort(c.key) end)
+        NS.Tip.Attach(b, c.tip, c.label, "chrome")
         pane.columns[c.key] = b
         texts[#texts + 1], arrows[#arrows + 1] = b.label, b.arrow
     end
@@ -618,7 +731,8 @@ local function createRow(pane)
                 fs:SetJustifyH(c.justify or "LEFT")
                 fs:SetWordWrap(false)
                 NS.Skin.Font(fs)
-                if c.key ~= "class" then NS.Skin.Text(fs, c.key == "name" and "text.heading" or "text.body") end
+                -- the name and the class wear the class's color, written by the bind
+                if c.key ~= "class" and c.key ~= "name" then NS.Skin.Text(fs, "text.body") end
                 row.cells[c.key] = fs
             end
         end
@@ -637,6 +751,9 @@ local function createRow(pane)
         end)
         row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(self)) end)
         row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(self)) end)
+        NS.Tip.Attach(row, function(self)
+            return self.item and self.item.kind == "row" and L["Click to see their card."]
+        end)
         row.pane = pane
     end
 end
@@ -662,7 +779,13 @@ local function bindPerson(row, r)
     c.race:SetText(r.race or "")
     c.class:SetText(r.class or "")
     local cr, cg, cb = NS.Compat.ClassColor(r.classToken)
-    if cr then c.class:SetTextColor(cr, cg, cb) else c.class:SetTextColor(NS.SkinColor("text.body")) end
+    if cr then
+        c.name:SetTextColor(cr, cg, cb)
+        c.class:SetTextColor(cr, cg, cb)
+    else
+        c.name:SetTextColor(NS.SkinColor("text.heading"))
+        c.class:SetTextColor(NS.SkinColor("text.body"))
+    end
     c.guild:SetText(r.guild or "")
     c.zone:SetText(r.zone or "")
     row.known:SetShown(r.known == true)
@@ -686,10 +809,10 @@ local function bindRow(pane)
     end
 end
 
-local function buildList(pane, above)
-    local host = CreateFrame("Frame", nil, pane)
-    host:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -1)
-    host:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
+local function buildList(pane)
+    local host = CreateFrame("Frame", nil, pane.results)
+    host:SetPoint("TOPLEFT", pane.header, "BOTTOMLEFT", 0, -1)
+    host:SetPoint("BOTTOMRIGHT", pane.results, "BOTTOMRIGHT", 0, 0)
     pane.listHost, pane.items = host, {}
     if type(NS.Widgets.VirtualList) == "function" then
         pane.list = NS.Widgets.VirtualList(host, {
@@ -711,9 +834,17 @@ end
 --- @param pane table
 function ST.Build(pane)
     local bar = buildBar(pane)
-    local line = buildProgress(pane, bar)
-    pane.header = buildHeader(pane, line)
-    buildList(pane, pane.header)
+    -- the list area: the results or the start page, one at a time
+    for _, key in ipairs({ "results", "start" }) do
+        pane[key] = CreateFrame("Frame", nil, pane)
+        pane[key]:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -4)
+        pane[key]:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
+    end
+    buildProgress(pane)
+    pane.header = buildHeader(pane)
+    placeHeader(pane, false)
+    buildList(pane)
+    NS.SearchStart.Build(pane.start)
 end
 
 -- ── the paint ───────────────────────────────────────────────────────────────────────────────
@@ -722,9 +853,23 @@ local function paintProgress(pane, st)
     local text = ST.ProgressLine(st)
     pane.progress:SetText(text or "")
     pane.progress:SetShown(text ~= nil)
+    pane.progressLine:SetShown(text ~= nil)
     pane.stopButton:SetShown(st.running == true)
-    pane.continueButton:SetShown(st.running == true)
+    pane.continueButton:SetShown(st.canContinue == true)
     pane.continueButton:SetEnabled(st.canContinue == true)
+    pane.track.share = (st.n or 0) > 0 and math.min(1, (st.i or 0) / st.n) or 0
+    ST.LayTrack(pane.track)
+    placeHeader(pane, text ~= nil)
+end
+
+--- What follows every key in the box: which button is the next step, and whether there is a search to
+--- save (see THE NEXT STEP).
+--- @param pane table
+function ST.PaintBar(pane)
+    if not pane.box then return end   -- still being built
+    local st, text = NS.WhoRunner.State(), trim(pane.box:GetText())
+    NS.UI.SetPrimary(pane.searchButton, not st.running or (text ~= "" and not isInHand(text, st, pane)))
+    pane.saveButton:SetEnabled(ST.CanSave())
 end
 
 -- The box shows the search the runner started (a typed /who), once per search, never while typed in.
@@ -738,13 +883,8 @@ local function syncBox(pane, st)
     end
 end
 
---- One paint of the tab (MainWindow's paint while Search is the active tab).
---- @param pane table
-function ST.Refresh(pane)
-    local st = NS.WhoRunner.State()
-    syncBox(pane, st)
+local function paintResults(pane, st)
     paintProgress(pane, st)
-    pane.groupButton.text:SetText(L["Group by: %s"]:format(GROUP_LABEL[ST.GroupBy()]))
     paintHeader(pane)
     local cacheKey = st.serial .. ":" .. st.found .. ":" .. version .. ":" .. storeVersion
     if pane.cacheKey ~= cacheKey then
@@ -757,17 +897,53 @@ function ST.Refresh(pane)
     if pane.list then pane.list:Refresh() end
 end
 
+--- One paint of the tab (MainWindow's paint while Search is the active tab).
+--- @param pane table
+function ST.Refresh(pane)
+    local st = NS.WhoRunner.State()
+    syncBox(pane, st)
+    ST.PaintBar(pane)
+    pane.groupButton.text:SetText(L["Group: %s"]:format(GROUP_LABEL[ST.GroupBy()]))
+    local start = atStart(st)
+    pane.start:SetShown(start)
+    pane.results:SetShown(not start)
+    if start then NS.SearchStart.Refresh(pane.start) else paintResults(pane, st) end
+end
+
+-- The empty right pane's line: on a start page with saved searches, what their rows show there.
+local function pickText()
+    if atStart(NS.WhoRunner.State()) and NS.Saved.Count() > 0 then
+        return L["Pick a saved search to see what changed since its last run."]
+    end
+    return L["Pick a player to see their card."]
+end
+
 NS.MainWindow.RegisterTab("search", {
     build = ST.Build,
     refresh = ST.Refresh,
     footer = function(pane) return ST.FooterText(pane.shown, pane.total) end,
+    pick = pickText,
+    detail = {
+        build = function(host) NS.SavedDetail.Build(host) end,
+        refresh = function(host) NS.SavedDetail.Refresh(host) end,
+        clear = function() NS.SavedDetail.Clear() end,
+        has = function() return NS.SavedDetail.Has() end,
+    },
 })
 
 -- The runner's messages repaint an open window on this tab (the progress line, Continue, the list).
 -- On this file's own bus target (architecture-§4), which the bus record takes down with the addon and
 -- replays on the stand-up (core/Bus.lua).
+-- A search that just started takes the right pane's card and selection away first.
 local function onRunner()
-    if NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search" then NS.Window.Render() end
+    local serial = NS.WhoRunner.State().serial
+    local started = serial ~= seenSerial
+    if started then
+        seenSerial = serial
+        NS.SavedDetail.Clear()
+    end
+    if not (NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search") then return end
+    if started then NS.MainWindow.ClearCard() else NS.Window.Render() end
 end
 ST.__ev = NS.NewBusTarget()
 if ST.__ev then

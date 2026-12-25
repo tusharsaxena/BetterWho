@@ -45,13 +45,14 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_window` | the window's chrome, lock, position, test mode, the sim strip, the fold |
 | `test_mainwindow` | the window's body: the tab strip and its order, the two panes and their widths, the remembered tab, the tab and card registries, `Open`, `ShowCard`, `Toggle`, the fold over the body |
 | `test_searchbuilder` | the Build a search window: the form's text, the menus and suggestions, the keys, Save and Edit, every way it closes; a query in words |
+| `test_searchstart` | the Search tab's start page: the saved and recent tables, what a click runs or shows, the ways back to it, the recent searches' rules, which button is the next step |
 | `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, the footer |
 | `test_card` | the full card: the sections in order, the verdict strip's tags, Raider.IO on Retail, the note, the tags and the actions |
 | `test_popup` | the popup card: the verdict strip, item level, first seen, the note, a stranger's popup, the repaint, the stand-down |
 | `test_history` | the History tab: each filter, the group heads, Save / Reset / Clear, export, the level-up mark, the row menu, the footer, the stale re-read |
 | `test_insights` | the Insights tab: the tiles, the sections, the heatmap's buckets, every figure following the filter bar |
 | `test_guilds` | the Guilds tab: the guild list and its counts, the left rule, the recruiting view, Whisper and Guild invite, /who all of |
-| `test_saved` | the Saved tab: create, edit, rename, delete, several terms merged, what changed since the last run, the login reminder, the pin |
+| `test_saved` | the saved searches: create, edit, rename, delete, several terms merged, what changed since the last run and its cap, the login reminder, the pin, one search's detail in the right pane |
 | `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
 | `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the three scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
 | `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear, guilds and saved searches, the real history untouched, capture underneath, combat, the refusals, real item ids only, no sample-name literal in shipped code |

@@ -9,7 +9,7 @@ local addonName, NS = ...
 -- under the title bar (preview-mode), a footer (W.Footer) with the resize grip in its corner
 -- (Core.MakeResizable, hidden while locked), the fold to the title bar (W.Fold, with the mode
 -- marker), the fade (W.Fader) and Escape (UISpecialFrames). The body is modules/MainWindow.lua's: the
--- tabs (Search · Saved · Guilds · History · Insights) and the two panes, built into this frame by
+-- tabs (Search · Guilds · History · Insights) and the two panes, built into this frame by
 -- NS.MainWindow.Build and painted by NS.MainWindow.Paint, hung from `f.top`, which follows the strips.
 --
 -- THE BINDING (Bindings.xml, in this addon's category): Show window,

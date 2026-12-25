@@ -148,6 +148,7 @@ Kit.run{
         "test_window",
         "test_mainwindow",
         "test_searchbuilder",
+        "test_searchstart",
         "test_searchtab",
         "test_card",
         "test_popup",

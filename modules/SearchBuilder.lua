@@ -249,7 +249,7 @@ local function askName()
 end
 
 --- Save: the first press asks for the name, the next one keeps the search and closes the window (see
---- SAVE). Answers the saved search's id once it is kept.
+--- SAVE). Answers the saved search's id once it is kept, its detail then in the right pane.
 --- @return number|nil
 function B.Save()
     local terms = B.Terms()
@@ -268,6 +268,7 @@ function B.Save()
         id = NS.Saved.Create(name, terms, state.filters).id
     end
     B.Close()
+    NS.SavedDetail.Select(id)
     return id
 end
 

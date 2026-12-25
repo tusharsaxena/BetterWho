@@ -11,9 +11,9 @@ local function fresh()
     NS.MainWindow.ClearCard()
 end
 
-test("mainwindow_tabs_order: the strip is Search, Saved, Guilds, History, Insights, left to right", function()
+test("mainwindow_tabs_order: the strip is Search, Guilds, History, Insights, left to right", function()
     fresh()
-    assertEqual(table.concat(NS.MainWindow.TABS, ","), "search,saved,guilds,history,insights")
+    assertEqual(table.concat(NS.MainWindow.TABS, ","), "search,guilds,history,insights")
     NS.MainWindow.Open()
     local f = NS.Window.Frame()
     assertTrue(f.tabStrip ~= nil, "the window has a tab strip")
@@ -67,23 +67,25 @@ end)
 test("mainwindow_lazy_build: a registered tab body is built once, on its first show, and refreshed on each paint", function()
     fresh()
     local built, refreshed = 0, 0
-    NS.MainWindow.RegisterTab("saved", {
+    local real = NS.MainWindow.TabSpec("guilds")
+    NS.MainWindow.UnregisterTab("guilds")
+    NS.MainWindow.RegisterTab("guilds", {
         build = function(host) built = built + 1; host.mine = true end,
         refresh = function() refreshed = refreshed + 1 end,
     })
     NS.MainWindow.Open("search")
     assertEqual(built, 0, "not built while another tab shows")
-    NS.MainWindow.Open("saved")
+    NS.MainWindow.Open("guilds")
     NS.Window.Render()
     assertEqual(built, 1, "built once")
     assertTrue(refreshed >= 2, "refreshed on each paint")
     local f = NS.Window.Frame()
-    assertTrue(f.panes.saved.mine, "built into its own pane")
-    assertFalse(f.panes.saved.placeholder:IsShown(), "a tab with a body hides its placeholder")
-    NS.MainWindow.UnregisterTab("saved")
+    assertTrue(f.panes.guilds.mine, "built into its own pane")
+    assertFalse(f.panes.guilds.placeholder:IsShown(), "a tab with a body hides its placeholder")
+    NS.MainWindow.UnregisterTab("guilds")
     NS.Window.Render()
-    assertTrue(f.panes.saved.placeholder:IsShown(), "a tab without one keeps it")
-    NS.SavedTab.Register()   -- the real Saved tab back
+    assertTrue(f.panes.guilds.placeholder:IsShown(), "a tab without one keeps it")
+    NS.MainWindow.RegisterTab("guilds", real)   -- the real Guilds tab back
     NS.MainWindow.Open("search")
     NS.Window.Hide()
 end)
@@ -113,11 +115,7 @@ end)
 
 -- A stand-in body for `key` for the length of `fn`, the real one put back after.
 local function withTab(key, spec, fn)
-    local real, reg = nil, NS.MainWindow.RegisterTab
-    if key == "insights" then
-        local IT = NS.InsightsTab
-        real = { build = IT.Build, refresh = IT.Refresh, footer = function() return IT.FooterText() end }
-    end
+    local real, reg = NS.MainWindow.TabSpec(key), NS.MainWindow.RegisterTab
     NS.MainWindow.UnregisterTab(key)
     reg(key, spec)
     local ok, err = pcall(fn)
@@ -127,7 +125,7 @@ local function withTab(key, spec, fn)
         f.details[key]:Hide()
         f.details[key] = nil   -- the stand-in's detail host, so the real one is built again
     end
-    if real then reg(key, real) else NS.SavedTab.Register() end
+    reg(key, real)
     NS.MainWindow.Open("search")
     NS.Window.Hide()
     if not ok then error(err, 0) end
@@ -150,8 +148,8 @@ end)
 
 test("mainwindow_pick: the empty right pane shows the tab's own pick text, centered", function()
     fresh()
-    withTab("saved", { pick = "Pick a thing" }, function()
-        NS.MainWindow.Open("saved")
+    withTab("guilds", { pick = "Pick a thing" }, function()
+        NS.MainWindow.Open("guilds")
         local ph = NS.Window.Frame().cardHost.placeholder
         assertEqual(ph:GetText(), "Pick a thing")
         assertEqual(ph:GetJustifyH(), "CENTER")
@@ -163,12 +161,31 @@ end)
 test("mainwindow_detail_clear: leaving a tab drops what was selected in it, re-picking it does not", function()
     fresh()
     local cleared = 0
-    withTab("saved", { detail = { clear = function() cleared = cleared + 1 end } }, function()
-        NS.MainWindow.Open("saved")
-        NS.MainWindow.Open("saved")
+    withTab("guilds", { detail = { clear = function() cleared = cleared + 1 end } }, function()
+        NS.MainWindow.Open("guilds")
+        NS.MainWindow.Open("guilds")
         assertEqual(cleared, 0, "the same tab keeps its selection")
         NS.MainWindow.Open("history")
         assertEqual(cleared, 1, "leaving it clears")
+    end)
+end)
+
+test("mainwindow_detail_has: a detail with nothing to show leaves the right pane to the pick text", function()
+    fresh()
+    local has, painted = false, 0
+    withTab("guilds", { pick = function() return has and "one" or "none" end, detail = {
+        build = function() end, refresh = function() painted = painted + 1 end, has = function() return has end } },
+    function()
+        NS.MainWindow.Open("guilds")
+        local card = NS.Window.Frame().cardHost
+        assertEqual(painted, 0, "nothing to draw")
+        assertTrue(card:IsShown() and card.placeholder:IsShown(), "the pick text shows")
+        assertEqual(card.placeholder:GetText(), "none", "a pick may be a function")
+        has = true
+        NS.Window.Render()
+        assertTrue(painted > 0, "the detail draws once it has something")
+        assertFalse(card:IsShown(), "in the pick text's place")
+        assertTrue(NS.Window.Frame().details.guilds:IsShown())
     end)
 end)
 

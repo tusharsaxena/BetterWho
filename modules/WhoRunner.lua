@@ -154,15 +154,18 @@ function Runner.Start(textOrSpecs)
     local specs = specsOf(textOrSpecs)
     if #specs == 0 or NS.WhoQuery.Format(specs[1]) == "" then return false end
     local text = textOf(specs)   -- before the send, which takes the first spec off this same list
-    local was = { queue, current, waiting, timedOut, running, floorHit, stopped, sent, planned }
+    local was = { queue, current, waiting, timedOut, running, floorHit, stopped, sent, planned, results, byKey,
+        serial, searchText, preview }
     queue, current, waiting, timedOut, running, floorHit, stopped = specs, nil, false, false, true, false, false
-    sent, planned = 0, #specs
+    sent, planned, results, byKey = 0, #specs, {}, {}
+    -- before the send, whose WHO_PROGRESS already speaks of the new search
+    serial, searchText, preview = serial + 1, text, nil
     if not sendHead() then
-        queue, current, waiting, timedOut, running, floorHit, stopped, sent, planned = unpack(was, 1, 9)
+        queue, current, waiting, timedOut, running, floorHit, stopped, sent, planned, results, byKey,
+            serial, searchText, preview = unpack(was, 1, 14)
         return false
     end
-    results, byKey = {}, {}
-    serial, searchText, preview = serial + 1, text, nil
+    NS.Saved.NoteRecent(text)
     return true
 end
 

@@ -2,7 +2,7 @@ local _, NS = ...
 -- modules/TestData.lua — NS.TestData, test mode's sample world (preview-mode; BW-TESTSIM): sample
 -- people with their sightings, level-ups and guild moves, groups with you and the loot they took,
 -- gear from an inspect, notes and tags, a recruit already contacted, guilds, saved searches with what
--- changed since their last run, and a sample /who search on the Search tab.
+-- changed since their last run and recent searches, and a sample /who search on the Search tab.
 --
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
 -- root through NS.Store's own API (Record, OpenGroup, GroupLoot, SetInspect, SetNote...), with the
@@ -230,6 +230,8 @@ local function saved(people, now, maxLevel)
         b.delta = { new = { k(people[9]) }, gone = { k(people[13]) }, ups = { { key = k(people[8]), from = people[8].level - 1, to = people[8].level } } }
         S.SetOption(b.id, "remind", true)
     end
+    S.NoteRecent(('z-"%s"'):format(TD.ZONES[4][1]), now - HOUR)
+    S.NoteRecent(('c-"%s" 40-45'):format(mage), now - 1200)
 end
 
 --- The sample /who search: rows in Runner.Results' shape (the people in the search's zone, online
