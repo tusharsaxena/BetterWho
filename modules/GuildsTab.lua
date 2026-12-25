@@ -7,7 +7,13 @@ local addonName, NS = ...
 -- (Name, Lvl, Class, Seen ×, Last seen, Where, Last guild, Your note), each row with Whisper and, when
 -- the player's rank may invite, Guild invite. The right pane is the selected guild's detail (members
 -- seen, first seen, /who all of <guild> ›, class mix, levels, usual zones, online-most hours, joined and
--- left, the members seen); a member's row, like a recruit's, opens that person's card.
+-- left, the members seen); a member's row, like a recruit's, opens that person's card. With no guild
+-- selected it is the pick text alone: every part of the detail hangs from one frame, `host.body`, shown
+-- only with a detail to draw. LEAVING THE TAB drops the selection, and with it the recruiting view (No
+-- guild's), so the tab is come back to on the guild list with that text beside it.
+--
+-- NAMES wear their class color, in both lists. Every control has a tooltip (NS.Tip): the bars' controls
+-- above themselves, the rest beside the window. A row's names what its cells had no room for.
 --
 -- THE MODEL IS modules/Guilds.lua's. The tally walks the people a step a frame (NS.Guilds.Run) and only
 -- the last result is kept; the list, the detail and the recruits are read from it a step a frame once a
@@ -38,36 +44,47 @@ local L = NS.L
 local TAB = "guilds"
 GT.RELOAD_S = 2
 GT.BAR_H, GT.HEADER_H, GT.ROW_H, GT.LINE = 24, 20, 18, 14
-local GAP, PAD = 4, 8
+local GAP, PAD, MIX_H = 4, 8, 10
 
 GT.WINDOWS = { 0, 1, 7, 30, 90 }
 local WINDOW_LABEL = { [0] = L["Any time"], [1] = L["Today"], [7] = L["Last 7 days"], [30] = L["Last 30 days"],
     [90] = L["Last 90 days"] }
 
 local LIST_COLUMNS = {
-    { key = "name",   label = L["Guild"], flex = 1 },
-    { key = "seen",   label = L["Seen"], width = 44, justify = "RIGHT" },
-    { key = "max",    label = "", width = 52, justify = "RIGHT" },
-    { key = "active", label = L["Active 7 d"], width = 66, justify = "RIGHT" },
-    { key = "last",   label = L["Last seen"], width = 66, justify = "RIGHT" },
+    { key = "name",   label = L["Guild"], flex = 1,
+      tip = L["The guild's name. No guild holds the players you saw without one."] },
+    { key = "seen",   label = L["Seen"], width = 44, justify = "RIGHT",
+      tip = L["How many of its members you saw in the period the Seen button names."] },
+    { key = "max",    label = "", width = 52, justify = "RIGHT",
+      tip = L["How many of them are at the level cap."] },
+    { key = "active", label = L["Active 7 d"], width = 66, justify = "RIGHT",
+      tip = L["How many of them you saw in the last 7 days."] },
+    { key = "last",   label = L["Last seen"], width = 66, justify = "RIGHT",
+      tip = L["When you last saw any of them."] },
 }
+-- the columns the recruits and a guild's members share
+local PERSON_TIP = { name = L["The player's name, in their class color."],
+    level = L["Their level when you last saw them."], class = L["Their class."],
+    last = L["When you last saw them."], zone = L["The zone you last saw them in."] }
 local RECRUIT_COLUMNS = {
-    { key = "name",      label = L["Name"], flex = 2 },
-    { key = "level",     label = L["Lvl"], width = 28, justify = "RIGHT" },
-    { key = "class",     label = L["Class"], width = 58 },
-    { key = "seen",      label = L["Seen"], width = 34, justify = "RIGHT" },
-    { key = "last",      label = L["Last seen"], width = 54 },
-    { key = "zone",      label = L["Where"], flex = 2 },
-    { key = "lastGuild", label = L["Last guild"], flex = 2 },
-    { key = "note",      label = L["Your note"], flex = 1 },
+    { key = "name",      label = L["Name"], flex = 2, tip = PERSON_TIP.name },
+    { key = "level",     label = L["Lvl"], width = 28, justify = "RIGHT", tip = PERSON_TIP.level },
+    { key = "class",     label = L["Class"], width = 58, tip = PERSON_TIP.class },
+    { key = "seen",      label = L["Seen"], width = 34, justify = "RIGHT",
+      tip = L["How many times you have seen them."] },
+    { key = "last",      label = L["Last seen"], width = 54, tip = PERSON_TIP.last },
+    { key = "zone",      label = L["Where"], flex = 2, tip = PERSON_TIP.zone },
+    { key = "lastGuild", label = L["Last guild"], flex = 2,
+      tip = L["The last guild you saw them in, and when they left it."] },
+    { key = "note",      label = L["Your note"], flex = 1, tip = L["The note you wrote on their card."] },
     { key = "actions",   label = "", width = 108 },
 }
 local MEMBER_COLUMNS = {
-    { key = "name",  label = L["Name"], flex = 3 },
-    { key = "level", label = L["Lvl"], width = 28, justify = "RIGHT" },
-    { key = "class", label = L["Class"], width = 58 },
-    { key = "last",  label = L["Last seen"], width = 54 },
-    { key = "zone",  label = L["Where"], flex = 2 },
+    { key = "name",  label = L["Name"], flex = 3, tip = PERSON_TIP.name },
+    { key = "level", label = L["Lvl"], width = 28, justify = "RIGHT", tip = PERSON_TIP.level },
+    { key = "class", label = L["Class"], width = 58, tip = PERSON_TIP.class },
+    { key = "last",  label = L["Last seen"], width = 54, tip = PERSON_TIP.last },
+    { key = "zone",  label = L["Where"], flex = 2, tip = PERSON_TIP.zone },
 }
 
 local function stockState()
@@ -183,8 +200,9 @@ function GT.Select(guild)
     NS.MainWindow.SelectTab(TAB)
 end
 
---- Drop the selected guild (the window's call when the player leaves the tab).
-function GT.ClearSelection() state.selected = nil end
+--- Drop the selected guild (the window's call when the player leaves the tab), and the recruiting view,
+--- which is No guild's: its filters stand for the next time it is opened.
+function GT.ClearSelection() state.selected, state.mode = nil, "list" end
 
 --- Back from the recruiting view to the guild list.
 function GT.Back()
@@ -328,20 +346,12 @@ local function text(parent, template, token)
     return fs
 end
 
--- A flat text button in the skin (the Search tab's), `onClick(b)` on a click.
-local function button(parent, width, label, onClick, height)
-    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    b:SetSize(width, height or GT.BAR_H - 2)
-    b.text = text(b, "GameFontHighlightSmall")
-    b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
-    b.text:SetJustifyH("CENTER")
-    b.text:SetText(label)
-    b:SetScript("OnClick", onClick)
-    NS.Skin.Button(b)
-    return b
+-- A bar's button: its tooltip `tip` opens above it.
+local function barButton(parent, width, label, onClick, tip)
+    return NS.UI.Button(parent, width, label, onClick, { height = GT.BAR_H - 2, tip = tip, tipPlace = "chrome" })
 end
 
-local function searchBox(parent, hint, onChange)
+local function searchBox(parent, hint, onChange, tip)
     local box = NS.MakeSearchBox(parent, nil, { hint = hint, clear = true, onChange = onChange })
     if not box then
         box = CreateFrame("EditBox", nil, parent)
@@ -352,6 +362,7 @@ local function searchBox(parent, hint, onChange)
         box:SetScript("OnTextChanged", function(self) onChange(self:GetText()) end)
     end
     box:SetHeight(GT.BAR_H - 2)
+    NS.Tip.Attach(box, tip, nil, "chrome")
     return box
 end
 
@@ -401,6 +412,7 @@ local function buildHeader(parent, above, columns, onSort)
         b.arrow:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b.arrow:Hide()
         if onSort then b:SetScript("OnClick", function() onSort(c.key) end) end
+        if c.tip then NS.Tip.Attach(b, onSort and c.tip .. " " .. L["Click to sort."] or c.tip, c.label) end
         head.cols[c.key] = b
         texts[#texts + 1], arrows[#arrows + 1] = b.label, b.arrow
     end
@@ -461,10 +473,17 @@ local function layCells(row, layout)
     end
 end
 
-local function classCell(fs, token)
-    fs:SetText(token and NS.Compat.ClassName(token) or "")
+-- `words` in class `token`'s color; an unknown class wears the skin's `fallback`.
+local function classText(fs, words, token, fallback)
+    fs:SetText(words)
     local r, g, b = NS.Compat.ClassColor(token)
-    if r then fs:SetTextColor(r, g, b) else fs:SetTextColor(NS.SkinColor("text.body")) end
+    if r then fs:SetTextColor(r, g, b) else fs:SetTextColor(NS.SkinColor(fallback)) end
+end
+
+local function nameCell(fs, it) classText(fs, it and it.name or "", it and it.class, "text.heading") end
+
+local function classCell(fs, token)
+    classText(fs, token and NS.Compat.ClassName(token) or "", token, "text.body")
 end
 
 local function age(t)
@@ -506,6 +525,30 @@ local function hover(row, selectedFn)
     row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(self, selectedFn(self))) end)
 end
 
+-- Whether `fs`'s text is wider than the `width` it is drawn in.
+local function isCut(fs, width)
+    local full = fs:GetUnboundedStringWidth()
+    return not NS.Compat.IsSecret(full) and type(full) == "number" and full > width
+end
+
+-- A list row's tooltip: the name in full, each cell of `columns` its room cut, and what a click does.
+local function rowTip(row, columns, hintOf)
+    NS.Tip.Attach(row, function(self)
+        if not self.item then return nil end
+        local lines = {}
+        for _, c in ipairs(columns) do
+            local fs = c.key ~= "name" and self.cells[c.key]
+            if fs and self.layout and isCut(fs, self.layout[c.key].w) then
+                lines[#lines + 1] = L["%s: %s"]:format(c.label, fs:GetText())
+            end
+        end
+        lines[#lines + 1] = hintOf(self.item)
+        return table.concat(lines, "\n")
+    end, function(self) return self.item and self.item.name end)
+end
+
+local function openCardHint() return L["Click to open their card."] end
+
 -- ── the guild list ──────────────────────────────────────────────────────────────────────────
 
 local function guildSelected(row) return row.item ~= nil and row.item.guild == state.selected end
@@ -514,6 +557,10 @@ local function createGuildRow(row)
     makeCells(row, LIST_COLUMNS)
     row:SetScript("OnClick", function(self) if self.item then GT.Select(self.item.guild) end end)
     hover(row, guildSelected)
+    rowTip(row, LIST_COLUMNS, function(it)
+        return it.noGuild and L["Click to list the players without a guild, to recruit from."]
+            or L["Click to see who you have seen in it."]
+    end)
 end
 
 local function bindGuildRow(view)
@@ -545,11 +592,12 @@ local function buildListView(pane)
     bar:SetPoint("TOPLEFT", v, "TOPLEFT", 0, 0)
     bar:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, 0)
     bar:SetHeight(GT.BAR_H)
-    v.seenButton = button(bar, 130, "", function(b)
+    v.seenButton = barButton(bar, 130, "", function(b)
         NS.ContextMenu(b, windowRows(state.list.within, function(d) GT.SetListFilter("within", d) end))
-    end)
+    end, L["Only count members seen in this period."])
     v.seenButton:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
-    v.box = searchBox(bar, L["Filter guilds..."], function(t) GT.SetListFilter("text", t or "") end)
+    v.box = searchBox(bar, L["Filter guilds..."], function(t) GT.SetListFilter("text", t or "") end,
+        L["Only list guilds with this in their name."])
     v.box:SetPoint("LEFT", bar, "LEFT", 0, 0)
     v.box:SetPoint("RIGHT", v.seenButton, "LEFT", -GAP, 0)
     LIST_COLUMNS[3].label = L["Lvl %d"]:format(NS.Compat.MaxLevel())
@@ -580,27 +628,28 @@ local function recruitSelected(row) return row.item ~= nil and row.item.key == N
 
 local function createRecruitRow(row)
     makeCells(row, RECRUIT_COLUMNS)
-    row.whisper = button(row, 56, L["Whisper"], function(b)
+    row.whisper = NS.UI.Button(row, 56, L["Whisper"], function(b)
         local it = b:GetParent().item
         if it then NS.Guilds.Whisper(it.key) end
-    end, GT.ROW_H - 2)
-    row.invite = button(row, 48, L["Invite"], function(b)
+    end, { height = GT.ROW_H - 2,
+        tip = L["Open the chat box with your recruit message to them typed in. Nothing is sent until you press Enter."] })
+    row.invite = NS.UI.Button(row, 48, L["Invite"], function(b)
         local it = b:GetParent().item
         if it then NS.Guilds.Invite(it.key) end
-    end, GT.ROW_H - 2)
+    end, { height = GT.ROW_H - 2, tip = L["Invite them to your guild."] })
     row.invite:SetPoint("LEFT", row.whisper, "RIGHT", GAP, 0)
     row:SetScript("OnClick", function(self) if self.item then NS.MainWindow.ShowCard(self.item.key) end end)
     hover(row, recruitSelected)
+    rowTip(row, RECRUIT_COLUMNS, openCardHint)
 end
 
 -- A recruit row's cells for `it`, or blank cells for none.
 local function fillRecruitCells(c, it)
     if not it then
-        for _, k in ipairs({ "name", "level", "seen", "last", "zone", "lastGuild", "note" }) do c[k]:SetText("") end
-        classCell(c.class, nil)
+        for _, fs in pairs(c) do fs:SetText("") end
         return
     end
-    c.name:SetText(it.name or "")
+    nameCell(c.name, it)
     c.level:SetText(it.level and tostring(it.level) or "")
     classCell(c.class, it.class)
     c.seen:SetText(L["%d×"]:format(it.seen))
@@ -657,11 +706,23 @@ local function classRows()
     return rows
 end
 
-local function classLabel()
+local function pickedClasses()
     local names = {}
     for _, token in ipairs(NS.Compat.Classes()) do
         if state.recruit.classes[token] then names[#names + 1] = NS.Compat.ClassName(token) or token end
     end
+    return names
+end
+
+-- The Class button's tooltip names every class picked: its label has room for two.
+local function classTip()
+    local tip, names = L["Only list these classes. You can pick more than one."], pickedClasses()
+    if #names == 0 then return tip end
+    return tip .. "\n" .. table.concat(names, ", ")
+end
+
+local function classLabel()
+    local names = pickedClasses()
     if #names == 0 then return L["Any"] end
     if #names > 2 then return L["%d classes"]:format(#names) end
     return table.concat(names, ", ")
@@ -682,24 +743,27 @@ local function buildRecruitBars(v)
     top:SetPoint("TOPLEFT", v, "TOPLEFT", 0, 0)
     top:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, 0)
     top:SetHeight(GT.BAR_H)
-    v.back = button(top, 74, L["‹ Guilds"], function() GT.Back() end)
+    v.back = barButton(top, 74, L["‹ Guilds"], function() GT.Back() end, L["Go back to the guild list."])
     v.back:SetPoint("LEFT", top, "LEFT", 0, 0)
-    v.box = searchBox(top, L["Search names..."], function(t) GT.SetRecruitFilter("text", t or "") end)
+    v.box = searchBox(top, L["Search names..."], function(t) GT.SetRecruitFilter("text", t or "") end,
+        L["Only list players with this in their name."])
     v.box:SetPoint("LEFT", v.back, "RIGHT", GAP, 0)
     v.box:SetPoint("RIGHT", top, "RIGHT", 0, 0)
     local menus = CreateFrame("Frame", nil, v)
     menus:SetPoint("TOPLEFT", top, "BOTTOMLEFT", 0, -2)
     menus:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT", 0, -2)
     menus:SetHeight(GT.BAR_H)
-    v.level = button(menus, 110, "", function(b) NS.ContextMenu(b, levelRows()) end)
+    v.level = barButton(menus, 110, "", function(b) NS.ContextMenu(b, levelRows()) end,
+        L["Only list players in this level range."])
     v.level:SetPoint("LEFT", menus, "LEFT", 0, 0)
-    v.class = button(menus, 150, "", function(b) NS.ContextMenu(b, classRows()) end)
+    v.class = barButton(menus, 150, "", function(b) NS.ContextMenu(b, classRows()) end, classTip)
     v.class:SetPoint("LEFT", v.level, "RIGHT", GAP, 0)
-    v.seen = button(menus, 130, "", function(b)
+    v.seen = barButton(menus, 130, "", function(b)
         NS.ContextMenu(b, windowRows(state.recruit.within, function(d) GT.SetRecruitFilter("within", d) end))
-    end)
+    end, L["Only list players seen in this period."])
     v.seen:SetPoint("LEFT", v.class, "RIGHT", GAP, 0)
-    v.contacted = button(menus, 120, "", function(b) NS.ContextMenu(b, contactedRows()) end)
+    v.contacted = barButton(menus, 120, "", function(b) NS.ContextMenu(b, contactedRows()) end,
+        L["Whether to list players you already whispered or invited from here."])
     v.contacted:SetPoint("LEFT", v.seen, "RIGHT", GAP, 0)
     return menus
 end
@@ -781,13 +845,14 @@ local function memberCreate(row)
     makeCells(row, MEMBER_COLUMNS)
     row:SetScript("OnClick", function(self) if self.item then NS.MainWindow.ShowCard(self.item.key) end end)
     hover(row, recruitSelected)
+    rowTip(row, MEMBER_COLUMNS, openCardHint)
 end
 
 local function memberBind(host)
     return function(row, it)
         layCells(row, host.layout)
         local c = row.cells
-        c.name:SetText(it and it.name or "")
+        nameCell(c.name, it)
         c.level:SetText(it and it.level and tostring(it.level) or "")
         classCell(c.class, it and it.class)
         c.last:SetText(it and age(it.last) or "")
@@ -810,84 +875,130 @@ end
 
 local KV_KEYS = { "levels", "zones", "hours", "grew" }
 local KV_LABEL = { levels = L["Levels"], zones = L["Usually in"], hours = L["Online most"], grew = L["Grew"] }
+local KV_TIP = {
+    levels = L["The levels of the members you have seen."],
+    zones  = L["The zones you see its members in most."],
+    hours  = L["The hours you see its members most."],
+    grew   = L["Players seen joining or leaving it in the last 30 days. One already in it when you first saw them does not count as joined."],
+}
 
-local function buildKV(host, anchor)
-    host.kv = {}
+-- The key lines under `anchor`: `host.kv[id]` the value, `host.kvRows[id]` the line, which takes the
+-- hover; its tooltip carries a value the pane had no room for.
+local function buildKV(host, body, anchor)
+    host.kv, host.kvRows = {}, {}
     local prev = anchor
     for i, id in ipairs(KV_KEYS) do
-        local k = text(host, "GameFontHighlightSmall", "text.muted")
-        k:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -6 or -2)
+        local row = CreateFrame("Frame", nil, body)
+        row:SetHeight(GT.LINE)
+        row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -6 or 0)
+        row:SetPoint("RIGHT", body, "RIGHT", -PAD, 0)
+        local k = text(row, "GameFontHighlightSmall", "text.muted")
+        k:SetPoint("LEFT", row, "LEFT", 0, 0)
         k:SetWidth(80)
         k:SetText(KV_LABEL[id])
-        local v = text(host, "GameFontHighlightSmall", "text.body")
+        local v = text(row, "GameFontHighlightSmall", "text.body")
         v:SetPoint("LEFT", k, "RIGHT", 4, 0)
-        v:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
-        host.kv[id] = v
-        prev = k
+        v:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+        NS.Tip.Attach(row, function()
+            return isCut(v, v:GetWidth()) and KV_TIP[id] .. "\n" .. v:GetText() or KV_TIP[id]
+        end, KV_LABEL[id])
+        host.kv[id], host.kvRows[id] = v, row
+        prev = row
     end
     return prev
 end
 
---- Build the detail view into the right pane's host (MainWindow's detail build).
+--- Build the detail view into the right pane's host (MainWindow's detail build): the pick text on the
+--- host, everything else in `host.body`.
 --- @param host table
 function GT.BuildDetail(host)
-    host.title = text(host, "GameFontNormalLarge", "text.heading")
-    host.title:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -PAD)
-    host.title:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
-    host.sub = text(host, "GameFontHighlightSmall", "text.muted")
+    host.placeholder = NS.UI.PickText(host, L["Pick a guild to see who you have seen in it."])
+    local body = CreateFrame("Frame", nil, host)
+    body:SetAllPoints(host)
+    body:Hide()
+    host.body = body
+    host.title = text(body, "GameFontNormalLarge", "text.heading")
+    host.title:SetPoint("TOPLEFT", body, "TOPLEFT", PAD, -PAD)
+    host.title:SetPoint("RIGHT", body, "RIGHT", -PAD, 0)
+    host.sub = text(body, "GameFontHighlightSmall", "text.muted")
     host.sub:SetPoint("TOPLEFT", host.title, "BOTTOMLEFT", 0, -4)
-    host.sub:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
-    host.who = button(host, 180, "", function()
+    host.sub:SetPoint("RIGHT", body, "RIGHT", -PAD, 0)
+    host.who = NS.UI.Button(body, 240, "", function()
         if state.selected then GT.WhoAllOf(state.selected) end
-    end, GT.ROW_H)
-    host.who:SetPoint("TOPLEFT", host.sub, "BOTTOMLEFT", 0, -4)
-    local mix = sectionTitle(host, L["Class mix"], host.who, -8)
-    host.mix = CreateFrame("Frame", nil, host)
+    end, { primary = true, tipTitle = function(b) return b.text:GetText() end,
+        tip = L["Search for every member online now, on the Search tab."] })
+    host.who:SetPoint("TOPLEFT", host.sub, "BOTTOMLEFT", 0, -6)
+    local mix = sectionTitle(body, L["Class mix"], host.who, -8)
+    host.mix = CreateFrame("Frame", nil, body)
     host.mix:SetPoint("TOPLEFT", mix, "BOTTOMLEFT", 0, -6)
-    host.mix:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
-    host.mix:SetHeight(8)
+    host.mix:SetPoint("RIGHT", body, "RIGHT", -PAD, 0)
+    host.mix:SetHeight(MIX_H)
     host.mixBars = {}
-    local last = buildKV(host, host.mix)
-    local members = sectionTitle(host, L["Members seen"], last, -10)
-    host.note = text(host, "GameFontHighlightSmall", "text.muted")
-    host.note:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", PAD, 4)
-    host.note:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -PAD, 4)
+    host.mixText = text(body, "GameFontHighlightSmall", "text.muted")
+    host.mixText:SetPoint("TOPLEFT", host.mix, "BOTTOMLEFT", 0, -4)
+    host.mixText:SetPoint("RIGHT", body, "RIGHT", -PAD, 0)
+    host.mixText:SetWordWrap(true)
+    local last = buildKV(host, body, host.mixText)
+    local members = sectionTitle(body, L["Members seen"], last, -10)
+    host.note = text(body, "GameFontHighlightSmall", "text.muted")
+    host.note:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", PAD, 4)
+    host.note:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -PAD, 4)
+    host.note:SetWordWrap(true)
     host.note:SetText(L["Click a member to open their card. Left: last seen in the guild, later seen in another or in none."])
-    host.header = buildHeader(host, members, MEMBER_COLUMNS, nil)
+    host.header = buildHeader(body, members, MEMBER_COLUMNS, nil)
     host.header:ClearAllPoints()
     host.header:SetPoint("TOPLEFT", members, "BOTTOMLEFT", 0, -6)
-    host.header:SetPoint("RIGHT", host, "RIGHT", -PAD - barInset(), 0)
-    host.listHost = CreateFrame("Frame", nil, host)
+    host.header:SetPoint("RIGHT", body, "RIGHT", -PAD - barInset(), 0)
+    host.listHost = CreateFrame("Frame", nil, body)
     host.listHost:SetPoint("TOPLEFT", host.header, "BOTTOMLEFT", 0, -1)
     host.listHost:SetPoint("BOTTOMRIGHT", host.note, "TOPRIGHT", 0, 4)
     host.items = {}
     host.list = buildList(host.listHost, function() return host.items end, memberCreate, memberBind(host))
-    host.placeholder = text(host, "GameFontHighlight", "text.muted")
-    host.placeholder:SetPoint("LEFT", host, "LEFT", 12, 0)
-    host.placeholder:SetPoint("RIGHT", host, "RIGHT", -12, 0)
-    host.placeholder:SetJustifyH("CENTER")
-    host.placeholder:SetText(L["Pick a guild to see who you have seen in it."])
+end
+
+-- One class's part of the mix bar: its tooltip is the class, its count and its share.
+local function mixPart(host, i)
+    local part = host.mixBars[i]
+    if part then return part end
+    part = CreateFrame("Frame", nil, host.mix)
+    part.fill = part:CreateTexture(nil, "ARTWORK")
+    part.fill:SetAllPoints(part)
+    NS.Tip.Attach(part, function(self)
+        local share = math.floor(100 * self.n / self.seen + 0.5)
+        return L["%d of %d members seen (%s)"]:format(self.n, self.seen,
+            share < 1 and L["under 1%"] or L["%d%%"]:format(share))
+    end, function(self) return NS.Compat.ClassName(self.token) or self.token end)
+    host.mixBars[i] = part
+    return part
+end
+
+-- "Warrior 38" in the class's color, for the line under the bar.
+local function mixWords(c)
+    local words = L["%s %d"]:format(NS.Compat.ClassName(c.token) or c.token, c.n)
+    local r, g, b = NS.Compat.ClassColor(c.token)
+    if not r then return words end
+    return ("|cff%02x%02x%02x%s|r"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5),
+        math.floor(b * 255 + 0.5), words)
 end
 
 local function paintMix(host, classes, seen)
     local w = host.mix:GetWidth() or 0
-    local x = 0
+    local x, words = 0, {}
     for i, c in ipairs(classes) do
-        local bar = host.mixBars[i]
-        if not bar then
-            bar = host.mix:CreateTexture(nil, "ARTWORK")
-            host.mixBars[i] = bar
-        end
+        local part = mixPart(host, i)
         local width = seen > 0 and math.max(1, math.floor(w * c.n / seen)) or 0
-        bar:ClearAllPoints()
-        bar:SetPoint("TOPLEFT", host.mix, "TOPLEFT", x, 0)
-        bar:SetSize(width, 8)
+        part.token, part.n, part.seen = c.token, c.n, seen
+        part:ClearAllPoints()
+        part:SetPoint("TOPLEFT", host.mix, "TOPLEFT", x, 0)
+        part:SetSize(width, MIX_H)
         local r, g, b = NS.Compat.ClassColor(c.token)
-        if r then bar:SetColorTexture(r, g, b) else bar:SetColorTexture(NS.SkinColor("text.muted")) end
-        bar:Show()
+        if r then part.fill:SetColorTexture(r, g, b) else part.fill:SetColorTexture(NS.SkinColor("text.muted")) end
+        part:Show()
+        words[i] = mixWords(c)
         x = x + width
     end
     for i = #classes + 1, #host.mixBars do host.mixBars[i]:Hide() end
+    host.mixText:SetText(table.concat(words, " · "))
 end
 
 local function zonesText(zones)
@@ -895,12 +1006,12 @@ local function zonesText(zones)
     return table.concat(zones, ", ")
 end
 
-local DETAIL_PARTS = { "title", "sub", "who", "mix", "header", "listHost", "note" }
-
-local function showParts(host, on)
-    for _, k in ipairs(DETAIL_PARTS) do host[k]:SetShown(on) end
-    for _, v in pairs(host.kv) do v:SetShown(on) end
-    host.placeholder:SetShown(not on)
+-- The empty pane's words: a guild picked but still being read says so, and beside the recruits (No guild
+-- picked, no detail of it) the thing to pick is a player.
+local function pickWords()
+    if state.selected and (not state.result or slots.detail.job) then return L["Reading your sightings..."] end
+    if state.mode == "recruit" then return L["Pick a player to see their card."] end
+    return L["Pick a guild to see who you have seen in it."]
 end
 
 local function subLine(d)
@@ -936,8 +1047,9 @@ function GT.RefreshDetail(host)
         if d and d.guild ~= selected then d = nil end
     end
     host.detail = d
-    showParts(host, host.detail ~= nil)
-    if host.detail then paintDetail(host, host.detail) end
+    host.body:SetShown(d ~= nil)
+    host.placeholder:SetShown(d == nil)
+    if d then paintDetail(host, d) else host.placeholder:SetText(pickWords()) end
 end
 
 --- The drawn tab, for the suites: { pane, mode, items, list (the active view's VirtualList), rows (its

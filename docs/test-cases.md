@@ -228,7 +228,7 @@ Total.
 - ui_picktext: an empty pane's line is centered and muted
 - ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
 
-### test_window.lua (14)
+### test_window.lua (17)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
@@ -244,6 +244,9 @@ Total.
 - window: the fold collapses the body and a second toggle restores it
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
 - window: it opens at 1280 x 740, cut to the screen at the window's scale, and the cut is never stored
+- window: docked beside the Who list it opens no wider than the room right of it, and stores nothing
+- window: folded while docked and closed, the next opening away from the list has its full width back
+- window: a resize on a small screen keeps the larger stored size of the axis it did not move
 
 ### test_mainwindow.lua (20)
 
@@ -404,7 +407,7 @@ Total.
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (13)
+### test_guilds.lua (19)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -419,6 +422,12 @@ Total.
 - guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)
 - guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
+- guilds: with no guild picked the right pane is the pick text alone, every heading and line hidden
+- guilds: left on the recruiting view, the tab is come back to on the guild list
+- guilds: while a picked guild is read, or with no one unguilded, the empty pane says so
+- guilds: the class mix names each class with its count and share, on the bar and in words
+- guilds: names wear their class color, in the recruits and in a guild's members
+- guilds: every control says what it does, and a row what its cells had no room for
 
 ### test_saved.lua (11)
 
@@ -679,7 +688,7 @@ Total.
 | test_hooks.lua | 8 |
 | test_slash.lua | 9 |
 | test_ui.lua | 7 |
-| test_window.lua | 14 |
+| test_window.lua | 17 |
 | test_mainwindow.lua | 20 |
 | test_searchbuilder.lua | 13 |
 | test_searchstart.lua | 10 |
@@ -690,7 +699,7 @@ Total.
 | test_filterbar.lua | 4 |
 | test_history.lua | 22 |
 | test_insights.lua | 13 |
-| test_guilds.lua | 13 |
+| test_guilds.lua | 19 |
 | test_saved.lua | 11 |
 | test_compat.lua | 13 |
 | test_sim.lua | 14 |
@@ -715,4 +724,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **497** |
+| **Total** | **506** |

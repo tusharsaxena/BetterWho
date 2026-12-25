@@ -52,14 +52,14 @@ Work happens in `GIT/#Worktrees/ux/<repo>` on `feat/2026-12-26-ux-redesign`; a l
 | F2 | Lifetime count, character classes, schema step 4 | modules/Store.lua, core/Database.lua, defaults/Profile.lua | done | dd2ac3a |
 | F3 | Inspect retries, slot states, incomplete reads | modules/Inspect.lua, core/Compat.lua | done | b58b3c5 |
 | S1 | The standard's rule; Combat Trail and Bank Ledger lines | the three sibling repos | done | CT f5a860a, BL abf5de9, Std 9181c68 |
-| F4 | Review fixes: partial reads, extra slots, kept item level; WoW Forever's ranged slot is a gear slot there | modules/Store.lua, Inspect.lua | todo | |
-| F5 | Docked opening fits beside the Who list; Character Ledger's tab line | modules/Window.lua, CharacterLedger | todo | |
-| C1 | CardView, the full card, the popup and its place | modules/CardView.lua, Card.lua, CardData.lua, Popup.lua | todo | |
-| H1 | LetterMenu, class colors, filter outline, History columns | modules/LetterMenu.lua, FilterBar.lua, HistoryTab.lua | todo | |
-| H2 | Insights full width, tiles, two columns, heatmap shading | modules/InsightsTab.lua, Heatmap.lua | todo | |
-| Q1 | Build modal | modules/SearchBuilder.lua | todo | |
-| Q2 | Start page, recent searches, saved detail in Search, no Saved tab, Continue and Stop | modules/SearchTab.lua, SavedTab.lua, Saved.lua | todo | |
-| G1 | Guilds pick text, buttons through NS.UI | modules/GuildsTab.lua | todo | |
+| F4 | Review fixes: partial reads, extra slots, kept item level; WoW Forever's ranged slot is a gear slot there | modules/Store.lua, Inspect.lua | done | 919d8af |
+| F5 | Docked opening fits beside the Who list; Character Ledger's tab line | modules/Window.lua, CharacterLedger | done | a4584b2, 10b5caa, CL 0f5ba46 |
+| C1 | CardView, the full card, the popup and its place | modules/CardView.lua, Card.lua, CardData.lua, Popup.lua | done | 681e381, 07db900, edafeb5 |
+| H1 | LetterMenu, class colors, filter outline, History columns | modules/LetterMenu.lua, FilterBar.lua, HistoryTab.lua | done | 64b71b8, 7d55b19, 8c08ffa |
+| H2 | Insights full width, tiles, two columns, heatmap shading | modules/InsightsTab.lua, Heatmap.lua | done | 9413fbe, 255d78e |
+| Q1 | Build modal | modules/SearchBuilder.lua | done | 93028bb, 781ec71 |
+| Q2 | Start page, recent searches, saved detail in Search, no Saved tab, Continue and Stop | modules/SearchTab.lua, SavedTab.lua, Saved.lua | done | 6acb2e2, cc7fb12 |
+| G1 | Guilds pick text, buttons through NS.UI | modules/GuildsTab.lua | done | 942bc91 |
 | T1 | Tooltip sweep over every control, with a case that fails on a bare one | all tabs | todo | |
 | D1 | Test mode data, docs, smoke rows, test-cases.md, README | docs/, modules/TestData.lua | todo | |
 | R1 | Whole-branch review and fixes | | todo | |

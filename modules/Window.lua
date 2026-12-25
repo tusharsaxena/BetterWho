@@ -21,7 +21,9 @@ local addonName, NS = ...
 -- GEOMETRY (architecture-§5's named owner): `window.point`, `window.size` and `window.minimized`
 -- are written here alone, by a drag, a resize and the minimize mark; no control sets them. The size
 -- the window opens at is the stored one (else the default) cut to the screen at the window's scale;
--- the cut is never stored, so a larger screen gets the player's size back.
+-- the cut is never stored, so a larger screen gets the player's size back: a resize stores the axis it
+-- moved and leaves the other as it was. Docked beside Blizzard's Who list, an opening's width is also cut
+-- to the room right of that list (never under the least width), for that opening alone.
 --
 -- LOAD-BEARING: creates the binding button and publishes NS.BINDINGS at FILE SCOPE, read by
 -- settings/General.lua's Keybindings tab at FILE SCOPE (the # Modules -> # Settings order).
@@ -120,6 +122,54 @@ end
 local function applySize()
     local w, h = openSize()
     frame:SetSize(w, h)
+    frame._opened = { w, h }
+end
+
+-- The size of a new opening: the last one may have been cut beside the Who list, and the screen may
+-- have changed. A folded window takes the width alone, since its height is the fold's.
+local function sizeOpening()
+    if not frame._folded then return applySize() end
+    local w = openSize()
+    frame:SetWidth(w)
+    frame._opened[1] = w
+end
+
+-- `f`'s effective scale: a plain number over zero, else nil.
+local function effectiveScale(f)
+    local s = coord(f:GetEffectiveScale())
+    return s and s > 0 and s or nil
+end
+
+-- Cut the width of the window opened beside `anchor` to the room right of it (see GEOMETRY). An anchor
+-- not placed, or a value that cannot be read, cuts nothing. Answers whether it cut.
+local function fitDock(anchor)
+    local right, screen = coord(anchor:GetRight()), coord(UIParent:GetWidth())
+    local from, to = effectiveScale(anchor), effectiveScale(UIParent)
+    if not (right and screen and from and to) then return false end
+    local scale = tonumber(NS.GetSetting("scale")) or 1
+    if scale <= 0 then scale = 1 end
+    local room = math.floor((screen - right * from / to) / scale) - WIN.DOCK_GAP
+    local w = math.max(WIN.MIN_W, room)
+    if w >= frame._opened[1] then return false end
+    frame:SetWidth(w)
+    frame._opened[1] = w
+    return true
+end
+
+-- Store the size a resize ended at. An axis still at the size it opened at was not moved: its stored
+-- value (else the default) stands, so a cut to the screen or beside the Who list is never kept.
+local function saveSize(w, h)
+    local old, opened = geometry().size, frame._opened
+    local stock, now, out = { WIN.WIDTH, WIN.HEIGHT }, { w, h }, {}
+    for i = 1, 2 do
+        if math.abs(now[i] - opened[i]) < 1 then
+            out[i] = type(old) == "table" and tonumber(old[i]) or stock[i]
+        else
+            out[i] = math.floor(now[i] + 0.5)
+            opened[i] = out[i]
+        end
+    end
+    geometry().size = out
 end
 
 --- The header's lock mark: the same seam `lock`, `unlock` and the launcher's Locked write.
@@ -219,7 +269,7 @@ local function makeResizable(f)
         onResizeStop = function(w, h)
             if frame._folded then return end
             if type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then
-                geometry().size = { math.floor(w + 0.5), math.floor(h + 0.5) }
+                saveSize(w, h)
             end
             savePoint()
             W.Render()
@@ -276,7 +326,10 @@ local function onFold(f, down)
     f._folded = down
     local mark = f.minimizeButton
     if was ~= down and mark and type(mark.SetMinimized) == "function" then mark:SetMinimized(down) end
-    if not down and was then W.Render() end
+    if not down and was then
+        if f._docked then fitDock(f._docked) end   -- docked while folded, so not cut yet
+        W.Render()
+    end
 end
 
 -- The mode the window is in: "sim" while a session runs, "test" in test mode, else nil.
@@ -397,8 +450,7 @@ function W.Show()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
     if W.IsShown() then return true end
-    -- the screen may have changed since the window was built
-    if frame and not frame._folded then applySize() end
+    if frame then sizeOpening() end
     local f = frame or build()
     NS.FadeShow(f)
     W.Render()
@@ -412,7 +464,9 @@ end
 --- Open the window docked beside `anchor` (Blizzard's Who list, opened by hand: modules/WhoHook.lua),
 --- its top left on the anchor's top right. The dock is never saved: a drag or a resize saves the
 --- place it was dropped, and a close puts the window back at its saved place. A window already open
---- stays where it is. Refused while stood down, as Show is.
+--- stays where it is. The width is cut to the room right of the anchor (fitDock), so the screen clamp
+--- never pushes the window back over the list; a folded one is cut when it expands. Refused while stood
+--- down, as Show is.
 --- @param anchor table
 --- @return boolean shown
 function W.DockBeside(anchor)
@@ -422,6 +476,7 @@ function W.DockBeside(anchor)
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", WIN.DOCK_GAP, 0)
     frame._docked = anchor
+    if not frame._folded and fitDock(anchor) then W.Render() end
     return true
 end
 
