@@ -443,6 +443,15 @@ Total.
 - saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
 - saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
 
+### test_tips.lua (6)
+
+- tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip
+- tips_exemptions: every exemption is still met by something on show
+- tips_disabled_say_why: a disabled button says what it is waiting for
+- tips_grip_and_strips: the corner says resize, and each strip what its right-click does
+- tips_menu_rows: a grayed-out menu row says why
+- tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
+
 ### test_compat.lua (13)
 
 - compat: the client key matches the kit profile this run loads
@@ -701,6 +710,7 @@ Total.
 | test_insights.lua | 13 |
 | test_guilds.lua | 19 |
 | test_saved.lua | 11 |
+| test_tips.lua | 6 |
 | test_compat.lua | 13 |
 | test_sim.lua | 14 |
 | test_testdata.lua | 17 |
@@ -724,4 +734,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **506** |
+| **Total** | **512** |

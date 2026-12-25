@@ -1,0 +1,372 @@
+-- tests/test_tips.lua — every control says what it does (the UX redesign: "Every control has a tooltip").
+-- An addon of its own is built in a recording client, the window put through every view it has (each tab,
+-- each detail, the recruiting view, both cards, the popup for someone known and for a stranger, the search
+-- builder in each of its forms, both mode strips), and the frame tree walked after each: any control on show
+-- that a player can click, type in, tick or drag must show a tooltip with words in it when it is HOVERED.
+-- The hover is real (the control's own OnEnter against a recording GameTooltip), so NS.Tip, the library's
+-- marks and a row's own hover all count, and one that only looks wired does not.
+local T = _G.BW_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+-- What may go without one, each with why. A row matches by `is`.
+local EXEMPT = {
+    { name = "a window's title bar", why = "dragged as every window's is; a tooltip would follow the pointer over the whole bar",
+      is = function(f, w) return f == w.window.titleBar or w.popup and f == w.popup.titleBar end },
+    { name = "a list's scroll bar", why = "LibKa0s-Widgets' own slider; it looks and drags like every scroll bar in the game",
+      is = function(f) return f.__frameType == "Slider" end },
+    { name = "a group's head in the search results", why = "a line of text in a pooled row: a click on it does nothing",
+      is = function(f, w) return f.pane == w.window.panes.search and f.item ~= nil and f.item.kind == "group" end },
+    { name = "a suggestion under a box", why = "LibKa0s-Widgets' own row, the name it would fill in; the box's tooltip says names are suggested",
+      is = function(f)
+          local box = rawget(f.__parent, "__parent")
+          return type(box) == "table" and rawget(box, "bwSuggest") ~= nil and f ~= box.clear
+      end },
+}
+
+local KINDS = { Button = true, CheckButton = true, EditBox = true, Slider = true }
+local HANDLERS = { "OnClick", "OnDoubleClick", "OnMouseDown", "OnMouseUp", "OnDragStart" }
+
+-- The recording client: each frame keeps whether it takes the mouse and whether it answers a hover while
+-- disabled, and is given a size, so the lists draw rows. Laid over the mock before any file loads.
+local function recording(frames)
+    return function(m)
+        local create = m.CreateFrame
+        m.CreateFrame = function(...)
+            local f = create(...)
+            frames[#frames + 1] = f
+            rawset(f, "EnableMouse", function(self, on) self.__mouse = on == true end)
+            rawset(f, "SetMotionScriptsWhileDisabled", function(self, on) self.__motion = on == true end)
+            f:__setGeom(900, 400)
+            return f
+        end
+    end
+end
+
+local function recordingTip()
+    local tip = { lines = {}, shown = false }
+    function tip:SetOwner(o) self.owner, self.lines, self.shown = o, {}, false end
+    function tip:GetOwner() return self.owner end
+    function tip:IsOwned(o) return self.owner == o end
+    function tip:SetText(s) self.lines = { s } end
+    function tip:AddLine(s) self.lines[#self.lines + 1] = s end
+    function tip:SetHyperlink(s) self.lines = { s } end
+    function tip:Show() self.shown = true end
+    function tip:Hide() self.shown = false end
+    function tip:IsShown() return self.shown end
+    return setmetatable(tip, { __index = function() return function() end end })
+end
+
+-- Whether a player can act on `f`.
+local function isControl(f)
+    if rawget(f, "__mouse") == false then return false end
+    if KINDS[f.__frameType] then return true end
+    for _, h in ipairs(HANDLERS) do if f:GetScript(h) then return true end end
+    return false
+end
+
+-- What a hover over `f` shows, or nil: a disabled button takes a hover only when it was told to.
+local function hoverWords(m, f)
+    if not f:IsEnabled() and not rawget(f, "__motion") then return nil end
+    local tip = recordingTip()
+    m.GameTooltip = tip
+    f:__fire("OnEnter")
+    local words = tip.shown and tip.owner == f and table.concat(tip.lines, " ") or ""
+    f:__fire("OnLeave")
+    return words:find("%S") and words or nil
+end
+
+-- `f` as a reader finds it in the code: the names its holders file it under, outermost first.
+local function nameOf(f)
+    local names, at = {}, f
+    while at and rawget(at, "__frameType") and #names < 4 do
+        local parent, own = rawget(at, "__parent"), rawget(at, "__name")
+        for key, v in pairs(type(parent) == "table" and parent or {}) do
+            if v == at and type(key) == "string" and key:sub(1, 2) ~= "__" then own = own or key end
+        end
+        table.insert(names, 1, own or at.__frameType)
+        at = parent
+    end
+    local label = type(f.text) == "table" and f.text.GetText and f.text:GetText()
+    return table.concat(names, ".") .. (type(label) == "string" and label ~= "" and (" \"" .. label .. "\"") or "")
+end
+
+-- One addon in its recording client, with test mode's people. `w.look(view, root)` walks what shows under
+-- `root`, adding each bare control to `w.bare`; `w.count` is how many controls were hovered.
+local function world()
+    local frames = {}
+    local NS, m = T.enableAddon({ mock = recording(frames) })
+    local w = { NS = NS, m = m, bare = {}, count = 0, used = {} }
+    function w.kids()
+        local by = {}
+        for _, f in ipairs(frames) do
+            local p = rawget(f, "__parent")
+            if type(p) == "table" then
+                by[p] = by[p] or {}
+                by[p][#by[p] + 1] = f
+            end
+        end
+        return by
+    end
+    function w.check(view, f)
+        for i, e in ipairs(EXEMPT) do
+            if e.is(f, w) then w.used[i] = true return end
+        end
+        w.count = w.count + 1
+        if not hoverWords(m, f) then w.bare[#w.bare + 1] = view .. ": " .. nameOf(f) end
+    end
+    function w.look(view, root)
+        w.window, w.popup = NS.Window.Frame(), NS.Popup.Frame()
+        local by = w.kids()
+        local function walk(f)
+            if not f:IsShown() then return end
+            if isControl(f) then w.check(view, f) end
+            -- a box's clear mark shows only over text
+            if rawget(f, "clear") and not f.clear:IsShown() then w.check(view, f.clear) end
+            for _, k in ipairs(by[f] or {}) do walk(k) end
+        end
+        walk(root or w.window)
+    end
+    return w
+end
+
+-- A person of test mode's: one with a tag, gear and groups.
+local function someone(NS)
+    for key, p in pairs(NS.TestData.Root().people) do
+        if p.tags and p.inspect and p.groups then return key end
+    end
+end
+
+-- A /who server in `m` whose every reply is a full page of fifty, so a search splits and waits for Continue.
+local function fullServer(m)
+    m.C_FriendList = {
+        SendWho = function() end, SetWhoToUi = function() end,
+        GetNumWhoResults = function() return 50, 80 end,
+        GetWhoInfo = function(i) return { fullName = "Sample" .. string.char(64 + i % 26 + 1), fullGuildName = "", level = 10,
+            raceStr = "Orc", classStr = "Warrior", filename = "WARRIOR", area = "Durotar" } end,
+    }
+end
+
+local VIEWS = {}   -- run in order on one world: { name, fn(w) }
+local function view(name, fn) VIEWS[#VIEWS + 1] = { name, fn } end
+
+view("the search tab's start page, empty", function(w)
+    w.NS.MainWindow.Open("search")
+    w.look("start page")
+end)
+view("a search that waits for Continue, then one with its reply outstanding", function(w)
+    local NS = w.NS
+    fullServer(w.m)
+    NS.SearchTab.Submit("1-80")
+    w.look("search under way")
+    NS.addon.OnWhoListUpdate(NS.addon, "WHO_LIST_UPDATE")
+    NS.Window.Render()
+    assertTrue(NS.WhoRunner.State().canContinue, "the search waits for Continue")
+    w.look("search waiting")
+    NS.WhoRunner.Stop()
+    NS.WhoRunner.Clear()
+end)
+view("test mode: the results, grouped and not", function(w)
+    local NS = w.NS
+    NS.ToggleTestMode()
+    NS.MainWindow.Open("search")
+    w.look("results")
+    NS.SearchTab.SetGroupBy("class")
+    w.look("results grouped")
+    NS.SearchTab.SetGroupBy("none")
+end)
+view("the full card, its tag line, and a stranger's", function(w)
+    local NS = w.NS
+    local key = someone(NS)
+    NS.MainWindow.ShowCard(key)
+    w.look("card")
+    local card = NS.Window.Frame().cardHost.card
+    card.addTag:__fire("OnClick", "LeftButton")
+    w.look("card, adding a tag")
+    NS.MainWindow.ShowCard("Nobody-nowhere")
+    w.look("stranger's card")
+    NS.MainWindow.ClearCard()
+end)
+view("the start page with saved searches, and a saved search's detail", function(w)
+    local NS = w.NS
+    NS.SearchTab.ToStart()
+    w.look("start page, saved")
+    for _, e in ipairs(NS.Saved.List()) do
+        NS.SavedDetail.Select(e.id)
+        w.look("saved detail")
+    end
+    NS.SavedDetail.Clear()
+end)
+view("the search builder: blank, filled, naming, editing one search and several", function(w)
+    local NS, B = w.NS, w.NS.SearchBuilder
+    B.Open()
+    w.look("builder, blank")
+    B.Close()
+    B.Open({ spec = "c-Mage 40-45" })
+    w.look("builder, filled")
+    B.Save()
+    w.look("builder, naming")
+    B.Close()
+    B.Open({ spec = "" })
+    local box = B.Frame().boxes.guild
+    box:SetText("Sam")
+    box:__fire("OnTextChanged", true)
+    w.m.__fireTimers()
+    assertTrue(box.bwSuggest:IsShown(), "guilds are suggested")
+    w.look("builder, suggesting")
+    B.Close()
+    local one = NS.Saved.Create("One", "c-Mage")
+    local two = NS.Saved.Create("Two", { "c-Mage", "c-Priest" })
+    for _, e in ipairs({ one, two }) do
+        B.Open({ savedId = e.id })
+        w.look("builder, editing")
+        B.Close()
+    end
+end)
+view("guilds: the list, a guild's detail and the recruiting view", function(w)
+    local NS = w.NS
+    NS.MainWindow.Open("guilds")
+    w.look("guilds")
+    NS.GuildsTab.Select(NS.TestData.GUILDS[1])
+    w.look("guild detail")
+    NS.GuildsTab.Select("")
+    w.look("recruiting")
+end)
+view("history, flat and grouped", function(w)
+    local NS = w.NS
+    NS.MainWindow.Open("history")
+    w.look("history")
+    NS.HistoryTab.Set("groupBy", "guild")
+    w.look("history grouped")
+end)
+view("insights", function(w)
+    w.NS.MainWindow.Open("insights")
+    w.look("insights")
+end)
+view("the popup: someone known, and a stranger", function(w)
+    local NS = w.NS
+    NS.Popup.Show(someone(NS))
+    w.look("popup", NS.Popup.Frame())
+    NS.Popup.Show("Nobody-nowhere")
+    w.look("stranger's popup", NS.Popup.Frame())
+    NS.Popup.Hide()
+end)
+view("folded to the title bar, then sim mode's strip", function(w)
+    local NS = w.NS
+    NS.Window.ToggleFold()
+    w.look("folded")
+    NS.Window.ToggleFold()
+    NS.ToggleTestMode()
+    NS.Window.Hide()
+    NS.Sim:RunVerb("start who")
+    NS.Window.Show()
+    assertTrue(NS.Sim:IsActive(), "a simulated session runs")
+    w.look("sim mode")
+    NS.Sim:RunVerb("stop")
+end)
+
+local walked   -- the one walk, shared by the cases below
+local function walk()
+    if walked then return walked end
+    local w = world()
+    for _, v in ipairs(VIEWS) do
+        local ok, err = pcall(v[2], w)
+        if not ok then error(v[1] .. ": " .. tostring(err), 0) end
+    end
+    walked = w
+    return w
+end
+
+test("tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip", function()
+    local w = walk()
+    local seen, out = {}, {}
+    for _, line in ipairs(w.bare) do
+        if not seen[line] then seen[line], out[#out + 1] = true, line end
+    end
+    assertEqual(table.concat(out, "\n"), "", "controls with no tooltip")
+    assertTrue(w.count > 300, "the walk reached the controls: " .. w.count)
+end)
+
+test("tips_exemptions: every exemption is still met by something on show", function()
+    local w = walk()
+    for i, e in ipairs(EXEMPT) do assertTrue(w.used[i], e.name .. " is exempt (" .. e.why .. ") and nothing is one") end
+end)
+
+test("tips_disabled_say_why: a disabled button says what it is waiting for", function()
+    local w = world()
+    local NS = w.NS
+    NS.MainWindow.Open("search")
+    local save = NS.Window.Frame().panes.search.saveButton
+    assertFalse(save:IsEnabled(), "nothing to save on an empty start page")
+    assertEqual((NS.Tip.Read(save)), "Nothing to save yet. Type a search or run one first.")
+    NS.Window.Frame().panes.search.box:SetText("Orc")
+    NS.Window.Render()
+    assertEqual((NS.Tip.Read(save)), "Keep this search to run again.")
+    NS.SearchBuilder.Open({ spec = "" })
+    local f = NS.SearchBuilder.Frame()
+    for _, key in ipairs({ "searchButton", "saveButton" }) do
+        assertFalse(f[key]:IsEnabled(), key .. " is off")
+        assertEqual((NS.Tip.Read(f[key])), "Fill in at least one field first.", key)
+    end
+    f.boxes.name:SetText("Orc")
+    NS.SearchBuilder.MyLevel()
+    assertEqual((NS.Tip.Read(f.searchButton)), "Closes this window and searches. Enter does the same.")
+    assertEqual((NS.Tip.Read(f.saveButton)), "Names this search and keeps it.")
+end)
+
+test("tips_grip_and_strips: the corner says resize, and each strip what its right-click does", function()
+    local w = world()
+    local NS = w.NS
+    NS.Window.Show()
+    local f = NS.Window.Frame()
+    assertEqual((NS.Tip.Read(f.resizeGrip)), "Drag to resize the window.")
+    assertEqual((NS.Tip.Read(f.strip)), "Right-click to end test mode.")
+    assertEqual((NS.Tip.Read(f.simStrip)), "Right-click to end the simulation, play its next step or start it over.")
+end)
+
+test("tips_menu_rows: a grayed-out menu row says why", function()
+    local w = world()
+    local NS = w.NS
+    NS.ToggleTestMode()
+    NS.MainWindow.Open("search")
+    local rows
+    NS.ContextMenu = function(_, r) rows = r end
+    local function tipOf(label)
+        for _, r in ipairs(rows) do if r.label == label then return r.disabled and r.tooltip or nil end end
+    end
+    NS.Window.Frame().panes.search.filterButton:__fire("OnClick", "LeftButton")
+    assertEqual(tipOf("Clear filters"), "No filter is on.")
+    local bare
+    for key, p in pairs(NS.TestData.Root().people) do if not p.inspect then bare = key end end
+    NS.Popup.Show(bare)
+    NS.Popup.Frame().actions.buttons.more:__fire("OnClick", "LeftButton")
+    assertEqual(tipOf("Inspect"), "Target them up close to inspect them.")
+    assertEqual(tipOf("Copy talent loadout"), T.forever and "WoW Forever has no talent loadout to copy."
+        or "No talent loadout known. Inspecting them may read it.")
+end)
+
+test("tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name", function()
+    local w = world()
+    w.NS.MainWindow.Open("history")
+    local pane = w.NS.Window.Frame().panes.history
+    w.look("before")
+    assertEqual(table.concat(w.bare, "\n"), "", "clean before")
+    pane.bareButton = w.m.CreateFrame("Button", nil, pane)
+    pane.bareBox = w.m.CreateFrame("EditBox", nil, pane)
+    pane.bareFrame = w.m.CreateFrame("Frame", nil, pane)
+    pane.bareFrame:SetScript("OnMouseUp", function() end)
+    pane.art = w.m.CreateFrame("Frame", nil, pane)               -- no control: never named
+    pane.tick = w.m.CreateFrame("CheckButton", nil, pane)
+    pane.tick:EnableMouse(false)                                 -- its row takes the click
+    pane.hoverOnly = w.m.CreateFrame("Button", nil, pane)        -- a hover that shows nothing
+    pane.hoverOnly:SetScript("OnEnter", function() end)
+    pane.off = w.m.CreateFrame("Button", nil, pane)              -- a disabled button deaf to the hover
+    pane.off:SetScript("OnEnter", function(self) w.m.GameTooltip:SetOwner(self) w.m.GameTooltip:SetText("x") w.m.GameTooltip:Show() end)
+    pane.off:SetEnabled(false)
+    w.NS.Tip.Attach(pane.exportButton, function() return nil end)
+    w.look("history")
+    local found = table.concat(w.bare, "\n")
+    for _, key in ipairs({ "bareButton", "bareBox", "bareFrame", "hoverOnly", "off", "Export" }) do
+        assertTrue(found:find(key, 1, true) ~= nil, key .. " is named in:\n" .. found)
+    end
+    assertEqual(#w.bare, 6, found)
+end)

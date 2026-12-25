@@ -460,6 +460,9 @@ local function toSave()
     return text ~= "" and text or nil
 end
 
+-- Why Save is off, on the bar and in the Filter menu.
+ST.NO_SAVE_TIP = L["Nothing to save yet. Type a search or run one first."]
+
 --- Whether there is a search to save.
 --- @return boolean
 function ST.CanSave() return toSave() ~= nil end
@@ -566,6 +569,7 @@ local function filterRows()
     rows[#rows + 1] = { label = L["Guild"], submenu = guilds }
     rows[#rows + 1] = { divider = true }
     rows[#rows + 1] = { label = L["Clear filters"], disabled = next(filters) == nil,
+        tooltip = next(filters) == nil and L["No filter is on."] or nil,
         onClick = function() ST.ClearFilters() end }
     return rows
 end
@@ -646,7 +650,9 @@ local function buildBar(pane)
         L["Group the results by guild, zone or class."])
     barButton(pane, "filterButton", L["Filter"], function(b) NS.ContextMenu(b, filterRows()) end,
         L["Narrow the results you already have. Your pinned searches are here too."])
-    barButton(pane, "saveButton", L["Save"], function() ST.SaveSearch() end, L["Keep this search to run again."])
+    barButton(pane, "saveButton", L["Save"], function() ST.SaveSearch() end, function()
+        return ST.CanSave() and L["Keep this search to run again."] or ST.NO_SAVE_TIP
+    end)
     barButton(pane, "buildButton", L["Build…"], function() NS.SearchBuilder.Open() end,
         L["Fill in a form instead of typing the syntax."])
     barButton(pane, "searchButton", L["Search"], function() ST.Submit(pane.box:GetText(), pane) end,

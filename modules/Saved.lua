@@ -570,7 +570,9 @@ function S.MenuRows()
             rows[#rows + 1] = { label = e.name, onClick = function() S.Run(id) end }
         end
     end
-    rows[#rows + 1] = { label = L["Save this search"], disabled = not NS.SearchTab.CanSave(),
+    local off = not NS.SearchTab.CanSave()
+    rows[#rows + 1] = { label = L["Save this search"], disabled = off,
+        tooltip = off and NS.SearchTab.NO_SAVE_TIP or nil,
         onClick = function() NS.SearchTab.SaveSearch() end }
     return rows
 end

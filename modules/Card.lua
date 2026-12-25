@@ -159,17 +159,26 @@ end
 
 -- ── the actions row, both cards' ─────────────────────────────────────────────────────────────
 
+-- Why Copy talent loadout is off for someone with none stored: only Retail's inspect reads one.
+local function noLoadout()
+    if not NS.Compat.ForClient({ "retail" }) then return L["WoW Forever has no talent loadout to copy."] end
+    return L["No talent loadout known. Inspecting them may read it."]
+end
+
 local function moreRows(key)
     local p = NS.Store.Person(key)
     local inspectable = canInspect(key)
-    local function row(label, action, disabled)
-        return { label = label, disabled = disabled, onClick = function() Card.Run(action, key) end }
+    -- `off`: why the row is grayed out, nil for one that acts
+    local function row(label, action, off)
+        return { label = label, disabled = off ~= nil, tooltip = off, onClick = function() Card.Run(action, key) end }
     end
     local rows = { row(L["Ignore"], "ignore") }
-    if p or inspectable then rows[#rows + 1] = row(L["Inspect"], "inspect", not inspectable) end
+    if p or inspectable then rows[#rows + 1] = row(L["Inspect"], "inspect",
+        not inspectable and L["Target them up close to inspect them."] or nil) end
     rows[#rows + 1] = row(L["Copy name"], "copy")
     if p then
-        rows[#rows + 1] = row(L["Copy talent loadout"], "talents", not (p.inspect and p.inspect.talents))
+        rows[#rows + 1] = row(L["Copy talent loadout"], "talents",
+            not (p.inspect and p.inspect.talents) and noLoadout() or nil)
         rows[#rows + 1] = { divider = true }
         rows[#rows + 1] = row(L["Forget player"], "forget")
     end

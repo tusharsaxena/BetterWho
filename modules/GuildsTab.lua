@@ -77,7 +77,8 @@ local RECRUIT_COLUMNS = {
     { key = "lastGuild", label = L["Last guild"], flex = 2,
       tip = L["The last guild you saw them in, and when they left it."] },
     { key = "note",      label = L["Your note"], flex = 1, tip = L["The note you wrote on their card."] },
-    { key = "actions",   label = "", width = 108 },
+    { key = "actions",   label = "", width = 108,
+      tip = L["Whisper them, or invite them to your guild when your rank allows it."] },
 }
 local MEMBER_COLUMNS = {
     { key = "name",  label = L["Name"], flex = 3, tip = PERSON_TIP.name },

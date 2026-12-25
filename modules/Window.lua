@@ -203,7 +203,8 @@ end
 
 -- One mode strip (preview-mode, *Where the strip sits*): docked by the library directly under the
 -- title bar, full width, born hidden; RefreshStrips shows the mode's one.
-local function buildStrip(f, bar, kind, text, placeTop)
+-- `tip` says what its right-click menu holds.
+local function buildStrip(f, bar, kind, text, tip, placeTop)
     local strip = NS.Widgets.TestStrip(f, {
         kind = kind, text = text, owner = addonName, icon = NS.Icon("info"),
         onEnd = kind == "test" and function() NS.ToggleTestMode() end or nil,
@@ -213,6 +214,7 @@ local function buildStrip(f, bar, kind, text, placeTop)
     })
     if strip then
         strip:SetFrameLevel(f:GetFrameLevel() + C.LAYERS.LEVEL.OVERLAY)
+        NS.Tip.Attach(strip, tip, nil, "chrome")
         strip:Hide()
     end
     return strip
@@ -250,8 +252,10 @@ local function buildTitle(f)
         f.top:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -(offset or 0))
     end
     placeTop(0)
-    f.strip = buildStrip(f, bar, "test", L["Test mode: the window shows sample players. Nothing is saved."], placeTop)
-    f.simStrip = buildStrip(f, bar, "sim", L["Sim mode: the window shows a simulated session. Nothing is saved."], placeTop)
+    f.strip = buildStrip(f, bar, "test", L["Test mode: the window shows sample players. Nothing is saved."],
+        L["Right-click to end test mode."], placeTop)
+    f.simStrip = buildStrip(f, bar, "sim", L["Sim mode: the window shows a simulated session. Nothing is saved."],
+        L["Right-click to end the simulation, play its next step or start it over."], placeTop)
 end
 
 local function buildFooter(f)
@@ -275,6 +279,7 @@ local function makeResizable(f)
             W.Render()
         end,
     })
+    if f.resizeGrip then NS.Tip.Attach(f.resizeGrip, L["Drag to resize the window."], nil, "chrome") end
 end
 
 local function opacity() return NS.GetSetting("alpha") or 1 end
