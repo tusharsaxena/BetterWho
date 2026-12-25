@@ -453,10 +453,11 @@ function ST.ToStart()
     return true
 end
 
--- Whether `text` is the search in hand `st`: its own text, or what was typed for it.
+-- Whether `text` is the search in hand `st`: its own text, or what was typed for it. The typed text goes by
+-- `run`, which test mode's sample leaves alone (`serial` moves with it); over the sample it is not its text.
 local function isInHand(text, st, pane)
     return st.search ~= nil
-        and (text == st.search or (pane ~= nil and pane.ranSerial == st.serial and pane.ranText == text))
+        and (text == st.search or (pane ~= nil and not st.sample and pane.ranRun == st.run and pane.ranText == text))
 end
 
 -- What Save would keep: the box's text, else the search in hand; nil for neither.
@@ -487,7 +488,8 @@ end
 function ST.ShowSearch()
     local pane, st = thePane(), NS.WhoRunner.State()
     if not (pane and pane.box and st.search) then return end
-    pane.ranText, pane.boxSerial, pane.syncedText = nil, st.serial, st.search
+    pane.ranText, pane.boxSerial, pane.boxRun, pane.syncedText = nil, st.serial, st.run, st.search
+    pane.sampleBox = nil
     pane.box:ClearFocus()
     pane.box:SetText(st.search)
     ST.PaintBar(pane)
@@ -515,7 +517,7 @@ function ST.Submit(text, pane)
     local terms = NS.Saved.Terms(text)
     if not NS.WhoRunner.Start(#terms > 1 and terms or text) then return false end
     if pane then
-        pane.ranText, pane.ranSerial = text, NS.WhoRunner.State().serial
+        pane.ranText, pane.ranRun = text, NS.WhoRunner.State().run
         ST.PaintBar(pane)   -- the start's own paint did not know the text yet
     else
         ST.ShowSearch()
@@ -939,22 +941,35 @@ function ST.PaintBar(pane)
     pane.saveButton:SetEnabled(ST.CanSave())
 end
 
+-- The sample is gone; `shows` is what the box held then. True when the text now in the box stands: the search
+-- under the sample is the one the box already knew, so what the player typed, before the sample or over it,
+-- is theirs. A search started over the sample leaves the box as it is, also when it ran the sample's text.
+local function liftSample(pane, sample, st, shows)
+    local same = sample.run == st.run
+    local back = shows == sample.text and (same or not st.search)
+    if back then
+        pane.box:SetText(sample.before)
+        pane.syncedText = sample.synced
+    end
+    return same and sample.known and (back or shows ~= "")
+end
+
 -- The box shows the search the runner started (a typed /who), once per search, never while typed in; with
 -- none in hand it lets go of the one it showed. Test mode's sample search is shown the same way; once the
--- sample is gone, a box that still holds its text gets back what it held before.
+-- sample is gone, a box that still holds its text gets back what it held before (liftSample).
 local function syncBox(pane, st)
     if pane.boxSerial == st.serial then return end
     pane.boxSerial = st.serial
     local box, sample = pane.box, pane.sampleBox
-    local shows = trim(box:GetText())
+    local shows, known = trim(box:GetText()), pane.boxRun == st.run
+    if not st.sample then pane.boxRun = st.run end
     if st.sample and st.search and not sample then
-        pane.sampleBox = { text = st.search, before = box:GetText(), synced = pane.syncedText }
+        pane.sampleBox = { text = st.search, before = box:GetText(), synced = pane.syncedText,
+            run = st.run, known = known }
     elseif sample and not st.sample then
         pane.sampleBox = nil
-        if shows == sample.text then
-            box:SetText(sample.before)
-            shows, pane.syncedText = trim(sample.before), sample.synced
-        end
+        if liftSample(pane, sample, st, shows) then return end
+        shows = trim(box:GetText())
     end
     if not st.search then
         if pane.syncedText and shows == pane.syncedText then box:SetText("") end

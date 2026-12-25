@@ -427,6 +427,90 @@ test("search_box_sample: test mode's sample search leaves the box with it, a typ
     assertEqual(pane.box:GetText(), "half a na")
 end))
 
+test("search_over_sample: Search on the sample's own text, the box focused, leaves the text that ran", fresh(function(pane)
+    -- red under: the box put back to what it held before the sample, while the search it says runs
+    for _, before in ipairs({ "", "old words" }) do
+        pane.box:SetText(before)
+        NS.ToggleTestMode()
+        local ok, err = pcall(function()
+            local text = pane.box:GetText()
+            assertTrue(text ~= "" and text ~= before, "the sample's text")
+            pane.box:SetFocus()
+            click(pane.searchButton)
+            assertEqual(Runner.State().search, text)
+            assertEqual(pane.box:GetText(), text, "while it runs")
+            reply()
+            assertEqual(pane.box:GetText(), text, "after the reply")
+        end)
+        pane.box:ClearFocus()
+        NS.ToggleTestMode()
+        if not ok then error(err, 0) end
+        assertFalse(pane.box:GetText() == before, "nor when test mode is turned off")
+        Runner.Clear()
+    end
+end))
+
+test("search_draft_test_mode: text typed over a search in hand outlasts test mode, the sample's does not", fresh(function(pane)
+    pane.box:SetText("orc")
+    click(pane.searchButton)
+    reply()
+    local ran = Runner.State().search
+    local function through(over)
+        NS.ToggleTestMode()
+        if over then over() end
+        NS.ToggleTestMode()
+        assertEqual(Runner.State().search, ran)
+        return pane.box:GetText()
+    end
+    assertEqual(through(), ran, "nothing typed: the search in hand")
+    pane.box:SetText("half a search")
+    assertEqual(through(), "half a search", "typed before test mode")
+    assertEqual(through(function() pane.box:SetText("troll") end), "troll", "typed in test mode")
+    pane.box:SetText("half a search")
+    assertEqual(through(function()
+        pane.box:SetText("")
+        ST.ToStart()
+    end), ran, "the sample's start page leaves nothing typed")
+    -- a search the box has not shown yet is written, not the text from before it
+    NS.Window.Hide()
+    Runner.Start("n-Zul")
+    reply()
+    ran = Runner.State().search
+    NS.ToggleTestMode()
+    NS.MainWindow.Open("search")
+    NS.ToggleTestMode()
+    assertEqual(pane.box:GetText(), ran, "the newer search")
+end))
+
+test("search_continue_test_mode: Search still continues a split search, and Save keeps its filters, after test mode", fresh(function(pane)
+    install(50, 120)
+    pane.box:SetFocus()
+    pane.box:SetText("z-durotar")
+    click(pane.searchButton)
+    reply()
+    local st = Runner.State()
+    assertTrue(st.canContinue and st.search ~= "z-durotar", "split, and written another way by the runner")
+    ST.SetFilter("class", "WARRIOR")
+    local kept
+    local open = NS.SearchBuilder.Open
+    NS.SearchBuilder.Open = function(o) kept = o.filters end
+    NS.ToggleTestMode()
+    local ok, err = pcall(ST.SaveSearch)
+    local inSample = kept
+    NS.ToggleTestMode()
+    if ok then ok, err = pcall(ST.SaveSearch) end
+    NS.SearchBuilder.Open = open
+    if not ok then error(err, 0) end
+    assertEqual(inSample, nil, "the sample's filters are not this search's")
+    assertEqual(kept and kept.class, "WARRIOR")
+    assertEqual(pane.box:GetText(), "z-durotar")
+    click(pane.searchButton)
+    assertEqual(Runner.State().run, st.run, "the same search goes on")
+    assertEqual(Runner.State().found, st.found)
+    assertEqual(#server.sent, 2)
+    pane.box:ClearFocus()
+end))
+
 test("start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end", fresh(function(pane)
     for i = 1, 30 do S.Create("Search " .. i, "n-Pom") end
     paint(pane)

@@ -292,7 +292,7 @@ Total.
 - builder_deleted_under_it: the saved search it edits deleted meanwhile closes it; another one's deletion does not
 - builder_pick_stays_shut: a picked suggestion's list does not open again until the player types
 
-### test_searchstart.lua (16)
+### test_searchstart.lua (19)
 
 - start_page: the saved searches in words with what changed, and the recent ones
 - start_page_run: a row's Run sends inside the click, and the results take the page's place
@@ -309,6 +309,9 @@ Total.
 - search_filters_go: another search, from any way in, starts with no filters, and Save keeps none
 - search_box_typed_twice: the text run before another search is that search's no more
 - search_box_sample: test mode's sample search leaves the box with it, a typed text stays
+- search_over_sample: Search on the sample's own text, the box focused, leaves the text that ran
+- search_draft_test_mode: text typed over a search in hand outlasts test mode, the sample's does not
+- search_continue_test_mode: Search still continues a split search, and Save keeps its filters, after test mode
 - start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
 
 ### test_searchtab.lua (12)
@@ -730,7 +733,7 @@ Total.
 | test_window.lua | 17 |
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 17 |
-| test_searchstart.lua | 16 |
+| test_searchstart.lua | 19 |
 | test_searchtab.lua | 12 |
 | test_card.lua | 21 |
 | test_popup.lua | 15 |
@@ -764,4 +767,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **542** |
+| **Total** | **545** |
