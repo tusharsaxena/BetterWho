@@ -49,6 +49,10 @@ local DAY = 86400
 -- The global cap (spec §6.5, builder's call): the 150k-sighting perf target. BW-PERF's scenarios
 -- measure load, prune and render at this size.
 Store.GLOBAL_CAP = 150000
+-- The people cap (BetterWho#3, builder's call): the person summaries the perf scenarios measure. Keep
+-- people for bounds them by time; in a people-heavy year (most players seen once) this bounds them by
+-- count too, the people last with the player longest ago going first, never one with a note or a tag.
+Store.PEOPLE_CAP = 30000
 -- AllSightings walks this many people per step at most, inside the step's time budget.
 Store.CHUNK_PEOPLE = 400
 -- A StatsWalker step sizes this many intern entries at most.
@@ -1029,13 +1033,21 @@ local function trim(list, cutoff, cap, hist)
 end
 
 -- Phase 1, per key: the sightings window, the per-person cap, the stale people; builds the hour
--- histogram the global cap reads.
+-- histogram the global cap reads, and the day histogram of the people the people cap may drop.
 local function pruneOne(r, st, key)
     local p, list = r.people[key], r.sightings[key]
-    if p and not keeps(p) and lastActive(p, st.now) < st.peopleCutoff then
-        dropPerson(r, key)
-        st.removed = true
-        return
+    if p then
+        local active = lastActive(p, st.now)
+        if not keeps(p) and active < st.peopleCutoff then
+            dropPerson(r, key)
+            st.removed = true
+            return
+        end
+        st.people = st.people + 1
+        if not keeps(p) then
+            local d = math.floor(active / DAY)
+            st.phist[d] = (st.phist[d] or 0) + 1
+        end
     end
     if list then
         local before = #list
@@ -1058,13 +1070,41 @@ local function capCutoff(st)
     return math.huge
 end
 
+-- The day before which every person the people cap may drop goes, so the people fit Store.PEOPLE_CAP.
+local function peopleCapCutoff(st)
+    local days = {}
+    for d in pairs(st.phist) do days[#days + 1] = d end
+    table.sort(days)
+    local over = st.people - Store.PEOPLE_CAP
+    for _, d in ipairs(days) do
+        over = over - st.phist[d]
+        if over <= 0 then return (d + 1) * DAY end
+    end
+    return math.huge
+end
+
 local function startPrune(r, now)
     local _, sightDays, peopleDays, perPerson = config()
     local keys, n = snapshotKeys(r)
     return {
         root = r, keys = keys, n = n, pos = 1, phase = 1, total = 0, hist = {}, perPerson = perPerson, now = now,
-        sightCutoff = now - sightDays * DAY, peopleCutoff = now - peopleDays * DAY,
+        sightCutoff = now - sightDays * DAY, peopleCutoff = now - peopleDays * DAY, people = 0, phist = {},
     }
+end
+
+-- Phase 2, per key: the people cap (a person last with the player before its cutoff goes, never one with a
+-- note or a tag), then the global cap's cutoff on what is left.
+local function capOne(r, st, key)
+    local p = r.people[key]
+    if st.peopleCap and p and not keeps(p) and lastActive(p, st.now) < st.peopleCap then
+        dropPerson(r, key)
+        return
+    end
+    local list = st.capCutoff and r.sightings[key]
+    if list then
+        trim(list, st.capCutoff, st.perPerson)
+        if #list == 0 then dropList(r, key) end
+    end
 end
 
 -- Phase 3: the roster compacted, a resumable walk over its array (THE ROSTER). Keys that joined
@@ -1101,20 +1141,20 @@ local function pruneSlice(st, budgetMs, start)
     while st.phase < 3 and st.pos <= st.n do
         local key = st.keys[st.pos]
         st.pos = st.pos + 1
-        if st.phase == 1 then
-            pruneOne(r, st, key)
-        else
-            local list = r.sightings[key]
-            if list then
-                trim(list, st.capCutoff, st.perPerson)
-                if #list == 0 then dropList(r, key) end
-            end
-        end
+        if st.phase == 1 then pruneOne(r, st, key) else capOne(r, st, key) end
         if st.pos % 32 == 0 and clock() - start >= budgetMs then return false end
     end
-    if st.phase == 1 and st.total > Store.GLOBAL_CAP then
+    if st.phase == 1 and (st.total > Store.GLOBAL_CAP or st.people > Store.PEOPLE_CAP) then
         st.phase, st.pos, st.removed = 2, 1, true
-        st.capCutoff = capCutoff(st)
+        -- the people cap first: the sightings of the people it drops would still count toward the global
+        -- cap's cutoff, so with both over, this pass drops people and the next pass (Store.Prune starts it
+        -- at once) measures the sightings again
+        if st.people > Store.PEOPLE_CAP then
+            st.peopleCap = peopleCapCutoff(st)
+            st.again = st.total > Store.GLOBAL_CAP
+        else
+            st.capCutoff = capCutoff(st)
+        end
         return false
     end
     if st.phase < 3 and wantsCompact(r) then
@@ -1126,8 +1166,8 @@ local function pruneSlice(st, budgetMs, start)
 end
 
 --- Prune for at most `budgetMs` (spec §6.5): sightings older than Keep sightings for, the per-person
---- cap, people not seen for Keep people for (never one with a note or tag), then the global cap,
---- oldest first, then the roster compacted when a quarter of it is gone. Resumable: call once per
+--- cap, people not seen for Keep people for (never one with a note or tag), then the people cap (the
+--- least recently met first, whole days, never one with a note or tag) and the global cap, oldest first, then the roster compacted when a quarter of it is gone. Resumable: call once per
 --- frame until it answers true. A pass walks the roster as it was when the pass started (THE ROSTER),
 --- so records made between slices are safe (a person added mid-pass waits for the next).
 --- @param now number
@@ -1142,6 +1182,12 @@ function Store.Prune(now, budgetMs)
     local st = pruneState
     if not pruneSlice(st, budgetMs or 5, start) then return false end
     pruneState = nil
+    if st.again then
+        -- both caps were over: the people cap ran; a fresh pass trims the sightings to the global cap
+        pruneState = startPrune(r, now)
+        pruneState.removed = true
+        return false
+    end
     if st.removed then changed(nil) end
     return true
 end

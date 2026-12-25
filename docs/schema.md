@@ -106,9 +106,11 @@ known "no guild" and does.
 
 **Retention.** `NS.Store.Prune(now, budgetMs)` runs in slices: sightings older than
 `retention.sightingsDays`, then the per-person cap, then people not seen for `retention.peopleDays`
-(never one with a note or a tag), then the global cap (`NS.Store.GLOBAL_CAP`, 150,000 sightings,
-kept at that by BW-PERF's scenarios, [performance.md](performance.md)), dropping whole hours, oldest
-first, until the total fits, then the roster's compaction when a quarter of it is gone.
+(never one with a note or a tag), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
+recently met first, whole days, never one with a note or a tag; BetterWho#3) and the global cap
+(`NS.Store.GLOBAL_CAP`, 150,000 sightings, kept at that by BW-PERF's scenarios,
+[performance.md](performance.md)), dropping whole hours, oldest first, until the total fits (with both
+caps over, a pass drops people and the next trims sightings), then the roster's compaction when a quarter of it is gone.
 
 **The roster** is never saved: per root, an append-only list of every key with a person or a
 sighting list, kept by the store's writes and built on the loading screen (`NS.Store.Warm`). Walks and

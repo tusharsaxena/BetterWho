@@ -69,7 +69,7 @@ Total.
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 
-### test_store.lua (18)
+### test_store.lua (20)
 
 - store_record_new
 - store_cooldown_same_zone_1h
@@ -84,6 +84,8 @@ Total.
 - store_people_365d
 - store_per_person_cap_50
 - store_global_cap_drops_oldest
+- store_people_cap_drops_least_recent: the person summaries have a cap of their own (BetterWho#3)
+- store_people_cap_with_global_cap: both caps over trims sightings only as far as the global cap needs (BetterWho#3)
 - store_forget
 - store_purge
 - store_encode_roundtrip
@@ -546,7 +548,7 @@ Total.
 | test_locale.lua | 5 |
 | test_database.lua | 5 |
 | test_bus.lua | 3 |
-| test_store.lua | 18 |
+| test_store.lua | 20 |
 | test_store_roster.lua | 5 |
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
@@ -587,4 +589,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **389** |
+| **Total** | **391** |

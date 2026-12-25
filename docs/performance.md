@@ -57,7 +57,7 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `guilds_read_150k` | step (5) | 4.5-6.1 ms, 82-87 steps | the tally of the people, then the guild list, a step a frame |
 | `guilds_noguild_150k` | step (5) | 8.4-8.7 ms, 31-37 steps | No guild clicked: the recruiting view (8,969 unguilded) and No guild's detail, one read a frame (BetterWho#2); the worst step is the click's own paint and its first step |
 | `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 60,089 sightings and 24,066 people left |
-| `prune_160k_global_cap` | step (5) | 6.8-9.0 ms, 72-86 slices | the over database trimmed to the global cap, whole hours, oldest first |
+| `prune_160k_global_cap` | step (5) | 5.1-7.5 ms, 97-102 slices | the over database trimmed to the people cap (32,000 people to 29,888), then, in a fresh pass, to the global cap, whole hours, oldest first |
 | `load_150k` | frame (50, the load budget) | 30.5-38.1 ms | a fresh instance's `OnInitialize` and `OnEnable` over the full database, the roster's build and the first record included |
 
 The three opens are checked with the walk's clock held still, so the first step walks to its count
@@ -78,8 +78,12 @@ average of 20). Compare within a run.
 
 `Store.GLOBAL_CAP` stays at **150,000 sightings** (builder's call, from the scenarios above): at that
 size the database loads, prunes and renders inside the budgets on both clients. The cap bounds the
-sightings only; the person summaries are bounded by Keep people for (365 days), so a year of capture can
-hold more people than 30,000 (open follow-up, below).
+sightings only. The person summaries have their own: `Store.PEOPLE_CAP`, **30,000 people** (BetterWho#3,
+builder's call: the count every scenario above measures). Keep people for (365 days) bounds them by time;
+in a people-heavy year the prune also drops the people last met longest ago, whole days at a time, until
+they fit, never one with a note or a tag. When both caps are over in one pass, that pass drops people
+and a fresh pass trims the sightings, so the sightings of the people dropped are not counted twice. The
+over database (32,000 people) exercises it: 29,888 people are left.
 
 ## What BW-PERF changed to get there
 
@@ -114,9 +118,7 @@ hold more people than 30,000 (open follow-up, below).
 
 ## Open follow-ups
 
-- The person summaries have no cap of their own: Keep people for bounds them by time alone. A
-  people-heavy year (most players seen once) would hold more than the scenarios' 30,000; the roster,
-  the people walk and the Guilds tally scale with it.
+- None.
 
 ## Large data
 

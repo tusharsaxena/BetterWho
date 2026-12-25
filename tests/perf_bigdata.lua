@@ -10,8 +10,8 @@
 --   aged   the "first login after a long break" database (Review Focus 5): 24,000 people with five
 --          sightings over the last 60 days (about half past Keep sightings for) and 6,000 people last
 --          seen 370 to 500 days ago (past Keep people for; one in a hundred keeps a note), 150,000
---   over   32,000 people x 5 = 160,000 inside the window, so the prune's second phase (the global
---          cap) trims 10,000
+--   over   32,000 people x 5 = 160,000 inside the window, so the prune's second phase trims the
+--          people to the people cap, then a fresh pass the sightings to the global cap
 --
 -- THE SCENARIOS (the plan's names; each prints its budget: lines):
 --   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
@@ -46,7 +46,9 @@ local P = {}
 -- below), re-measured 2026-12-25 (BW-VFY-M6) twice on each profile and pinned at the larger figure plus
 -- about 3% (the Insights open's bytes and calls move by under 2% between runs).
 -- guildsNoGuild (BetterWho#2, 2026-12-25): No guild's recruiting view and detail read in steps, measured
--- twice on each profile (bytes 24.17 MB, calls 58 to 62, steps 33 to 37) and pinned with a read's room.
+-- four times on each profile (bytes 24.17 MB, calls 53 to 79, steps 31 to 50) and pinned with a read's room.
+-- prune and pruneCap re-pinned for the people cap (BetterWho#3, 2026-12-25): the day histogram (45,032 bytes)
+-- and, with both caps over, the fresh second pass's key snapshot (86,760 bytes, 97 to 102 slices).
 P.CEILINGS = {
     burstNew       = { bytes = 1268000, api = 5400 },
     burstDeduped   = { bytes = 900000, api = 5400 },
@@ -63,9 +65,9 @@ P.CEILINGS = {
     guildsOpen     = { bytes = 1040000, api = 330 },
     guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
-    guildsNoGuild  = { bytes = 30200000, api = 80, steps = 56 },
-    prune          = { bytes = 43300, api = 3, steps = 70 },
-    pruneCap       = { bytes = 60000, api = 3, steps = 130 },
+    guildsNoGuild  = { bytes = 30200000, api = 100, steps = 75 },
+    prune          = { bytes = 46000, api = 3, steps = 70 },
+    pruneCap       = { bytes = 88500, api = 3, steps = 155 },
     load           = { bytes = 4580000 },
 }
 
@@ -243,6 +245,8 @@ local function prune150k(ctx)
     s = NS.Store.Stats()
     print(("  prune_160k_global_cap: %d sightings left (cap %d)"):format(s.sightings, NS.Store.GLOBAL_CAP))
     ctx.check("prune_160k_global_cap: the global cap holds", s.sightings <= NS.Store.GLOBAL_CAP)
+    -- 32,000 people over the people cap (BetterWho#3): the least recently met go in the same second phase
+    ctx.check("prune_160k_global_cap: the people cap holds", s.people <= NS.Store.PEOPLE_CAP, tostring(s.people))
     NS.Store.Attach(before)
 end
 
