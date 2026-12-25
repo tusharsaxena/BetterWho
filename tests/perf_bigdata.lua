@@ -1,0 +1,371 @@
+-- tests/perf_bigdata.lua — the 150k-sighting scenarios (BW-PERF, spec §6.5, plan Review Focus 5), run
+-- by tests/perf.lua after its window checks and judged by the same budget run (tests/_kit/perf_budget.lua,
+-- performance-§13). OUTSIDE the green gate, like tests/perf.lua.
+--
+-- THE DATABASES are built through NS.Store.Attach (never the player's BetterWhoDB), deterministically
+-- (a Park-Miller generator with a fixed seed), with NS.Store.Pack so the packed strings are the
+-- store's own:
+--   full   30,000 people x 5 sightings = 150,000, every one inside Keep sightings for (the steady
+--          state at the global cap: what History, Insights, the walkers and the load read)
+--   aged   the "first login after a long break" database (Review Focus 5): 24,000 people with five
+--          sightings over the last 60 days (about half past Keep sightings for) and 6,000 people last
+--          seen 370 to 500 days ago (past Keep people for; one in a hundred keeps a note), 150,000
+--   over   32,000 people x 5 = 160,000 inside the window, so the prune's second phase (the global
+--          cap) trims 10,000
+--
+-- THE SCENARIOS (the plan's names; each prints its budget: lines):
+--   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
+--                            frame (16 ms), new then deduped; plus one event alone (5 ms)
+--   load_150k                a fresh instance's OnInitialize + OnEnable over the full database as
+--                            BetterWhoDB, and its first record (50 ms, the load budget)
+--   prune_150k_chunked       NS.Store.Prune over the aged database at Capture.PRUNE_MS a slice,
+--                            the first slice (the key snapshot) included; and over the over database
+--   history_render_150k      the History tab opened on the full database (the first paint), then
+--                            its read a step a frame; the stale re-read's duty
+--   insights_compute_150k    the Insights tab opened (first paint), its tally a step a frame, its
+--                            layout once landed; NS.Insights.Compute in one call is recorded (the
+--                            suites' path, never a frame's)
+--   guilds_read_150k         the Guilds tab opened (first paint), its tally of the person summaries
+--                            a step a frame, a repaint over 1,500 guilds (the tab's open item)
+--   walkers                  the key snapshots Store.Walker, PeopleWalker and StatsWalker take, each
+--                            one step (5 ms)
+--
+-- CEILINGS (P.CEILINGS below) hold the deterministic figures; wall clock is judged against the budget
+-- times the kit's machine factor (2), the largest step or iteration, never the mean.
+
+local P = {}
+
+-- The ceilings (bytes gross with the collector stopped, client API calls, steps). Measured 2026-12-25 on
+-- both client profiles, two runs each. Work that does not depend on the clock (the burst, the
+-- snapshots, the prune's bytes, the load, the repaints, the layout) is pinned at the larger figure plus
+-- about 2%; a read's step count and the bytes and calls its steps make follow the step budget and the
+-- machine, so those are pinned with room (about 25%, steps about 50%) and catch a runaway, not a drift.
+-- The three opens walk their first step to its count bound with the walk's clock held still (fullStep,
+-- below), re-measured 2026-12-25 (BW-VFY-M6) twice on each profile and pinned at the larger figure plus
+-- about 3% (the Insights open's bytes and calls move by under 2% between runs).
+P.CEILINGS = {
+    burstNew       = { bytes = 1268000, api = 5400 },
+    burstDeduped   = { bytes = 900000, api = 5400 },
+    burstOne       = { bytes = 2900, api = 18 },
+    walker         = { bytes = 800, api = 0 },
+    peopleWalker   = { bytes = 400, api = 0 },
+    stats          = { bytes = 1000, api = 0 },
+    historyOpen    = { bytes = 2260000, api = 195 },
+    historyRead    = { bytes = 168000000, api = 700, steps = 800 },
+    historyRepaint = { bytes = 1500, api = 5 },
+    insightsOpen   = { bytes = 3750000, api = 1690 },
+    insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
+    insightsLayout = { bytes = 3610000, api = 1340 },
+    guildsOpen     = { bytes = 1040000, api = 330 },
+    guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
+    guildsRepaint  = { bytes = 1000, api = 1 },
+    prune          = { bytes = 43300, api = 3, steps = 70 },
+    pruneCap       = { bytes = 60000, api = 3, steps = 130 },
+    load           = { bytes = 4580000 },
+}
+
+local DAY = 86400
+
+-- ── the generator ───────────────────────────────────────────────────────────────────────────
+
+local function rng(seed)
+    local x = seed
+    return function(n)
+        x = (x * 16807) % 2147483647
+        return (x % n) + 1
+    end
+end
+
+local LETTERS = "abcdefghijklmnopqrstuvwxyz"
+
+-- A unique, fold-stable name for person `i`: a capital and five lower-case letters.
+local function nameOf(i)
+    local out, n = {}, i
+    for _ = 1, 5 do
+        local d = n % 26
+        out[#out + 1] = LETTERS:sub(d + 1, d + 1)
+        n = math.floor(n / 26)
+    end
+    return "B" .. table.concat(out)
+end
+
+local function list(prefix, n)
+    local out = {}
+    for i = 1, n do out[i] = prefix .. " " .. nameOf(i) end
+    return out
+end
+
+--- Build a database root. `spec`: { now, groups = {{ people, span = {fromDays, toDays}, note? }...} }:
+--- each group's people get five sightings spread between `fromDays` and `toDays` before `now`.
+--- Answers the root (attached while it is built, the previous root put back after).
+function P.Build(NS, spec)
+    local Store, Compat = NS.Store, NS.Compat
+    local root = {}
+    local before = Store.Attach(root)
+    Store.EnsureTables(root)
+    local r = rng(spec.seed or 20261225)
+    local zones, subs, guilds = list("Zone", 120), list("Sub", 300), list("Guild", 1500)
+    local realms, by = list("Realm", 20), { "Ownone", "Owntwo", "Ownthree", "Ownfour" }
+    local classes, races, cap = Compat.Classes(), Compat.Races(), Compat.MaxLevel()
+    local sources = { "who", "nameplate", "target", "mouseover", "group", "inspect" }
+    local i = 0
+    for _, g in ipairs(spec.groups) do
+        for _ = 1, g.people do
+            i = i + 1
+            local name, realm = nameOf(i), realms[r(#realms)]
+            local key = Store.Key(name, realm)
+            local level = r(cap)
+            local guild = r(10) <= 3 and "" or guilds[r(#guilds)]
+            local from, to = g.span[1] * DAY, g.span[2] * DAY
+            local times = {}
+            for k = 1, 5 do times[k] = spec.now - to - r(math.max(1, from - to)) end
+            table.sort(times)
+            local p = { key = key, name = name, realm = realm, class = classes[r(#classes)],
+                race = races[r(#races)], sex = r(2) + 1, level = level, guild = guild, firstSeen = times[1],
+                firstLevel = level, lastSeen = times[5], levels = { { times[1], level } },
+                guilds = { { times[1], guild } }, tags = {}, guid = "Player-1-" .. i }
+            if g.note and r(100) == 1 then p.note = "kept" end
+            local sl = {}
+            for k = 1, 5 do
+                local zone = zones[r(#zones)]
+                p.lastZone = zone
+                sl[k] = Store.Pack{ t = times[k], zone = zone, subzone = subs[r(#subs)], level = level,
+                    guild = guild, source = sources[r(#sources)], by = by[r(#by)] }
+            end
+            root.people[key], root.sightings[key], root.guids[p.guid] = p, sl, key
+        end
+    end
+    Store.RosterStats()   -- the key roster, as the load's Store.Warm builds it (load_150k times that)
+    Store.Attach(before)
+    P.Settle()
+    return root
+end
+
+--- Settle the heap before a check. A collect that frees millions of small objects (a build, a 150k
+--- read's rows) leaves them in the C allocator's free lists, and the first large allocation after it
+--- consolidates every one (glibc's malloc_consolidate): 65 ms headless for a 30,000-key snapshot that
+--- costs 3 ms otherwise. The client's Lua allocator is not glibc's. Every budget check starts with a
+--- collect, so each big-data check settles first (its setup or start): one collect and one large
+--- allocation, so the check's own collect frees almost nothing and its timed work pays nothing.
+function P.Settle()
+    collectgarbage("collect")
+    local warm = {}
+    for i = 1, 65536 do warm[i] = i end
+    return #warm
+end
+
+-- ── the scenarios ───────────────────────────────────────────────────────────────────────────
+
+-- Fire every queued timer once (one "frame"); answers how many ran.
+local function frame(mocks) return mocks.__fireTimers() end
+
+local function nameplateBurst(ctx, full)
+    local NS, mocks, B = ctx.NS, ctx.mocks, ctx.B
+    local before = NS.Store.Attach(full)
+    local ctxz = mocks.__context
+    local savedZone, savedSub = ctxz.zone, ctxz.subZone
+    ctxz.zone, ctxz.subZone = "Orgrimmar", "Valley of Strength"
+    -- 300 players a frame, each new: Store.Record's new-person path, the interning and the message
+    local function units(tag)
+        for n = 1, 300 do
+            mocks.__units["nameplate" .. n] = { name = "Np" .. tag .. nameOf(n), realm = "Realm Burst",
+                guid = "Player-" .. tag .. "-" .. n, level = 70, class = "Warrior", classToken = "WARRIOR",
+                race = "Orc", sex = 2, guild = "Guild Burst", visible = true }
+        end
+    end
+    local function burst()
+        for n = 1, 300 do NS.addon:OnCaptureNameplate("NAME_PLATE_UNIT_ADDED", "nameplate" .. n) end
+    end
+    -- an untimed burst first, so the measured one is the handler's steady cost
+    units("warm")
+    burst()
+    units("burst")
+    B:frame("nameplate_burst_capital_new", burst, { setup = P.Settle, ceilings = ctx.C.burstNew })
+    B:frame("nameplate_burst_capital_deduped", burst, { iters = 5, setup = P.Settle, ceilings = ctx.C.burstDeduped })
+    -- the event budget (5 ms): one nameplate alone, deduped
+    B:check("step", "nameplate_event", function()
+        NS.addon:OnCaptureNameplate("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    end, { iters = 50, setup = P.Settle, ceilings = ctx.C.burstOne })
+    -- the burst's people out again, so the other scenarios read the full database as built
+    for _, tag in ipairs({ "warm", "burst" }) do
+        for n = 1, 300 do
+            local key = NS.Store.Key("Np" .. tag .. nameOf(n), "Realm Burst")
+            full.people[key], full.sightings[key], full.guids["Player-" .. tag .. "-" .. n] = nil, nil, nil
+        end
+    end
+    for n = 1, 300 do mocks.__units["nameplate" .. n] = nil end
+    ctxz.zone, ctxz.subZone = savedZone, savedSub
+    NS.Store.Attach(before)
+end
+
+local function load150k(ctx, full)
+    local B = ctx.B
+    local iNS, m
+    B:check("frame", "load_150k", function()
+        iNS.addon:OnInitialize()
+        iNS.addon:OnEnable()
+        iNS.Store.Record{ name = "Loadnew", realm = "Realm Load", level = 10, zone = "Zone Bbaaaa",
+            source = "who", t = ctx.now }
+    end, { budget = 50, ceilings = ctx.C.load, setup = function()
+        m, iNS = ctx.buildMocks(), {}
+        _G.BetterWhoDB, _G.BetterWhoPerfDB = { global = full }, nil
+        full.schemaVersion = ctx.NS.SCHEMA_VERSION
+        ctx.Loader.loadAll(ctx.Loader.libKa0sFiles(), iNS, m)
+        ctx.Loader.loadAll(ctx.Loader.tocFiles("BetterWho.toc"), iNS, m)
+        P.Settle()
+    end })
+    -- the record above is the load's only write: take it back out so the other scenarios read 150k
+    full.people[iNS.Store.Key("Loadnew", "Realm Load")] = nil
+    full.sightings[iNS.Store.Key("Loadnew", "Realm Load")] = nil
+end
+
+local function prune150k(ctx)
+    local NS, B = ctx.NS, ctx.B
+    local aged = P.Build(NS, { now = ctx.now, groups = {
+        { people = 24000, span = { 60, 0 } }, { people = 6000, span = { 500, 370 }, note = true } } })
+    local before = NS.Store.Attach(aged)
+    local slice = NS.Capture.PRUNE_MS
+    B:stepped("prune_150k_chunked", function()
+        return NS.Store.Prune(ctx.now, slice)
+    end,
+        { start = P.Settle, ceilings = ctx.C.prune })
+    local s = NS.Store.Stats()
+    print(("  prune_150k_chunked: %d people, %d sightings left"):format(s.people, s.sightings))
+    local over = P.Build(NS, { now = ctx.now, groups = { { people = 32000, span = { 29, 0 } } } })
+    NS.Store.Attach(over)
+    B:stepped("prune_160k_global_cap", function() return NS.Store.Prune(ctx.now, slice) end,
+        { start = P.Settle, ceilings = ctx.C.pruneCap })
+    s = NS.Store.Stats()
+    print(("  prune_160k_global_cap: %d sightings left (cap %d)"):format(s.sightings, NS.Store.GLOBAL_CAP))
+    ctx.check("prune_160k_global_cap: the global cap holds", s.sightings <= NS.Store.GLOBAL_CAP)
+    NS.Store.Attach(before)
+end
+
+local function walkers(ctx, full)
+    local NS, B = ctx.NS, ctx.B
+    local before = NS.Store.Attach(full)
+    B:check("step", "walker_snapshot", function() NS.Store.Walker(nil) end, { iters = 5, setup = P.Settle, ceilings = ctx.C.walker })
+    B:check("step", "peoplewalker_snapshot", function() NS.Store.PeopleWalker() end,
+        { iters = 5, setup = P.Settle, ceilings = ctx.C.peopleWalker })
+    B:check("step", "statswalker_snapshot", function() NS.Store.StatsWalker() end,
+        { iters = 5, setup = P.Settle, ceilings = ctx.C.stats })
+    NS.Store.Attach(before)
+end
+
+-- A tab's first paint walks one step inside a time budget, so the bytes and calls it spends follow how
+-- far the machine gets in that time (BW-VFY-M6: the Insights open measured 1.25 to 1.91 MB across runs).
+-- The open is checked with the walk's clock (debugprofilestop) held still, so its step walks to its
+-- count bound (Store.CHUNK_PEOPLE people, Store.STATS_ENTRIES entries) every run: the bytes and calls
+-- are that step's worst case and the same on every machine. Wall clock (os.clock) still times it.
+local function fullStep(ctx, fn)
+    return function()
+        local real = ctx.mocks.debugprofilestop
+        ctx.mocks.debugprofilestop = function() return 0 end
+        local ok, err = pcall(fn)
+        ctx.mocks.debugprofilestop = real
+        if not ok then error(err, 0) end
+    end
+end
+
+-- Step a tab's read to its end, a "frame" at a time, as a step check; answers the record.
+local function stepTab(ctx, name, loading, ceilings)
+    local mocks = ctx.mocks
+    return ctx.B:stepped(name, function()
+        frame(mocks)
+        return not loading()
+    end, { start = P.Settle, ceilings = ceilings })
+end
+
+local function history150k(ctx, full)
+    local NS, mocks, B = ctx.NS, ctx.mocks, ctx.B
+    local before = NS.Store.Attach(full)
+    NS.Window.Hide()
+    frame(mocks)
+    local HT = NS.HistoryTab
+    B:open("history_render_150k_open", fullStep(ctx, function() NS.MainWindow.Open("history") end),
+        { setup = P.Settle, ceilings = ctx.C.historyOpen })
+    local read = stepTab(ctx, "history_render_150k", HT.Loading, ctx.C.historyRead)
+    ctx.check("history_render_150k: every sighting read", HT.Result() and HT.Result().total == 150000,
+        tostring(HT.Result() and HT.Result().total))
+    B:repaint("history_render_150k_repaint", function() NS.Window.Render() end,
+        { iters = 20, setup = P.Settle, ceilings = ctx.C.historyRepaint })
+    ctx.readMs.history = read.totalMs
+    NS.Window.Hide()
+    NS.Store.Attach(before)
+end
+
+local function insights150k(ctx, full)
+    local NS, mocks, B = ctx.NS, ctx.mocks, ctx.B
+    local before = NS.Store.Attach(full)
+    NS.Window.Hide()
+    frame(mocks)
+    local IT = NS.InsightsTab
+    B:open("insights_compute_150k_open", fullStep(ctx, function() NS.MainWindow.Open("insights") end),
+        { setup = P.Settle, ceilings = ctx.C.insightsOpen })
+    local read = stepTab(ctx, "insights_compute_150k", IT.Loading, ctx.C.insightsRead)
+    ctx.check("insights_compute_150k: every sighting tallied", IT.Result() and IT.Result().total == 150000)
+    -- the first paint after the tally lands: the cards, the charts and the heatmap laid out
+    B:frame("insights_layout_150k", function() IT.MarkLayout(); NS.Window.Render() end,
+        { iters = 5, setup = P.Settle, ceilings = ctx.C.insightsLayout })
+    ctx.readMs.insights = read.totalMs
+    NS.Window.Hide()
+    -- the one-call tally (the suites' path; recorded, never a frame's)
+    collectgarbage("collect")
+    local t0 = os.clock()
+    NS.Insights.Compute(NS.HistoryView.View("insights"), ctx.now)
+    print(("  insights_compute_150k_onecall: %.1f ms (one call, not a frame's work)"):format((os.clock() - t0) * 1000))
+    NS.Store.Attach(before)
+end
+
+local function guilds150k(ctx, full)
+    local NS, mocks, B = ctx.NS, ctx.mocks, ctx.B
+    local before = NS.Store.Attach(full)
+    NS.Window.Hide()
+    frame(mocks)
+    local GT = NS.GuildsTab
+    B:open("guilds_read_150k_open", fullStep(ctx, function() NS.MainWindow.Open("guilds") end),
+        { setup = P.Settle, ceilings = ctx.C.guildsOpen })
+    stepTab(ctx, "guilds_read_150k", GT.Loading, ctx.C.guildsRead)
+    ctx.check("guilds_read_150k: every person tallied", GT.Result() ~= nil)
+    B:repaint("guilds_read_150k_repaint", function() NS.Window.Render() end,
+        { iters = 20, setup = P.Settle, ceilings = ctx.C.guildsRepaint })
+    -- recorded, not gated (open follow-ups in docs/performance.md): the recruiting view's rows and No
+    -- guild's detail are read in one call on the click that opens them
+    local r, G = GT.Result(), NS.Guilds
+    P.Settle()
+    local t0 = os.clock()
+    G.Recruits(r, {}, ctx.now)
+    print(("  guilds_recruits_150k_onecall: %.1f ms"):format((os.clock() - t0) * 1000))
+    P.Settle()
+    t0 = os.clock()
+    G.Detail(r, G.NO_GUILD, ctx.now, 30)
+    print(("  guilds_noguild_detail_150k_onecall: %.1f ms"):format((os.clock() - t0) * 1000))
+    NS.Window.Hide()
+    NS.Store.Attach(before)
+end
+
+--- Run every scenario. `ctx`: { NS, mocks, B, Loader, buildMocks, check, C (the ceilings) }.
+function P.Run(ctx)
+    ctx.C = ctx.C or P.CEILINGS
+    ctx.now = os.time()
+    ctx.readMs = {}
+    -- Store's step budgets read debugprofilestop: the mock's is held still for the suites, so here
+    -- it reads the real clock (set after the call counter wrapped the mocks, so it is not counted).
+    ctx.mocks.debugprofilestop = function() return os.clock() * 1000 end
+    -- The login's prune timer (modules/Capture.lua) would run its slices on whichever database is
+    -- attached each time a scenario fires the timers: the scenarios time one piece of work at a time.
+    ctx.NS.addon:CancelAllTimers()
+    local t0 = os.clock()
+    local full = P.Build(ctx.NS, { now = ctx.now, groups = { { people = 30000, span = { 29, 0 } } } })
+    print(("  built the full database (150,000 sightings) in %.0f ms"):format((os.clock() - t0) * 1000))
+    nameplateBurst(ctx, full)
+    walkers(ctx, full)
+    history150k(ctx, full)
+    insights150k(ctx, full)
+    guilds150k(ctx, full)
+    prune150k(ctx)
+    load150k(ctx, full)
+    return ctx.readMs
+end
+
+return P

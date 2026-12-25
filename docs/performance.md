@@ -1,0 +1,127 @@
+# Performance — Ka0s Better Who
+
+The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `BetterWhoPerfDB`.
+
+## Buckets
+
+| Bucket | Bracketed in | `within` | Measures |
+|---|---|---|---|
+| `windowRender` | `modules/Window.lua` `W.Render` | — | one repaint of the window |
+
+The bracket has the gated shape (performance-§2), and `tests/test_perf.lua` holds the bucket to being
+reached and to noting nothing while capture is off:
+
+```lua
+local t0 = Perf.on and debugprofilestop()
+-- ... work ...
+if t0 then Perf.Note("windowRender", debugprofilestop() - t0) end
+```
+
+## Offline scenarios and frame budgets
+
+`tests/perf.lua` (outside the gate, performance-§9) runs the frame-budget checks through
+`tests/_kit/perf_budget.lua` first (performance-§13): the window's first open, a repaint, the fold,
+test mode's start and end, and the diagnostics report. Each prints one `budget:` line, held to the
+owner's budgets (50 ms first open, 16 ms a repaint or transition or frame, 5 ms a step) times the
+kit's machine factor (2), and to the deterministic ceilings in the file. Then the 150k scenarios
+(`tests/perf_bigdata.lua`, below), then the orientation table: `windowRenderOff` (the zero-overhead
+evidence), `windowRenderOn` and `settingsRead`. Run it on both client profiles; it exits 1 on any
+breach.
+
+## The 150k scenarios (BW-PERF)
+
+`tests/perf_bigdata.lua` builds its databases through `NS.Store.Attach` (never the player's
+`BetterWhoDB`), deterministically, with the store's own packed strings: **full** (30,000 people, five
+sightings each, all inside Keep sightings for: the steady state at the global cap), **aged** (the
+first login after a long break, Review Focus 5: 24,000 people with sightings over the last 60 days and
+6,000 last seen 370 to 500 days ago, 150,000 in all) and **over** (160,000 inside the window). Every
+check settles the heap first (`P.Settle`: headless, the first large allocation after a collect that
+freed millions of objects pays glibc's free-list consolidation, 65 ms once, which the client's
+allocator does not).
+
+Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step or iteration):
+
+| Check | Kind (budget) | Retail / WoW Forever | What it is |
+|---|---|---|---|
+| `nameplate_burst_capital_new` | frame (16) | 10.2-11.5 / 13.4-13.9 ms | 300 new players' nameplates in one frame in a capital |
+| `nameplate_burst_capital_deduped` | frame (16) | 10.0-11.2 / 8.5-14.5 ms | the same 300 again, every one inside the cooldown |
+| `nameplate_event` | step (5) | 0.2 ms | one nameplate (the event budget) |
+| `walker_snapshot`, `peoplewalker_snapshot`, `statswalker_snapshot` | step (5) | under 0.03 ms | making a walk: the roster, no copy (below) |
+| `history_render_150k_open` | open (50) | 9.8-12.7 ms | the History tab's first paint, the read's first step in it (walked to its count bound, below) |
+| `history_render_150k` | step (5) | 6.8-7.6 ms, 509-532 steps | the read a step a frame: gather, order, items, size |
+| `history_render_150k_repaint` | repaint (16) | 1.4-1.7 ms | a paint once it landed |
+| `insights_compute_150k_open` | open (50) | 16.6-18.5 ms | the Insights tab's first paint (walked to its count bound, below) |
+| `insights_compute_150k` | step (5) | 6.8-9.0 ms, 368-395 steps | the tally a step a frame, then the size |
+| `insights_layout_150k` | frame (16) | 14.6-22.2 ms | the tiles, bars and heatmap laid out (the mock frames' cost; 6.7 ms at 50 people, 8 ms at 30,000) |
+| `guilds_read_150k_open` | open (50) | 7.6-8.8 ms | the Guilds tab's first paint (walked to its count bound, below) |
+| `guilds_read_150k` | step (5) | 4.5-6.1 ms, 82-87 steps | the tally of the people, then the guild list, a step a frame |
+| `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 60,089 sightings and 24,066 people left |
+| `prune_160k_global_cap` | step (5) | 6.8-9.0 ms, 72-86 slices | the over database trimmed to the global cap, whole hours, oldest first |
+| `load_150k` | frame (50, the load budget) | 30.5-38.1 ms | a fresh instance's `OnInitialize` and `OnEnable` over the full database, the roster's build and the first record included |
+
+The three opens are checked with the walk's clock held still, so the first step walks to its count
+bound (`Store.CHUNK_PEOPLE` people, `Store.STATS_ENTRIES` entries) on every run (BW-VFY-M6). A
+time-budgeted step spends bytes and calls in proportion to how far the machine gets inside the budget,
+so the Insights open read 1.25 to 1.91 MB across runs and went over a ceiling pinned from a slower run;
+held still, its figures are the step's worst case and the same on any machine. In the client the step
+still stops at its time budget first, so it spends no more than this.
+
+Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
+frame's, and no longer the export's), and the two Guilds reads that still run in one call on the click
+that opens them (open follow-ups, below).
+
+The wall clock is headless Lua on a developer machine, judged against the budget times the factor; on
+a machine under load the steps' largest figures rise (the same scenarios read 10 to 18 ms under a load
+average of 20). Compare within a run.
+
+## The global cap
+
+`Store.GLOBAL_CAP` stays at **150,000 sightings** (builder's call, from the scenarios above): at that
+size the database loads, prunes and renders inside the budgets on both clients. The cap bounds the
+sightings only; the person summaries are bounded by Keep people for (365 days), so a year of capture can
+hold more people than 30,000 (open follow-up, below).
+
+## What BW-PERF changed to get there
+
+- **The roster** (`modules/Store.lua`): a runtime-only, append-only key list per root, kept by every
+  write that makes a person or a sighting list and built on the loading screen (`NS.Store.Warm` from
+  `OnInitialize`). A walk or a prune pass takes its first n keys as the snapshot without a copy: the
+  copy was a 30,000-key pass in one frame (3 ms warm, past 20 ms after a collect). The prune compacts
+  it as its last phase, a resumable walk over the array, when a quarter of it is gone.
+- **The prune** reads a sighting's time digit by digit (no substring per read: 4.2 MB of garbage a
+  pass before, 42 KB after), and its slice clock starts before the pass's setup.
+- **`Store.Walker.Process`**: the walk and the caller's work on its chunk share the step's budget (the
+  walk gets the share it took last step), so History's gather and Insights' tally stopped running
+  10 to 70 ms steps. Insights' walk reuses its rows (`Store.Walker(filter, true)`, the tally keeps
+  counters only): 137 MB a tally before, 25 MB after.
+- **Insights** counts its class, level and guild sections and the most seen player as the tally goes;
+  the layout walked every player in one frame (29 ms for the level section alone). The size starts a
+  frame after the tally's last step, the layout paints a frame after the landing, and the export, before
+  the first tally lands, tallies a step at a time (`prepare`) instead of `Insights.Compute`.
+- **The Guilds list** is read a step at a time (`NS.Guilds.NewList`) after the tally lands; reading
+  every member of every guild in that frame was 30 to 58 ms.
+- **The stale re-read** on the History and Insights tabs waits `RELOAD_SCALE` (3) times as long as the
+  last read took when that is longer than `RELOAD_S` (builder's call): at 150k a read is seconds of
+  4 ms frames, and in a busy city it re-ran every 2 seconds, so the tab read about all of the time; now
+  at most a quarter of it.
+- `Store.Unpack` makes its table at its final size, `HistoryView.Enrich` makes a filter label only for
+  a value not yet noted, and every read of the store's root skips its table checks once made.
+
+## Open follow-ups
+
+- The Guilds tab's recruiting view (`NS.Guilds.Recruits`, about 40 to 67 ms at 30,000 people, 9,000
+  of them unguilded) and No guild's detail (`NS.Guilds.Detail`, 56 to 109 ms) are still one call on
+  the click that opens them, and again on the repaint after a store change while they are on show.
+  They want the list's treatment (a read in steps).
+- The person summaries have no cap of their own: Keep people for bounds them by time alone. A
+  people-heavy year (most players seen once) would hold more than the scenarios' 30,000; the roster,
+  the people walk and the Guilds tally scale with it.
+
+## Large data
+
+Better Who reads no ForeverDB data and declares `LibKa0s forever: no`. Its own large data is the
+history store (spec §6.5): the 150k scenarios above.
+
+## Taking an in-game capture
+
+`/bwho perf` shows the steps. See [perf-analysis/README.md](perf-analysis/README.md).

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "addon": "BetterWho",
+  "addonVersion": "0.1.0",
+  "run": "20261225-041403",
+  "startedAt": "2026-12-25T04:14:03+05:30",
+  "durationMs": 69426,
+  "label": null,
+  "release": null,
+  "git": { "sha": "de33fdb87105f96ac73e0c105fccbb2a10ea299c", "branch": "feat/2026-12-24-better-who", "dirty": false },
+  "host": { "lua": "Lua 5.1.5  Copyright (C) 1994-2012 Lua.org, PUC-Rio", "luacheck": "Luacheck: 1.2.0", "lizard": "1.24.0", "timingSource": "date +%s%3N" },
+  "suites": {
+    "lint": { "status": "pass", "durationMs": 4533, "warnings": 0, "errors": 0, "files": 100, "gating": true, "gates": { "commit": true, "release": true } },
+    "tests": { "status": "pass", "durationMs": 17476, "passed": 380, "failed": 0, "skipped": 1, "total": 381, "gating": true, "gates": { "commit": true, "release": true } },
+    "perf": { "status": "fail", "durationMs": 42903, "scenarios": 3, "budgets": { "checked": 23, "over": 1 }, "gating": false, "gates": { "commit": false, "release": true } },
+    "complexity": { "status": "pass", "durationMs": 2528, "warnings": 0, "maxCcn": 15, "nloc": 19161, "functions": 2578, "avgCcn": 2.8, "avgNloc": 6.9, "avgToken": 62.8, "warnFunRatio": 0.00, "warnNlocRatio": 0.00, "bandFiles": 1, "overCapFiles": 0, "blindFiles": 0, "crashedFiles": 0, "gating": false, "gates": { "commit": false, "release": true } }
+  },
+  "verdict": "amber"
+}

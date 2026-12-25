@@ -1,0 +1,289 @@
+# Test Cases
+
+The full inventory of every headless test case in this repo, grouped by the suite file it
+lives in. The `## Totals` table below counts the cases that run: its **Total** is the
+authoritative pass count, and the README test badge and any count quoted in the docs must equal
+it. A declared skip is listed by name in its group and counted on the `Skipped` row, never in
+Total.
+
+**Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
+
+### test_loadorder.lua (6)
+
+- loadorder: the runner loads exactly the TOC's files and the library XML's files
+- loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
+- loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
+- toc: the dual-client shape (clients-§9): one Interface line with both numbers, no load gating
+- clients: the client is read in core/Compat.lua alone (clients-§3)
+- loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+
+### test_schema.lua (7)
+
+- schema: every row resolves against the defaults tree
+- schema: every row carries a group, a label and a desc (options-ui-§13)
+- schema: the Master controls come first, General visibility omitted, Test mode present
+- schema: a write through the seam lands in the profile and reaches its reaction
+- schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
+- schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+- schema: Reset all settings refuses in combat on the press and on the accept, through the library
+
+### test_locale.lua (5)
+
+- locale: the TOC loads one enUS file, locales/enUS.lua
+- locale: every enUS key is written once
+- locale: the scan finds routed literals in the addon's files
+- locale: enUS carries every string routed through NS.L
+- locale: every enUS key is still read by the addon's or the library's files
+
+### test_database.lua (4)
+
+- database: the defaults stamp 0 and the runner raises it to the code's target
+- database: the runner is idempotent
+- database: the store is the addon's own; nothing names another addon's SavedVariables
+- database: a fresh profile wears the library's per-client default skin (skinning-§2)
+
+### test_bus.lua (3)
+
+- bus: the message is declared once, PascalCase on the wire
+- bus: the catalog is strict, so a misspelled constant raises instead of going silent
+- bus: a subscriber on its own target receives a published message
+
+### test_slash.lua (9)
+
+- slash: every entry is a positional triple
+- slash: the reserved verbs are all present, `skin` directly after `config`
+- slash: /bwho lock and /bwho unlock write `locked` through the seam and echo it
+- slash: /bwho test flips test mode, and again turns it off
+- slash: the stub's one library string is pinned to the live major
+- slash: on a library-absent load, /bwho enable still lands through writeThrough
+- slash_bw_claim_free: with /bw free, /bw, /bwho and /betterwho all reach the dispatcher
+- slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
+- slash: the /bw check reads the client's hash cache and any alias case
+
+### test_window.lua (12)
+
+- window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
+- window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
+- window: the lock mark writes `locked` through the seam, and the lock holds the drag
+- window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
+- window: a title-bar drag's end stores the drop point, and Reset position clears it
+- window: a locked window does not start a drag
+- window: test mode opens the window with the strip, and off takes both down
+- window: combat ends test mode (preview-mode)
+- window: test mode refuses to start in combat
+- window: Master scale and opacity reach the window
+- window: the sim strip docks under the title bar while a simulation is active, and hides after
+- window: the fold collapses the body and a second toggle restores it
+
+### test_compat.lua (4)
+
+- compat: the client key matches the kit profile this run loads
+- compat: every world read answers a plain value, and the API's absence answers no
+- compat: a secret unit name is never answered
+- compat: the simulator wraps every member that is not a fact of the install (Sim-1.0 H2)
+
+### test_sim.lua (5)
+
+- sim: the instance is the library's, its verb /bwho sim
+- sim: Sim mode reads the panel and ToggleSim opens and closes it
+- sim: each refusal answers its own line, and none answers nil
+- sim: the sample people are the library's, per client
+- sim: the stand-down stops a session and closes the panel
+
+### test_launcher.lua (4)
+
+- launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
+- launcher: left-click opens the settings panel through the same opener as /bwho config
+- launcher: the menu is Enabled, Locked, Test mode, Sim mode, Show window in that order (launcher-§2)
+- launcher: each entry runs the verb's own handler and reads its state
+
+### test_keybinds.lua (4)
+
+- keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+- keybinds: the bound button is plain and runs the window's one toggle handler
+- keybinds: a press while stood down refuses on the toggle verb's line
+- keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+
+### test_skinsetup.lua (5)
+
+- skin: this addon is a registered owner wearing its stored choice
+- skin: writing the skin row applies it through the owner
+- skin: the picker's preview is the test mode (skinning-§10)
+- skin: /bwho skin opens the library's picker
+- skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+
+### test_perf.lua (2)
+
+- perf: the perf window's title is the short brand
+- perf: windowRender is noted while a capture is on, and nothing is noted while off
+
+### test_surface_parity.lua (10)
+
+- parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
+- parity: the DebugLog stub carries the whole live surface
+- parity: the Options stub carries every helper the degraded build can reach
+- parity: the Slash stub carries every dispatcher member the addon calls
+- parity: the Launcher stub carries the whole live surface
+- parity: the Lifecycle stub carries the whole live surface
+- parity: the Bus stub carries the library's whole surface
+- parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
+- parity: the Perf and Widgets stubs carry every member the addon reaches
+- parity: the degraded load completes: options, slash, launcher and the window answer
+
+### test_vendor_sync.lua (3)
+
+- libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
+- tests/_kit is the test kit that shipped with that release
+- the automated-test runner is recorded executable (100755)
+
+### test_disabled.lua (11)
+
+- disabled 1: the enabled addon registers something to stand down from
+- disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
+- disabled 4: no timer is left armed
+- disabled 4b: a raising stand-down step still leaves nothing registered or armed (IS-40)
+- disabled 5: every frame that was on screen is hidden, and Show refuses
+- disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
+- disabled 7: every live verb answers, and each feature verb refuses on one line
+- disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing
+- disabled 8: the launcher's clicks and the key bindings while disabled
+- disabled 9: re-enabling restores the registration set from current state
+- disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+
+### test_diagnostics.lua (4)
+
+- diagnostics: the console's title is the short brand, the report's markers the full one
+- diagnostics: the report carries this addon's sections and raises in none
+- diagnostics: stood down, the state section says so and reads nothing else
+- diagnostics: the integrations section names the client, the /bw claim, the sim and the launcher
+
+### test_diagnostics_contract.lua (9)
+
+- diagnostics contract: both forms run the report
+- diagnostics contract: the debug word is matched in any case
+- diagnostics contract: both markers carry the brand and the end counts the report
+- diagnostics contract: the report appends after what the console already holds
+- diagnostics contract: the report lands with logging off and turns it on for the session
+- diagnostics contract: an addon that opts out lands the report and leaves logging off (skipped: this addon keeps the default (Kit.diagnostics.enablesLogging is not false), so its report turns logging on; the case above holds it)
+- diagnostics contract: with logging already on, the report writes no second enable line
+- diagnostics contract: both forms run while the addon is disabled
+- diagnostics contract: no other name runs the report
+
+### test_eol.lua (2)
+
+- eol: every tracked file carries the terminator .gitattributes declares for it
+- eol: .gitattributes is line-endings-§5's canonical body for this repo kind
+
+### test_prose.lua (16)
+
+- prose: no authored file carries a British spelling from localization-§5's published list
+- prose: the gate carries localization-§5's two lists whole, and nothing of its own
+- prose self-test: the carve-out suppresses the named generated folder, and only it
+- prose self-test: a path the carve-out does not name is not covered by one that looks like it
+- prose self-test: a carve-out that is not a set of path strings is a failure, not a silence
+- prose self-test: a TOC's file lines are read as paths, and its directives and comments are not
+- prose self-test: a .pkgmeta's ignore block is read, and the keys around it are not
+- prose self-test: an ignore entry covers a path exactly, by folder, and by wildcard
+- prose self-test: the carve-out admits a generated dump and refuses a file the TOC loads
+- prose self-test: a waiver-file exclusion meets the same two refusals as the carve-out
+- prose self-test: each list is refused on the matching rule its own scan uses
+- prose self-test: the scan and the refusals read the added exclusions through one reader
+- prose self-test: a narrowing is refused by what it suppresses, not by how it is written
+- prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+- prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
+- prose self-test: a malformed waived is a failure, not a silence
+
+### test_layout_cap.lua (13)
+
+- layoutcap: every authored file over the 1500-line cap is named in the census
+- layoutcap: no census row outlives the breach it records
+- layoutcap: every over-cap census row carries one of layout-§1's three terminal states
+- layoutcap: the census and the exempt set agree about which paths were exempted
+- layoutcap: an empty census is written as a result rather than left standing empty
+- layoutcap self-test: the parser reads the census nested under the register, and stops there
+- layoutcap self-test: a census outside its register, or at the wrong level, is not read
+- layoutcap self-test: an over-cap file missing from the census is reported, and an exempt one is not
+- layoutcap self-test: a census row that outlives its breach is reported
+- layoutcap self-test: an over-cap row that names no terminal state is reported
+- layoutcap self-test: the census and the exempt set are held to naming the same paths
+- layoutcap self-test: a census that states nothing is told apart from one that states none
+- layoutcap self-test: the exempt set takes folders as well as paths
+
+### test_lizard_sighted.lua (8)
+
+- lizard sighted: every hazard lizard loses a function over is neutralized
+- lizard sighted: fields, strings, comments and look-alike names come through unchanged
+- lizard sighted: a method definition is rewritten to its dot form with self
+- lizard sighted: no line is added or removed, CRLF included
+- lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
+- lizard sighted: listedCounts reads the per-file table, once per file
+- lizard sighted: parity names every file whose counts differ, and only those
+- lizard sighted: lizard lists every function of a hazard fixture once it is sanitized
+
+### test_skin_values.lua (3)
+
+- skin values: every host row carries its file, substring, why and a cause id or kit row category
+- skin values: no typed value outside the kit's categories and the host's rows
+- skin values: the check is falsifiable, a planted value of each shape is reported
+
+### test_skin_switch.lua (8)
+
+- skin switch: the check is falsifiable, a surface that redraws a literal is reported
+- skin switch: the check is falsifiable, a bar whose texture never moves is reported
+- skin switch: the Better Who window changes
+- skin switch: the Better Who window changes with the Scope ignored
+- skin switch: the Better Who window in test mode changes
+- skin switch: the Better Who window in test mode changes with the Scope ignored
+- skin switch: the debug console changes
+- skin switch: the debug console changes with the Scope ignored
+
+### test_client_globals.lua (3)
+
+- client globals: no call of a global a client lacks
+- client globals: every allowlist row has a reason and a finding to excuse
+- client globals: the check is falsifiable, a planted bare call is flagged for both clients
+
+### test_toc_paths.lua (2)
+
+- toc paths: every core/modules/settings path a TOC comment names exists
+- toc paths: the check is falsifiable, a planted stale path fails and a live one passes
+
+### test_foreverdb_loads.lua (3)
+
+- foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+- foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+- foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
+## Totals
+
+| Suite | Cases |
+|-------|------:|
+| test_loadorder.lua | 6 |
+| test_schema.lua | 7 |
+| test_locale.lua | 5 |
+| test_database.lua | 4 |
+| test_bus.lua | 3 |
+| test_slash.lua | 9 |
+| test_window.lua | 12 |
+| test_compat.lua | 4 |
+| test_sim.lua | 5 |
+| test_launcher.lua | 4 |
+| test_keybinds.lua | 4 |
+| test_skinsetup.lua | 5 |
+| test_perf.lua | 2 |
+| test_surface_parity.lua | 10 |
+| test_vendor_sync.lua | 3 |
+| test_disabled.lua | 11 |
+| test_diagnostics.lua | 4 |
+| test_diagnostics_contract.lua | 8 |
+| test_eol.lua | 2 |
+| test_prose.lua | 16 |
+| test_layout_cap.lua | 13 |
+| test_lizard_sighted.lua | 8 |
+| test_skin_values.lua | 3 |
+| test_skin_switch.lua | 8 |
+| test_client_globals.lua | 3 |
+| test_toc_paths.lua | 2 |
+| test_foreverdb_loads.lua | 3 |
+| Skipped | 1 |
+| **Total** | **164** |

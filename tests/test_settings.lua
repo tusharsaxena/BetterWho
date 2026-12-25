@@ -1,0 +1,335 @@
+-- tests/test_settings.lua — the six feature pages (BW-SETTINGS; settings/PageRows.lua and
+-- settings/Pages.lua): Capture, Search, Card, Hooks, Recruit and Data, between General and Profiles.
+--
+-- Each new setting is pinned the way options-ui-§28 asks: its default reproduces what the addon did
+-- before the row existed (§26), a `/bwho set` past its range is held inside it, and the value
+-- reaches the decision it names (the capture switches, the hooks' Sync, the runner's timeout, the
+-- inspect delay, the recruit message, the retention). The page acts are pinned too: the Capture
+-- page's Defaults confirms before it empties the zone list (options-ui-§13), a shorter retention asks
+-- before anything is deleted, and Purge history… confirms and refuses in combat (options-ui-§2).
+
+local T = _G.BW_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local FEATURE_PAGES = { "capture", "search", "card", "hooks", "recruit", "data" }
+
+-- Every feature row's path and the value the addon used before the row existed (§26): the literal
+-- the code held, or the defaults tree's value the modules already read.
+local TODAY = {
+    ["capture.who"] = true, ["capture.world"] = true, ["capture.capitals"] = true,
+    ["capture.cooldown"] = 3600, ["capture.inspect"] = true, ["capture.reinspect"] = 3600,
+    ["search.replyTimeout"] = 5,
+    ["hooks.who"] = true, ["hooks.whoFrame"] = true, ["hooks.shiftClick"] = true, ["hooks.chatMenu"] = true,
+    ["hooks.unitMenu"] = true, ["hooks.applicant"] = true,
+    ["recruit.message"] = "Hi {name}! My guild is recruiting. Would you like an invite?",
+    ["retention.sightingsDays"] = 30, ["retention.peopleDays"] = 365, ["retention.perPerson"] = 50,
+}
+
+local function rowsOn(NS, page)
+    local out = {}
+    for _, row in ipairs(NS.Schema) do
+        if row.page == page then out[#out + 1] = row end
+    end
+    return out
+end
+
+local function tipOf(row)
+    local tip = row.tooltip or row.desc
+    if type(tip) == "function" then tip = tip(row) end
+    return tip
+end
+
+-- Show page `key` and answer its ctx (the library's suite seam).
+local function showPage(NS, key)
+    local ctx = NS.Helpers.__panelFor(key)
+    assertTrue(ctx ~= nil, "page " .. key .. " was built")
+    ctx.panel:Show()
+    ctx.panel:__fire("OnShow")
+    return ctx
+end
+
+local function clickTab(ctx, key)
+    for _, b in ipairs(ctx.__tabLayout.buttons) do
+        b:__fire("OnClick")
+        if ctx.activeTab == key then return end
+    end
+    error("no tab " .. tostring(key))
+end
+
+test("settings: the pages register General, the six feature pages, then Profiles", function()
+    local NS = T.enableAddon()
+    local keys = {}
+    for _, page in ipairs(NS.Helpers.__pages()) do keys[#keys + 1] = page.key end
+    -- red under: the feature pages registered after Profiles, or one of them missing
+    assertEqual(table.concat(keys, ","), "general,capture,search,card,hooks,recruit,data,profiles")
+end)
+
+test("settings: every feature row defaults to what the addon did before the row (options-ui-§26)", function()
+    local NS = T.NS
+    local seen = 0
+    for path, today in pairs(TODAY) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(row ~= nil, path .. " has a row")
+        seen = seen + 1
+        -- red under: a default "improved" in the row or the defaults tree
+        assertEqual(row.default, today, path .. "'s row default")
+        assertEqual(NS.ResolvePath(NS.defaults.profile, path), today, path .. " in defaults/Profile.lua")
+    end
+    local zones = NS.FindSchemaRow("capture.zones")
+    assertTrue(zones ~= nil and type(zones.default) == "table" and #zones.default == 0, "the zone list starts empty")
+    assertEqual(seen, 17)
+end)
+
+test("settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number", function()
+    local NS = T.NS
+    for _, page in ipairs(FEATURE_PAGES) do
+        local rows = rowsOn(NS, page)
+        assertTrue(#rows > 0, page .. " has rows")
+        for _, row in ipairs(rows) do
+            assertTrue(type(row.group) == "string", row.path .. " has a group")
+            local tip = tipOf(row)
+            -- red under: a tooltip with no default sentence (options-ui-§32)
+            assertTrue(type(tip) == "string" and tip:find("Default: ", 1, true) ~= nil, row.path .. " says its default")
+            if row.type == "number" then
+                assertTrue(type(row.min) == "number" and type(row.max) == "number" and type(row.step) == "number",
+                    row.path .. " has min, max and step")
+                assertTrue(row.default >= row.min and row.default <= row.max, row.path .. "'s default is in range")
+                assertEqual((row.default - row.min) % row.step, 0, row.path .. "'s default is on a step from min")
+            end
+        end
+    end
+end)
+
+test("settings: a /bwho set past a number row's range is held inside it (options-ui-§28)", function()
+    local NS = T.enableAddon()
+    for _, path in ipairs({ "capture.cooldown", "search.replyTimeout", "capture.reinspect", "retention.perPerson" }) do
+        local row = NS.FindSchemaRow(path)
+        NS.Slash:OnSlash("set " .. path .. " 999999")
+        local v = NS.GetSetting(path)
+        -- red under: a row with no max (the CLI stores anything)
+        assertTrue(v >= row.min and v <= row.max, path .. " stayed in range, got " .. tostring(v))
+        NS.SetByPath(path, row.default)
+    end
+end)
+
+test("settings: the Hooks and Search switches reach their Sync", function()
+    local NS = T.enableAddon()
+    local who, hooks = 0, 0
+    local realWho, realHooks = NS.WhoHook.Sync, NS.Hooks.Sync
+    NS.WhoHook.Sync = function() who = who + 1 end
+    NS.Hooks.Sync = function() hooks = hooks + 1 end
+    NS.SetByPath("hooks.who", false)
+    NS.SetByPath("hooks.whoFrame", false)
+    NS.SetByPath("hooks.applicant", false)
+    NS.WhoHook.Sync, NS.Hooks.Sync = realWho, realHooks
+    -- red under: a hooks row with no onChange
+    assertEqual(who, 2, "Replace /who output and Open beside the Who list re-sync the Who list")
+    assertTrue(hooks >= 1, "the applicant switch hides or shows the buttons")
+    assertFalse(NS.db.profile.hooks.who)
+end)
+
+test("settings: the applicant row is Retail's alone", function()
+    local row = T.NS.FindSchemaRow("hooks.applicant")
+    assertEqual(table.concat(row.clients or {}, ","), "retail")
+end)
+
+test("settings: Reply timeout reaches the runner and the shift-click's wait, on every route", function()
+    local NS = T.enableAddon()
+    assertEqual(NS.WhoRunner.TIMEOUT, 5, "today's timeout")
+    assertEqual(NS.Hooks.REPLY_WINDOW, 7, "today's shift-click wait: the timeout plus 2")
+    NS.SetByPath("search.replyTimeout", 9)
+    -- red under: the row's onChange left out (the runner keeps 5)
+    assertEqual(NS.WhoRunner.TIMEOUT, 9)
+    assertEqual(NS.Hooks.REPLY_WINDOW, 11)
+    NS.db:ResetProfile()
+    -- red under: the profile callback not refreshing the cache (options-ui-§29)
+    assertEqual(NS.WhoRunner.TIMEOUT, 5, "a profile reset puts the default back")
+end)
+
+test("settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off", function()
+    local NS = T.enableAddon()
+    assertEqual(NS.Inspect.TTL, 3600, "today's wait")
+    NS.SetByPath("capture.reinspect", 600)
+    assertEqual(NS.Inspect.TTL, 600)
+    local row = NS.FindSchemaRow("capture.reinspect")
+    assertFalse(row.disabledIf(row), "live while Inspect automatically is on")
+    NS.SetByPath("capture.inspect", false)
+    assertTrue(row.disabledIf(row), "grayed while Inspect automatically is off")
+    assertTrue(tipOf(row):find("Needs Inspect automatically.", 1, true) ~= nil, "the Needs tail")
+    local inspect = NS.FindSchemaRow("capture.inspect")
+    NS.SetByPath("capture.inspect", true)
+    NS.SetByPath("capture.world", false)
+    assertTrue(inspect.disabledIf(inspect), "Inspect automatically grays while Record in the open world is off")
+    NS.SetByPath("capture.world", true)
+    NS.SetByPath("capture.reinspect", 3600)
+end)
+
+test("settings: the capture switches reach the capture", function()
+    local NS = T.enableAddon()
+    NS.SetByPath("capture.who", false)
+    assertEqual(NS.Capture.FromWho({ name = "Zul", level = 10, zone = "Elwynn Forest" }), "off")
+    NS.SetByPath("capture.who", true)
+    NS.SetByPath("capture.capitals", false)
+    assertTrue(NS.Capture.IsExcluded("Stormwind City"), "capitals off excludes Stormwind City")
+    NS.SetByPath("capture.capitals", true)
+    assertFalse(NS.Capture.IsExcluded("Stormwind City"))
+end)
+
+test("settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam", function()
+    local NS, m = T.enableAddon()
+    local PR = NS.PageRows
+    assertTrue(PR.AddZone("  Elwynn   Forest "), "a typed name")
+    assertTrue(NS.Capture.IsExcluded("elwynn forest"), "the capture reads the new list at once")
+    assertFalse(PR.AddZone("ELWYNN FOREST"), "a repeat in another case is refused")
+    assertFalse(PR.AddZone("   "), "an empty name is refused")
+    m.GetRealZoneText = function() return "Duskwood" end
+    assertTrue(PR.AddCurrentZone(), "the current zone")
+    assertEqual(table.concat(NS.GetSetting("capture.zones"), "|"), "Elwynn Forest|Duskwood")
+    local before = NS.db.profile.capture.zones
+    assertTrue(PR.RemoveZone(1))
+    -- red under: an in-place table.remove (the capture's set is rebuilt only for a new table or length)
+    assertTrue(NS.db.profile.capture.zones ~= before, "a fresh table written through the seam")
+    assertFalse(NS.Capture.IsExcluded("Elwynn Forest"))
+    assertEqual(table.concat(NS.GetSetting("capture.zones"), "|"), "Duskwood")
+    PR.RemoveZone(1)
+end)
+
+test("settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat", function()
+    local NS, m = T.enableAddon()
+    NS.PageRows.AddZone("Duskwood")
+    NS.SetByPath("capture.cooldown", 600)
+    local ctx = showPage(NS, "capture")
+    m.__popups = {}
+    ctx.panel.defaultsOnClick()
+    -- red under: the click resetting at once
+    assertEqual(#NS.GetSetting("capture.zones"), 1, "nothing reset on the click")
+    assertEqual(m.__popups[1], "BETTERWHO_CAPTURE_DEFAULTS")
+    local popup = m.StaticPopupDialogs.BETTERWHO_CAPTURE_DEFAULTS
+    assertTrue(popup.text:find("Never record", 1, true) ~= nil, "the popup names the zone list")
+    local realCombat = m.InCombatLockdown
+    m.InCombatLockdown = function() return true end
+    popup.OnAccept()
+    assertEqual(#NS.GetSetting("capture.zones"), 1, "the accept refused in combat")
+    m.InCombatLockdown = realCombat
+    popup.OnAccept()
+    assertEqual(#NS.GetSetting("capture.zones"), 0, "the accept empties the list")
+    assertEqual(NS.GetSetting("capture.cooldown"), 3600, "and restores the page's other rows")
+end)
+
+test("settings: a shorter retention asks first; No writes the old value back, Yes prunes", function()
+    local NS, m = T.enableAddon()
+    local PR = NS.PageRows
+    local pruned = 0
+    local realSchedule = NS.Capture.SchedulePrune
+    NS.Capture.SchedulePrune = function() pruned = pruned + 1 end
+    m.__popups = {}
+    NS.SetByPath("retention.sightingsDays", 60)
+    assertEqual(#m.__popups, 0, "a longer retention deletes nothing and asks nothing")
+    NS.SetByPath("retention.sightingsDays", 7)
+    assertEqual(m.__popups[1], "BETTERWHO_SHORTEN", "a shorter one asks")
+    local popup = m.StaticPopupDialogs.BETTERWHO_SHORTEN
+    popup.OnHide()
+    -- red under: a decline that keeps the refused value
+    assertEqual(NS.GetSetting("retention.sightingsDays"), 60, "No puts the confirmed value back")
+    assertEqual(pruned, 0)
+    NS.SetByPath("retention.sightingsDays", 7)
+    popup.OnAccept()
+    popup.OnHide()
+    assertEqual(NS.GetSetting("retention.sightingsDays"), 7, "Yes keeps it")
+    assertEqual(pruned, 1, "and starts the prune")
+    -- a reset (a bulk write) asks nothing and prunes
+    m.__popups = {}
+    NS.SetByPath("retention.perPerson", 100)
+    NS.Helpers.RestoreDefaults("data")
+    assertEqual(#m.__popups, 0, "the bulk write itself asks nothing (the Defaults button asks, below)")
+    assertEqual(NS.GetSetting("retention.perPerson"), 50)
+    assertTrue(PR ~= nil)
+    NS.Capture.SchedulePrune = realSchedule
+end)
+
+test("settings: the Data page's Defaults confirms before it shortens retention, and refuses in combat", function()
+    local NS, m = T.enableAddon()
+    local pruned = 0
+    local realSchedule = NS.Capture.SchedulePrune
+    NS.Capture.SchedulePrune = function() pruned = pruned + 1 end
+    local ctx = showPage(NS, "data")
+    -- nothing above its default: Defaults deletes nothing, so it resets with no popup
+    NS.SetByPath("retention.peopleDays", 30)
+    m.__popups = {}
+    ctx.panel.defaultsOnClick()
+    assertEqual(#m.__popups, 0, "a Defaults that only lengthens asks nothing")
+    assertEqual(NS.GetSetting("retention.peopleDays"), 365)
+    assertEqual(pruned, 0, "and prunes nothing")
+    -- a value above its default: the press asks, and nothing changes until Yes
+    NS.SetByPath("retention.sightingsDays", 365)
+    NS.SetByPath("retention.perPerson", 500)
+    m.__popups = {}
+    ctx.panel.defaultsOnClick()
+    -- red under: the click resetting and pruning at once
+    assertEqual(m.__popups[1], "BETTERWHO_DATA_DEFAULTS", "a shortening Defaults asks")
+    assertEqual(NS.GetSetting("retention.sightingsDays"), 365, "nothing reset on the click")
+    assertEqual(pruned, 0, "nothing pruned on the click")
+    local popup = m.StaticPopupDialogs.BETTERWHO_DATA_DEFAULTS
+    assertTrue(popup.text:find("deleted", 1, true) ~= nil, "the popup says history is deleted")
+    local realCombat = m.InCombatLockdown
+    m.InCombatLockdown = function() return true end
+    popup.OnAccept()
+    assertEqual(NS.GetSetting("retention.perPerson"), 500, "the accept refused in combat")
+    m.InCombatLockdown = realCombat
+    popup.OnAccept()
+    assertEqual(NS.GetSetting("retention.sightingsDays"), 30, "Yes restores the defaults")
+    assertEqual(NS.GetSetting("retention.perPerson"), 50)
+    assertTrue(pruned >= 1, "and starts the prune")
+    NS.Capture.SchedulePrune = realSchedule
+end)
+
+test("settings: Purge history… confirms, refuses in combat, and keeps notes and tags", function()
+    local NS, m = T.enableAddon()
+    local key = NS.Store.Record({ name = "Zul", level = 10, zone = "Duskwood", source = "who", t = 1000 })
+    assertTrue(key ~= nil)
+    local k = NS.Store.Key("Zul")
+    NS.Store.SetNote(k, "healer")
+    m.__popups = {}
+    NS.PageRows.AskPurge()
+    assertEqual(m.__popups[1], "BETTERWHO_PURGE")
+    assertTrue(NS.Store.SightingCount(k) > 0, "nothing purged on the press")
+    local popup = m.StaticPopupDialogs.BETTERWHO_PURGE
+    local realCombat = m.InCombatLockdown
+    m.InCombatLockdown = function() return true end
+    popup.OnAccept()
+    assertTrue(NS.Store.SightingCount(k) > 0, "the accept refused in combat")
+    m.InCombatLockdown = realCombat
+    popup.OnAccept()
+    assertEqual(NS.Store.SightingCount(k), 0, "the sightings went")
+    assertEqual(NS.Store.Person(k).note, "healer", "the note stayed")
+end)
+
+test("settings: the recruit message reaches the recruiting view's Whisper", function()
+    local NS = T.enableAddon()
+    NS.SetByPath("recruit.message", "Hey {name}, join us")
+    local key = NS.Store.Key("Zul")
+    assertEqual(NS.Guilds.RecruitMessage(key):sub(1, 4), "Hey ")
+    NS.SetByPath("recruit.message", TODAY["recruit.message"])
+end)
+
+test("settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…", function()
+    local NS = T.enableAddon()
+    local tabs = {
+        capture = "General|Never record", search = "General", card = "Gear", hooks = "Popup card",
+        recruit = "Message", data = "History",
+    }
+    for _, page in ipairs(FEATURE_PAGES) do
+        local ctx = showPage(NS, page)
+        local seen = {}
+        for i, b in ipairs(ctx.__tabLayout.buttons) do
+            b:__fire("OnClick")
+            seen[i] = ctx.activeTab
+        end
+        assertEqual(table.concat(seen, "|"), tabs[page], page .. "'s tabs")
+    end
+    local text = NS.PageRows.StorageText()
+    -- red under: a readout that is not the store's counts
+    assertTrue(text:find("people", 1, true) ~= nil and text:find("sightings", 1, true) ~= nil, text)
+    local ctx = showPage(NS, "capture")
+    clickTab(ctx, "Never record")
+end)

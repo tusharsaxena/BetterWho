@@ -1,0 +1,95 @@
+# Compat layer — Ka0s Better Who
+
+Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat`
+(`core/Compat.lua`, compat).
+
+## The rules
+
+- Globals are read bare at call time, never cached at file load.
+- A value that may be a 12.0 secret is checked with the library's `IsSecret` (else one
+  `issecretvalue` rung) and never answered, stored or joined.
+- A missing API answers its documented absent value and never raises.
+- `core/Compat.lua` is the one file that reads a `WOW_PROJECT_*` constant or
+  `RegionalUniqueNamesEnabled`; every other file asks `NS.Compat` (clients-§3).
+
+## The members
+
+| Member | Answers | Source |
+|---|---|---|
+| `IsForever`, `IsRetail`, `ClientKey`, `ForClient` | the client | LibKa0s-Compat-1.0, with a stub |
+| `RegionalNames` | whether names are unique per region (WoW Forever) | LibKa0s-Compat-1.0, with a stub |
+| `UnitCharacterName(unit)` | the whole character name and its realm | LibKa0s-Compat-1.0, else `UnitName` |
+| `CharacterKey`, `RealmKey` | AceDB's character and realm keys | LibKa0s-Compat-1.0; nil without it |
+| `InCombatLockdown` | the combat lockdown | the client |
+| `IsInInstance` | inside, and the instance type | the client |
+| `IsInGroup` | whether the player is in a group | the client |
+| `IsSecret(v)` | whether `v` is a 12.0 secret value | LibKa0s-Compat-1.0, with the one-rung stub |
+| `Classes()` | this client's class tokens (a copy) | per-client seed (clients-§5) |
+| `ClassName(token)` | a class's name as `/who`'s `c-"…"` takes it | `LOCALIZED_CLASS_NAMES_MALE`, else the token |
+| `ClassColor(token)` | a class's color as r, g, b (the Search tab's Class column), nil when unknown or secret | `C_ClassColor.GetClassColor`, else `RAID_CLASS_COLORS` |
+| `Races()` | the race names the player's `/who` can return: own faction plus neutral | per-client seed, `UnitFactionGroup` |
+| `MaxLevel()` | the level cap | `GetMaxLevelForLatestExpansion` (the highest level on the server, never the account's own cap), else the seed (Retail 90, Forever 60) |
+| `SendWho(text, origin)` | sends a `/who` (hardware-event paths only); `origin` names an `Enum.SocialWhoOrigin` member (`"Chat"` for a typed line), dropped when the client lacks it | `C_FriendList.SendWho` |
+| `SetWhoToUi(on)` | routes the next `/who` replies to the Who list (true) or chat; answers whether the API was there | `C_FriendList.SetWhoToUi` |
+| `WhoCount()` | rows in the last reply, and the total matched | `C_FriendList.GetNumWhoResults` |
+| `WhoInfo(i)` | row `i` as `{ name, realm, fullName, guild, level, race, class, classToken, zone, sex }` | `C_FriendList.GetWhoInfo` |
+| `WhoListFrames()` | Blizzard's Who list as `{ events, list, dock }`, or nil while not loaded: Retail `FriendsFrame`, `WhoFrame`, `FriendsFrame`; WoW Forever `LFGWhoListFrame`, `LFGWhoListFrame`, `LFGParentFrame` (per-client names, clients-§5) | the client's frames ([taint.md](taint.md)) |
+| `SlashWho()`, `SetSlashWho(fn)` | the typed `/who`'s handler, and replacing it (false with nothing to replace) | `SlashCmdList.WHO` |
+| `WhoListDisabled()` | whether the game has `/who` switched off (a kiosk, the `IngameWhoListDisabled` rule) | `Kiosk`, `C_GameRules` |
+| `DefaultWhoQuery()` | the query an empty `/who` searches (the zone and the levels around the player's), or nil | `WhoFrame_GetDefaultWhoCommand` (a getter) |
+| `AddChatFilter(event, fn)` | adds a chat message filter; false with no API | `ChatFrameUtil.AddMessageEventFilter`, else `ChatFrame_AddMessageEventFilter` |
+| `CanInspect(unit)` | whether `unit` can be inspected now | `CanInspect` |
+| `InInspectRange(unit)` | whether `unit` is in inspect range (true with no API, false for a secret) | `CheckInteractDistance` |
+| `NotifyInspect(unit)` | asks the client to inspect `unit`; answers whether it was called | `NotifyInspect` |
+| `ClearInspectPlayer()` | releases the client's inspect target | `ClearInspectPlayer` |
+| `IsInspectFrameShown()` | whether Blizzard's inspect window is open | `InspectFrame` |
+| `HookNotifyInspect(fn)` | runs `fn` after anyone's `NotifyInspect` (installed once) | `hooksecurefunc` |
+| `InventoryItemLink(unit, slot)` | the inspected unit's item link in `slot`, or nil (empty, secret) | `GetInventoryItemLink` |
+| `InspectItemLevel(unit)` | the inspected unit's equipped item level, nil for 0 or a secret | `C_PaperDollInfo.GetInspectItemLevel` |
+| `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
+| `InspectTalents(unit)` | the inspected unit's loadout import string; Retail only (declared), nil on WoW Forever | `C_Traits.GenerateInspectImportString` |
+| `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
+| `HookSetItemRef(fn)` | runs `fn(link, text, button, frame)` after every chat hyperlink click (installed once) | `hooksecurefunc`, `SetItemRef` |
+| `IsChatLinkClick()` | whether the click in progress is the chat-link modified click (shift) | `IsModifiedClick("CHATLINK")` |
+| `ChatEditBoxOpen()` | whether a chat edit box is open | `ChatFrameUtil.GetActiveWindow`, else `ChatEdit_GetActiveWindow` |
+| `NameDialogOpen()` | whether a dialog that takes a shift-clicked name is open (Add friend, Ignore, guild invite, channel invite) | `StaticPopup_Visible` |
+| `HookApplicantMember(fn)` | runs `fn(member, applicantID, memberIdx, ...)` after each Group Finder applicant row is painted; Retail only (declared), false on WoW Forever | `hooksecurefunc`, `LFGListApplicationViewer_UpdateApplicantMember` |
+| `CursorPosition()` | the cursor in UIParent's units, where the popup card opens (never stored), or nil (no API, a secret) | `GetCursorPosition`, `UIParent:GetEffectiveScale` |
+| `ApplicantMemberName(id, idx)` | an applicant member's name, plain, or nil (loading, secret, a raise) | `C_LFGList.GetApplicantMemberInfo` |
+| `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
+| `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |
+| `UnitLoading(unit)` | `true, guid` for another player who is there but `UnitPlayer` cannot read yet (a name still "Unknown", or secret); the GUID is nil when missing or secret. False for no unit, the player or a plain non-player | `UnitExists`, `UnitGUID`, `UnitIsPlayer` |
+| `ZoneText()` | the player's zone and sub-zone, each nil when blank or secret | `GetRealZoneText`, `GetSubZoneText` |
+| `GroupUnits()` | the group's unit tokens: `raid1..N`, or `party1..N-1` | `GetNumGroupMembers`, `IsInRaid` |
+| `InstanceInfo()` | the instance's name and difficulty name, each nil when blank or secret; nil, nil outside an instance | `IsInInstance`, `GetInstanceInfo` |
+| `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
+| `SpecName(id)` | a specialization id's name (the card's identity line and Gear), or nil | `GetSpecializationInfoByID` |
+| `RaiderIOProfile(name, realm)` | Raider.IO's raw profile table for the card, or nil (not Retail, the addon not loaded, a raise); Retail only (declared) | `RaiderIO.GetProfile` |
+| `ItemIcon(link)` | an item link's icon (the card's gear slots), or nil | `C_Item.GetItemIconByID`, `GetItemIcon` |
+| `QualityColor(q)` | an item quality's r, g, b, the client's own, or nil | `C_Item.GetItemQualityColor`, `ITEM_QUALITY_COLORS` |
+| `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |
+| `InviteByName(name)` | invites `name` to the group | `C_PartyInfo.InviteUnit`, `InviteUnit` |
+| `AddFriend(name)`, `AddIgnore(name)` | add `name` to the friends or ignore list | `C_FriendList.AddFriend`, `C_FriendList.AddIgnore` |
+| `OpenWhisper(name, text)` | opens the chat box with a whisper to `name` ready and `text` typed in (the recruiting view's Whisper), never sends; the target is set whole, so a Forever name with a space reaches its player | `SendTell`, then the open box's `Insert` (`ChatFrameUtil.GetActiveWindow`, else `ChatEdit_GetActiveWindow`) |
+| `CanGuildInvite()` | whether the player's guild rank may invite (false with no API or a secret answer) | `CanGuildInvite` |
+| `GuildInvite(name)` | invites `name` to the player's guild | `C_GuildInfo.Invite`, else `GuildInvite` |
+
+The client and name members are pure: the simulator never wraps them, and neither does it wrap
+`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
+`HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
+`WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
+through `InspectTalents`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
+simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
+
+## The probed seams
+
+Every assumption the `/who`, inspect, menu and roster seams make is a probe in
+[`forever-probes.md`](forever-probes.md), with the line to type and the answer the code reads. A
+secret field is skipped field by field; a secret or missing name drops the whole `/who` row, and a
+secret name, GUID or player flag drops a unit's sighting. `WhoInfo` keeps a plain empty guild as `""`,
+the store's known "no guild"; `UnitPlayer` never answers `""` for a guild, because a unit's missing
+guild may only be unloaded. Classes,
+races and the level cap are two seed lists picked once by `ClientKey()` (clients-§5): Forever's class
+ids skip 6 and 10 (forever-quirks-§5), so no list comes from a `GetNumClasses()` loop. Races are
+filtered to the player's faction plus the neutral ones because `/who` lists only the player's own
+faction (probe P-WHO5); a different answer there drops the filter.

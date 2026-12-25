@@ -1,0 +1,89 @@
+# Settings panel — Ka0s Better Who
+
+| Page | Covers |
+|---|---|
+| Ka0s Better Who (landing) | The logo, the tagline and the slash commands |
+| General | Master controls, the window fade, the skin and the key binding |
+| Capture | Where sightings are recorded: the three Record switches, the sighting cooldown, the never-record zones |
+| Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
+| Card | The inspect cache behind the card's Gear section |
+| Hooks | The popup card's ways in: shift-click, the two menu entries, Retail's applicant button |
+| Recruit | The recruit message the Guilds tab's Whisper types |
+| Data | The retention, the storage readout and *Purge history…* |
+| Profiles | AceDB profiles |
+
+## The tree
+
+- **Ka0s Better Who**: the landing page (options-ui-§5).
+- **General**
+  - *Master controls*: Enable Ka0s Better Who, Scale, Opacity, Lock frame, Minimap button, Test mode,
+    Sim mode, Debug console; then Reset position and Reset all settings.
+  - *Window*: Fade windows, Fade in, Fade out (options-ui-§24).
+  - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
+  - *Keybindings*: Toggle Better Who window.
+- **Capture** (`settings/PageRows.lua`, `settings/Pages.lua`)
+  - *General*: Record from /who (`capture.who`), Record in the open world (`capture.world`), Record in
+    capital cities (`capture.capitals`), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
+    step 300).
+  - *Never record*: a host tab over `capture.zones`: the add box (Enter adds a typed zone), Add current
+    zone, then one line per zone with Remove. The writer is `NS.PageRows.AddZone`, `AddCurrentZone` and
+    `RemoveZone`, each storing a fresh list through `NS.SetByPath`.
+  - **Defaults** asks first (`BETTERWHO_CAPTURE_DEFAULTS`), because it empties the zone list
+    (options-ui-§13); the press and the accept both refuse in combat.
+- **Search**
+  - *General*: Replace /who output (`hooks.who`), Open beside the Who list (`hooks.whoFrame`), Reply
+    timeout (seconds) (`search.replyTimeout`, 2 to 30). The two switches call `NS.WhoHook.Sync`.
+- **Card**
+  - *Gear*: Inspect automatically (`capture.inspect`, grayed while Record in the open world is off),
+    Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
+    automatically is off).
+- **Hooks**
+  - *Popup card*: Shift-click a name in chat (`hooks.shiftClick`), Show Better Who on chat name menus
+    (`hooks.chatMenu`), Show Better Who on unit menus (`hooks.unitMenu`), Show the applicant look-up
+    button (`hooks.applicant`, Retail only: the row carries `clients = { "retail" }`). Each calls
+    `NS.Hooks.Sync`.
+- **Recruit**
+  - *Message*: Recruit message (`recruit.message`, an edit box at full width).
+- **Data**
+  - *History*: Keep sightings for (days) (`retention.sightingsDays`, 1 to 365), Keep people for (days)
+    (`retention.peopleDays`, 30 to 1825, step 5), Maximum sightings per person (`retention.perPerson`, 5
+    to 500, step 5); then the storage readout (people, sightings, the database size; read when the tab
+    draws and after a purge) and **Purge history…** last (options-ui-§21). A row change that lowers a
+    retention asks first (`BETTERWHO_SHORTEN`): Yes starts the chunked prune, No or Escape writes the
+    last confirmed value back. The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
+    would lower a retention, and refuses in combat on the press and the accept; one that only raises
+    or keeps them resets at once. Reset all settings asks its own confirmation. Either bulk write then
+    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`) and refuses in combat on the press and the accept.
+- **Profiles**: AceDBOptions.
+
+## Builder's calls (BW-SETTINGS)
+
+- The spec's six pages are sidebar pages, each with its own tab strip, so a player finds a subject by
+  its page name.
+- *Replace /who output* and *Open beside the Who list* sit on the Search page, beside the search's own
+  reply timeout: both change what a typed `/who` does. The Hooks page holds the popup card's four ways in.
+- Two knobs became settings in this item, each defaulting to the literal it replaced (options-ui-§26):
+  *Reply timeout* (`NS.WhoRunner.TIMEOUT`, 5 seconds; the shift-click's wait, `NS.Hooks.REPLY_WINDOW`,
+  stays the timeout plus 2) and *Re-inspect delay* (`NS.Inspect.TTL`, 3600 seconds). Both are cached
+  on those fields by `NS.PageRows.ApplyCache` (options-ui-§29): the rows' onChange, `OnInitialize`
+  and every profile event call it.
+- The retention stays in the profile, like every setting (the plan's Global Constraints), though the
+  history it prunes is account-wide.
+- The global cap is not a setting: BW-PERF set it from the perf scenarios (below; docs/performance.md).
+
+## Fixed by design
+
+| Element | Where | Fixed value | Why | Re-open when | Ruled |
+|---|---|---|---|---|---|
+| The history's global cap | `modules/Store.lua` `Store.GLOBAL_CAP` | 150,000 sightings | Set from the perf scenarios (spec §6.5, BW-PERF), so the database loads, prunes and renders inside the budgets; a higher player value would break them | BW-PERF measures a different safe cap, or a player asks for a smaller one | 2026-12-25, BW-SETTINGS (builder's call); kept by BW-PERF from the 150k scenarios, 2026-12-25 |
+| The prune's pace | `modules/Capture.lua` `PRUNE_DELAY`, `PRUNE_MS`, `PRUNE_STEP` | 10 seconds after login, 4 ms a slice, a slice a frame | A frame-budget value with no player meaning | The perf budgets change | 2026-12-25, BW-SETTINGS |
+| The server's rows per `/who` reply | `modules/WhoRunner.lua` `Runner.CAP` | 50 | A client limit (P-WHO3) | The server changes its cap | 2026-12-25, BW-SETTINGS |
+| The chat's quiet time after a reply | `modules/WhoHook.lua` `Hook.GRACE` | 2 seconds | A value with no player meaning: it only covers a chat line that trails the reply | A player sees a stray `/who` line | 2026-12-25, BW-SETTINGS |
+| The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
+| Group entries and loot per person | `modules/Store.lua` `GROUPS_CAP`, `LOOT_CAP` | 50 groups, 30 items a group | A storage bound with no player meaning | A player asks for a longer With you timeline | 2026-12-25, BW-SETTINGS |
+| Names listed in a saved search's change line | `modules/Saved.lua` `S.NAMES_SHOWN` | 8 | Complex window geometry (options-ui-§25): the Saved tab's detail line | A player asks for more names | 2026-12-25, BW-SETTINGS |
+| The popup card's place | `modules/Popup.lua` | beside the cursor, nothing saved | The card opens where the click was (spec §5, builder's call of BW-POPUP) | A player asks for a remembered spot | 2026-12-25, BW-SETTINGS |
+| The window's internal geometry | `modules/SplitPane.lua`, the tab files' column widths and row heights | as drawn | Complex window geometry (options-ui-§25) | The window gains a compact mode | 2026-12-25, BW-SETTINGS |
+
+No settings coverage pass (`docs/settings-coverage/`) has run yet, so this register is the builder's
+draft; the coverage run reviews it.

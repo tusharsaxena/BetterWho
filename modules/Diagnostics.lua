@@ -1,0 +1,83 @@
+local addonName, NS = ...
+-- modules/Diagnostics.lua — this addon's sections of `/bwho diagnostics` (debug-logging-§14). The
+-- library writes the markers, the identity header, a pcall per section and the cap.
+NS.Diagnostics = NS.Diagnostics or {}
+
+local TAG = "Diag"
+
+-- Read state, never act: no hold, no event, no timer. `out:add` formats %s only, so raw values.
+local function identity(out)
+    local db, LC = NS.db, NS.Lifecycle
+    out:add(TAG, "schema stored=%s code=%s", db.global.schemaVersion, NS.SCHEMA_VERSION)
+    out:add(TAG, "profile=%s", db:GetCurrentProfile())
+    out:add(TAG, "enabled=%s stoodDown=%s", NS.GetSetting("enabled"), NS.IsStoodDown())
+    out:joined(TAG, "holds", LC:Holds())
+end
+
+local function settings(out)
+    -- get(row) is handed the row: read its path.
+    out:nonDefaults(NS.Schema, function(row) return NS.GetSetting(row.path) end,
+        function(row) return row.default end, nil, { always = { "enabled", "skin.source", "skin.skin" } })
+end
+
+local function state(out)
+    if NS.IsStoodDown() then out:add(TAG, "stood down: runtime state released") return end
+    out:add(TAG, "window shown=%s testMode=%s locked=%s minimized=%s", NS.Window.IsShown(), NS.IsTestMode(),
+        NS.GetSetting("locked"), NS.GetSetting("window.minimized"))
+    local c = NS.Capture.Counters()
+    out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s off=%s", c.seen, c.new, c.deduped,
+        c.skipped, c.excluded, c.off)
+    local g = NS.Groups.Counters()
+    out:add(TAG, "groups open=%s lootLines=%s loot=%s", g.open, g.lines, g.loot)
+    local i, q = NS.Inspect.Counters(), NS.Inspect.QueueState()
+    out:add(TAG, "inspect requested=%s sent=%s stored=%s timeouts=%s queued=%s inFlight=%s", i.requested, i.sent,
+        i.stored, i.timeouts, q.queued, q.inFlight ~= nil)
+end
+
+local function skin(out)
+    local lib = LibStub and LibStub("LibKa0s-Skin-1.0", true)
+    out:add(TAG, "skin engine=%s", lib and lib.MINOR or "absent")
+    if not lib then return end
+    local source, key = NS.SkinChoice()
+    local appliedSource, appliedKey = lib:GetChoice(addonName)
+    out:add(TAG, "stored=%s:%s applied=%s:%s", source, key, appliedSource, appliedKey)
+end
+
+local function rejected(out)
+    out:list(TAG, "rejected events", NS.rejectedEvents or {})
+end
+
+-- A read that never raises: its answer, "unreadable" on an error, "unavailable" with no function.
+local function read(fn, ...)
+    if type(fn) ~= "function" then return "unavailable" end
+    local ok, v = pcall(fn, ...)
+    if not ok then return "unreadable" end
+    return v
+end
+
+-- The client, the chat commands this install holds, the simulator, the launcher and the hooks.
+local function integrations(out)
+    out:add(TAG, "client=%s", read(NS.Compat.ClientKey))
+    out:add(TAG, "slash: /bw=%s", read(NS.IsSlashClaimed, "/bw"))
+    local sim = NS.Sim
+    out:add(TAG, "sim: active=%s panel=%s", sim and read(sim.IsActive, sim), sim and read(sim.IsPanelShown, sim))
+    local Lc = NS.Launcher
+    out:add(TAG, "launcher: registered=%s shown=%s", Lc and read(Lc.IsRegistered, Lc), Lc and read(Lc.IsShown, Lc))
+    local h = read(NS.Hooks.State)
+    if type(h) == "table" then
+        out:add(TAG, "hooks: itemRef=%s chatMenus=%s unitMenus=%s applicant=%s buttons=%s", h.itemRef, h.chatMenus,
+            h.unitMenus, h.applicant, h.buttons)
+    end
+end
+
+--- The sections, in report order (read at RUN time by core/DebugLogSetup.lua's descriptor).
+function NS.Diagnostics.Sections()
+    return {
+        { "identity", identity },
+        { "settings", settings },
+        { "state", state },
+        { "integrations", integrations },
+        { "skin", skin },
+        { "rejected", rejected },
+    }
+end

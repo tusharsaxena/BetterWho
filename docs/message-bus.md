@@ -1,0 +1,35 @@
+# Message bus — Ka0s Better Who
+
+Better Who's AceEvent messages: who sends each one, what it carries and who listens. The hub's summary
+is `docs/ARCHITECTURE.md` -> `## Message Bus`. The catalog is `NS.MSG` in `core/Bus.lua`, built by
+LibKa0s's `Bus.Catalog`, so reading a constant that is not declared raises instead of answering nil.
+Every wire name is `Ka0s_BetterWho_<Event>`, the event PascalCase and named for what happened
+(architecture-§4). The execution plan's `BW_PERSON_UPDATED`, `BW_WHO_PROGRESS`, `BW_WHO_RESULTS` and
+`BW_WHO_DONE` are these constants.
+
+## Targets
+
+- **One publisher.** `NS.bus` is the one target every sender calls `SendMessage` on; it fans out to
+  every receiver.
+- **One target per receiver.** Each module that listens registers on its own target from
+  `NS.NewBusTarget()` (CallbackHandler keys a registration by message and target, so two modules on one
+  target would overwrite each other).
+- **The stand-down.** `NS.BusStandDown` drops every receiver's registrations and `NS.BusStandUp`
+  replays them (slash-commands-§7); a registration the record rejects on stand-up is logged under
+  `[Bus]` in the debug console. The `/who` runner also sends nothing while stood down.
+
+## Messages
+
+| Constant | Wire name | Sent by | Payload | Heard by |
+|---|---|---|---|---|
+| `TEST_MODE_CHANGED` | `Ka0s_BetterWho_TestModeChanged` | `NS.ToggleTestMode` in `core/BetterWho.lua`, including combat's end of test mode | `on` (boolean) | `modules/Window.lua` (redraws the window and its test strip) |
+| `PERSON_UPDATED` | `Ka0s_BetterWho_PersonUpdated` | `modules/Store.lua` on any change to a person (a sighting, a cooldown's last seen, a note, a tag, a contact, an inspect, a group entry, Forget); with nil after a prune or a purge that changed many; `modules/TestData.lua` with nil when test mode's sample root is laid over the store and taken off; `modules/Sim.lua` with nil when a session's scratch root is attached and when the real one comes back | `key` (string), or nil when many people changed at once | `modules/MainWindow.lua` (repaints the card on show when the key is its person or nil); `modules/Popup.lua` (the same for an open popup); `modules/SearchTab.lua` (bumps its store version, so the Known column is read again); `modules/HistoryTab.lua`, `modules/InsightsTab.lua` and `modules/GuildsTab.lua` (mark their read stale and, while the tab is on show, time one re-read) |
+| `WHO_PROGRESS` | `Ka0s_BetterWho_WhoProgress` | `modules/WhoRunner.lua` after each `/who` send, reply and timeout | `i` (queries sent), `n` (queries known so far), `found` (people merged) | `modules/SearchTab.lua` (the progress line, Continue and Stop); `modules/WhoHook.lua` (opens and closes the chat's quiet window around a search) |
+| `WHO_RESULTS` | `Ka0s_BetterWho_WhoResults` | `modules/WhoRunner.lua` after a reply is merged into the results | none | `modules/SearchTab.lua` (repaints the results list of an open window on the Search tab) |
+| `WHO_DONE` | `Ka0s_BetterWho_WhoDone` | `modules/WhoRunner.lua` when the search runs out of queries or is stopped | `floorHit` (boolean: a query still at the cap could not be split further) | `modules/SearchTab.lua` (the final progress line, "50+ (could not split further)" on a floor hit); `modules/Saved.lua` (stamps the saved search's run, when the runner serial is that run's) |
+
+## Adding one
+
+The recipe is in [common-tasks.md](common-tasks.md): declare the constant in `core/Bus.lua` with a
+comment naming its sender and payload, send it on `NS.bus`, listen on a target of your own, and add its
+row here. `tests/test_docs.lua` fails until this page names the new constant and its wire name.

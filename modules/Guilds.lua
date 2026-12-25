@@ -1,0 +1,555 @@
+local _, NS = ...
+-- modules/Guilds.lua — NS.Guilds, the Guilds tab's model (BW-GUILDS, spec §8; approved in
+-- inputs/mockups/guilds-saved.html), pure over the store: the tally of every guild seen, the guild list
+-- (Guild, Seen, the level-cap count, Active 7 d, Last seen), one guild's detail (members seen, first
+-- seen, class mix, level spread, usual zones, online-most hours, joined and left in the last 30 days,
+-- the members list), the "left" rule, the No guild recruiting view's rows and filters, and its two
+-- actions, Whisper and Guild invite. modules/GuildsTab.lua draws it.
+--
+-- THE TALLY walks the person summaries (NS.Store.PeopleWalker), a step a frame through G.Run or in one
+-- call through G.Compute. Per guild it keeps the members' keys (a person is in the guild their newest
+-- known guild says; "" is No guild; a person whose guild was never read is in no list), the guild's
+-- first seen (the earliest entry naming it in anyone's guild history), and who joined and who left in
+-- the last JOINED_DAYS days. Counts are read at view time from the members' live summaries, so the
+-- Seen window and a note or contacted mark added since need no new tally.
+--
+-- THE "LEFT" RULE (spec §8): a person left a guild when they were last seen in it and later seen in
+-- another guild or in none. An unread guild is never a change (the store keeps the last known one), and
+-- someone seen back in the guild has not left it. G.LeftAt answers when: the first sighting after their
+-- last one in it.
+--
+-- JOINED (builder's call): a member whose newest guild entry follows a different known one inside the
+-- last JOINED_DAYS days. A person first seen already in the guild is not counted: when they joined is
+-- not known.
+--
+-- THE DETAIL'S ZONES AND HOURS (builder's call): read from each member's newest SAMPLE sightings taken
+-- while in the guild, DETAIL_CAP sightings at most in all, so a large guild costs a bounded read. The
+-- usual zones are the three most seen there (a member's last zone when no sighting names the guild);
+-- the online-most hours are the busiest three-hour window of the day, with "weekends" when Saturday and
+-- Sunday hold more than WEEKEND_SHARE of them.
+--
+-- THE RECRUITING VIEW is No guild's members: filtered by a level band, a set of classes, seen within N
+-- days, the contacted mark (hidden unless shown) and a name search, most recently seen first. Whisper
+-- opens the chat box with the recruit message (`profile.recruit.message`, `{name}` substituted) typed
+-- in and NEVER sends it (NS.Compat.OpenWhisper); Guild invite runs only when the player's rank may
+-- invite (NS.Compat.CanGuildInvite). Either marks the person contacted with the date
+-- (NS.Store.MarkContacted).
+--
+-- LOAD ORDER. Conventional: everything it reads (modules/Store.lua, modules/CardData.lua,
+-- modules/Insights.lua) is reached at call time.
+
+NS.Guilds = NS.Guilds or {}
+local G = NS.Guilds
+local L = NS.L
+
+local DAY = 86400
+G.NO_GUILD = ""
+G.ACTIVE_DAYS = 7
+G.JOINED_DAYS = 30
+G.SAMPLE = 10
+G.DETAIL_CAP = 3000
+G.WEEKEND_SHARE = 0.4
+G.TOP_ZONES = 3
+
+local function blank(v) return v == nil or v == "" end
+local function lower(s) return tostring(s or ""):lower() end
+
+-- ── the "left" rule ─────────────────────────────────────────────────────────────────────────
+
+--- When `p` left `guild`: the time of the first entry after their last one in it, when their current
+--- guild is known and another (or none). Nil while they are in it, were never seen in it, or their
+--- guild was never read.
+--- @param p table a person summary
+--- @param guild string
+--- @return number|nil
+function G.LeftAt(p, guild)
+    if type(p) ~= "table" or p.guild == nil or p.guild == guild or blank(guild) then return nil end
+    local hist = p.guilds or {}
+    for i = #hist, 1, -1 do
+        if hist[i][2] == guild then
+            local after = hist[i + 1]
+            return after and after[1] or nil
+        end
+    end
+    return nil
+end
+
+--- The guild `p` was last in before their current one (none counted as a guild too), and when they left
+--- it; nil when they were never seen in another guild.
+--- @param p table
+--- @return string|nil name, number|nil leftAt
+function G.LastGuild(p)
+    if type(p) ~= "table" or p.guild == nil then return nil end
+    local hist = p.guilds or {}
+    for i = #hist, 1, -1 do
+        local name = hist[i][2]
+        if not blank(name) and name ~= p.guild then return name, G.LeftAt(p, name) end
+    end
+    return nil
+end
+
+--- The recruiting view's Last guild cell: "Hordemar (left 3 d ago)", or "never guilded".
+--- @param name string|nil
+--- @param leftAt number|nil
+--- @param now number|nil
+--- @return string
+function G.LastGuildText(name, leftAt, now)
+    if blank(name) then return L["never guilded"] end
+    if not leftAt then return name end
+    return L["%s (left %s ago)"]:format(name, NS.CardData.Span((now or time()) - leftAt))
+end
+
+-- ── the tally ───────────────────────────────────────────────────────────────────────────────
+
+local function entry(acc, name)
+    local g = acc.guilds[name]
+    if not g then
+        g = { name = name, members = {}, joined = 0, left = 0 }
+        acc.guilds[name] = g
+    end
+    return g
+end
+
+-- Whether history entry `i` is the person joining their current guild inside the window: the last
+-- entry, the current guild, after an entry for another guild.
+local function joinedNow(acc, p, hist, i)
+    local e = hist[i]
+    if i ~= #hist or i <= 1 or e[2] ~= p.guild then return false end
+    return hist[i - 1][2] ~= p.guild and e[1] >= acc.since
+end
+
+-- First seen per guild, the joined count of the current guild and the left count of every guild the
+-- person moved out of inside the window.
+local function history(acc, p)
+    local hist, gone = p.guilds or {}, {}
+    for i, e in ipairs(hist) do
+        local g = entry(acc, e[2])
+        if not g.first or e[1] < g.first then g.first = e[1] end
+        if e[2] ~= p.guild and not blank(e[2]) then gone[e[2]] = true end
+        if joinedNow(acc, p, hist, i) then g.joined = g.joined + 1 end
+    end
+    for name in pairs(gone) do
+        local at = G.LeftAt(p, name)
+        if at and at >= acc.since then
+            local g = entry(acc, name)
+            g.left = g.left + 1
+        end
+    end
+end
+
+--- A tally of the people at `now`: `tally.Add(key, person)` takes one person, `tally.Result()`
+--- answers { now, players, guilds = { [name] = { name, first, joined, left, members = {key} } } }.
+--- @param now number|nil
+--- @return table
+function G.NewTally(now)
+    now = now or time()
+    local acc = { now = now, since = now - G.JOINED_DAYS * DAY, players = 0, guilds = {} }
+    local tally = {}
+    function tally.Add(key, p)
+        if p.guild == nil then return end
+        acc.players = acc.players + 1
+        local g = entry(acc, p.guild)
+        g.members[#g.members + 1] = key
+        history(acc, p)
+    end
+    function tally.Result() return { now = acc.now, players = acc.players, guilds = acc.guilds } end
+    return tally
+end
+
+--- The tally at `now`, in one call (every person walked at once).
+--- @param now number|nil
+--- @return table
+function G.Compute(now)
+    local tally = G.NewTally(now)
+    NS.Store.PeopleWalker().Step(nil, tally.Add)
+    return tally.Result()
+end
+
+-- Run `fn` next frame (C_Timer.After), or now with no timer API.
+local function later(fn)
+    if C_Timer and C_Timer.After then return C_Timer.After(0, fn) end
+    return fn()
+end
+
+--- The tally at `now`, a step a frame (NS.Store.CHUNK_MS each); `onDone(result)` once the walk ends.
+--- The handle's Cancel() stops it, and `onDone` never runs.
+--- @param now number|nil
+--- @param onDone function
+--- @return table handle { Cancel, stopped }
+function G.Run(now, onDone)
+    local tally, walker = G.NewTally(now), NS.Store.PeopleWalker()
+    local handle = { stopped = false }
+    function handle.Cancel() handle.stopped = true end
+    local function step()
+        if handle.stopped then return end
+        if not walker.Step(NS.Store.CHUNK_MS, tally.Add) then return later(step) end
+        onDone(tally.Result())
+    end
+    step()
+    return handle
+end
+
+-- ── the list ────────────────────────────────────────────────────────────────────────────────
+
+-- The members of `g` still in it and seen since `cutoff` (nil: any time), with their summaries.
+local function liveMembers(g, cutoff)
+    local out = {}
+    for _, key in ipairs(g and g.members or {}) do
+        local p = NS.Store.Person(key)
+        if p and p.guild == g.name and (not cutoff or (p.lastSeen or 0) >= cutoff) then
+            out[#out + 1] = { key = key, p = p }
+        end
+    end
+    return out
+end
+
+local function cutoffOf(now, within)
+    return type(within) == "number" and within > 0 and now - within * DAY or nil
+end
+
+-- One guild's row, its counts still to come (countMember).
+local function newRow(g)
+    local row = { guild = g.name, noGuild = g.name == G.NO_GUILD, first = g.first, joined = g.joined,
+        left = g.left, seen = 0, max = 0, active = 0 }
+    row.name = row.noGuild and L["No guild"] or g.name
+    row.lower = lower(row.name)
+    return row
+end
+
+-- One member counted on `row` where they stand: still in the guild and seen since `cutoff`
+-- (liveMembers' test, with no list made).
+local function countMember(row, p, cutoff, cap, activeSince)
+    local last = p and p.lastSeen
+    if not (p and p.guild == row.guild and (not cutoff or (last or 0) >= cutoff)) then return end
+    row.seen = row.seen + 1
+    if p.level == cap then row.max = row.max + 1 end
+    if (last or 0) >= activeSince then row.active = row.active + 1 end
+    if last and (not row.last or last > row.last) then row.last = last end
+end
+
+local function clock()
+    return debugprofilestop and debugprofilestop() or os.clock() * 1000
+end
+
+G.SORTS = { name = true, seen = true, max = true, active = true, last = true }
+
+local function before(a, b, col, desc)
+    local va, vb
+    if col == "name" then va, vb = a.lower, b.lower else va, vb = a[col] or -1, b[col] or -1 end
+    if va ~= vb then
+        if desc then return va > vb end
+        return va < vb
+    end
+    return a.lower < b.lower
+end
+
+--- The guild list: No guild on top (always, the recruiting view's way in), then every guild with a
+--- member seen inside the window, filtered by name and sorted. `opts` = { now, within (days, nil: any
+--- time), text, sort (name|seen|max|active|last; default seen, most first), desc }. Each row is
+--- { guild (the stored name, "" for No guild), name (shown), noGuild, seen, max, active, last, first,
+--- joined, left }.
+--- @param result table G.Compute's
+--- @param opts table|nil
+--- @return table rows
+function G.List(result, opts)
+    local job = G.NewList(result, opts)
+    job.Step(nil)
+    return job.Result()
+end
+
+--- G.List in steps (BW-PERF: every member of every guild read in one frame was 30 ms at 30,000
+--- people): `job.Step(budgetMs)` counts the next members (nil: to the end) and answers whether the
+--- list is done; `job.Result()` answers G.List's rows once done. The guild names are read when the
+--- job is made; each member is read live as the step reaches them.
+--- @param result table G.Compute's
+--- @param opts table|nil
+--- @return table { Step, Result }
+function G.NewList(result, opts)
+    opts = opts or {}
+    local now, cap = opts.now or result.now or time(), NS.Compat.MaxLevel()
+    local cutoff = cutoffOf(now, opts.within)
+    local activeSince = now - G.ACTIVE_DAYS * DAY
+    local col, desc = opts.sort, opts.desc
+    if not G.SORTS[col] then col, desc = "seen", true end
+    local text = not blank(opts.text) and lower(opts.text) or nil
+    local guilds, names = result.guilds or {}, {}
+    for name in pairs(guilds) do
+        if name == G.NO_GUILD or not text or lower(name):find(text, 1, true) then names[#names + 1] = name end
+    end
+    local Person = NS.Store.Person
+    local gi, mi, row, rows, none, done = 1, 1, nil, {}, nil, false
+    local job = {}
+    function job.Step(budgetMs)
+        if done then return true end
+        local start, ops = clock(), 0
+        while gi <= #names do
+            local g = guilds[names[gi]]
+            row = row or newRow(g)
+            local members = g.members or {}
+            while mi <= #members do
+                countMember(row, Person(members[mi]), cutoff, cap, activeSince)
+                mi, ops = mi + 1, ops + 1
+                if budgetMs and ops % 128 == 0 and clock() - start >= budgetMs then return false end
+            end
+            if row.noGuild then none = row elseif row.seen > 0 then rows[#rows + 1] = row end
+            gi, mi, row = gi + 1, 1, nil
+        end
+        table.sort(rows, function(a, b) return before(a, b, col, desc == true) end)
+        table.insert(rows, 1, none or newRow({ name = G.NO_GUILD, members = {}, joined = 0, left = 0 }))
+        done = true
+        return true
+    end
+    function job.Result() return done and rows or nil end
+    return job
+end
+
+local function plural(n, one, many) return (n == 1 and one or many):format(n) end
+
+--- The list's footer: "612 guilds · 9140 players" (the guilds listed, and everyone counted in them,
+--- No guild included).
+--- @param rows table G.List's
+--- @return string
+function G.ListFooter(rows)
+    local guilds, players = 0, 0
+    for _, r in ipairs(rows or {}) do
+        if not r.noGuild then guilds = guilds + 1 end
+        players = players + (r.seen or 0)
+    end
+    return L["%s · %s"]:format(plural(guilds, L["%d guild"], L["%d guilds"]),
+        plural(players, L["%d player"], L["%d players"]))
+end
+
+-- ── the detail ──────────────────────────────────────────────────────────────────────────────
+
+local function memberRow(m)
+    local p = m.p
+    return { key = m.key, name = p.name or m.key, level = p.level, class = p.class, last = p.lastSeen,
+        zone = p.lastZone }
+end
+
+local function byLast(a, b)
+    if (a.last or 0) ~= (b.last or 0) then return (a.last or 0) > (b.last or 0) end
+    return lower(a.name) < lower(b.name)
+end
+
+local function ranked(countsByName)
+    local out = {}
+    for name, n in pairs(countsByName) do out[#out + 1] = { name = name, n = n } end
+    table.sort(out, function(a, b)
+        if a.n ~= b.n then return a.n > b.n end
+        return a.name < b.name
+    end)
+    return out
+end
+
+-- The busiest three-hour window over the 24 hours, wrapping past midnight; the earliest wins a tie.
+local function busiest(hours, total, weekend)
+    if total == 0 then return nil end
+    local best, at = -1, 0
+    for h = 0, 23 do
+        local n = (hours[h] or 0) + (hours[(h + 1) % 24] or 0) + (hours[(h + 2) % 24] or 0)
+        if n > best then best, at = n, h end
+    end
+    return { from = at, to = (at + 3) % 24, weekends = weekend / total > G.WEEKEND_SHARE }
+end
+
+-- The usual zones and the online-most hours, from the members' newest sightings in the guild.
+local function sample(rows, guild)
+    local zones, hours, total, weekend, read = {}, {}, 0, 0, 0
+    for _, row in ipairs(rows) do
+        local kept = 0
+        for s in NS.Store.Sightings(row.key) do
+            if read >= G.DETAIL_CAP or kept >= G.SAMPLE then break end
+            read = read + 1
+            if s.guild == guild then
+                kept = kept + 1
+                if s.zone then zones[s.zone] = (zones[s.zone] or 0) + 1 end
+                local wday, hour = NS.Insights.HourOf(s.t)
+                hours[hour], total = (hours[hour] or 0) + 1, total + 1
+                if wday >= 6 then weekend = weekend + 1 end
+            end
+        end
+        if kept == 0 and row.zone then zones[row.zone] = (zones[row.zone] or 0) + 1 end
+    end
+    local top = {}
+    for i, z in ipairs(ranked(zones)) do
+        if i > G.TOP_ZONES then break end
+        top[i] = z.name
+    end
+    return top, busiest(hours, total, weekend)
+end
+
+-- Count a member's level into the detail's bands: the cap, within 10 of it, or under; nil counts nowhere.
+local function countLevel(levels, lv, cap)
+    if not lv then return end
+    if lv == cap then levels.top = levels.top + 1
+    elseif lv >= cap - 10 then levels.near = levels.near + 1
+    else levels.under = levels.under + 1 end
+end
+
+--- One guild's detail at `now`, its members seen inside the window (`within` days, nil: any time):
+--- { guild, name, noGuild, seen, first, joined, left, classes = {{token, n}}, levels = { cap, top, near,
+--- under }, zones = {name}, hours = { from, to, weekends }|nil, members = {{key, name, level, class,
+--- last, zone}} } (most recently seen first). Nil for a guild the tally never saw.
+--- @param result table
+--- @param guild string
+--- @param now number|nil
+--- @param within number|nil
+--- @return table|nil
+function G.Detail(result, guild, now, within)
+    local g = result and result.guilds and result.guilds[guild]
+    if not g then return nil end
+    now = now or result.now or time()
+    local cap = NS.Compat.MaxLevel()
+    local d = { guild = guild, noGuild = guild == G.NO_GUILD, first = g.first, joined = g.joined, left = g.left,
+        levels = { cap = cap, top = 0, near = 0, under = 0 }, members = {} }
+    d.name = d.noGuild and L["No guild"] or guild
+    local classes = {}
+    for _, m in ipairs(liveMembers(g, cutoffOf(now, within))) do
+        local row = memberRow(m)
+        d.members[#d.members + 1] = row
+        if row.class then classes[row.class] = (classes[row.class] or 0) + 1 end
+        countLevel(d.levels, row.level, cap)
+    end
+    d.seen = #d.members
+    table.sort(d.members, byLast)
+    d.classes = {}
+    for i, c in ipairs(ranked(classes)) do d.classes[i] = { token = c.name, n = c.n } end
+    d.zones, d.hours = sample(d.members, guild)
+    return d
+end
+
+--- The detail's level line: "60: 131 · 50 to 59: 38 · under 50: 45".
+--- @param levels table G.Detail's `levels`
+--- @return string
+function G.LevelText(levels)
+    local cap = levels.cap
+    return L["%d: %d · %d to %d: %d · under %d: %d"]:format(cap, levels.top, cap - 10, cap - 1, levels.near,
+        cap - 10, levels.under)
+end
+
+--- The detail's hours line: "20:00 to 23:00, weekends", or nil without sightings.
+--- @param hours table|nil
+--- @return string|nil
+function G.HoursText(hours)
+    if not hours then return nil end
+    local text = L["%02d:00 to %02d:00"]:format(hours.from, hours.to)
+    if hours.weekends then text = L["%s, weekends"]:format(text) end
+    return text
+end
+
+--- The /who search for every member of `guild`: g-"Name".
+--- @param guild string
+--- @return string
+function G.WhoText(guild)
+    return ('g-"%s"'):format(tostring(guild or ""))
+end
+
+-- ── the recruiting view ─────────────────────────────────────────────────────────────────────
+
+--- The level menu's bands: the cap alone, cap - 5 to the cap, cap - 10 to the cap, and under that.
+--- Each { label, value = { lo, hi } }.
+--- @return table
+function G.LevelBands()
+    local cap = NS.Compat.MaxLevel()
+    return {
+        { label = tostring(cap), value = { cap, cap } },
+        { label = L["%d to %d"]:format(cap - 5, cap), value = { cap - 5, cap } },
+        { label = L["%d to %d"]:format(cap - 10, cap), value = { cap - 10, cap } },
+        { label = L["Under %d"]:format(cap - 10), value = { 1, cap - 11 } },
+    }
+end
+
+-- Whether `p` passes the level band and class filters (each optional).
+local function keepsLevelClass(p, f)
+    if f.level and not (p.level and p.level >= f.level[1] and p.level <= f.level[2]) then return false end
+    if f.classes and next(f.classes) and not (p.class and f.classes[p.class]) then return false end
+    return true
+end
+
+local function keeps(p, f, cutoff, text)
+    if p.contacted and not f.showContacted then return false end
+    if not keepsLevelClass(p, f) then return false end
+    if cutoff and (p.lastSeen or 0) < cutoff then return false end
+    if text and not lower(p.name):find(text, 1, true) then return false end
+    return true
+end
+
+--- The recruiting view's rows: No guild's members that `f` keeps, most recently seen first, and how
+--- many unguilded players there are in all. `f` = { level = {lo, hi}, classes = {[token] = true},
+--- within (days), showContacted, text }, each optional. A row is { key, name, level, class, seen (the
+--- sightings stored), last, zone, lastGuild, leftAt, note, contacted }.
+--- @param result table
+--- @param f table|nil
+--- @param now number|nil
+--- @return table rows, number total
+function G.Recruits(result, f, now)
+    f = f or {}
+    now = now or result.now or time()
+    local g = result and result.guilds and result.guilds[G.NO_GUILD]
+    local all = liveMembers(g, nil)
+    local cutoff = cutoffOf(now, f.within)
+    local text = not blank(f.text) and lower(f.text) or nil
+    local rows = {}
+    for _, m in ipairs(all) do
+        local p = m.p
+        if keeps(p, f, cutoff, text) then
+            local row = memberRow(m)
+            row.seen = NS.Store.SightingCount(m.key)
+            row.lastGuild, row.leftAt = G.LastGuild(p)
+            row.note, row.contacted = p.note, p.contacted
+            rows[#rows + 1] = row
+        end
+    end
+    table.sort(rows, byLast)
+    return rows, #all
+end
+
+--- The recruiting view's footer: "3 of 402 unguilded players match".
+--- @param shown number
+--- @param total number
+--- @return string
+function G.RecruitFooter(shown, total)
+    return L["%d of %d unguilded players match"]:format(shown or 0, total or 0)
+end
+
+--- The recruit message for `key`: `profile.recruit.message` (else the default) with every `{name}`
+--- replaced by the player's name.
+--- @param key string
+--- @return string
+function G.RecruitMessage(key)
+    local p = NS.db and NS.db.profile
+    local msg = p and p.recruit and p.recruit.message
+    if type(msg) ~= "string" or msg == "" then msg = NS.defaults.profile.recruit.message end
+    local person = NS.Store.Person(key)
+    local name = person and person.name or (tostring(key):match("^[^%-]+") or tostring(key))
+    return (msg:gsub("{name}", function() return name end))
+end
+
+--- Whisper `key` the recruit message: the chat box opens with it typed in, for the player to edit and
+--- send; nothing is sent here. Marks them contacted at `now`. MUST run from a click.
+--- @param key string
+--- @param now number|nil
+--- @return boolean opened
+function G.Whisper(key, now)
+    if type(key) ~= "string" or (NS.TestData and NS.TestData.Refused(key)) then return false end
+    if not NS.Compat.OpenWhisper(NS.CardData.ChatName(key), G.RecruitMessage(key)) then return false end
+    NS.Store.MarkContacted(key, now or time())
+    return true
+end
+
+--- Whether the player's guild rank may invite (Guild invite shows only then).
+--- @return boolean
+function G.CanInvite() return NS.Compat.CanGuildInvite() == true end
+
+--- Invite `key` to the player's guild, when the rank may; marks them contacted at `now`.
+--- @param key string
+--- @param now number|nil
+--- @return boolean invited
+function G.Invite(key, now)
+    if type(key) ~= "string" or not G.CanInvite() then return false end
+    if NS.TestData and NS.TestData.Refused(key) then return false end
+    if not NS.Compat.GuildInvite(NS.CardData.ChatName(key)) then return false end
+    NS.Store.MarkContacted(key, now or time())
+    return true
+end

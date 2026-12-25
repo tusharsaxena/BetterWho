@@ -1,0 +1,214 @@
+local addonName, NS = ...
+-- settings/Pages.lua — the six feature pages (BW-SETTINGS, spec §9), between General
+-- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
+--
+--   Capture   General (the three Record switches, Sighting cooldown) and Never record, a host tab
+--             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
+--   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
+--   Card      Gear: Inspect automatically, Re-inspect delay.
+--   Hooks     Popup card: shift-click, the two menu entries, the applicant button (Retail).
+--   Recruit   Message: the recruit message.
+--   Data      History: the three retention rows, then the storage readout and Purge history… last
+--             (options-ui-§21's data-lifetime family).
+--
+-- Each page's Defaults resets that page's rows. The Capture page's asks first, because it empties
+-- the zone list, a list the player built entry by entry (options-ui-§13). The Data page's asks first
+-- when it would lower a retention, because the prune it starts deletes history. The global reset is
+-- General's. The rows are settings/PageRows.lua's.
+
+local H  = NS.Helpers
+local L  = NS.L
+local PR = NS.PageRows
+
+-- Every AceGUI widget this file acquires itself, painted for this addon's skin (skinning-§3).
+local function acquire(wtype)
+    local w = H.AceGUI:Create(wtype)
+    if NS.SkinPaintAce then NS.SkinPaintAce(w) end
+    return w
+end
+
+-- ── Capture > Never record: the zone list ────────────────────────────────────────────────────
+
+local function rebuild(ctx) H.RefreshPanel(ctx, true) end
+
+local function addLine(ctx, scroll)
+    local line = acquire("SimpleGroup")
+    line:SetLayout("Flow")
+    line:SetFullWidth(true)
+    local box = acquire("EditBox")
+    box:SetLabel(L["Add a zone"])
+    box:SetRelativeWidth(H.BUTTON_PAIR_REL)
+    box:SetCallback("OnEnterPressed", function(_, _, text)
+        if PR.AddZone(text) then rebuild(ctx) end
+    end)
+    H.AttachTooltip(box, L["Add a zone"], L["Type a zone's name as the game shows it and press Enter."])
+    line:AddChild(box)
+    local here = acquire("Button")
+    here:SetText(L["Add current zone"])
+    here:SetRelativeWidth(H.BUTTON_PAIR_REL)
+    here:SetCallback("OnClick", function()
+        if PR.AddCurrentZone() then rebuild(ctx) end
+    end)
+    H.AttachTooltip(here, L["Add current zone"], L["Add the zone you are in now."])
+    line:AddChild(here)
+    scroll:AddChild(line)
+    H.AddSpacer(scroll, H.ROW_VSPACER)
+end
+
+local function zoneLine(ctx, scroll, i, name)
+    local line = acquire("SimpleGroup")
+    line:SetLayout("Flow")
+    line:SetFullWidth(true)
+    local label = acquire("Label")
+    label:SetText(name)
+    label:SetRelativeWidth(H.BUTTON_PAIR_REL)
+    line:AddChild(label)
+    local remove = acquire("Button")
+    remove:SetText(L["Remove"])
+    remove:SetRelativeWidth(0.24)
+    remove:SetCallback("OnClick", function()
+        if PR.RemoveZone(i) then rebuild(ctx) end
+    end)
+    H.AttachTooltip(remove, L["Remove"], L["Record in this zone again."])
+    line:AddChild(remove)
+    scroll:AddChild(line)
+end
+
+--- The Never record tab: what the list does, the add line, then one line per zone with Remove.
+--- @param ctx table
+function PR.ZonesTab(ctx)
+    local scroll = H.EnsureScroll(ctx)
+    if not scroll then return end
+    H.TextRow(ctx, L["Nothing is recorded in these zones, from any source. Names match whatever their case. Default: none."],
+        { gapBelow = true })
+    addLine(ctx, scroll)
+    local list = NS.GetSetting("capture.zones")
+    list = type(list) == "table" and list or {}
+    if #list == 0 then
+        H.TextRow(ctx, L["(none)"], { fontObject = "GameFontDisable" })
+        return
+    end
+    for i, name in ipairs(list) do zoneLine(ctx, scroll, i, tostring(name)) end
+end
+
+-- ── Capture's Defaults asks first (options-ui-§13: it empties a list the player built) ───────
+
+local captureCtx
+
+StaticPopupDialogs.BETTERWHO_CAPTURE_DEFAULTS = {
+    text         = L["Restore every Capture setting on this profile to its default? The Never record zone list is emptied."],
+    button1      = YES,
+    button2      = NO,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+    OnAccept     = function()
+        if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("defaults", "capture") then return end
+        H.RestoreDefaults("capture", captureCtx)
+    end,
+}
+
+local function confirmCaptureDefaults()
+    if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("defaults", "capture") then return end
+    StaticPopup_Show("BETTERWHO_CAPTURE_DEFAULTS")
+end
+
+-- ── Data's Defaults asks first when it would shorten retention (it deletes history) ──────────
+
+local dataPageCtx
+
+StaticPopupDialogs.BETTERWHO_DATA_DEFAULTS = {
+    text         = L["Restore every Data setting on this profile to its default? History past the default limits is deleted. This cannot be undone."],
+    button1      = YES,
+    button2      = NO,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+    OnAccept     = function()
+        if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("defaults", "data") then return end
+        H.RestoreDefaults("data", dataPageCtx)
+    end,
+}
+
+-- A Defaults that only lengthens (or keeps) every retention deletes nothing, so it asks nothing.
+local function confirmDataDefaults()
+    if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("defaults", "data") then return end
+    if PR.DefaultsShortens() then
+        StaticPopup_Show("BETTERWHO_DATA_DEFAULTS")
+    else
+        H.RestoreDefaults("data", dataPageCtx)
+    end
+end
+
+-- ── Data > History's tail: the storage readout, then Purge history… ──────────────────────────
+
+local dataCtx, readout
+
+PR.OnPurged = function()
+    if readout then readout:SetText(PR.StorageText()) end
+    if dataCtx then H.RefreshPanel(dataCtx, false) end
+end
+
+--- After the History tab's rows: the readout (read once per draw), then Purge history… on a line of
+--- its own, last (options-ui-§21).
+--- @param ctx table
+function PR.HistoryTail(ctx)
+    local scroll = H.EnsureScroll(ctx)
+    if not scroll then return end
+    dataCtx = ctx
+    readout = H.TextRow(ctx, PR.StorageText(), { fontObject = "GameFontHighlight", gapBelow = true })
+    local line = acquire("SimpleGroup")
+    line:SetLayout("Flow")
+    line:SetFullWidth(true)
+    local b = acquire("Button")
+    b:SetText(L["Purge history…"])
+    b:SetRelativeWidth(H.BUTTON_PAIR_REL)
+    b:SetCallback("OnClick", function() PR.AskPurge() end)
+    H.AttachTooltip(b, L["Purge history…"],
+        L["Delete every sighting, group and inspect on every character, after a confirmation. Notes and tags are kept."])
+    line:AddChild(b)
+    scroll:AddChild(line)
+    H.AddSpacer(scroll, H.ROW_VSPACER)
+end
+
+-- ── the pages ────────────────────────────────────────────────────────────────────────────────
+
+local PAGES = {
+    { key = "capture", title = L["Capture"],
+      tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the three Record switches and Sighting cooldown."],
+      tabs = { { key = PR.ZONES_TAB, label = PR.ZONES_TAB, render = function(ctx) PR.ZonesTab(ctx) end } },
+      defaults = confirmCaptureDefaults },
+    { key = "search", title = L["Search"],
+      tip = L["Restore every Search setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
+    { key = "card", title = L["Card"],
+      tip = L["Restore every Card setting on this profile to its default: Inspect automatically and Re-inspect delay."] },
+    { key = "hooks", title = L["Hooks"],
+      tip = L["Restore every Hooks setting on this profile to its default: the popup card's ways in."] },
+    { key = "recruit", title = L["Recruit"],
+      tip = L["Restore every Recruit setting on this profile to its default: the recruit message."] },
+    { key = "data", title = L["Data"],
+      tip = L["Restore every Data setting on this profile to its default: Keep sightings for, Keep people for and Maximum sightings per person. When that shortens one, it asks first, then deletes the history past the new limits."],
+      defaults = confirmDataDefaults,
+      afterGroup = { [PR.HISTORY_TAB] = function(ctx) PR.HistoryTail(ctx) end } },
+}
+
+local function builder(page)
+    return function(parentCategory)
+        local ctx = H.CreatePanel(addonName .. page.key .. "Panel", page.title, {
+            pageKey = page.key, defaultsButton = true, defaultsTooltip = page.tip,
+        })
+        if page.key == "capture" then captureCtx = ctx end
+        if page.key == "data" then dataPageCtx = ctx end
+        ctx.panel.defaultsOnClick = page.defaults or function() H.RestoreDefaults(page.key, ctx) end
+        local opts = { tabs = page.tabs }
+        H.SetRenderer(ctx, function(c)
+            H.ClearScroll(c)
+            H.RenderTabbedSchema(c, page.key, page.afterGroup, nil, opts)
+        end)
+        return Settings.RegisterCanvasLayoutSubcategory(parentCategory, ctx.panel, page.title)
+    end
+end
+
+for _, page in ipairs(PAGES) do
+    NS.RegisterOptionsPage(page.key, page.title, builder(page))
+end

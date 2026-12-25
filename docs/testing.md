@@ -1,0 +1,84 @@
+# Testing — Ka0s Better Who
+
+## The headless suite
+
+```sh
+lua tests/run.lua                               # the Retail profile (the default)
+KA0S_KIT_CLIENT=forever lua tests/run.lua       # the WoW Forever profile
+lua tests/run.lua --list                        # the case inventory, written to docs/test-cases.md
+```
+
+Better Who ships on Retail and WoW Forever, so **both profiles are the commit gate** (clients-§6):
+each run must end with 0 failed. Long runs go through the bounded runner,
+`~/.claude/dev-copilot/bin/ka0s-bounded lua tests/run.lua`.
+
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.141.0; never edited: a
+kit problem is fixed upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s
+files and the TOC's files into one shared mocked environment (over `tests/wow_mock.lua`, a thin
+extender of the kit's base mock), runs `OnInitialize`, and declares every suite: the addon's own under
+`tests/` and the kit's (`test_diagnostics_contract`, `test_eol`, `test_prose`, `test_layout_cap`,
+`test_lizard_sighted`, `test_skin_values`, `test_skin_switch`, `test_client_globals`,
+`test_toc_paths`, `test_foreverdb_loads`) by directory. `test_prose`'s per-file, per-word waivers live
+in `tests/prose_waivers.lua`, each with its reason.
+
+A case that needs its own addon (combat on from the start, a stubbed slash table at login) builds one
+through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
+
+| Suite | Covers |
+|---|---|
+| `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
+| `test_schema` | every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
+| `test_settings` | the six feature pages (Capture, Search, Card, Hooks, Recruit, Data): each row's default, range and effect, the zone list, the confirms, Purge history…, the readout |
+| `test_locale` | enUS carries every routed key and nothing else |
+| `test_database` | the migration runner, the store's own name, the per-client default skin |
+| `test_bus` | the message catalog |
+| `test_store` | the person key, the record and its cooldown, retention and the caps, forget, purge, the encoding |
+| `test_store_roster` | the store's roster: the key list every walk and prune takes without a copy, kept by every write, compacted by the prune |
+| `test_capture` | the sighting sources, the exclusions, the secret skips, the O(1) handler, the after-login prune |
+| `test_groups` | groups with you: entries opened, continued and closed, the instance, other members' loot, the counts |
+| `test_inspect` | the inspect cache: the throttled queue, combat, the TTL, what lands on the person, foreign inspects, the timeout, the events |
+| `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner and its reply timeout |
+| `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |
+| `test_hooks` | the popup card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
+| `test_slash` | `NS.COMMANDS`, the reserved verbs, `slash_bw_claim_free`, `slash_bw_claim_taken` |
+| `test_window` | the window's chrome, lock, position, test mode, the sim strip, the fold |
+| `test_mainwindow` | the window's body: the tab strip and its order, the two panes and their widths, the remembered tab, the tab and card registries, `Open`, `ShowCard`, `Toggle`, the fold over the body |
+| `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, the footer |
+| `test_card` | the full card: the sections in order, the verdict strip's tags, Raider.IO on Retail, the note, the tags and the actions |
+| `test_popup` | the popup card: the verdict strip, item level, first seen, the note, a stranger's popup, the repaint, the stand-down |
+| `test_history` | the History tab: each filter, the group heads, Save / Reset / Clear, export, the level-up mark, the row menu, the footer, the stale re-read |
+| `test_insights` | the Insights tab: the tiles, the sections, the heatmap's buckets, every figure following the filter bar |
+| `test_guilds` | the Guilds tab: the guild list and its counts, the left rule, the recruiting view, Whisper and Guild invite, /who all of |
+| `test_saved` | the Saved tab: create, edit, rename, delete, several terms merged, what changed since the last run, the login reminder, the pin |
+| `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
+| `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the three scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
+| `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear, guilds and saved searches, the real history untouched, capture underneath, combat, the refusals, real item ids only, no sample-name literal in shipped code |
+| `test_launcher` | the broker object and its five-entry menu |
+| `test_keybinds` | Bindings.xml and the toggle button |
+| `test_skinsetup` | the skin owner, the picker's preview, `/bwho skin` |
+| `test_perf` | every bucket reached by a real bracket |
+| `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
+| `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
+| `test_disabled` | slash-commands-§7's ten steps |
+| `test_diagnostics` | this addon's report sections |
+| `test_docs` | the doc set's checkable claims: the message bus page, the Documentation map, the hub's spill threshold, the smoke file's shape, the README's shape and tests badge |
+
+## Lint
+
+```sh
+~/.claude/dev-copilot/bin/ka0s-bounded luacheck .
+```
+
+0 warnings and 0 errors is the gate. `.luacheckrc` names every global the addon reads or writes.
+
+## Offline perf scenarios
+
+`tests/perf.lua` (the window checks) and `tests/perf_bigdata.lua` (the 150k-sighting database: the
+prune in slices, the walks, the tab reads) run outside the green gate, under the kit's budget judge.
+The automated-test record runs them; the figures and the ceilings are in
+[performance.md](performance.md).
+
+## The automated-test record
+
+`tests/_kit/run-automated-tests.sh` runs lint, tests, perf and complexity and writes a bundle under
+`docs/automated-tests/`. See [automated-tests/README.md](automated-tests/README.md).

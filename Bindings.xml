@@ -1,0 +1,4 @@
+<Bindings>
+	<!-- Show window (launcher-§6): clicks the plain, hidden BetterWhoToggleWindow button that modules/Window.lua creates at load, whose click runs NS.Window.Toggle, the handler the launcher's Show window entry and the toggle verb run. Its label and NS.BINDINGS are set in modules/Window.lua. No default attribute: the player picks a key under Options, Keybindings, Ka0s Better Who, or on the General page's Keybindings tab. The button name is permanent once shipped. -->
+	<Binding name="CLICK BetterWhoToggleWindow:LeftButton" category="BINDING_HEADER_BETTERWHO"/>
+</Bindings>

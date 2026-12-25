@@ -1,0 +1,45 @@
+perf: 1 frame-budget checks over
+budget: windowOpen open ok ms=2.520/100 bytes=833622/922300 api=297/303
+budget: windowRepaint repaint ok ms=0.042/32 bytes=1720/1800 api=0/1
+budget: windowFold transition ok ms=0.088/32 bytes=2991/3100 api=2/3
+budget: testModeToggle transition ok ms=5.109/32 bytes=960989/980200 api=694/708
+budget: reportDiagnostics frame ok ms=0.662/32 bytes=65176/66100 api=6/6
+
+  built the full database (150,000 sightings) in 1600 ms
+budget: nameplate_burst_capital_new frame ok ms=9.826/32 bytes=1242931/1268000 api=5400/5400
+budget: nameplate_burst_capital_deduped frame ok ms=7.935/32 bytes=608863/900000 api=5400/5400
+budget: nameplate_event step ok ms=0.090/10 bytes=2803/2900 api=18/18
+budget: walker_snapshot step ok ms=0.011/10 bytes=696/800 api=0/0
+budget: peoplewalker_snapshot step ok ms=0.007/10 bytes=352/400 api=0/0
+budget: statswalker_snapshot step ok ms=0.009/10 bytes=976/1000 api=0/0
+budget: history_render_150k_open open ok ms=5.230/100 bytes=1192878/1250000 api=189/193
+budget: history_render_150k step ok ms=6.583/10 bytes=164064192/168000000 api=491/700 steps=490/800
+PASS  history_render_150k: every sighting read  (150000)
+budget: history_render_150k_repaint repaint ok ms=0.162/32 bytes=1459/1500 api=0/5
+budget: insights_compute_150k_open open OVER ms=8.637/100 bytes=1828080/1700000 api=850/850 over=bytes
+budget: insights_compute_150k step ok ms=6.421/10 bytes=25017586/26000000 api=2486/3400 steps=342/600
+PASS  insights_compute_150k: every sighting tallied
+budget: insights_layout_150k frame ok ms=13.529/32 bytes=3527800/3610000 api=1307/1340
+  insights_compute_150k_onecall: 805.6 ms (one call, not a frame's work)
+budget: guilds_read_150k_open open ok ms=7.710/100 bytes=1014794/1040000 api=321/330
+budget: guilds_read_150k step ok ms=4.466/10 bytes=4439605/4600000 api=82/120 steps=82/130
+PASS  guilds_read_150k: every person tallied
+budget: guilds_read_150k_repaint repaint ok ms=0.500/32 bytes=904/1000 api=0/1
+  guilds_recruits_150k_onecall: 38.4 ms
+  guilds_noguild_detail_150k_onecall: 58.6 ms
+budget: prune_150k_chunked step ok ms=5.635/10 bytes=42408/43300 api=3/3 steps=30/70
+  prune_150k_chunked: 24066 people, 60089 sightings left
+budget: prune_160k_global_cap step ok ms=7.075/10 bytes=58816/60000 api=3/3 steps=73/130
+  prune_160k_global_cap: 149816 sightings left (cap 150000)
+PASS  prune_160k_global_cap: the global cap holds
+budget: load_150k frame ok ms=29.285/100 bytes=4489867/4580000 api=0
+budget: 23 checks, 1 over (factor 2)
+
+Ka0s Better Who — offline perf  (v0.1.0, label 'offline')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+windowRenderOff            1000      0.01121          0.0         96.2
+windowRenderOn             1000      0.01340          0.0         97.1
+settingsRead              10000      0.00044          0.0          0.0
+
+timings are for orientation only — compare scenarios within a run, never across machines

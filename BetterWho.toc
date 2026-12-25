@@ -1,0 +1,189 @@
+## Interface: 120107, 16001
+## Title: Ka0s Better Who
+## Notes: A better /who: search, remember and get to know the players you meet.
+## Author: add1kted2ka0s
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\BetterWho\media\logos\betterwho.logo.128.tga
+## SavedVariables: BetterWhoDB, BetterWhoPerfDB
+## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI
+## DefaultState: enabled
+## Category-enUS: Social
+## X-License: MIT
+## X-Standard: https://github.com/tusharsaxena/WowAddonStandards
+# X-Curse-Project-ID: not published on CurseForge yet
+
+# Libraries (must load first) -- vendored in libs/
+libs\LibStub\LibStub.lua
+libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+libs\AceAddon-3.0\AceAddon-3.0.lua
+libs\AceEvent-3.0\AceEvent-3.0.lua
+libs\AceTimer-3.0\AceTimer-3.0.lua
+libs\AceDB-3.0\AceDB-3.0.lua
+libs\AceDBOptions-3.0\AceDBOptions-3.0.lua
+libs\AceConsole-3.0\AceConsole-3.0.lua
+libs\AceGUI-3.0\AceGUI-3.0.xml
+# LOAD-BEARING: after AceGUI. AceConfigDialog resolves AceGUI-3.0 at file load (settings\Profiles.lua).
+libs\AceConfig-3.0\AceConfig-3.0.xml
+# ONE line: the .xml is itself the file list (library-stack-§7). After Ace3.
+libs\LibKa0s\LibKa0s.xml
+libs\LibSharedMedia-3.0\lib.xml
+# The launcher's two libraries (launcher-§1); conventional, resolved at Register time.
+libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+libs\LibDBIcon-1.0\lib.xml
+
+# Locales
+# LOAD-BEARING: creates NS.L, which core\Namespace.lua and every settings\ file read at FILE SCOPE.
+locales\enUS.lua
+
+# Core -- dependency-correct order (layout-§1)
+# Conventional unless marked LOAD-BEARING: an unmarked line reaches the others at CALL time.
+# LOAD-BEARING: NS.name, NS.version, NS.PREFIX and NS.LIBKA0S_MISSING, read by every file below.
+core\Namespace.lua
+# LOAD-BEARING: NS.Compat, the client questions; before core\SimSetup.lua, which wraps every NS.Compat
+# function member at load (Sim-1.0 host contract H2), and before every file that asks the client.
+core\Compat.lua
+# LOAD-BEARING: wraps NS.Compat's members at FILE SCOPE, so it follows every compat-family file.
+core\SimSetup.lua
+# LOAD-BEARING: NS.MediaFont, which core\Constants.lua resolves FONT_MONO from at FILE SCOPE.
+core\MediaSetup.lua
+# LOAD-BEARING: NS.Constants (the brand, the logos, LAYERS), read at FILE SCOPE by the setup files below.
+core\Constants.lua
+core\State.lua
+core\EnvSetup.lua
+# LOAD-BEARING: NS.Print / NS.Util.print and the SafeRegister family; before everything that prints.
+core\CoreSetup.lua
+# LOAD-BEARING: RegisterOwner at FILE SCOPE; NS.DEFAULT_SKIN is read by defaults\Profile.lua and the
+# skin option lists by settings\General.lua, both at FILE SCOPE.
+core\SkinSetup.lua
+# LOAD-BEARING: NS.MSG and NS.bus; the catalog must exist before any module subscribes at load.
+core\Bus.lua
+# Conventional: NS.Widgets and its wrappers, read by the window's build at CALL time.
+core\WidgetsSetup.lua
+# Conventional: NS.Pool, read by the window's lists at CALL time.
+core\PoolSetup.lua
+# Conventional: NS.Charts and NS.ChartsHost, read by modules\InsightsTab.lua at CALL time.
+core\ChartsSetup.lua
+# LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.
+core\LifecycleSetup.lua
+# LOAD-BEARING: NS.Perf and NS.PerfParent, file-scope upvalues in modules\Window.lua.
+core\PerfSetup.lua
+# LOAD-BEARING: after Constants (FONT_MONO), State (the flag) and CoreSetup (the printer); before any NS.Debug call.
+core\DebugLogSetup.lua
+# LOAD-BEARING: NewAddon(NS, ...) and the NS.Print reclaim at FILE SCOPE, so it follows core\CoreSetup.lua.
+core\BetterWho.lua
+core\Database.lua
+# Conventional: builds the launcher object at load; Register() runs from OnEnable.
+core\LauncherSetup.lua
+
+# Defaults (the only place a default is written -- savedvariables-§2)
+# LOAD-BEARING: NS.defaults, read at FILE SCOPE by settings\General.lua; reads NS.DEFAULT_SKIN
+# (core\SkinSetup.lua) at FILE SCOPE.
+defaults\Profile.lua
+# Conventional: NS.CAPITALS, the per-client capital cities, read by modules\Capture.lua at CALL time.
+defaults\Capitals.lua
+
+# Modules
+# Conventional: NS.Store, the history store, read by the capture, /who and window modules at CALL time.
+modules\Store.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
+# event rows and steps to at FILE SCOPE; NS.Capture, read by the /who runner at CALL time.
+modules\Capture.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
+# event rows and steps to at FILE SCOPE; NS.Groups, read by the card at CALL time.
+modules\Groups.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
+# event rows and steps to at FILE SCOPE; installs the NotifyInspect hook at load; NS.Inspect, read by the card at CALL time.
+modules\Inspect.lua
+# Conventional: NS.WhoQuery and NS.WhoPlanner (pure), read by the /who runner and the Search tab at CALL time.
+modules\WhoQuery.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
+# WHO_LIST_UPDATE row and a step to at FILE SCOPE; NS.WhoRunner, read by the Search tab and the /who hook at CALL time.
+modules\WhoRunner.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN, NS.STAND_UP) and
+# core\Bus.lua (NS.MSG), which it appends its ADDON_LOADED row, its steps and a bus target to at FILE SCOPE;
+# NS.WhoHook, the typed /who and the Who list hooks, installed by the stand-up.
+modules\WhoHook.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN, NS.STAND_UP), which it
+# appends its ADDON_LOADED row and its steps to at FILE SCOPE; NS.Hooks, the shift-click, menu and applicant
+# hooks, installed by the stand-up.
+modules\Hooks.lua
+# Conventional: NS.SplitPane, the two panes, built by modules\MainWindow.lua at CALL time.
+modules\SplitPane.lua
+# LOAD-BEARING: after core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE
+# SCOPE; NS.MainWindow, the tabs and the panes, built and painted by modules\Window.lua at CALL time and
+# registered into by every tab body file after it.
+modules\MainWindow.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the Search tab's body into at FILE SCOPE, and
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE.
+modules\SearchTab.lua
+# Conventional: NS.CardData, the card's model (pure), read by modules\Card.lua and the popup card at CALL time;
+# it reads modules\Store.lua, modules\Groups.lua and modules\SearchTab.lua at CALL time.
+modules\CardData.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the card into at FILE SCOPE, and
+# modules\CardData.lua (NS.CardData), which it draws.
+modules\Card.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Popup, the popup
+# card the hooks open, drawn with modules\Card.lua's verdict strip at CALL time.
+modules\Popup.lua
+# Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
+# and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
+modules\HistoryView.lua
+# Conventional: NS.FilterBar, the History and Insights tabs' filter bar, built and painted by both at CALL time.
+modules\FilterBar.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the History tab's body into at FILE SCOPE,
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN), which
+# it appends a step to at FILE SCOPE; modules\HistoryView.lua's NS.HistoryView is a file-scope upvalue.
+modules\HistoryTab.lua
+# Conventional: NS.Insights, the Insights tab's figures (pure), read by modules\InsightsTab.lua at CALL time;
+# it reads modules\HistoryView.lua and modules\Store.lua at CALL time.
+modules\Insights.lua
+# Conventional: NS.Heatmap, the weekday by hour grid drawn through a LibKa0s-Charts-1.0 context, called by
+# modules\InsightsTab.lua at CALL time.
+modules\Heatmap.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the Insights tab's body into at FILE SCOPE,
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN), which
+# it appends a step to at FILE SCOPE.
+modules\InsightsTab.lua
+# Conventional: NS.Guilds, the Guilds tab's model (pure), read by modules\GuildsTab.lua at CALL time; it reads
+# modules\Store.lua, modules\CardData.lua and modules\Insights.lua at CALL time.
+modules\Guilds.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the Guilds tab's body and detail into at FILE
+# SCOPE, core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN),
+# which it appends a step to at FILE SCOPE.
+modules\GuildsTab.lua
+# Conventional: NS.Saved, the saved searches; it calls modules\SearchTab.lua's AddMenuSource at FILE SCOPE (the
+# pin), registers on core\Bus.lua's bus target maker and appends to core\BetterWho.lua's NS.STAND_UP and
+# NS.STAND_DOWN at FILE SCOPE; modules\Store.lua, modules\WhoRunner.lua and modules\SavedTab.lua at CALL time.
+modules\Saved.lua
+# LOAD-BEARING: after modules\MainWindow.lua, which it registers the Saved tab's body and detail into at FILE
+# SCOPE; it reads modules\Saved.lua at CALL time.
+modules\SavedTab.lua
+# LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
+# read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
+modules\Window.lua
+# Conventional: NS.TestData, test mode's sample world, read by core\BetterWho.lua at CALL time.
+modules\TestData.lua
+# LOAD-BEARING: after modules\TestData.lua (NS.TestData, a file-scope upvalue) and core\SimSetup.lua
+# (NS.SimSeam, its providers registered at FILE SCOPE); fills the scenarios modules\Sim.lua binds.
+modules\SimScenario.lua
+# LOAD-BEARING: builds the LibKa0s-Sim-1.0 instance at FILE SCOPE from NS.SimSeam (core\SimSetup.lua);
+# NS.Sim is read by settings\Slash.lua and the launcher at call time.
+modules\Sim.lua
+# Conventional: the DebugLog descriptor asks for its sections at RUN time.
+modules\Diagnostics.lua
+
+# Settings (last -- depend on everything else being initialized)
+# LOAD-BEARING: NS.Schema, NS.SetByPath and NS.SchemaRuntime, read at FILE SCOPE by the files below.
+settings\Schema.lua
+# LOAD-BEARING: NS.Slash, read by settings\General.lua's landing spec; NS.COMMANDS by the launcher at call time.
+settings\Slash.lua
+# LOAD-BEARING: NS.Helpers and NS.RegisterOptionsPage, called at FILE SCOPE by every page below.
+settings\OptionsSetup.lua
+# LOAD-BEARING: General registers FIRST and Profiles LAST; page order IS registration order.
+settings\General.lua
+# LOAD-BEARING: NS.PageRows, read by settings/Pages.lua at FILE SCOPE; the feature pages' rows.
+settings\PageRows.lua
+# The six feature pages, between General and Profiles (registration order).
+settings\Pages.lua
+settings\Profiles.lua

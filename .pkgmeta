@@ -1,0 +1,18 @@
+package-as: BetterWho
+
+# Libraries are vendored in libs/ and committed -- NO externals: block (packaging, library-stack-§3).
+
+ignore:
+  - .luacheckrc
+  - .pkgmeta         # dev-only: this file configures the packager; it is not part of the package
+  - .gitignore
+  - .gitattributes   # dev-only: the repo's line-ending policy (line-endings)
+  - CLAUDE.md        # contributor brief (documentation-§2): developer documentation, not for players
+  - DEPENDENCIES.md  # contributor toolchain (documentation-§7); README.md and LICENSE ship
+  - docs             # holds docs/audits/, docs/reviews/ and docs/revendor/ too -- all dev-only
+  - tests
+  - tools            # authored generators (layout-§1): never loaded, never shipped
+  - media/logos/*.png   # the editable logo source (layout-§4): committed, never loadable, never shipped
+  - media/logos/*.jpg   # a .jpg render of the logo, for the project page; same reason
+  - _dev
+  - "*.bak"
