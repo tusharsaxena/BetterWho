@@ -239,6 +239,71 @@ test("store_global_cap_drops_oldest", fresh(function()
     if not ok then error(err, 0) end
 end))
 
+test("store_people_cap_drops_least_recent: the person summaries have a cap of their own (BetterWho#3)", fresh(function()
+    local saved = Store.PEOPLE_CAP
+    Store.PEOPLE_CAP = 3
+    local ok, err = pcall(function()
+        -- six people, each last seen a day apart, inside Keep people for; the oldest has a note
+        for i = 1, 6 do Store.Record(sighting{ name = "Q" .. i, t = T0 + i * DAY }) end
+        local key = function(i) return Store.Key("Q" .. i, "Argent Dawn") end
+        Store.SetNote(key(1), "keep me")
+        pruneAll(T0 + 7 * DAY)
+        -- red under: summaries bounded by time alone (all six kept)
+        assertEqual(Store.Stats().people, 3, "down to the cap")
+        assertTrue(Store.Person(key(1)) ~= nil, "a note keeps the person past the cap")
+        assertTrue(Store.Person(key(6)) ~= nil and Store.Person(key(5)) ~= nil, "the most recently seen stay")
+        for i = 2, 4 do assertEqual(Store.Person(key(i)), nil, "Q" .. i .. ", seen longest ago, went") end
+    end)
+    Store.PEOPLE_CAP = saved
+    if not ok then error(err, 0) end
+end))
+
+test("store_people_cap_with_global_cap: both caps over trims sightings only as far as the global cap needs (BetterWho#3)",
+    fresh(function()
+        local saved = { Store.PEOPLE_CAP, Store.GLOBAL_CAP }
+        Store.PEOPLE_CAP, Store.GLOBAL_CAP = 4, 12
+        local ok, err = pcall(function()
+            -- R1 and R2 were last met longest ago (day 5, two sightings each); R3 to R6 have five old sightings
+            -- (day 1) and one new (day 6). 28 sightings, 6 people: both caps over. The people cap drops R1 and
+            -- R2, whose sightings are newer than the old ones the global cap wants gone.
+            for i = 1, 2 do
+                for j = 1, 2 do Store.Record(sighting{ name = "R" .. i, t = T0 + 5 * DAY + (i * 2 + j) * 7200 }) end
+            end
+            for i = 3, 6 do
+                for j = 1, 5 do
+                    Store.Record(sighting{ name = "R" .. i, zone = "Zone" .. j, t = T0 + DAY + (i * 5 + j) * 3600 })
+                end
+                Store.Record(sighting{ name = "R" .. i, zone = "Late", t = T0 + 6 * DAY + i * 3600 })
+            end
+            pruneAll(T0 + 7 * DAY)
+            local st = Store.Stats()
+            assertEqual(st.people, 4, "the people cap")
+            -- red under: the global cap's cutoff measured before the people cap dropped two people's sightings
+            assertEqual(st.sightings, 12, "the global cap, and no further")
+        end)
+        Store.PEOPLE_CAP, Store.GLOBAL_CAP = saved[1], saved[2]
+        if not ok then error(err, 0) end
+    end))
+
+test("store_people_cap_all_kept: people with notes over both caps still end the prune (review of BetterWho#3)",
+    fresh(function()
+        local saved = { Store.PEOPLE_CAP, Store.GLOBAL_CAP }
+        Store.PEOPLE_CAP, Store.GLOBAL_CAP = 2, 3
+        local ok, err = pcall(function()
+            for i = 1, 3 do
+                for j = 1, 2 do Store.Record(sighting{ name = "N" .. i, zone = "Z" .. j, t = T0 + i * DAY + j * 3600 }) end
+                Store.SetNote(Store.Key("N" .. i, "Argent Dawn"), "noted")
+            end
+            -- red under: a restarted pass that takes the people cap again and again, never the global cap
+            pruneAll(T0 + 5 * DAY)
+            local st = Store.Stats()
+            assertEqual(st.people, 3, "a note keeps everyone, over the people cap")
+            assertEqual(st.sightings, 3, "the global cap still applies")
+        end)
+        Store.PEOPLE_CAP, Store.GLOBAL_CAP = saved[1], saved[2]
+        if not ok then error(err, 0) end
+    end))
+
 test("store_forget", fresh(function()
     Store.Record(sighting{ guid = "Player-1-0A" })
     local key = Store.Key("Dae'gun", "Argent Dawn")

@@ -44,8 +44,8 @@ end
 
 -- ── the caches (options-ui-§29) ──────────────────────────────────────────────────────────────
 
-local RETENTION = { "retention.sightingsDays", "retention.peopleDays", "retention.perPerson" }
-local confirmed = {}   -- path -> the retention value last confirmed (or adopted from a profile)
+local RETENTION = { "global.retention.sightingsDays", "global.retention.peopleDays", "global.retention.perPerson" }
+local confirmed = {}   -- path -> the retention value last confirmed (account-wide, re-read on every profile event)
 
 --- Re-read every cached setting from the active profile: the runner's reply timeout and the
 --- shift-click's wait on it, the inspect cache's re-inspect delay, and the retention values a shorter
@@ -252,7 +252,7 @@ local function syncHooks() if NS.Hooks and NS.Hooks.Sync then NS.Hooks.Sync() en
 local function off(path) return NS.GetSetting(path) == false end
 
 local GENERAL, GEAR, POPUP, MESSAGE = L["General"], L["Gear"], L["Popup card"], L["Message"]
-local C, H, R = P.capture, P.hooks, P.retention
+local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
 
 NS.RegisterSchemaRows({
     -- Capture > General: where sightings are recorded (spec §6.3, §6.4).
@@ -328,19 +328,19 @@ NS.RegisterSchemaRows({
       desc = L["What Whisper types into the chat box in the Guilds tab's No guild view. {name} stands for the player's name. Nothing is sent until you press Enter, and an empty message types the default. Default: Hi {name}! My guild is recruiting. Would you like an invite?"] },
 
     -- Data > History: the retention (spec §6.5), then the readout and Purge history… (settings/Pages.lua).
-    { path = "retention.sightingsDays", page = "data", group = PR.HISTORY_TAB, type = "number",
+    { path = "global.retention.sightingsDays", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.sightingsDays, min = 1, max = 365, step = 1,
       label = L["Keep sightings for (days)"],
-      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Notes and tags are never deleted. Default: 30 days."],
-      onChange = retentionChanged("retention.sightingsDays") },
-    { path = "retention.peopleDays", page = "data", group = PR.HISTORY_TAB, type = "number",
+      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Notes and tags are never deleted. Shared by every character. Default: 30 days."],
+      onChange = retentionChanged("global.retention.sightingsDays") },
+    { path = "global.retention.peopleDays", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.peopleDays, min = 30, max = 1825, step = 5,
       label = L["Keep people for (days)"],
-      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a note or a tag is always kept; a shorter value asks first. Default: 365 days."],
-      onChange = retentionChanged("retention.peopleDays") },
-    { path = "retention.perPerson", page = "data", group = PR.HISTORY_TAB, type = "number",
+      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a note or a tag is always kept; a shorter value asks first. Shared by every character. Default: 365 days."],
+      onChange = retentionChanged("global.retention.peopleDays") },
+    { path = "global.retention.perPerson", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.perPerson, min = 5, max = 500, step = 5,
       label = L["Maximum sightings per person"],
-      desc = L["The most sightings kept for one player; the oldest go first. A smaller value asks first. Default: 50."],
-      onChange = retentionChanged("retention.perPerson") },
+      desc = L["The most sightings kept for one player; the oldest go first. A smaller value asks first. Shared by every character. Default: 50."],
+      onChange = retentionChanged("global.retention.perPerson") },
 })

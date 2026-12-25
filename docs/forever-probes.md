@@ -47,7 +47,9 @@ in place, type `/run C_FriendList.SetWhoToUi(false) C_FriendList.SendWho("1-5")`
 print, and does `WHO_LIST_UPDATE` still fire. Replacing `/who` output ([`taint.md`](taint.md))
 depends on this. Assumed: with `SetWhoToUi(true)` the reply goes to the list and
 `WHO_LIST_UPDATE` fires with no chat lines; small replies (three rows or fewer) may still print in
-chat. Result:
+chat. The restore rule no longer waits on this probe (BetterWho#1, 2026-12-25): Blizzard's own code keeps the
+flag equal to "its Who list is shown" on both clients, so the runner restores that value once its query
+is settled. Result:
 
 **P-WHO5. The other faction.** On Retail and on Forever, with a friend or alt of the other faction
 online, `/who n-"<their name>"`. Read whether they are listed. Assumed: `/who` lists the player's own

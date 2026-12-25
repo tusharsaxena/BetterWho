@@ -18,11 +18,11 @@ theme, and a retired number is never reused.
 | CARD-1..4 | Character card | The card's sections, the note and the tags, the actions, a never-seen player |
 | HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
 | INS-1..4 | Insights tab | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export |
-| GLD-1..5 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite |
+| GLD-1..6 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps |
 | SAVED-1..7 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin, a partial run, a run that outlives test mode |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
-| SETTINGS-1..13 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
+| SETTINGS-1..14 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
 | TEST-1..6 | Test mode | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded |
 | SIM-1..6 | Simulator | The simulator's panel, the Sim mode row, the three scenarios, the refusals |
 | STATE-1..1 | State | Disable and enable |
@@ -31,7 +31,7 @@ theme, and a retired number is never reused.
 | CAPTURE-1..3 | Capture | Sightings from units and the group, secret values in an instance |
 | GROUPS-1..2 | Groups | Groups with you: entries opened and closed, loot other members receive |
 | INSPECT-1..2 | Inspect | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window |
-| WHOHOOK-1..3 | /who hooks | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
+| WHOHOOK-1..4 | /who hooks | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..3 | Popup card | A known player's popup, a stranger's popup, Open in Better Who, reuse and Escape |
 | HOOKS-1..4 | Popup hooks | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log |
 | DIAG-1..2 | Diagnostics | The report and the perf workflow |
@@ -362,6 +362,15 @@ theme, and a retired number is never reused.
   too. Contacted: Show brings both back.
 - **Result:**
 
+### GLD-6
+
+- **Do:** With a large history (a few weeks of play in busy cities), open the Guilds tab, click
+  **No guild**, then change the Level and Class filters a few times. Click a big guild in the list too.
+- **Expect:** No freeze or stutter on any click (BetterWho#2). The recruiting view shows "Reading your
+  sightings..." for a moment the first time, then its rows; after that a filter change keeps the old rows
+  on show until the new ones land. The right pane's detail fills a moment later.
+- **Result:**
+
 ## Saved tab
 
 ### SAVED-1
@@ -544,6 +553,12 @@ theme, and a retired number is never reused.
 - **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 30, 365 and 50 and sightings older than 30 days leave the History tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
 - **Result:**
 
+### SETTINGS-14
+
+- **Do:** On one character, set Data > *Keep sightings for* to 45. Log in on another character (or switch profile in Profiles) and open Data > History. Then press Profiles' reset and look again.
+- **Expect:** Both characters and both profiles show 45: the retention is shared by every character, and a profile reset leaves it at 45. Each row's tooltip says it is shared by every character. After the update from an older build, the rows show the longest value any of your profiles had.
+- **Result:**
+
 ## Test mode
 
 ### TEST-1
@@ -712,6 +727,12 @@ theme, and a retired number is never reused.
 
 - **Do:** On each client, with Better Who closed, open Blizzard's Who list by hand (Retail: Social > Who; WoW Forever: the Looking For Group window's Who tab) and search there; drag Better Who somewhere, close both, reopen Better Who with `/bwho show`. Then open the Who list again with Better Who already open.
 - **Expect:** No Lua error. Better Who opens docked to the right of the Who list's window; the list fills with its own search, and the people it finds are recorded. After the drag Better Who reopens where it was dropped; with Better Who already open, opening the list does not move it. `/console taintLog 1` and a `/reload` leave no BetterWho line in `Logs\taint.log` (probe P-WHO9).
+- **Result:**
+
+### WHOHOOK-4
+
+- **Do:** On each client, run a search in Better Who and let it finish. Turn *Replace /who output* off (Search > General), close Better Who and type `/who 1-5`. Then open Blizzard's Who list by hand and search there.
+- **Expect:** After Better Who's search, the typed `/who` behaves as it does with no addon: its result lines print in chat (or Blizzard's own window opens, as the client does without Better Who); Better Who's search no longer routes it to the list (BetterWho#1). The Who list opened by hand still fills with its own search.
 - **Result:**
 
 ## Popup card

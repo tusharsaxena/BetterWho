@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (16)
+### test_settings.lua (17)
 
 - settings: the pages register General, the six feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -42,6 +42,7 @@ Total.
 - settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
 - settings: a shorter retention asks first; No writes the old value back, Yes prunes
 - settings: the Data page's Defaults confirms before it shortens retention, and refuses in combat
+- settings: the retention is account-wide; a profile switch, reset or copy leaves it alone
 - settings: Purge history… confirms, refuses in combat, and keeps notes and tags
 - settings: the recruit message reaches the recruiting view's Whisper
 - settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
@@ -54,12 +55,13 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (4)
+### test_database.lua (5)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
+- database: v3 lifts the retention to the account, the longest of every profile, and drops the profile copies
 
 ### test_bus.lua (3)
 
@@ -67,7 +69,7 @@ Total.
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 
-### test_store.lua (18)
+### test_store.lua (21)
 
 - store_record_new
 - store_cooldown_same_zone_1h
@@ -82,6 +84,9 @@ Total.
 - store_people_365d
 - store_per_person_cap_50
 - store_global_cap_drops_oldest
+- store_people_cap_drops_least_recent: the person summaries have a cap of their own (BetterWho#3)
+- store_people_cap_with_global_cap: both caps over trims sightings only as far as the global cap needs (BetterWho#3)
+- store_people_cap_all_kept: people with notes over both caps still end the prune (review of BetterWho#3)
 - store_forget
 - store_purge
 - store_encode_roundtrip
@@ -143,7 +148,7 @@ Total.
 - inspect: a person met only by an inspect is kept by it through the prune
 - inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
 
-### test_who.lua (12)
+### test_who.lua (13)
 
 - query_parse_all_prefixes
 - query_roundtrip
@@ -154,6 +159,7 @@ Total.
 - runner_merge_dedupe
 - runner_continue_waits_for_reply
 - runner_reply_timeout (Review Focus 3)
+- runner_restores_who_routing: a settled query puts SetWhoToUi back where Blizzard keeps it (BetterWho#1)
 - runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)
 - runner_records_sightings
 - runner: refuses an empty search
@@ -290,7 +296,7 @@ Total.
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (9)
+### test_guilds.lua (13)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -300,6 +306,10 @@ Total.
 - guilds: the Compat seams open a whisper and type into the box, and invite through C_GuildInfo
 - guilds: the tally walks the people a step at a time and lands once
 - guilds_list_steps: the guild list is read a step at a time and lands G.List's rows
+- guilds_recruits_steps: the recruiting view is read a step at a time and lands G.Recruits' rows (BetterWho#2)
+- guilds_detail_steps: a guild's detail is read a step at a time and lands G.Detail's (BetterWho#2)
+- guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)
+- guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 
 ### test_saved.lua (8)
@@ -536,16 +546,16 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 16 |
+| test_settings.lua | 17 |
 | test_locale.lua | 5 |
-| test_database.lua | 4 |
+| test_database.lua | 5 |
 | test_bus.lua | 3 |
-| test_store.lua | 18 |
+| test_store.lua | 21 |
 | test_store_roster.lua | 5 |
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
 | test_inspect.lua | 13 |
-| test_who.lua | 12 |
+| test_who.lua | 13 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 8 |
 | test_slash.lua | 9 |
@@ -556,7 +566,7 @@ Total.
 | test_popup.lua | 7 |
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
-| test_guilds.lua | 9 |
+| test_guilds.lua | 13 |
 | test_saved.lua | 8 |
 | test_compat.lua | 12 |
 | test_sim.lua | 13 |
@@ -581,4 +591,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **383** |
+| **Total** | **393** |

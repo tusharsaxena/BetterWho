@@ -45,9 +45,9 @@
 - **Recruit**
   - *Message*: Recruit message (`recruit.message`, an edit box at full width).
 - **Data**
-  - *History*: Keep sightings for (days) (`retention.sightingsDays`, 1 to 365), Keep people for (days)
-    (`retention.peopleDays`, 30 to 1825, step 5), Maximum sightings per person (`retention.perPerson`, 5
-    to 500, step 5); then the storage readout (people, sightings, the database size; read when the tab
+  - *History*: Keep sightings for (days) (`global.retention.sightingsDays`, 1 to 365), Keep people for (days)
+    (`global.retention.peopleDays`, 30 to 1825, step 5), Maximum sightings per person
+    (`global.retention.perPerson`, 5 to 500, step 5), each shared by every character; then the storage readout (people, sightings, the database size; read when the tab
     draws and after a purge) and **Purge history…** last (options-ui-§21). A row change that lowers a
     retention asks first (`BETTERWHO_SHORTEN`): Yes starts the chunked prune, No or Escape writes the
     last confirmed value back. The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
@@ -67,14 +67,16 @@
   stays the timeout plus 2) and *Re-inspect delay* (`NS.Inspect.TTL`, 3600 seconds). Both are cached
   on those fields by `NS.PageRows.ApplyCache` (options-ui-§29): the rows' onChange, `OnInitialize`
   and every profile event call it.
-- The retention stays in the profile, like every setting (the plan's Global Constraints), though the
-  history it prunes is account-wide.
-- The global cap is not a setting: BW-PERF set it from the perf scenarios (below; docs/performance.md).
+- The retention is account-wide, like the history it prunes (the owner's ruling of 2026-12-25; it began in the
+  profile, where the profile with the shortest value decided every prune). Its rows write `global.retention`,
+  a profile reset or copy leaves them alone, and schema step 3 lifted the old profile values (the longest wins).
+- The global cap and the people cap are not settings: they come from the perf scenarios (below; docs/performance.md).
 
 ## Fixed by design
 
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
+| The history's people cap | `modules/Store.lua` `Store.PEOPLE_CAP` | 30,000 people | The person-summary count the perf scenarios measure (BetterWho#3), so the roster, the people walk and the Guilds tally stay inside the budgets; a note or a tag still keeps anyone | A perf scenario measures a larger safe count, or a player asks for a smaller one | 2026-12-25, BetterWho#3 (builder's call) |
 | The history's global cap | `modules/Store.lua` `Store.GLOBAL_CAP` | 150,000 sightings | Set from the perf scenarios (spec §6.5, BW-PERF), so the database loads, prunes and renders inside the budgets; a higher player value would break them | BW-PERF measures a different safe cap, or a player asks for a smaller one | 2026-12-25, BW-SETTINGS (builder's call); kept by BW-PERF from the 150k scenarios, 2026-12-25 |
 | The prune's pace | `modules/Capture.lua` `PRUNE_DELAY`, `PRUNE_MS`, `PRUNE_STEP` | 10 seconds after login, 4 ms a slice, a slice a frame | A frame-budget value with no player meaning | The perf budgets change | 2026-12-25, BW-SETTINGS |
 | The server's rows per `/who` reply | `modules/WhoRunner.lua` `Runner.CAP` | 50 | A client limit (P-WHO3) | The server changes its cap | 2026-12-25, BW-SETTINGS |

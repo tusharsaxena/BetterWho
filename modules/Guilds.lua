@@ -28,6 +28,12 @@ local _, NS = ...
 -- the online-most hours are the busiest three-hour window of the day, with "weekends" when Saturday and
 -- Sunday hold more than WEEKEND_SHARE of them.
 --
+-- IN STEPS (BW-PERF, BetterWho#2). The guild list (G.NewList), the recruiting view (G.NewRecruits) and a
+-- guild's detail (G.NewDetail) are jobs: `job.Step(budgetMs)` reads on until the budget is spent (nil: to
+-- the end) and answers whether the job is done, `job.Result()` answers the rows once it is. Each sorts in
+-- steps too (NS.HistoryView.NewSort, a stable merge sort), so at 30,000 people no frame reads a whole view.
+-- G.List, G.Recruits and G.Detail are the same jobs run to their end in one call (the suites, the export).
+--
 -- THE RECRUITING VIEW is No guild's members: filtered by a level band, a set of classes, seen within N
 -- days, the contacted mark (hidden unless shown) and a name search, most recently seen first. Whisper
 -- opens the chat box with the recruit message (`profile.recruit.message`, `{name}` substituted) typed
@@ -191,18 +197,6 @@ end
 
 -- ── the list ────────────────────────────────────────────────────────────────────────────────
 
--- The members of `g` still in it and seen since `cutoff` (nil: any time), with their summaries.
-local function liveMembers(g, cutoff)
-    local out = {}
-    for _, key in ipairs(g and g.members or {}) do
-        local p = NS.Store.Person(key)
-        if p and p.guild == g.name and (not cutoff or (p.lastSeen or 0) >= cutoff) then
-            out[#out + 1] = { key = key, p = p }
-        end
-    end
-    return out
-end
-
 local function cutoffOf(now, within)
     return type(within) == "number" and within > 0 and now - within * DAY or nil
 end
@@ -216,8 +210,8 @@ local function newRow(g)
     return row
 end
 
--- One member counted on `row` where they stand: still in the guild and seen since `cutoff`
--- (liveMembers' test, with no list made).
+-- One member counted on `row` where they stand: still in the guild and seen since `cutoff` (the same test
+-- the detail's walk makes).
 local function countMember(row, p, cutoff, cap, activeSince)
     local last = p and p.lastSeen
     if not (p and p.guild == row.guild and (not cutoff or (last or 0) >= cutoff)) then return end
@@ -323,13 +317,37 @@ end
 
 local function memberRow(m)
     local p = m.p
-    return { key = m.key, name = p.name or m.key, level = p.level, class = p.class, last = p.lastSeen,
+    local name = p.name or m.key
+    return { key = m.key, name = name, lname = lower(name), level = p.level, class = p.class, last = p.lastSeen,
         zone = p.lastZone }
 end
 
 local function byLast(a, b)
     if (a.last or 0) ~= (b.last or 0) then return (a.last or 0) > (b.last or 0) end
-    return lower(a.name) < lower(b.name)
+    return a.lname < b.lname
+end
+
+-- Whether a step's budget (nil: none) is spent, reading the clock every 64 operations.
+local function over(start, budgetMs, ops)
+    return budgetMs ~= nil and ops % 64 == 0 and clock() - start >= budgetMs
+end
+
+-- What is left of a step's budget (nil stays nil).
+local function rest(start, budgetMs)
+    return budgetMs and math.max(0, budgetMs - (clock() - start)) or nil
+end
+
+-- `rows` sorted by `less` in steps (NS.HistoryView.NewSort): { Step(budgetMs), Result() }.
+local function newSorter(rows, less)
+    local sorter = NS.HistoryView.NewSort(#rows, function(i, j) return less(rows[i], rows[j]) end)
+    return {
+        Step = sorter.Step,
+        Result = function()
+            local out = {}
+            for k, i in ipairs(sorter.Result()) do out[k] = rows[i] end
+            return out
+        end,
+    }
 end
 
 local function ranked(countsByName)
@@ -353,10 +371,11 @@ local function busiest(hours, total, weekend)
     return { from = at, to = (at + 3) % 24, weekends = weekend / total > G.WEEKEND_SHARE }
 end
 
--- The usual zones and the online-most hours, from the members' newest sightings in the guild.
-local function sample(rows, guild)
-    local zones, hours, total, weekend, read = {}, {}, 0, 0, 0
-    for _, row in ipairs(rows) do
+-- The usual zones and the online-most hours, from the members' newest sightings in the guild, a member
+-- at a time: { Step(budgetMs), Result() -> zones, hours }.
+local function newSampler(rows, guild)
+    local zones, hours, total, weekend, read, ri = {}, {}, 0, 0, 0, 1
+    local function one(row)
         local kept = 0
         for s in NS.Store.Sightings(row.key) do
             if read >= G.DETAIL_CAP or kept >= G.SAMPLE then break end
@@ -371,12 +390,25 @@ local function sample(rows, guild)
         end
         if kept == 0 and row.zone then zones[row.zone] = (zones[row.zone] or 0) + 1 end
     end
-    local top = {}
-    for i, z in ipairs(ranked(zones)) do
-        if i > G.TOP_ZONES then break end
-        top[i] = z.name
+    local job = {}
+    function job.Step(budgetMs)
+        local start = clock()
+        while ri <= #rows do
+            one(rows[ri])
+            ri = ri + 1
+            if budgetMs and ri % 8 == 0 and clock() - start >= budgetMs then return ri > #rows end
+        end
+        return true
     end
-    return top, busiest(hours, total, weekend)
+    function job.Result()
+        local top = {}
+        for i, z in ipairs(ranked(zones)) do
+            if i > G.TOP_ZONES then break end
+            top[i] = z.name
+        end
+        return top, busiest(hours, total, weekend)
+    end
+    return job
 end
 
 -- Count a member's level into the detail's bands: the cap, within 10 of it, or under; nil counts nowhere.
@@ -390,33 +422,76 @@ end
 --- One guild's detail at `now`, its members seen inside the window (`within` days, nil: any time):
 --- { guild, name, noGuild, seen, first, joined, left, classes = {{token, n}}, levels = { cap, top, near,
 --- under }, zones = {name}, hours = { from, to, weekends }|nil, members = {{key, name, level, class,
---- last, zone}} } (most recently seen first). Nil for a guild the tally never saw.
+--- last, zone}} } (most recently seen first). Nil for a guild the tally never saw. G.NewDetail run to its end.
 --- @param result table
 --- @param guild string
 --- @param now number|nil
 --- @param within number|nil
 --- @return table|nil
 function G.Detail(result, guild, now, within)
+    local job = G.NewDetail(result, guild, now, within)
+    if not job then return nil end
+    job.Step(nil)
+    return job.Result()
+end
+
+--- G.Detail in steps (BetterWho#2: No guild's detail was 56 to 109 ms in one call at 30,000 people): the
+--- members walked, then sorted, then their sightings sampled, each a step at a time. `job.Step(budgetMs)`
+--- answers whether it is done; `job.Result()` answers G.Detail's table once done. Nil for a guild the
+--- tally never saw.
+--- @param result table
+--- @param guild string
+--- @param now number|nil
+--- @param within number|nil
+--- @return table|nil { Step, Result }
+function G.NewDetail(result, guild, now, within)
     local g = result and result.guilds and result.guilds[guild]
     if not g then return nil end
     now = now or result.now or time()
-    local cap = NS.Compat.MaxLevel()
+    local cap, cutoff = NS.Compat.MaxLevel(), cutoffOf(now, within)
     local d = { guild = guild, noGuild = guild == G.NO_GUILD, first = g.first, joined = g.joined, left = g.left,
         levels = { cap = cap, top = 0, near = 0, under = 0 }, members = {} }
     d.name = d.noGuild and L["No guild"] or guild
-    local classes = {}
-    for _, m in ipairs(liveMembers(g, cutoffOf(now, within))) do
-        local row = memberRow(m)
-        d.members[#d.members + 1] = row
-        if row.class then classes[row.class] = (classes[row.class] or 0) + 1 end
-        countLevel(d.levels, row.level, cap)
+    local members, Person = g.members or {}, NS.Store.Person
+    local classes, rows, mi, phase, sorter, sampler = {}, {}, 1, "walk", nil, nil
+    local job = {}
+    local function walk(start, budgetMs)
+        local ops = 0
+        while mi <= #members do
+            local key = members[mi]
+            local p = Person(key)
+            mi, ops = mi + 1, ops + 1
+            if p and p.guild == guild and (not cutoff or (p.lastSeen or 0) >= cutoff) then
+                local row = memberRow({ key = key, p = p })
+                rows[#rows + 1] = row
+                if row.class then classes[row.class] = (classes[row.class] or 0) + 1 end
+                countLevel(d.levels, row.level, cap)
+            end
+            if over(start, budgetMs, ops) then return false end
+        end
+        return true
     end
-    d.seen = #d.members
-    table.sort(d.members, byLast)
-    d.classes = {}
-    for i, c in ipairs(ranked(classes)) do d.classes[i] = { token = c.name, n = c.n } end
-    d.zones, d.hours = sample(d.members, guild)
-    return d
+    function job.Step(budgetMs)
+        if phase == "done" then return true end
+        local start = clock()
+        if phase == "walk" then
+            if not walk(start, budgetMs) then return false end
+            phase, sorter = "sort", newSorter(rows, byLast)
+        end
+        if phase == "sort" then
+            if not sorter.Step(rest(start, budgetMs)) then return false end
+            d.members, d.seen = sorter.Result(), #rows
+            phase, sampler = "sample", newSampler(d.members, guild)
+        end
+        if not sampler.Step(rest(start, budgetMs)) then return false end
+        d.classes = {}
+        for i, c in ipairs(ranked(classes)) do d.classes[i] = { token = c.name, n = c.n } end
+        d.zones, d.hours = sampler.Result()
+        phase = "done"
+        return true
+    end
+    function job.Result() return phase == "done" and d or nil end
+    return job
 end
 
 --- The detail's level line: "60: 131 · 50 to 59: 38 · under 50: 45".
@@ -478,31 +553,62 @@ end
 --- The recruiting view's rows: No guild's members that `f` keeps, most recently seen first, and how
 --- many unguilded players there are in all. `f` = { level = {lo, hi}, classes = {[token] = true},
 --- within (days), showContacted, text }, each optional. A row is { key, name, level, class, seen (the
---- sightings stored), last, zone, lastGuild, leftAt, note, contacted }.
+--- sightings stored), last, zone, lastGuild, leftAt, note, contacted }. G.NewRecruits run to its end.
 --- @param result table
 --- @param f table|nil
 --- @param now number|nil
 --- @return table rows, number total
 function G.Recruits(result, f, now)
+    local job = G.NewRecruits(result, f, now)
+    job.Step(nil)
+    return job.Result()
+end
+
+--- G.Recruits in steps (BetterWho#2: 40 to 67 ms in one call at 30,000 people, 9,000 unguilded): the
+--- unguilded walked, then sorted, each a step at a time. `job.Step(budgetMs)` answers whether it is done;
+--- `job.Result()` answers G.Recruits' rows and total once done (nil before).
+--- @param result table
+--- @param f table|nil
+--- @param now number|nil
+--- @return table { Step, Result }
+function G.NewRecruits(result, f, now)
     f = f or {}
-    now = now or result.now or time()
+    now = now or (result and result.now) or time()
     local g = result and result.guilds and result.guilds[G.NO_GUILD]
-    local all = liveMembers(g, nil)
+    local members, Person = g and g.members or {}, NS.Store.Person
     local cutoff = cutoffOf(now, f.within)
     local text = not blank(f.text) and lower(f.text) or nil
-    local rows = {}
-    for _, m in ipairs(all) do
-        local p = m.p
-        if keeps(p, f, cutoff, text) then
-            local row = memberRow(m)
-            row.seen = NS.Store.SightingCount(m.key)
-            row.lastGuild, row.leftAt = G.LastGuild(p)
-            row.note, row.contacted = p.note, p.contacted
-            rows[#rows + 1] = row
+    local rows, total, mi, sorter, out = {}, 0, 1, nil, nil
+    local job = {}
+    function job.Step(budgetMs)
+        if out then return true end
+        local start, ops = clock(), 0
+        while mi <= #members do
+            local key = members[mi]
+            local p = Person(key)
+            mi, ops = mi + 1, ops + 1
+            if p and p.guild == G.NO_GUILD then
+                total = total + 1
+                if keeps(p, f, cutoff, text) then
+                    local row = memberRow({ key = key, p = p })
+                    row.seen = NS.Store.SightingCount(key)
+                    row.lastGuild, row.leftAt = G.LastGuild(p)
+                    row.note, row.contacted = p.note, p.contacted
+                    rows[#rows + 1] = row
+                end
+            end
+            if over(start, budgetMs, ops) then return false end
         end
+        sorter = sorter or newSorter(rows, byLast)
+        if not sorter.Step(rest(start, budgetMs)) then return false end
+        out = sorter.Result()
+        return true
     end
-    table.sort(rows, byLast)
-    return rows, #all
+    function job.Result()
+        if not out then return nil end
+        return out, total
+    end
+    return job
 end
 
 --- The recruiting view's footer: "3 of 402 unguilded players match".
