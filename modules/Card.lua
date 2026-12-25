@@ -24,7 +24,8 @@ local addonName, NS = ...
 -- Copy name, with Inspect while they are such a unit. Every client call goes through NS.Compat.
 --
 -- LOAD ORDER. After modules/MainWindow.lua, which it registers the card into at FILE SCOPE, and
--- modules/CardView.lua and modules/CardData.lua, file-scope upvalues.
+-- modules/CardView.lua and modules/CardData.lua, file-scope upvalues, and core/Bus.lua (NS.MSG,
+-- NS.NewBusTarget), its bus target's maker.
 
 NS.Card = NS.Card or {}
 local Card = NS.Card
@@ -100,6 +101,11 @@ function Card.CloseSamples(isSample)
     end
 end
 
+-- The Forget question belongs to the history it was asked over: test mode and a simulation bring another,
+-- where the same key names another person, so it is taken down as either comes or goes, and a Yes that still
+-- arrives forgets no one. The saved searches' table stands for the history: each root has its own.
+local askedRoot   -- that table, nil once the question is answered
+
 StaticPopupDialogs.BETTERWHO_FORGET = {
     text         = L["Forget %s? Their sightings, groups, note and tags are deleted."],
     button1      = YES,
@@ -107,8 +113,22 @@ StaticPopupDialogs.BETTERWHO_FORGET = {
     timeout      = 0,
     whileDead    = true,
     hideOnEscape = true,
-    OnAccept     = function(_, key) Card.ConfirmForget(key) end,
+    OnAccept     = function(_, key)
+        local root = askedRoot
+        askedRoot = nil
+        if root == NS.Store.SavedSearches() then Card.ConfirmForget(key) end
+    end,
 }
+
+-- On this file's own bus target (architecture-§4; core/Bus.lua): a nil key says everyone changed.
+Card.__ev = NS.NewBusTarget()
+if Card.__ev then
+    Card.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
+        if key ~= nil or not askedRoot or askedRoot == NS.Store.SavedSearches() then return end
+        askedRoot = nil
+        StaticPopup_Hide("BETTERWHO_FORGET")
+    end)
+end
 
 local RUN = {
     whisper = function(key) return NS.Compat.SendTell(CD.ChatName(key)) end,
@@ -125,6 +145,7 @@ local RUN = {
         return ok and NS.Inspect.Request(unit, true) ~= nil
     end,
     forget  = function(key)
+        askedRoot = NS.Store.SavedSearches()
         StaticPopup_Show("BETTERWHO_FORGET", CD.ChatName(key) or key, nil, key)
         return true
     end,

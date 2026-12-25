@@ -34,6 +34,7 @@ if not lib then
     end
     NS.MakeCloseButton = function() return nil end
     NS.MakeResizable   = function() return nil end   -- no corner grip: the window keeps its size
+    NS.RaiseStaticPopups = function() return 0 end
     NS.SetIcon         = function(tex, icon) tex:SetTexture(icon) return false end   -- uncropped
 
     local function reject(rejected, event)
@@ -90,6 +91,9 @@ NS.ApplySkin = lib.ApplySkin
 
 -- The corner grip (standalone-windows' resizable windows): the Better Who window's footer corner.
 NS.MakeResizable = lib.MakeResizable
+
+-- A question on screen, raised over a window shown after it (frame-layering-§4).
+NS.RaiseStaticPopups = lib.RaiseStaticPopups
 
 -- An icon into a texture: game icon art cropped past its bevel, a glyph whole (skinning-§11).
 NS.SetIcon = lib.SetIcon

@@ -272,7 +272,7 @@ Total.
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
-### test_searchbuilder.lua (13)
+### test_searchbuilder.lua (17)
 
 - whoquery_words: a query reads in words, and terms that differ in one field read as one
 - builder_fields: every field writes its part of the live line, and the levels go in order
@@ -287,6 +287,10 @@ Total.
 - builder_edit_terms: a search of several terms is edited as text and loses none
 - builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
 - builder_tips: every control says what it does
+- builder_title: the bare name, then what the window is for
+- builder_layer: toplevel and clamped at the modal tier, a question asked before it kept over it, the close mark alone in the shared strip
+- builder_deleted_under_it: the saved search it edits deleted meanwhile closes it; another one's deletion does not
+- builder_pick_stays_shut: a picked suggestion's list does not open again until the player types
 
 ### test_searchstart.lua (16)
 
@@ -321,7 +325,7 @@ Total.
 - searchtab: an empty box searches nothing and shows the start page
 - searchtab_filter_menu: guild and zone open by letter once long, and a class row wears its color
 
-### test_card.lua (20)
+### test_card.lua (21)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -343,6 +347,7 @@ Total.
 - card_controls_tip: every control of the full card has a tooltip, and Whisper is its primary button
 - card_goes: a detail or a wide tab in its place saves the note draft and shuts the tag line
 - card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole
+- card_forget_test_mode: the Forget question goes when test mode comes or goes, and its Yes never reaches the other world
 
 ### test_popup.lua (15)
 
@@ -722,10 +727,10 @@ Total.
 | test_ui.lua | 7 |
 | test_window.lua | 17 |
 | test_mainwindow.lua | 21 |
-| test_searchbuilder.lua | 13 |
+| test_searchbuilder.lua | 17 |
 | test_searchstart.lua | 16 |
 | test_searchtab.lua | 11 |
-| test_card.lua | 20 |
+| test_card.lua | 21 |
 | test_popup.lua | 15 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 4 |
@@ -757,4 +762,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **535** |
+| **Total** | **540** |

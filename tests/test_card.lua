@@ -555,3 +555,30 @@ test("card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole
     NS.Compat.ItemIcon = real
     if not ok then error(err, 0) end
 end))
+
+test("card_forget_test_mode: the Forget question goes when test mode comes or goes, and its Yes never reaches the other world", fresh(function()
+    local key = seeDaegun()
+    local yes = M.StaticPopupDialogs.BETTERWHO_FORGET.OnAccept
+    M.__popupsHidden = {}
+    NS.Card.Run("forget", key)
+    NS.ToggleTestMode()
+    local hidden = M.__popupsHidden[1]
+    local ok, err = pcall(function()
+        NS.Store.SetNote(key, "the sample world's")
+        yes(nil, key)
+        assertTrue(Store.Person(key) ~= nil, "a Yes asked over the real history")
+        NS.Card.Run("forget", key)
+    end)
+    NS.ToggleTestMode()
+    if not ok then error(err, 0) end
+    assertEqual(hidden, "BETTERWHO_FORGET", "taken down as test mode starts")
+    assertEqual(M.__popupsHidden[2], "BETTERWHO_FORGET", "and as it ends")
+    yes(nil, key)
+    assertTrue(Store.Person(key) ~= nil, "a Yes asked over the sample world")
+    -- everyone changed over the same history: the question stays
+    NS.Card.Run("forget", key)
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil)
+    assertEqual(#M.__popupsHidden, 2)
+    yes(nil, key)
+    assertEqual(Store.Person(key), nil, "asked and answered in the same history")
+end))

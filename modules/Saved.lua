@@ -53,7 +53,7 @@ local addonName, NS = ...
 -- LOAD ORDER. After modules/SearchTab.lua, whose AddMenuSource it calls at FILE SCOPE, core/Bus.lua
 -- (NS.MSG, NS.NewBusTarget), its bus target's maker, and core/BetterWho.lua (NS.STAND_UP, NS.STAND_DOWN),
 -- which it appends steps to at FILE SCOPE. modules/Store.lua, modules/WhoRunner.lua, modules/WhoQuery.lua,
--- and modules/MainWindow.lua are reached at call time.
+-- modules/SearchBuilder.lua and modules/MainWindow.lua are reached at call time.
 
 NS.Saved = NS.Saved or {}
 local S = NS.Saved
@@ -288,6 +288,7 @@ function S.Delete(id)
         if e.id == id then
             table.remove(list, i)
             if pending and pending.id == id then pending = nil end
+            NS.SearchBuilder.SavedDeleted(id)
             changed()
             return true
         end

@@ -343,3 +343,88 @@ test("builder_tips: every control says what it does", fresh(function()
         assertTrue(NS.Tip.Read(f[key]) ~= nil, "a tooltip on " .. key)
     end
 end))
+
+test("builder_title: the bare name, then what the window is for", fresh(function()
+    local e = S.Create("Healers", "60 c-Priest")
+    B.Open({ spec = "n-Pom" })
+    -- red under: the branded name, or the view alone
+    assertEqual(B.Frame().title:GetText(), "Better Who · Build a search")
+    B.Close()
+    B.Open({ savedId = e.id })
+    assertEqual(B.Frame().title:GetText(), "Better Who · Edit a saved search")
+end))
+
+test("builder_layer: toplevel and clamped at the modal tier, a question asked before it kept over it, the close mark alone in the shared strip", fresh(function()
+    local raised, real = 0, NS.RaiseStaticPopups
+    NS.RaiseStaticPopups = function() raised = raised + 1 end
+    local ok, err = pcall(B.Open, { spec = "n-Pom" })
+    NS.RaiseStaticPopups = real
+    if not ok then error(err, 0) end
+    local f = B.Frame()
+    assertEqual(raised, 1, "a question on screen is raised over it")
+    assertTrue(f:IsToplevel(), "a click raises it among its peers")
+    assertTrue(f:IsClampedToScreen())
+    assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.MODAL)
+    assertTrue(f:GetFrameLevel() > f.shade:GetFrameLevel(), "over its shade")
+    local hb = f.headerButtons
+    assertTrue(hb ~= nil and hb.companion == true, "a companion window's strip")
+    assertEqual(hb.settings, nil, "with no settings mark")
+    assertEqual(hb.close, f.closeButton)
+    press(f.closeButton)
+    assertFalse(B.IsShown(), "and it closes the window")
+end))
+
+test("builder_deleted_under_it: the saved search it edits deleted meanwhile closes it; another one's deletion does not", fresh(function()
+    local e, other = S.Create("Healers", "60 c-Priest"), S.Create("Other", "n-Other")
+    B.Open({ savedId = e.id })
+    S.Delete(other.id)
+    assertTrue(B.IsShown(), "another search went")
+    -- red under: a window left up whose Save and Search do nothing
+    S.Delete(e.id)
+    assertFalse(B.IsShown())
+    -- the second guard, with nothing said: a press closes it rather than do nothing
+    for _, act in ipairs({ "Save", "Search" }) do
+        local gone = S.Create("Gone", "n-Gone")
+        B.Open({ savedId = gone.id })
+        table.remove(S.List())
+        assertFalse(B[act]() and true or false, act)
+        assertFalse(B.IsShown(), act .. " closes it")
+    end
+    assertEqual(#sent, 0)
+    -- a new search is no saved one's
+    B.Open({ spec = "n-Pom" })
+    S.Delete(S.Create("Third", "n-Third").id)
+    assertTrue(B.IsShown())
+end))
+
+test("builder_pick_stays_shut: a picked suggestion's list does not open again until the player types", fresh(function()
+    for i, guild in ipairs({ "RUNT", "RUNT", "RUNTIME" }) do
+        Store.Record({ name = "P" .. string.char(96 + i), level = 20, guild = guild, source = "who", t = 1000 })
+    end
+    B.Open({ spec = "" })
+    local box = B.Frame().boxes.guild
+    -- the client's order: Enter drops the focus, the pick writes the text and takes the focus back
+    local real = box.SetFocus
+    rawset(box, "SetFocus", function(self)
+        real(self)
+        self:__fire("OnEditFocusGained")
+    end)
+    local ok, err = pcall(function()
+        box:SetText("RUN")
+        box.bwSuggest:Refresh()
+        box:__fire("OnArrowPressed", "DOWN")
+        box:__fire("OnEnterPressed")
+        assertEqual(box:GetText(), "RUNT")
+        M.__fireTimers()
+        -- red under: the focus the pick takes back opening the list on the longer names
+        assertFalse(box.bwSuggest:IsShown(), "shut after the pick")
+        box:SetFocus()
+        M.__fireTimers()
+        assertFalse(box.bwSuggest:IsShown(), "and on the way back into the box")
+        box:__fire("OnTextChanged", true)
+        M.__fireTimers()
+        assertTrue(box.bwSuggest:IsShown(), "typing asks again")
+    end)
+    rawset(box, "SetFocus", real)
+    if not ok then error(err, 0) end
+end))

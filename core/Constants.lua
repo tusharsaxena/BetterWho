@@ -35,7 +35,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T4 window  the popup card (modules/Popup.lua), on demand: HIGH, toplevel, clamped; its title-bar
 --              marks + CHROME
 --   T5 modal   the search builder (modules/SearchBuilder.lua), on demand from the Search tab: DIALOG, a
---              child of the Better Who window, its dimming shade under it by OVERLAY
+--              child of the Better Who window, toplevel, clamped, its dimming shade under it by OVERLAY;
+--              its close mark + CHROME
 --   T5 modal   the export window (LibKa0s-Export-1.0's, core/WidgetsSetup.lua NS.ExportWindow), on
 --              demand from the History tab: DIALOG, above the window that opens it
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console,

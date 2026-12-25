@@ -29,10 +29,13 @@ local addonName, NS = ...
 --
 -- ONE WORLD. The searches it edits belong to the store's root it was opened on. Test mode and a
 -- simulation bring another, where the same id names another search, so it closes as either comes or goes,
--- and a press that still reaches it then keeps and sends nothing.
+-- and a press that still reaches it then keeps and sends nothing. It closes too when the saved search it
+-- edits is deleted (NS.Saved.Delete calls SavedDeleted: the question can be answered over it).
 --
--- THE LAYER (frame-layering-§1, C.LAYERS): a child of the Better Who window in the modal tier, over a
--- shade that takes the clicks meant for the body; the tabs and the title bar stay live. It closes with
+-- THE LAYER (frame-layering-§1, §4, C.LAYERS): a child of the Better Who window in the modal tier,
+-- toplevel and clamped, over a shade that takes the clicks meant for the body; the tabs and the title bar
+-- stay live. A question already on screen is raised over it as it opens. A companion window
+-- (standalone-windows): its title bar has the close alone, in the shared strip. It closes with
 -- the window, on a fold, a tab pick (modules/MainWindow.lua) and the stand-down. ESCAPE closes it alone:
 -- the client hides every name in UISpecialFrames at once, so while it is open its name stands in the
 -- Better Who window's place there, and the window's is put back as it closes.
@@ -212,7 +215,8 @@ local function paintText()
 end
 
 local function paint()
-    frame.title:SetText(state.savedId and L["Edit a saved search"] or L["Build a search"])
+    -- the bare name, then the view (standalone-windows, *Title text*)
+    frame.title:SetText(C.BRAND_SHORT .. " · " .. (state.savedId and L["Edit a saved search"] or L["Build a search"]))
     frame.saveButton.text:SetText(state.naming and L["Save"] or L["Save…"])
     NS.UI.SetPrimary(frame.saveButton, state.naming == true)
     NS.UI.SetPrimary(frame.searchButton, not state.naming)
@@ -229,9 +233,12 @@ local function focus(key)
     if box.HighlightText then box:HighlightText() end
 end
 
--- Whether the saved searches it was opened on are gone from under it (see ONE WORLD); closes it when so.
+-- Whether the saved searches it was opened on, or the one it edits, are gone from under it (see ONE WORLD);
+-- closes it when so.
 local function orphaned()
-    if state.root == NS.Store.SavedSearches() then return false end
+    if state.root == NS.Store.SavedSearches() and not (state.savedId and not NS.Saved.Get(state.savedId)) then
+        return false
+    end
     B.Close()
     return true
 end
@@ -277,10 +284,8 @@ function B.Save()
     end
     local name, id = trim(frame.boxes.saveAs:GetText()), state.savedId
     if id then
-        local e = NS.Saved.Get(id)
-        if not e then return nil end
         NS.Saved.Rename(id, name)   -- a blank one keeps the old
-        NS.Saved.Edit(id, terms, e.filters)
+        NS.Saved.Edit(id, terms, NS.Saved.Get(id).filters)
     else
         id = NS.Saved.Create(name, terms, state.filters).id
     end
@@ -390,12 +395,16 @@ end
 -- Suggestions under a box. Enter on a suggestion picks it and must not search as well: the pick is
 -- noted between the two hooks round the library's own. The library's Tab takes the first row when none is
 -- marked, so the arrows are counted here (`mark`, the marked row) and the hook before its own shuts the
--- list on a Tab with none.
+-- list on a Tab with none. A pick takes the focus back, on which the library asks for the list again: the
+-- name just picked (`bwTaken`) has none until the player types.
 local function suggest(box, kind)
     local W = NS.Widgets
     if type(W.Autocomplete) ~= "function" then return end
     local mark, rows = 0, 0
-    box:HookScript("OnTextChanged", function() mark = 0 end)
+    box:HookScript("OnTextChanged", function(self, typed)
+        mark = 0
+        if typed then self.bwTaken = nil end
+    end)
     box:HookScript("OnArrowPressed", function(self, key)
         if not self.bwSuggest:IsShown() then return end
         if key == "DOWN" then mark = math.min(mark + 1, rows) elseif key == "UP" then mark = math.max(mark - 1, 0) end
@@ -405,13 +414,14 @@ local function suggest(box, kind)
     box.bwSuggest = W.Autocomplete(box, {
         owner = addonName, maxRows = B.SUGGESTIONS,
         provider = function(typed)
-            local names = B.Suggest(kind, typed)
+            local names = trim(typed) == box.bwTaken and {} or B.Suggest(kind, typed)
             mark, rows = 0, #names
             return names
         end,
         onPick = function(item)
-            box.bwPicked = box.bwEntering
-            box:SetText(type(item) == "table" and item.text or item)
+            local name = type(item) == "table" and item.text or item
+            box.bwPicked, box.bwTaken = box.bwEntering, name
+            box:SetText(name)
             if box.SetFocus then box:SetFocus() end
             paintText()
         end,
@@ -557,6 +567,22 @@ local function onClosed()
     frame.shade:Hide()
 end
 
+-- The close alone, where every window's is; with no library, a plain close through the one wrapper.
+local function buildMarks(f, bar)
+    local hb = NS.Widgets.HeaderButtons(bar, {
+        owner = addonName, frame = f, point = "RIGHT", y = 0, companion = true,
+        makeClose = NS.MakeCloseButton, close = function() B.Close() end,
+    })
+    if not hb then
+        local close = NS.MakeCloseButton(bar, function() B.Close() end)
+        if close then close:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
+        hb = { close = close, right = {} }
+    end
+    f.headerButtons, f.closeButton = hb, hb.close
+    local lv = f:GetFrameLevel() + C.LAYERS.LEVEL.CHROME
+    for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(lv) end
+end
+
 local function buildTitle(f)
     local bar = CreateFrame("Frame", nil, f)
     bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
@@ -567,8 +593,7 @@ local function buildTitle(f)
     f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
     NS.Skin.TitleBar(bar, { text = f.title })
-    f.closeButton = NS.MakeCloseButton(bar, function() B.Close() end)
-    if f.closeButton then f.closeButton:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
+    buildMarks(f, bar)
 end
 
 local function build(win)
@@ -584,6 +609,7 @@ local function build(win)
     local f = CreateFrame("Frame", M.NAME, win, "BackdropTemplate")
     f:SetFrameStrata(C.LAYERS.STRATA.MODAL)
     f:SetFrameLevel(shade:GetFrameLevel() + C.LAYERS.LEVEL.OVERLAY)
+    f:SetToplevel(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetWidth(M.WIDTH)
@@ -650,9 +676,16 @@ function B.Open(opts)
     swapEscape(WIN.NAME, M.NAME)
     f.shade:Show()
     NS.FadeShow(f)
+    NS.RaiseStaticPopups()
     paint()
     if opts.saving and #B.Terms() > 0 then askName() else focus(state.multi and "terms" or "name") end
     return true
+end
+
+--- The saved search `id` was deleted: closes the window when it is the one being edited.
+--- @param id number
+function B.SavedDeleted(id)
+    if B.IsShown() and state.savedId == id then B.Close() end
 end
 
 --- Close it, nothing kept.
