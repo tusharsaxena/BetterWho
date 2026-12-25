@@ -59,7 +59,8 @@ spill rule).
   search** under it. Delete asks first. The selection is session-only.
 - The recent searches (`global.recentSearches`): ten at most, each text once, account-wide. Every search
   that really started is noted, a typed `/who` included; the parts a search is split into are not, and
-  neither is a search made in Blizzard's own list. There is no control to clear them.
+  neither is a search made in Blizzard's own list. They have no control of their own to clear them;
+  *Purge history* empties them.
 - The Build window: one form holds one term. A saved search of several terms, joined by " + ", is edited
   as text in one box, so none is lost. The name, guild and zone fields match part of a name, as `/who`
   does. The Race menu lists the races the player's own `/who` can return. The suggestions are the guilds
@@ -154,8 +155,8 @@ spill rule).
   one; only a saved view outlives the session, and test mode refuses Save. A view saved while
   the tab still had Date, Time and Sub-zone columns opens sorted by the column that took theirs in. Each filter is one pick (Any
   or a value), as on the Search tab, and every menu offers what the store holds, not what the other
-  filters left; the Guild and Zone menus open by first letter past twenty names (the Search tab's own
-  Filter menu, which lists one search's results, does not). A character of the player's own is colored
+  filters left; the Guild and Zone menus open by first letter past twenty names, in the Search
+  tab's own Filter menu too. A character of the player's own is colored
   once it has logged in with this version. Date offers Any time, Today, Last 7 days and Last 30 days; the search box matches the
   name, the guild, the zone and the sub-zone; "No guild" also takes a sighting whose guild was not read.
   The rows are gathered a step a frame (`NS.Store.Walker`, `NS.Store.CHUNK_MS` each) and only the rows

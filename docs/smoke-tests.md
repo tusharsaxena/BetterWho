@@ -26,7 +26,7 @@ theme, and a retired number is never reused.
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
 | SETTINGS-1..14 | Feature pages | Both | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
-| TEST-1..12 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it |
+| TEST-1..14 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it |
 | SIM-1..8 | Simulator | Both | The simulator's panel, the Sim mode row, the three scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
@@ -529,7 +529,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** At the default window size, open Insights after some play. Hover a tile and a heatmap cell.
-- **Expect:** No right pane. Eight tiles in one row, Players by class beside Players by level, Top zones beside Top guilds, By source, then the heatmap across the width. A cell names its day, hour and count. Opening the tab never hitches.
+- **Expect:** No right pane. Eight tiles in one row, Players by class beside Players by level, the heatmap across the width under them, Top zones beside Top guilds, then By source. A cell names its day, hour and count. Opening the tab never hitches.
 - **Result:**
 
 ### INS-2
@@ -980,6 +980,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Run a real search and set a Class filter. Turn test mode on, set another filter there, and turn it off.
 - **Expect:** The sample search starts with no filter. Afterwards your own results are back, narrowed by your own filter.
+- **Result:**
+
+### TEST-13
+
+- **Client:** Both
+- **Do:** Run a real search, then type half of another in the box without sending it. Turn test mode on and off again.
+- **Expect:** In test mode the box shows the sample search. Afterwards your own results are back and your half-typed text is in the box.
+- **Result:**
+
+### TEST-14
+
+- **Client:** Both
+- **Do:** Turn test mode on, click into the search box and press the Search button without changing the text.
+- **Expect:** A real search runs, and the box keeps the text that was searched, while it runs and after the reply.
 - **Result:**
 
 ## Simulator
