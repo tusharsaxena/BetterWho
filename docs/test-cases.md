@@ -333,7 +333,7 @@ Total.
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (13)
+### test_guilds.lua (19)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -348,6 +348,12 @@ Total.
 - guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)
 - guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
+- guilds: with no guild picked the right pane is the pick text alone, every heading and line hidden
+- guilds: left on the recruiting view, the tab is come back to on the guild list
+- guilds: while a picked guild is read, or with no one unguilded, the empty pane says so
+- guilds: the class mix names each class with its count and share, on the bar and in words
+- guilds: names wear their class color, in the recruits and in a guild's members
+- guilds: every control says what it does, and a row what its cells had no room for
 
 ### test_saved.lua (8)
 
@@ -607,7 +613,7 @@ Total.
 | test_popup.lua | 7 |
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
-| test_guilds.lua | 13 |
+| test_guilds.lua | 19 |
 | test_saved.lua | 8 |
 | test_compat.lua | 13 |
 | test_sim.lua | 13 |
@@ -632,4 +638,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **430** |
+| **Total** | **436** |
