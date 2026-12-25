@@ -61,6 +61,10 @@ core\Bus.lua
 core\WidgetsSetup.lua
 # Conventional: NS.Pool, read by the window's lists at CALL time.
 core\PoolSetup.lua
+# Conventional: NS.Tip, every control's tooltip, called by the window files at CALL time.
+core\Tip.lua
+# Conventional: NS.UI, the button, the checkbox row and the empty pane's line, called at CALL time.
+core\UI.lua
 # Conventional: NS.Charts and NS.ChartsHost, read by modules\InsightsTab.lua at CALL time.
 core\ChartsSetup.lua
 # LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.

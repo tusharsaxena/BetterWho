@@ -18,6 +18,8 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/Bus.lua` | `NS.MSG` (strict) and the bus targets |
 | `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: fades, the footer, the search box, the context menu |
 | `core/PoolSetup.lua` | LibKa0s-Pool-1.0 |
+| `core/Tip.lua` | `NS.Tip.Attach(frame, text, title, place)`, every control's tooltip over LibKa0s-Tooltip-1.0 (the client's own without it), and `Read` for the suites |
+| `core/UI.lua` | `NS.UI`: `Button` (plain, primary, or toned good or bad while it can be pressed), `Checkbox` (a box and its label, no backdrop) and `PickText` (an empty pane's centered line) |
 | `core/ChartsSetup.lua` | `NS.Charts` (LibKa0s-Charts-1.0) and `NS.ChartsHost()`, the Insights tab's chart host: the skin owner, the pool, the tooltip's window group, the relayout on a skin switch |
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
 | `core/PerfSetup.lua` | LibKa0s-Perf-1.0: the `windowRender` bucket, `/bwho perf` |

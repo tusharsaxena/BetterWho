@@ -41,6 +41,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |
 | `test_hooks` | the popup card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
 | `test_slash` | `NS.COMMANDS`, the reserved verbs, `slash_bw_claim_free`, `slash_bw_claim_taken` |
+| `test_ui` | the shared controls: a control's tooltip and its placement, the button's tones and primary look over a skin switch, the checkbox row, the empty pane's line, all without the library too |
 | `test_window` | the window's chrome, lock, position, test mode, the sim strip, the fold |
 | `test_mainwindow` | the window's body: the tab strip and its order, the two panes and their widths, the remembered tab, the tab and card registries, `Open`, `ShowCard`, `Toggle`, the fold over the body |
 | `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, the footer |

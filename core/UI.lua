@@ -1,0 +1,118 @@
+local _, NS = ...
+-- core/UI.lua — NS.UI, the small controls every tab, the card and the popup build: a push button, a
+-- checkbox row and the empty right pane's line. One builder each, so a control looks and answers a
+-- hover the same wherever it is drawn. Each takes its tooltip where it is made (NS.Tip).
+--
+-- THE BUTTON'S LOOK. Plain is the skin's Button. `primary` is the skin's own primary button, the next
+-- step on its surface. `tone` "good" or "bad" (Continue, Stop) fills it with the skin's sem.good or
+-- sem.bad WHILE IT CAN BE PRESSED, under a label in the window's own dark (win.bg, the one library
+-- color that reads on both fills in every skin); disabled, it is a plain disabled button. The skin
+-- keeps a remapped fill on a disabled button, so the tone is laid and taken off on OnEnable and
+-- OnDisable. The skin replays a control's last paint on a switch, so a tone follows it with no
+-- listener here.
+--
+-- THE CHECKBOX is a row: a box and its label, no backdrop and no edge round them, the whole row
+-- taking the click. It paints the state it is handed (`:SetChecked(on)`); the click does not turn it.
+--
+-- Without the skin library the builders make the same controls unpainted (core/SkinSetup.lua's inert
+-- facade).
+--
+-- LOAD ORDER. Conventional: every window file calls it at CALL time.
+
+NS.UI = NS.UI or {}
+local UI = NS.UI
+
+UI.BUTTON_H = 22
+UI.CHECK_H = 20
+UI.CHECK_BOX = 14
+
+local TONES = {
+    good = { primary = true,
+        tokens = { bg = "sem.good", border = "sem.good", text = "win.bg", hoverBg = "sem.goodAlt" } },
+    bad  = { primary = true,
+        tokens = { bg = "sem.bad", border = "sem.bad", text = "win.bg", hoverBg = "sem.badAlt" } },
+}
+
+local function label(parent, words)
+    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetWordWrap(false)
+    fs:SetText(words)
+    NS.Skin.Font(fs)
+    return fs
+end
+
+local function attachTip(frame, opts)
+    if opts.tip then NS.Tip.Attach(frame, opts.tip, opts.tipTitle, opts.tipPlace) end
+end
+
+local function paintTone(b)
+    NS.Skin.Button(b, b:IsEnabled() and TONES[b.tone] or nil)
+end
+
+--- A skinned push button `width` wide, its label in `b.text`.
+--- @param parent table
+--- @param width number
+--- @param words string
+--- @param onClick function onClick(b, mouseButton)
+--- @param opts table|nil { height, primary, tone = "good"|"bad", tip, tipTitle, tipPlace (NS.Tip.Attach's place) }
+--- @return table
+function UI.Button(parent, width, words, onClick, opts)
+    opts = opts or {}
+    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    b:SetSize(width, opts.height or UI.BUTTON_H)
+    b.text = label(b, words)
+    b.text:SetPoint("LEFT", b, "LEFT", 4, 0)
+    b.text:SetPoint("RIGHT", b, "RIGHT", -4, 0)
+    b.text:SetJustifyH("CENTER")
+    b:SetScript("OnClick", onClick)
+    if TONES[opts.tone] then
+        b.tone = opts.tone
+        paintTone(b)
+        b:HookScript("OnEnable", paintTone)
+        b:HookScript("OnDisable", paintTone)
+    else
+        NS.Skin.Button(b, opts.primary and { primary = true } or nil)
+    end
+    attachTip(b, opts)
+    return b
+end
+
+--- A checkbox row: the box in `b.box`, its label in `b.text`, painted by `b:SetChecked(on)`.
+--- @param parent table
+--- @param words string
+--- @param onClick function onClick(b, mouseButton)
+--- @param opts table|nil { width (else the label's), height, tip, tipTitle, tipPlace }
+--- @return table
+function UI.Checkbox(parent, words, onClick, opts)
+    opts = opts or {}
+    local b = CreateFrame("Button", nil, parent)
+    b.box = CreateFrame("CheckButton", nil, b)
+    b.box:SetSize(UI.CHECK_BOX, UI.CHECK_BOX)
+    b.box:SetPoint("LEFT", b, "LEFT", 0, 0)
+    b.box:EnableMouse(false)
+    NS.Skin.Checkbox(b.box)
+    b.text = label(b, words)
+    b.text:SetPoint("LEFT", b.box, "RIGHT", 6, 0)
+    NS.Skin.Text(b.text, "text.body")
+    b:SetSize(opts.width or UI.CHECK_BOX + 8 + math.ceil(b.text:GetStringWidth() or 0), opts.height or UI.CHECK_H)
+    function b:SetChecked(on) self.box:SetChecked(on == true) end
+    b:SetScript("OnClick", onClick)
+    attachTip(b, opts)
+    return b
+end
+
+--- The one centered, muted line of an empty pane ("Pick a player to see their card.").
+--- @param host table
+--- @param words string
+--- @return table the font string
+function UI.PickText(host, words)
+    local fs = host:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    fs:SetPoint("LEFT", host, "LEFT", 24, 0)
+    fs:SetPoint("RIGHT", host, "RIGHT", -24, 0)
+    fs:SetJustifyH("CENTER")
+    fs:SetWordWrap(true)
+    fs:SetText(words)
+    NS.Skin.Font(fs)
+    NS.Skin.Text(fs, "text.muted")
+    return fs
+end

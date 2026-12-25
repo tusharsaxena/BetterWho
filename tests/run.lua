@@ -144,6 +144,7 @@ Kit.run{
         "test_whohook",
         "test_hooks",
         "test_slash",
+        "test_ui",
         "test_window",
         "test_mainwindow",
         "test_searchtab",
