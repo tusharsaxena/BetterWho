@@ -11,7 +11,8 @@ local _, NS = ...
 -- prefix as free text); Format writes the canonical text back: the filters in that order, each value
 -- quoted (a quote inside a value is dropped, /who has no escape), then the level, then the free words,
 -- a free word that would read as a level or a filter quoted so it stays free text. Parse(Format(s))
--- gives `s` back.
+-- gives `s` back. Words writes one or more specs for a player to read ("Guild: RUNT · Priest, Druid ·
+-- 55-60"): what the lists and the saved searches show in place of the syntax.
 --
 -- THE PLANNER (spec §4.2). A reply at the cap means more people matched than the server listed, so
 -- Split cuts the query into parts that each match fewer: a level range is bisected; a single level is
@@ -144,6 +145,77 @@ function Query.Format(spec)
         end
     end
     return table.concat(parts, " ")
+end
+
+-- What a spec's field reads as: { field, label for one value }. `level` and `free` are worked out.
+local WORDS = {
+    { "name", "Name: %s" }, { "guild", "Guild: %s" }, { "class" }, { "race" }, { "zone", "Zone: %s" },
+    { "level" }, { "free", "Words: %s" },
+}
+
+local function levelWords(spec)
+    local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
+    if lo and hi and lo == hi then return NS.L["Level %d"]:format(lo) end
+    if lo and hi then return ("%d-%d"):format(lo, hi) end
+    if lo then return NS.L["Level %d and up"]:format(lo) end
+    if hi then return NS.L["Up to level %d"]:format(hi) end
+    return nil
+end
+
+-- A field's bare value in words, or nil.
+local function valueOf(spec, field)
+    if field == "level" then return levelWords(spec) end
+    local v = spec[field]
+    if type(v) ~= "string" or v == "" then return nil end
+    return v
+end
+
+local function inWords(values)
+    local parts = {}
+    for _, w in ipairs(WORDS) do
+        local v = values[w[1]]
+        if v then parts[#parts + 1] = w[2] and NS.L[w[2]]:format(v) or v end
+    end
+    return table.concat(parts, " · ")
+end
+
+-- The specs' values as one set when they differ in one field at most, that field's values listed
+-- ("Priest, Druid"); nil when they differ in more, or one of them leaves the field out.
+local function folded(sets)
+    local out, open = {}, nil
+    for _, w in ipairs(WORDS) do
+        local field, seen, list = w[1], {}, {}
+        for _, set in ipairs(sets) do
+            local v = set[field]
+            if not seen[v or ""] then
+                seen[v or ""] = true
+                list[#list + 1] = v or ""
+            end
+        end
+        if #list > 1 then
+            if open or seen[""] then return nil end
+            open = field
+        end
+        out[field] = list[1] ~= "" and table.concat(list, ", ") or nil
+    end
+    return out
+end
+
+--- One spec, or a list of them run in turn, in words (see the file header). An empty spec is "".
+--- @param specs table
+--- @return string
+function Query.Words(specs)
+    if type(specs) ~= "table" then return "" end
+    local sets = {}
+    for i, spec in ipairs(specs[1] and specs or { specs }) do
+        sets[i] = {}
+        for _, w in ipairs(WORDS) do sets[i][w[1]] = valueOf(spec, w[1]) end
+    end
+    local one = folded(sets)
+    if one then return inWords(one) end
+    local parts = {}
+    for i, set in ipairs(sets) do parts[i] = inWords(set) end
+    return table.concat(parts, " + ")
 end
 
 --- The parts a query should be cut into after its reply (spec §4.2). `gotCap` is whether that reply

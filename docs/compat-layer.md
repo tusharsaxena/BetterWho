@@ -20,6 +20,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `RegionalNames` | whether names are unique per region (WoW Forever) | LibKa0s-Compat-1.0, with a stub |
 | `UnitCharacterName(unit)` | the whole character name and its realm | LibKa0s-Compat-1.0, else `UnitName` |
 | `CharacterKey`, `RealmKey` | AceDB's character and realm keys | LibKa0s-Compat-1.0; nil without it |
+| `PlayerLevel()` | the player's own level, nil for a secret | `UnitLevel` |
 | `PlayerClass()` | the player's own class token, nil for a secret | `UnitClass` |
 | `InCombatLockdown` | the combat lockdown | the client |
 | `IsInInstance` | inside, and the instance type | the client |

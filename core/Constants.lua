@@ -34,6 +34,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              marks + CHROME and its test strip + OVERLAY over the window's own level
 --   T4 window  the popup card (modules/Popup.lua), on demand: HIGH, toplevel, clamped; its title-bar
 --              marks + CHROME
+--   T5 modal   the search builder (modules/SearchBuilder.lua), on demand from the Search tab: DIALOG, a
+--              child of the Better Who window, its dimming shade under it by OVERLAY
 --   T5 modal   the export window (LibKa0s-Export-1.0's, core/WidgetsSetup.lua NS.ExportWindow), on
 --              demand from the History tab: DIALOG, above the window that opens it
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console,
@@ -64,3 +66,7 @@ C.WINDOW = {
 -- The popup card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed
 -- width, and where it opens beside the cursor (right of it and a little down).
 C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 260, CURSOR_X = 16, CURSOR_Y = -8 }
+
+-- The search builder's metrics (modules/SearchBuilder.lua): its global name (the UISpecialFrames entry
+-- while it is open) and its fixed width; its height follows the rows it shows.
+C.BUILDER = { NAME = "BetterWhoSearchBuilder", WIDTH = 440 }

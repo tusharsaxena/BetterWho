@@ -27,6 +27,7 @@ read_globals = {
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT", "RegionalUniqueNamesEnabled",
   "UnitName", "UnitClass",
+  "IsShiftKeyDown",              -- Shift+Tab in the search builder (modules/SearchBuilder.lua)
   -- the probed seams (core/Compat.lua, docs/forever-probes.md)
   "C_FriendList", "CanInspect", "Menu", "UnitFactionGroup", "GetMaxLevelForLatestExpansion",
   "LOCALIZED_CLASS_NAMES_MALE", "C_ClassColor", "RAID_CLASS_COLORS",

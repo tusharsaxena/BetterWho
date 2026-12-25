@@ -530,6 +530,12 @@ function Compat.PlayerClass()
   return (unitClassRace("player"))
 end
 
+--- The player's own level, or nil (no API, a secret).
+--- @return number|nil
+function Compat.PlayerLevel()
+  return unitLevel("player")
+end
+
 --- Another player's unit as a sighting's facts, or nil: no unit, not a player, the player
 --- themself, a name, GUID or player flag that is missing or secret (a secret one skips the whole
 --- sighting, spec §6.1), or a name the client has not loaded yet (UNKNOWNOBJECT, "Unknown", which a

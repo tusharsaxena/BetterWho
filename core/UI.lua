@@ -71,10 +71,22 @@ function UI.Button(parent, width, words, onClick, opts)
         b:HookScript("OnEnable", paintTone)
         b:HookScript("OnDisable", paintTone)
     else
-        NS.Skin.Button(b, opts.primary and { primary = true } or nil)
+        b.primary = opts.primary == true
+        NS.Skin.Button(b, b.primary and { primary = true } or nil)
     end
     attachTip(b, opts)
     return b
+end
+
+--- Make a plain UI.Button the primary one of its surface, or a plain one again: for a button that is
+--- the next step only some of the time (the Search tab's Search).
+--- @param b table
+--- @param on boolean
+function UI.SetPrimary(b, on)
+    on = on == true
+    if b.primary == on then return end
+    b.primary = on
+    NS.Skin.Button(b, on and { primary = true } or nil)
 end
 
 --- A checkbox row: the box in `b.box`, its label in `b.text`, painted by `b:SetChecked(on)`.

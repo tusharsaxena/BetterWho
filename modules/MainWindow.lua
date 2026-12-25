@@ -299,6 +299,7 @@ end
 --- @return boolean
 function MW.SelectTab(key)
     if not TAB_SET[key] then return false end
+    NS.SearchBuilder.Close()   -- it stands over the tab it was opened on
     moveTo(key)
     cardKey = nil
     NS.Window.Render()

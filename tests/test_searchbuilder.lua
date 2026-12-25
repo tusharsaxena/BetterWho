@@ -1,0 +1,276 @@
+-- tests/test_searchbuilder.lua — modules/SearchBuilder.lua (the UX redesign, screen *Build a search*): the
+-- form's text, its pickers and suggestions, My level, the keys, Search sent straight from the press, Save
+-- and its name, editing a saved search with one term or several, and every way it closes.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local B, S, Runner, Store = NS.SearchBuilder, NS.Saved, NS.WhoRunner, NS.Store
+
+local sent   -- the /who texts sent
+
+-- Each case: a store of its own, the runner cleared, a recording SendWho, everything shut after.
+local function fresh(fn)
+    return function()
+        local before, realFL = Store.Attach({}), M.C_FriendList
+        Runner.Stop()
+        Runner.Clear()
+        sent = {}
+        M.C_FriendList = { SendWho = function(text) sent[#sent + 1] = text end, SetWhoToUi = function() end,
+            GetNumWhoResults = function() return 0, 0 end, GetWhoInfo = function() end }
+        local ok, err = pcall(fn)
+        B.Close()
+        Runner.Stop()
+        Runner.Clear()
+        NS.MainWindow.Open("search")
+        NS.Window.Hide()
+        M.C_FriendList = realFL
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+-- Type `text` into the window's box `key` as the player would.
+local function type_(key, text)
+    local box = B.Frame().boxes[key]
+    box:SetText(text)
+    box:__fire("OnTextChanged", true)
+end
+local function press(b) b:__fire("OnClick", "LeftButton") end
+local function rowOf(rows, label)
+    for _, r in ipairs(rows) do if r.label == label then return r end end
+end
+
+test("whoquery_words: a query reads in words, and terms that differ in one field read as one", function()
+    local function words(...)
+        local specs = {}
+        for i, t in ipairs({ ... }) do specs[i] = NS.WhoQuery.Parse(t) end
+        return NS.WhoQuery.Words(specs)
+    end
+    assertEqual(words('g-"Copper Lanterns"'), "Guild: Copper Lanterns")
+    assertEqual(words("c-Priest 55-60", "c-Druid 55-60"), "Priest, Druid · 55-60")
+    assertEqual(words('n-Pom r-Orc z-"Redridge Mountains" 60 pvp'),
+        "Name: Pom · Orc · Zone: Redridge Mountains · Level 60 · Words: pvp")
+    assertEqual(words("45-"), "Level 45 and up")
+    assertEqual(words("-20"), "Up to level 20")
+    assertEqual(words("c-Priest 60", "g-RUNT"), "Priest · Level 60 + Guild: RUNT", "nothing in common")
+    assertEqual(words("c-Priest 60", "60"), "Priest · Level 60 + Level 60", "a wider term is never folded away")
+    assertEqual(NS.WhoQuery.Words({}), "")
+end)
+
+test("builder_fields: every field writes its part of the live line, and the levels go in order", fresh(function()
+    assertTrue(B.Open({ spec = "" }))
+    local f = B.Frame()
+    assertTrue(B.IsShown())
+    assertFalse(f.searchButton:IsEnabled(), "nothing to search for yet")
+    assertFalse(f.saveButton:IsEnabled())
+    type_("name", "Pom")
+    type_("guild", "Copper Lanterns")
+    type_("zone", "Westfall")
+    type_("minLevel", "60")
+    type_("maxLevel", "55")
+    type_("free", "pvp")
+    rowOf(B.ClassRows(), NS.Compat.ClassName("PRIEST")).onClick()
+    local race = NS.Compat.Races()[1]
+    rowOf(B.RaceRows(), race).onClick()
+    local want = ('n-"Pom" g-"Copper Lanterns" c-"%s" r-"%s" z-"Westfall" 55-60 pvp'):format(
+        NS.Compat.ClassName("PRIEST"), race)
+    assertEqual(f.sends:GetText(), want)
+    assertTrue(f.searchButton:IsEnabled())
+    assertTrue(rowOf(B.ClassRows(), NS.Compat.ClassName("PRIEST")).selected, "the menu marks the pick")
+    local real = M.RAID_CLASS_COLORS
+    M.RAID_CLASS_COLORS = { PRIEST = { r = 1, g = 0.5, b = 0 } }
+    local color = rowOf(B.ClassRows(), NS.Compat.ClassName("PRIEST")).color
+    B.Pick("class", NS.Compat.ClassName("PRIEST"))
+    local label = f.classButton.text:GetText()
+    M.RAID_CLASS_COLORS = real
+    assertEqual(color and color[2], 0.5, "in the class's color")
+    assertEqual(label, "|cffff8000" .. NS.Compat.ClassName("PRIEST") .. "|r", "on the button too")
+    B.ClassRows()[1].onClick()
+    assertEqual(B.Spec().class, nil, "any class again")
+    press(f.clearButton)
+    assertEqual(B.Text(), "", "Clear empties every field")
+    assertEqual(B.Spec().race, nil)
+end))
+
+test("builder_opens_filled: from the Search tab's box, and Search sends from the press and closes", fresh(function()
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    pane.box:SetText('g-RUNT c-Mage 10-20')
+    assertTrue(B.Open())
+    local f = B.Frame()
+    assertEqual(f.boxes.guild:GetText(), "RUNT")
+    assertEqual(f.boxes.minLevel:GetText(), "10")
+    assertEqual(f.boxes.maxLevel:GetText(), "20")
+    assertEqual(B.Spec().class, "Mage")
+    press(f.searchButton)
+    assertEqual(#sent, 1, "sent inside the click")
+    assertEqual(sent[1], 'g-"RUNT" c-"Mage" 10-20')
+    assertFalse(B.IsShown(), "and closed")
+    pane.box:SetText("")
+end))
+
+test("builder_keys: Enter searches, Tab walks the boxes, Escape closes this window alone", fresh(function()
+    B.Open({ spec = "n-Pom" })
+    local f = B.Frame()
+    f.boxes.name:__fire("OnTabPressed")
+    assertTrue(f.boxes.guild:HasFocus(), "Tab moves on")
+    f.boxes.free:__fire("OnTabPressed")
+    assertTrue(f.boxes.name:HasFocus(), "and round, past the boxes out of sight")
+    f.boxes.name:__fire("OnEnterPressed")
+    assertEqual(sent[1], 'n-"Pom"')
+    assertFalse(B.IsShown())
+    B.Open({ spec = "n-Pom" })
+    local function listed(name)
+        for _, n in ipairs(M.UISpecialFrames) do if n == name then return true end end
+        return false
+    end
+    -- red under: the window left in UISpecialFrames, where one Escape hides every name
+    assertTrue(listed(NS.Constants.BUILDER.NAME), "Escape reaches this window")
+    assertFalse(listed(NS.Window.FRAME_NAME), "and not the one under it")
+    f:Hide()             -- what the client does on Escape
+    f:__fire("OnHide")
+    assertFalse(listed(NS.Constants.BUILDER.NAME))
+    assertTrue(listed(NS.Window.FRAME_NAME), "the window's place is put back")
+    assertTrue(NS.Window.IsShown())
+    B.Open({ spec = "n-Pom" })
+    f.boxes.name:__fire("OnEscapePressed")
+    assertFalse(B.IsShown(), "Escape in a box closes it too")
+end))
+
+test("builder_my_level: five levels either side, within 1 and the cap", fresh(function()
+    local real = M.__context.level
+    local cap = NS.Compat.MaxLevel()
+    B.Open({ spec = "" })
+    local f = B.Frame()
+    local ok, err = pcall(function()
+        for lv, want in pairs({ [3] = "1-8", [30] = "25-35", [cap] = (cap - 5) .. "-" .. cap }) do
+            M.__context.level = lv
+            press(f.myLevel)
+            assertEqual(B.Text(), want)
+        end
+    end)
+    M.__context.level = real
+    if not ok then error(err, 0) end
+end))
+
+test("builder_suggestions: guilds and zones the store knows, by start then by how many, and Enter picks without searching", fresh(function()
+    local function seen(name, guild, zone)
+        Store.Record({ name = name, level = 20, guild = guild, zone = zone, source = "who", t = 1000 })
+    end
+    seen("Ann", "Copper Lanterns", "Westfall")
+    seen("Bob", "Copper Lanterns", "Westfall")
+    seen("Cid", "Copperheads", "Duskwood")
+    seen("Dot", "Old Copper", "Westfall")
+    seen("Eve", "", "Westfall")
+    B.Open({ spec = "" })
+    assertEqual(table.concat(B.Suggest("guild", "cop"), ","), "Copper Lanterns,Copperheads,Old Copper")
+    assertEqual(#B.Suggest("guild", "Copperheads"), 0, "nothing for the whole name")
+    assertEqual(B.Suggest("zone", "west")[1], "Westfall")
+    assertEqual(#B.Suggest("guild", ""), 0)
+    local box = B.Frame().boxes.guild
+    box:SetText("cop")
+    box.bwSuggest:Refresh()
+    box:__fire("OnArrowPressed", "DOWN")
+    box:__fire("OnEnterPressed")
+    assertEqual(box:GetText(), "Copper Lanterns", "Enter picks the marked one")
+    assertEqual(#sent, 0, "and does not search")
+    box:__fire("OnEnterPressed")
+    assertEqual(#sent, 1, "the next Enter does")
+end))
+
+test("builder_save: Save asks for the name in the same window, then keeps the search", fresh(function()
+    B.Open({ spec = 'g-"RUNT" 60', filters = { class = "MAGE" } })
+    local f = B.Frame()
+    assertFalse(f.rows.saveAs:IsShown())
+    press(f.saveButton)
+    assertTrue(f.rows.saveAs:IsShown(), "the name's row")
+    assertEqual(S.Count(), 0, "nothing kept yet")
+    assertEqual(f.boxes.saveAs:GetText(), "Guild: RUNT · Level 60", "filled with the search in words")
+    assertTrue(f.saveButton.primary and not f.searchButton.primary, "Save is the next step now")
+    f.boxes.saveAs:SetText("  RUNT at the cap ")
+    f.boxes.saveAs:__fire("OnEnterPressed")
+    assertEqual(S.Count(), 1)
+    local e = S.List()[1]
+    assertEqual(e.name, "RUNT at the cap")
+    assertEqual(e.terms[1], 'g-"RUNT" 60')
+    assertEqual(e.filters.class, "MAGE", "the filters it was handed")
+    assertFalse(B.IsShown())
+    assertEqual(#sent, 0, "a save never searches")
+    -- opened by Save itself, the name is asked for at once
+    B.Open({ spec = "n-Pom", saving = true })
+    assertTrue(f.rows.saveAs:IsShown())
+end))
+
+test("builder_edit: a saved search is edited in place; a new name alone keeps its last run", fresh(function()
+    local e = S.Create("Healers", "60 c-Priest", { zone = "Orgrimmar" })
+    e.lastRun = 100
+    assertTrue(B.Open({ savedId = e.id }))
+    local f = B.Frame()
+    assertEqual(f.boxes.saveAs:GetText(), "Healers")
+    assertTrue(f.rows.saveAs:IsShown())
+    assertEqual(f.boxes.minLevel:GetText(), "60")
+    f.boxes.saveAs:SetText("Priests")
+    press(f.saveButton)
+    assertEqual(S.Count(), 1, "the same one")
+    assertEqual(e.name, "Priests")
+    assertEqual(e.terms[1], "60 c-Priest", "its own text")
+    assertEqual(e.lastRun, 100, "not run anew")
+    assertEqual(e.filters.zone, "Orgrimmar")
+    B.Open({ savedId = e.id })
+    type_("maxLevel", "70")
+    press(f.saveButton)
+    assertEqual(e.terms[1], 'c-"Priest" 60-70')
+    assertEqual(e.lastRun, nil, "another search: never run")
+    -- an unchanged one searched from here is that saved search's run
+    B.Open({ savedId = e.id })
+    press(f.searchButton)
+    assertEqual(S.Pending(), e.id)
+    assertFalse(B.Open({ savedId = 999 }), "no such search")
+end))
+
+test("builder_edit_terms: a search of several terms is edited as text and loses none", fresh(function()
+    local e = S.Create("Healers", { "60 c-Priest", "60 c-Druid", "60 c-Shaman" })
+    B.Open({ savedId = e.id })
+    local f = B.Frame()
+    assertTrue(f.rows.terms:IsShown() and not f.rows.guild:IsShown(), "one text box in place of the form")
+    assertEqual(f.boxes.terms:GetText(), "60 c-Priest + 60 c-Druid + 60 c-Shaman")
+    press(f.saveButton)
+    assertEqual(#e.terms, 3)
+    assertEqual(table.concat(e.terms, "|"), "60 c-Priest|60 c-Druid|60 c-Shaman")
+    B.Open({ savedId = e.id })
+    type_("terms", "60 c-Priest + 60 c-Druid")
+    press(f.saveButton)
+    assertEqual(#e.terms, 2)
+    B.Open({ spec = "n-Pom" })
+    assertTrue(f.rows.guild:IsShown() and not f.rows.terms:IsShown(), "the form again for one term")
+end))
+
+test("builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off", fresh(function()
+    B.Open({ spec = "n-Pom" })
+    local f = B.Frame()
+    assertTrue(f.shade:IsShown())
+    assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.MODAL)
+    NS.MainWindow.SelectTab("history")
+    assertFalse(B.IsShown(), "a tab pick")
+    assertFalse(f.shade:IsShown())
+    B.Open({ spec = "n-Pom" })
+    assertEqual(NS.MainWindow.ActiveTab(), "search", "it opens over Search")
+    NS.Window.Frame().split:__fire("OnHide")
+    assertFalse(B.IsShown(), "the window closed or folded")
+    B.Open({ spec = "n-Pom" })
+    NS.SetByPath("enabled", false)
+    local shown, opened = B.IsShown(), B.Open({ spec = "n-Pom" })
+    NS.SetByPath("enabled", true)
+    assertFalse(shown, "the stand-down")
+    assertFalse(opened, "refused while off")
+end))
+
+test("builder_tips: every control says what it does", fresh(function()
+    B.Open({ spec = "" })
+    local f = B.Frame()
+    for key, box in pairs(f.boxes) do assertTrue(NS.Tip.Read(box) ~= nil, "a tooltip on " .. key) end
+    for _, key in ipairs({ "searchButton", "saveButton", "clearButton", "myLevel", "classButton", "raceButton" }) do
+        assertTrue(NS.Tip.Read(f[key]) ~= nil, "a tooltip on " .. key)
+    end
+end))

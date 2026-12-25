@@ -44,6 +44,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_ui` | the shared controls: a control's tooltip and its placement, the button's tones and primary look over a skin switch, the checkbox row, the empty pane's line, all without the library too |
 | `test_window` | the window's chrome, lock, position, test mode, the sim strip, the fold |
 | `test_mainwindow` | the window's body: the tab strip and its order, the two panes and their widths, the remembered tab, the tab and card registries, `Open`, `ShowCard`, `Toggle`, the fold over the body |
+| `test_searchbuilder` | the Build a search window: the form's text, the menus and suggestions, the keys, Save and Edit, every way it closes; a query in words |
 | `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, the footer |
 | `test_card` | the full card: the sections in order, the verdict strip's tags, Raider.IO on Retail, the note, the tags and the actions |
 | `test_popup` | the popup card: the verdict strip, item level, first seen, the note, a stranger's popup, the repaint, the stand-down |

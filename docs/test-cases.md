@@ -264,6 +264,20 @@ Total.
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
+### test_searchbuilder.lua (11)
+
+- whoquery_words: a query reads in words, and terms that differ in one field read as one
+- builder_fields: every field writes its part of the live line, and the levels go in order
+- builder_opens_filled: from the Search tab's box, and Search sends from the press and closes
+- builder_keys: Enter searches, Tab walks the boxes, Escape closes this window alone
+- builder_my_level: five levels either side, within 1 and the cap
+- builder_suggestions: guilds and zones the store knows, by start then by how many, and Enter picks without searching
+- builder_save: Save asks for the name in the same window, then keeps the search
+- builder_edit: a saved search is edited in place; a new name alone keeps its last run
+- builder_edit_terms: a search of several terms is edited as text and loses none
+- builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
+- builder_tips: every control says what it does
+
 ### test_searchtab.lua (7)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
@@ -600,6 +614,7 @@ Total.
 | test_ui.lua | 7 |
 | test_window.lua | 14 |
 | test_mainwindow.lua | 19 |
+| test_searchbuilder.lua | 11 |
 | test_searchtab.lua | 7 |
 | test_card.lua | 12 |
 | test_popup.lua | 7 |
@@ -630,4 +645,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **428** |
+| **Total** | **439** |

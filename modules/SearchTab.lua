@@ -385,6 +385,14 @@ end
 
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 
+--- What the search box holds now, trimmed ("" before the tab is built).
+--- @return string
+function ST.BoxText()
+    local f = NS.Window.Frame()
+    local pane = f and f.panes.search
+    return pane and pane.box and trim(pane.box:GetText()) or ""
+end
+
 --- Search for `text`, or continue the search in hand when it can go on and `text` is its own (or the
 --- text this tab last ran). MUST run from a hardware-event path. Answers whether a query was sent.
 --- @param text string

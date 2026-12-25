@@ -1,0 +1,639 @@
+local addonName, NS = ...
+-- modules/SearchBuilder.lua — NS.SearchBuilder, the *Build a search* window: a form for the /who syntax,
+-- opened over the Better Who window by the Search tab's Build… and Save and a saved search's Edit.
+--
+-- `Open({ spec, name, savedId, saving, filters })`: `spec` is what the fields start from, a spec
+-- (NS.WhoQuery's), /who text or a list of texts, and the Search tab's box when it is left out. `savedId`
+-- edits that saved search, its name included; `saving` opens it asking for a name, `name` that name's
+-- first text, and `filters` the Search tab's filters a new saved search keeps.
+--
+-- ONE TERM, ONE FORM. A field per filter /who takes (Name, Guild, Class, Race, Zone, Level from and to,
+-- Other words), and under them the text the form sends, rewritten on every key (NS.WhoQuery.Format).
+-- SEVERAL TERMS joined by " + " (a saved search run in turn) have no one form: they are edited as text,
+-- in one box, so none is lost.
+--
+-- THE SEARCH IS A CLICK. Search and Enter call NS.WhoRunner.Start straight from their handler (a /who
+-- needs a hardware event, P-WHO1), and only then close the window: WoW Forever refuses a send made after
+-- the pressed button is hidden. An edited saved search still in its saved terms runs as that search
+-- (NS.Saved.Run), so its last run is stamped.
+--
+-- SAVE asks for the name in this same window: the first press shows *Save as* (filled with the search in
+-- words), the next one keeps it. While the name is asked for, Save is the primary button and Enter
+-- presses it. An edit that leaves the search as it was keeps the term's own text, so a new name alone
+-- does not forget the last run (modules/Saved.lua's EDIT).
+--
+-- THE SUGGESTIONS (Guild and Zone, LibKa0s's Autocomplete) are what the store knows: every person's guild
+-- and last zone, the most common first, counted when the window opens, a step a frame.
+--
+-- THE LAYER (frame-layering-§1, C.LAYERS): a child of the Better Who window in the modal tier, over a
+-- shade that takes the clicks meant for the body; the tabs and the title bar stay live. It closes with
+-- the window, on a fold, a tab pick (modules/MainWindow.lua) and the stand-down. ESCAPE closes it alone:
+-- the client hides every name in UISpecialFrames at once, so while it is open its name stands in the
+-- Better Who window's place there, and the window's is put back as it closes.
+--
+-- LOAD ORDER. After core/BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE;
+-- everything else is reached at call time.
+
+NS.SearchBuilder = NS.SearchBuilder or {}
+local B = NS.SearchBuilder
+local L, C = NS.L, NS.Constants
+local M, WIN = C.BUILDER, C.WINDOW
+
+local PAD, GAP, ROW_H, LABEL_W, LEVEL_W = 14, 8, 22, 84, 52
+B.MY_LEVEL = 5      -- *My level*: this many levels either side of the player's
+B.SUGGESTIONS = 8   -- names one suggestion list shows
+
+local frame         -- built on the first Open
+local state = {}    -- savedId, entryTerms, original (the one term as it was), multi, naming, class, race, name, filters
+local known         -- { guild = { [name] = people }, zone = {...} }, counted since the window opened
+local walker, timer -- the count under way
+
+local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+
+-- ── what the store knows ────────────────────────────────────────────────────────────────────
+
+local function countPerson(_, p)
+    local g, z = p.guild, p.lastZone
+    if g and g ~= "" then known.guild[g] = (known.guild[g] or 0) + 1 end
+    if z and z ~= "" then known.zone[z] = (known.zone[z] or 0) + 1 end
+end
+
+local function countStep()
+    timer = nil
+    if not walker then return end
+    if walker.Step(NS.Store.CHUNK_MS, countPerson) then
+        walker = nil
+    else
+        timer = NS.addon:ScheduleTimer(countStep, 0)
+    end
+end
+
+local function stopCount()
+    if timer then NS.addon:CancelTimer(timer) end
+    walker, timer = nil, nil
+end
+
+local function startCount()
+    stopCount()
+    known = { guild = {}, zone = {} }
+    walker = NS.Store.PeopleWalker()
+    countStep()
+end
+
+--- The names of `kind` ("guild" or "zone") the store knows that hold `text`: those starting with it
+--- first, then the most common, then by name. Nothing for the whole name itself.
+--- @param kind string
+--- @param text string
+--- @return string[]
+function B.Suggest(kind, text)
+    local want, out, at = trim(text):lower(), {}, {}
+    if want == "" or not known then return out end
+    for name in pairs(known[kind]) do
+        local pos = name:lower():find(want, 1, true)
+        if pos and name:lower() ~= want then
+            out[#out + 1], at[name] = name, pos == 1 and 0 or 1
+        end
+    end
+    local n = known[kind]
+    table.sort(out, function(a, b)
+        if at[a] ~= at[b] then return at[a] < at[b] end
+        if n[a] ~= n[b] then return n[a] > n[b] end
+        return a < b
+    end)
+    for i = #out, B.SUGGESTIONS + 1, -1 do out[i] = nil end
+    return out
+end
+
+-- ── the fields as a search ──────────────────────────────────────────────────────────────────
+
+local function field(key)
+    local v = trim(frame.boxes[key]:GetText())
+    return v ~= "" and v or nil
+end
+
+local function level(key)
+    local v = tonumber(field(key))
+    return v and v > 0 and math.floor(v) or nil
+end
+
+--- The spec the form reads as now (NS.WhoQuery's shape), the levels put in order.
+--- @return table
+function B.Spec()
+    local lo, hi = level("minLevel"), level("maxLevel")
+    if lo and hi and lo > hi then lo, hi = hi, lo end
+    return { name = field("name"), guild = field("guild"), class = state.class, race = state.race,
+        zone = field("zone"), minLevel = lo, maxLevel = hi, free = field("free") }
+end
+
+local function canonical(text) return NS.WhoQuery.Format(NS.WhoQuery.Parse(text)) end
+
+--- The /who terms the window holds now, none for an empty form.
+--- @return string[]
+function B.Terms()
+    if state.multi then return NS.Saved.Terms(frame.boxes.terms:GetText()) end
+    local text = NS.WhoQuery.Format(B.Spec())
+    if text == "" then return {} end
+    if state.original and canonical(state.original) == text then return { state.original } end
+    return { text }
+end
+
+--- The text the window sends, its terms joined by " + ".
+--- @return string
+function B.Text()
+    local out = B.Terms()
+    for i, t in ipairs(out) do out[i] = canonical(t) end
+    return table.concat(out, NS.Saved.SEP)
+end
+
+local function specsOf(terms)
+    local out = {}
+    for i, t in ipairs(terms) do out[i] = NS.WhoQuery.Parse(t) end
+    return out
+end
+
+-- ── the paint ───────────────────────────────────────────────────────────────────────────────
+
+local FORM_ROWS = { "name", "guild", "class", "race", "zone", "level", "free" }
+
+-- `text` in the color r, g, b, as markup: a button's own label color is the skin's to repaint.
+local function colored(text, r, g, b)
+    if not r then return text end
+    return ("|cff%02x%02x%02x%s|r"):format(r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5, text)
+end
+
+local function classToken(name)
+    for _, token in ipairs(NS.Compat.Classes()) do
+        if (NS.Compat.ClassName(token) or ""):lower() == name:lower() then return token end
+    end
+    return nil
+end
+
+local function paintPickers()
+    local r, g, b = NS.SkinColor("text.muted")
+    local class, race = state.class, state.race
+    frame.classButton.text:SetText(class and colored(class, NS.Compat.ClassColor(classToken(class)))
+        or colored(L["Any class"], r, g, b))
+    frame.raceButton.text:SetText(race or colored(L["Any race"], r, g, b))
+end
+
+-- The rows on show, top to bottom, and the window's height with them.
+local function layRows()
+    local y = PAD
+    local function lay(row, on)
+        row:SetShown(on)
+        if not on then return end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", frame.body, "TOPLEFT", PAD, -y)
+        row:SetPoint("TOPRIGHT", frame.body, "TOPRIGHT", -PAD, -y)
+        y = y + row.bwHeight + GAP
+    end
+    for _, key in ipairs(FORM_ROWS) do lay(frame.rows[key], not state.multi) end
+    lay(frame.rows.terms, state.multi == true)
+    lay(frame.rows.sends, true)
+    lay(frame.rows.saveAs, state.naming == true)
+    lay(frame.rows.buttons, true)
+    frame:SetHeight(frame.barHeight + 2 + y - GAP + PAD)
+end
+
+-- What follows every key: the text it sends, and whether there is anything to search for or save.
+local function paintText()
+    if not frame.searchButton then return end   -- still being built
+    local text = B.Text()
+    frame.sends:SetText(text ~= "" and text or L["Fill in at least one field."])
+    NS.Skin.Text(frame.sends, text ~= "" and "text.heading" or "text.muted")
+    frame.searchButton:SetEnabled(text ~= "")
+    frame.saveButton:SetEnabled(text ~= "")
+end
+
+local function paint()
+    frame.title:SetText(state.savedId and L["Edit a saved search"] or L["Build a search"])
+    frame.saveButton.text:SetText(state.naming and L["Save"] or L["Save…"])
+    NS.UI.SetPrimary(frame.saveButton, state.naming == true)
+    NS.UI.SetPrimary(frame.searchButton, not state.naming)
+    paintPickers()
+    layRows()
+    paintText()
+end
+
+-- ── the acts ────────────────────────────────────────────────────────────────────────────────
+
+local function focus(key)
+    local box = frame.boxes[key]
+    if box.SetFocus then box:SetFocus() end
+    if box.HighlightText then box:HighlightText() end
+end
+
+--- Search for what the window holds and close it. MUST run from a hardware-event path (see THE SEARCH IS
+--- A CLICK). False, the window kept, for an empty form or a search the client refuses.
+--- @return boolean
+function B.Search()
+    local terms = B.Terms()
+    if #terms == 0 then return false end
+    local sent
+    if state.savedId and table.concat(terms, "\n") == state.entryTerms then
+        sent = NS.Saved.Run(state.savedId)
+    else
+        sent = NS.WhoRunner.Start(terms)
+    end
+    if sent then B.Close() end
+    return sent
+end
+
+-- Put the name's row up, filled with the search in words.
+local function askName()
+    state.naming = true
+    local box = frame.boxes.saveAs
+    if trim(box:GetText()) == "" then box:SetText(state.name or NS.WhoQuery.Words(specsOf(B.Terms()))) end
+    paint()
+    focus("saveAs")
+end
+
+--- Save: the first press asks for the name, the next one keeps the search and closes the window (see
+--- SAVE). Answers the saved search's id once it is kept.
+--- @return number|nil
+function B.Save()
+    local terms = B.Terms()
+    if #terms == 0 then return nil end
+    if not state.naming then
+        askName()
+        return nil
+    end
+    local name, id = trim(frame.boxes.saveAs:GetText()), state.savedId
+    if id then
+        local e = NS.Saved.Get(id)
+        if not e then return nil end
+        NS.Saved.Rename(id, name)   -- a blank one keeps the old
+        NS.Saved.Edit(id, terms, e.filters)
+    else
+        id = NS.Saved.Create(name, terms, state.filters).id
+    end
+    B.Close()
+    return id
+end
+
+-- Enter: the primary button's press.
+local function accept()
+    if state.naming then B.Save() else B.Search() end
+end
+
+--- Empty every field (a saved search keeps its name).
+function B.Clear()
+    state.class, state.race = nil, nil
+    for key, box in pairs(frame.boxes) do
+        if key ~= "saveAs" then box:SetText("") end
+    end
+    paint()
+    focus(state.multi and "terms" or "name")
+end
+
+--- Level from and to around the player's own level: MY_LEVEL either side, within 1 and the cap.
+function B.MyLevel()
+    local cap = NS.Compat.MaxLevel()
+    local lv = math.min(NS.Compat.PlayerLevel() or cap, cap)
+    frame.boxes.minLevel:SetText(tostring(math.max(1, lv - B.MY_LEVEL)))
+    frame.boxes.maxLevel:SetText(tostring(math.min(cap, lv + B.MY_LEVEL)))
+    paintText()
+end
+
+--- Pick the class (its name as /who takes it) or the race, nil for any.
+--- @param key string "class" or "race"
+--- @param value string|nil
+function B.Pick(key, value)
+    state[key] = value
+    paintPickers()
+    paintText()
+end
+
+local function pickRows(key, any, names, colorOf)
+    local now = state[key]
+    local rows = { { label = any, radio = true, selected = now == nil, onClick = function() B.Pick(key, nil) end } }
+    for _, name in ipairs(names) do
+        rows[#rows + 1] = { label = name, radio = true, selected = now ~= nil and now:lower() == name:lower(),
+            color = colorOf and colorOf(name) or nil, onClick = function() B.Pick(key, name) end }
+    end
+    return rows
+end
+
+--- The Class menu's rows: any class, then this client's, each in its color.
+--- @return table[]
+function B.ClassRows()
+    local names, colors = {}, {}
+    for i, token in ipairs(NS.Compat.Classes()) do
+        names[i] = NS.Compat.ClassName(token)
+        local r, g, b = NS.Compat.ClassColor(token)
+        colors[names[i]] = r and { r, g, b } or nil
+    end
+    return pickRows("class", L["Any class"], names, function(name) return colors[name] end)
+end
+
+--- The Race menu's rows: any race, then the ones the player's /who can return.
+--- @return table[]
+function B.RaceRows() return pickRows("race", L["Any race"], NS.Compat.Races()) end
+
+-- ── construction ────────────────────────────────────────────────────────────────────────────
+
+local function text(parent, token, template)
+    local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    NS.Skin.Font(fs)
+    NS.Skin.Text(fs, token)
+    return fs
+end
+
+local function newRow(key, label, height)
+    local row = CreateFrame("Frame", nil, frame.body)
+    row.bwHeight = height or ROW_H
+    row:SetHeight(row.bwHeight)
+    if label then
+        row.label = text(row, "text.muted")
+        row.label:SetPoint("LEFT", row, "LEFT", 0, 0)
+        row.label:SetWidth(LABEL_W)
+        row.label:SetText(label)
+    end
+    frame.rows[key] = row
+    return row
+end
+
+-- The boxes Tab walks, in order; the ones out of sight are passed over.
+local TAB_ORDER = { "name", "guild", "zone", "minLevel", "maxLevel", "free", "terms", "saveAs" }
+local ROW_OF = { minLevel = "level", maxLevel = "level" }
+
+local function nextBox(key, back)
+    local n, at = #TAB_ORDER, 1
+    for i, k in ipairs(TAB_ORDER) do if k == key then at = i end end
+    for i = 1, n do
+        local k = TAB_ORDER[(at - 1 + (back and -i or i)) % n + 1]
+        if frame.rows[ROW_OF[k] or k]:IsShown() then return k end
+    end
+    return key
+end
+
+-- Suggestions under a box. Enter on a suggestion picks it and must not search as well: the pick is
+-- noted between the two hooks round the library's own.
+local function suggest(box, kind)
+    local W = NS.Widgets
+    if type(W.Autocomplete) ~= "function" then return end
+    box:HookScript("OnEnterPressed", function(self) self.bwEntering = true end)
+    box.bwSuggest = W.Autocomplete(box, {
+        owner = addonName, maxRows = B.SUGGESTIONS,
+        provider = function(typed) return B.Suggest(kind, typed) end,
+        onPick = function(item)
+            box.bwPicked = box.bwEntering
+            box:SetText(type(item) == "table" and item.text or item)
+            if box.SetFocus then box:SetFocus() end
+            paintText()
+        end,
+    })
+end
+
+-- One edit box: the library's search box (its hint, its clear mark), a bare one without it. `opts`:
+-- { hint, clear, tip, title, suggest (a kind) }.
+local function editBox(parent, key, opts)
+    local box = NS.MakeSearchBox(parent, nil, { hint = opts.hint, clear = opts.clear ~= false, debounce = 0,
+        onChange = function() paintText() end })
+    if not box then
+        box = CreateFrame("EditBox", nil, parent)
+        box:SetAutoFocus(false)
+        box:SetFontObject("GameFontHighlightSmall")
+        box:SetScript("OnTextChanged", function() paintText() end)
+    end
+    box:SetHeight(ROW_H)
+    if opts.suggest then suggest(box, opts.suggest) end
+    box:HookScript("OnEnterPressed", function(self)
+        local picked = self.bwPicked
+        self.bwEntering, self.bwPicked = nil, nil
+        if not picked then accept() end
+    end)
+    box:HookScript("OnTabPressed", function(self)
+        self:ClearFocus()
+        focus(nextBox(key, IsShiftKeyDown and IsShiftKeyDown() == true))
+    end)
+    box:HookScript("OnEscapePressed", function() B.Close() end)
+    NS.Tip.Attach(box, opts.tip, opts.title, "chrome")
+    frame.boxes[key] = box
+    return box
+end
+
+local function boxRow(key, label, opts)
+    local row = newRow(key, label)
+    opts.title = label
+    local box = editBox(row, key, opts)
+    box:SetPoint("LEFT", row, "LEFT", LABEL_W, 0)
+    box:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+end
+
+local function pickerRow(key, label, tip, rowsOf)
+    local row = newRow(key, label)
+    local b = NS.UI.Button(row, 100, "", function(self) NS.ContextMenu(self, rowsOf()) end,
+        { height = ROW_H, tip = tip, tipTitle = label, tipPlace = "chrome" })
+    b:SetPoint("LEFT", row, "LEFT", LABEL_W, 0)
+    b:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+    b.text:ClearAllPoints()
+    b.text:SetPoint("LEFT", b, "LEFT", 6, 0)
+    b.text:SetPoint("RIGHT", b, "RIGHT", -20, 0)
+    b.text:SetJustifyH("LEFT")
+    b.arrow = b:CreateTexture(nil, "OVERLAY")
+    b.arrow:SetSize(12, 12)
+    b.arrow:SetPoint("RIGHT", b, "RIGHT", -5, 0)
+    b.arrow:SetTexture(NS.Icon("chevron-down"))
+    NS.SkinPaint(b.arrow, function(t) t:SetVertexColor(NS.SkinColor("icon.tint")) end)
+    return b
+end
+
+local function levelRow()
+    local row = newRow("level", L["Level"])
+    local lo = editBox(row, "minLevel", { hint = L["Any"], clear = false, title = L["Level"],
+        tip = L["The lowest level to find. Leave it empty for any."] })
+    local hi = editBox(row, "maxLevel", { hint = L["Any"], clear = false, title = L["Level"],
+        tip = L["The highest level to find. Leave it empty for any."] })
+    for _, box in ipairs({ lo, hi }) do
+        box:SetWidth(LEVEL_W)
+        box:SetNumeric(true)
+        box:SetMaxLetters(3)
+    end
+    local to = text(row, "text.muted")
+    to:SetText(L["to"])
+    lo:SetPoint("LEFT", row, "LEFT", LABEL_W, 0)
+    to:SetPoint("LEFT", lo, "RIGHT", 6, 0)
+    hi:SetPoint("LEFT", to, "RIGHT", 6, 0)
+    frame.myLevel = NS.UI.Button(row, 80, L["My level"], function() B.MyLevel() end,
+        { height = ROW_H, tip = L["Five levels either side of yours."], tipPlace = "chrome" })
+    frame.myLevel:SetPoint("LEFT", hi, "RIGHT", 6, 0)
+end
+
+local function buttonRow()
+    local row = newRow("buttons")
+    local function make(label, width, onClick, tip, primary)
+        return NS.UI.Button(row, width, label, onClick,
+            { height = ROW_H, primary = primary, tip = tip, tipPlace = "chrome" })
+    end
+    frame.searchButton = make(L["Search"], 80, function() B.Search() end,
+        L["Closes this window and searches. Enter does the same."], true)
+    frame.saveButton = make(L["Save…"], 80, function() B.Save() end, function()
+        return state.naming and L["Keeps the search under this name."] or L["Names this search and keeps it."]
+    end)
+    frame.clearButton = make(L["Clear"], 70, function() B.Clear() end, L["Empties every field."])
+    frame.searchButton:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+    frame.saveButton:SetPoint("RIGHT", frame.searchButton, "LEFT", -6, 0)
+    frame.clearButton:SetPoint("RIGHT", frame.saveButton, "LEFT", -6, 0)
+end
+
+local function buildRows()
+    boxRow("name", L["Name"], { hint = L["Any name"], tip = L["Part of a character's name."] })
+    boxRow("guild", L["Guild"], { hint = L["Any guild"], suggest = "guild",
+        tip = L["Part of a guild's name. Guilds you have seen are suggested as you type."] })
+    frame.classButton = pickerRow("class", L["Class"], L["Pick a class, or any."], B.ClassRows)
+    frame.raceButton = pickerRow("race", L["Race"], L["Pick a race, or any."], B.RaceRows)
+    boxRow("zone", L["Zone"], { hint = L["Any zone"], suggest = "zone",
+        tip = L["Part of a zone's name. Zones you have seen players in are suggested as you type."] })
+    levelRow()
+    boxRow("free", L["Other words"], { hint = L["Optional"],
+        tip = L["Extra words /who should match, in a name, a guild, a class, a race or a zone."] })
+    boxRow("terms", L["Searches"], { tip =
+        L["This saved search runs several /who searches in turn. Keep a + with a space on each side between them."] })
+    local sends = newRow("sends", L["This sends"], 28)
+    frame.sends = text(sends, "text.heading")
+    frame.sends:SetPoint("TOPLEFT", sends, "TOPLEFT", LABEL_W, 0)
+    frame.sends:SetPoint("BOTTOMRIGHT", sends, "BOTTOMRIGHT", 0, 0)
+    frame.sends:SetJustifyV("MIDDLE")
+    frame.sends:SetWordWrap(true)
+    boxRow("saveAs", L["Save as"], { tip = L["The name it has in your saved searches."] })
+    buttonRow()
+end
+
+-- ── opening and closing ─────────────────────────────────────────────────────────────────────
+
+-- Put the name `to` in `from`'s place in UISpecialFrames (see ESCAPE). In place, so the client's own
+-- walk over the list, which is what closed this window, goes on past it.
+local function swapEscape(from, to)
+    if type(UISpecialFrames) ~= "table" then return end
+    for i, name in ipairs(UISpecialFrames) do
+        if name == from then
+            UISpecialFrames[i] = to
+            return
+        end
+    end
+end
+
+-- Off the screen by any way: the button, Escape, the window or its body hidden.
+local function onClosed()
+    swapEscape(M.NAME, WIN.NAME)
+    stopCount()
+    NS.CloseMenu()
+    frame.shade:Hide()
+end
+
+local function buildTitle(f)
+    local bar = CreateFrame("Frame", nil, f)
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    f.barHeight = tonumber(NS.Skin.Token("title.height")) or 30
+    bar:SetHeight(f.barHeight)
+    f.titleBar = bar
+    f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    NS.Skin.TitleBar(bar, { text = f.title })
+    f.closeButton = NS.MakeCloseButton(bar, function() B.Close() end)
+    if f.closeButton then f.closeButton:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
+end
+
+local function build(win)
+    local shade = CreateFrame("Frame", nil, win)
+    shade:SetFrameStrata(C.LAYERS.STRATA.MODAL)
+    shade:SetPoint("TOPLEFT", win.tabStrip, "BOTTOMLEFT", -WIN.INSET, 0)
+    shade:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 0, 0)
+    shade:EnableMouse(true)
+    local dim = shade:CreateTexture(nil, "BACKGROUND")
+    dim:SetAllPoints(shade)
+    NS.Skin.Cover(dim)
+
+    local f = CreateFrame("Frame", M.NAME, win, "BackdropTemplate")
+    f:SetFrameStrata(C.LAYERS.STRATA.MODAL)
+    f:SetFrameLevel(shade:GetFrameLevel() + C.LAYERS.LEVEL.OVERLAY)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetWidth(M.WIDTH)
+    f:SetPoint("TOP", win.tabStrip, "BOTTOM", 0, -40)
+    f:Hide()
+    frame, f.shade, f.rows, f.boxes = f, shade, {}, {}
+    buildTitle(f)
+    f.body = CreateFrame("Frame", nil, f)
+    f.body:SetPoint("TOPLEFT", f.titleBar, "BOTTOMLEFT", 0, 0)
+    f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+    buildRows()
+    NS.ApplySkin(f)
+    NS.Skin.Shell(f, { noTopBar = true })
+    NS.Skin.Header(f, { bars = { f.titleBar } })
+    -- hidden by its own Hide, or with the window it is a child of: it does not come back with that window
+    f:SetScript("OnHide", function(self)
+        self:Hide()
+        onClosed()
+    end)
+    f.fader = NS.Fader(f, 1)
+    win.split:HookScript("OnHide", function() B.Close() end)   -- the fold, and the window's own hide
+    return f
+end
+
+-- The fields from `texts` (a search's terms) or, with none, from the spec table `spec`.
+local function fill(texts, spec)
+    state.multi = #texts > 1
+    state.original = #texts == 1 and texts[1] or nil
+    frame.boxes.terms:SetText(table.concat(texts, NS.Saved.SEP))
+    spec = state.original and NS.WhoQuery.Parse(state.original) or spec or {}
+    if state.multi then spec = {} end
+    state.class, state.race = spec.class, spec.race
+    for _, key in ipairs({ "name", "guild", "zone", "minLevel", "maxLevel", "free" }) do
+        frame.boxes[key]:SetText(spec[key] and tostring(spec[key]) or "")
+    end
+end
+
+--- The window's frame, or nil before the first Open (the suites read it).
+function B.Frame() return frame end
+
+--- Whether it is on screen: the LOGICAL state, false from the start of a fade-out.
+--- @return boolean
+function B.IsShown() return frame ~= nil and NS.FadeShown(frame) == true end
+
+--- Open the window over the Search tab (see the header). Refused while stood down, and for a `savedId`
+--- that names no search.
+--- @param opts table|nil { spec, name, savedId, saving, filters }
+--- @return boolean
+function B.Open(opts)
+    opts = opts or {}
+    local e = opts.savedId and NS.Saved.Get(opts.savedId)
+    if opts.savedId and not e then return false end
+    if not (NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search") and not NS.MainWindow.Open("search") then
+        return false
+    end
+    local f = frame or build(NS.Window.Frame())
+    local spec = opts.spec or (e and e.terms) or NS.SearchTab.BoxText()
+    local list = type(spec) == "string" or type(spec) == "table" and spec[1] ~= nil
+    state = { savedId = e and e.id, entryTerms = e and table.concat(e.terms, "\n"), filters = opts.filters,
+        name = opts.name or (e and e.name), naming = e ~= nil }
+    fill(list and NS.Saved.Terms(spec) or {}, not list and spec or nil)
+    f.boxes.saveAs:SetText(state.name or "")
+    startCount()
+    swapEscape(WIN.NAME, M.NAME)
+    f.shade:Show()
+    NS.FadeShow(f)
+    paint()
+    if opts.saving and #B.Terms() > 0 then askName() else focus(state.multi and "terms" or "name") end
+    return true
+end
+
+--- Close it, nothing kept.
+function B.Close()
+    if not B.IsShown() then return end
+    onClosed()
+    for _, box in pairs(frame.boxes) do box:ClearFocus() end
+    NS.FadeHide(frame)
+end
+
+-- A skin switch repaints it open: the muted and class colors are markup.
+if NS.Skin and NS.Skin.OnLooksChanged then
+    NS.Skin.OnLooksChanged(function() if B.IsShown() then paint() end end)
+end
+
+-- The stand-down: it comes down with the addon (slash-commands-§7).
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() B.Close() end
