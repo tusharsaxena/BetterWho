@@ -130,7 +130,7 @@ function P.Build(NS, spec)
             local p = { key = key, name = name, realm = realm, class = classes[r(#classes)],
                 race = races[r(#races)], sex = r(2) + 1, level = level, guild = guild, firstSeen = times[1],
                 firstLevel = level, lastSeen = times[5], levels = { { times[1], level } },
-                guilds = { { times[1], guild } }, tags = {}, guid = "Player-1-" .. i }
+                guilds = { { times[1], guild } }, seen = 5, guid = "Player-1-" .. i }
             if g.note and r(100) == 1 then p.note = "kept" end
             local sl = {}
             for k = 1, 5 do

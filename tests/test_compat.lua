@@ -50,7 +50,7 @@ test("compat: the simulator wraps every member that is not a fact of the install
         "DefaultWhoQuery" }) do
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
-    for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "IsSecret", "Classes", "ClassName",
+    for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "PlayerClass", "IsSecret", "Classes", "ClassName",
         "ClassColor", "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect", "HookSetItemRef", "HookApplicantMember",
         "WhoListFrames", "SlashWho", "SetSlashWho",
         "WhoListDisabled", "AddChatFilter" }) do

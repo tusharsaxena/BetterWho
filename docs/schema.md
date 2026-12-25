@@ -42,10 +42,11 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (3) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (4) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua` |
+| `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
 | `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
 
 ## The history store (`BetterWhoDB.global`, account-wide)
@@ -54,12 +55,19 @@
 
 | Table | Shape |
 |---|---|
-| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone}}, contacted, inspect, groups` |
+| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone}}, contacted, inspect, groups` |
 | `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
 | `groupsOpen[key]` | `true` for each person whose newest group entry is still open, so a new session closes the stale ones without walking everyone |
 | `saved` | the saved searches (BW-SAVED): `nextId`, and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild }|nil, remind, pin, created, lastRun, found, queries, partial, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }} } }` (the run fields absent before the first run; `delta` absent after a first run; `partial = true` only after a run that hit the planner's floor, which keeps the last full run's `last` and has no `delta`). Written by `modules/Saved.lua` alone; prune and purge never touch it |
+
+**Times seen**, `seen`, is a lifetime count (`NS.Store.SeenCount`): one more each time a new sighting is
+stored, none for a report inside the cooldown. The per-person cap, the prune and a deleted sighting
+never lower it; *Forget player* and *Purge all history* take it. A person never seen (met only by an
+inspect or a group, or bare with a note) has none.
+
+**`tags`** is nil until the first tag.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, spec,
 talents }`, the last inspect only. `t` is when it was read, `ilvl` the client's equipped item level,
@@ -126,4 +134,8 @@ a tag keeps the note, the tags and their identity. The interned lists only grow 
 that stamps a fresh store. Version 2 makes the history store's four tables (`NS.Store.EnsureTables`).
 Version 3 moves the retention from every profile to `global.retention`: each value becomes the longest any
 stored profile held (a profile with no stored value counts at the default), so the move deletes nothing,
-and the profile copies are removed.
+and the profile copies are removed. Version 4 starts each person's `seen` from the sightings still kept (at
+least 1 for a person with a `firstSeen` or a `lastSeen`; a count already there is never lowered), raises a
+stored `window.size` under 1280 x 740 to it in every profile (each dimension on its own, a larger one
+stays, and only once, so a window made smaller afterwards stays smaller), and turns a stored `window.tab`
+of `"saved"` into `"search"`.

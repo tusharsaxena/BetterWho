@@ -27,6 +27,15 @@ local _, NS = ...
 -- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, spec,
 -- talents}`, the last read only; modules/Inspect.lua decides when and writes through SetInspect.
 --
+-- TIMES SEEN is a lifetime count on the person, `seen`: Record raises it by one each time it stores a
+-- new sighting (never for one inside the cooldown), and nothing lowers it. The per-person cap, the
+-- prune and a deleted row leave it alone; it goes with the person (Forget) and with the history
+-- (Purge). Schema step 4 starts it from the sightings still kept (BackfillSeen).
+--
+-- THE PLAYER'S CHARACTERS: `charClass[name]` is the class token of each of the player's own characters,
+-- by the "seen by" name (Compat.CharacterKey), stamped at login (a STAND_UP step, at the end). It is
+-- not history, so neither prune nor Purge touches it.
+--
 -- THE KEY (spec §6.2) is an identity, never displayed: "Name-realm" with the name's letters folded
 -- to a capital and lower case and the realm stripped of spaces and hyphens and lowercased, the
 -- player's own realm filled in when a source gives none. With regional names (WoW Forever,
@@ -444,8 +453,11 @@ local function config()
         ret.peopleDays or dr.peopleDays, ret.perPerson or dr.perPerson
 end
 
+-- A person with every fact a unit gives is sixteen fields, which is one table size: a seventeenth
+-- doubles the table (640 bytes a person, 30,000 at the cap). So `tags` is made by the first tag (AddTag),
+-- and its readers take nil for none.
 local function newPerson(key, t)
-    return { key = key, firstSeen = t, levels = {}, guilds = {}, tags = {} }
+    return { key = key, firstSeen = t, levels = {}, guilds = {} }
 end
 
 -- Whether a stored sighting in `zoneId` falls inside the cooldown before `t` (newest first; the
@@ -562,6 +574,7 @@ function Store.Record(s)
         t = t, zone = zone, subzone = plainText(s.subzone), level = level, guild = guild, source = source,
         by = plainText(s.by) or NS.Compat.CharacterKey(),
     })
+    if stored then p.seen = (p.seen or 0) + 1 end
     changed(key)
     return stored and "new" or "deduped"
 end
@@ -755,6 +768,55 @@ end
 function Store.SightingCount(key)
     local list = type(key) == "string" and root().sightings[key] or nil
     return list and #list or 0
+end
+
+--- How many times `key` was seen, over the person's whole life in the store (TIMES SEEN): 0 for
+--- someone never seen.
+--- @param key string
+--- @return number
+function Store.SeenCount(key)
+    local p = Store.Person(key)
+    return p and p.seen or 0
+end
+
+--- Start TIMES SEEN on root `r` for people stored before it was counted (schema step 4,
+--- core/Database.lua): the sightings still kept, and at least 1 for a person with a first or last seen
+--- time. A count already there is never lowered, so a second run changes nothing.
+--- @param r table
+function Store.BackfillSeen(r)
+    ensure(r)
+    for key, p in pairs(r.people) do
+        local list = r.sightings[key]
+        local n = list and #list or 0
+        if n == 0 and (p.firstSeen or p.lastSeen) then n = 1 end
+        if n > (p.seen or 0) then p.seen = n end
+    end
+end
+
+-- ── the player's own characters ──────────────────────────────────────────────────────────────
+
+--- Remember that the player's own character `name` (a sighting's "seen by" name) is of class `token`.
+--- A missing or secret name or class changes nothing.
+--- @param name string
+--- @param token string
+function Store.SetCharClass(name, token)
+    name, token = plainText(name), plainText(token)
+    if not (name and token) then return end
+    local r = home()
+    r.charClass = r.charClass or {}
+    r.charClass[name] = token
+end
+
+--- The class token of the player's own character `name`, or nil when it has not logged in since the
+--- classes were kept. Asks the overlay, then the real root.
+--- @param name string
+--- @return string|nil
+function Store.CharClass(name)
+    name = plainText(name)
+    if not name then return nil end
+    local own = home().charClass
+    local sample = overlay and overlay.charClass
+    return sample and sample[name] or own and own[name] or nil
 end
 
 -- ── notes, tags, contact ─────────────────────────────────────────────────────────────────────
@@ -1245,8 +1307,17 @@ function Store.Purge()
     changed(nil)
 end
 
+-- A stored inspect: its fields, each item link and each slot's state.
+local function inspectBytes(ins)
+    local bytes = 64 + #(ins.talents or "")
+    for _, link in pairs(ins.items or {}) do bytes = bytes + 16 + #link end
+    for _, state in pairs(ins.slots or {}) do bytes = bytes + 16 + #state end
+    return bytes
+end
+
 local function personBytes(p)
-    local bytes = 160 + #(p.note or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
+    local bytes = 176 + #(p.note or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
+    if p.inspect then bytes = bytes + inspectBytes(p.inspect) end
     for _, g in ipairs(p.groups or {}) do
         bytes = bytes + 96
         for _, l in ipairs(g.loot or {}) do bytes = bytes + 40 + #(l[2] or "") end
@@ -1336,4 +1407,9 @@ function Store.Stats()
     local w = Store.StatsWalker()
     w.Step(nil)
     return w.Result()
+end
+
+-- THE PLAYER'S CHARACTERS: this one, at every login (and stand-up).
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    Store.SetCharClass(NS.Compat.CharacterKey(), NS.Compat.PlayerClass())
 end

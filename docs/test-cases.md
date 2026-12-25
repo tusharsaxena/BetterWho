@@ -55,13 +55,15 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (5)
+### test_database.lua (7)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - database: v3 lifts the retention to the account, the longest of every profile, and drops the profile copies
+- database: v4 starts Times seen from the sightings still kept, at least 1 for a person seen
+- database: v4 raises a small stored window to 1280 x 740 in every profile, once, a larger dimension kept
 
 ### test_bus.lua (3)
 
@@ -69,7 +71,7 @@ Total.
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 
-### test_store.lua (21)
+### test_store.lua (26)
 
 - store_record_new
 - store_cooldown_same_zone_1h
@@ -92,6 +94,11 @@ Total.
 - store_encode_roundtrip
 - store: a secret name or an unknown source is skipped, a secret field is dropped
 - store: AllSightings walks every person in chunks and reports done
+- store_seen_lifetime: each stored sighting raises Times seen by one, a deduped one does not
+- store_seen_kept: the count outlives the per-person cap and the prune, and goes with Forget and Purge
+- store_seen_overlay: test mode reads the sample root's count while the capture counts on the real one
+- store_stats_inspect: the size estimate counts a stored inspect
+- store_charclass: the player's character is stamped at login with its class
 
 ### test_store_roster.lua (5)
 
@@ -354,7 +361,7 @@ Total.
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
 
-### test_testdata.lua (11)
+### test_testdata.lua (12)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -367,6 +374,7 @@ Total.
 - testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
 - testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
 - testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by
+- testsim_seers_class: test mode's "seen by" characters carry a class, and the real store gets none of them
 
 ### test_launcher.lua (4)
 
@@ -548,9 +556,9 @@ Total.
 | test_schema.lua | 7 |
 | test_settings.lua | 17 |
 | test_locale.lua | 5 |
-| test_database.lua | 5 |
+| test_database.lua | 7 |
 | test_bus.lua | 3 |
-| test_store.lua | 21 |
+| test_store.lua | 26 |
 | test_store_roster.lua | 5 |
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
@@ -570,7 +578,7 @@ Total.
 | test_saved.lua | 8 |
 | test_compat.lua | 12 |
 | test_sim.lua | 13 |
-| test_testdata.lua | 11 |
+| test_testdata.lua | 12 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -591,4 +599,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **393** |
+| **Total** | **401** |

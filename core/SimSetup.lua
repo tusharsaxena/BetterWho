@@ -11,7 +11,8 @@ local addonName, NS = ...
 -- wrap; the seam's Unwrapped() lists it.
 --
 -- PURE. Which client this is (IsForever, IsRetail, ClientKey, ForClient) and how this client spells
--- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey) are facts of the install, not of
+-- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey), and the player's own class
+-- (PlayerClass), are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
 -- (Classes, ClassName, ClassColor, MaxLevel), the card's item and spec reads (SpecName, ItemIcon,
 -- QualityColor), the menu registration (ModifyMenus), the client's GlobalStrings
@@ -44,7 +45,7 @@ NS.SimHost = NS.SimHost or {}
 -- The members that answer for nobody. Never wrapped.
 local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
-  RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true,
+  RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true, PlayerClass = true,
   IsSecret = true, Classes = true, ClassName = true, ClassColor = true, MaxLevel = true, ModifyMenus = true,
   SpecName = true, ItemIcon = true, QualityColor = true,
   GlobalString = true, HookNotifyInspect = true, HookSetItemRef = true, HookApplicantMember = true,
