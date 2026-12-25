@@ -12,7 +12,7 @@ Better Who ships on Retail and WoW Forever, so **both profiles are the commit ga
 each run must end with 0 failed. Long runs go through the bounded runner,
 `~/.claude/dev-copilot/bin/ka0s-bounded lua tests/run.lua`.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.141.0; never edited: a
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.142.0; never edited: a
 kit problem is fixed upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s
 files and the TOC's files into one shared mocked environment (over `tests/wow_mock.lua`, a thin
 extender of the kit's base mock), runs `OnInitialize`, and declares every suite: the addon's own under
@@ -74,7 +74,9 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 ## Offline perf scenarios
 
 `tests/perf.lua` (the window checks) and `tests/perf_bigdata.lua` (the 150k-sighting database: the
-prune in slices, the walks, the tab reads) run outside the green gate, under the kit's budget judge.
+prune in slices, the walks, the tab reads) run under the kit's budget judge: they never fail a run and
+never gate a commit, but the release tag is gated on all four suites plus zero functions above CCN 15,
+evaluated by `/dev-copilot:bump-version` from the run's `manifest.json` (automated-tests-§3).
 The automated-test record runs them; the figures and the ceilings are in
 [performance.md](performance.md).
 
