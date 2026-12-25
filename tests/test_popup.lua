@@ -1,8 +1,9 @@
--- tests/test_popup.lua — modules/Popup.lua (BW-POPUP, spec §5's popup card; owner-approved
--- inputs/mockups/card.html): the verdict strip, the item level with its age, first seen, the note and
--- Open in Better Who; a stranger's popup (RF1); the repaint on NS.MSG.PERSON_UPDATED; the stand-down.
+-- tests/test_popup.lua — modules/Popup.lua (BW-POPUP, spec §5's popup card and the UX redesign): the
+-- header, figures, gear, whereabouts, note and buttons it shares with the full card; a stranger's short
+-- form (RF1); its place, dropped once and kept; the note typed into it; the inspect it asks for; the
+-- repaint on NS.MSG.PERSON_UPDATED; the stand-down.
 local T = _G.BW_TEST
-local NS = T.NS
+local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 local Store, CD, Popup = NS.Store, NS.CardData, NS.Popup
@@ -10,6 +11,7 @@ local DAY = 86400
 -- The identity line as the client names the class (NS.Compat.ClassName; the mock may lack the names).
 local function orcWarrior() return "Level 60 Orc " .. (NS.Compat.ClassName("WARRIOR") or "WARRIOR") end
 local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 12 })
+local STRANGER = "No /who result; never seen"
 
 -- One /who sighting of Dae'gun at `t` (default: four months before NOW); answers the key.
 local function seeDaegun(t)
@@ -18,42 +20,69 @@ local function seeDaegun(t)
     return Store.Key("Dae'gun", "Argent Dawn")
 end
 
--- Each case: a fresh store, a fixed clock, the popup and the window shut, everything put back after.
+-- Each case: a fresh store, a fixed clock, no saved place, the popup and the window shut, everything put
+-- back after.
 local function fresh(fn)
     return function()
         local before = Store.Attach({})
         local realNow, realGroupsNow = CD.now, NS.Groups.now
         CD.now = function() return NOW end
         NS.Groups.now = function() return NOW end
+        NS.db.profile.popup = nil
         local ok, err = pcall(fn)
         Popup.Hide()
         NS.Window.Hide()
         NS.MainWindow.ClearCard()
+        NS.db.profile.popup = nil
         CD.now, NS.Groups.now = realNow, realGroupsNow
         Store.Attach(before)
         if not ok then error(err, 0) end
     end
 end
 
+-- Run `fn` with `over`'s methods laid on `obj`, put back after.
+local function with(obj, over, fn)
+    local was = {}
+    for k, v in pairs(over) do was[k] = rawget(obj, k) or false; rawset(obj, k, v) end
+    local ok, err = pcall(fn)
+    for k, v in pairs(was) do rawset(obj, k, v or nil) end
+    if not ok then error(err, 0) end
+end
+
+-- The point the popup is set at while `fn` runs (the last SetPoint).
+local function placedBy(fn)
+    local point
+    with(Popup.Frame(), { SetPoint = function(_, ...) point = { ... } end }, fn)
+    return point
+end
+
+local function click(b) b:GetScript("OnClick")(b, "LeftButton") end
+
 test("popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)", fresh(function()
     local key = Store.Key("Nobody", "Argent Dawn")
     local m = Popup.Model(key)
     assertFalse(m.known, "not in the store")
     assertEqual(m.verdict.name, "Nobody", "the name from the key")
-    assertEqual(m.verdict.line, "No /who result; never seen")
-    assertEqual(m.ilvl, nil, "no item level")
-    assertEqual(m.first, nil, "no first seen")
-    assertEqual(m.note, nil, "no note")
+    assertEqual(m.verdict.line, STRANGER)
 
     assertTrue(Popup.Show(key), "the popup opens")
     assertTrue(Popup.IsShown())
     assertEqual(Popup.Key(), key)
     local f = Popup.Frame()
-    assertEqual(f.name:GetText(), "Nobody")
-    assertEqual(f.line:GetText(), "No /who result; never seen")
-    assertFalse(f.rows[1].k:IsShown(), "no item level line")
-    assertFalse(f.noteText:IsShown(), "no note line")
-    assertTrue(f.open:IsShown(), "Open in Better Who is offered anyway")
+    assertEqual(f.header.name:GetText(), "Nobody")
+    assertEqual(f.header.line:GetText(), STRANGER)
+    assertEqual(f.header.initial:GetText(), "?", "no class to mark")
+    for _, part in ipairs({ "tags", "stats", "gear", "whereabouts" }) do
+        assertFalse(f[part]:IsShown(), "no " .. part)
+    end
+    assertTrue(f.note:IsShown(), "a note can be written")
+    local b = f.actions.buttons
+    assertTrue(b.open:IsShown() and b.whisper:IsShown() and b.more:IsShown())
+    assertFalse(b.invite:IsShown(), "no Invite in the short form")
+
+    -- a note alone does not make them someone seen
+    Store.SetNote(key, "asked for a port")
+    assertEqual(f.header.line:GetText(), STRANGER)
 
     -- a bare name (no realm) and the hooks' own route open it too, never the main window in its place
     Popup.Hide()
@@ -64,31 +93,44 @@ test("popup_unknown_player: a player never seen, with no /who result, still gets
     assertFalse(Popup.Show(nil), "no key, no popup")
 end))
 
-test("popup_model: the verdict strip, the item level with its age, first seen and the note", fresh(function()
+test("popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note", fresh(function()
     local key = seeDaegun()
-    Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW - 2 * DAY, ilvl = 61.4, items = {} })
+    Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW - 2 * DAY, ilvl = 61.4,
+        items = { [16] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" } })
     Store.SetNote(key, "Good kicks, but bailed at Rend")
-    local m = Popup.Model(key)
-    assertTrue(m.known)
-    assertEqual(m.verdict.name, "Dae'gun")
-    assertEqual(m.verdict.line, orcWarrior())
-    assertEqual(m.ilvl, "61 · 2 d ago")
-    assertEqual(m.first, "4 months ago")
-    assertEqual(m.note, "Good kicks, but bailed at Rend")
-
     assertTrue(Popup.Show(key))
     local f = Popup.Frame()
-    assertEqual(f.rows[1].v:GetText(), "61 · 2 d ago")
-    assertEqual(f.rows[2].v:GetText(), "4 months ago")
-    assertEqual(f.noteText:GetText(), "Good kicks, but bailed at Rend")
-    assertTrue(f.noteText:IsShown())
+    assertEqual(f.header.line:GetText(), orcWarrior())
+    assertEqual(f.stats.cells.ilvl.value:GetText(), "61")
+    assertEqual(f.stats.cells.known.value:GetText(), "4 months")
+    assertEqual(f.gear.aside:GetText(), "inspected 2 d ago")
+    assertTrue(f.whereabouts:IsShown())
+    assertEqual(f.note.box:GetText(), "Good kicks, but bailed at Rend")
+    for _, id in ipairs({ "open", "whisper", "invite", "more" }) do
+        local b = f.actions.buttons[id]
+        assertTrue(b:IsShown() and NS.Tip.Read(b) ~= nil, id .. " with a tooltip")
+    end
+    assertTrue(NS.Tip.Read(f.note.box) ~= nil)
+end))
+
+test("popup_height: the popup's height follows its content", fresh(function()
+    local h
+    Popup.Show(Store.Key("Nobody", "Argent Dawn"))
+    with(Popup.Frame(), { SetHeight = function(_, v) h = v end }, function()
+        Popup.Show(Store.Key("Nobody", "Argent Dawn"))
+        local short = h
+        Popup.Show(seeDaegun())
+        assertTrue(h > short + 40, "a known player's popup is taller")
+        Popup.Show(Store.Key("Nobody", "Argent Dawn"))
+        assertEqual(h, short, "and shrinks back")
+    end)
 end))
 
 test("popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only", fresh(function()
     local key = Store.Key("Dae'gun", "Argent Dawn")
     assertTrue(Popup.Show(key))
     local f = Popup.Frame()
-    assertEqual(f.line:GetText(), "No /who result; never seen", "opened before the /who reply")
+    assertEqual(f.header.line:GetText(), STRANGER, "opened before the /who reply")
 
     local before = Popup.__paints
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, Store.Key("Other", "Argent Dawn"))
@@ -96,7 +138,7 @@ test("popup_updates_on_message: the shown popup repaints on its person's PERSON_
 
     seeDaegun(NOW - 60)   -- the /who reply lands: Store.Record sends PERSON_UPDATED for the key
     assertTrue(Popup.__paints > before, "its own person's change repaints it")
-    assertEqual(f.line:GetText(), orcWarrior(), "the strip now reads the sighting")
+    assertEqual(f.header.line:GetText(), orcWarrior(), "the header now reads the sighting")
 
     before = Popup.__paints
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil)
@@ -108,36 +150,182 @@ test("popup_updates_on_message: the shown popup repaints on its person's PERSON_
     assertEqual(Popup.__paints, before, "a closed popup is not painted")
 end))
 
-test("popup_scaled_at_cursor: the popup's offsets count in its own scale, so it opens at the cursor", fresh(function()
-    local key = Store.Key("Nobody", "Argent Dawn")
-    assertTrue(Popup.Show(key))
+test("popup_note: the note is typed in the popup, saved as the card saves it, and never painted over", fresh(function()
+    local key = seeDaegun()
+    Popup.Show(key)
+    local box = Popup.Frame().note.box
+    box:SetFocus()
+    box:SetText("half a thou")
+    seeDaegun(NOW)   -- a repaint while the note is typed
+    -- red under: a repaint that sets the stored note into a focused box
+    assertEqual(box:GetText(), "half a thou")
+    box:SetText("half a thought")
+    box:GetScript("OnEnterPressed")(box)
+    assertEqual(Store.Person(key).note, "half a thought", "Enter saves")
+    assertFalse(box:HasFocus())
+    box:SetFocus()
+    box:SetText("no")
+    box:GetScript("OnEscapePressed")(box)
+    assertEqual(box:GetText(), "half a thought", "Escape puts it back")
+    -- a draft belongs to the person it was typed for, through a second look and a close
+    box:SetFocus()
+    box:SetText("kept")
+    local other = Store.Key("Nobody", "Argent Dawn")
+    Popup.Show(other)
+    assertEqual(Store.Person(key).note, "kept")
+    assertEqual(box:GetText(), "")
+    assertEqual(Store.Person(other), nil)
+    box:SetFocus()
+    box:SetText("typed, then closed")
+    Popup.Hide()
+    assertEqual(Store.Person(other).note, "typed, then closed")
+    -- the interface hidden and shown again (Alt-Z) hides the popup under it with no new opening
+    Popup.Show(key)
+    Popup.Frame():__fire("OnHide")
+    box:SetFocus()
+    box:SetText("after Alt-Z")
+    box:GetScript("OnEnterPressed")(box)
+    -- red under: a hide that takes the note from its person
+    assertEqual(Store.Person(key).note, "after Alt-Z")
+end))
+
+test("popup_forget: Forget with a draft in the popup's note never brings the person back", fresh(function()
+    local key = seeDaegun()
+    Popup.Show(key)
+    local box = Popup.Frame().note.box
+    box:SetFocus()
+    box:SetText("ninja")
+    NS.Card.ConfirmForget(key)
+    Popup.Hide()
+    assertEqual(Store.Person(key), nil)
+end))
+
+test("popup_place: it opens at the screen's center, then where it was last dropped, across sessions", fresh(function()
+    local key = seeDaegun()
+    Popup.Show(key)
     Popup.Hide()
     local f = Popup.Frame()
-    local realCursor, P = NS.Compat.CursorPosition, NS.Constants.POPUP
-    NS.Compat.CursorPosition = function() return 900, 400 end
-    local point
-    local rawScale, rawPoint = rawget(f, "GetScale"), rawget(f, "SetPoint")
-    rawset(f, "GetScale", function() return 2 end)
-    rawset(f, "SetPoint", function(_, ...) point = { ... } end)
-    local ok, err = pcall(function()
-        assertTrue(Popup.Show(key))
-        assertEqual(point[4], (900 + P.CURSOR_X) / 2, "x in the frame's own units")
-        assertEqual(point[5], (400 + P.CURSOR_Y) / 2, "y in the frame's own units")
+    local at = placedBy(function() Popup.Show(key) end)
+    assertEqual(at[1], "TOP")
+    assertTrue(at[2] == M.UIParent)
+    assertEqual(at[3], "CENTER")
+    assertEqual(at[4], 0)
+    assertTrue(at[5] > 0, "half its height above the center")
+    assertEqual(NS.db.profile.popup, nil, "opening stores nothing")
+
+    with(f, { GetLeft = function() return 300 end, GetTop = function() return 700 end }, function()
+        f.titleBar:__fire("OnDragStart")
+        f.titleBar:__fire("OnDragStop")
     end)
-    rawset(f, "GetScale", rawScale)
-    rawset(f, "SetPoint", rawPoint)
-    NS.Compat.CursorPosition = realCursor
+    local pt = NS.db.profile.popup.point
+    assertEqual(table.concat(pt, ","), "TOPLEFT,BOTTOMLEFT,300,700")
+    Popup.Hide()
+    at = placedBy(function() Popup.Show(key) end)
+    assertEqual(at[1], "TOPLEFT")
+    assertEqual(at[4], 300)
+    assertEqual(at[5], 700)
+    at = placedBy(function() Popup.Show(Store.Key("Nobody", "Argent Dawn")) end)
+    assertEqual(at, nil, "an open popup stays where it stands")
+    -- a malformed place is no place
+    Popup.Hide()
+    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", "x" } }
+    at = placedBy(function() Popup.Show(key) end)
+    assertEqual(at[3], "CENTER")
+end))
+
+test("popup_place_offscreen: a place off a now smaller screen opens on screen", fresh(function()
+    local key = seeDaegun()
+    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", 2300, 1400 } }
+    Popup.Show(key)
+    Popup.Hide()
+    local P = NS.Constants.POPUP
+    local function open(w, h, scale)
+        local at
+        with(M.UIParent, { GetWidth = function() return w end, GetHeight = function() return h end }, function()
+            with(Popup.Frame(), { GetScale = function() return scale end }, function()
+                at = placedBy(function() Popup.Show(key) end)
+            end)
+        end)
+        Popup.Hide()
+        return at
+    end
+    local at = open(1000, 800, 1)
+    assertEqual(at[4], 1000 - P.WIDTH, "its right edge on the screen's")
+    assertEqual(at[5], 800, "its top on the screen's")
+    at = open(1000, 800, 2)
+    assertEqual(at[4], 500 - P.WIDTH, "the offsets count in the popup's own scale")
+    assertEqual(at[5], 400)
+    NS.db.profile.popup.point = { "TOPLEFT", "BOTTOMLEFT", -900, 4 }
+    at = open(1000, 800, 1)
+    assertEqual(at[4], 0)
+    assertTrue(at[5] > 60, "its foot on the screen too")
+    assertEqual(NS.db.profile.popup.point[3], -900, "the saved place is left for the larger screen")
+end))
+
+test("popup_inspects: opening it asks for an inspect of a unit the client can inspect, once per opening", fresh(function()
+    local key = seeDaegun()
+    local asked = 0
+    local real = NS.Inspect.Request
+    NS.Inspect.Request = function(unit, manual)
+        assertEqual(unit, "target")
+        assertEqual(manual, true)
+        asked = asked + 1
+        return "queued"
+    end
+    local ok, err = pcall(function()
+        Popup.Show(key)
+        assertEqual(asked, 0, "nowhere near")
+        Popup.Hide()
+        M.__units.target = { name = "Dae'gun", realm = "Argent Dawn", guid = "Player-1-0A", class = "Warrior",
+            classToken = "WARRIOR", race = "Orc" }
+        Popup.Show(key)
+        assertEqual(asked, 1)
+        -- red under: an ask at every paint
+        NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, key)
+        Popup.Show(key)
+        assertEqual(asked, 1, "once per opening")
+        Popup.Show(Store.Key("Nobody", "Argent Dawn"))
+        Popup.Show(key)
+        assertEqual(asked, 2, "another person is another look")
+        Popup.Hide()
+        M.__units.target.canInspect = false
+        Popup.Show(key)
+        assertEqual(asked, 2)
+    end)
+    NS.Inspect.Request = real
+    M.__units.target = nil
     if not ok then error(err, 0) end
 end))
 
-test("popup_open_in_main: Open in Better Who shows the full card in the main window and closes the popup", fresh(function()
+test("popup_open_in_main: Open full card shows the full card in the main window and closes the popup", fresh(function()
     local key = seeDaegun()
     assertTrue(Popup.Show(key))
-    local open = Popup.Frame().open
-    open:GetScript("OnClick")(open, "LeftButton")
+    local open = Popup.Frame().actions.buttons.open
+    assertEqual(open.text:GetText(), "Open full card")
+    click(open)
     assertTrue(NS.Window.IsShown(), "the main window opened")
     assertEqual(NS.MainWindow.CardKey(), key, "on the person's card")
     assertFalse(Popup.IsShown(), "the popup closed")
+end))
+
+test("popup_more: More opens the full card's menu, and a stranger's has only what can be done to a name", fresh(function()
+    local real, labels = NS.ContextMenu, nil
+    NS.ContextMenu = function(_, rows)
+        labels = {}
+        for _, r in ipairs(rows) do labels[#labels + 1] = r.label end
+    end
+    local ok, err = pcall(function()
+        Popup.Show(seeDaegun())
+        local more = Popup.Frame().actions.buttons.more
+        click(more)
+        assertEqual(table.concat(labels, ","), "Ignore,Inspect,Copy name,Copy talent loadout,Forget player")
+        Popup.Show(Store.Key("Nobody", "Argent Dawn"))
+        click(more)
+        assertEqual(table.concat(labels, ","), "Ignore,Copy name")
+        assertEqual(NS.Tip.Read(more), "Ignore, copy name")
+    end)
+    NS.ContextMenu = real
+    if not ok then error(err, 0) end
 end))
 
 test("popup_reused: one popup frame, the next Show takes it over", fresh(function()
@@ -146,7 +334,7 @@ test("popup_reused: one popup frame, the next Show takes it over", fresh(functio
     local f = Popup.Frame()
     Popup.Show(b)
     assertTrue(Popup.Frame() == f, "the same frame")
-    assertEqual(f.name:GetText(), "Nobody", "painted for the second person")
+    assertEqual(f.header.name:GetText(), "Nobody", "painted for the second person")
 end))
 
 test("popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it", fresh(function()

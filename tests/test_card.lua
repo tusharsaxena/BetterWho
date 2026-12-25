@@ -1,8 +1,8 @@
--- tests/test_card.lua — modules/CardData.lua and modules/Card.lua (BW-CARD, spec §5): the full card's
--- sections in order, each hidden without data; the verdict strip's tags (Grouped N×, M+ score, New to
--- you, the player's own); Raider.IO only when the addon is loaded on Retail; the note, the tags and
--- the actions (Whisper, Invite, Add friend, and the … menu's Ignore, Inspect, Forget player and Copy
--- name).
+-- tests/test_card.lua — modules/CardData.lua, modules/CardView.lua and modules/Card.lua (BW-CARD, spec
+-- §5 and the UX redesign): the header, the four figures, the gear grid and its slot states; the full
+-- card's sections in order, each hidden without data; the tags (Grouped N×, M+ score, New to you, the
+-- player's own); Raider.IO only when the addon is loaded on Retail; the note, the tags and the actions
+-- (Whisper, Invite, Add friend, and More's Ignore, Inspect, Forget player and Copy name).
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
@@ -78,16 +78,40 @@ local RIO_PROFILE = {
     },
 }
 
+-- The full card's note box.
+local function noteBox() return NS.Window.Frame().cardHost.card.sections.note.box end
+
+-- A section of a model by its id, or nil.
+local function section(model, id)
+    for _, s in ipairs(model.sections) do
+        if s.id == id then return s end
+    end
+    return nil
+end
+
+local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
+
+-- An inspect whose slots are all empty but `items` (links) and `pending` (slot numbers).
+local function inspect(items, pending, over)
+    local slots = {}
+    for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
+    for slot in pairs(items) do slots[slot] = "item" end
+    for _, slot in ipairs(pending or {}) do slots[slot] = "pending" end
+    local d = { t = NOW - 120, ilvl = 61.4, items = items, slots = slots }
+    for k, v in pairs(over or {}) do d[k] = v end
+    Store.SetInspect(PLAYER, d)
+end
+
 -- ── the cases ───────────────────────────────────────────────────────────────────────────────────
 
 test("card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order", fresh(function()
     local key = seeDaegun()
-    assertEqual(ids(CD.Build(key)), "verdict,seen,note,actions", "a /who sighting alone: Seen, no Gear, no With you")
+    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,note,actions", "a /who sighting alone: Whereabouts, no Gear, no With you")
 
     Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW - 2 * DAY, ilvl = 61, items = { [16] = SWORD } })
     Store.OpenGroup({ name = "Dae'gun", realm = "Argent Dawn" }, NOW - 3 * DAY, { zone = "Blackrock Spire" })
     Store.CloseGroup(key, NOW - 3 * DAY + 3600)
-    assertEqual(ids(CD.Build(key)), "verdict,gear,withYou,seen,note,actions", "Gear and With you in their places")
+    assertEqual(ids(CD.Build(key)), "verdict,gear,whereabouts,withYou,note,actions", "Gear and With you in their places")
 
     -- someone never seen: the strip, the note and the actions, nothing else, and the strip says so
     local never = Store.Key("Nobody", "Argent Dawn")
@@ -103,28 +127,28 @@ test("card_hides_empty_sections: a section with no data is left out, the rest ke
     assertTrue(host.card ~= nil, "the card is built into the host")
     assertTrue(host.card.sections.gear:IsShown(), "Gear shows")
     assertFalse(host.card.sections.raiderio:IsShown(), "Raider.IO hides with no Raider.IO")
-    assertEqual(host.card.name:GetText(), "Dae'gun", "the verdict strip's name")
+    assertEqual(host.card.header.name:GetText(), "Dae'gun", "the header's name")
     NS.MainWindow.ShowCard(never)
     assertFalse(host.card.sections.gear:IsShown(), "a never-seen player's card hides Gear")
-    assertFalse(host.card.sections.seen:IsShown(), "and Seen")
+    assertFalse(host.card.sections.whereabouts:IsShown(), "and Whereabouts")
     assertTrue(host.card.sections.note:IsShown(), "the note stays, to write one")
 end))
 
 test("card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail", fresh(function()
     local key = seeDaegun()
     local m = CD.Build(key)
-    assertEqual(ids(m), "verdict,seen,note,actions", "no Raider.IO loaded: no section")
+    assertEqual(ids(m), "verdict,whereabouts,note,actions", "no Raider.IO loaded: no section")
     assertTrue(tagOf(m, "mplus") == nil, "and no M+ tag")
 
     raiderIO(RIO_PROFILE)
     m = CD.Build(key)
     if T.forever then
-        assertEqual(ids(m), "verdict,seen,note,actions", "WoW Forever never reads Raider.IO")
+        assertEqual(ids(m), "verdict,whereabouts,note,actions", "WoW Forever never reads Raider.IO")
         assertTrue(tagOf(m, "mplus") == nil)
         return
     end
-    assertEqual(ids(m), "verdict,raiderio,seen,note,actions", "Raider.IO right under the strip")
-    local rio = m.sections[2]
+    assertEqual(ids(m), "verdict,whereabouts,raiderio,note,actions", "Raider.IO under Whereabouts")
+    local rio = m.sections[3]
     assertEqual(rio.score, 2640)
     assertEqual(rio.role, "Healer")
     assertEqual(rio.best, "+14 Ara-Kara, City of Echoes (timed)")
@@ -134,10 +158,10 @@ test("card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded
 
     -- a profile with nothing to render hides the section again
     raiderIO({ mythicKeystoneProfile = { hasRenderableData = false, currentScore = 0 } })
-    assertEqual(ids(CD.Build(key)), "verdict,seen,note,actions", "an empty profile: no section")
+    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,note,actions", "an empty profile: no section")
     -- a raise inside Raider.IO is a missing source, never an error
     M.RaiderIO = { GetProfile = function() error("boom") end }
-    assertEqual(ids(CD.Build(key)), "verdict,seen,note,actions", "a raise: no section")
+    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,note,actions", "a raise: no section")
 end))
 
 test("card_new_to_you_tag: New to you marks a person with no history before today", fresh(function()
@@ -159,7 +183,7 @@ test("card_new_to_you_tag: New to you marks a person with no history before toda
     assertTrue(tagOf(CD.Build(Store.Key("Nobody", "Argent Dawn")), "new") == nil)
 end))
 
-test("card_grouped_tag: Grouped N× with when last, from Better Who's own group record", fresh(function()
+test("card_grouped_tag: Grouped N×, its tooltip with when and where last, from Better Who's own group record", fresh(function()
     local key = seeDaegun()
     assertTrue(tagOf(CD.Build(key), "grouped") == nil, "never grouped: no tag")
     local who = { name = "Dae'gun", realm = "Argent Dawn" }
@@ -168,12 +192,13 @@ test("card_grouped_tag: Grouped N× with when last, from Better Who's own group 
     Store.OpenGroup(who, NOW - 9 * DAY - 3600, { zone = "Scholomance" })
     Store.CloseGroup(key, NOW - 9 * DAY)
     local m = CD.Build(key)
-    assertEqual(tagOf(m, "grouped").text, "Grouped 2× · last 9 d ago")
+    assertEqual(tagOf(m, "grouped").text, "Grouped 2×")
+    assertEqual(tagOf(m, "grouped").tip, "You were in a group together 2 times. Last: 9 d ago, Scholomance.")
     assertEqual(tagKinds(m), "grouped", "the strip's only tag")
 
     -- an open group is "now"
     Store.OpenGroup(who, NOW - 600, { zone = "Blackrock Spire" })
-    assertEqual(tagOf(CD.Build(key), "grouped").text, "Grouped 3× · last now")
+    assertEqual(tagOf(CD.Build(key), "grouped").tip, "You were in a group together 3 times. Last: now, Blackrock Spire.")
 
     -- the player's own tags follow the system ones, each with its tone
     Store.AddTag(key, "left-mid-run", "caution")
@@ -183,33 +208,39 @@ test("card_grouped_tag: Grouped N× with when last, from Better Who's own group 
     assertEqual(m.verdict.tags[2].text, "left-mid-run")
 end))
 
-test("card_with_you_and_seen: the timeline lists groups and their loot; Seen reads the history", fresh(function()
+test("card_with_you_and_whereabouts: the timeline lists groups and their loot; Whereabouts reads the history", fresh(function()
     local key = seeDaegun(NOW - 40 * DAY, { level = 41, guild = "" })
-    seeDaegun(NOW - 2 * DAY, { level = 60, guild = "RUNT", zone = "Blackrock Spire" })
+    seeDaegun(NOW - 2 * DAY, { level = 60, guild = "RUNT", zone = "Blackrock Spire", subzone = "The Rookery" })
     local who = { name = "Dae'gun", realm = "Argent Dawn" }
     Store.OpenGroup(who, NOW - 2 * DAY, { zone = "Burning Steppes", instance = "Scholomance" })
     Store.GroupLoot(key, NOW - 2 * DAY + 600, SWORD)
     Store.CloseGroup(key, NOW - 2 * DAY + 3600)
     local m = CD.Build(key)
-    local with, seen
+    local with, where
     for _, s in ipairs(m.sections) do
-        if s.id == "withYou" then with = s elseif s.id == "seen" then seen = s end
+        if s.id == "withYou" then with = s elseif s.id == "whereabouts" then where = s end
     end
     assertEqual(#with.rows, 2, "the group and its loot")
     assertEqual(with.rows[1].text, "Scholomance · 1 h")
     assertEqual(with.rows[2].text, "Received " .. SWORD)
-    assertEqual(seen.first, "40 d ago · level 41")
-    assertEqual(seen.last, "2 d ago · Blackrock Spire")
-    assertEqual(seen.pace, "41 to 60 in 38 d")
-    assertEqual(seen.guilds, "RUNT (since 2 d ago) · none before")
+    assertEqual(with.rows[2].link, SWORD, "the loot's own tooltip")
+    assertEqual(where.last, "Blackrock Spire · The Rookery")
+    assertEqual(where.zones, "Blackrock Spire, Orgrimmar")
+    assertEqual(where.pace, "41 to 60 in 38 d")
+    assertEqual(where.guilds, "RUNT")
+    assertEqual(where.guildsTip, "RUNT (since 2 d ago)")
+    seeDaegun(NOW - DAY, { guild = "Hush", zone = "Blackrock Spire" })
+    for _, s in ipairs(CD.Build(key).sections) do
+        if s.id == "whereabouts" then assertEqual(s.guilds, "Hush · RUNT before") end
+    end
 end))
 
 test("card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it", fresh(function()
     local key = seeDaegun()
     NS.MainWindow.ShowCard(key)
-    local card = NS.Window.Frame().cardHost.card
-    card.note:SetText("Great healer, chill")
-    card.note:GetScript("OnEnterPressed")(card.note)
+    local note = noteBox()
+    note:SetText("Great healer, chill")
+    note:GetScript("OnEnterPressed")(note)
     assertEqual(Store.Person(key).note, "Great healer, chill", "the note is stored")
 
     NS.Card.AddTag(key, "healer", "good")
@@ -217,7 +248,7 @@ test("card_note_and_tags: the note saves on Enter, a tag adds with its tone and 
     assertEqual(Store.Person(key).tags[1].tone, "good")
     assertFalse(NS.Card.AddTag(key, "   ", "good"), "a blank tag is refused")
     assertFalse(NS.Card.AddTag(key, "x", "purple"), "an unknown tone is refused")
-    NS.Card.RemoveTag(key, 1)
+    Store.RemoveTag(key, 1)
     assertEqual(#Store.Person(key).tags, 0)
 end))
 
@@ -277,16 +308,16 @@ test("card_note_draft_follows_its_person: a focused draft is saved to its own pe
     local a = seeDaegun()
     local b = Store.Key("Healz-Stormrage")
     NS.MainWindow.ShowCard(a)
-    local card = NS.Window.Frame().cardHost.card
-    realFocus(card.note)
-    card.note:SetFocus()
-    card.note:SetText("ninja looter")
+    local note = noteBox()
+    realFocus(note)
+    note:SetFocus()
+    note:SetText("ninja looter")
     NS.MainWindow.ShowCard(b)
-    assertFalse(card.note:HasFocus(), "switching people drops the note's focus")
-    assertEqual(card.note:GetText(), "", "B's card shows B's (empty) note, not A's draft")
+    assertFalse(note:HasFocus(), "switching people drops the note's focus")
+    assertEqual(note:GetText(), "", "B's card shows B's (empty) note, not A's draft")
     assertTrue(Store.Person(b) == nil, "nothing written to B")
     assertEqual(Store.Person(a).note, "ninja looter", "A's draft is A's")
-    card.note:__fire("OnEnterPressed")
+    note:__fire("OnEnterPressed")
     assertTrue(Store.Person(b) == nil, "Enter on B's empty note writes nothing")
 end))
 
@@ -294,13 +325,14 @@ test("card_forget_with_a_focused_note: Forget never brings the person back throu
     local a = seeDaegun()
     NS.MainWindow.ShowCard(a)
     local card = NS.Window.Frame().cardHost.card
-    realFocus(card.note)
-    card.note:SetFocus()
-    card.note:SetText("ninja looter")
+    local note = noteBox()
+    realFocus(note)
+    note:SetFocus()
+    note:SetText("ninja looter")
     -- in the client, hiding the scroll frame takes the focus from the box inside it
     local hide = card.scroll.Hide
     rawset(card.scroll, "Hide", function(self, ...)
-        card.note:ClearFocus()
+        note:ClearFocus()
         return hide(self, ...)
     end)
     NS.Card.ConfirmForget(a)
@@ -335,3 +367,141 @@ test("card_age_text: ages read now, minutes, hours, days, months", function()
     assertEqual(CD.Age(NOW - 70 * DAY, NOW), "2 months ago")
     assertEqual(CD.Age(nil, NOW), nil)
 end)
+
+-- ── the UX redesign's card (C1) ─────────────────────────────────────────────────────────────────
+
+test("card_stats: seen, last seen, known for and item level, an unknown figure left out", fresh(function()
+    local key = seeDaegun(NOW - 14 * DAY, { level = 52 })
+    seeDaegun(NOW - 120, { level = 60, zone = "Redridge Mountains", subzone = "Lakeshire" })
+    local s = CD.Build(key).stats
+    assertEqual(s.seen.text, "2×")
+    assertEqual(s.last.text, "2 min")
+    assertEqual(s.last.tip, "Redridge Mountains, Lakeshire")
+    assertEqual(s.known.text, "14 d")
+    assertEqual(s.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 14 * DAY) .. " at level 52")
+    assertEqual(s.ilvl, nil, "never inspected")
+
+    NS.MainWindow.ShowCard(key)
+    local cells = NS.Window.Frame().cardHost.card.stats.cells
+    assertTrue(cells.seen:IsShown() and cells.last:IsShown() and cells.known:IsShown())
+    assertFalse(cells.ilvl:IsShown(), "left out")
+    inspect({ [16] = SWORD })
+    assertEqual(CD.Build(key).stats.ilvl.text, "61")
+    assertTrue(cells.ilvl:IsShown(), "the inspect brings it")
+    assertTrue(cells.seen:IsShown())
+    for _, cell in pairs(cells) do assertTrue(NS.Tip.Read(cell) ~= nil, "each says what it is") end
+
+    -- a person met by an inspect alone has only what the inspect says
+    local met = Store.SetInspect({ name = "Zul", realm = "Argent Dawn" }, { t = NOW, ilvl = 50 })
+    s = CD.Build(met).stats
+    assertTrue(s.seen == nil and s.last == nil and s.known == nil)
+    assertEqual(s.ilvl.text, "50")
+    assertEqual(next(CD.Build(Store.Key("Nobody", "Argent Dawn")).stats), nil, "a stranger has none")
+end))
+
+test("card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD }, { 1, 5 })
+    local total = #NS.Inspect.GEAR_SLOTS
+    local g = section(CD.Build(key), "gear")
+    assertEqual(#g.slots, total)
+    assertEqual(g.loaded, total - 2)
+    assertEqual(g.slots[1].state, "pending")
+    assertEqual(g.slots[2].state, "empty")
+
+    NS.MainWindow.ShowCard(key)
+    local sec = NS.Window.Frame().cardHost.card.sections.gear
+    assertEqual(sec.aside:GetText(), ("%d of %d slots · inspected 2 min ago"):format(total - 2, total))
+    local shown = 0
+    for _, b in ipairs(sec.cells) do if b:IsShown() then shown = shown + 1 end end
+    -- red under: a grid of the worn items alone
+    assertEqual(shown, total)
+    assertTrue(sec.cells[1].mark:IsShown(), "a mark on the slot still loading")
+    assertEqual(NS.Tip.Read(sec.cells[1]), "Head: not loaded yet. Inspect again in a moment to read it.")
+    assertFalse(sec.cells[2].mark:IsShown())
+    assertEqual(NS.Tip.Read(sec.cells[2]), "Neck: empty")
+    local blade
+    for i, slot in ipairs(NS.Inspect.GEAR_SLOTS) do if slot == 16 then blade = sec.cells[i] end end
+    assertEqual(blade.link, SWORD)
+    assertEqual(NS.Tip.Read(blade), nil, "a worn item shows the item's own tooltip")
+    local real, asked = M.GameTooltip.SetHyperlink, nil
+    M.GameTooltip.SetHyperlink = function(_, link) asked = link end
+    blade:__fire("OnEnter")
+    M.GameTooltip.SetHyperlink = real
+    assertEqual(asked, SWORD)
+
+    inspect({ [16] = SWORD })
+    assertEqual(sec.aside:GetText(), "inspected 2 min ago", "nothing pending: no count")
+end))
+
+test("card_gear_old_inspect: an inspect stored before the slot states draws its items and calls nothing empty", fresh(function()
+    local key = seeDaegun()
+    Store.SetInspect(PLAYER, { t = NOW - 120, ilvl = 61, items = { [16] = SWORD } })
+    local g = section(CD.Build(key), "gear")
+    assertEqual(#g.slots, #NS.Inspect.GEAR_SLOTS)
+    assertEqual(g.pending, 0)
+    -- red under: a missing state read as an empty slot
+    assertEqual(g.slots[1].state, "unknown")
+    NS.MainWindow.ShowCard(key)
+    local sec = NS.Window.Frame().cardHost.card.sections.gear
+    assertEqual(sec.aside:GetText(), "inspected 2 min ago")
+    assertEqual(NS.Tip.Read(sec.cells[1]), "Head: not read by the last inspect")
+end))
+
+test("card_header: the class mark, and no specialization in brackets when it is the class's name", fresh(function()
+    local key = seeDaegun()
+    local class = NS.Compat.ClassName("WARRIOR")
+    inspect({ [16] = SWORD }, nil, { spec = 71 })
+    local real = NS.Compat.SpecName
+    local ok, err = pcall(function()
+        NS.Compat.SpecName = function() return "Arms" end
+        assertEqual(CD.Build(key).verdict.line, "Level 60 Orc " .. class .. " (Arms)")
+        NS.Compat.SpecName = function() return class end
+        -- red under: "Warrior (Warrior)" on WoW Forever, whose specialization is class-wide
+        assertEqual(CD.Build(key).verdict.line, "Level 60 Orc " .. class)
+    end)
+    NS.Compat.SpecName = real
+    if not ok then error(err, 0) end
+    NS.MainWindow.ShowCard(key)
+    local h = NS.Window.Frame().cardHost.card.header
+    assertEqual(h.initial:GetText(), class:sub(1, 1), "no class art: the initial")
+    assertEqual(h.guild:GetText(), "<Night Watch>")
+    local realTex = rawget(M, "C_Texture")
+    M.C_Texture = { GetAtlasInfo = function(a) return a == "classicon-warrior" and {} or nil end }
+    NS.Window.Render()
+    M.C_Texture = realTex
+    assertEqual(h.icon:GetAtlas(), "classicon-warrior", "the client's class icon when it has one")
+    assertFalse(h.initial:IsShown())
+end))
+
+test("card_tags_row: a click on the player's own tag removes it, on the others nothing", fresh(function()
+    local key = seeDaegun(NOW - 60)
+    Store.AddTag(key, "good healer", "good")
+    Store.OpenGroup(PLAYER, NOW - 600, { zone = "Stratholme" })
+    NS.MainWindow.ShowCard(key)
+    local chips = NS.Window.Frame().cardHost.card.tags.chips
+    assertEqual(chips[1].text:GetText(), "Grouped 1×")
+    assertEqual(NS.Tip.Read(chips[1]), "You were in a group together once. Last: now, Stratholme.")
+    assertEqual(NS.Tip.Read(chips[2]), "A tag you added. Click to remove it.")
+    chips[1]:__fire("OnClick", "LeftButton")
+    assertEqual(#Store.Person(key).tags, 1)
+    chips[2]:__fire("OnClick", "LeftButton")
+    assertEqual(#Store.Person(key).tags, 0)
+    assertFalse(chips[2]:IsShown(), "the row follows")
+end))
+
+test("card_controls_tip: every control of the full card has a tooltip, and Whisper is its primary button", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local card = NS.Window.Frame().cardHost.card
+    local b = card.sections.actions.buttons
+    for _, id in ipairs({ "whisper", "invite", "friend", "more" }) do
+        assertTrue(b[id] ~= nil and NS.Tip.Read(b[id]) ~= nil, id)
+    end
+    assertEqual(b.open, nil, "already open")
+    assertEqual(NS.Tip.Read(b.whisper), "Open the chat box with a whisper to Dae'gun")
+    local function fill(x) return ("%.2f %.2f %.2f"):format(x:GetBackdropColor()) end
+    assertTrue(fill(b.whisper) ~= fill(b.invite), "Whisper stands out")
+    assertTrue(NS.Tip.Read(card.addTag) ~= nil and NS.Tip.Read(card.toneButton) ~= nil)
+    assertTrue(NS.Tip.Read(card.tagBox) ~= nil and NS.Tip.Read(noteBox()) ~= nil)
+end))

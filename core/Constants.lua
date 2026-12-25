@@ -62,5 +62,5 @@ C.WINDOW = {
 }
 
 -- The popup card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed
--- width, and where it opens beside the cursor (right of it and a little down).
-C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 260, CURSOR_X = 16, CURSOR_Y = -8 }
+-- width. Its height follows its content.
+C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 400 }

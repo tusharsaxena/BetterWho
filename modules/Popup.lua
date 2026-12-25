@@ -1,70 +1,112 @@
 local addonName, NS = ...
--- modules/Popup.lua — NS.Popup, the popup card (BW-POPUP, spec §5; owner-approved
--- inputs/mockups/card.html): a small standalone window for a quick look, opened by the hooks
--- (modules/Hooks.lua: a shift-clicked name in chat, the Better Who entry on the player menus, Retail's
--- applicant look-up button). It shows the verdict strip (modules/CardData.lua's, drawn by
--- modules/Card.lua's own builder), the item level with its age, first seen, the note, and
--- **Open in Better Who ▸**, which shows the full card in the main window and closes the popup.
+-- modules/Popup.lua — NS.Popup, the popup card (BW-POPUP, spec §5; the look:
+-- docs/superpowers/specs/2026-12-26-ux-redesign-mockups.html): a small standalone window for a quick
+-- look, opened by the hooks (modules/Hooks.lua: a shift-clicked name in chat, the Better Who entry on
+-- the player menus, Retail's applicant look-up button). It is drawn from the full card's own pieces
+-- (modules/CardView.lua over modules/CardData.lua's model, Card.BuildActions): the header, the tags, the
+-- four figures, the gear, the whereabouts, the note, edited in place, and Open full card (which shows
+-- the full card in the main window and closes the popup), Whisper, Invite and More. What is not known is
+-- left out, and the height follows what is there.
 --
 -- A STRANGER (RF1). A key the store has never seen still opens the popup: the name from the key and
--- the line "No /who result; never seen", the item level, first seen and the note left out, and Open in
--- Better Who offered anyway. When the shift-click's /who reply lands, the store's PERSON_UPDATED
--- repaints the popup with what it recorded.
+-- the line "No /who result; never seen", the note, and the buttons but Invite. When the shift-click's
+-- /who reply lands, the store's PERSON_UPDATED repaints the popup with what it recorded.
 --
--- BUILDER'S CALLS (spec §5): ONE popup, reused: a second Show paints the next person into the same
--- frame where it stands. A closed popup opens BESIDE THE CURSOR (NS.Compat.CursorPosition; the screen
--- clamp keeps it on screen), else at the screen's center; nothing about its place is saved. A drag on
--- the title bar moves it for as long as it stays open. The note is one line, read-only (the full card
--- edits it).
+-- ONE popup, reused: a second Show paints the next person into the same frame where it stands.
+--
+-- ITS PLACE. A closed popup opens at the screen's center until it is dragged by its title bar, then
+-- where it was last dropped, across sessions: `profile.popup.point` = { "TOPLEFT", "BOTTOMLEFT", x, y },
+-- in the popup's own scale. This file is its named owner and only writer (architecture-§5), as
+-- modules/Window.lua is of the window's; it has no default and no control sets it. It hangs from its
+-- top, so a taller person grows it downward. A place off a now smaller screen is moved onto the screen as
+-- it opens, never in storage.
+--
+-- THE INSPECT. Each opening (a closed popup shown, or another person in an open one) asks once for a
+-- manual inspect when the person is a unit the client can inspect now (Card.UnitFor), so the gear is
+-- fresh by the time it is read.
 --
 -- THE MARKS (standalone-windows, *Title-bar controls*). The popup opens on its own from Blizzard's
 -- chat and unit menus, not from a control on a Better Who window, so it is not a companion window:
--- it carries settings and close. No lock (it keeps no place to lock) and no minimize (the popup
--- carve-out). The title reads the bare name (BRAND_SHORT); the person's name heads the verdict strip.
--- It fades (NS.FadeShow / NS.FadeHide), Escape closes it (UISpecialFrames), and the stand-down closes
--- it with the addon.
+-- it carries settings and close, no lock and no minimize (the popup carve-out). The title reads the bare
+-- name (BRAND_SHORT); the person's name heads the card. It fades (NS.FadeShow / NS.FadeHide), Escape
+-- closes it (UISpecialFrames), and the stand-down closes it with the addon.
 --
 -- REPAINTS. NS.MSG.PERSON_UPDATED for the shown person, or for everyone (a nil key: prune, purge),
 -- repaints an open popup; a closed one is not painted. A skin switch repaints it too.
 --
--- LOAD ORDER. After modules/Card.lua (NS.Card's verdict strip builders, read at CALL time) and
--- core/Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE.
+-- LOAD ORDER. After modules/Card.lua, modules/CardView.lua and modules/CardData.lua, read at CALL time
+-- but for the file-scope upvalues, and core/Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus
+-- target from at FILE SCOPE.
 
 NS.Popup = NS.Popup or {}
 local Popup = NS.Popup
 local L, C = NS.L, NS.Constants
-local CD = NS.CardData
+local CD, CV = NS.CardData, NS.CardView
 local P = C.POPUP
-
-local PAD, LINE, BTN_H, KEY_W = 8, 14, 20, 70
+local BODY_W = P.WIDTH - 2      -- inside the window's edge
+local SHORT_FORM = { invite = true }   -- the actions a stranger's popup leaves out
 
 local frame, shownKey   -- built on the first Show; the person it shows
 Popup.__paints = 0      -- how many paints ran (the suites read it)
 
-local function blank(v) return v == nil or v == "" end
-
---- The popup's model for `key`: { key, known, verdict (CardData's strip; a stranger's line says
---- there is no /who result), ilvl ("61 · 2 d ago"), first ("4 months ago"), note }; a missing part is
---- nil.
+--- The popup's model for `key`: CardData's, a stranger's line saying there is no /who result.
 --- @param key string
 --- @return table
 function Popup.Model(key)
-    local card = CD.Build(key)
-    local m = { key = key, known = card.known, verdict = card.verdict }
-    if not card.known then
-        m.verdict.line = L["No /who result; never seen"]
-        return m
-    end
-    local p = NS.Store.Person(key) or {}
-    local now = CD.now()
-    local ins = p.inspect
-    if ins and type(ins.ilvl) == "number" then
-        local ilvl, age = tostring(math.floor(ins.ilvl + 0.5)), CD.Age(ins.t, now)
-        m.ilvl = age and (ilvl .. " · " .. age) or ilvl
-    end
-    m.first = CD.Age(p.firstSeen, now)
-    if not blank(p.note) then m.note = p.note end
+    local m = CD.Build(key)
+    if m.stranger then m.verdict.line = L["No /who result; never seen"] end
     return m
+end
+
+-- ── its place (see the header) ──────────────────────────────────────────────────────────────
+
+-- `v` as a coordinate: a finite number that is not a secret, else nil.
+local function coord(v)
+    if NS.Compat.IsSecret(v) or type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then
+        return nil
+    end
+    return v
+end
+
+local function savedPlace()
+    local p = NS.db and NS.db.profile.popup
+    local pt = type(p) == "table" and p.point
+    if type(pt) ~= "table" then return nil end
+    local x, y = coord(pt[3]), coord(pt[4])
+    if x and y then return x, y end
+    return nil
+end
+
+-- The drop: kept from the popup's top left, and the popup hung from there.
+local function savePlace()
+    local x, y = coord(frame:GetLeft()), coord(frame:GetTop())
+    if not (x and y and NS.db) then return end
+    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", x, y } }
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+end
+
+-- UIParent's size in the popup's own units (a SetPoint offset counts in those), or nil when unreadable.
+local function screen()
+    local w, h, s = coord(UIParent:GetWidth()), coord(UIParent:GetHeight()), coord(frame:GetScale())
+    if not (w and h and s) or w <= 0 or h <= 0 or s <= 0 then return nil end
+    return w / s, h / s
+end
+
+-- Place a closed popup, `height` tall.
+local function place(height)
+    frame:ClearAllPoints()
+    local x, y = savedPlace()
+    if not x then
+        frame:SetPoint("TOP", UIParent, "CENTER", 0, height / 2)
+        return
+    end
+    local w, h = screen()
+    if w then
+        x = math.max(0, math.min(x, w - P.WIDTH))
+        y = math.min(h, math.max(y, height))   -- one taller than the screen keeps its title bar on it
+    end
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
 end
 
 -- ── the frame ───────────────────────────────────────────────────────────────────────────────
@@ -95,7 +137,10 @@ local function buildTitle(f)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
     bar:SetScript("OnDragStart", function() f:StartMoving() end)
-    bar:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    bar:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+        savePlace()
+    end)
     f.titleBar = bar
     f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
@@ -104,10 +149,9 @@ local function buildTitle(f)
     buildMarks(f, bar)
 end
 
-local function openInMain()
-    local key = shownKey
+local function openInMain(key)
     Popup.Hide()
-    if key then NS.MainWindow.ShowCard(key) end
+    NS.MainWindow.ShowCard(key)
 end
 
 local function buildBody(f)
@@ -116,15 +160,10 @@ local function buildBody(f)
     body:SetPoint("TOPRIGHT", f.titleBar, "BOTTOMRIGHT", 0, 0)
     body:SetHeight(1)
     f.body = body
-    NS.Card.BuildVerdict(f, body)
-    f.rows = {}
-    for i = 1, 2 do
-        local k, v = NS.Card.Text(body, nil, "text.muted"), NS.Card.Text(body)
-        k:SetWidth(KEY_W)
-        f.rows[i] = { k = k, v = v }
-    end
-    f.noteText = NS.Card.Text(body)
-    f.open = NS.Card.Button(body, 132, L["Open in Better Who ▸"], openInMain)
+    f.header, f.tags, f.stats = CV.BuildHeader(body), CV.BuildTags(body), CV.BuildStats(body)
+    f.gear, f.whereabouts, f.note = CV.BuildGear(body), CV.BuildWhereabouts(body), CV.BuildNote(body)
+    f.actions = NS.Card.BuildActions(body, { "open", "whisper", "invite", "more" },
+        function() return shownKey end, openInMain)
 end
 
 local function build()
@@ -143,61 +182,29 @@ local function build()
     NS.Skin.Shell(f, { noTopBar = true })
     NS.Skin.Header(f, { bars = { f.titleBar } })
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, P.NAME) end
+    f:SetScript("OnHide", function()
+        CV.LeaveNote(f.note)
+        NS.CloseMenu()
+    end)
     f.fader = NS.Fader(f, function() return NS.GetSetting("alpha") or 1 end)
     return f
 end
 
--- Lay line `row` at `y` under the strip with `label` and `value`; a nil value hides it. Answers the y after.
-local function layRow(row, y, label, value)
-    row.k:SetShown(value ~= nil)
-    row.v:SetShown(value ~= nil)
-    if value == nil then return y end
-    row.k:ClearAllPoints()
-    row.k:SetPoint("TOPLEFT", frame.body, "TOPLEFT", PAD, -y)
-    row.v:ClearAllPoints()
-    row.v:SetPoint("TOPLEFT", frame.body, "TOPLEFT", PAD + KEY_W + 4, -y)
-    row.v:SetPoint("TOPRIGHT", frame.body, "TOPRIGHT", -PAD, -y)
-    row.k:SetText(label)
-    row.v:SetText(value)
-    return y + LINE
-end
-
+-- Paint the shown person; answers the popup's height.
 local function paint()
-    if not (frame and shownKey) then return end
     Popup.__paints = Popup.__paints + 1
-    local m = Popup.Model(shownKey)
-    local y = NS.Card.PaintVerdict(frame, m.verdict)
-    y = layRow(frame.rows[1], y, L["Item level"], m.ilvl)
-    y = layRow(frame.rows[2], y, L["First seen"], m.first)
-    local note = frame.noteText
-    note:SetShown(m.note ~= nil)
-    if m.note then
-        note:ClearAllPoints()
-        note:SetPoint("TOPLEFT", frame.body, "TOPLEFT", PAD, -(y + 4))
-        note:SetPoint("TOPRIGHT", frame.body, "TOPRIGHT", -PAD, -(y + 4))
-        note:SetText(m.note)
-        y = y + 4 + LINE
-    end
-    frame.open:ClearAllPoints()
-    frame.open:SetPoint("TOPLEFT", frame.body, "TOPLEFT", PAD, -(y + 6))
-    frame.open:Show()
-    y = y + 6 + BTN_H + PAD
-    frame.body:SetHeight(y)
-    frame:SetHeight(titleHeight() + 2 + y)
-end
-
--- Place a closed popup beside the cursor, else at the screen's center (see the header).
-local function place()
-    frame:ClearAllPoints()
-    local x, y = NS.Compat.CursorPosition()
-    if x and y then
-        -- the cursor is in UIParent's units; a SetPoint offset counts in the frame's own (Scale)
-        local s = frame:GetScale()
-        if type(s) ~= "number" or s <= 0 then s = 1 end
-        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (x + P.CURSOR_X) / s, (y + P.CURSOR_Y) / s)
-    else
-        frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    end
+    local f, key, m = frame, shownKey, Popup.Model(shownKey)
+    local y = CV.Place(f.header, 0, CV.PaintHeader(f.header, m.verdict))
+    y = CV.Place(f.tags, y, CV.PaintTags(f.tags, key, m.verdict.tags, BODY_W))
+    y = CV.Place(f.stats, y, CV.PaintStats(f.stats, m.stats, BODY_W))
+    y = CV.Place(f.gear, y, CV.PaintGear(f.gear, CD.Section(m, "gear"), BODY_W))
+    y = CV.Place(f.whereabouts, y, CV.PaintWhereabouts(f.whereabouts, CD.Section(m, "whereabouts"), BODY_W))
+    y = CV.Place(f.note, y, CV.PaintNote(f.note, key, CD.Section(m, "note").text))
+    y = CV.Place(f.actions, y, NS.Card.PaintActions(f.actions, m.stranger and SHORT_FORM or nil))
+    f.body:SetHeight(y)
+    local height = titleHeight() + 2 + y
+    f:SetHeight(height)
+    return height
 end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
@@ -222,18 +229,23 @@ function Popup.Show(key)
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
     local f = frame or build()
+    local open, another = Popup.IsShown(), key ~= shownKey
     shownKey = key
     f:SetScale(NS.GetSetting("scale") or 1)
-    if not Popup.IsShown() then
-        place()
+    local height = paint()
+    if not open then
+        place(height)
         NS.FadeShow(f)
     end
-    paint()
+    if another or not open then NS.Card.Run("inspect", key) end
     return true
 end
 
+--- Close the popup, saving a note being typed.
 function Popup.Hide()
-    if frame then NS.FadeHide(frame) end
+    if not frame then return end
+    CV.LeaveNote(frame.note)
+    NS.FadeHide(frame)
 end
 
 -- A skin switch repaints an open popup.

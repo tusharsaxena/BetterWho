@@ -277,13 +277,13 @@ Total.
 - searchtab: a row click shows that person's card
 - searchtab: an empty box searches nothing and says how to search
 
-### test_card.lua (12)
+### test_card.lua (18)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
 - card_new_to_you_tag: New to you marks a person with no history before today
-- card_grouped_tag: Grouped N× with when last, from Better Who's own group record
-- card_with_you_and_seen: the timeline lists groups and their loot; Seen reads the history
+- card_grouped_tag: Grouped N×, its tooltip with when and where last, from Better Who's own group record
+- card_with_you_and_whereabouts: the timeline lists groups and their loot; Whereabouts reads the history
 - card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
 - card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
 - card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm
@@ -291,14 +291,26 @@ Total.
 - card_forget_with_a_focused_note: Forget never brings the person back through the note
 - card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
 - card_age_text: ages read now, minutes, hours, days, months
+- card_stats: seen, last seen, known for and item level, an unknown figure left out
+- card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending
+- card_gear_old_inspect: an inspect stored before the slot states draws its items and calls nothing empty
+- card_header: the class mark, and no specialization in brackets when it is the class's name
+- card_tags_row: a click on the player's own tag removes it, on the others nothing
+- card_controls_tip: every control of the full card has a tooltip, and Whisper is its primary button
 
-### test_popup.lua (7)
+### test_popup.lua (13)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
-- popup_model: the verdict strip, the item level with its age, first seen and the note
+- popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
+- popup_height: the popup's height follows its content
 - popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
-- popup_scaled_at_cursor: the popup's offsets count in its own scale, so it opens at the cursor
-- popup_open_in_main: Open in Better Who shows the full card in the main window and closes the popup
+- popup_note: the note is typed in the popup, saved as the card saves it, and never painted over
+- popup_forget: Forget with a draft in the popup's note never brings the person back
+- popup_place: it opens at the screen's center, then where it was last dropped, across sessions
+- popup_place_offscreen: a place off a now smaller screen opens on screen
+- popup_inspects: opening it asks for an inspect of a unit the client can inspect, once per opening
+- popup_open_in_main: Open full card shows the full card in the main window and closes the popup
+- popup_more: More opens the full card's menu, and a stranger's has only what can be done to a name
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 
@@ -604,8 +616,8 @@ Total.
 | test_window.lua | 14 |
 | test_mainwindow.lua | 19 |
 | test_searchtab.lua | 7 |
-| test_card.lua | 12 |
-| test_popup.lua | 7 |
+| test_card.lua | 18 |
+| test_popup.lua | 13 |
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
 | test_guilds.lua | 13 |
@@ -633,4 +645,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **431** |
+| **Total** | **443** |

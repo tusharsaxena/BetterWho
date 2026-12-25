@@ -31,6 +31,9 @@
 - `profile.window.point` and `profile.window.size`: the drop point and size, no default (the window
   opens centered at `C.WINDOW`'s size; either size is cut to the screen when it opens, never in storage). Owner and only writer: `modules/Window.lua` (a title-bar drag's
   end, a resize's end, Reset position).
+- `profile.popup.point`: the popup card's place, `{ "TOPLEFT", "BOTTOMLEFT", x, y }` in its own scale, no
+  default (no `popup` table: it opens at the screen's center). A place off the screen is moved onto it as
+  the popup opens, never in storage. Owner and only writer: `modules/Popup.lua` (a title-bar drag's end).
 - `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
   `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, search }`, no
   default (a tab without one opens on the stock view: every sighting, newest first); the table goes

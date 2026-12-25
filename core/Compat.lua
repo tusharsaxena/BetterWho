@@ -257,6 +257,19 @@ function Compat.ClassColor(token)
   return r, g, b
 end
 
+--- A class token's icon as an atlas name ("classicon-warrior", the class mark on both cards), or nil: no
+--- token, or a client that does not hold the atlas (C_Texture.GetAtlasInfo), which would draw nothing.
+--- @param token string
+--- @return string|nil
+function Compat.ClassIcon(token)
+  token = plainText(token)
+  local tex = C_Texture
+  if not (token and type(tex) == "table" and type(tex.GetAtlasInfo) == "function") then return nil end
+  local atlas = "classicon-" .. token:lower()
+  local ok, info = pcall(tex.GetAtlasInfo, atlas)
+  return ok and type(info) == "table" and atlas or nil
+end
+
 --- This client's race names the player's /who can return: the player's faction's and the neutral
 --- ones, or every race when the faction is not known (a fresh copy).
 --- @return string[]
@@ -831,20 +844,6 @@ function Compat.NameDialogOpen()
     if fn(which) then return true end
   end
   return false
-end
-
---- The cursor in UIParent's units (GetCursorPosition over UIParent's effective scale), where the popup
---- card opens; never stored. Nil with no API, a secret or anything not a number.
---- @return number|nil x
---- @return number|nil y
-function Compat.CursorPosition()
-  local fn, ui = _G.GetCursorPosition, _G.UIParent
-  if type(fn) ~= "function" or not ui then return nil end
-  local x, y = fn()
-  local s = ui:GetEffectiveScale()
-  if Compat.IsSecret(x) or Compat.IsSecret(y) then return nil end
-  if type(x) ~= "number" or type(y) ~= "number" or type(s) ~= "number" or s <= 0 then return nil end
-  return x / s, y / s
 end
 
 local APPLICANT_PAINTER = "LFGListApplicationViewer_UpdateApplicantMember"

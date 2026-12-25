@@ -59,7 +59,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ChatEditBoxOpen()` | whether a chat edit box is open | `ChatFrameUtil.GetActiveWindow`, else `ChatEdit_GetActiveWindow` |
 | `NameDialogOpen()` | whether a dialog that takes a shift-clicked name is open (Add friend, Ignore, guild invite, channel invite) | `StaticPopup_Visible` |
 | `HookApplicantMember(fn)` | runs `fn(member, applicantID, memberIdx, ...)` after each Group Finder applicant row is painted; Retail only (declared), false on WoW Forever | `hooksecurefunc`, `LFGListApplicationViewer_UpdateApplicantMember` |
-| `CursorPosition()` | the cursor in UIParent's units, where the popup card opens (never stored), or nil (no API, a secret) | `GetCursorPosition`, `UIParent:GetEffectiveScale` |
+| `ClassIcon(token)` | a class's icon as an atlas name, for the class mark on both cards, or nil (the card then draws the class's initial) | `C_Texture.GetAtlasInfo` |
 | `ApplicantMemberName(id, idx)` | an applicant member's name, plain, or nil (loading, secret, a raise) | `C_LFGList.GetApplicantMemberInfo` |
 | `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
 | `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |

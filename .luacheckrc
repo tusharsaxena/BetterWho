@@ -37,7 +37,7 @@ read_globals = {
   "CheckInteractDistance", "NotifyInspect", "ClearInspectPlayer", "hooksecurefunc", "GetInventoryItemLink", "GetInventoryItemID",
   "C_PaperDollInfo", "C_SpecializationInfo", "GetInspectSpecialization", "C_Traits",
   -- the character card's reads and actions (core/Compat.lua, BW-CARD)
-  "GetSpecializationInfoByID", "RaiderIO", "C_Item", "GetItemIcon", "ITEM_QUALITY_COLORS", "ChatFrameUtil",
+  "GetSpecializationInfoByID", "C_Texture", "CreateColor", "RaiderIO", "C_Item", "GetItemIcon", "ITEM_QUALITY_COLORS", "ChatFrameUtil",
   "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }
