@@ -103,9 +103,11 @@ L["Change %s to %s? History past the new limit is deleted. This cannot be undone
 L["Charts over your sightings: classes, levels, zones, guilds and busy hours."] = true
 L["Click for their card, right-click for more."] = true
 L["Click to fold this group."] = true
+L["Click to open their card on the History tab."] = true
 L["Click to sort by it, and again to turn the order round."] = true
 L["Click to unfold this group."] = true
 L["Continue: %s"] = true
+L["Copy the figures as CSV or TSV."] = true
 L["Copy the rows as CSV or TSV."] = true
 L["Data"] = true
 L["Delete every sighting, group and inspect on every character, after a confirmation. Notes and tags are kept."] = true
