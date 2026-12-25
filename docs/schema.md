@@ -23,7 +23,6 @@
 | `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
 | `capture.inspect` | `true` | Card > Gear's *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
 | `capture.reinspect` | `3600` | Card > Gear's *Re-inspect delay (seconds)* (300 to 86400); cached on `NS.Inspect.TTL` by `NS.PageRows.ApplyCache`: an automatic inspect inside this many seconds of the person's last one is not sent |
-| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record |
 | `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | Hooks > Popup card's four rows (the applicant row on Retail only), each calling `NS.Hooks.Sync`; read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the popup card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
 | `hooks.who`, `hooks.whoFrame` | `true`, `true` | Search > General's two switches, each calling `NS.WhoHook.Sync`; read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
 
@@ -43,7 +42,8 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (1) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (3) |
+| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua` |
 | `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
@@ -122,3 +122,6 @@ a tag keeps the note, the tags and their identity. The interned lists only grow 
 
 `core/Database.lua` runs every step above the stored version, in order, once. Version 1 is a no-op
 that stamps a fresh store. Version 2 makes the history store's four tables (`NS.Store.EnsureTables`).
+Version 3 moves the retention from every profile to `global.retention`: each value becomes the longest any
+stored profile held (a profile with no stored value counts at the default), so the move deletes nothing,
+and the profile copies are removed.

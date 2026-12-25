@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (16)
+### test_settings.lua (17)
 
 - settings: the pages register General, the six feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -42,6 +42,7 @@ Total.
 - settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
 - settings: a shorter retention asks first; No writes the old value back, Yes prunes
 - settings: the Data page's Defaults confirms before it shortens retention, and refuses in combat
+- settings: the retention is account-wide; a profile switch, reset or copy leaves it alone
 - settings: Purge history… confirms, refuses in combat, and keeps notes and tags
 - settings: the recruit message reaches the recruiting view's Whisper
 - settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
@@ -54,12 +55,13 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
 
-### test_database.lua (4)
+### test_database.lua (5)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
+- database: v3 lifts the retention to the account, the longest of every profile, and drops the profile copies
 
 ### test_bus.lua (3)
 
@@ -536,9 +538,9 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 16 |
+| test_settings.lua | 17 |
 | test_locale.lua | 5 |
-| test_database.lua | 4 |
+| test_database.lua | 5 |
 | test_bus.lua | 3 |
 | test_store.lua | 18 |
 | test_store_roster.lua | 5 |
@@ -581,4 +583,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **383** |
+| **Total** | **385** |

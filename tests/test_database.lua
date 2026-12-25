@@ -34,3 +34,22 @@ test("database: a fresh profile wears the library's per-client default skin (ski
             .. tostring(NS.DEFAULT_SKIN))
     end
 end)
+
+test("database: v3 lifts the retention to the account, the longest of every profile, and drops the profile copies", function()
+    -- The owner's ruling of 2026-12-25: retention is account-wide, like the history it prunes. The lift keeps
+    -- the longest value any profile held, so the move itself deletes nothing.
+    local iNS = T.enableAddon()
+    local sv = iNS.db.sv
+    sv.profiles.Alt = { retention = { sightingsDays = 10, peopleDays = 400 } }
+    sv.profiles.Raid = { retention = { sightingsDays = 60, perPerson = 20 } }
+    iNS.db.global.schemaVersion = 2
+    iNS:RunMigrations()
+    local r = iNS.db.global.retention
+    -- red under: a lift that takes the active profile's values, or the shortest
+    assertEqual(r.sightingsDays, 60, "the longest sightings value")
+    assertEqual(r.peopleDays, 400, "the longest people value")
+    assertEqual(r.perPerson, 50, "a profile without a stored value counts at the default")
+    assertEqual(sv.profiles.Alt.retention, nil, "the profile copies are gone")
+    assertEqual(sv.profiles.Raid.retention, nil)
+    assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION)
+end)

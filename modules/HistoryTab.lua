@@ -377,9 +377,7 @@ end
 HT.Size = size
 
 local function keptDays()
-    local p = NS.db and NS.db.profile
-    local ret = p and p.retention or NS.defaults.profile.retention
-    return ret.sightingsDays or NS.defaults.profile.retention.sightingsDays
+    return NS.GetSetting("global.retention.sightingsDays") or NS.defaults.global.retention.sightingsDays
 end
 
 --- The footer's two lines: "Showing 22 of 48,210 sightings · 9 players" (or "Reading your

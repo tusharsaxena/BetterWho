@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-383%2F383_passing-green)
+![Tests](https://img.shields.io/badge/Tests-385%2F385_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -80,8 +80,8 @@ addons and never sends anything over the addon channel.
 - The same player in the same zone within an hour counts once, unless they leveled or changed guild in
   between.
 - Sightings are kept for 30 days and a player's summary for a year after you last saw them. You can
-  change both on the Data page. Anyone you gave a note or a tag stays for good. Old entries are cleared
-  a little at a time after you log in, so you won't feel it.
+  change both on the Data page, and the change applies to every character. Anyone you gave a note or
+  a tag stays for good. Old entries are cleared a little at a time after you log in, so you won't feel it.
 - When you group with someone, Better Who notes the dungeon and the loot they got. Out of combat it
   inspects your target and group members from time to time to keep their gear current.
 - History, notes, tags and saved searches belong to your account, so every character sees them.

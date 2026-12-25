@@ -118,7 +118,7 @@ end
 local dataPageCtx
 
 StaticPopupDialogs.BETTERWHO_DATA_DEFAULTS = {
-    text         = L["Restore every Data setting on this profile to its default? History past the default limits is deleted. This cannot be undone."],
+    text         = L["Restore every Data setting to its default, for every character? History past the default limits is deleted. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -187,7 +187,7 @@ local PAGES = {
     { key = "recruit", title = L["Recruit"],
       tip = L["Restore every Recruit setting on this profile to its default: the recruit message."] },
     { key = "data", title = L["Data"],
-      tip = L["Restore every Data setting on this profile to its default: Keep sightings for, Keep people for and Maximum sightings per person. When that shortens one, it asks first, then deletes the history past the new limits."],
+      tip = L["Restore every Data setting to its default (they are shared by every character): Keep sightings for, Keep people for and Maximum sightings per person. When that shortens one, it asks first, then deletes the history past the new limits."],
       defaults = confirmDataDefaults,
       afterGroup = { [PR.HISTORY_TAB] = function(ctx) PR.HistoryTail(ctx) end } },
 }

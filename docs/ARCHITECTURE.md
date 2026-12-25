@@ -31,8 +31,8 @@ store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), group
 ## Settings Schema
 
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
-the skin, the capture switches (*Inspect automatically* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message, the retention rules and the hook switches (*Replace /who output*, *Open beside the Who list*); the six feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
-minimap table and the account-wide history store `modules/Store.lua` owns: people, packed
+the skin, the capture switches (*Inspect automatically* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message and the hook switches (*Replace /who output*, *Open beside the Who list*); the six feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
+minimap table, the account-wide retention rules and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect; and the saved searches, `saved`, written by `modules/Saved.lua` alone through `NS.Store.SavedSearches`). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
 `modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone; the Search tab's sort and grouping (`search.sort`, `search.desc`, `search.groupBy`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).

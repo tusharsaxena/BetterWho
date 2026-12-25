@@ -26,8 +26,6 @@ NS.defaults = {
         search = { sort = "name", desc = false, groupBy = "none", replyTimeout = 5 },
         -- The history store's rules (modules/Store.lua, spec §6.3 and §6.5). `capture.cooldown`: a
         -- sighting of the same person in the same zone inside this many seconds is a dedupe.
-        -- `retention`: raw sightings are kept `sightingsDays`, a person's summary `peopleDays` after
-        -- they were last seen, and at most `perPerson` sightings per person (newest kept).
         -- Where capture is on (modules/Capture.lua, spec §6.4): `who` records /who rows, `world`
         -- every unit source (nameplates, target, mouseover, group, inspect), `capitals` the capital
         -- cities (defaults/Capitals.lua), and `zones` lists the zones never recorded, by name.
@@ -36,7 +34,6 @@ NS.defaults = {
         -- asks for the same person again (modules/Inspect.lua's TTL).
         capture = { cooldown = 3600, who = true, world = true, capitals = true, zones = {}, inspect = true,
             reinspect = 3600 },
-        retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50 },
         -- The ways in that hook the game (spec §3, modules/WhoHook.lua and modules/Hooks.lua; each its own switch, spec §3's
         -- last line). `who` is *Replace /who output*: a typed /who runs in Better Who, and Blizzard's Who
         -- list and the chat's /who lines stay quiet while Better Who searches; off, Blizzard's /who is
@@ -62,5 +59,9 @@ NS.defaults = {
     -- 0, never the current version: AceDB strips a value equal to its default at logout and
     -- backfills it onto legacy accounts (savedvariables-§1). minimap is LibDBIcon's own table,
     -- shared with the Minimap button row (launcher-§3).
-    global = { schemaVersion = 0, minimap = { hide = false } },
+    -- `retention` is account-wide (the owner's ruling of 2026-12-25), like the history it prunes: raw sightings
+    -- are kept `sightingsDays`, a person's summary `peopleDays` after they were last seen, and at most
+    -- `perPerson` sightings per person (newest kept). Schema step 3 (core/Database.lua) lifted it out of the profiles.
+    global = { schemaVersion = 0, minimap = { hide = false },
+        retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50 } },
 }

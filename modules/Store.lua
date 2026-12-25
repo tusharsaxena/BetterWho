@@ -433,11 +433,11 @@ end
 -- ── the record ───────────────────────────────────────────────────────────────────────────────
 
 local function config()
-    local p = NS.db and NS.db.profile
-    local d = NS.defaults.profile
-    local cap, ret = p and p.capture or d.capture, p and p.retention or d.retention
-    return cap.cooldown or d.capture.cooldown, ret.sightingsDays or d.retention.sightingsDays,
-        ret.peopleDays or d.retention.peopleDays, ret.perPerson or d.retention.perPerson
+    local p, g = NS.db and NS.db.profile, NS.db and NS.db.global
+    local d, dr = NS.defaults.profile, NS.defaults.global.retention
+    local cap, ret = p and p.capture or d.capture, g and g.retention or dr
+    return cap.cooldown or d.capture.cooldown, ret.sightingsDays or dr.sightingsDays,
+        ret.peopleDays or dr.peopleDays, ret.perPerson or dr.perPerson
 end
 
 local function newPerson(key, t)

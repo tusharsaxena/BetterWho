@@ -22,7 +22,8 @@ local TODAY = {
     ["hooks.who"] = true, ["hooks.whoFrame"] = true, ["hooks.shiftClick"] = true, ["hooks.chatMenu"] = true,
     ["hooks.unitMenu"] = true, ["hooks.applicant"] = true,
     ["recruit.message"] = "Hi {name}! My guild is recruiting. Would you like an invite?",
-    ["retention.sightingsDays"] = 30, ["retention.peopleDays"] = 365, ["retention.perPerson"] = 50,
+    ["global.retention.sightingsDays"] = 30, ["global.retention.peopleDays"] = 365,
+    ["global.retention.perPerson"] = 50,
 }
 
 local function rowsOn(NS, page)
@@ -73,7 +74,9 @@ test("settings: every feature row defaults to what the addon did before the row 
         seen = seen + 1
         -- red under: a default "improved" in the row or the defaults tree
         assertEqual(row.default, today, path .. "'s row default")
-        assertEqual(NS.ResolvePath(NS.defaults.profile, path), today, path .. " in defaults/Profile.lua")
+        local tree, rel = NS.defaults.profile, path
+        if path:sub(1, 7) == "global." then tree, rel = NS.defaults.global, path:sub(8) end
+        assertEqual(NS.ResolvePath(tree, rel), today, path .. " in defaults/Profile.lua")
     end
     local zones = NS.FindSchemaRow("capture.zones")
     assertTrue(zones ~= nil and type(zones.default) == "table" and #zones.default == 0, "the zone list starts empty")
@@ -102,7 +105,7 @@ end)
 
 test("settings: a /bwho set past a number row's range is held inside it (options-ui-§28)", function()
     local NS = T.enableAddon()
-    for _, path in ipairs({ "capture.cooldown", "search.replyTimeout", "capture.reinspect", "retention.perPerson" }) do
+    for _, path in ipairs({ "capture.cooldown", "search.replyTimeout", "capture.reinspect", "global.retention.perPerson" }) do
         local row = NS.FindSchemaRow(path)
         NS.Slash:OnSlash("set " .. path .. " 999999")
         local v = NS.GetSetting(path)
@@ -223,26 +226,26 @@ test("settings: a shorter retention asks first; No writes the old value back, Ye
     local realSchedule = NS.Capture.SchedulePrune
     NS.Capture.SchedulePrune = function() pruned = pruned + 1 end
     m.__popups = {}
-    NS.SetByPath("retention.sightingsDays", 60)
+    NS.SetByPath("global.retention.sightingsDays", 60)
     assertEqual(#m.__popups, 0, "a longer retention deletes nothing and asks nothing")
-    NS.SetByPath("retention.sightingsDays", 7)
+    NS.SetByPath("global.retention.sightingsDays", 7)
     assertEqual(m.__popups[1], "BETTERWHO_SHORTEN", "a shorter one asks")
     local popup = m.StaticPopupDialogs.BETTERWHO_SHORTEN
     popup.OnHide()
     -- red under: a decline that keeps the refused value
-    assertEqual(NS.GetSetting("retention.sightingsDays"), 60, "No puts the confirmed value back")
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 60, "No puts the confirmed value back")
     assertEqual(pruned, 0)
-    NS.SetByPath("retention.sightingsDays", 7)
+    NS.SetByPath("global.retention.sightingsDays", 7)
     popup.OnAccept()
     popup.OnHide()
-    assertEqual(NS.GetSetting("retention.sightingsDays"), 7, "Yes keeps it")
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 7, "Yes keeps it")
     assertEqual(pruned, 1, "and starts the prune")
     -- a reset (a bulk write) asks nothing and prunes
     m.__popups = {}
-    NS.SetByPath("retention.perPerson", 100)
+    NS.SetByPath("global.retention.perPerson", 100)
     NS.Helpers.RestoreDefaults("data")
     assertEqual(#m.__popups, 0, "the bulk write itself asks nothing (the Defaults button asks, below)")
-    assertEqual(NS.GetSetting("retention.perPerson"), 50)
+    assertEqual(NS.GetSetting("global.retention.perPerson"), 50)
     assertTrue(PR ~= nil)
     NS.Capture.SchedulePrune = realSchedule
 end)
@@ -254,33 +257,49 @@ test("settings: the Data page's Defaults confirms before it shortens retention, 
     NS.Capture.SchedulePrune = function() pruned = pruned + 1 end
     local ctx = showPage(NS, "data")
     -- nothing above its default: Defaults deletes nothing, so it resets with no popup
-    NS.SetByPath("retention.peopleDays", 30)
+    NS.SetByPath("global.retention.peopleDays", 30)
     m.__popups = {}
     ctx.panel.defaultsOnClick()
     assertEqual(#m.__popups, 0, "a Defaults that only lengthens asks nothing")
-    assertEqual(NS.GetSetting("retention.peopleDays"), 365)
+    assertEqual(NS.GetSetting("global.retention.peopleDays"), 365)
     assertEqual(pruned, 0, "and prunes nothing")
     -- a value above its default: the press asks, and nothing changes until Yes
-    NS.SetByPath("retention.sightingsDays", 365)
-    NS.SetByPath("retention.perPerson", 500)
+    NS.SetByPath("global.retention.sightingsDays", 365)
+    NS.SetByPath("global.retention.perPerson", 500)
     m.__popups = {}
     ctx.panel.defaultsOnClick()
     -- red under: the click resetting and pruning at once
     assertEqual(m.__popups[1], "BETTERWHO_DATA_DEFAULTS", "a shortening Defaults asks")
-    assertEqual(NS.GetSetting("retention.sightingsDays"), 365, "nothing reset on the click")
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 365, "nothing reset on the click")
     assertEqual(pruned, 0, "nothing pruned on the click")
     local popup = m.StaticPopupDialogs.BETTERWHO_DATA_DEFAULTS
     assertTrue(popup.text:find("deleted", 1, true) ~= nil, "the popup says history is deleted")
     local realCombat = m.InCombatLockdown
     m.InCombatLockdown = function() return true end
     popup.OnAccept()
-    assertEqual(NS.GetSetting("retention.perPerson"), 500, "the accept refused in combat")
+    assertEqual(NS.GetSetting("global.retention.perPerson"), 500, "the accept refused in combat")
     m.InCombatLockdown = realCombat
     popup.OnAccept()
-    assertEqual(NS.GetSetting("retention.sightingsDays"), 30, "Yes restores the defaults")
-    assertEqual(NS.GetSetting("retention.perPerson"), 50)
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 30, "Yes restores the defaults")
+    assertEqual(NS.GetSetting("global.retention.perPerson"), 50)
     assertTrue(pruned >= 1, "and starts the prune")
     NS.Capture.SchedulePrune = realSchedule
+end)
+
+test("settings: the retention is account-wide; a profile switch, reset or copy leaves it alone", function()
+    local NS = T.enableAddon()
+    NS.SetByPath("global.retention.sightingsDays", 90)
+    NS.db:SetProfile("Other")
+    -- red under: retention read from the profile
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 90, "a switch keeps it")
+    NS.ResetProfileCounted(NS.db)
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 90, "Reset all settings keeps it")
+    assertEqual(NS.db.profile.retention, nil, "no profile copy is made")
+    for _, path in ipairs({ "global.retention.sightingsDays", "global.retention.peopleDays",
+        "global.retention.perPerson" }) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(tostring(row.desc):find("every character", 1, true) ~= nil, path .. " says it is shared")
+    end
 end)
 
 test("settings: Purge history… confirms, refuses in combat, and keeps notes and tags", function()

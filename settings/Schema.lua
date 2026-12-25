@@ -234,7 +234,8 @@ end
 --- The global reset is a profile reset (options-ui-§12), counted for its one [Set] line.
 function NS.ResetProfileCounted(db)
     S.ResetCounted(function() db:ResetProfile() end, function(row)
-        return row.path ~= MINIMAP_PATH and row.page ~= "profiles"
+        -- a profile reset leaves the account-wide rows (`global.*`, the retention) alone, so they are not counted
+        return row.path ~= MINIMAP_PATH and row.page ~= "profiles" and row.path:sub(1, 7) ~= "global."
     end)
 end
 

@@ -22,7 +22,7 @@ theme, and a retired number is never reused.
 | SAVED-1..7 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin, a partial run, a run that outlives test mode |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
-| SETTINGS-1..13 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
+| SETTINGS-1..14 | Feature pages | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
 | TEST-1..6 | Test mode | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded |
 | SIM-1..6 | Simulator | The simulator's panel, the Sim mode row, the three scenarios, the refusals |
 | STATE-1..1 | State | Disable and enable |
@@ -542,6 +542,12 @@ theme, and a retired number is never reused.
 
 - **Do:** Data > History: set *Keep sightings for* to 90 (press Yes if asked), then press the Data page's **Defaults**; press No, then press it again and press Yes. Then set *Keep people for* to 30 (Yes) and press **Defaults** again.
 - **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 30, 365 and 50 and sightings older than 30 days leave the History tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
+- **Result:**
+
+### SETTINGS-14
+
+- **Do:** On one character, set Data > *Keep sightings for* to 45. Log in on another character (or switch profile in Profiles) and open Data > History. Then press Profiles' reset and look again.
+- **Expect:** Both characters and both profiles show 45: the retention is shared by every character, and a profile reset leaves it at 45. Each row's tooltip says it is shared by every character. After the update from an older build, the rows show the longest value any of your profiles had.
 - **Result:**
 
 ## Test mode
