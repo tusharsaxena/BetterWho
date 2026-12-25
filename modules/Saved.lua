@@ -560,14 +560,19 @@ end
 
 -- ── the pin ─────────────────────────────────────────────────────────────────────────────────
 
---- The Search tab's Filter menu rows: each pinned search (a click runs it), then Save this search.
+--- The Search tab's Filter menu rows: each pinned search (a click runs it), then Save this search. A
+--- pinned row holds the menu open until its /who is sent: WoW Forever blocks one sent from a button
+--- already hidden (docs/forever-quirks.md).
 --- @return table[]
 function S.MenuRows()
     local rows = {}
     for _, e in ipairs(data().list) do
         if e.pin then
             local id = e.id
-            rows[#rows + 1] = { label = e.name, onClick = function() S.Run(id) end }
+            rows[#rows + 1] = { label = e.name, keepOpen = true, onClick = function()
+                S.Run(id)
+                NS.CloseMenu()
+            end }
         end
     end
     rows[#rows + 1] = { label = L["Save this search"], disabled = not NS.SearchTab.CanSave(),

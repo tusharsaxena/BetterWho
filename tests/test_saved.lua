@@ -591,3 +591,20 @@ test("saved_run_root_crossing: a run started over test mode's sample root never 
     Store.Overlay(nil)
     if not ok then error(err, 0) end
 end))
+
+-- red under: a row the menu hides before its onClick (WoW Forever blocks a /who sent from a hidden button)
+test("saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after", fresh(function()
+    install(function() return {} end)
+    local e = S.Create("RUNT online", 'g-"RUNT"')
+    S.SetOption(e.id, "pin", true)
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    local menu = NS.ContextMenu(pane.filterButton, S.MenuRows())
+    local real, open = M.C_FriendList.SendWho, nil
+    M.C_FriendList.SendWho = function(...) open = menu:IsShown() return real(...) end
+    menu.buttons[1]:GetScript("OnClick")(menu.buttons[1], "LeftButton")
+    assertEqual(open, true, "open while the /who is sent")
+    assertFalse(menu:IsShown(), "and closed after")
+    menu:__fire("OnHide")   -- the client's, which lets go of the outside-press event
+    NS.Window.Hide()
+end))

@@ -12,7 +12,8 @@ local addonName, NS = ...
 -- there; the stop attaches the real root again. The scratch starts empty (builder's call): the real
 -- history is never copied, so a simulated person never meets a real one and a large history costs
 -- the start nothing. The runner's search, the open group set and the inspect queue are cleared at
--- the start and again at the stop, so neither the real ones nor the simulated ones cross the line.
+-- the start and again at the stop, so neither the real ones nor the simulated ones cross the line, and
+-- the Search tab drops its filters and selected saved search and repaints (NS.SearchTab.WorldChanged).
 -- Purge history… refuses while a session runs (settings/PageRows.lua, H5). A note being typed at either
 -- edge is saved first, into the history it was typed over, and a card left on a simulated person closes.
 --
@@ -58,6 +59,7 @@ end
 
 local function storeChanged()
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
+    NS.SearchTab.WorldChanged()
 end
 
 --- A session's preparation (the seam is already on): the scratch root attached, the world built from

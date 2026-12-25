@@ -23,7 +23,8 @@ local addonName, NS = ...
 --
 -- THE BOX SAYS WHAT RAN. A search a control here started (a saved or recent row, Run now, a pinned search, the
 -- login reminder's link, the builder) is written into the box, which lets go of the keys (ST.ShowSearch). A
--- typed /who is written too, but never into a box being typed in.
+-- typed /who is written too, but never into a box being typed in. When that search goes with nothing in its
+-- place (test mode or a simulation over), the box is emptied while it still holds what was written.
 --
 -- THE BAR'S ROOM (ST.BarLayout). The box keeps BOX_MIN pixels: a pane too narrow for it beside all five buttons
 -- puts Build…, Save, Filter and Group on a second row, the box and Search keeping the first.
@@ -45,7 +46,8 @@ local addonName, NS = ...
 --
 -- STATE. The sort column, its direction and the grouping are `profile.search` (sort, desc, groupBy),
 -- written by this file alone (docs/schema.md). The filters are session-only: they belong to the
--- results in hand. The list draws through LibKa0s-Widgets-1.0's VirtualList, a fixed pool of rows,
+-- results in hand, so a search that starts, from any way in, drops them (a saved one then puts its own
+-- on), and so does a world taking another's place (ST.WorldChanged). The list draws through LibKa0s-Widgets-1.0's VirtualList, a fixed pool of rows,
 -- so a long result costs the rows on screen.
 --
 -- SAVED SEARCHES (BW-SAVED) pin rows to the Filter menu through ST.AddMenuSource; this file draws them
@@ -450,7 +452,8 @@ end
 
 -- Whether `text` is the search in hand `st`: its own text, or what was typed for it.
 local function isInHand(text, st, pane)
-    return st.search ~= nil and (text == st.search or (pane ~= nil and pane.ranText == text))
+    return st.search ~= nil
+        and (text == st.search or (pane ~= nil and pane.ranSerial == st.serial and pane.ranText == text))
 end
 
 -- What Save would keep: the box's text, else the search in hand; nil for neither.
@@ -478,7 +481,7 @@ end
 function ST.ShowSearch()
     local pane, st = thePane(), NS.WhoRunner.State()
     if not (pane and pane.box and st.search) then return end
-    pane.ranText, pane.boxSerial = nil, st.serial
+    pane.ranText, pane.boxSerial, pane.syncedText = nil, st.serial, st.search
     pane.box:ClearFocus()
     pane.box:SetText(st.search)
     ST.PaintBar(pane)
@@ -503,11 +506,15 @@ function ST.Submit(text, pane)
         if st.canContinue then return NS.WhoRunner.Continue() end
         return false
     end
-    if pane then pane.ranText = text end
     local terms = NS.Saved.Terms(text)
-    local sent = NS.WhoRunner.Start(#terms > 1 and terms or text)
-    if sent and not pane then ST.ShowSearch() end
-    return sent
+    if not NS.WhoRunner.Start(#terms > 1 and terms or text) then return false end
+    if pane then
+        pane.ranText, pane.ranSerial = text, NS.WhoRunner.State().serial
+        ST.PaintBar(pane)   -- the start's own paint did not know the text yet
+    else
+        ST.ShowSearch()
+    end
+    return true
 end
 
 -- ── construction ────────────────────────────────────────────────────────────────────────────
@@ -530,15 +537,9 @@ function ST.ColumnLayout(total)
     return out
 end
 
-local function radioRows(dim, options, isSel)
-    local rows = { { label = L["Any"], radio = true, selected = isSel(nil),
-        onClick = function() ST.SetFilter(dim, nil) end } }
-    for _, o in ipairs(options) do
-        rows[#rows + 1] = { label = o.label, radio = true, selected = isSel(o.value),
-            onClick = function() ST.SetFilter(dim, o.value) end }
-    end
-    return rows
-end
+-- A dimension's rows are the filter bar's own (by letter once long, a class in its color).
+local MENU_SPEC = { set = function(dim, value) ST.SetFilter(dim, value) end }
+local function radioRows(dim, options, isSel) return NS.FilterBar.Radio(MENU_SPEC, dim, options, isSel) end
 
 local function sameBand(a, b)
     if a == nil or b == nil then return a == b end
@@ -929,14 +930,23 @@ function ST.PaintBar(pane)
     pane.saveButton:SetEnabled(ST.CanSave())
 end
 
--- The box shows the search the runner started (a typed /who), once per search, never while typed in.
+-- The box shows the search the runner started (a typed /who), once per search, never while typed in; with
+-- none in hand it lets go of the one it showed.
 local function syncBox(pane, st)
     if pane.boxSerial == st.serial then return end
     pane.boxSerial = st.serial
     local box = pane.box
-    if st.search and not (box.HasFocus and box:HasFocus()) and trim(box:GetText()) ~= st.search then
-        box:SetText(st.search)
+    local shows = trim(box:GetText())
+    if not st.search then
+        if pane.syncedText and shows == pane.syncedText then box:SetText("") end
+        pane.syncedText = nil
+        return
     end
+    if shows ~= st.search and not (box.HasFocus and box:HasFocus()) then
+        box:SetText(st.search)
+        shows = st.search
+    end
+    pane.syncedText = shows == st.search and shows or nil
 end
 
 local function paintResults(pane, st)
@@ -990,14 +1000,26 @@ NS.MainWindow.RegisterTab("search", {
 -- The runner's messages repaint an open window on this tab (the progress line, Continue, the list).
 -- On this file's own bus target (architecture-§4), which the bus record takes down with the addon and
 -- replays on the stand-up (core/Bus.lua).
--- A search that just started takes the right pane's card and selection away first.
+-- A search that just started takes the filters of the one before, and the right pane's card and
+-- selection, away first.
+local function dropSearch(serial)
+    seenSerial = serial
+    filters = {}
+    version = version + 1
+    NS.SavedDetail.Clear()
+end
+
+--- Another history took the store's place (a simulation starting or stopping), the runner cleared with it:
+--- the filters and the selected saved search belonged to the one before. Repaints an open window.
+function ST.WorldChanged()
+    dropSearch(NS.WhoRunner.State().serial)
+    NS.Window.Render()
+end
+
 local function onRunner()
     local serial = NS.WhoRunner.State().serial
     local started = serial ~= seenSerial
-    if started then
-        seenSerial = serial
-        NS.SavedDetail.Clear()
-    end
+    if started then dropSearch(serial) end
     if not (NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search") then return end
     if started then NS.MainWindow.ClearCard() else NS.Window.Render() end
 end

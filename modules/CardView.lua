@@ -451,7 +451,7 @@ local function paintCell(b, cell)
     b.slot, b.state, b.link = cell.slot, cell.state, cell.link
     local r, g, bl
     if cell.link then
-        b.icon:SetTexture(NS.Compat.ItemIcon(cell.link) or NS.Icon("info"))
+        NS.SetIcon(b.icon, NS.Compat.ItemIcon(cell.link) or NS.Icon("info"))
         r, g, bl = NS.Compat.QualityColor(ItemLib and ItemLib.QualityFromLink(cell.link))
     end
     b.icon:SetShown(cell.link ~= nil)

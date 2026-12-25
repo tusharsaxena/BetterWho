@@ -10,7 +10,9 @@ local addonName, NS = ...
 --
 -- THE ROOM. The recent rows are few (NS.Saved.RECENT_CAP) and the saved ones can be many, so the saved
 -- table takes what the recent one leaves, never fewer than MIN_ROWS rows; past its room each table scrolls
--- (LibKa0s-Widgets-1.0's VirtualList). The recent table follows right under the saved one.
+-- (LibKa0s-Widgets-1.0's VirtualList). The recent table follows right under the saved one. While the window
+-- is being sized the page is laid out again once a frame, from the rows in hand (standalone-windows,
+-- *Resizing*); the searches are read by the paint that follows the release (modules/Window.lua).
 --
 -- LOAD ORDER. Conventional: called by modules/SearchTab.lua at CALL time.
 
@@ -191,6 +193,32 @@ local function recentTable()
     }
 end
 
+-- The saved table's height for the rows in hand.
+local function laySaved(host)
+    local room = host:GetHeight()
+    host.saved.host:SetHeight(P.SavedHeight(type(room) == "number" and room or 0, #host.saved.items, #host.recent.items))
+end
+
+-- The layout alone, for a size that moved: no search read, no row bound (each list follows its own frame).
+local function relay(host)
+    laySaved(host)
+    for _, t in ipairs({ host.saved, host.recent }) do
+        local layout = layHeader(t.head)
+        for _, row in ipairs(t.list and t.list.rows or {}) do layRow(row, layout) end
+    end
+end
+
+-- However many size changes a frame brings, one relay on the next.
+local function onSize(host)
+    if host.relayDue then return end
+    if not (C_Timer and C_Timer.After) then return relay(host) end
+    host.relayDue = true
+    C_Timer.After(0, function()
+        host.relayDue = nil
+        relay(host)
+    end)
+end
+
 --- Build the page into `host`, the Search tab's list area.
 --- @param host table
 function P.Build(host)
@@ -205,7 +233,7 @@ function P.Build(host)
     host.empty:SetPoint("TOPRIGHT", host.saved.host, "TOPRIGHT", -12, -P.TITLE_H - P.HEADER_H - 10)
     host.empty:SetWordWrap(true)
     host.empty:SetText(L["No saved searches yet. Type a search above, or fill one in with Build…, then press Save."])
-    host:SetScript("OnSizeChanged", P.Refresh)
+    host:SetScript("OnSizeChanged", onSize)
 end
 
 --- The saved table's height in `room` pixels for `saved` and `recent` rows (see THE ROOM), pure.
@@ -226,8 +254,7 @@ end
 function P.Refresh(host)
     local saved, recent = host.saved, host.recent
     saved.items, recent.items = NS.Saved.List(), NS.Saved.Recent()
-    local room = host:GetHeight()
-    saved.host:SetHeight(P.SavedHeight(type(room) == "number" and room or 0, #saved.items, #recent.items))
+    laySaved(host)
     host.empty:SetShown(#saved.items == 0)
     saved.hintText:SetShown(#saved.items > 0)
     recent.host:SetShown(#recent.items > 0)

@@ -8,9 +8,10 @@ local _, NS = ...
 -- shown of total, players, and the database's size. The most seen tile opens that person's card, which
 -- shows on the History tab: this one is `wide`, the whole window with no right pane.
 --
--- THE LAYOUT. From IT.WIDE_W up: the tiles in one row, players by class and by level side by side, top
--- zones and top guilds side by side under them, by source under the shorter column, then the heatmap
--- across the width. Narrower: the tiles four a row, the sections one under the other.
+-- THE LAYOUT. From IT.WIDE_W up: the tiles in one row, players by class and by level side by side, the
+-- heatmap across the width under them (so it is on screen at the stock size), top zones and top guilds side
+-- by side, then by source under the shorter column. Narrower: the tiles four a row, the sections one under
+-- the other, the heatmap last.
 --
 -- THE MODEL IS modules/Insights.lua's (the tally and the figures); the view is modules/HistoryView.lua's,
 -- on the tab "insights", so this tab keeps its own live and saved view (Save / Reset / Clear as on
@@ -373,13 +374,19 @@ local function placeSection(pane, sec, y, x, colW)
     return ctx:renderBarSection(ctx:Pool(sec), pane.headers[sec], rows, y, colW + 2 * x, x)
 end
 
--- The bar sections (see THE LAYOUT in the header): in pairs whose headings line up, one left over under
--- the shorter column; answers the cursor under them all.
+-- The heatmap across the width at the cursor `y`; answers the cursor under it.
+local function placeHeat(pane, y, w)
+    y, pane.heatCells = NS.Heatmap.Render(pane.ctx, "heat", pane.headers.heat, heatGrid(state.result), y, w, IT.PAD)
+    return y
+end
+
+-- The bar sections and the heatmap (see THE LAYOUT in the header): sections in pairs whose headings line
+-- up, one left over under the shorter column; answers the cursor under them all.
 local function placeSections(pane, y, w)
     local secs, pad = NS.Insights.SECTIONS, IT.PAD
     if w < IT.WIDE_W then
         for _, sec in ipairs(secs) do y = placeSection(pane, sec, y, pad, w - pad * 2) end
-        return y
+        return placeHeat(pane, y, w)
     end
     local colW = math.floor((w - pad * 2 - IT.COL_GAP) / 2)
     local right = pad + colW + IT.COL_GAP
@@ -389,6 +396,10 @@ local function placeSections(pane, y, w)
             y = math.min(ly, ry)
             ly = placeSection(pane, secs[i], y, pad, colW)
             ry = placeSection(pane, secs[i + 1], y, right, colW)
+            if i == 1 then
+                ly = placeHeat(pane, math.min(ly, ry), w)
+                ry = ly
+            end
         elseif ly >= ry then
             ly = placeSection(pane, secs[i], ly, pad, colW)
         else
@@ -404,7 +415,6 @@ local function layout(pane, w)
     hideAll(pane)
     pane.heatCells = {}
     local y = placeSections(pane, placeCards(pane, r, w), w)
-    y, pane.heatCells = NS.Heatmap.Render(ctx, "heat", pane.headers.heat, heatGrid(r), y, w, IT.PAD)
     pane.content:SetSize(w, math.max(1, IT.PAD - y))
     scrollTo(pane, pane.scroll:GetVerticalScroll() or 0)
 end
