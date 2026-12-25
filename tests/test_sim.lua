@@ -239,3 +239,26 @@ test("testsim_draft: a note being typed as a session starts or stops never cross
     Store.SetNote(real, nil)
     if not ok then error(err, 0) end
 end))
+
+test("testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note", session(function()
+    local stranger = Store.Key("Stranger", "Argent Dawn")
+    local ok, err = pcall(function()
+        assertTrue(NS.Sim:Start({ scenario = "who" }), "started")
+        playAll()
+        local key = NS.WhoRunner.Results()[1].key
+        NS.Popup.Show(key)
+        NS.Card.ConfirmForget(key)
+        assertEqual(Store.Person(key), nil, "forgotten")
+        NS.Sim:Stop()
+        -- red under: a Cleanup that asks the scratch root alone, which no longer has them
+        assertFalse(NS.Popup.IsShown(), "their popup closed with the session")
+        assertEqual(Store.Person(key), nil)
+        -- a player the session never touched keeps their popup
+        assertTrue(NS.Sim:Start({ scenario = "who" }), "started again")
+        NS.Popup.Show(stranger)
+        NS.Sim:Stop()
+        assertTrue(NS.Popup.IsShown(), "a real stranger's popup stays")
+    end)
+    NS.Popup.Hide()
+    if not ok then error(err, 0) end
+end))

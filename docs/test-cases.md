@@ -287,7 +287,7 @@ Total.
 - builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
 - builder_tips: every control says what it does
 
-### test_searchstart.lua (11)
+### test_searchstart.lua (12)
 
 - start_page: the saved searches in words with what changed, and the recent ones
 - start_page_run: a row's Run sends inside the click, and the results take the page's place
@@ -296,6 +296,7 @@ Total.
 - start_page_test_mode: going back from the sample search leaves the runner's own alone
 - start_page_in_flight: a saved search run over one in flight replaces it, and stamps only itself
 - recent_searches: newest first, each text once, ten at most, only for a search that started
+- box_after_test_mode: the sample search's text goes with the sample, and what the player typed stays
 - recent_searches_purged: Purge history empties the table on show; the saved searches stay
 - recent_searches_test_mode: a search over the sample world is noted nowhere
 - search_next_step: Search is primary while idle or with other text; Save needs something to save
@@ -393,13 +394,14 @@ Total.
 - history: a sort or a fold re-orders in steps; the rows on show stay until it lands
 - history: All data's export sorts a step at a time
 
-### test_insights.lua (13)
+### test_insights.lua (14)
 
 - insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
 - insights_by_class_level_zone_guild_source: each section's rows, largest first
 - insights_heatmap_buckets: weekday by hour, Monday first, and the shades
 - insights_heatmap_shade_drawn: each cell is as strong as its count, on the first paint and a skin switch
 - insights_wide: no right pane; tiles in one row, the charts in two columns, the heatmap across
+- insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it
 - insights_narrow: the tiles wrap to two rows and the charts stack
 - insights_scroll_clamp: content that got shorter never leaves the scroll past its end
 - insights_mostseen_card: the most seen tile says a click opens the card, on the History tab
@@ -472,7 +474,7 @@ Total.
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 - compat: the worn item's id tells a hidden one from none, and the item load request is guarded
 
-### test_sim.lua (14)
+### test_sim.lua (15)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -488,6 +490,7 @@ Total.
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
 - testsim_draft: a note being typed as a session starts or stops never crosses into the other history
+- testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
 ### test_testdata.lua (17)
 
@@ -704,19 +707,19 @@ Total.
 | test_window.lua | 17 |
 | test_mainwindow.lua | 20 |
 | test_searchbuilder.lua | 13 |
-| test_searchstart.lua | 11 |
+| test_searchstart.lua | 12 |
 | test_searchtab.lua | 10 |
 | test_card.lua | 18 |
 | test_popup.lua | 14 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 4 |
 | test_history.lua | 22 |
-| test_insights.lua | 13 |
+| test_insights.lua | 14 |
 | test_guilds.lua | 21 |
 | test_saved.lua | 11 |
 | test_tips.lua | 6 |
 | test_compat.lua | 13 |
-| test_sim.lua | 14 |
+| test_sim.lua | 15 |
 | test_testdata.lua | 17 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -738,4 +741,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **516** |
+| **Total** | **519** |

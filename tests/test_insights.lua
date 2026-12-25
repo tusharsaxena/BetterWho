@@ -240,8 +240,9 @@ local function at(region)
     return x, y
 end
 
--- The kit's frames keep no points: `f` remembers the last one it is given.
+-- The kit's frames keep no points and no size: `f` remembers the last it is given.
 local function keepPoint(f)
+    rawset(f, "SetSize", function(self, w, h) rawset(self, "__size", { w, h }) return self end)
     rawset(f, "SetPoint", function(self, ...) rawset(self, "__pt", { ... }) return self end)
 end
 
@@ -285,6 +286,32 @@ test("insights_wide: no right pane; tiles in one row, the charts in two columns,
         assertTrue((at(d.heatCells[24])) > 1100, "across the width")
         for i, card in ipairs(d.cards) do assertTrue(card.frame._tip ~= nil, "tile " .. i .. " has a tooltip") end
     end)
+end))
+
+test("insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it", fresh(function()
+    local realWidth = IT.CaptionWidth
+    IT.CaptionWidth = function(card) return 5.5 * #card.label:GetText() end
+    local ok, err = pcall(function()
+        for _, w in ipairs({ IT.WIDE_W + IT.SCROLL_W, 640 }) do
+            atWidth(w, function(d)
+                local plain = NS.Charts.K.CARD_H
+                local each, dinged = d.cards[1].frame.__size[1], nil
+                for _, card in ipairs(d.cards) do
+                    assertTrue(card.label:CanWordWrap(), "a caption may wrap")
+                    if card.key == "dinged" then dinged = card end
+                end
+                -- red under: one line of a caption about 130 wide in a tile that has 97 for it
+                local wraps = IT.CaptionWidth(dinged) > each - 8
+                assertEqual(wraps, w > IT.WIDE_W, "the tile at " .. w)
+                for _, card in ipairs(d.cards) do
+                    assertEqual(card.frame.__size[2] > plain, wraps, "every tile of the row the same height")
+                    assertTrue(IT.CaptionWidth(card) <= 2 * (each - 8), "two lines are enough: " .. card.key)
+                end
+            end)
+        end
+    end)
+    IT.CaptionWidth = realWidth
+    if not ok then error(err, 0) end
 end))
 
 test("insights_narrow: the tiles wrap to two rows and the charts stack", fresh(function()
@@ -407,8 +434,8 @@ test("insights_reread_interval_scales: a slow tally waits longer before the next
     NS.MainWindow.Open("insights")
     for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
     for i = #M.__timers, 1, -1 do M.__timers[i] = nil end
-    local realTime, offset = M.time, 300
-    M.time = function(t) if t then return realTime(t) end return realTime() + offset end
+    local realTime, started, offset = M.time, M.time(), 300
+    M.time = function(t) if t then return realTime(t) end return started + offset end
     local realPeople = Store.CHUNK_PEOPLE
     Store.CHUNK_PEOPLE = 1
     local ok, err = pcall(function()

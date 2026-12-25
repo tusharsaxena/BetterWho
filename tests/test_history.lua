@@ -418,8 +418,10 @@ test("history: a store change is read again on show, at most once every RELOAD_S
     -- other suites' timers (the after-login prune among them) are not this case's to run, and the
     -- clock runs ahead of every re-read an earlier case timed
     for i = #M.__timers, 1, -1 do M.__timers[i] = nil end
-    local realTime, offset = M.time, 60
-    M.time = function(t) if t then return realTime(t) end return realTime() + offset end
+    -- a clock that stands still: HT.Interval() is RELOAD_SCALE times as long as the last read took, so a
+    -- second ticking over inside HT.Reload (a loaded machine) timed the re-read at 3 s, not RELOAD_S
+    local realTime, started, offset = M.time, M.time(), 60
+    M.time = function(t) if t then return realTime(t) end return started + offset end
     local function rereads()
         local n = 0
         for _, t in ipairs(M.__timers) do if t.delay == HT.RELOAD_S then n = n + 1 end end
@@ -446,8 +448,8 @@ test("history_reread_interval_scales: a slow read waits longer before the next s
     -- sightings a read is seconds of 4 ms frames, re-run every 2 s in a busy city)
     NS.MainWindow.Open("history")
     for i = #M.__timers, 1, -1 do M.__timers[i] = nil end
-    local realTime, offset = M.time, 120
-    M.time = function(t) if t then return realTime(t) end return realTime() + offset end
+    local realTime, started, offset = M.time, M.time(), 120
+    M.time = function(t) if t then return realTime(t) end return started + offset end
     local realPeople = Store.CHUNK_PEOPLE
     Store.CHUNK_PEOPLE = 1
     local delays = {}

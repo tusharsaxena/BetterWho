@@ -219,12 +219,12 @@ end
 --- The search's state for the Search tab: { running, waiting (a reply outstanding), canContinue,
 --- timedOut, stopped, floorHit, i (queries sent), n (queries known), found (people merged), query (the
 --- text in flight, or the next one), search (the search's own text, its queries joined by " + "), serial
---- (one more for every search started or cleared) }.
+--- (one more for every search started or cleared), sample (true while a preview answers) }.
 --- @return table
 function Runner.State()
     if preview then
         return { running = false, waiting = false, canContinue = false, timedOut = false, stopped = false,
-            floorHit = false, i = 1, n = 1, found = #preview.rows, search = preview.text, serial = serial }
+            floorHit = false, sample = true, i = 1, n = 1, found = #preview.rows, search = preview.text, serial = serial }
     end
     local spec = current or queue[1]
     return { running = running, waiting = waiting, canContinue = running and not waiting and queue[1] ~= nil,

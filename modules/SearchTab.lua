@@ -946,10 +946,18 @@ function ST.PaintBar(pane)
 end
 
 -- The box shows the search the runner started (a typed /who), once per search, never while typed in.
+-- Test mode's sample search is shown the same way; once the sample is gone, a box that still holds its
+-- text gets back what it held before.
 local function syncBox(pane, st)
     if pane.boxSerial == st.serial then return end
     pane.boxSerial = st.serial
-    local box = pane.box
+    local box, sample = pane.box, pane.sampleBox
+    if st.sample and st.search and not sample then
+        pane.sampleBox = { text = st.search, before = box:GetText() }
+    elseif sample and not st.sample then
+        pane.sampleBox = nil
+        if trim(box:GetText()) == sample.text then box:SetText(sample.before) end
+    end
     if st.search and not (box.HasFocus and box:HasFocus()) and trim(box:GetText()) ~= st.search then
         box:SetText(st.search)
     end

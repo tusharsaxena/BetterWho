@@ -14,7 +14,8 @@ local addonName, NS = ...
 -- the start nothing. The runner's search, the open group set and the inspect queue are cleared at
 -- the start and again at the stop, so neither the real ones nor the simulated ones cross the line.
 -- Purge history… refuses while a session runs (settings/PageRows.lua, H5). A note being typed at either
--- edge is saved first, into the history it was typed over, and a card left on a simulated person closes.
+-- edge is saved first, into the history it was typed over, and a card left on a simulated person closes, one
+-- forgotten during the session too (`touched`).
 --
 -- REAL INPUT DURING A SESSION. The seam answers every world read from the session's world, and a
 -- unit the world does not hold answers nil, so a real nameplate or roster change mid-session records
@@ -60,6 +61,16 @@ local function storeChanged()
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
 end
 
+-- { [key] = true }: everyone the store changed while the scratch root was attached, and so everyone a
+-- session made up, the ones since forgotten included. On this file's own bus target (architecture-§4).
+local touched
+Host.__ev = NS.NewBusTarget()
+if Host.__ev then
+    Host.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
+        if touched and key ~= nil then touched[key] = true end
+    end)
+end
+
 --- A session's preparation (the seam is already on): the scratch root attached, the world built from
 --- the scenario's people, the engine cleared, the window shown, then ready at once.
 --- @param session table
@@ -69,6 +80,7 @@ function Host.Prepare(session, def, _, ready)
     NS.CardView.SettleDrafts()
     session.bwHome = NS.Store.Attach(scratch)
     session.bwAttached = true
+    touched = {}
     session.bwScratch = scratch
     local w = Host.NewWorld(def and def.people and def.people() or {})
     if def == Host.SCENARIOS.defs.who then w.whoRows = Host.WhoRows() end
@@ -114,8 +126,11 @@ function Host.Cleanup(session)
         NS.CardView.SettleDrafts()
         NS.Store.Attach(session.bwHome)
         session.bwAttached = false
-        local people = session.bwScratch.people or {}
-        NS.Card.CloseSamples(function(key) return people[key] ~= nil and NS.Store.Person(key) == nil end)
+        local people, changed = session.bwScratch.people or {}, touched or {}
+        touched = nil
+        NS.Card.CloseSamples(function(key)
+            return (people[key] ~= nil or changed[key] == true) and NS.Store.Person(key) == nil
+        end)
     end
     clearEngine()
     storeChanged()
