@@ -389,7 +389,7 @@ Total.
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 - compat: the worn item's id tells a hidden one from none, and the item load request is guarded
 
-### test_sim.lua (13)
+### test_sim.lua (14)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -404,8 +404,9 @@ Total.
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
+- testsim_draft: a note being typed as a session starts or stops never crosses into the other history
 
-### test_testdata.lua (13)
+### test_testdata.lua (17)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -420,6 +421,10 @@ Total.
 - testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by
 - testsim_seers_class: test mode's "seen by" characters carry a class, and the real store gets none of them
 - testsim_gear_slots: a sample person's gear says which slots are empty
+- testsim_draft_switch: a note being typed on a sample player goes with the sample
+- testsim_draft_combat: a note being typed on a sample player goes with the sample
+- testsim_draft_standDown: a note being typed on a sample player goes with the sample
+- testsim_draft_kept: a real player's note being typed is saved before the sample world covers it
 
 ### test_launcher.lua (4)
 
@@ -623,8 +628,8 @@ Total.
 | test_guilds.lua | 13 |
 | test_saved.lua | 8 |
 | test_compat.lua | 13 |
-| test_sim.lua | 13 |
-| test_testdata.lua | 13 |
+| test_sim.lua | 14 |
+| test_testdata.lua | 17 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -645,4 +650,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **443** |
+| **Total** | **448** |

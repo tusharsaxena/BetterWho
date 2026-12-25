@@ -225,3 +225,66 @@ test("testsim_gear_slots: a sample person's gear says which slots are empty", fr
     assertTrue(seen > 0, "someone was inspected")
     NS.ToggleTestMode()
 end))
+
+-- ── a note being typed as test mode starts or ends ──────────────────────────────────────────────
+
+-- Type `text` into a card's note, the keys still in the box.
+local function draft(box, text)
+    box:SetFocus()
+    box:SetText(text)
+end
+local function popupNote() return NS.Popup.Frame().note.box end
+local function cardNote() return NS.Window.Frame().cardHost.card.sections.note.box end
+
+-- What ends test mode, by name.
+local ENDS = {
+    { "switch", function() NS.ToggleTestMode() end },
+    { "combat", function() NS.addon:OnEnterCombat() end },
+    { "standDown", function() NS.SetByPath("enabled", false) end },
+}
+
+for _, row in ipairs(ENDS) do
+    local name, finish = row[1], row[2]
+    -- red under: an Exit that lays the overlay down with the draft still in the box
+    test("testsim_draft_" .. name .. ": a note being typed on a sample player goes with the sample", fresh(function(real)
+        local ok, err = pcall(function()
+            NS.ToggleTestMode()
+            local key = keysOf(TD.Root())[1]
+            NS.Popup.Show(key)
+            NS.MainWindow.ShowCard(key)
+            draft(cardNote(), "draft on the card")
+            draft(popupNote(), "draft on the popup")
+            finish()
+            assertFalse(NS.Popup.IsShown(), "the sample's popup closed")
+            assertEqual(NS.MainWindow.CardKey(), nil, "and the full card")
+            for _, box in ipairs({ popupNote(), cardNote() }) do
+                box:GetScript("OnEditFocusLost")(box)
+            end
+            NS.Popup.Hide()
+            assertEqual(#keysOf(real), 1, "no sample person in the real history")
+        end)
+        NS.SetByPath("enabled", true)
+        NS.Popup.Hide()
+        NS.MainWindow.ClearCard()
+        if not ok then error(err, 0) end
+    end))
+end
+
+test("testsim_draft_kept: a real player's note being typed is saved before the sample world covers it", fresh(function(real)
+    NS.Popup.Show(REAL())
+    draft(popupNote(), "a real draft")
+    NS.ToggleTestMode()
+    -- red under: an Enter that leaves the draft to be saved into the scratch root
+    assertEqual(real.people[REAL()].note, "a real draft")
+    assertEqual(TD.Root().people[REAL()], nil)
+    -- what is typed now is test mode's; the popup is a real player's, so it stays
+    draft(popupNote(), "in test mode")
+    NS.CardView.SettleDrafts()
+    -- red under: a refusal that takes everyone in the scratch root for a sample
+    assertFalse(TD.Refused(REAL()), "a note does not make a real player a sample")
+    NS.ToggleTestMode()
+    assertTrue(NS.Popup.IsShown(), "a real player's popup stays open")
+    assertEqual(popupNote():GetText(), "a real draft", "and reads the real note again")
+    NS.Popup.Hide()
+    assertEqual(real.people[REAL()].note, "a real draft")
+end))

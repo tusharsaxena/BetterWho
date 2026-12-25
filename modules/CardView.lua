@@ -18,7 +18,9 @@ local _, NS = ...
 -- Escape puts the stored note back. A paint never overwrites a box that has the keys. The box belongs to
 -- the person it was painted for: painting another, or LeaveNote (the card or the popup going), saves a
 -- draft to its own person first. DropDrafts(key) forgets a draft unsaved, for Forget player: a draft
--- saved after it would bring the person back.
+-- saved after it would bring the person back. A box knows its person by key alone and SetNote writes to
+-- the history in view, so SettleDrafts saves every draft before test mode or a simulation swaps that
+-- history for another.
 --
 -- COLORS. The class's and the item quality's are the client's (NS.Compat); everything else a skin token,
 -- read at each paint, so the repaint after a skin switch follows it.
@@ -564,6 +566,12 @@ end
 function CV.LeaveNote(sec)
     if sec.box:HasFocus() then saveNote(sec) end
     sec.box:ClearFocus()
+end
+
+--- Save every draft now and let go of the keys: the store is about to read another history (test mode
+--- and the simulator, starting and ending).
+function CV.SettleDrafts()
+    for sec in pairs(notes) do CV.LeaveNote(sec) end
 end
 
 --- Forget the drafts typed for `key`, unsaved (Forget player).

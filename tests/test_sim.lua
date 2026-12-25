@@ -212,3 +212,30 @@ end))
 test("testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)", function()
     assertEqual(table.concat(NS.SimSeam:Unwrapped(), ","), "")
 end)
+
+test("testsim_draft: a note being typed as a session starts or stops never crosses into the other history", session(function()
+    local real = Store.Key("Realperson", "Argent Dawn")
+    local function draft(text)
+        local box = NS.Popup.Frame().note.box
+        box:SetFocus()
+        box:SetText(text)
+    end
+    NS.Popup.Show(real)
+    draft("a real draft")
+    local ok, err = pcall(function()
+        assertTrue(NS.Sim:Start({ scenario = "who" }), "started")
+        playAll()
+        local key = NS.WhoRunner.Results()[1].key
+        NS.Popup.Show(key)
+        draft("on a simulated player")
+        NS.Sim:Stop()
+        -- red under: a Prepare or Cleanup that attaches the other root with the draft still in the box
+        assertFalse(NS.Popup.IsShown(), "the simulated player's popup closed")
+        NS.Popup.Hide()
+        assertEqual(Store.Person(key), nil)
+        assertEqual(Store.Person(real).note, "a real draft")
+    end)
+    NS.Popup.Hide()
+    Store.SetNote(real, nil)
+    if not ok then error(err, 0) end
+end))

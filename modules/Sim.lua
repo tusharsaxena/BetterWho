@@ -13,7 +13,8 @@ local addonName, NS = ...
 -- history is never copied, so a simulated person never meets a real one and a large history costs
 -- the start nothing. The runner's search, the open group set and the inspect queue are cleared at
 -- the start and again at the stop, so neither the real ones nor the simulated ones cross the line.
--- Purge history… refuses while a session runs (settings/PageRows.lua, H5).
+-- Purge history… refuses while a session runs (settings/PageRows.lua, H5). A note being typed at either
+-- edge is saved first, into the history it was typed over, and a card left on a simulated person closes.
 --
 -- REAL INPUT DURING A SESSION. The seam answers every world read from the session's world, and a
 -- unit the world does not hold answers nil, so a real nameplate or roster change mid-session records
@@ -65,6 +66,7 @@ end
 --- @param def table
 function Host.Prepare(session, def, _, ready)
     local scratch = {}
+    NS.CardView.SettleDrafts()
     session.bwHome = NS.Store.Attach(scratch)
     session.bwAttached = true
     session.bwScratch = scratch
@@ -109,8 +111,11 @@ end
 --- @param session table|nil
 function Host.Cleanup(session)
     if session and session.bwAttached then
+        NS.CardView.SettleDrafts()
         NS.Store.Attach(session.bwHome)
         session.bwAttached = false
+        local people = session.bwScratch.people or {}
+        NS.Card.CloseSamples(function(key) return people[key] ~= nil and NS.Store.Person(key) == nil end)
     end
     clearEngine()
     storeChanged()

@@ -85,6 +85,21 @@ function Card.ConfirmForget(key)
     return gone
 end
 
+--- A pretend history (test mode's, a simulation's) was taken away: the popup and the full card close
+--- when they show one of its people, so no note typed there makes them a real person.
+--- @param isSample function(key) -> boolean
+function Card.CloseSamples(isSample)
+    local inPopup, inCard = NS.Popup.Key(), NS.MainWindow.CardKey()
+    if inPopup and isSample(inPopup) then
+        NS.Popup.Hide()
+        CV.DropDrafts(inPopup)
+    end
+    if inCard and isSample(inCard) then
+        NS.MainWindow.ClearCard()
+        CV.DropDrafts(inCard)
+    end
+end
+
 StaticPopupDialogs.BETTERWHO_FORGET = {
     text         = L["Forget %s? Their sightings, groups, note and tags are deleted."],
     button1      = YES,

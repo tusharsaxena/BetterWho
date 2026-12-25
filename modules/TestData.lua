@@ -14,7 +14,9 @@ local _, NS = ...
 -- NOTHING REAL IS TOUCHED. A note, a tag, Forget or a saved search made in test mode lands in the
 -- scratch root and goes with it. What Better Who sees while test mode is on still lands in the real
 -- history: the capture engine writes past the overlay (modules/Store.lua, THE OVERLAY). Test mode is
--- session-only, so nothing here is ever written to SavedVariables.
+-- session-only, so nothing here is ever written to SavedVariables. A note being typed as the mode turns
+-- on or off is saved first, into the history it was typed over (NS.CardView.SettleDrafts), and a card
+-- left on a sample person closes with the sample world (NS.Card.CloseSamples).
 --
 -- THE PEOPLE are LibKa0s-Sim-1.0's (preview-mode, *Sample characters*, rule 6): the five
 -- protagonists (NS.SampleCharacters) and the library's crowd (NS.SampleCrowd, seed 1), in this
@@ -278,6 +280,7 @@ end
 
 local shown      -- the scratch root laid over the store while test mode is on
 local overlaid   -- the overlay that was there before (nil in play)
+local sampleKeys -- { [key] = true }: the people Enter built (a note on a real player adds one to `shown`)
 
 --- Whether the sample world is laid over the store now.
 --- @return boolean
@@ -294,7 +297,7 @@ function TD.Root() return shown end
 --- @param key string|nil
 --- @return boolean
 function TD.Refused(key)
-    if not (shown and type(key) == "string" and shown.people[key]) then return false end
+    if not (shown and type(key) == "string" and sampleKeys[key]) then return false end
     NS.Print(L["Test mode: a sample player is not real, so nothing was sent."])
     return true
 end
@@ -302,8 +305,10 @@ end
 --- Lay the sample world over the store and the sample search over the runner (test mode turning on).
 function TD.Enter()
     if shown then return end
+    NS.CardView.SettleDrafts()
     local root, people = TD.Build(time())
-    shown = root
+    shown, sampleKeys = root, {}
+    for key in pairs(root.people) do sampleKeys[key] = true end
     overlaid = NS.Store.Overlay(root)
     NS.WhoRunner.Preview(TD.SearchRows(people))
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
@@ -314,10 +319,12 @@ end
 --- stand-down). The window reads the real history again.
 function TD.Exit()
     if not shown then return end
+    NS.CardView.SettleDrafts()
     shown = nil
     NS.Store.Overlay(overlaid)
     overlaid = nil
     NS.WhoRunner.Preview(nil)
+    NS.Card.CloseSamples(function(key) return sampleKeys[key] == true end)
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
     NS.Debug("Test", "sample world taken away")
 end
