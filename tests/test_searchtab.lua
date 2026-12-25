@@ -330,6 +330,43 @@ test("searchtab_colors: a name wears its class's color, and every header says wh
     if not ok then error(err, 0) end
 end))
 
+test("searchtab_filter_menu: guilds and zones open by letter once long, and a class wears its color", fresh(function()
+    local many = {}
+    for i = 1, 26 do
+        local letter = string.char(64 + i)
+        many[i] = row(letter .. "aa", { fullGuildName = letter .. "guild", area = letter .. "zone" })
+    end
+    install(function() return many end)
+    local realColors, realMenu, rows = M.RAID_CLASS_COLORS, NS.ContextMenu, nil
+    M.RAID_CLASS_COLORS = { WARRIOR = { r = 0.25, g = 0.5, b = 0.75 } }
+    NS.ContextMenu = function(_, r) rows = r end
+    local ok, err = pcall(function()
+        NS.MainWindow.Open("search")
+        local pane = NS.Window.Frame().panes.search
+        ST.Submit("orc")
+        reply()
+        local function menu(label)
+            pane.filterButton:__fire("OnClick", "LeftButton")
+            for _, r in ipairs(rows) do if r.label == label then return r.submenu end end
+        end
+        local function labels(list)
+            local out = {}
+            for i, r in ipairs(list) do out[i] = r.label .. (r.submenu and " >" or "") end
+            return table.concat(out, ",")
+        end
+        assertEqual(labels(menu("Guild")), "Any,No guild,A–L >,M–X >,Y–Z >")
+        assertEqual(labels(menu("Zone")), "Any,A–L >,M–X >,Y–Z >")
+        menu("Guild")[4].submenu[2].onClick()
+        assertEqual(ST.Filters().guild, "Nguild", "a name in a group sets the filter")
+        assertTrue(menu("Guild")[4].selected, "its group is ticked")
+        local class = menu("Class")
+        assertEqual(class[1].color, nil, "Any has none")
+        assertEqual(class[2].color[2], 0.5, "the warriors' color")
+    end)
+    M.RAID_CLASS_COLORS, NS.ContextMenu = realColors, realMenu
+    if not ok then error(err, 0) end
+end))
+
 test("searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must", fresh(function()
     local K = NS.Constants.WINDOW
     for width = K.MIN_W, K.WIDTH do

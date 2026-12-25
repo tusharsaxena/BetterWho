@@ -287,7 +287,7 @@ Total.
 - builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
 - builder_tips: every control says what it does
 
-### test_searchstart.lua (10)
+### test_searchstart.lua (11)
 
 - start_page: the saved searches in words with what changed, and the recent ones
 - start_page_run: a row's Run sends inside the click, and the results take the page's place
@@ -296,11 +296,12 @@ Total.
 - start_page_test_mode: going back from the sample search leaves the runner's own alone
 - start_page_in_flight: a saved search run over one in flight replaces it, and stamps only itself
 - recent_searches: newest first, each text once, ten at most, only for a search that started
+- recent_searches_purged: Purge history empties the table on show; the saved searches stay
 - recent_searches_test_mode: a search over the sample world is noted nowhere
 - search_next_step: Search is primary while idle or with other text; Save needs something to save
 - start_page_room: the recents keep their rows, the saved table takes the rest and never fewer than three
 
-### test_searchtab.lua (9)
+### test_searchtab.lua (10)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
@@ -309,6 +310,7 @@ Total.
 - searchtab_known_follows_the_store: a tag added after the search marks the row Known at once
 - searchtab: a row click shows that person's card
 - searchtab_colors: a name wears its class's color, and every header says what its column is
+- searchtab_filter_menu: guilds and zones open by letter once long, and a class wears its color
 - searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
 - searchtab: an empty box searches nothing and shows the start page
 
@@ -407,7 +409,7 @@ Total.
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (19)
+### test_guilds.lua (21)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -427,6 +429,8 @@ Total.
 - guilds: while a picked guild is read, or with no one unguilded, the empty pane says so
 - guilds: the class mix names each class with its count and share, on the bar and in words
 - guilds: names wear their class color, in the recruits and in a guild's members
+- guilds: the Class menu's rows wear their class color
+- recruit_seen_lifetime: a recruit's Seen is the lifetime count their card shows, not the sightings kept
 - guilds: every control says what it does, and a row what its cells had no room for
 
 ### test_saved.lua (11)
@@ -700,15 +704,15 @@ Total.
 | test_window.lua | 17 |
 | test_mainwindow.lua | 20 |
 | test_searchbuilder.lua | 13 |
-| test_searchstart.lua | 10 |
-| test_searchtab.lua | 9 |
+| test_searchstart.lua | 11 |
+| test_searchtab.lua | 10 |
 | test_card.lua | 18 |
 | test_popup.lua | 14 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 4 |
 | test_history.lua | 22 |
 | test_insights.lua | 13 |
-| test_guilds.lua | 19 |
+| test_guilds.lua | 21 |
 | test_saved.lua | 11 |
 | test_tips.lua | 6 |
 | test_compat.lua | 13 |
@@ -734,4 +738,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **512** |
+| **Total** | **516** |

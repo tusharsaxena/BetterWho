@@ -53,6 +53,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_insights` | the Insights tab: the tiles, the sections, the heatmap's buckets, every figure following the filter bar |
 | `test_guilds` | the Guilds tab: the guild list and its counts, the left rule, the recruiting view, Whisper and Guild invite, /who all of |
 | `test_saved` | the saved searches: create, edit, rename, delete, several terms merged, what changed since the last run and its cap, the login reminder, the pin, one search's detail in the right pane |
+| `test_tips` | every control has a tooltip: each view of the window, both cards and the search builder walked in a recording client, every control on show hovered, a bare one named; what is off says why |
 | `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
 | `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the three scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
 | `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear, guilds and saved searches, the real history untouched, capture underneath, combat, the refusals, real item ids only, no sample-name literal in shipped code |

@@ -533,12 +533,22 @@ function ST.ColumnLayout(total)
     return out
 end
 
+-- The dimensions whose menu opens by letter once it is long (NS.LetterMenu), as the filter bar's do.
+local BY_LETTER = { guild = true, zone = true }
+
 local function radioRows(dim, options, isSel)
+    local function row(o)
+        local r, g, b
+        if dim == "class" then r, g, b = NS.Compat.ClassColor(o.value) end
+        return { label = o.label, radio = true, selected = isSel(o.value), color = r and { r, g, b } or nil,
+            onClick = function() ST.SetFilter(dim, o.value) end }
+    end
     local rows = { { label = L["Any"], radio = true, selected = isSel(nil),
         onClick = function() ST.SetFilter(dim, nil) end } }
-    for _, o in ipairs(options) do
-        rows[#rows + 1] = { label = o.label, radio = true, selected = isSel(o.value),
-            onClick = function() ST.SetFilter(dim, o.value) end }
+    if BY_LETTER[dim] then
+        for _, r in ipairs(NS.LetterMenu.Rows(options, row)) do rows[#rows + 1] = r end
+    else
+        for _, o in ipairs(options) do rows[#rows + 1] = row(o) end
     end
     return rows
 end
@@ -1012,5 +1022,12 @@ if ST.__ev then
     ST.__ev:RegisterMessage(NS.MSG.WHO_PROGRESS, onRunner)
     ST.__ev:RegisterMessage(NS.MSG.WHO_RESULTS, onRunner)
     ST.__ev:RegisterMessage(NS.MSG.WHO_DONE, onRunner)
-    ST.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function() storeVersion = storeVersion + 1 end)
+    ST.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
+        storeVersion = storeVersion + 1
+        -- everyone changed (a purge takes the recent searches too): the page on show is read again, unless
+        -- the shown card's own listener does it (modules/MainWindow.lua)
+        if key == nil and not NS.MainWindow.CardKey() and NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search" then
+            NS.Window.Render()
+        end
+    end)
 end

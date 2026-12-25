@@ -773,7 +773,7 @@ function Store.PeopleWalker()
     return walker
 end
 
---- How many sightings are stored for `key` (the recruiting view's Seen ×).
+--- How many sightings are stored for `key` now (what retention left; TIMES SEEN is Store.SeenCount).
 --- @param key string
 --- @return number
 function Store.SightingCount(key)
@@ -1353,8 +1353,9 @@ function Store.Forget(key)
 end
 
 --- Purge all history (spec §6.5): every sighting and every person summary, groups with you
---- included. A person with a note or tag keeps the note, the tags and who they are (name, realm,
---- GUID, race, class, sex); their history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
+--- included, and the recent searches, whose text can hold a player's name (the saved ones stay). A
+--- person with a note or tag keeps the note, the tags and who they are (name, realm, GUID, race,
+--- class, sex); their history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
 function Store.Purge()
     local r = root()
     local kept = {}
@@ -1368,7 +1369,7 @@ function Store.Purge()
     for key, p in pairs(kept) do
         if p.guid then r.guids[p.guid] = key end
     end
-    r.intern = nil
+    r.intern, r.recentSearches = nil, nil
     ensure(r)
     rosters[r] = nil   -- rebuilt from the kept people on its next need
     pruneState = nil

@@ -259,6 +259,17 @@ test("recent_searches: newest first, each text once, ten at most, only for a sea
     assertEqual(S.Recent()[1].text, 'n-"Pom" + n-"Zul"', "kept as text that runs both again")
 end))
 
+test("recent_searches_purged: Purge history empties the table on show; the saved searches stay", fresh(function(pane)
+    S.Create("Kept", "n-Kept")
+    S.NoteRecent("n-Gone", 10)
+    NS.Window.Render()
+    assertTrue(pane.start.recent.host:IsShown(), "one recent search listed")
+    Store.Purge()
+    assertFalse(pane.start.recent.host:IsShown(), "gone from the page at once")
+    assertEqual(#S.Recent(), 0)
+    assertEqual(S.Count(), 1)
+end))
+
 test("recent_searches_test_mode: a search over the sample world is noted nowhere", fresh(function()
     S.NoteRecent("n-Real", 10)
     NS.ToggleTestMode()

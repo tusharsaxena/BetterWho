@@ -627,6 +627,42 @@ test("guilds: names wear their class color, in the recruits and in a guild's mem
     assertEqual(rgb(member.cells.name:GetTextColor()), rgb(NS.Compat.ClassColor("ROGUE")))
 end))
 
+test("guilds: the Class menu's rows wear their class color", withClassColors(function()
+    local realMenu, rows = NS.ContextMenu, nil
+    NS.ContextMenu = function(_, r) rows = r end
+    local ok, err = pcall(function()
+        openTab()
+        GT.Select("")
+        local button = GT.Drawn().pane.recruitView.class
+        button:__fire("OnClick", "LeftButton")
+    end)
+    NS.ContextMenu = realMenu
+    if not ok then error(err, 0) end
+    assertEqual(rows[1].color, nil, "Any has none")
+    for _, r in ipairs(rows) do
+        if r.label == NS.Compat.ClassName("PRIEST") then
+            assertEqual(rgb(unpack(r.color)), rgb(NS.Compat.ClassColor("PRIEST")))
+            return
+        end
+    end
+    error("no Priest row")
+end))
+
+test("recruit_seen_lifetime: a recruit's Seen is the lifetime count their card shows, not the sightings kept", fresh(function()
+    local key = Store.Key("Mendsalot", "Realm")
+    Store.DeleteSighting(key, NOW - 3 * D)
+    local r = G.Recruits(G.Compute(NOW), {}, NOW)
+    for _, row in ipairs(r) do
+        if row.key == key then
+            assertEqual(Store.SightingCount(key), 2, "two kept")
+            assertEqual(row.seen, 3, "seen three times")
+            assertEqual(row.seen, Store.SeenCount(key))
+            return
+        end
+    end
+    error("no Mendsalot")
+end))
+
 test("guilds: every control says what it does, and a row what its cells had no room for", fresh(function()
     local lib = M.LibStub("LibKa0s-Tooltip-1.0")
     local realShow, place = lib.ShowLines, nil

@@ -695,8 +695,9 @@ local function classRows()
     local rows = { { label = L["Any"], radio = true, selected = next(set) == nil,
         onClick = function() GT.SetRecruitFilter("class", nil) end } }
     for _, token in ipairs(NS.Compat.Classes()) do
+        local r, g, b = NS.Compat.ClassColor(token)
         rows[#rows + 1] = { label = NS.Compat.ClassName(token) or token, selected = set[token] == true,
-            keepOpen = true, onClick = function(_, row)
+            color = r and { r, g, b } or nil, keepOpen = true, onClick = function(_, row)
                 GT.SetRecruitFilter("class", token)
                 -- the menu stays open and repaints its rows: tick this one and the Any row afresh
                 set = state.recruit.classes
