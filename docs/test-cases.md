@@ -299,6 +299,15 @@ Total.
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 
+### test_lettermenu.lua (6)
+
+- lettermenu_flat: up to 20 options stay plain rows, in case-insensitive order
+- lettermenu_groups: neighbors share a group up to 12 names, a letter with more stays alone
+- lettermenu_odd_first_letters: digits, symbols, accents and other alphabets are never lost
+- lettermenu_marks_selection: the group on the way to the picked option is ticked, alone
+- lettermenu_split: a letter that outruns the screen splits by its next letters
+- lettermenu_split_deep: shared beginnings, one alphabet, thousands of names and twins all fit
+
 ### test_history.lua (18)
 
 - history_filter_each_dimension: every filter narrows the sightings, newest first
@@ -603,6 +612,7 @@ Total.
 | test_searchtab.lua | 7 |
 | test_card.lua | 12 |
 | test_popup.lua | 7 |
+| test_lettermenu.lua | 6 |
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
 | test_guilds.lua | 13 |
@@ -630,4 +640,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **428** |
+| **Total** | **434** |

@@ -352,6 +352,7 @@ L["Opacity of the Better Who window."] = true
 L["Open card"] = true
 L["Open in Better Who ▸"] = true
 L["Open the settings panel"] = true
+L["Other"] = true
 L["Pick a guild to see who you have seen in it."] = true
 L["Player"] = true
 L["players"] = true
