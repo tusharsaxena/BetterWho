@@ -434,3 +434,42 @@ test("searchtab_filter_menu: guild and zone open by letter once long, and a clas
     M.RAID_CLASS_COLORS, NS.ContextMenu = colors, menu
     if not ok then error(err, 0) end
 end))
+
+test("searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search", fresh(function()
+    searchFive()
+    ST.SetFilter("class", "MAGE")
+    local function inTestMode(fn)
+        NS.ToggleTestMode()
+        local ok, err = pcall(fn)
+        if NS.IsTestMode() then NS.ToggleTestMode() end
+        if not ok then error(err, 0) end
+    end
+    inTestMode(function()
+        assertEqual(next(ST.Filters()), nil, "the sample search starts with none")
+        ST.SetFilter("class", "ROGUE")
+    end)
+    -- red under: every change of the search shown dropping the filters
+    assertEqual(ST.Filters().class, "MAGE", "the real search's own again")
+    assertEqual(names(ST.View()), "Bob,Kim")
+    inTestMode(function() ST.ToStart() end)
+    assertEqual(ST.Filters().class, "MAGE", "after the start page over the sample too")
+    -- a search started in test mode is another search, with its own filters
+    inTestMode(function()
+        assertTrue(ST.Submit("elf"))
+        assertEqual(next(ST.Filters()), nil)
+        reply()
+        ST.SetFilter("class", "WARRIOR")
+    end)
+    assertEqual(ST.Filters().class, "WARRIOR", "a real search's filters outlive the mode it was started in")
+    assertTrue(ST.Submit("troll"))
+    assertEqual(next(ST.Filters()), nil, "a new search has none")
+    -- the stand-down ends the mode with no message sent: the next paint puts them back
+    reply()
+    ST.SetFilter("class", "MAGE")
+    NS.ToggleTestMode()
+    ST.SetFilter("class", "ROGUE")
+    NS.SetByPath("enabled", false)
+    NS.SetByPath("enabled", true)
+    NS.MainWindow.Open("search")
+    assertEqual(ST.Filters().class, "MAGE", "after a disable and an enable")
+end))

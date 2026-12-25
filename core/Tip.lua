@@ -9,8 +9,8 @@ local addonName, NS = ...
 --
 -- WHERE IT OPENS (standalone-windows, *Tooltip placement*), through LibKa0s-Tooltip-1.0's ShowLines:
 -- `place` "chrome" for a tab, a filter bar's or toolbar's control, a footer mark or a modal's control
--- (centered above it); nil for everything else, the body (beside the window, level with the control,
--- else above it). Without the library, the client's own tooltip above the control.
+-- (centered above it); nil for everything else, a list's column heads included, the body (beside the
+-- window, level with the control, else above it). Without the library, the client's own tooltip above the control.
 --
 -- `NS.Tip.Read(frame)` answers what a hover would show now, for the suites.
 --

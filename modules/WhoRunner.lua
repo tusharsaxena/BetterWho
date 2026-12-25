@@ -45,7 +45,8 @@ local _, NS = ...
 --
 -- THE PREVIEW (test mode, modules/TestData.lua). Runner.Preview lays a sample search over the runner's
 -- own: Results and State answer it until test mode takes it away, a search starts or the results are
--- cleared. The runner's own state underneath is never touched. HidePreview empties the sample in place (the
+-- cleared. The runner's own state underneath is never touched, its `run` number included, which says
+-- whether the search under it is still the one it was laid over. HidePreview empties the sample in place (the
 -- Search tab going back to its start page): no search is in hand until test mode takes the preview away and
 -- the runner's own shows again, a search still in flight included.
 
@@ -66,6 +67,7 @@ local sent, planned = 0, 0   -- queries sent; queries known (sent + queued)
 local results, byKey = {}, {}
 local timer
 local serial = 0      -- one more for every search started or cleared (the Search tab's cache key)
+local run = 0         -- one more for every search started or cleared; a preview laid or lifted leaves it
 local searchText      -- the search's own text: its first query written out, " + " and the rest
 local preview         -- test mode's sample search { rows, text }, answered in place of the runner's
 local routed = false  -- this runner set SetWhoToUi(true) for a query not yet settled
@@ -157,14 +159,14 @@ function Runner.Start(textOrSpecs)
     if #specs == 0 or NS.WhoQuery.Format(specs[1]) == "" then return false end
     local text = textOf(specs)   -- before the send, which takes the first spec off this same list
     local was = { queue, current, waiting, timedOut, running, floorHit, stopped, sent, planned, results, byKey,
-        serial, searchText, preview }
+        serial, searchText, preview, run }
     queue, current, waiting, timedOut, running, floorHit, stopped = specs, nil, false, false, true, false, false
     sent, planned, results, byKey = 0, #specs, {}, {}
     -- before the send, whose WHO_PROGRESS already speaks of the new search
-    serial, searchText, preview = serial + 1, text, nil
+    serial, searchText, preview, run = serial + 1, text, nil, run + 1
     if not sendHead() then
         queue, current, waiting, timedOut, running, floorHit, stopped, sent, planned, results, byKey,
-            serial, searchText, preview = unpack(was, 1, 14)
+            serial, searchText, preview, run = unpack(was, 1, 15)
         return false
     end
     NS.Saved.NoteRecent(text)
@@ -195,7 +197,7 @@ function Runner.Clear()
     release()
     queue, current, waiting, timedOut, running, floorHit, stopped = {}, nil, false, false, false, false, false
     sent, planned, results, byKey = 0, 0, {}, {}
-    serial, searchText, preview = serial + 1, nil, nil
+    serial, searchText, preview, run = serial + 1, nil, nil, run + 1
 end
 
 --- Lay a sample search over the runner's own (test mode): `rows` (Results' shape, each with `key`)
@@ -219,17 +221,19 @@ end
 --- The search's state for the Search tab: { running, waiting (a reply outstanding), canContinue,
 --- timedOut, stopped, floorHit, i (queries sent), n (queries known), found (people merged), query (the
 --- text in flight, or the next one), search (the search's own text, its queries joined by " + "), serial
---- (one more for every search started or cleared), sample (true while a preview answers) }.
+--- (one more for every search started or cleared, and for a preview laid or lifted), run (the runner's own
+--- search alone, the one under a preview included), sample (true while a preview answers) }.
 --- @return table
 function Runner.State()
     if preview then
         return { running = false, waiting = false, canContinue = false, timedOut = false, stopped = false,
-            floorHit = false, sample = true, i = 1, n = 1, found = #preview.rows, search = preview.text, serial = serial }
+            floorHit = false, sample = true, i = 1, n = 1, found = #preview.rows, search = preview.text, serial = serial,
+            run = run }
     end
     local spec = current or queue[1]
     return { running = running, waiting = waiting, canContinue = running and not waiting and queue[1] ~= nil,
         timedOut = timedOut, stopped = stopped, floorHit = floorHit, i = sent, n = planned, found = #results,
-        query = spec and NS.WhoQuery.Format(spec) or nil, search = searchText, serial = serial }
+        query = spec and NS.WhoQuery.Format(spec) or nil, search = searchText, serial = serial, run = run }
 end
 
 --- The search's people, first-seen order: each a copy of Compat.WhoInfo's row plus `key`.

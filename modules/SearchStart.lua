@@ -70,7 +70,7 @@ local function buildHeader(host, columns)
         NS.Skin.Font(b.label)
         b.arrow = b:CreateTexture(nil, "OVERLAY")   -- the bar's skin takes a pair; these do not sort
         b.arrow:Hide()
-        if c.tip then NS.Tip.Attach(b, c.tip, c.label, "chrome") end
+        if c.tip then NS.Tip.Attach(b, c.tip, c.label) end
         head.cols[c.key] = b
         texts[#texts + 1], arrows[#arrows + 1] = b.label, b.arrow
     end

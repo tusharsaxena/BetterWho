@@ -370,3 +370,37 @@ test("tips_can_fail: a bare button, box, clickable frame or silenced tooltip is 
     end
     assertEqual(#w.bare, 6, found)
 end)
+
+test("tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do", function()
+    local w = world()
+    local NS, m = w.NS, w.m
+    NS.ToggleTestMode()
+    local panes, heads = {}, {}
+    for _, tab in ipairs({ "search", "guilds", "history" }) do
+        NS.MainWindow.Open(tab)
+        panes[tab] = NS.Window.Frame().panes[tab]
+    end
+    NS.MainWindow.Open("guilds")
+    NS.GuildsTab.Select("")
+    local lib = m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, kinds, now = lib.ShowLines, {}, nil
+    lib.ShowLines = function(_, _, _, kind) kinds[#kinds + 1] = now .. " " .. (kind or "body") end
+    -- a head: a control one level under a frame the skin paints as a sort header, found by its label and arrow
+    local by = w.kids()
+    local function hoverHeads(f, name)
+        for _, k in ipairs(by[f] or {}) do
+            if rawget(k, "label") and rawget(k, "arrow") and NS.Tip.Read(k) then
+                heads[name], now = (heads[name] or 0) + 1, name
+                k:__fire("OnEnter")
+            end
+            hoverHeads(k, name)
+        end
+    end
+    for tab, pane in pairs(panes) do hoverHeads(pane, tab) end
+    hoverHeads(NS.Window.Frame().details.guilds, "guilds detail")
+    lib.ShowLines = real
+    for _, name in ipairs({ "search", "guilds", "history", "guilds detail" }) do
+        assertTrue((heads[name] or 0) >= 4, name .. ": heads found: " .. tostring(heads[name]))
+    end
+    for _, k in ipairs(kinds) do assertTrue(k:find(" body$") ~= nil, k) end
+end)

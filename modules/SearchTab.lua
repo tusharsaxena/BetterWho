@@ -47,8 +47,9 @@ local addonName, NS = ...
 -- STATE. The sort column, its direction and the grouping are `profile.search` (sort, desc, groupBy),
 -- written by this file alone (docs/schema.md). The filters are session-only: they belong to the
 -- results in hand, so a search that starts, from any way in, drops them (a saved one then puts its own
--- on), and so does a world taking another's place (ST.WorldChanged). The list draws through LibKa0s-Widgets-1.0's VirtualList, a fixed pool of rows,
--- so a long result costs the rows on screen.
+-- on), and so does a world taking another's place (ST.WorldChanged). Test mode's sample search starts with
+-- none; the real search's under it are set aside and come back with it (followSearch). The list draws
+-- through LibKa0s-Widgets-1.0's VirtualList, a fixed pool of rows, so a long result costs the rows on screen.
 --
 -- SAVED SEARCHES (BW-SAVED) pin rows to the Filter menu through ST.AddMenuSource; this file draws them
 -- at the top of the menu and knows nothing else of them.
@@ -98,6 +99,8 @@ local version = 0       -- one more for every filter, sort or grouping change (t
 local storeVersion = 0  -- one more for every PERSON_UPDATED: a note, tag or group changes Known
 local menuSources = {}  -- BW-SAVED's pinned rows
 local seenSerial        -- the runner's search the right pane was last cleared for
+local seenRun           -- the runner's own search the filters belong to (State().run)
+local aside             -- { run, filters }: that search's filters while test mode's sample lies over it
 
 -- ── state ───────────────────────────────────────────────────────────────────────────────────
 
@@ -746,7 +749,7 @@ local function buildHeader(pane)
         b.arrow:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b.arrow:Hide()
         b:SetScript("OnClick", function() ST.SetSort(c.key) end)
-        NS.Tip.Attach(b, c.tip, c.label, "chrome")
+        NS.Tip.Attach(b, c.tip, c.label)
         pane.columns[c.key] = b
         texts[#texts + 1], arrows[#arrows + 1] = b.label, b.arrow
     end
@@ -979,10 +982,31 @@ local function paintResults(pane, st)
     if pane.list then pane.list:Refresh() end
 end
 
+-- Another search shows: the right pane's selection goes, and the filters are the new one's, none for a
+-- search just started. Test mode's sample puts the real search's aside, and the same search back in hand
+-- takes them again.
+local function followSearch(st)
+    seenSerial = st.serial
+    if st.sample then
+        aside = aside or { run = st.run, filters = filters }
+        filters = {}
+    else
+        if aside and aside.run == st.run then
+            filters = aside.filters
+        elseif st.run ~= seenRun then
+            filters = {}
+        end
+        seenRun, aside = st.run, nil
+    end
+    version = version + 1
+    NS.SavedDetail.Clear()
+end
+
 --- One paint of the tab (MainWindow's paint while Search is the active tab).
 --- @param pane table
 function ST.Refresh(pane)
     local st = NS.WhoRunner.State()
+    if aside and not st.sample then followSearch(st) end   -- test mode ended by the stand-down, which sends nothing
     syncBox(pane, st)
     ST.PaintBar(pane)
     pane.groupButton.text:SetText(L["Group: %s"]:format(GROUP_LABEL[ST.GroupBy()]))
@@ -1016,26 +1040,18 @@ NS.MainWindow.RegisterTab("search", {
 -- The runner's messages repaint an open window on this tab (the progress line, Continue, the list).
 -- On this file's own bus target (architecture-§4), which the bus record takes down with the addon and
 -- replays on the stand-up (core/Bus.lua).
--- A search that just started takes the filters of the one before, and the right pane's card and
--- selection, away first.
-local function dropSearch(serial)
-    seenSerial = serial
-    filters = {}
-    version = version + 1
-    NS.SavedDetail.Clear()
-end
-
 --- Another history took the store's place (a simulation starting or stopping), the runner cleared with it:
 --- the filters and the selected saved search belonged to the one before. Repaints an open window.
 function ST.WorldChanged()
-    dropSearch(NS.WhoRunner.State().serial)
+    filters, aside = {}, nil
+    followSearch(NS.WhoRunner.State())
     NS.Window.Render()
 end
 
 local function onRunner()
-    local serial = NS.WhoRunner.State().serial
-    local started = serial ~= seenSerial
-    if started then dropSearch(serial) end
+    local st = NS.WhoRunner.State()
+    local started = st.serial ~= seenSerial
+    if started then followSearch(st) end
     if not (NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search") then return end
     if started then NS.MainWindow.ClearCard() else NS.Window.Render() end
 end

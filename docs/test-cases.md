@@ -311,7 +311,7 @@ Total.
 - search_box_sample: test mode's sample search leaves the box with it, a typed text stays
 - start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
 
-### test_searchtab.lua (11)
+### test_searchtab.lua (12)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
@@ -324,6 +324,7 @@ Total.
 - searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
 - searchtab: an empty box searches nothing and shows the start page
 - searchtab_filter_menu: guild and zone open by letter once long, and a class row wears its color
+- searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 
 ### test_card.lua (21)
 
@@ -465,7 +466,7 @@ Total.
 - saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
 - saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after
 
-### test_tips.lua (6)
+### test_tips.lua (7)
 
 - tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip
 - tips_exemptions: every exemption is still met by something on show
@@ -473,6 +474,7 @@ Total.
 - tips_grip_and_strips: the corner says resize, and each strip what its right-click does
 - tips_menu_rows: a grayed-out menu row says why
 - tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
+- tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do
 
 ### test_compat.lua (13)
 
@@ -729,7 +731,7 @@ Total.
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 17 |
 | test_searchstart.lua | 16 |
-| test_searchtab.lua | 11 |
+| test_searchtab.lua | 12 |
 | test_card.lua | 21 |
 | test_popup.lua | 15 |
 | test_lettermenu.lua | 6 |
@@ -738,7 +740,7 @@ Total.
 | test_insights.lua | 15 |
 | test_guilds.lua | 21 |
 | test_saved.lua | 12 |
-| test_tips.lua | 6 |
+| test_tips.lua | 7 |
 | test_compat.lua | 13 |
 | test_sim.lua | 16 |
 | test_testdata.lua | 21 |
@@ -762,4 +764,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **540** |
+| **Total** | **542** |
