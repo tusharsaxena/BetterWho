@@ -305,12 +305,25 @@ test("history_widths: at the default window size nothing common is cut", functio
     -- the list pane at 1280 wide, less the scroll bar
     local K, V = NS.Constants.WINDOW, NS.Widgets.VIRTUAL_LIST
     local list = NS.SplitPane.Widths(K.WIDTH - 2 * K.INSET)
+    local real = M.RegionalUniqueNamesEnabled
+    M.RegionalUniqueNamesEnabled = function() return T.forever end   -- as each client answers
     local at = HT.ColumnLayout(list - V.BAR_W - V.BAR_GAP)
+    M.RegionalUniqueNamesEnabled = real
     -- the longest words each column commonly holds, at 6 px a letter in the 10 px row font
-    for key, words in pairs({ when = "26 Dec 03:22", player = "Abcdefghijkl", race = "Dark Iron Dwarf",
+    local common = { when = "26 Dec 03:22", player = "Abcdefghijkl", race = "Dark Iron Dwarf",
         class = "Demon Hunter", guild = "Copper Lanterns Guild", zone = "Redridge Mountains · Lakeshire",
-        source = "Nameplate", by = "Abcdefghijkl" }) do
-        assertTrue(at[key].w >= #words * 6, ("%s: %d px for %d letters"):format(key, at[key].w, #words))
+        source = "Nameplate", by = "Abcdefghijkl" }
+    if T.forever then   -- "First Surname" (forever-quirks-§4), and the classic races and classes
+        common.player, common.by = "Samplehunter Mockstride", "Rowan Thistlewood"
+        common.race, common.class = "Night Elf", "Warrior"
+    end
+    for key, words in pairs(common) do
+        local letters = #words:gsub("[\128-\191]", "")   -- the dot is one letter, not two bytes
+        assertTrue(at[key].w >= letters * 6, ("%s: %d px for %d letters"):format(key, at[key].w, letters))
+    end
+    for _, p in ipairs(NS.TestData.People()) do
+        local name = T.forever and p.fullName or p.name
+        assertTrue(at.player.w >= #name * 6, "test mode's " .. name)
     end
 end)
 

@@ -50,19 +50,24 @@ HT.RELOAD_SCALE = 3
 local GAP = 4
 
 -- The columns, left to right: a fixed width, or a share of what the fixed ones leave. The shares are
--- the pixels each gets at the default window size, where the longest common words fit.
+-- the pixels each gets at the default window size, where the longest common words fit. `wideNames` is
+-- the share where a character is "First Surname" (NS.Compat.RegionalNames, WoW Forever): two words of up
+-- to 12 letters, the room taken from its short classic races and classes, the guild and the zone.
 HT.COLUMNS = {
     { key = "when",   label = L["When"],    width = 92, tip = L["When you saw them."] },
-    { key = "player", label = L["Player"],  flex = 76, tip = L["Who you saw, in their class color."] },
+    { key = "player", label = L["Player"],  flex = 76, wideNames = 138,
+        tip = L["Who you saw, in their class color."] },
     { key = "level",  label = L["Lvl"],     width = 40,
         tip = L["Their level then. An arrow marks a level gained since the sighting before."] },
-    { key = "race",   label = L["Race"],    flex = 94, tip = L["Their race."] },
-    { key = "class",  label = L["Class"],   flex = 76, tip = L["Their class."] },
-    { key = "guild",  label = L["Guild"],   flex = 130, tip = L["The guild they were in then."] },
-    { key = "zone",   label = L["Zone"],    flex = 206, tip = L["The zone they were in, then the place in it."] },
+    { key = "race",   label = L["Race"],    flex = 94, wideNames = 60, tip = L["Their race."] },
+    { key = "class",  label = L["Class"],   flex = 76, wideNames = 48, tip = L["Their class."] },
+    { key = "guild",  label = L["Guild"],   flex = 130, wideNames = 126, tip = L["The guild they were in then."] },
+    { key = "zone",   label = L["Zone"],    flex = 206, wideNames = 180,
+        tip = L["The zone they were in, then the place in it."] },
     { key = "source", label = L["Source"],  width = 66,
         tip = L["How you saw them: /who, a nameplate, your target, a mouseover, your group or an inspect."] },
-    { key = "by",     label = L["Seen by"], flex = 76, tip = L["Which of your characters saw them."] },
+    { key = "by",     label = L["Seen by"], flex = 76, wideNames = 106,
+        tip = L["Which of your characters saw them."] },
 }
 
 local state = {
@@ -433,15 +438,16 @@ end
 --- @return table
 function HT.ColumnLayout(total)
     total = type(total) == "number" and total or 0
+    local flex = NS.Compat.RegionalNames() and "wideNames" or "flex"
     local fixed, shares = 0, 0
     for _, c in ipairs(HT.COLUMNS) do
-        if c.width then fixed = fixed + c.width else shares = shares + c.flex end
+        if c.width then fixed = fixed + c.width else shares = shares + c[flex] end
         fixed = fixed + GAP
     end
     local room = math.max(0, total - fixed)
     local out, x = {}, GAP
     for _, c in ipairs(HT.COLUMNS) do
-        local w = c.width or math.floor(room * c.flex / shares)
+        local w = c.width or math.floor(room * c[flex] / shares)
         out[c.key] = { x = x, w = w }
         x = x + w + GAP
     end
