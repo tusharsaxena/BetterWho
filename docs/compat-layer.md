@@ -31,6 +31,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `MaxLevel()` | the level cap | `GetMaxLevelForLatestExpansion` (the highest level on the server, never the account's own cap), else the seed (Retail 90, Forever 60) |
 | `SendWho(text, origin)` | sends a `/who` (hardware-event paths only); `origin` names an `Enum.SocialWhoOrigin` member (`"Chat"` for a typed line), dropped when the client lacks it | `C_FriendList.SendWho` |
 | `SetWhoToUi(on)` | routes the next `/who` replies to the Who list (true) or chat; answers whether the API was there | `C_FriendList.SetWhoToUi` |
+| `WhoListShown()` | whether Blizzard's Who list is on screen (Retail `WhoFrame`, WoW Forever `LFGWhoListFrame`), which is what Blizzard keeps `SetWhoToUi` equal to | the list frame's `IsVisible` |
+| `RestoreWhoToUi()` | puts the reply routing back where Blizzard keeps it: `SetWhoToUi(WhoListShown())` (BetterWho#1) | `C_FriendList.SetWhoToUi` |
 | `WhoCount()` | rows in the last reply, and the total matched | `C_FriendList.GetNumWhoResults` |
 | `WhoInfo(i)` | row `i` as `{ name, realm, fullName, guild, level, race, class, classToken, zone, sex }` | `C_FriendList.GetWhoInfo` |
 | `WhoListFrames()` | Blizzard's Who list as `{ events, list, dock }`, or nil while not loaded: Retail `FriendsFrame`, `WhoFrame`, `FriendsFrame`; WoW Forever `LFGWhoListFrame`, `LFGWhoListFrame`, `LFGParentFrame` (per-client names, clients-§5) | the client's frames ([taint.md](taint.md)) |

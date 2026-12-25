@@ -87,7 +87,9 @@ sends the first query with `NS.Compat.SendWho(NS.WhoQuery.Format(spec))`, arming
 one level with a class and a race is the floor (`floorHit`). The parts go to the head of the queue;
 `NS.WhoRunner.Continue` (the Continue button, a click) sends the next once the reply is in. No reply
 within the timeout puts the query back, enables Continue and says so in chat; a late reply before
-Continue still counts. The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULTS` and
+Continue still counts. Once a query is settled (its reply taken, its timeout, Stop, Clear) the runner
+puts the routing back where Blizzard keeps it (`NS.Compat.RestoreWhoToUi`: on the list while Blizzard's Who
+list shows, in chat otherwise; BetterWho#1). The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULTS` and
 `WHO_DONE(floorHit)`; the Search tab (`modules/SearchTab.lua`) hears all three and repaints its progress
 line, its Continue and Stop buttons and its list, read from `NS.WhoRunner.State` and
 `NS.WhoRunner.Results` (filtered, sorted and grouped there, never sent again). A reply that cannot be the waiting query's (a row outside its levels, or of

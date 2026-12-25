@@ -312,6 +312,39 @@ test("runner_reply_timeout (Review Focus 3)", fresh(function(heard)
     assertEqual(#server.sent, 1)
 end))
 
+test("runner_restores_who_routing: a settled query puts SetWhoToUi back where Blizzard keeps it (BetterWho#1)", fresh(function()
+    -- Blizzard keeps the flag true while its Who list shows and false otherwise (Retail WhoFrame's
+    -- OnShow/OnHide, WoW Forever LFGWhoListFrame's), so once its query is settled the runner sets it back to
+    -- whether that list is on screen.
+    local name = T.forever and "LFGWhoListFrame" or "WhoFrame"
+    local saved, shown = M[name], false
+    M[name] = { IsVisible = function() return shown end }
+    install(function() return { row("Zul") } end)
+    assertTrue(Runner.Start("n-Zul"))
+    assertEqual(server.toUi[#server.toUi], true, "the send asks for the reply on the list")
+    reply()
+    -- red under: the flag left true after the search (the issue)
+    assertEqual(server.toUi[#server.toUi], false, "the reply settles the query; the list is shut, so chat")
+    shown = true
+    assertTrue(Runner.Start("n-Zul"))
+    reply()
+    assertEqual(server.toUi[#server.toUi], true, "with Blizzard's list open it stays true")
+    shown = false
+    assertTrue(Runner.Start("n-Zul"))
+    server.pending = nil
+    M.__fireTimers()
+    assertEqual(server.toUi[#server.toUi], false, "a timeout settles it too")
+    assertTrue(Runner.Continue())
+    local n = #server.toUi
+    Runner.Stop()
+    assertEqual(#server.toUi, n + 1, "Stop puts it back")
+    assertEqual(server.toUi[#server.toUi], false)
+    Runner.Stop()
+    Runner.Clear()
+    assertEqual(#server.toUi, n + 1, "nothing outstanding, nothing written")
+    M[name] = saved
+end))
+
 test("runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)", fresh(function(heard)
     install(function(text)
         if text == "70" then return rowsNamed("Se", 50, { level = 70 }), 120 end

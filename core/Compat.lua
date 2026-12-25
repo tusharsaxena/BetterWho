@@ -393,6 +393,23 @@ function Compat.WhoListFrames()
   return { events = events, list = list, dock = dock }
 end
 
+--- Whether Blizzard's Who list is on screen (Retail WhoFrame, WoW Forever LFGWhoListFrame). Blizzard keeps
+--- SetWhoToUi equal to this: each list's OnShow sets it true and its OnHide false (wow-ui-source: Retail
+--- Blizzard_FriendsFrame/Mainline/FriendsFrame.xml's WhoFrame scripts, and LFGWhoListMixin's OnShow/OnHide in
+--- Blizzard_GroupFinder_VanillaStyle/Mainline/WhoList.lua, which is the list WoW Forever loads).
+--- @return boolean
+function Compat.WhoListShown()
+  local f = _G[WHO_LIST[seed()].list]
+  return type(f) == "table" and type(f.IsVisible) == "function" and f:IsVisible() == true
+end
+
+--- Put the /who reply routing back where Blizzard keeps it: on the list while its Who list shows, in chat
+--- otherwise (BetterWho#1). False with no API.
+--- @return boolean
+function Compat.RestoreWhoToUi()
+  return Compat.SetWhoToUi(Compat.WhoListShown())
+end
+
 --- The typed /who's handler as it stands (SlashCmdList.WHO, read through the slash table's proxy),
 --- or nil.
 --- @return function|nil

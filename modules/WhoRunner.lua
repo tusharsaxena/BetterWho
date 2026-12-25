@@ -33,7 +33,10 @@ local _, NS = ...
 -- REPLIES TO THE LIST. Before each send the runner asks for the reply on the list
 -- (NS.Compat.SetWhoToUi(true), builder's call, P-WHO4): with the reply routed to chat a small reply
 -- may print there and never fire WHO_LIST_UPDATE. Keeping FriendsFrame from popping and the chat's
--- result lines quiet is BW-WHOHOOK's (docs/taint.md).
+-- result lines quiet is BW-WHOHOOK's (docs/taint.md). Once the query is settled (its reply taken, its
+-- timeout, Stop, Clear, the stand-down) the runner puts the flag back where Blizzard keeps it,
+-- NS.Compat.RestoreWhoToUi: true while Blizzard's Who list shows, false otherwise (BetterWho#1). A reply
+-- that arrives after a timeout may then print in chat instead; Continue asks again on the list.
 --
 -- THE MESSAGES (core/Bus.lua). WHO_PROGRESS(i, n, found) after each send, reply and timeout: query i
 -- of the n known so far, `found` people merged. WHO_RESULTS() after each reply merged. WHO_DONE(floorHit)
@@ -63,6 +66,7 @@ local timer
 local serial = 0      -- one more for every search started or cleared (the Search tab's cache key)
 local searchText      -- the search's own text: its first query written out, " + " and the rest
 local preview         -- test mode's sample search { rows, text }, answered in place of the runner's
+local routed = false  -- this runner set SetWhoToUi(true) for a query not yet settled
 
 local function send(name, ...)
     if NS.bus and NS.MSG and not NS.IsStoodDown() then NS.bus:SendMessage(NS.MSG[name], ...) end
@@ -75,10 +79,18 @@ local function cancelTimer()
     timer = nil
 end
 
+-- The query is settled: the reply routing goes back where Blizzard keeps it (see REPLIES TO THE LIST).
+local function release()
+    if not routed then return end
+    routed = false
+    NS.Compat.RestoreWhoToUi()
+end
+
 local function onTimeout()
     timer = nil
     if not waiting then return end
     waiting, timedOut = false, true
+    release()
     table.insert(queue, 1, current)
     NS.Print(NS.L["No /who reply came. Press Continue to try again."])
     NS.Debug("Who", "no reply after %d s: %s", Runner.TIMEOUT, NS.WhoQuery.Format(current))
@@ -90,7 +102,8 @@ local function sendHead()
     local spec = queue[1]
     if not spec then return false end
     NS.Compat.SetWhoToUi(true)
-    if not NS.Compat.SendWho(NS.WhoQuery.Format(spec)) then return false end
+    routed = true
+    if not NS.Compat.SendWho(NS.WhoQuery.Format(spec)) then release(); return false end
     table.remove(queue, 1)
     if not timedOut then sent = sent + 1 end
     current, waiting, timedOut = spec, true, false
@@ -103,6 +116,7 @@ end
 local function finish()
     running, waiting, current = false, false, nil
     cancelTimer()
+    release()
     send("WHO_DONE", floorHit)
 end
 
@@ -173,6 +187,7 @@ end
 --- Forget the last search's results and state (a running search is stopped silently first).
 function Runner.Clear()
     cancelTimer()
+    release()
     queue, current, waiting, timedOut, running, floorHit, stopped = {}, nil, false, false, false, false, false
     sent, planned, results, byKey = 0, 0, {}, {}
     serial, searchText, preview = serial + 1, nil, nil
@@ -286,6 +301,7 @@ function NS.addon.OnWhoListUpdate()
     if timedOut then table.remove(queue, 1) end   -- the late reply's query was put back at the head
     waiting, timedOut = false, false
     cancelTimer()
+    release()
     local parts, floor = NS.WhoPlanner.Split(current, shown >= Runner.CAP or total > shown)
     if floor then floorHit = true end
     for i = #parts, 1, -1 do table.insert(queue, 1, parts[i]) end
@@ -302,4 +318,5 @@ EV[#EV + 1] = { "WHO_LIST_UPDATE", "OnWhoListUpdate" }
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     timer = nil
     queue, current, waiting, timedOut, running = {}, nil, false, false, false
+    release()
 end

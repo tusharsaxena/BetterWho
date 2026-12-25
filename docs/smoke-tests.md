@@ -31,7 +31,7 @@ theme, and a retired number is never reused.
 | CAPTURE-1..3 | Capture | Sightings from units and the group, secret values in an instance |
 | GROUPS-1..2 | Groups | Groups with you: entries opened and closed, loot other members receive |
 | INSPECT-1..2 | Inspect | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window |
-| WHOHOOK-1..3 | /who hooks | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
+| WHOHOOK-1..4 | /who hooks | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..3 | Popup card | A known player's popup, a stranger's popup, Open in Better Who, reuse and Escape |
 | HOOKS-1..4 | Popup hooks | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log |
 | DIAG-1..2 | Diagnostics | The report and the perf workflow |
@@ -718,6 +718,12 @@ theme, and a retired number is never reused.
 
 - **Do:** On each client, with Better Who closed, open Blizzard's Who list by hand (Retail: Social > Who; WoW Forever: the Looking For Group window's Who tab) and search there; drag Better Who somewhere, close both, reopen Better Who with `/bwho show`. Then open the Who list again with Better Who already open.
 - **Expect:** No Lua error. Better Who opens docked to the right of the Who list's window; the list fills with its own search, and the people it finds are recorded. After the drag Better Who reopens where it was dropped; with Better Who already open, opening the list does not move it. `/console taintLog 1` and a `/reload` leave no BetterWho line in `Logs\taint.log` (probe P-WHO9).
+- **Result:**
+
+### WHOHOOK-4
+
+- **Do:** On each client, run a search in Better Who and let it finish. Turn *Replace /who output* off (Search > General), close Better Who and type `/who 1-5`. Then open Blizzard's Who list by hand and search there.
+- **Expect:** After Better Who's search, the typed `/who` behaves as it does with no addon: its result lines print in chat (or Blizzard's own window opens, as the client does without Better Who); Better Who's search no longer routes it to the list (BetterWho#1). The Who list opened by hand still fills with its own search.
 - **Result:**
 
 ## Popup card
