@@ -399,42 +399,6 @@ test("searchtab: an empty box searches nothing and shows the start page", fresh(
     assertEqual(NS.Window.Frame().foot.left:GetText(), "", "no search, no count")
 end))
 
-test("searchtab_filter_menu: guild and zone open by letter once long, and a class row wears its color", fresh(function()
-    local crowd = {}
-    for i = 1, 26 do
-        local c = string.char(64 + i)
-        crowd[i] = row("P" .. c:lower(), { fullGuildName = c .. "guild", area = c .. "zone", classStr = "Mage", filename = "MAGE" })
-    end
-    install(function() return crowd end)
-    NS.MainWindow.Open("search")
-    local pane = NS.Window.Frame().panes.search
-    ST.Submit("orc")
-    reply()
-    local colors, menu, rows = M.RAID_CLASS_COLORS, NS.ContextMenu, nil
-    M.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.5, b = 0.75 } }
-    NS.ContextMenu = function(_, r) rows = r end
-    local ok, err = pcall(function()
-        ST.SetFilter("guild", "Mguild")
-        pane.filterButton:GetScript("OnClick")(pane.filterButton, "LeftButton")
-        local by = {}
-        for _, r in ipairs(rows) do if r.submenu then by[r.label] = r.submenu end end
-        local function labels(sub)
-            local out = {}
-            for i, r in ipairs(sub) do out[i] = r.label .. (r.submenu and " >" or "") end
-            return table.concat(out, ",")
-        end
-        assertEqual(labels(by.Guild), "Any,No guild,A–L >,M–X >,Y–Z >")
-        assertTrue(by.Guild[4].selected, "the picked guild's group is ticked")
-        assertEqual(labels(by.Zone), "Any,A–L >,M–X >,Y–Z >")
-        by.Guild[4].submenu[2].onClick()
-        assertEqual(ST.Filters().guild, "Nguild")
-        assertEqual(by.Class[1].color, nil, "Any has none")
-        assertEqual(by.Class[2].color[2], 0.5)
-    end)
-    M.RAID_CLASS_COLORS, NS.ContextMenu = colors, menu
-    if not ok then error(err, 0) end
-end))
-
 test("searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search", fresh(function()
     searchFive()
     ST.SetFilter("class", "MAGE")

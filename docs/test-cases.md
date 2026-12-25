@@ -314,7 +314,7 @@ Total.
 - search_continue_test_mode: Search still continues a split search, and Save keeps its filters, after test mode
 - start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
 
-### test_searchtab.lua (12)
+### test_searchtab.lua (11)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
@@ -326,7 +326,6 @@ Total.
 - searchtab_filter_menu: guilds and zones open by letter once long, and a class wears its color
 - searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
 - searchtab: an empty box searches nothing and shows the start page
-- searchtab_filter_menu: guild and zone open by letter once long, and a class row wears its color
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 
 ### test_card.lua (21)
@@ -734,7 +733,7 @@ Total.
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 17 |
 | test_searchstart.lua | 19 |
-| test_searchtab.lua | 12 |
+| test_searchtab.lua | 11 |
 | test_card.lua | 21 |
 | test_popup.lua | 15 |
 | test_lettermenu.lua | 6 |
@@ -767,4 +766,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **545** |
+| **Total** | **544** |

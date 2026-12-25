@@ -943,7 +943,7 @@ theme, and a retired number is never reused.
 ### TEST-7
 
 - **Client:** Both
-- **Do:** Turn test mode on, open a sample player's full card and start typing a note. Without pressing Enter, type nothing more and end test mode with the strip's own button.
+- **Do:** Turn test mode on, open a sample player's full card and start typing a note. Without pressing Enter, end test mode with `/bw test`.
 - **Expect:** The card closes with the sample world. No sample player and no note is left in your history, and no Lua error.
 - **Result:**
 
