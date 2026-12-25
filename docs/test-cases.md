@@ -265,7 +265,7 @@ Total.
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
-### test_searchbuilder.lua (11)
+### test_searchbuilder.lua (13)
 
 - whoquery_words: a query reads in words, and terms that differ in one field read as one
 - builder_fields: every field writes its part of the live line, and the levels go in order
@@ -273,8 +273,10 @@ Total.
 - builder_keys: Enter searches, Tab walks the boxes, Escape closes this window alone
 - builder_my_level: five levels either side, within 1 and the cap
 - builder_suggestions: guilds and zones the store knows, by start then by how many, and Enter picks without searching
+- builder_tab_keeps_text: Tab leaves a part of a name as typed, and takes only a suggestion marked with the arrows
 - builder_save: Save asks for the name in the same window, then keeps the search
 - builder_edit: a saved search is edited in place; a new name alone keeps its last run
+- builder_test_mode: it closes when test mode comes or goes, and never writes to the other world's searches
 - builder_edit_terms: a search of several terms is edited as text and loses none
 - builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
 - builder_tips: every control says what it does
@@ -377,7 +379,7 @@ Total.
 - guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 
-### test_saved.lua (9)
+### test_saved.lua (11)
 
 - saved_crud: make, list, edit, rename, the options and delete; bad input refused
 - saved_delta: new names, names not online now and level-ups since the last run
@@ -385,6 +387,8 @@ Total.
 - saved_multiterm_merge: each term run in turn, one click each, merged by person
 - saved_delta_cap: a delta keeps its first 50 people per list and says how many there were
 - saved_detail: a saved search in the right pane says what changed, and its buttons act
+- saved_delete_test_mode: the delete question goes when test mode comes or goes, and its Yes never reaches the other world
+- saved_detail_room: the new names take what the pane leaves them, the options always inside it
 - saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
 - saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
 - saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
@@ -631,7 +635,7 @@ Total.
 | test_ui.lua | 7 |
 | test_window.lua | 14 |
 | test_mainwindow.lua | 20 |
-| test_searchbuilder.lua | 11 |
+| test_searchbuilder.lua | 13 |
 | test_searchstart.lua | 10 |
 | test_searchtab.lua | 9 |
 | test_card.lua | 12 |
@@ -639,7 +643,7 @@ Total.
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
 | test_guilds.lua | 13 |
-| test_saved.lua | 9 |
+| test_saved.lua | 11 |
 | test_compat.lua | 13 |
 | test_sim.lua | 13 |
 | test_testdata.lua | 13 |
@@ -663,4 +667,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **453** |
+| **Total** | **457** |

@@ -23,7 +23,13 @@ local addonName, NS = ...
 -- does not forget the last run (modules/Saved.lua's EDIT).
 --
 -- THE SUGGESTIONS (Guild and Zone, LibKa0s's Autocomplete) are what the store knows: every person's guild
--- and last zone, the most common first, counted when the window opens, a step a frame.
+-- and last zone, the most common first, counted when the window opens, a step a frame. Only one marked
+-- with the arrow keys is taken: Tab and Enter with none marked keep what was typed, since part of a name
+-- is a search of its own.
+--
+-- ONE WORLD. The searches it edits belong to the store's root it was opened on. Test mode and a
+-- simulation bring another, where the same id names another search, so it closes as either comes or goes,
+-- and a press that still reaches it then keeps and sends nothing.
 --
 -- THE LAYER (frame-layering-§1, C.LAYERS): a child of the Better Who window in the modal tier, over a
 -- shade that takes the clicks meant for the body; the tabs and the title bar stay live. It closes with
@@ -31,8 +37,8 @@ local addonName, NS = ...
 -- the client hides every name in UISpecialFrames at once, so while it is open its name stands in the
 -- Better Who window's place there, and the window's is put back as it closes.
 --
--- LOAD ORDER. After core/BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE;
--- everything else is reached at call time.
+-- LOAD ORDER. After core/BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
+-- core/Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker; everything else is reached at call time.
 
 NS.SearchBuilder = NS.SearchBuilder or {}
 local B = NS.SearchBuilder
@@ -44,7 +50,7 @@ B.MY_LEVEL = 5      -- *My level*: this many levels either side of the player's
 B.SUGGESTIONS = 8   -- names one suggestion list shows
 
 local frame         -- built on the first Open
-local state = {}    -- savedId, entryTerms, original (the one term as it was), multi, naming, class, race, name, filters
+local state = {}    -- root (the saved searches' table it was opened on), savedId, entryTerms, original (the one term as it was), multi, naming, class, race, name, filters
 local known         -- { guild = { [name] = people }, zone = {...} }, counted since the window opened
 local walker, timer -- the count under way
 
@@ -223,10 +229,19 @@ local function focus(key)
     if box.HighlightText then box:HighlightText() end
 end
 
+-- Whether the saved searches it was opened on are gone from under it (see ONE WORLD); closes it when so.
+local function orphaned()
+    if state.root == NS.Store.SavedSearches() then return false end
+    B.Close()
+    return true
+end
+
 --- Search for what the window holds and close it. MUST run from a hardware-event path (see THE SEARCH IS
---- A CLICK). False, the window kept, for an empty form or a search the client refuses.
+--- A CLICK). False, the window kept, for an empty form or a search the client refuses; false, closed, once
+--- its searches are gone (see ONE WORLD).
 --- @return boolean
 function B.Search()
+    if orphaned() then return false end
     local terms = B.Terms()
     if #terms == 0 then return false end
     local sent
@@ -234,6 +249,7 @@ function B.Search()
         sent = NS.Saved.Run(state.savedId)
     else
         sent = NS.WhoRunner.Start(terms)
+        if sent then NS.SearchTab.ShowSearch() end
     end
     if sent then B.Close() end
     return sent
@@ -252,6 +268,7 @@ end
 --- SAVE). Answers the saved search's id once it is kept, its detail then in the right pane.
 --- @return number|nil
 function B.Save()
+    if orphaned() then return nil end
     local terms = B.Terms()
     if #terms == 0 then return nil end
     if not state.naming then
@@ -371,14 +388,27 @@ local function nextBox(key, back)
 end
 
 -- Suggestions under a box. Enter on a suggestion picks it and must not search as well: the pick is
--- noted between the two hooks round the library's own.
+-- noted between the two hooks round the library's own. The library's Tab takes the first row when none is
+-- marked, so the arrows are counted here (`mark`, the marked row) and the hook before its own shuts the
+-- list on a Tab with none.
 local function suggest(box, kind)
     local W = NS.Widgets
     if type(W.Autocomplete) ~= "function" then return end
+    local mark, rows = 0, 0
+    box:HookScript("OnTextChanged", function() mark = 0 end)
+    box:HookScript("OnArrowPressed", function(self, key)
+        if not self.bwSuggest:IsShown() then return end
+        if key == "DOWN" then mark = math.min(mark + 1, rows) elseif key == "UP" then mark = math.max(mark - 1, 0) end
+    end)
+    box:HookScript("OnTabPressed", function(self) if mark == 0 then self.bwSuggest:Close() end end)
     box:HookScript("OnEnterPressed", function(self) self.bwEntering = true end)
     box.bwSuggest = W.Autocomplete(box, {
         owner = addonName, maxRows = B.SUGGESTIONS,
-        provider = function(typed) return B.Suggest(kind, typed) end,
+        provider = function(typed)
+            local names = B.Suggest(kind, typed)
+            mark, rows = 0, #names
+            return names
+        end,
         onPick = function(item)
             box.bwPicked = box.bwEntering
             box:SetText(type(item) == "table" and item.text or item)
@@ -610,7 +640,7 @@ function B.Open(opts)
     local f = frame or build(NS.Window.Frame())
     local spec = opts.spec or (e and e.terms) or NS.SearchTab.BoxText()
     local list = type(spec) == "string" or type(spec) == "table" and spec[1] ~= nil
-    state = { savedId = e and e.id, entryTerms = e and table.concat(e.terms, "\n"), filters = opts.filters,
+    state = { root = NS.Store.SavedSearches(), savedId = e and e.id, entryTerms = e and table.concat(e.terms, "\n"), filters = opts.filters,
         name = opts.name or (e and e.name), naming = e ~= nil }
     fill(list and NS.Saved.Terms(spec) or {}, not list and spec or nil)
     f.boxes.saveAs:SetText(state.name or "")
@@ -634,6 +664,16 @@ end
 -- A skin switch repaints it open: the muted and class colors are markup.
 if NS.Skin and NS.Skin.OnLooksChanged then
     NS.Skin.OnLooksChanged(function() if B.IsShown() then paint() end end)
+end
+
+-- Test mode and a simulation say everyone changed (a nil key) once they have swapped the store's root (see
+-- ONE WORLD); a prune or a purge says the same over the same root and leaves the window be. On this file's
+-- own bus target (architecture-§4), which the bus record takes down with the addon (core/Bus.lua).
+B.__ev = NS.NewBusTarget()
+if B.__ev then
+    B.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
+        if key == nil and B.IsShown() then orphaned() end
+    end)
 end
 
 -- The stand-down: it comes down with the addon (slash-commands-§7).

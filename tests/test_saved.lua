@@ -456,6 +456,56 @@ test("saved_detail: a saved search in the right pane says what changed, and its 
     if not ok then error(err, 0) end
 end))
 
+test("saved_delete_test_mode: the delete question goes when test mode comes or goes, and its Yes never reaches the other world", fresh(function()
+    local e = S.Create("REAL ONE", 'g-"RealGuild"')
+    NS.MainWindow.Open("search")
+    NS.ToggleTestMode()
+    NS.SavedDetail.Select(e.id)
+    NS.SavedDetail.AskDelete()
+    M.__popupsHidden = {}
+    NS.ToggleTestMode()
+    assertEqual(M.__popupsHidden[1], "BETTERWHO_SAVED_DELETE", "taken down with the sample world")
+    M.StaticPopupDialogs.BETTERWHO_SAVED_DELETE.OnAccept(nil, e.id)
+    assertTrue(S.Get(e.id) ~= nil, "a Yes asked over the sample world")
+    NS.SavedDetail.Select(e.id)
+    NS.SavedDetail.AskDelete()
+    M.StaticPopupDialogs.BETTERWHO_SAVED_DELETE.OnAccept(nil, e.id)
+    assertEqual(S.Get(e.id), nil, "asked and answered in the same world")
+end))
+
+test("saved_detail_room: the new names take what the pane leaves them, the options always inside it", fresh(function()
+    local D = NS.SavedDetail
+    local H, TEXTS = D.ROW_H, 60
+    local fixed = D.FIXED_H + TEXTS
+    assertEqual(D.NamesHeight(1000, 500, TEXTS), D.ROWS * H, "a tall pane: the most it shows")
+    assertEqual(D.NamesHeight(1000, 3, TEXTS), 3 * H, "few names: their own rows")
+    local h = D.NamesHeight(fixed + 4 * H + 5, 50, TEXTS)
+    assertEqual(h, 4 * H, "a short pane: the whole rows that fit")
+    assertEqual(D.NamesHeight(fixed + 4 * H, 50, TEXTS + 1), 3 * H, "a longer line above takes a row")
+    assertEqual(D.NamesHeight(100, 50, TEXTS), D.MIN_ROWS * H, "never fewer than the least")
+    assertEqual(D.NamesHeight(nil, 50, TEXTS), D.ROWS * H, "a pane not measured yet")
+
+    -- a new height alone lays the list again
+    local e = S.Create("Crowd", "1-60")
+    local rows = {}
+    S.Commit(e.id, rows, 1000, 1)
+    for i = 1, 20 do rows[i] = { key = key("P" .. string.rep("x", i)), level = 10 } end
+    S.Commit(e.id, rows, 2000, 1)
+    NS.MainWindow.Open("search")
+    D.Select(e.id)
+    local d = NS.Window.Frame().details.search
+    local asked
+    local real = d.names.SetHeight
+    d.names.SetHeight = function(self, v) asked = v return real(self, v) end
+    d:__setGeom(300, 310)
+    d:__fire("OnSizeChanged", 300, 310)
+    local short = asked
+    d:__setGeom(300, 700)
+    d:__fire("OnSizeChanged", 300, 700)
+    assertTrue(short >= D.MIN_ROWS * H and short < D.ROWS * H, "at the least window height: " .. tostring(short))
+    assertEqual(asked, D.ROWS * H, "and grown with the pane")
+end))
+
 test("saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up", fresh(function()
     local function r(name, level, over)
         local o = { key = key(name), name = name, level = level, guild = "RUNT", classToken = "PRIEST",

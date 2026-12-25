@@ -19,7 +19,7 @@ read_globals = {
   "InCombatLockdown", "IsInInstance", "IsInGroup",
   "C_AddOns",
   "debugprofilestop",            -- the perf bracket's clock (performance-§2)
-  "Settings", "StaticPopup_Show", "YES", "NO",
+  "Settings", "StaticPopup_Show", "StaticPopup_Hide", "YES", "NO",
   "GameTooltip", "Enum", "C_Timer", "GetTime", "STANDARD_TEXT_FONT", "issecretvalue",
   -- the slash claim check (settings/Slash.lua): the client's own slash tables, read; the one write is
   -- the typed /who's entry (core/Compat.lua SetSlashWho, an inline ignore at the line)

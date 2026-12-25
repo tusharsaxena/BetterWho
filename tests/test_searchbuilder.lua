@@ -179,6 +179,31 @@ test("builder_suggestions: guilds and zones the store knows, by start then by ho
     assertEqual(#sent, 1, "the next Enter does")
 end))
 
+test("builder_tab_keeps_text: Tab leaves a part of a name as typed, and takes only a suggestion marked with the arrows", fresh(function()
+    for i, guild in ipairs({ "RUNTS OF WAR", "RUNTS OF WAR", "RUNTIME" }) do
+        Store.Record({ name = "P" .. string.char(96 + i), level = 20, guild = guild, source = "who", t = 1000 })
+    end
+    B.Open({ spec = "" })
+    local boxes = B.Frame().boxes
+    local box = boxes.guild
+    local function typed(...)
+        box:SetText("RUNT")
+        box.bwSuggest:Refresh()
+        assertTrue(box.bwSuggest:IsShown(), "the list is open")
+        for _, key in ipairs({ ... }) do box:__fire("OnArrowPressed", key) end
+        box:__fire("OnTabPressed")
+        assertFalse(box.bwSuggest:IsShown())
+        assertTrue(boxes.zone:HasFocus(), "and Tab moves on")
+        boxes.zone:ClearFocus()
+        return box:GetText()
+    end
+    -- red under: the library's Tab, which takes the first row with nothing marked
+    assertEqual(typed(), "RUNT", "part of a name is a search of its own")
+    assertEqual(typed("DOWN"), "RUNTS OF WAR", "a marked one is taken")
+    assertEqual(typed("DOWN", "DOWN", "DOWN"), "RUNTIME", "the mark stops at the last row")
+    assertEqual(typed("DOWN", "UP"), "RUNT", "the mark taken off again")
+end))
+
 test("builder_save: Save asks for the name in the same window, then keeps the search", fresh(function()
     B.Open({ spec = 'g-"RUNT" 60', filters = { class = "MAGE" } })
     local f = B.Frame()
@@ -227,6 +252,50 @@ test("builder_edit: a saved search is edited in place; a new name alone keeps it
     press(f.searchButton)
     assertEqual(S.Pending(), e.id)
     assertFalse(B.Open({ savedId = 999 }), "no such search")
+end))
+
+test("builder_test_mode: it closes when test mode comes or goes, and never writes to the other world's searches", fresh(function()
+    local e = S.Create("REAL ONE", 'g-"RealGuild"')
+    e.lastRun = 100
+    local function unchanged(when)
+        assertEqual(e.name, "REAL ONE", when)
+        assertEqual(e.terms[1], 'g-"RealGuild"', when)
+        assertEqual(e.lastRun, 100, when)
+    end
+    NS.MainWindow.Open("search")
+    NS.ToggleTestMode()
+    local ok, err = pcall(function()
+        assertTrue(B.Open({ savedId = e.id }), "the sample's own search with that id")
+        assertTrue(B.Frame().boxes.saveAs:GetText() ~= "REAL ONE")
+    end)
+    NS.ToggleTestMode()
+    if not ok then error(err, 0) end
+    assertFalse(B.IsShown(), "closed as test mode ends")
+    assertEqual(B.Save(), nil, "a press while it fades out")
+    unchanged("after a Save")
+    -- the other way: an edit of the real one is not kept in the sample world
+    B.Open({ savedId = e.id })
+    NS.ToggleTestMode()
+    local shown = B.IsShown()
+    NS.ToggleTestMode()
+    assertFalse(shown, "closed as test mode starts")
+    -- the second guard, with no message sent: Save and Search both refuse
+    for _, act in ipairs({ "Save", "Search" }) do
+        B.Open({ savedId = e.id })
+        Store.Overlay({})
+        local other = S.Create("Other", "n-Other")
+        local done = B[act]()
+        Store.Overlay(nil)
+        assertFalse(done and true or false, act)
+        assertEqual(other.name, "Other", act)
+        assertFalse(B.IsShown(), act .. " closes it")
+    end
+    assertEqual(#sent, 0)
+    unchanged("at the end")
+    -- a change to the history alone leaves it open
+    B.Open({ savedId = e.id })
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil)
+    assertTrue(B.IsShown())
 end))
 
 test("builder_edit_terms: a search of several terms is edited as text and loses none", fresh(function()

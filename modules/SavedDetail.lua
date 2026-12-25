@@ -13,8 +13,16 @@ local addonName, NS = ...
 -- `clear`). With none selected the right pane is the tab's pick text (`has`, modules/MainWindow.lua). A
 -- card asked for shows over it.
 --
--- LOAD ORDER. Conventional: NS.SearchTab registers it as the tab's detail, and everything here runs, at
--- call time.
+-- THE QUESTION before a delete belongs to the list it was asked over: test mode and a simulation bring
+-- another, where the same id names another search, so it is taken down as either comes or goes, and a Yes
+-- that still arrives deletes nothing.
+--
+-- THE ROOM. The new names take the height the other parts leave them (D.NamesHeight) and scroll past it,
+-- so the two options stay inside the pane at every window size.
+--
+-- LOAD ORDER. After core/Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core/UI.lua, whose
+-- heights D.FIXED_H reads at FILE SCOPE; NS.SearchTab registers it as the tab's detail, and everything else
+-- here runs, at call time.
 
 NS.SavedDetail = NS.SavedDetail or {}
 local D = NS.SavedDetail
@@ -22,10 +30,16 @@ local L = NS.L
 
 local PAD, GAP = 8, 6
 D.ROW_H = 18
-D.ROWS = 12        -- new names on screen before the list scrolls
+D.ROWS, D.MIN_ROWS = 12, 2   -- new names on screen before the list scrolls: the most, and the least in a short pane
 local STAT_H, STAT_GAP = 40, 4
+local BIG, SMALL, OPTIONS_GAP = 12, 4, 14   -- under a block, under a line of text, over the options
+-- What stands above and below the names but for the lines of text: the margins, the gaps, the buttons, the
+-- figures and the two options.
+D.FIXED_H = 2 * PAD + SMALL + 8 + NS.UI.BUTTON_H + BIG + STAT_H + BIG + SMALL + OPTIONS_GAP + SMALL
+    + 2 * NS.UI.CHECK_H + 2
 
 local selected     -- the selected search's id
+local askedRoot    -- the saved searches' table the delete question was asked over, nil once it is answered
 
 --- The selected search's id, or nil.
 --- @return number|nil
@@ -55,13 +69,30 @@ StaticPopupDialogs.BETTERWHO_SAVED_DELETE = {
     timeout      = 0,
     whileDead    = true,
     hideOnEscape = true,
-    OnAccept     = function(_, id) NS.Saved.Delete(id) end,
+    OnAccept     = function(_, id)
+        local root = askedRoot
+        askedRoot = nil
+        if root == NS.Store.SavedSearches() then NS.Saved.Delete(id) end
+    end,
 }
 
 --- Ask before deleting the selected search.
 function D.AskDelete()
     local e = NS.Saved.Get(D.Selected())
-    if e then StaticPopup_Show("BETTERWHO_SAVED_DELETE", e.name, nil, e.id) end
+    if not e then return end
+    askedRoot = NS.Store.SavedSearches()
+    StaticPopup_Show("BETTERWHO_SAVED_DELETE", e.name, nil, e.id)
+end
+
+-- Test mode and a simulation say everyone changed (a nil key) once they have swapped the store's root (see
+-- THE QUESTION). On this file's own bus target (architecture-§4; core/Bus.lua).
+D.__ev = NS.NewBusTarget()
+if D.__ev then
+    D.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
+        if key ~= nil or not askedRoot or askedRoot == NS.Store.SavedSearches() then return end
+        askedRoot = nil
+        StaticPopup_Hide("BETTERWHO_SAVED_DELETE")
+    end)
 end
 
 local function entry() return NS.Saved.Get(D.Selected()) end
@@ -121,7 +152,7 @@ local function buildStats(host)
             return names and (s[5] .. "\n" .. names) or s[5]
         end)
         if i == 1 then
-            c:SetPoint("TOPLEFT", host.run, "BOTTOMLEFT", 0, -12)
+            c:SetPoint("TOPLEFT", host.run, "BOTTOMLEFT", 0, -BIG)
         else
             c:SetPoint("TOPLEFT", host.stats[i - 1], "TOPRIGHT", STAT_GAP, 0)
         end
@@ -138,6 +169,32 @@ local function layWidths(host)
     host.note:SetWidth(room)
     host.names:SetWidth(room)
     for _, c in ipairs(host.stats) do c:SetWidth(math.floor((room - 2 * STAT_GAP) / 3)) end
+end
+
+--- The new names' height for `n` of them in a pane `room` high whose lines of text take `texts` (see THE
+--- ROOM), pure: whole rows, never fewer than MIN_ROWS nor more than ROWS.
+--- @param room number|nil nil before the pane is measured
+--- @param n number
+--- @param texts number
+--- @return number
+function D.NamesHeight(room, n, texts)
+    local fit = D.ROWS
+    if type(room) == "number" and room > 0 then
+        fit = math.max(D.MIN_ROWS, math.min(D.ROWS, math.floor((room - D.FIXED_H - texts) / D.ROW_H)))
+    end
+    return math.min(n, fit) * D.ROW_H
+end
+
+-- The names at their height for the pane's now, its lines of text measured (the second can wrap).
+local function layNames(host)
+    local n, texts = #host.newKeys, 0
+    if n == 0 then return end
+    for _, fs in ipairs({ host.title, host.sub, host.newTitle, host.options }) do
+        local h = fs:GetStringHeight()
+        texts = texts + (type(h) == "number" and h > 0 and h or 12)
+    end
+    host.names:SetHeight(D.NamesHeight(host:GetHeight(), n, texts))
+    if host.list then host.list:Resize() end
 end
 
 local function rowState(row) return { stripe = false, hover = row.hot == true, selected = false } end
@@ -172,10 +229,10 @@ end
 
 local function buildNames(host)
     host.newTitle = sectionTitle(host, L["New since last run"])
-    host.newTitle:SetPoint("TOPLEFT", host.stats[1], "BOTTOMLEFT", 0, -12)
+    host.newTitle:SetPoint("TOPLEFT", host.stats[1], "BOTTOMLEFT", 0, -BIG)
     host.newHint = text(host, "GameFontHighlightSmall", "text.muted")
     host.names = CreateFrame("Frame", nil, host)
-    host.names:SetPoint("TOPLEFT", host.newTitle, "BOTTOMLEFT", 0, -4)
+    host.names:SetPoint("TOPLEFT", host.newTitle, "BOTTOMLEFT", 0, -SMALL)
     host.newHint:SetPoint("BOTTOMRIGHT", host.names, "TOPRIGHT", 0, 4)
     host.newHint:SetText(L["click to open"])
     host.newKeys = {}
@@ -199,23 +256,26 @@ function D.Build(host)
     host.title:SetPoint("TOPLEFT", host, "TOPLEFT", PAD, -PAD)
     host.title:SetPoint("TOPRIGHT", host, "TOPRIGHT", -PAD, -PAD)
     host.sub = text(host, "GameFontHighlightSmall", "text.muted")
-    host.sub:SetPoint("TOPLEFT", host.title, "BOTTOMLEFT", 0, -4)
-    host.sub:SetPoint("TOPRIGHT", host.title, "BOTTOMRIGHT", 0, -4)
+    host.sub:SetPoint("TOPLEFT", host.title, "BOTTOMLEFT", 0, -SMALL)
+    host.sub:SetPoint("TOPRIGHT", host.title, "BOTTOMRIGHT", 0, -SMALL)
     host.sub:SetWordWrap(true)
     buildButtons(host)
     buildStats(host)
     host.note = text(host, "GameFontHighlightSmall", "text.muted")
-    host.note:SetPoint("TOPLEFT", host.run, "BOTTOMLEFT", 0, -12)
+    host.note:SetPoint("TOPLEFT", host.run, "BOTTOMLEFT", 0, -BIG)
     host.note:SetWordWrap(true)
     buildNames(host)
     host.options = sectionTitle(host, L["Options"])
     host.remind = option(host, "remind", L["Remind me on login"],
         L["Prints a chat line at login with a link that runs this search. The game only allows /who from a click or a key press, so it never runs by itself."])
-    host.remind:SetPoint("TOPLEFT", host.options, "BOTTOMLEFT", 0, -4)
+    host.remind:SetPoint("TOPLEFT", host.options, "BOTTOMLEFT", 0, -SMALL)
     host.pin = option(host, "pin", L["Pin to the Filter menu"],
         L["Puts this search at the top of the Search tab's Filter menu, where a click runs it."])
     host.pin:SetPoint("TOPLEFT", host.remind, "BOTTOMLEFT", 0, -2)
-    host:SetScript("OnSizeChanged", layWidths)
+    host:SetScript("OnSizeChanged", function(self)
+        layWidths(self)
+        layNames(self)
+    end)
 end
 
 -- ── the paint ───────────────────────────────────────────────────────────────────────────────
@@ -255,10 +315,7 @@ function D.Refresh(host)
     host.newKeys = d and d.new or {}
     local n = #host.newKeys
     for _, k in ipairs({ "newTitle", "newHint", "names" }) do host[k]:SetShown(n > 0) end
-    if n > 0 then
-        host.names:SetHeight(math.min(n, D.ROWS) * D.ROW_H)
-        if host.list then host.list:Resize() end
-    end
+    layNames(host)
     if host.list then host.list:Refresh() end
-    layOptions(host, n > 0 and host.names or d and host.stats[1] or host.note, -14)
+    layOptions(host, n > 0 and host.names or d and host.stats[1] or host.note, -OPTIONS_GAP)
 end
