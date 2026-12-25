@@ -117,9 +117,20 @@ modules\SplitPane.lua
 # SCOPE; NS.MainWindow, the tabs and the panes, built and painted by modules\Window.lua at CALL time and
 # registered into by every tab body file after it.
 modules\MainWindow.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.SearchBuilder, the
+# Build a search window, opened by the Search tab and a saved search's Edit at CALL time.
+modules\SearchBuilder.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the Search tab's body into at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE.
 modules\SearchTab.lua
+# Conventional: NS.SearchStart, the Search tab's start page (the saved and the recent searches), built and
+# painted by modules\SearchTab.lua at CALL time.
+modules\SearchStart.lua
+# LOAD-BEARING: after core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from, and
+# core\UI.lua (NS.UI), whose heights it reads, both at FILE SCOPE; it writes its confirm into
+# StaticPopupDialogs there. NS.SavedDetail, a saved search in the right pane, the detail modules\SearchTab.lua registers.
+modules\SavedDetail.lua
 # LOAD-BEARING: NS.CardData, the card's model (pure), a file-scope upvalue of modules\Card.lua and modules\Popup.lua;
 # it reads modules\Store.lua, modules\Groups.lua and modules\SearchTab.lua at CALL time.
 modules\CardData.lua
@@ -163,11 +174,8 @@ modules\Guilds.lua
 modules\GuildsTab.lua
 # Conventional: NS.Saved, the saved searches; it calls modules\SearchTab.lua's AddMenuSource at FILE SCOPE (the
 # pin), registers on core\Bus.lua's bus target maker and appends to core\BetterWho.lua's NS.STAND_UP and
-# NS.STAND_DOWN at FILE SCOPE; modules\Store.lua, modules\WhoRunner.lua and modules\SavedTab.lua at CALL time.
+# NS.STAND_DOWN at FILE SCOPE; modules\Store.lua, modules\WhoRunner.lua and modules\SearchBuilder.lua at CALL time.
 modules\Saved.lua
-# LOAD-BEARING: after modules\MainWindow.lua, which it registers the Saved tab's body and detail into at FILE
-# SCOPE; it reads modules\Saved.lua at CALL time.
-modules\SavedTab.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua

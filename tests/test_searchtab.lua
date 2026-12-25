@@ -191,13 +191,13 @@ test("searchtab_sort: every column sorts both ways, ties by name, and Group by h
     assertEqual(ST.GroupBy(), "zone", "an unknown grouping changes nothing")
 end))
 
-test("searchtab_progress_line: the line follows the runner, Continue enables on the reply, Stop ends it", fresh(function()
+test("searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it", fresh(function()
     -- the pure line, state by state
     assertEqual(ST.ProgressLine({ running = false }), nil, "no search, no line")
     assertEqual(ST.ProgressLine({ running = true, waiting = true, i = 4, n = 6, found = 143 }),
         "Searching 4 of 6 · 143 found")
     assertEqual(ST.ProgressLine({ running = true, canContinue = true, i = 3, n = 6, found = 143 }),
-        "Searching 4 of 6 (needs a click to continue) · 143 found")
+        "Search 4 of 6 is ready · 143 found so far")
     assertEqual(ST.ProgressLine({ running = true, canContinue = true, timedOut = true, i = 2, n = 6, found = 9 }),
         "No reply to search 2 of 6 · 9 found · press Continue to try again")
     assertEqual(ST.ProgressLine({ running = false, stopped = true, i = 2, n = 6, found = 9 }),
@@ -224,15 +224,17 @@ test("searchtab_progress_line: the line follows the runner, Continue enables on 
     assertEqual(server.sent[1], "1-60", "Enter in the box searches")
     NS.Window.Render()
     assertEqual(pane.progress:GetText(), "Searching 1 of 1 · 0 found")
-    assertFalse(pane.continueButton:IsEnabled(), "Continue waits for the reply")
+    assertFalse(pane.continueButton:IsShown(), "no Continue until the reply")
+    assertTrue(pane.track ~= nil and pane.progressLine:IsShown(), "the line and its bar show")
     assertTrue(pane.stopButton:IsShown(), "Stop shows while a search runs")
     reply()
-    assertEqual(pane.progress:GetText(), "Searching 2 of 3 (needs a click to continue) · 50 found",
+    assertEqual(pane.progress:GetText(), "Search 2 of 3 is ready · 50 found so far",
         "the reply repaints the line by itself")
-    assertTrue(pane.continueButton:IsEnabled(), "Continue enables on the reply")
+    assertTrue(pane.continueButton:IsShown() and pane.continueButton:IsEnabled(), "Continue comes with the reply")
+    assertEqual(("%.2f"):format(pane.track.share), "0.33", "the bar: 1 of 3")
     pane.continueButton:GetScript("OnClick")(pane.continueButton, "LeftButton")
     assertEqual(server.sent[2], "1-30", "Continue sends the next part")
-    assertFalse(pane.continueButton:IsEnabled())
+    assertFalse(pane.continueButton:IsShown())
     reply()
     -- Enter in the box with the same text continues; the Search button does too
     pane.box:GetScript("OnEnterPressed")(pane.box)
@@ -242,6 +244,7 @@ test("searchtab_progress_line: the line follows the runner, Continue enables on 
     NS.Window.Render()
     assertFalse(pane.progress:IsShown(), "a clean finish hides the line")
     assertFalse(pane.stopButton:IsShown())
+    assertFalse(pane.progressLine:IsShown(), "and gives its room to the list")
     assertEqual(NS.Window.Frame().foot.left:GetText(), "56 people found")
 
     -- Stop abandons the rest and says so
@@ -308,7 +311,46 @@ test("searchtab: a row click shows that person's card", fresh(function()
     NS.MainWindow.ClearCard()
 end))
 
-test("searchtab: an empty box searches nothing and says how to search", fresh(function()
+test("searchtab_colors: a name wears its class's color, and every header says what its column is", fresh(function()
+    local real = M.RAID_CLASS_COLORS
+    M.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.5, b = 0.75 } }
+    local ok, err = pcall(function()
+        local pane = searchFive()
+        pane.list.frame:__setGeom(400, 200)
+        pane.list:Resize()
+        local seen
+        for _, r in ipairs(pane.list.rows) do
+            if r:IsShown() and r.item and r.item.kind == "row" and r.item.row.name == "Kim" then seen = r end
+        end
+        local _, g = seen.cells.name:GetTextColor()
+        assertEqual(g, 0.5, "Kim, a mage")
+        for key, b in pairs(pane.columns) do assertTrue(NS.Tip.Read(b) ~= nil, "a tooltip on " .. key) end
+    end)
+    M.RAID_CLASS_COLORS = real
+    if not ok then error(err, 0) end
+end))
+
+test("searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must", fresh(function()
+    local K = NS.Constants.WINDOW
+    for width = K.MIN_W, K.WIDTH do
+        local list = NS.SplitPane.Widths(width - 2 * K.INSET)
+        local rows, box, second = ST.BarLayout(list)
+        assertTrue(box >= ST.BOX_MIN, ("a box of %d in a window of %d"):format(box, width))
+        assertTrue(second <= list, "the second row fits")
+        if width == K.MIN_W then assertEqual(rows, 2) end
+        if width == K.WIDTH then assertEqual(rows, 1) end
+    end
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    pane.bar:__setGeom(340, ST.BAR_H)
+    pane.bar:__fire("OnSizeChanged", 340, ST.BAR_H)
+    assertEqual(pane.bar.rows, 2)
+    pane.bar:__setGeom(800, ST.BAR_H)
+    pane.bar:__fire("OnSizeChanged", 800, ST.BAR_H)
+    assertEqual(pane.bar.rows, 1, "and back")
+end))
+
+test("searchtab: an empty box searches nothing and shows the start page", fresh(function()
     install(function() return {} end)
     NS.MainWindow.Open("search")
     local pane = NS.Window.Frame().panes.search
@@ -316,6 +358,6 @@ test("searchtab: an empty box searches nothing and says how to search", fresh(fu
     pane.searchButton:GetScript("OnClick")(pane.searchButton, "LeftButton")
     assertEqual(#server.sent, 0)
     NS.Window.Render()
-    assertTrue(pane.empty:IsShown(), "the empty line shows")
+    assertTrue(pane.start:IsShown() and not pane.results:IsShown(), "the start page")
     assertEqual(NS.Window.Frame().foot.left:GetText(), "", "no search, no count")
 end))

@@ -245,9 +245,9 @@ Total.
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
 - window: it opens at 1280 x 740, cut to the screen at the window's scale, and the cut is never stored
 
-### test_mainwindow.lua (19)
+### test_mainwindow.lua (20)
 
-- mainwindow_tabs_order: the strip is Search, Saved, Guilds, History, Insights, left to right
+- mainwindow_tabs_order: the strip is Search, Guilds, History, Insights, left to right
 - mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
 - mainwindow_open_tab_remembered: Open(tab) selects the tab, stores it and the next open keeps it
 - mainwindow_tab_click: clicking a tab selects it
@@ -257,6 +257,7 @@ Total.
 - mainwindow_tab_clears_card: picking a tab, another or the same, drops the card for the pick text
 - mainwindow_pick: the empty right pane shows the tab's own pick text, centered
 - mainwindow_detail_clear: leaving a tab drops what was selected in it, re-picking it does not
+- mainwindow_detail_has: a detail with nothing to show leaves the right pane to the pick text
 - mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on History
 - splitpane_wide: the left pane spans the host while wide and stops at the right pane otherwise
 - mainwindow_tab_strip: no line under the tabs, and each tab says what it is for
@@ -267,15 +268,46 @@ Total.
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
-### test_searchtab.lua (7)
+### test_searchbuilder.lua (13)
+
+- whoquery_words: a query reads in words, and terms that differ in one field read as one
+- builder_fields: every field writes its part of the live line, and the levels go in order
+- builder_opens_filled: from the Search tab's box, and Search sends from the press and closes
+- builder_keys: Enter searches, Tab walks the boxes, Escape closes this window alone
+- builder_my_level: five levels either side, within 1 and the cap
+- builder_suggestions: guilds and zones the store knows, by start then by how many, and Enter picks without searching
+- builder_tab_keeps_text: Tab leaves a part of a name as typed, and takes only a suggestion marked with the arrows
+- builder_save: Save asks for the name in the same window, then keeps the search
+- builder_edit: a saved search is edited in place; a new name alone keeps its last run
+- builder_test_mode: it closes when test mode comes or goes, and never writes to the other world's searches
+- builder_edit_terms: a search of several terms is edited as text and loses none
+- builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
+- builder_tips: every control says what it does
+
+### test_searchstart.lua (10)
+
+- start_page: the saved searches in words with what changed, and the recent ones
+- start_page_run: a row's Run sends inside the click, and the results take the page's place
+- start_page_back: Enter on an empty box or its clear mark goes back, never while a search runs
+- search_box_follows: a search started from a row or the builder is the box's text, whatever it held
+- start_page_test_mode: going back from the sample search leaves the runner's own alone
+- start_page_in_flight: a saved search run over one in flight replaces it, and stamps only itself
+- recent_searches: newest first, each text once, ten at most, only for a search that started
+- recent_searches_test_mode: a search over the sample world is noted nowhere
+- search_next_step: Search is primary while idle or with other text; Save needs something to save
+- start_page_room: the recents keep their rows, the saved table takes the rest and never fewer than three
+
+### test_searchtab.lua (9)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
-- searchtab_progress_line: the line follows the runner, Continue enables on the reply, Stop ends it
+- searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it
 - searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply
 - searchtab_known_follows_the_store: a tag added after the search marks the row Known at once
 - searchtab: a row click shows that person's card
-- searchtab: an empty box searches nothing and says how to search
+- searchtab_colors: a name wears its class's color, and every header says what its column is
+- searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
+- searchtab: an empty box searches nothing and shows the start page
 
 ### test_card.lua (18)
 
@@ -388,13 +420,16 @@ Total.
 - guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 
-### test_saved.lua (8)
+### test_saved.lua (11)
 
 - saved_crud: make, list, edit, rename, the options and delete; bad input refused
 - saved_delta: new names, names not online now and level-ups since the last run
 - saved_login_reminder_never_runs: the login line's link runs it on a click, never by itself
 - saved_multiterm_merge: each term run in turn, one click each, merged by person
-- saved: the tab lists the searches, the detail shows what changed, the buttons act
+- saved_delta_cap: a delta keeps its first 50 people per list and says how many there were
+- saved_detail: a saved search in the right pane says what changed, and its buttons act
+- saved_delete_test_mode: the delete question goes when test mode comes or goes, and its Yes never reaches the other world
+- saved_detail_room: the new names take what the pane leaves them, the options always inside it
 - saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
 - saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
 - saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
@@ -645,8 +680,10 @@ Total.
 | test_slash.lua | 9 |
 | test_ui.lua | 7 |
 | test_window.lua | 14 |
-| test_mainwindow.lua | 19 |
-| test_searchtab.lua | 7 |
+| test_mainwindow.lua | 20 |
+| test_searchbuilder.lua | 13 |
+| test_searchstart.lua | 10 |
+| test_searchtab.lua | 9 |
 | test_card.lua | 18 |
 | test_popup.lua | 14 |
 | test_lettermenu.lua | 6 |
@@ -654,7 +691,7 @@ Total.
 | test_history.lua | 22 |
 | test_insights.lua | 13 |
 | test_guilds.lua | 13 |
-| test_saved.lua | 8 |
+| test_saved.lua | 11 |
 | test_compat.lua | 13 |
 | test_sim.lua | 14 |
 | test_testdata.lua | 17 |
@@ -678,4 +715,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **468** |
+| **Total** | **497** |

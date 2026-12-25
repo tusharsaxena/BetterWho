@@ -16,6 +16,8 @@ return function()
     M.StaticPopupDialogs = {}
     M.__popups = {}
     M.StaticPopup_Show = function(name) M.__popups[#M.__popups + 1] = name end
+    M.__popupsHidden = {}
+    M.StaticPopup_Hide = function(name) M.__popupsHidden[#M.__popupsHidden + 1] = name end
     -- The TOC fields the addon reads through NS.Meta.
     M.__metadata = {
         Version = "0.1.0",

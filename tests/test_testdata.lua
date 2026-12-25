@@ -71,6 +71,7 @@ test("testsim_sample_world: test mode shows sample people, sightings, groups, ge
     end
     assertTrue(ups >= 1, "a sample search shows a level-up")
     assertTrue(#NS.WhoRunner.Results() > 0, "the Search tab has a sample search")
+    assertTrue(#NS.Saved.Recent() >= 2, "recent searches")
     assertEqual(Store.Person(REAL()), nil, "the real person is out of view")
 end))
 

@@ -218,6 +218,16 @@ function Store.SavedSearches()
     return root().saved
 end
 
+--- The recent searches' list, newest first. Live: modules/Saved.lua is its only writer
+--- (docs/schema.md); `make` puts an empty one in the root for it to write.
+--- @param make boolean|nil
+--- @return table[]
+function Store.RecentSearches(make)
+    local r = root()
+    if make then r.recentSearches = r.recentSearches or {} end
+    return r.recentSearches or {}
+end
+
 -- ── values ───────────────────────────────────────────────────────────────────────────────────
 
 local function isSecret(v) return NS.Compat.IsSecret(v) end

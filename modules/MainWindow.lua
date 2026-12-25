@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/MainWindow.lua — NS.MainWindow, the Better Who window's body (BW-WIN): the tab strip under the
--- title bar (spec §8: Search · Saved · Guilds · History · Insights), the two panes under it
+-- title bar (Search · Guilds · History · Insights), the two panes under it
 -- (modules/SplitPane.lua: the tab's list on the left, the card on the right; owner layout A), the
 -- remembered tab, and the openers every way in calls: MainWindow.Open(tab), MainWindow.ShowCard(key)
 -- and MainWindow.Toggle().
@@ -14,7 +14,7 @@ local _, NS = ...
 -- (a tab's own right-pane view, built on demand).
 --
 -- THE TAB BODIES register here (MainWindow.RegisterTab), each `{ build(pane), refresh(pane),
--- footer(pane)|nil, detail = { build(host), refresh(host), clear()|nil }|nil, wide|nil, pick|nil }`:
+-- footer(pane)|nil, detail = { build(host), refresh(host), clear()|nil, has()|nil }|nil, wide|nil, pick|nil }`:
 -- built on the tab's first show, refreshed on every paint while it is the active tab. `footer` answers the footer's status line while
 -- the tab is active (the Search tab's "143 people found"), and may answer a second string for the
 -- footer's right line (the History tab's database size); a tab without one leaves both lines empty. A
@@ -22,8 +22,8 @@ local _, NS = ...
 --
 -- THE RIGHT PANE shows the card of the person last asked for (ShowCard, a row click in any tab) until
 -- a tab is picked. Picking a tab, the active one too, drops the card: the pane shows the tab's own
--- detail view when it has one (Guilds: the selected guild; Saved: what changed), else its one centered
--- line, the tab's `pick`. LEAVING a tab also calls its detail's `clear`, which drops what was selected
+-- detail view when it has one (Guilds: the selected guild; Search: the selected saved search, while its
+-- `has` says there is one), else its one centered line, the tab's `pick`, a string or a function. LEAVING a tab also calls its detail's `clear`, which drops what was selected
 -- there, so a tab is come back to with its pick text. A `wide` tab (Insights) has no right pane: its
 -- list pane spans the window, and a card asked for from it opens on the History tab.
 -- The shown card repaints on NS.MSG.PERSON_UPDATED for its person, or for everyone (a nil key).
@@ -39,16 +39,14 @@ NS.MainWindow = NS.MainWindow or {}
 local MW = NS.MainWindow
 local L, K = NS.L, NS.Constants.WINDOW
 
-MW.TABS = { "search", "saved", "guilds", "history", "insights" }
+MW.TABS = { "search", "guilds", "history", "insights" }
 local WIDE_CARD_TAB = "history"   -- where a card asked for from a wide tab opens
 local TAB_SET = {}
 for _, key in ipairs(MW.TABS) do TAB_SET[key] = true end
-local TAB_LABEL = { search = L["Search"], saved = L["Saved"], guilds = L["Guilds"], history = L["History"],
-    insights = L["Insights"] }
+local TAB_LABEL = { search = L["Search"], guilds = L["Guilds"], history = L["History"], insights = L["Insights"] }
 -- What a tab with no body yet says.
 local TAB_PLACEHOLDER = {
     search   = L["Search /who here, past the 50-player cap."],
-    saved    = L["Your saved searches appear here."],
     guilds   = L["Every guild you have seen appears here."],
     history  = L["Every sighting appears here."],
     insights = L["Figures over your sightings appear here."],
@@ -56,8 +54,7 @@ local TAB_PLACEHOLDER = {
 
 -- What each tab is for, its tooltip.
 local TAB_TIP = {
-    search   = L["Find players with /who, past the game's 50-player cap."],
-    saved    = L["Your saved searches, and what changed since each last ran."],
+    search   = L["Find players with /who, past the game's 50-player cap, and keep the searches you run often."],
     guilds   = L["Every guild you have seen, its members, and players without a guild."],
     history  = L["Every time you saw a player: filter, group and export."],
     insights = L["Charts over your sightings: classes, levels, zones, guilds and busy hours."],
@@ -81,7 +78,7 @@ end
 --- @return boolean
 function MW.Known(key) return TAB_SET[key] == true end
 
---- A tab's label: `Search`, `Saved`, `Guilds`, `History` or `Insights`.
+--- A tab's label: `Search`, `Guilds`, `History` or `Insights`.
 --- @param key string
 --- @return string
 function MW.Label(key) return TAB_LABEL[key] or tostring(key) end
@@ -102,12 +99,17 @@ function MW.CardKey() return cardKey end
 --- Keep a tab's body (see the header).
 --- @param key string one of MW.TABS
 --- @param spec table { build = fn(pane), refresh = fn(pane), footer = fn(pane)|nil,
----   detail = { build, refresh, clear = fn()|nil }|nil, wide = true|nil (no right pane),
----   pick = string|nil (the empty right pane's text) }
+---   detail = { build, refresh, clear = fn()|nil, has = fn() -> boolean|nil }|nil, wide = true|nil (no
+---   right pane), pick = string|fn() -> string|nil (the empty right pane's text) }
 function MW.RegisterTab(key, spec)
     assert(TAB_SET[key], "unknown tab " .. tostring(key))
     tabSpecs[key] = spec
 end
+
+--- What RegisterTab was handed for `key`, or nil: a suite puts a borrowed tab back with it.
+--- @param key string
+--- @return table|nil
+function MW.TabSpec(key) return tabSpecs[key] end
 
 --- Drop a tab's body (the suites); its built frames stay until the next /reload, hidden.
 --- @param key string
@@ -144,8 +146,9 @@ end
 
 -- The empty right pane's line on tab `key`.
 local function pickText(key)
-    local spec = tabSpecs[key]
-    return spec and spec.pick or L["Pick a player to see their card."]
+    local pick = tabSpecs[key] and tabSpecs[key].pick
+    if type(pick) == "function" then pick = pick() end
+    return pick or L["Pick a player to see their card."]
 end
 
 local function fill(child, host)
@@ -226,10 +229,10 @@ local function paintPane(f, active)
     paintFooter(f, spec, pane)
 end
 
--- The active tab's own detail view, built on its first show; nil when it has none.
+-- The active tab's own detail view, built on its first show; nil when it has none to show.
 local function detailFor(f, active)
     local spec = tabSpecs[active] and tabSpecs[active].detail
-    if not spec then return nil end
+    if not spec or (spec.has and not spec.has()) then return nil end
     local host = f.details[active]
     if not host then
         host = CreateFrame("Frame", nil, f.split.right)
@@ -299,6 +302,7 @@ end
 --- @return boolean
 function MW.SelectTab(key)
     if not TAB_SET[key] then return false end
+    NS.SearchBuilder.Close()   -- it stands over the tab it was opened on
     moveTo(key)
     cardKey = nil
     NS.Window.Render()
