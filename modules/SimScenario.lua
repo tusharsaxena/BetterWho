@@ -154,6 +154,12 @@ function P.InventoryItemLink(_, unit, slot)
     return g and g.items[slot] or nil
 end
 
+-- A sample item's link is always there, so its id is the link's own and no slot is ever pending.
+function P.InventoryItemID(_, unit, slot)
+    local link = P.InventoryItemLink(nil, unit, slot)
+    return link and tonumber(link:match("|Hitem:(%d+)")) or nil
+end
+
 function P.InspectItemLevel(_, unit)
     local w = Host.World()
     local g = w and w.gear[unit]

@@ -69,12 +69,17 @@ inspect or a group, or bare with a note) has none.
 
 **`tags`** is nil until the first tag.
 
-**The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, spec,
-talents }`, the last inspect only. `t` is when it was read, `ilvl` the client's equipped item level,
-`items` the item links of slots 1-19 that answered, `spec` the specialization id and `talents` the
-Retail loadout string (nil on WoW Forever). `modules/Inspect.lua` decides when to inspect;
-`NS.Store.SetInspect` writes. A secret field is dropped; a read with neither an item nor an item
-level stores nothing. An inspect counts as meeting the person for *Keep people for*.
+**The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
+{[slot] = "item"|"empty"|"pending"}, spec, talents }`, the last inspect only. `t` is when it was read,
+`ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
+state of each of the sixteen gear slots (`NS.Inspect.GEAR_SLOTS`; the shirt, the tabard and WoW
+Forever's ranged slot have none): `item` has its link, `empty` holds nothing, `pending` holds an item
+the client had not loaded. An inspect stored before the states were kept has no `slots`. `spec` is the
+specialization id and `talents` the Retail loadout string (nil on WoW Forever). `modules/Inspect.lua`
+decides when to inspect; `NS.Store.SetInspect` writes. Each read replaces the last, except that a pending
+slot keeps the link already known for the same item (and is then `item`); a slot whose item changed or
+went takes the new state. A secret field is dropped; a read with neither an item nor an item level stores
+nothing. An inspect counts as meeting the person for *Keep people for*.
 
 **Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, instance,
 difficulty, loot = {{t, link}}}}`, oldest first. `modules/Groups.lua` decides when an entry opens

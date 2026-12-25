@@ -35,7 +35,7 @@ local function fresh(fn)
         local ctx = M.__context
         local savedCtx = { zone = ctx.zone, inGroup = ctx.inGroup, inRaid = ctx.inRaid, groupSize = ctx.groupSize }
         ctx.zone = "Elwynn Forest"
-        M.__notified, M.__inspectCleared = {}, 0
+        M.__notified, M.__inspectCleared, M.__itemRequests = {}, 0, {}
         local ok, err = pcall(fn, function(s) clock = clock + s end)
         M.InCombatLockdown = realCombat
         for k in pairs(M.__units) do M.__units[k] = nil end
@@ -303,3 +303,193 @@ test("inspect_events_wired: the events are registered, and a stood-down addon in
     assertEqual(#m.__notified, 0)
     assertFalse(iNS.Inspect.QueueState().parked and iNS.Inspect.QueueState().queued > 0)
 end)
+
+-- ── gear that loads late (the UX redesign's F3) ─────────────────────────────────────────────────
+
+local OTHER = "|cffa335ee|Hitem:777::::::::60:::::|h[Other]|h|r"
+
+-- Send a manual inspect of the target and read its reply once.
+local function inspectTarget()
+    Inspect.Request("target", true)
+    Inspect.Pump()
+    ready("Player-1-0A")
+end
+
+test("inspect_slots: sixteen gear slots, each an item, empty or pending", fresh(function()
+    assertEqual(#Inspect.GEAR_SLOTS, 16)
+    local set = {}
+    for _, slot in ipairs(Inspect.GEAR_SLOTS) do set[slot] = true end
+    assertTrue(not set[4] and not set[19], "shirt and tabard are not gear")
+    M.__units.target = unitRow{ ids = { [5] = 12927 } }
+    inspectTarget()
+    local i = Store.Person(DAE()).inspect
+    assertEqual(i.slots[1], "item")
+    -- red under: a read that takes a missing link for an empty slot
+    assertEqual(i.slots[5], "pending", "an id with no link is not loaded yet")
+    assertEqual(i.items[5], nil)
+    assertEqual(i.slots[2], "empty", "neither an id nor a link")
+    assertEqual(i.slots[4], nil, "the shirt has no state")
+    local n = 0
+    for _ in pairs(i.slots) do n = n + 1 end
+    assertEqual(n, 16)
+    assertEqual(#M.__itemRequests, 1, "the client is asked for the missing item")
+    assertEqual(M.__itemRequests[1], 12927)
+end))
+
+test("inspect_retry: a pending slot is read again until its link loads, and only then is the inspect released", fresh(function(tick)
+    local u = unitRow{ ids = { [5] = 777 } }
+    M.__units.target = u
+    M.__units.party1 = unitRow{ name = "Zul", guid = "Player-1-0B" }
+    inspectTarget()
+    Inspect.Request("party1", true)
+    assertEqual(Store.Person(DAE()).inspect.items[1], HELM, "what was read is stored at once")
+    -- red under: a client's inspect released after the first read
+    assertEqual(M.__inspectCleared, 0, "the client's inspect is held for the retries")
+    assertEqual(Inspect.QueueState().inFlight, "Player-1-0A", "one in flight still")
+    tick(Inspect.SPACING)
+    M.__fireTimers()
+    assertEqual(Store.Person(DAE()).inspect.slots[5], "pending", "still loading")
+    assertEqual(#M.__notified, 1, "the next job waits for the last read")
+    u.items[5] = OTHER
+    M.__fireTimers()
+    local i = Store.Person(DAE()).inspect
+    assertEqual(i.items[5], OTHER, "the late link lands")
+    assertEqual(i.slots[5], "item")
+    assertEqual(i.slots[2], "empty")
+    assertEqual(M.__inspectCleared, 1, "released once, after the last read")
+    assertEqual(#M.__itemRequests, 1, "each item is asked for once")
+    assertEqual(Inspect.Counters().stored >= 1, true)
+    M.__fireTimers()
+    assertEqual(M.__notified[2], "party1", "the queue moves on")
+end))
+
+test("inspect_retry_bounded: the retries stop after about three seconds, and the partial read is tried again soon", fresh(function(tick)
+    M.__units.target = unitRow{ ids = { [5] = 777 } }
+    assertTrue(Inspect.RETRIES * Inspect.RETRY_EVERY >= 2 and Inspect.RETRIES * Inspect.RETRY_EVERY <= 4)
+    local stored = Inspect.Counters().stored
+    inspectTarget()
+    for _ = 1, Inspect.RETRIES do
+        assertEqual(M.__inspectCleared, 0)
+        M.__fireTimers()
+    end
+    assertEqual(M.__inspectCleared, 1, "the last retry releases the inspect")
+    assertEqual(Inspect.QueueState().inFlight, nil)
+    assertEqual(Inspect.Counters().stored, stored + 1, "one read, counted once")
+    -- an incomplete read is not fresh for the whole delay, nor asked again at every target swap
+    tick(Inspect.PARTIAL_TTL - 1)
+    assertEqual(Inspect.Request("target", false), "fresh", "a target swap does not spam")
+    tick(1)
+    -- red under: an incomplete read that starts the re-inspect delay
+    assertEqual(Inspect.Request("target", false), "queued")
+end))
+
+test("inspect_retry_leaves: a target who leaves during the retries keeps what was read", fresh(function(tick)
+    M.__units.target = unitRow{ ids = { [5] = 777 } }
+    inspectTarget()
+    M.__units.target = unitRow{ name = "Zul", guid = "Player-1-0B" }
+    M.__fireTimers()
+    local i = Store.Person(DAE()).inspect
+    assertEqual(i.items[1], HELM)
+    assertEqual(i.slots[5], "pending")
+    assertEqual(Store.Person(ZUL()), nil, "the next target's gear is not read as theirs")
+    assertEqual(M.__inspectCleared, 1, "the inspect is released")
+    tick(Inspect.SPACING)
+    assertEqual(Inspect.Request("target", true), "queued")
+    Inspect.Pump()
+    assertEqual(#M.__notified, 2, "the queue is free")
+end))
+
+test("inspect_retry_moved: the player is followed to another unit during the retries", fresh(function()
+    local u = unitRow{ ids = { [5] = 777 } }
+    M.__units.target = u
+    inspectTarget()
+    M.__units.target, M.__units.focus = nil, u
+    u.items[5] = OTHER
+    M.__fireTimers()
+    assertEqual(Store.Person(DAE()).inspect.items[5], OTHER)
+end))
+
+test("inspect_retry_standdown: a stood-down addon reads no more", fresh(function()
+    M.__units.target = unitRow{ ids = { [5] = 777 } }
+    inspectTarget()
+    Inspect.Reset()
+    assertEqual(M.__inspectCleared, 1, "the inspect is released")
+    M.__units.target.items[5] = OTHER
+    M.__fireTimers()
+    assertEqual(Store.Person(DAE()).inspect.items[5], nil, "no retry runs")
+end))
+
+test("inspect_partial_keeps: a later partial read keeps a known link of the same item, and takes a changed one", fresh(function(tick)
+    M.__units.target = unitRow{ items = { [1] = HELM, [5] = OTHER, [16] = BLADE } }
+    inspectTarget()
+    tick(Inspect.SPACING)
+    M.__fireTimers()
+    -- the helm is the same item, the chest another one, the blade is gone
+    M.__units.target = unitRow{ items = { [2] = OTHER }, ids = { [1] = 19019, [5] = 888 } }
+    inspectTarget()
+    local i = Store.Person(DAE()).inspect
+    -- red under: a read that replaces the slots whole
+    assertEqual(i.items[1], HELM, "the same item keeps the link it had")
+    assertEqual(i.slots[1], "item")
+    assertEqual(i.items[5], nil, "another item: the old link is wrong")
+    assertEqual(i.slots[5], "pending")
+    assertEqual(i.items[16], nil, "an emptied slot is empty")
+    assertEqual(i.slots[16], "empty")
+    assertEqual(i.items[2], OTHER)
+end))
+
+test("inspect_level_only: an item level with no item anywhere is gear not loaded, never a bare player", fresh(function()
+    M.__units.target = unitRow()
+    inspectTarget()
+    M.__fireTimers()
+    local u = unitRow{ items = {} }
+    M.__units.target = u
+    NS.addon.OnInspectReady(NS.addon, "INSPECT_READY", "Player-1-0A")
+    M.__fireTimers()
+    -- red under: sixteen empty slots over the links already known
+    assertEqual(Store.Person(DAE()).inspect.items[1], HELM, "the known links stay")
+    u.items = { [1] = OTHER }
+    M.__fireTimers()
+    local i = Store.Person(DAE()).inspect
+    assertEqual(i.items[1], OTHER, "the retry reads every slot")
+    assertEqual(i.slots[16], "empty", "and now knows the empty ones")
+end))
+
+test("inspect_link_whole: an item's enchant, gems and suffix stay in the stored link", fresh(function()
+    local link = "|cffa335ee|Hitem:19019:3789:192985::::-23:1234:60:71::13:2:1:2:::::|h[Crown of the Owl]|h|r"
+    M.__units.target = unitRow{ items = { [1] = link } }
+    inspectTarget()
+    assertEqual(Store.Person(DAE()).inspect.items[1], link)
+end))
+
+test("inspect_hidden_item: a slot whose id is a secret holds an item, so the known link stays", fresh(function(tick)
+    local restore = T.kit.installSecretValue(M)
+    local ok, err = pcall(function()
+        M.__units.target = unitRow()
+        inspectTarget()
+        tick(Inspect.SPACING)
+        M.__units.target = unitRow{ items = { [16] = BLADE }, ids = { [1] = T.secret(19019) } }
+        inspectTarget()
+        local i = Store.Person(DAE()).inspect
+        -- red under: a secret id read as an empty slot
+        assertEqual(i.slots[1], "item")
+        assertEqual(i.items[1], HELM)
+    end)
+    restore()
+    if not ok then error(err, 0) end
+end))
+
+test("inspect_retry_quiet: a retry that learns nothing stores nothing and tells nobody", fresh(function()
+    local updates = 0
+    local target = NS.NewBusTarget()
+    target:RegisterMessage(NS.MSG.PERSON_UPDATED, function() updates = updates + 1 end)
+    M.__units.target = unitRow{ items = {}, ids = {} }
+    inspectTarget()
+    local after = updates
+    for _ = 1, Inspect.RETRIES do M.__fireTimers() end
+    target:UnregisterAllMessages()
+    assertEqual(after, 1, "the first read is stored")
+    -- red under: a store at every retry
+    assertEqual(updates, 1, "nothing new, nothing sent")
+    assertEqual(Store.Person(DAE()).inspect.slots[1], "pending")
+end))

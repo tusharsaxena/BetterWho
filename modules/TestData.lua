@@ -182,12 +182,13 @@ local function gear(Store, people, now)
     local base = ILVL[client()] or ILVL.retail
     for _, p in ipairs(people) do
         if p.i <= 5 or p.i % 5 == 0 then
-            local items, worn = {}, 0
+            local items, slots, worn = {}, {}, 0
+            for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
             for g, row in ipairs(TD.GEAR) do
-                if g <= 6 + p.i % 5 then items[row[1]], worn = TD.Link(row), worn + 1 end
+                if g <= 6 + p.i % 5 then items[row[1]], slots[row[1]], worn = TD.Link(row), "item", worn + 1 end
             end
             Store.SetInspect(who(p), { t = now - HOUR * (p.i % 12 + 1), ilvl = base + worn, items = items,
-                spec = p.specID })
+                slots = slots, spec = p.specID })
         end
     end
 end

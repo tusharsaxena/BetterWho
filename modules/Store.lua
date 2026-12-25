@@ -24,8 +24,9 @@ local _, NS = ...
 -- closes and writes through OpenGroup, CloseGroup, GroupPlace, GroupLoot and StampGroups. At most one
 -- entry per person is open, and it is always the newest.
 --
--- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, spec,
--- talents}`, the last read only; modules/Inspect.lua decides when and writes through SetInspect.
+-- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, slots,
+-- spec, talents}`, the last read only; modules/Inspect.lua decides when and writes through SetInspect,
+-- which keeps a link already known when the new read has the same item with no link yet.
 --
 -- TIMES SEEN is a lifetime count on the person, `seen`: Record raises it by one each time it stores a
 -- new sighting (never for one inside the cooldown), and nothing lowers it. The per-person cap, the
@@ -872,27 +873,62 @@ end
 
 -- ── the inspect cache (modules/Inspect.lua decides, this writes) ──────────────────────────────
 
---- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
---- class?, race?, sex?) as their `inspect` = { t, ilvl, items = {[slot] = link}, spec, talents },
---- replacing the last one. The person is created when never seen. A secret or non-item link, and
---- any other secret field, is dropped; a read with neither an item nor an item level stores nothing.
---- Answers the key, or nil when nothing was stored.
---- @param who table
---- @param data table { t, ilvl?, items?, spec?, talents? }
---- @return string|nil
-function Store.SetInspect(who, data)
-    if type(who) ~= "table" or type(data) ~= "table" then return nil end
-    local t = plainNumber(data.t)
-    if not t then return nil end
+local function linkID(link)
+    return tonumber(link:match("|Hitem:(%d+)"))
+end
+
+-- The item links of a read that are plain item links, and whether there is one.
+local function plainLinks(given)
     local items, any = {}, false
-    for slot, link in pairs(type(data.items) == "table" and data.items or {}) do
+    for slot, link in pairs(type(given) == "table" and given or {}) do
         link = plainText(link)
         if type(slot) == "number" and link and link:find("|Hitem:", 1, true) then
             items[slot], any = link, true
         end
     end
+    return items, any
+end
+
+-- Whether a read names an item in some slot without its link.
+local function namesItem(data)
+    for slot, id in pairs(type(data.ids) == "table" and data.ids or {}) do
+        if plainNumber(id) and data.slots and data.slots[slot] == "pending" then return true end
+    end
+    return false
+end
+
+-- The slot states of a read laid over the links known before (`known`): a pending slot whose item is
+-- the known link's (or cannot be told) takes that link into `items`. Nil for a read with no states.
+local function mergeSlots(data, items, known)
+    if type(data.slots) ~= "table" then return nil end
+    local slots, ids = {}, type(data.ids) == "table" and data.ids or {}
+    for slot, state in pairs(data.slots) do
+        local id, old = plainNumber(ids[slot]), known[slot]
+        if state ~= "empty" and not items[slot] and old and (id == nil or linkID(old) == id) then
+            items[slot] = old
+        end
+        slots[slot] = items[slot] and "item" or state == "empty" and "empty" or "pending"
+    end
+    return slots
+end
+
+--- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
+--- class?, race?, sex?) as their `inspect` = { t, ilvl, items = {[slot] = link}, slots = {[slot] =
+--- "item"|"empty"|"pending"}, spec, talents }, replacing the last one, except that a pending slot (an
+--- item with no link yet, its id in `ids`) keeps the link already known for the same item and is then
+--- an "item" slot. The person is created when never seen. A secret or non-item link, and any other
+--- secret field, is dropped; a read with no item and no item level stores nothing. A read without
+--- `slots` stores none. Answers the key, or nil when nothing was stored.
+--- @param who table
+--- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents? }
+--- @return string|nil
+function Store.SetInspect(who, data)
+    if type(who) ~= "table" or type(data) ~= "table" then return nil end
+    local t = plainNumber(data.t)
+    if not t then return nil end
+    local items, any = plainLinks(data.items)
     local ilvl = plainNumber(data.ilvl)
-    if not (any or ilvl) then return nil end
+    if not (any or ilvl or namesItem(data)) then return nil end
     local r = home()
     local key, name, realm = resolveKey(r, who)
     if not key then return nil end
@@ -904,7 +940,8 @@ function Store.SetInspect(who, data)
     end
     local guid = updateIdentity(p, name, realm, who)
     if guid then r.guids[guid] = key end
-    p.inspect = { t = t, ilvl = ilvl, items = items, spec = plainNumber(data.spec),
+    local slots = mergeSlots(data, items, p.inspect and p.inspect.items or {})
+    p.inspect = { t = t, ilvl = ilvl, items = items, slots = slots, spec = plainNumber(data.spec),
         talents = plainText(data.talents) }
     changed(key)
     return key

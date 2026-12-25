@@ -694,6 +694,33 @@ function Compat.InventoryItemLink(unit, slot)
   return plainText(GetInventoryItemLink(unit, slot))
 end
 
+--- The id of the item the inspected `unit` wears in slot `slot`, which the client knows before the
+--- item's link (midnight-quirks §3): nil for an empty slot, no unit or no API. A secret id is never
+--- answered; the second value is then true, so the slot is known to hold something.
+--- @param unit string
+--- @param slot number
+--- @return number|nil id, boolean|nil hidden
+function Compat.InventoryItemID(unit, slot)
+  if not (GetInventoryItemID and plainText(unit)) then return nil end
+  local id = GetInventoryItemID(unit, slot)
+  if isSecret(id) then return nil, true end
+  id = plainNumber(id)
+  if not id or id <= 0 then return nil end
+  return id
+end
+
+--- Ask the client to load item `id`'s data (C_Item.RequestLoadItemDataByID), so its link can be read a
+--- moment later. True when it was asked.
+--- @param id number
+--- @return boolean
+function Compat.RequestItemData(id)
+  id = plainNumber(id)
+  local fn = C_Item and C_Item.RequestLoadItemDataByID
+  if not (id and fn) then return false end
+  fn(id)
+  return true
+end
+
 --- The inspected `unit`'s equipped item level (C_PaperDollInfo.GetInspectItemLevel), or nil: 0 (not
 --- known yet), a secret answer or no API.
 --- @param unit string

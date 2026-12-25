@@ -139,7 +139,7 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
 
-### test_inspect.lua (13)
+### test_inspect.lua (24)
 
 - inspect_queue_throttle
 - inspect_skips_in_combat
@@ -154,6 +154,17 @@ Total.
 - inspect: target and roster events request auto inspects, combat's end resumes
 - inspect: a person met only by an inspect is kept by it through the prune
 - inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
+- inspect_slots: sixteen gear slots, each an item, empty or pending
+- inspect_retry: a pending slot is read again until its link loads, and only then is the inspect released
+- inspect_retry_bounded: the retries stop after about three seconds, and the partial read is tried again soon
+- inspect_retry_leaves: a target who leaves during the retries keeps what was read
+- inspect_retry_moved: the player is followed to another unit during the retries
+- inspect_retry_standdown: a stood-down addon reads no more
+- inspect_partial_keeps: a later partial read keeps a known link of the same item, and takes a changed one
+- inspect_level_only: an item level with no item anywhere is gear not loaded, never a bare player
+- inspect_link_whole: an item's enchant, gems and suffix stay in the stored link
+- inspect_hidden_item: a slot whose id is a secret holds an item, so the known link stays
+- inspect_retry_quiet: a retry that learns nothing stores nothing and tells nobody
 
 ### test_who.lua (13)
 
@@ -330,7 +341,7 @@ Total.
 - saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
 - saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
 
-### test_compat.lua (12)
+### test_compat.lua (13)
 
 - compat: the client key matches the kit profile this run loads
 - compat: every world read answers a plain value, and the API's absence answers no
@@ -344,6 +355,7 @@ Total.
 - compat: a /who row's gender reads in UnitSex's numbering, as a unit's sex does (BW-VFY-M2)
 - compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
+- compat: the worn item's id tells a hidden one from none, and the item load request is guarded
 
 ### test_sim.lua (13)
 
@@ -361,7 +373,7 @@ Total.
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
 
-### test_testdata.lua (12)
+### test_testdata.lua (13)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -375,6 +387,7 @@ Total.
 - testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
 - testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by
 - testsim_seers_class: test mode's "seen by" characters carry a class, and the real store gets none of them
+- testsim_gear_slots: a sample person's gear says which slots are empty
 
 ### test_launcher.lua (4)
 
@@ -562,7 +575,7 @@ Total.
 | test_store_roster.lua | 5 |
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
-| test_inspect.lua | 13 |
+| test_inspect.lua | 24 |
 | test_who.lua | 13 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 8 |
@@ -576,9 +589,9 @@ Total.
 | test_insights.lua | 8 |
 | test_guilds.lua | 13 |
 | test_saved.lua | 8 |
-| test_compat.lua | 12 |
+| test_compat.lua | 13 |
 | test_sim.lua | 13 |
-| test_testdata.lua | 12 |
+| test_testdata.lua | 13 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -599,4 +612,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **401** |
+| **Total** | **414** |

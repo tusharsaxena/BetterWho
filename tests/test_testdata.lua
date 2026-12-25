@@ -209,3 +209,19 @@ test("testsim_seers_class: test mode's \"seen by\" characters carry a class, and
     assertEqual(Store.CharClass(seers.you), nil, "gone with the sample world")
     assertEqual((real.charClass or {})[seers.you], nil)
 end))
+
+test("testsim_gear_slots: a sample person's gear says which slots are empty", fresh(function()
+    NS.ToggleTestMode()
+    local seen = 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local ins = Store.Person(key).inspect
+        if ins then
+            seen = seen + 1
+            for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do
+                assertEqual(ins.slots[slot], ins.items[slot] and "item" or "empty", key .. " slot " .. slot)
+            end
+        end
+    end
+    assertTrue(seen > 0, "someone was inspected")
+    NS.ToggleTestMode()
+end))

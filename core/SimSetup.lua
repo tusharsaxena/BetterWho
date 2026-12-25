@@ -19,8 +19,8 @@ local addonName, NS = ...
 -- (GlobalString), the hooks' installs (HookNotifyInspect, HookSetItemRef, HookApplicantMember) and Blizzard's /who surfaces
 -- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter). The /who reads (SendWho,
 -- WhoCount, WhoInfo, DefaultWhoQuery), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
--- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InspectItemLevel, InspectSpecID,
--- InspectTalents), Races (which reads the player's faction), the sighting reads (UnitGUID,
+-- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InventoryItemID, RequestItemData,
+-- InspectItemLevel, InspectSpecID, InspectTalents), Races (which reads the player's faction), the sighting reads (UnitGUID,
 -- UnitPlayer, ZoneText, GroupUnits), the instance read (InstanceInfo) and the card's Raider.IO read
 -- and actions (RaiderIOProfile, SendTell, InviteByName, AddFriend, AddIgnore) and the recruiting view's
 -- (OpenWhisper, CanGuildInvite, GuildInvite) are wrapped, so a simulation can script /who replies, the
@@ -28,8 +28,8 @@ local addonName, NS = ...
 --
 -- GUARDED. Every outward member answers the guard while a session runs, never the client, so a
 -- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*): the /who
--- query and its routing (the scenario's provider records the query instead), the inspect request and
--- its release, and the card's and the recruiting view's actions, which print one line instead.
+-- query and its routing (the scenario's provider records the query instead), the inspect request, its
+-- release and the item load request, and the card's and the recruiting view's actions, which print one line instead.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.
@@ -60,6 +60,7 @@ end
 local function quietly() return true end
 local GUARDED = {
   SendWho = quietly, SetWhoToUi = quietly, NotifyInspect = quietly, ClearInspectPlayer = quietly,
+  RequestItemData = quietly,
   SendTell = simulatedAction, OpenWhisper = simulatedAction, InviteByName = simulatedAction,
   AddFriend = simulatedAction, AddIgnore = simulatedAction, GuildInvite = simulatedAction,
 }

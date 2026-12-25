@@ -34,7 +34,7 @@ read_globals = {
   "UnitIsPlayer", "UnitGUID", "UnitLevel", "UnitRace", "UnitSex", "UnitIsVisible", "UnitExists", "GetGuildInfo",
   "GetRealZoneText", "GetSubZoneText", "GetNumGroupMembers", "IsInRaid", "GetInstanceInfo",
   -- the inspect cache's reads (core/Compat.lua, probes P-INSPECT and P-TALENTS)
-  "CheckInteractDistance", "NotifyInspect", "ClearInspectPlayer", "hooksecurefunc", "GetInventoryItemLink",
+  "CheckInteractDistance", "NotifyInspect", "ClearInspectPlayer", "hooksecurefunc", "GetInventoryItemLink", "GetInventoryItemID",
   "C_PaperDollInfo", "C_SpecializationInfo", "GetInspectSpecialization", "C_Traits",
   -- the character card's reads and actions (core/Compat.lua, BW-CARD)
   "GetSpecializationInfoByID", "RaiderIO", "C_Item", "GetItemIcon", "ITEM_QUALITY_COLORS", "ChatFrameUtil",
