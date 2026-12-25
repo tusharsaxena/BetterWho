@@ -298,7 +298,7 @@ Total.
 - card_tags_row: a click on the player's own tag removes it, on the others nothing
 - card_controls_tip: every control of the full card has a tooltip, and Whisper is its primary button
 
-### test_popup.lua (13)
+### test_popup.lua (14)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -313,6 +313,7 @@ Total.
 - popup_more: More opens the full card's menu, and a stranger's has only what can be done to a name
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
+- popup_reset_position: Master controls' Reset position puts the popup back at the screen's center
 
 ### test_history.lua (18)
 
@@ -622,7 +623,7 @@ Total.
 | test_mainwindow.lua | 19 |
 | test_searchtab.lua | 7 |
 | test_card.lua | 18 |
-| test_popup.lua | 13 |
+| test_popup.lua | 14 |
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
 | test_guilds.lua | 13 |
@@ -650,4 +651,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **448** |
+| **Total** | **449** |

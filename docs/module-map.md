@@ -62,7 +62,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `settings/Schema.lua` | The schema instance and the one write seam |
 | `settings/Slash.lua` | `NS.COMMANDS`, the dispatcher, the `/bw` claim |
 | `settings/OptionsSetup.lua` | LibKa0s-Options-1.0's instance and the landing page |
-| `settings/General.lua` | The General page: Master controls, Window, Skin, Keybindings |
+| `settings/General.lua` | The General page: Master controls (Reset position puts the window and the popup card back, `NS.ResetPosition`), Window, Skin, Keybindings |
 | `settings/PageRows.lua` | `NS.PageRows`: the six feature pages' schema rows, the zone list's writer, the shorter-retention confirm, Purge history… and the storage readout, the settings caches (`ApplyCache`) |
 | `settings/Pages.lua` | The Capture, Search, Card, Hooks, Recruit and Data pages: their builders, the Never record host tab, the Capture page's confirmed Defaults, the Data tab's readout and Purge history… |
 | `settings/Profiles.lua` | The Profiles page (AceDBOptions) |

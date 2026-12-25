@@ -347,3 +347,18 @@ test("popup_stood_down: Show refuses while the addon is stood down, and the stan
     assertTrue(closed, "the stand-down closed it")
     assertFalse(shown, "Show refused")
 end))
+
+test("popup_reset_position: Master controls' Reset position puts the popup back at the screen's center", fresh(function()
+    local key = seeDaegun()
+    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", 300, 700 } }
+    Popup.Show(key)
+    local at = placedBy(NS.ResetPosition)
+    assertEqual(NS.db.profile.popup, nil, "the saved place is gone")
+    assertEqual(at and at[3], "CENTER", "an open popup moves at once")
+    assertTrue(at[5] > 0, "half its height above the center")
+    Popup.Hide()
+    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", 300, 700 } }
+    NS.ResetPosition()
+    at = placedBy(function() Popup.Show(key) end)
+    assertEqual(at[3], "CENTER", "and a closed one opens there")
+end))

@@ -17,9 +17,10 @@ local addonName, NS = ...
 -- ITS PLACE. A closed popup opens at the screen's center until it is dragged by its title bar, then
 -- where it was last dropped, across sessions: `profile.popup.point` = { "TOPLEFT", "BOTTOMLEFT", x, y },
 -- in the popup's own scale. This file is its named owner and only writer (architecture-§5), as
--- modules/Window.lua is of the window's; it has no default and no control sets it. It hangs from its
--- top, so a taller person grows it downward. A place off a now smaller screen is moved onto the screen as
--- it opens, never in storage.
+-- modules/Window.lua is of the window's; it has no default, and Master controls' Reset position clears
+-- it with the window's (Popup.ResetPosition). It hangs from its top, so a taller person
+-- grows it downward. A place off a now smaller screen is moved onto the screen as it opens, never in
+-- storage.
 --
 -- THE INSPECT. Each opening (a closed popup shown, or another person in an open one) asks once for a
 -- manual inspect when the person is a unit the client can inspect now (Card.UnitFor), so the gear is
@@ -47,6 +48,7 @@ local BODY_W = P.WIDTH - 2      -- inside the window's edge
 local SHORT_FORM = { invite = true }   -- the actions a stranger's popup leaves out
 
 local frame, shownKey   -- built on the first Show; the person it shows
+local shownHeight = 0   -- the last paint's height
 Popup.__paints = 0      -- how many paints ran (the suites read it)
 
 --- The popup's model for `key`: CardData's, a stranger's line saying there is no /who result.
@@ -190,7 +192,7 @@ local function build()
     return f
 end
 
--- Paint the shown person; answers the popup's height.
+-- Paint the shown person and size the popup to it.
 local function paint()
     Popup.__paints = Popup.__paints + 1
     local f, key, m = frame, shownKey, Popup.Model(shownKey)
@@ -202,9 +204,8 @@ local function paint()
     y = CV.Place(f.note, y, CV.PaintNote(f.note, key, CD.Section(m, "note").text))
     y = CV.Place(f.actions, y, NS.Card.PaintActions(f.actions, m.stranger and SHORT_FORM or nil))
     f.body:SetHeight(y)
-    local height = titleHeight() + 2 + y
-    f:SetHeight(height)
-    return height
+    shownHeight = titleHeight() + 2 + y
+    f:SetHeight(shownHeight)
 end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
@@ -232,9 +233,9 @@ function Popup.Show(key)
     local open, another = Popup.IsShown(), key ~= shownKey
     shownKey = key
     f:SetScale(NS.GetSetting("scale") or 1)
-    local height = paint()
+    paint()
     if not open then
-        place(height)
+        place(shownHeight)
         NS.FadeShow(f)
     end
     if another or not open then NS.Card.Run("inspect", key) end
@@ -246,6 +247,13 @@ function Popup.Hide()
     if not frame then return end
     CV.LeaveNote(frame.note)
     NS.FadeHide(frame)
+end
+
+--- Master controls' Reset position: the saved place forgotten, an open popup back at the center.
+function Popup.ResetPosition()
+    if not NS.db then return end
+    NS.db.profile.popup = nil
+    if Popup.IsShown() then place(shownHeight) end
 end
 
 -- A skin switch repaints an open popup.

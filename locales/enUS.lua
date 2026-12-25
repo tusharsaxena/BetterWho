@@ -462,6 +462,7 @@ L["Texture"] = true
 L["The Ka0s skin this addon wears. Changes the window, the tool windows and the settings pages right away."] = true
 L["The LibKa0s library is missing from this installation of Ka0s Better Who (expected in libs/LibKa0s)"] = true
 L["The font this addon's text uses, over the skin's own. Empty keeps the skin's."] = true
+L["The popup card goes back to the center of the screen too."] = true
 L["The same as /bwho sim: ticked while the sim panel is open or a simulation runs. Ticking opens the panel, where you start a scenario; unticking stops a running one and closes the panel. Combat ends a simulation, and test mode must be off to start one."] = true
 L["The simulator cannot start in an instance."] = true
 L["The simulator cannot start in combat."] = true
