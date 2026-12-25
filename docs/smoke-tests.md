@@ -336,7 +336,8 @@ theme, and a retired number is never reused.
 
 - **Do:** On a guild's detail, press **/who all of <Guild> ›**. On a large guild, press Continue until it ends.
 - **Expect:** The window switches to Search with `g-"<Guild>"` in the box and the search running; past 50 it
-  splits like any search (Continue, the progress line). Nothing is sent without the click.
+  splits like any search (Continue, the progress line). Nothing is sent without the click. On both clients, no
+  `ADDON_ACTION_BLOCKED` error for `SendWho()` (owner report 2026-12-25, on Forever).
 - **Result:**
 
 ### GLD-4

@@ -23,7 +23,8 @@ local addonName, NS = ...
 --
 -- /who all of <guild> › opens the Search tab and starts the guild search there (NS.SearchTab.Submit,
 -- which splits past the cap like any search) straight from the click: a /who must come from a hardware
--- event (P-WHO1).
+-- event (P-WHO1). The query goes out BEFORE the tab switch: on WoW Forever a SendWho sent after the
+-- clicked button was hidden is blocked.
 --
 -- LOAD ORDER. After modules/MainWindow.lua, which it registers its body into at FILE SCOPE, core/Bus.lua
 -- (NS.MSG, NS.NewBusTarget), its bus target's maker, and core/BetterWho.lua (NS.STAND_DOWN), which it
@@ -186,8 +187,12 @@ end
 --- @return boolean sent
 function GT.WhoAllOf(guild)
     if type(guild) ~= "string" or guild == "" then return false end
-    if not NS.MainWindow.Open("search") then return false end
-    return NS.SearchTab.Submit(NS.Guilds.WhoText(guild))
+    if NS.IsStoodDown() then return false end
+    -- send first, then switch tabs: the switch hides this click's own button, and WoW Forever refuses a
+    -- SendWho sent after that (ADDON_ACTION_BLOCKED, the owner's report 2026-12-25)
+    local sent = NS.SearchTab.Submit(NS.Guilds.WhoText(guild))
+    NS.MainWindow.Open("search")
+    return sent
 end
 
 -- ── the views (read from the tally at paint time) ───────────────────────────────────────────

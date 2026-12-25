@@ -314,4 +314,6 @@ is its own spell id"; two repos, with RangeMaster `docs/forever-quirks.md` (harv
 
 ## BetterWho-specific quirks
 
-Nothing yet. A WoW Forever character is its first name and surname with no realm (forever-quirks-§4); Better Who reads every name through `NS.Compat.UnitCharacterName`, so its records key on that whole name. The open questions (the `/who` rules, menus, inspect, nameplates and zones) are probes in [`forever-probes.md`](forever-probes.md); an answer that contradicts the code's assumption lands here as a finding.
+- **A `/who` sent after its button was hidden is blocked (measured 2026-12-25, owner).** On Forever, the Guilds tab's */who all of* button opened the Search tab first, which hid the clicked button, and then sent the query. `C_FriendList.SendWho` raised `ADDON_ACTION_BLOCKED`. The Search tab's button and a typed `/who` sent the same query cleanly. The rule the code follows: send the `/who` first, then change the window (`GuildsTab.WhoAllOf`, as `Saved.Run` already did). Retail is unverified.
+
+A WoW Forever character is its first name and surname with no realm (forever-quirks-§4); Better Who reads every name through `NS.Compat.UnitCharacterName`, so its records key on that whole name. The open questions (the `/who` rules, menus, inspect, nameplates and zones) are probes in [`forever-probes.md`](forever-probes.md); an answer that contradicts the code's assumption lands here as a finding.

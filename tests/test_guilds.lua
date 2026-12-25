@@ -303,8 +303,14 @@ end))
 test("guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click",
     fresh(function()
         local real = { start = NS.WhoRunner.Start, open = NS.Compat.OpenWhisper, can = NS.Compat.CanGuildInvite }
-        local ran, opened
-        NS.WhoRunner.Start = function(text) ran = text return true end
+        local ran, opened, ranOn
+        NS.WhoRunner.Start = function(text)
+            ran = text
+            -- where the click still is when the query goes out (WoW Forever refuses a SendWho sent after the
+            -- click's own button was hidden by a tab switch: ADDON_ACTION_BLOCKED)
+            ranOn = { tab = NS.MainWindow.ActiveTab(), shown = GT.Drawn().detail.who:IsShown() }
+            return true
+        end
         NS.Compat.OpenWhisper = function(name) opened = name return true end
         NS.Compat.CanGuildInvite = function() return false end
         local ok, err = pcall(function()
@@ -325,6 +331,8 @@ test("guilds: the tab lists the guilds, opens the recruiting view and runs /who 
             d.detail.who:GetScript("OnClick")(d.detail.who, "LeftButton")
             assertEqual(ran, 'g-"RUNT"', "a guild search, from the click")
             assertEqual(NS.MainWindow.ActiveTab(), "search", "on the Search tab")
+            assertEqual(ranOn.tab, "guilds", "the query is sent before the tab switch")
+            assertTrue(ranOn.shown, "while the clicked button is still on show")
 
             -- No guild opens the recruiting view
             NS.MainWindow.Open("guilds")
