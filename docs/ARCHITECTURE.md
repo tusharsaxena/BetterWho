@@ -27,7 +27,8 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 screen is built from (`core/Tip.lua`, a control's tooltip; `core/UI.lua`, its buttons and checkboxes).
 `modules/` holds, by subject:
 
-- **The history:** the store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups
+- **The history:** the store (`modules/Store.lua`, and
+  `modules/StoreInspect.lua`, its write of an inspect), the sighting sources (`modules/Capture.lua`), groups
   with you (`modules/Groups.lua`) and the inspect cache (`modules/Inspect.lua`).
 - **`/who`:** the query and the split planner (`modules/WhoQuery.lua`), the runner
   (`modules/WhoRunner.lua`) and the hooks on the game's own `/who` (`modules/WhoHook.lua`).

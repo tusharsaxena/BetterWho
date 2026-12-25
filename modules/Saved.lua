@@ -16,6 +16,7 @@ local addonName, NS = ...
 -- RECENT (`recentSearches`, the same root). Every search that really started, a typed /who included
 -- (NS.WhoRunner.Start calls Saved.NoteRecent): its text and when, newest first, each text once, at most
 -- RECENT_CAP. Test mode's sample world has its own list, and a search started over it is not noted.
+-- Purge history empties it (NS.Store.Purge): a search can hold a player's name.
 --
 -- A RUN IS A CLICK. Saved.Run starts the terms in NS.WhoRunner (one query sent, the rest each on a
 -- Continue click, P-WHO1), puts the saved filters on the Search tab and opens it, where the progress
@@ -575,7 +576,9 @@ function S.MenuRows()
             end }
         end
     end
-    rows[#rows + 1] = { label = L["Save this search"], disabled = not NS.SearchTab.CanSave(),
+    local off = not NS.SearchTab.CanSave()
+    rows[#rows + 1] = { label = L["Save this search"], disabled = off,
+        tooltip = off and NS.SearchTab.NO_SAVE_TIP or nil,
         onClick = function() NS.SearchTab.SaveSearch() end }
     return rows
 end

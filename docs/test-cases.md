@@ -288,7 +288,7 @@ Total.
 - builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
 - builder_tips: every control says what it does
 
-### test_searchstart.lua (14)
+### test_searchstart.lua (16)
 
 - start_page: the saved searches in words with what changed, and the recent ones
 - start_page_run: a row's Run sends inside the click, and the results take the page's place
@@ -297,6 +297,8 @@ Total.
 - start_page_test_mode: going back from the sample search leaves the runner's own alone
 - start_page_in_flight: a saved search run over one in flight replaces it, and stamps only itself
 - recent_searches: newest first, each text once, ten at most, only for a search that started
+- box_after_test_mode: the sample search's text goes with the sample, and what the player typed stays
+- recent_searches_purged: Purge history empties the table on show; the saved searches stay
 - recent_searches_test_mode: a search over the sample world is noted nowhere
 - search_next_step: Search is primary while idle or with other text; Save needs something to save
 - start_page_room: the recents keep their rows, the saved table takes the rest and never fewer than three
@@ -305,7 +307,7 @@ Total.
 - search_box_sample: test mode's sample search leaves the box with it, a typed text stays
 - start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
 
-### test_searchtab.lua (10)
+### test_searchtab.lua (11)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
@@ -314,6 +316,7 @@ Total.
 - searchtab_known_follows_the_store: a tag added after the search marks the row Known at once
 - searchtab: a row click shows that person's card
 - searchtab_colors: a name wears its class's color, and every header says what its column is
+- searchtab_filter_menu: guilds and zones open by letter once long, and a class wears its color
 - searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
 - searchtab: an empty box searches nothing and shows the start page
 - searchtab_filter_menu: guild and zone open by letter once long, and a class row wears its color
@@ -400,7 +403,7 @@ Total.
 - history: a sort or a fold re-orders in steps; the rows on show stay until it lands
 - history: All data's export sorts a step at a time
 
-### test_insights.lua (14)
+### test_insights.lua (15)
 
 - insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
 - insights_by_class_level_zone_guild_source: each section's rows, largest first
@@ -408,6 +411,7 @@ Total.
 - insights_heatmap_shade_drawn: each cell is as strong as its count, on the first paint and a skin switch
 - insights_wide: no right pane; tiles in one row, the charts in two columns, the heatmap across
 - insights_heatmap_on_screen: with every list full, the heatmap still fits the stock window unscrolled
+- insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it
 - insights_narrow: the tiles wrap to two rows and the charts stack
 - insights_scroll_clamp: content that got shorter never leaves the scroll past its end
 - insights_mostseen_card: the most seen tile says a click opens the card, on the History tab
@@ -417,7 +421,7 @@ Total.
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (19)
+### test_guilds.lua (21)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -437,6 +441,8 @@ Total.
 - guilds: while a picked guild is read, or with no one unguilded, the empty pane says so
 - guilds: the class mix names each class with its count and share, on the bar and in words
 - guilds: names wear their class color, in the recruits and in a guild's members
+- guilds: the Class menu's rows wear their class color
+- recruit_seen_lifetime: a recruit's Seen is the lifetime count their card shows, not the sightings kept
 - guilds: every control says what it does, and a row what its cells had no room for
 
 ### test_saved.lua (12)
@@ -454,6 +460,15 @@ Total.
 - saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
 - saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after
 
+### test_tips.lua (6)
+
+- tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip
+- tips_exemptions: every exemption is still met by something on show
+- tips_disabled_say_why: a disabled button says what it is waiting for
+- tips_grip_and_strips: the corner says resize, and each strip what its right-click does
+- tips_menu_rows: a grayed-out menu row says why
+- tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
+
 ### test_compat.lua (13)
 
 - compat: the client key matches the kit profile this run loads
@@ -470,7 +485,7 @@ Total.
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 - compat: the worn item's id tells a hidden one from none, and the item load request is guarded
 
-### test_sim.lua (15)
+### test_sim.lua (16)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -487,6 +502,7 @@ Total.
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
 - testsim_draft: a note being typed as a session starts or stops never crosses into the other history
 - testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
+- testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
 ### test_testdata.lua (21)
 
@@ -707,18 +723,19 @@ Total.
 | test_window.lua | 17 |
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 13 |
-| test_searchstart.lua | 14 |
-| test_searchtab.lua | 10 |
+| test_searchstart.lua | 16 |
+| test_searchtab.lua | 11 |
 | test_card.lua | 20 |
 | test_popup.lua | 15 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 4 |
 | test_history.lua | 22 |
-| test_insights.lua | 14 |
-| test_guilds.lua | 19 |
+| test_insights.lua | 15 |
+| test_guilds.lua | 21 |
 | test_saved.lua | 12 |
+| test_tips.lua | 6 |
 | test_compat.lua | 13 |
-| test_sim.lua | 15 |
+| test_sim.lua | 16 |
 | test_testdata.lua | 21 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -740,4 +757,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **522** |
+| **Total** | **535** |

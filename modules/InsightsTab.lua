@@ -11,7 +11,8 @@ local _, NS = ...
 -- THE LAYOUT. From IT.WIDE_W up: the tiles in one row, players by class and by level side by side, the
 -- heatmap across the width under them (so it is on screen at the stock size), top zones and top guilds side
 -- by side, then by source under the shorter column. Narrower: the tiles four a row, the sections one under
--- the other, the heatmap last.
+-- the other, the heatmap last. A tile's caption wraps rather than being cut, and every tile grows by a line
+-- when one does.
 --
 -- THE MODEL IS modules/Insights.lua's (the tally and the figures); the view is modules/HistoryView.lua's,
 -- on the tab "insights", so this tab keeps its own live and saved view (Save / Reset / Clear as on
@@ -52,6 +53,9 @@ IT.WIDE_W = 900     -- the least content width that takes one row of tiles and t
 IT.COL_GAP = 26     -- between the two columns
 local SCROLL_STEP = 40
 local SECTION_GAP = 16
+-- A tile's caption, as the library's card lays it: its side margins and the room under it; and its line
+-- height when the font answers none.
+local CAPTION_X, CAPTION_BOTTOM, CAPTION_LINE = 4, 7, 10
 
 local state = {
     handle = nil,       -- the tally in flight (NS.Store.AllSightings' handle)
@@ -327,18 +331,46 @@ local function tileTip(tile)
     return { L["%s: %s"]:format(tile.caption, tile.value), L["Click to open their card on the History tab."] }
 end
 
+--- How wide a tile's caption is on one line.
+--- @param card table
+--- @return number
+function IT.CaptionWidth(card)
+    local fs = card.label
+    return (fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs) or 0
+end
+
+-- The height every tile takes when each is `each` wide, its captions laid under the figure: a line more
+-- than the library's when a caption needs two.
+local function layCaptions(pane, each)
+    local plain, line, wraps = NS.Charts.K.CARD_H, 0, false
+    for _, card in ipairs(pane.cards) do
+        local _, size = card.label:GetFont()
+        line = math.max(line, math.ceil(tonumber(size) or 0))
+        wraps = wraps or IT.CaptionWidth(card) > each - CAPTION_X * 2
+    end
+    if line == 0 then line = CAPTION_LINE end
+    local top = -(plain - CAPTION_BOTTOM - line)
+    for _, card in ipairs(pane.cards) do
+        card.label:SetWordWrap(true)
+        card.label:ClearAllPoints()
+        card.label:SetPoint("TOPLEFT", card.frame, "TOPLEFT", CAPTION_X, top)
+        card.label:SetPoint("TOPRIGHT", card.frame, "TOPRIGHT", -CAPTION_X, top)
+    end
+    return wraps and plain + line + 2 or plain
+end
+
 -- The tiles in one row, or four a row in a narrow window; answers the cursor under them.
 local function placeCards(pane, r, w)
     local ctx, pad, gap = pane.ctx, IT.PAD, IT.CARD_GAP
     local cols = w >= IT.WIDE_W and 8 or 4
-    local cardH = NS.Charts.K.CARD_H
     local each = math.floor((w - pad * 2 - gap * (cols - 1)) / cols)
+    local cardH = layCaptions(pane, each)
     for i, tile in ipairs(NS.Insights.Tiles(r)) do
         local card = pane.cards[i]
         local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
         card.frame:ClearAllPoints()
         card.frame:SetPoint("TOPLEFT", pane.content, "TOPLEFT", pad + col * (each + gap), -(pad + row * (cardH + gap)))
-        card.frame:SetWidth(each)
+        card.frame:SetSize(each, cardH)
         card.openKey = tile.openKey
         ctx:setCard(card, tile.value, tileTip(tile), each - 8)
         card.frame:Show()

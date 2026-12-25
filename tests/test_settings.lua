@@ -313,6 +313,8 @@ test("settings: Purge history… confirms, refuses in combat, and keeps notes an
     assertEqual(m.__popups[1], "BETTERWHO_PURGE")
     assertTrue(NS.Store.SightingCount(k) > 0, "nothing purged on the press")
     local popup = m.StaticPopupDialogs.BETTERWHO_PURGE
+    assertTrue(popup.text:find("recent search", 1, true) and popup.text:find("saved searches", 1, true) and true or false,
+        "it says the recent searches go and the saved ones stay")
     local realCombat = m.InCombatLockdown
     m.InCombatLockdown = function() return true end
     popup.OnAccept()

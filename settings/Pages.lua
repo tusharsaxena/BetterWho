@@ -165,7 +165,7 @@ function PR.HistoryTail(ctx)
     b:SetRelativeWidth(H.BUTTON_PAIR_REL)
     b:SetCallback("OnClick", function() PR.AskPurge() end)
     H.AttachTooltip(b, L["Purge history…"],
-        L["Delete every sighting, group and inspect on every character, after a confirmation. Notes and tags are kept."])
+        L["Delete every sighting, group and inspect on every character, and the recent searches, after a confirmation. Notes, tags and saved searches are kept."])
     line:AddChild(b)
     scroll:AddChild(line)
     H.AddSpacer(scroll, H.ROW_VSPACER)

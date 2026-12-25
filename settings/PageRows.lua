@@ -194,7 +194,7 @@ end
 -- ── Purge history… (BETTERWHO_PURGE) ─────────────────────────────────────────────────────────
 
 StaticPopupDialogs.BETTERWHO_PURGE = {
-    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character? Notes and tags are kept. This cannot be undone."],
+    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character, and the recent searches? Notes, tags and saved searches are kept. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,

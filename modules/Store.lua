@@ -25,8 +25,8 @@ local _, NS = ...
 -- entry per person is open, and it is always the newest.
 --
 -- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, slots,
--- partial, spec, talents}`, the last read only; modules/Inspect.lua decides when and writes through SetInspect,
--- which keeps a link already known when the new read has the same item with no link yet.
+-- partial, spec, talents}`, the last read only; modules/Inspect.lua decides when and writes through
+-- Store.SetInspect, which is modules/StoreInspect.lua's, this store's other file (its seam is Store.__parts).
 --
 -- TIMES SEEN is a lifetime count on the person, `seen`: Record raises it by one each time it stores a
 -- new sighting (never for one inside the cooldown), and nothing lowers it. The per-person cap, the
@@ -773,7 +773,7 @@ function Store.PeopleWalker()
     return walker
 end
 
---- How many sightings are stored for `key` (the recruiting view's Seen ×).
+--- How many sightings are stored for `key` now (what retention left; TIMES SEEN is Store.SeenCount).
 --- @param key string
 --- @return number
 function Store.SightingCount(key)
@@ -881,90 +881,11 @@ function Store.MarkContacted(key, t)
     changed(key)
 end
 
--- ── the inspect cache (modules/Inspect.lua decides, this writes) ──────────────────────────────
+-- ── groups with you (spec §6.6; modules/Groups.lua decides, these write) ──────────────────────
 
-local function linkID(link)
-    return tonumber(link:match("|Hitem:(%d+)"))
-end
-
--- The item links of a read that are plain item links, and whether there is one.
-local function plainLinks(given)
-    local items, any = {}, false
-    for slot, link in pairs(type(given) == "table" and given or {}) do
-        link = plainText(link)
-        if type(slot) == "number" and link and link:find("|Hitem:", 1, true) then
-            items[slot], any = link, true
-        end
-    end
-    return items, any
-end
-
--- Whether a read names an item in some slot without its link.
-local function namesItem(data)
-    for slot, id in pairs(type(data.ids) == "table" and data.ids or {}) do
-        if plainNumber(id) and data.slots and data.slots[slot] == "pending" then return true end
-    end
-    return false
-end
-
--- The slot states of a read laid over the links known before (`known`): a slot whose item has no link
--- yet takes the known link into `items` when it is the same item's (or cannot be told), a slot with no
--- state too (the shirt: `ids` alone says it holds something). Answers the states (nil for a read with
--- none) and true when a slot was still pending as it was READ, whatever link it kept.
-local function mergeSlots(data, items, known)
-    local ids = type(data.ids) == "table" and data.ids or {}
-    local function keep(slot)
-        local id, old = plainNumber(ids[slot]), known[slot]
-        if not items[slot] and old and (id == nil or linkID(old) == id) then items[slot] = old end
-    end
-    local given = type(data.slots) == "table" and data.slots or nil
-    for slot in pairs(ids) do
-        if not (given and given[slot]) then keep(slot) end
-    end
-    if not given then return nil end
-    local slots, partial = {}, nil
-    for slot, state in pairs(given) do
-        if state == "pending" then partial = true end
-        if state ~= "empty" then keep(slot) end
-        slots[slot] = items[slot] and "item" or state == "empty" and "empty" or "pending"
-    end
-    return slots, partial
-end
-
--- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
--- when this read has no answer and either read was incomplete (the client had not sent it all yet). The
--- old talents go with a changed spec.
-local function newInspect(data, t, items, old)
-    local slots, partial = mergeSlots(data, items, old.items or {})
-    local ins = { t = t, ilvl = plainNumber(data.ilvl), items = items, slots = slots, partial = partial,
-        spec = plainNumber(data.spec), talents = plainText(data.talents) }
-    if partial or old.partial then
-        ins.ilvl, ins.spec = ins.ilvl or old.ilvl, ins.spec or old.spec
-        if ins.spec == old.spec then ins.talents = ins.talents or old.talents end
-    end
-    return ins
-end
-
---- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
---- class?, race?, sex?) as their `inspect` = { t, ilvl, items = {[slot] = link}, slots = {[slot] =
---- "item"|"empty"|"pending"}, spec, talents }, replacing the last one, except that a pending slot (an
---- item with no link yet, its id in `ids`) keeps the link already known for the same item and is then
---- an "item" slot. A read with a slot pending as it was read is stored `partial = true` and keeps the
---- last level, spec and talents it does not answer. The person is created when never seen. A secret or non-item link, and any other
---- secret field, is dropped; a read with no item and no item level stores nothing. A read without
---- `slots` stores none. Answers the key, or nil when nothing was stored.
---- @param who table
---- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents? }
---- @return string|nil
-function Store.SetInspect(who, data)
-    if type(who) ~= "table" or type(data) ~= "table" then return nil end
-    local t = plainNumber(data.t)
-    if not t then return nil end
-    local items, any = plainLinks(data.items)
-    if not (any or plainNumber(data.ilvl) or namesItem(data)) then return nil end
-    local r = home()
-    local key, name, realm = resolveKey(r, who)
-    if not key then return nil end
+-- The person at `key` in `r`, created when never seen, their identity brought up to `who`'s
+-- (Compat.UnitPlayer's shape): a group entry's and an inspect's writer.
+local function unitPerson(r, key, name, realm, who)
     local p = r.people[key]
     if not p then
         p = newPerson(key, nil)
@@ -973,12 +894,12 @@ function Store.SetInspect(who, data)
     end
     local guid = updateIdentity(p, name, realm, who)
     if guid then r.guids[guid] = key end
-    p.inspect = newInspect(data, t, items, p.inspect or {})
-    changed(key)
-    return key
+    return p
 end
 
--- ── groups with you (spec §6.6; modules/Groups.lua decides, these write) ──────────────────────
+--- What modules/StoreInspect.lua, this store's other file, writes through. Nothing else may use it.
+Store.__parts = { home = home, resolveKey = resolveKey, unitPerson = unitPerson, changed = changed,
+    plainNumber = plainNumber, plainText = plainText }
 
 -- `key`'s open group entry (always the newest), or nil.
 local function openEntry(r, key)
@@ -1003,19 +924,13 @@ function Store.OpenGroup(who, t, place)
     local r = home()
     local key, name, realm = resolveKey(r, who)
     if not key then return nil end
-    local open, p = openEntry(r, key)
+    local open = openEntry(r, key)
     if open then
         open.seen = nil
         r.groupsOpen[key] = true
         return key, false
     end
-    if not p then
-        p = newPerson(key, nil)
-        r.people[key] = p
-        track(r, key)
-    end
-    local guid = updateIdentity(p, name, realm, who)
-    if guid then r.guids[guid] = key end
+    local p = unitPerson(r, key, name, realm, who)
     place = type(place) == "table" and place or {}
     p.groups = p.groups or {}
     p.groups[#p.groups + 1] = { start = t, zone = plainText(place.zone), instance = plainText(place.instance),
@@ -1353,8 +1268,9 @@ function Store.Forget(key)
 end
 
 --- Purge all history (spec §6.5): every sighting and every person summary, groups with you
---- included. A person with a note or tag keeps the note, the tags and who they are (name, realm,
---- GUID, race, class, sex); their history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
+--- included, and the recent searches, whose text can hold a player's name (the saved ones stay). A
+--- person with a note or tag keeps the note, the tags and who they are (name, realm, GUID, race,
+--- class, sex); their history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
 function Store.Purge()
     local r = root()
     local kept = {}
@@ -1368,7 +1284,7 @@ function Store.Purge()
     for key, p in pairs(kept) do
         if p.guid then r.guids[p.guid] = key end
     end
-    r.intern = nil
+    r.intern, r.recentSearches = nil, nil
     ensure(r)
     rosters[r] = nil   -- rebuilt from the kept people on its next need
     pruneState = nil

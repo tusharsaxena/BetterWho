@@ -499,10 +499,12 @@ local function buttonRow()
         return NS.UI.Button(row, width, label, onClick,
             { height = ROW_H, primary = primary, tip = tip, tipPlace = "chrome" })
     end
+    -- the words of a button that waits for a field, off until then
+    local function filled(b, words) return b:IsEnabled() and words or L["Fill in at least one field first."] end
     frame.searchButton = make(L["Search"], 80, function() B.Search() end,
-        L["Closes this window and searches. Enter does the same."], true)
-    frame.saveButton = make(L["Save…"], 80, function() B.Save() end, function()
-        return state.naming and L["Keeps the search under this name."] or L["Names this search and keeps it."]
+        function(b) return filled(b, L["Closes this window and searches. Enter does the same."]) end, true)
+    frame.saveButton = make(L["Save…"], 80, function() B.Save() end, function(b)
+        return filled(b, state.naming and L["Keeps the search under this name."] or L["Names this search and keeps it."])
     end)
     frame.clearButton = make(L["Clear"], 70, function() B.Clear() end, L["Empties every field."])
     frame.searchButton:SetPoint("RIGHT", row, "RIGHT", 0, 0)

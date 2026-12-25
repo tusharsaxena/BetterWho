@@ -325,6 +325,8 @@ test("store_purge", fresh(function()
     Store.Record(sighting{ name = "Other" })
     local key = Store.Key("Dae'gun", "Argent Dawn")
     Store.AddTag(key, "Friend", "good")
+    table.insert(Store.RecentSearches(true), { text = "n-Other", t = T0 })
+    Store.SavedSearches().list[1] = { id = 1, name = "Other", terms = { "n-Other" } }
     Store.Purge()
     local st = Store.Stats()
     assertEqual(st.sightings, 0)
@@ -333,6 +335,9 @@ test("store_purge", fresh(function()
     assertEqual(#Store.Person(key).levels, 0, "the history went")
     assertEqual(Store.Person(Store.Key("Other", "Argent Dawn")), nil)
     assertEqual(Store.Record(sighting{ t = T0 + 10 }), "new", "records again after a purge")
+    -- red under: the name a recent search held outliving the history
+    assertEqual(#Store.RecentSearches(), 0, "the recent searches went: they can hold names")
+    assertEqual(Store.SavedSearches().list[1].name, "Other", "a saved search stays")
 end))
 
 test("store_encode_roundtrip", fresh(function()

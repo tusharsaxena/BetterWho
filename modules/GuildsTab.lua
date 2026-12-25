@@ -77,7 +77,8 @@ local RECRUIT_COLUMNS = {
     { key = "lastGuild", label = L["Last guild"], flex = 2,
       tip = L["The last guild you saw them in, and when they left it."] },
     { key = "note",      label = L["Your note"], flex = 1, tip = L["The note you wrote on their card."] },
-    { key = "actions",   label = "", width = 108 },
+    { key = "actions",   label = "", width = 108,
+      tip = L["Whisper them, or invite them to your guild when your rank allows it."] },
 }
 local MEMBER_COLUMNS = {
     { key = "name",  label = L["Name"], flex = 3, tip = PERSON_TIP.name },
@@ -694,8 +695,9 @@ local function classRows()
     local rows = { { label = L["Any"], radio = true, selected = next(set) == nil,
         onClick = function() GT.SetRecruitFilter("class", nil) end } }
     for _, token in ipairs(NS.Compat.Classes()) do
+        local r, g, b = NS.Compat.ClassColor(token)
         rows[#rows + 1] = { label = NS.Compat.ClassName(token) or token, selected = set[token] == true,
-            keepOpen = true, onClick = function(_, row)
+            color = r and { r, g, b } or nil, keepOpen = true, onClick = function(_, row)
                 GT.SetRecruitFilter("class", token)
                 -- the menu stays open and repaints its rows: tick this one and the Any row afresh
                 set = state.recruit.classes

@@ -463,6 +463,9 @@ local function toSave()
     return text ~= "" and text or nil
 end
 
+-- Why Save is off, on the bar and in the Filter menu.
+ST.NO_SAVE_TIP = L["Nothing to save yet. Type a search or run one first."]
+
 --- Whether there is a search to save.
 --- @return boolean
 function ST.CanSave() return toSave() ~= nil end
@@ -567,6 +570,7 @@ local function filterRows()
     rows[#rows + 1] = { label = L["Guild"], submenu = guilds }
     rows[#rows + 1] = { divider = true }
     rows[#rows + 1] = { label = L["Clear filters"], disabled = next(filters) == nil,
+        tooltip = next(filters) == nil and L["No filter is on."] or nil,
         onClick = function() ST.ClearFilters() end }
     return rows
 end
@@ -647,7 +651,9 @@ local function buildBar(pane)
         L["Group the results by guild, zone or class."])
     barButton(pane, "filterButton", L["Filter"], function(b) NS.ContextMenu(b, filterRows()) end,
         L["Narrow the results you already have. Your pinned searches are here too."])
-    barButton(pane, "saveButton", L["Save"], function() ST.SaveSearch() end, L["Keep this search to run again."])
+    barButton(pane, "saveButton", L["Save"], function() ST.SaveSearch() end, function()
+        return ST.CanSave() and L["Keep this search to run again."] or ST.NO_SAVE_TIP
+    end)
     barButton(pane, "buildButton", L["Build…"], function() NS.SearchBuilder.Open() end,
         L["Fill in a form instead of typing the syntax."])
     barButton(pane, "searchButton", L["Search"], function() ST.Submit(pane.box:GetText(), pane) end,
@@ -931,12 +937,22 @@ function ST.PaintBar(pane)
 end
 
 -- The box shows the search the runner started (a typed /who), once per search, never while typed in; with
--- none in hand it lets go of the one it showed.
+-- none in hand it lets go of the one it showed. Test mode's sample search is shown the same way; once the
+-- sample is gone, a box that still holds its text gets back what it held before.
 local function syncBox(pane, st)
     if pane.boxSerial == st.serial then return end
     pane.boxSerial = st.serial
-    local box = pane.box
+    local box, sample = pane.box, pane.sampleBox
     local shows = trim(box:GetText())
+    if st.sample and st.search and not sample then
+        pane.sampleBox = { text = st.search, before = box:GetText(), synced = pane.syncedText }
+    elseif sample and not st.sample then
+        pane.sampleBox = nil
+        if shows == sample.text then
+            box:SetText(sample.before)
+            shows, pane.syncedText = trim(sample.before), sample.synced
+        end
+    end
     if not st.search then
         if pane.syncedText and shows == pane.syncedText then box:SetText("") end
         pane.syncedText = nil
@@ -1028,5 +1044,12 @@ if ST.__ev then
     ST.__ev:RegisterMessage(NS.MSG.WHO_PROGRESS, onRunner)
     ST.__ev:RegisterMessage(NS.MSG.WHO_RESULTS, onRunner)
     ST.__ev:RegisterMessage(NS.MSG.WHO_DONE, onRunner)
-    ST.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function() storeVersion = storeVersion + 1 end)
+    ST.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
+        storeVersion = storeVersion + 1
+        -- everyone changed (a purge takes the recent searches too): the page on show is read again, unless
+        -- the shown card's own listener does it (modules/MainWindow.lua)
+        if key == nil and not NS.MainWindow.CardKey() and NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search" then
+            NS.Window.Render()
+        end
+    end)
 end

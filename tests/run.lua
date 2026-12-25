@@ -158,6 +158,7 @@ Kit.run{
         "test_insights",
         "test_guilds",
         "test_saved",
+        "test_tips",
         "test_compat",
         "test_sim",
         "test_testdata",

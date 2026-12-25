@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/LetterMenu.lua — NS.LetterMenu, a long popup menu cut by first letter, so it never runs off the
--- screen (the popup menu does not scroll). The filter bar's Guild and Zone menus read it.
+-- screen (the popup menu does not scroll). The Guild and Zone menus of the filter bar and of the Search tab's Filter read it.
 --
 -- `NS.LetterMenu.Rows(options, toRow)` answers NS.ContextMenu rows for `options` ({ value, label } each),
 -- `toRow(option)` making an option's own row. Up to FLAT options: the rows, in name order. Above that,
@@ -18,7 +18,7 @@ local _, NS = ...
 --
 -- Names are ordered and compared case folded, with the accents taken off.
 --
--- LOAD ORDER. Conventional: pure; modules/FilterBar.lua calls it at CALL time.
+-- LOAD ORDER. Conventional: pure; modules/FilterBar.lua and modules/SearchTab.lua call it at CALL time.
 
 NS.LetterMenu = NS.LetterMenu or {}
 local LM = NS.LetterMenu
