@@ -315,7 +315,23 @@ Total.
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 - popup_reset_position: Master controls' Reset position puts the popup back at the screen's center
 
-### test_history.lua (18)
+### test_lettermenu.lua (6)
+
+- lettermenu_flat: up to 20 options stay plain rows, in case-insensitive order
+- lettermenu_groups: neighbors share a group up to 12 names, a letter with more stays alone
+- lettermenu_odd_first_letters: digits, symbols, accents and other alphabets are never lost
+- lettermenu_marks_selection: the group on the way to the picked option is ticked, alone
+- lettermenu_split: a letter that outruns the screen splits by its next letters
+- lettermenu_split_deep: shared beginnings, one alphabet, thousands of names and twins all fit
+
+### test_filterbar.lua (4)
+
+- filterbar_letters: guild and zone open by letter once long; Any and No guild stay on top
+- filterbar_class_colors: class rows, and Seen by rows where the character's class is known
+- filterbar_in_force: a dimension or date in force is outlined in the accent, its value in class color
+- filterbar_tips: every control says what it does, a filter with its whole value as the title
+
+### test_history.lua (22)
 
 - history_filter_each_dimension: every filter narrows the sightings, newest first
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
@@ -323,6 +339,10 @@ Total.
 - history_export_csv: Current view and All data, the History columns
 - history: the level-up mark is read before the filters
 - history: the sort turns round and keeps blanks last
+- history_old_sort_opens: a saved view sorted by a column that is gone opens on the one that took it in
+- history_columns: When is one column, the sub-zone is in Zone, every head says what it is
+- history_widths: at the default window size nothing common is cut
+- history_row_paint: names in class colors, the sub-zone muted, a cut cell in full in the tooltip
 - history: the row menu opens the card, whispers, deletes a sighting and forgets
 - history: the footer says shown of total, players, the database size and the retention
 - history: a store change is read again on show, at most once every RELOAD_S
@@ -336,11 +356,16 @@ Total.
 - history: a sort or a fold re-orders in steps; the rows on show stay until it lands
 - history: All data's export sorts a step at a time
 
-### test_insights.lua (8)
+### test_insights.lua (13)
 
 - insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
 - insights_by_class_level_zone_guild_source: each section's rows, largest first
 - insights_heatmap_buckets: weekday by hour, Monday first, and the shades
+- insights_heatmap_shade_drawn: each cell is as strong as its count, on the first paint and a skin switch
+- insights_wide: no right pane; tiles in one row, the charts in two columns, the heatmap across
+- insights_narrow: the tiles wrap to two rows and the charts stack
+- insights_scroll_clamp: content that got shorter never leaves the scroll past its end
+- insights_mostseen_card: the most seen tile says a click opens the card, on the History tab
 - insights_follows_filter: every figure follows the tab's own filter bar
 - insights: the tally runs a step at a time through Store.AllSightings and lands once
 - insights_reread_interval_scales: a slow tally waits longer before the next stale re-read
@@ -624,8 +649,10 @@ Total.
 | test_searchtab.lua | 7 |
 | test_card.lua | 18 |
 | test_popup.lua | 14 |
-| test_history.lua | 18 |
-| test_insights.lua | 8 |
+| test_lettermenu.lua | 6 |
+| test_filterbar.lua | 4 |
+| test_history.lua | 22 |
+| test_insights.lua | 13 |
 | test_guilds.lua | 13 |
 | test_saved.lua | 8 |
 | test_compat.lua | 13 |
@@ -651,4 +678,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **449** |
+| **Total** | **468** |

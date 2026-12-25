@@ -136,6 +136,8 @@ modules\Popup.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua
+# Conventional: NS.LetterMenu, a long menu cut by first letter (pure), called by modules\FilterBar.lua at CALL time.
+modules\LetterMenu.lua
 # Conventional: NS.FilterBar, the History and Insights tabs' filter bar, built and painted by both at CALL time.
 modules\FilterBar.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the History tab's body into at FILE SCOPE,

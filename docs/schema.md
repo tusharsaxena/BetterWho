@@ -37,7 +37,8 @@
   Reset position).
 - `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
   `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, search }`, no
-  default (a tab without one opens on the stock view: every sighting, newest first); the table goes
+  default (a tab without one opens on the stock view: every sighting, newest first); `sort` is one of
+  `NS.HistoryView.SORTS` (a stored `date` or `time` opens as `when`, `subzone` as `zone`); the table goes
   when its last slot does. Owner and only writer: `modules/HistoryView.lua` (Save and Reset; test mode
   writes nothing). The live views are session-only.
 - `NS.State.debug` and `NS.State.testMode`: session-only, never saved (`core/State.lua`).

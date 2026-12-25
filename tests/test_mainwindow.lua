@@ -116,7 +116,8 @@ local function withTab(key, spec, fn)
     local real, reg = nil, NS.MainWindow.RegisterTab
     if key == "insights" then
         local IT = NS.InsightsTab
-        real = { build = IT.Build, refresh = IT.Refresh, footer = function() return IT.FooterText() end }
+        real = { build = IT.Build, refresh = IT.Refresh, footer = function() return IT.FooterText() end,
+            wide = true }
     end
     NS.MainWindow.UnregisterTab(key)
     reg(key, spec)

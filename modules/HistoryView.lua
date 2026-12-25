@@ -11,6 +11,8 @@ local _, NS = ...
 -- today, 7d or 30d; `source` a store source name; `class` a class token; `by` a "seen by" character
 -- key; `search` free text matched (case folded, plain) against the player's name, the guild, the
 -- zone and the sub-zone. A nil filter is Any. The stock view is every sighting, newest first.
+-- A view saved while the tab still had Date, Time and Sub-zone columns opens on the column that took
+-- each in (OLD_SORT), in the same direction.
 --
 -- THE VIEWS PER TAB (Loot History's semantics, its docs/browser.md "Saved views"). Each tab ("history",
 -- "insights") has a LIVE view, session-only, opened on its saved view or the stock one. **Save** keeps
@@ -74,8 +76,10 @@ HV.DATE_LABEL = { all = L["Any time"], today = L["Today"], ["7d"] = L["Last 7 da
 HV.SOURCES = { "who", "nameplate", "target", "mouseover", "group", "inspect" }
 HV.SOURCE_LABEL = { who = L["/who"], nameplate = L["Nameplate"], target = L["Target"], mouseover = L["Mouseover"],
     group = L["Group"], inspect = L["Inspect"] }
--- The sortable columns; date and time both sort by when.
-HV.SORTS = { "date", "time", "player", "level", "race", "class", "guild", "zone", "subzone", "source", "by" }
+-- The sortable columns; `when` is the sighting's time.
+HV.SORTS = { "when", "player", "level", "race", "class", "guild", "zone", "source", "by" }
+-- A saved sort whose column is gone, and the one that holds it now.
+local OLD_SORT = { date = "when", time = "when", subzone = "zone" }
 HV.FILTERS = { "date", "source", "zone", "class", "level", "guild", "noGuild", "by", "search" }
 
 local SORT_SET, FILTER_SET, DATE_SET = {}, {}, {}
@@ -98,13 +102,14 @@ end
 --- The stock view: every sighting, newest first, ungrouped.
 --- @return table
 function HV.Stock()
-    return { groupBy = "none", sort = "date", desc = true, date = "all", search = "" }
+    return { groupBy = "none", sort = "when", desc = true, date = "all", search = "" }
 end
 
 -- A stored view made safe: an unknown grouping, sort or date reads as the stock one.
 local function sane(v)
     local out, stock = copy(type(v) == "table" and v or {}), HV.Stock()
     if not HV.GROUP_LABEL[out.groupBy] then out.groupBy = stock.groupBy end
+    out.sort = OLD_SORT[out.sort] or out.sort
     if not SORT_SET[out.sort] then out.sort, out.desc = stock.sort, stock.desc end
     out.desc = out.desc == true
     if not DATE_SET[out.date] then out.date = stock.date end
@@ -484,7 +489,7 @@ function HV.CharName(by)
 end
 
 local function sortValue(row, col)
-    if col == "date" or col == "time" then return row.t end
+    if col == "when" then return row.t end
     if col == "player" then return row.name and row.name:lower() end
     if col == "by" then return row.by and HV.CharName(row.by):lower() end
     if col == "source" then return row.source and HV.SOURCE_LABEL[row.source] end
@@ -845,8 +850,10 @@ end
 
 local function className(row) return row.class and (NS.Compat.ClassName(row.class) or row.class) or "" end
 
---- The row cells the tab and the export share, by column key.
+--- The row cells by column key, plain text: the export's, and the tab's (`when` is the tab's alone, the
+--- export keeping date and time apart).
 HV.CELL = {
+    when    = function(r) return date("%d %b %H:%M", r.t) end,
     date    = function(r) return day(r.t) end,
     time    = function(r) return date("%H:%M", r.t) end,
     player  = function(r) return r.name or "" end,
