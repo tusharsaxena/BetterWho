@@ -6,8 +6,9 @@ Better Who is a better `/who`. Three questions, one window:
 
 - **Who is out there?** The Search tab runs the game's `/who` with its full syntax and splits a search
   past the 50 cap into narrower queries, one click each, into a list that sorts, filters and groups
-  (BW-WHO, BW-SEARCH). A typed `/who` lands there too (BW-WHOHOOK), and the Saved tab keeps searches to
-  run again and says what changed since the last run (BW-SAVED).
+  (BW-WHO, BW-SEARCH). A typed `/who` lands there too (BW-WHOHOOK). A form writes the syntax for
+  those who do not know it, and the tab's start page keeps the searches to run again, with what changed
+  since the last run (BW-SAVED), and the recent ones.
 - **Have I met this player before?** An account-wide history of every sighting, from `/who` and from
   the open world (nameplates, target, mouseover, the group), one row per player per zone per hour
   (BW-STORE, BW-CAPTURE), with the groups you shared (BW-GROUPS) and the last inspect (BW-INSPECT). The

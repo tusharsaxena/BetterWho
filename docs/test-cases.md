@@ -488,7 +488,7 @@ Total.
 - testsim_draft: a note being typed as a session starts or stops never crosses into the other history
 - testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
 
-### test_testdata.lua (17)
+### test_testdata.lua (21)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -502,7 +502,11 @@ Total.
 - testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
 - testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by
 - testsim_seers_class: test mode's "seen by" characters carry a class, and the real store gets none of them
-- testsim_gear_slots: a sample person's gear says which slots are empty
+- testsim_gear_slots: a sample person's gear says which slots are empty, one is still loading, one is old
+- testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get
+- testsim_heatmap: the sample week has quiet and busy hours, every sighting in the past
+- testsim_stranger: the sample search's last person has no history, and is still a sample
+- testsim_searches: a saved search with new names, and recent ones of several kinds
 - testsim_draft_switch: a note being typed on a sample player goes with the sample
 - testsim_draft_combat: a note being typed on a sample player goes with the sample
 - testsim_draft_standDown: a note being typed on a sample player goes with the sample
@@ -715,7 +719,7 @@ Total.
 | test_saved.lua | 12 |
 | test_compat.lua | 13 |
 | test_sim.lua | 15 |
-| test_testdata.lua | 17 |
+| test_testdata.lua | 21 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -736,4 +740,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **518** |
+| **Total** | **522** |

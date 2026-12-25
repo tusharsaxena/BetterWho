@@ -23,6 +23,20 @@
 - Add its row (sender, payload, receivers) to `docs/message-bus.md`, and its key to the list in
   `tests/test_docs.lua` `docs_message_bus`, which fails until both name it.
 
+## Add a control to a window
+
+- Make it with `NS.UI.Button` or `NS.UI.Checkbox` (`core/UI.lua`), with its `tip` in the options. The
+  surface's next step takes `primary = true`; Continue and Stop take `tone`.
+- Anything else a player can hover (a box, a header, a row) takes `NS.Tip.Attach(frame, text, title,
+  place)`, `place` `"chrome"` for a bar's or a modal's control.
+- A player's name takes `NS.Compat.ClassColor`; everything else a skin token.
+
+## Add a tab or its right pane
+
+- `NS.MainWindow.RegisterTab(key, spec)` from the tab's own file: `build` and `refresh` for the list,
+  `footer`, `pick` (the empty right pane's line), `detail` for a view of the tab's own there, or `wide`
+  for a tab with no right pane. `modules/MainWindow.lua`'s header has the contract.
+
 ## Add a locale string
 
 - Route it through `L["..."]`, the key being the English text, and add `L["..."] = true` to
@@ -37,7 +51,9 @@
 
 - Write it in `modules/TestData.lua`'s `Build` through the store's own writers (never into the root's
   tables by hand), so the window draws it through the real path. A person comes from the library
-  (`TD.People`), never a name of the addon's own; an item names a real id (`TD.GEAR`).
+  (`TD.People`), never a name of the addon's own; a guild starts Sample or Mock and has at most 24 letters; a zone is a
+  real place on both clients; an item names a real id (`TD.GEAR`). A new state a screen can show (a slot
+  not loaded yet, a stranger) gets a sample of its own and a case in `tests/test_testdata.lua`.
 
 ## Add a simulator scenario
 

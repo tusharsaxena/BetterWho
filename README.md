@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-518%2F518_passing-green)
+![Tests](https://img.shields.io/badge/Tests-522%2F522_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -27,43 +27,78 @@ Screenshots come with the first release.
 
 ## Usage
 
+### Getting started
+
 Type `/who` the way you always have. With Better Who on, the results open in its window instead of
 the game's Who list and the chat. You can also open it with `/bwho show`, a key bound to **Toggle
 Better Who window**, or the minimap button's menu. `/betterwho` works everywhere `/bwho` does, and so
 does `/bw`, unless another addon already has it. BigWigs does, so most raiders will be typing `/bwho`.
 If you open the game's own Who list by hand, Better Who docks beside it.
 
-The Search tab takes everything `/who` understands: names, guilds, zones, classes, races and level
-ranges. When a search comes back with 50 people, Better Who splits it by level, then class, then race,
-and the progress line asks you to press **Continue** for the next part. The game only allows a search
-on a click, so each part waits for yours. **Stop** keeps what you've found so far. The Filter menu
-narrows the results without searching again, Group by sorts them into guilds, zones or classes, and
-the column headers sort. A check mark under Known means you've met that person before.
-
-Click any player to see their card on the right. The top strip shows who they are, their guild, and
-tags like how often you've grouped. Below that you get their gear and item level from your last
-inspect, the dungeons and loot you shared, where and when you've seen them, and on Retail their
-Raider.IO score if you run that addon. Click the note line to write a note, and use **+ tag** to mark
-someone good, caution or bad. Whisper, Invite and Add friend sit under the note, with Ignore, Inspect,
-Copy name and Forget player in the **…** menu. Shift-clicking a name in chat, or picking **Better Who**
-from a player's right-click menu, opens a smaller popup version of the card; **Open in Better Who**
-takes you to the full one.
-
-The other tabs work from your history. **History** lists every sighting, with filters for date,
-source, zone, class, level, guild and which of your characters saw them; group the rows, save the
-view you like, or export it as CSV. **Insights** turns the same filters into charts: who you see most,
-the busiest zones and guilds, and a weekday-by-hour grid of when people are around. **Guilds** lists
-every guild you've seen with its size and activity, and the No guild view finds unguilded players for
-recruiting. Its Whisper button types your recruit message into the chat box for you to send.
-**Saved** keeps searches you run often and tells you who's new, who's offline and who leveled since
-last time. It can remind you on login with a chat link, and it never searches on its own.
-
 Drag the window by its title bar, resize it from the corner, and click the padlock to lock it. The
-minimize mark folds it down to its title bar. `/bwho skin` opens the skin picker. While it's up the
-window shows sample data so you can see each skin on something real-looking; **Apply** keeps your
-pick, and closing without it puts everything back. `/bwho test` fills every tab with sample players so
-you can look around safely, and `/bwho sim` opens a simulator that plays a busy `/who`, a walk through
-town or a dungeon run. Neither one touches your real history.
+minimize mark folds it down to its title bar. If you're not sure what a button or a column is for,
+hover over it.
+
+### The Search tab
+
+Type a name, a guild, a zone or a level range like `10-20` and press Enter. The full `/who` syntax
+works too. If you never learned it, press **Build…** and fill in a form: name, guild, class, race,
+zone and levels, with guilds and zones you've seen suggested as you type. **My level** fills in five
+levels either side of yours.
+
+When a search comes back with 50 people, Better Who splits it by level, then class, then race. The
+game only allows a search on a click, so a green **Continue** button waits for you before each part.
+The red **Stop** keeps what you've found so far. **Filter** narrows the results without searching
+again, **Group** sorts them into guilds, zones or classes, and the column headers sort. A check mark
+under Known means you've met that person before.
+
+### Saved searches
+
+Press **Save** to keep a search. With nothing in the search box, the Search tab lists your saved
+searches and the last ten you ran, each with its own **Run** button. Clear the box and press Enter to
+get back to that list.
+
+Click a saved search and the right side shows how many players are new since you last ran it, how many
+aren't online and how many leveled, with the new names listed so you can open their cards. **Edit**
+puts it back in the form. You can also have it remind you on login with a chat link, or pin it to the
+Filter menu. It never runs on its own.
+
+### Player cards
+
+Click any player to see their card on the right. It starts with who they are, how often you've seen
+them, when you last did, how long you've known them, and tags like how many times you've grouped. Below
+that come the gear and item level from your last inspect, where they've been, and the dungeons and loot
+you shared. On Retail you also get their Raider.IO score if you run that addon. Click the note line to
+write a note, and use **+ tag** to mark someone good, caution or bad. Whisper, Invite and Add friend are
+at the bottom, and **More** holds Ignore, Inspect, Copy name and Forget player.
+
+Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for a smaller
+card in the middle of the screen. Drag it once and it opens there from then on. You can write your
+note right on it, and **Open full card** takes you to the big one.
+
+### Guilds
+
+The Guilds tab lists every guild you've seen, with its size and activity. Click one for its class mix,
+usual zones, busiest hours and the members you've met, or to search for everyone in it who is online.
+**No guild** at the top of the list finds unguilded players for recruiting. Its Whisper button types
+your recruit message into the chat box for you to send.
+
+### History and Insights
+
+**History** lists every sighting. Filter it by date, source, zone, class, level, guild or which of your
+characters saw them; a filter that's on gets an outline. You can group the rows, save the view you
+like, or export it as CSV.
+
+**Insights** turns the same filters into charts: who you see most, the busiest zones and guilds, and a
+weekday-by-hour grid that gets brighter the busier the hour.
+
+### Skins and test mode
+
+`/bwho skin` opens the skin picker. While it's up the window shows sample data so you can see each skin
+on something real-looking; **Apply** keeps your pick, and closing without it puts everything back.
+`/bwho test` fills every tab with sample players so you can look around safely, and `/bwho sim` opens a
+simulator that plays a busy `/who`, a walk through town or a dungeon run. Neither one touches your real
+history.
 
 Everything else is under **Settings → AddOns → Ka0s Better Who**, and `/bwho help` (or `/betterwho
 help`) lists every command.
@@ -103,7 +138,8 @@ addons and never sends anything over the addon channel.
 | Symptom | Fix |
 | ------- | --- |
 | The window won't open | Check the addon is on with `/bwho enable`. Test mode and the simulator won't start in combat. |
-| The window is off screen | Open the settings and press **Reset position** under Master controls. |
+| The window is off screen | Open the settings and press **Reset position** under Master controls. It puts the small card back in the middle too. |
+| Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player and pick **Inspect** in the card's More menu. |
 | A search says no reply came | The server throttles fast searches. Wait a moment and press **Continue**. |
 | Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. Capital cities can be switched off there too. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |

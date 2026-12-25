@@ -83,8 +83,10 @@
 | The chat's quiet time after a reply | `modules/WhoHook.lua` `Hook.GRACE` | 2 seconds | A value with no player meaning: it only covers a chat line that trails the reply | A player sees a stray `/who` line | 2026-12-25, BW-SETTINGS |
 | The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
 | Group entries and loot per person | `modules/Store.lua` `GROUPS_CAP`, `LOOT_CAP` | 50 groups, 30 items a group | A storage bound with no player meaning | A player asks for a longer With you timeline | 2026-12-25, BW-SETTINGS |
-| Names listed in a saved search's change line | `modules/Saved.lua` `S.NAMES_SHOWN` | 8 | Complex window geometry (options-ui-§25): the Saved tab's detail line | A player asks for more names | 2026-12-25, BW-SETTINGS |
-| The popup card's place | `modules/Popup.lua` | beside the cursor, nothing saved | The card opens where the click was (spec §5, builder's call of BW-POPUP) | A player asks for a remembered spot | 2026-12-25, BW-SETTINGS |
+| Names listed in a saved search's change line | `modules/Saved.lua` `S.NAMES_SHOWN` | 8 | Complex window geometry (options-ui-§25): the tooltips of a saved search's three figures | A player asks for more names | 2026-12-25, BW-SETTINGS |
+| Recent searches kept | `modules/Saved.lua` `S.RECENT_CAP` | 10 | A short list beside the saved ones; what matters is saved | A player asks for more | 2026-12-26, UX redesign |
+| *My level*'s span in the Build window | `modules/SearchBuilder.lua` `B.MY_LEVEL` | 5 levels either side | A starting point; both level boxes can be typed over | A player asks for another span | 2026-12-26, UX redesign (builder's call) |
+| When a filter menu opens by letter | `modules/LetterMenu.lua` `FLAT`, `SHARE`, `MAX_ROWS` | past 20 names, 12 sharing a group, 30 rows a level | Complex window geometry (options-ui-§25): the popup menu does not scroll | The library's menu scrolls | 2026-12-26, UX redesign |
 | The window's internal geometry | `modules/SplitPane.lua`, the tab files' column widths and row heights | as drawn | Complex window geometry (options-ui-§25) | The window gains a compact mode | 2026-12-25, BW-SETTINGS |
 
 No settings coverage pass (`docs/settings-coverage/`) has run yet, so this register is the builder's

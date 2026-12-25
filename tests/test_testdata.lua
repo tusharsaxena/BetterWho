@@ -211,20 +211,113 @@ test("testsim_seers_class: test mode's \"seen by\" characters carry a class, and
     assertEqual((real.charClass or {})[seers.you], nil)
 end))
 
-test("testsim_gear_slots: a sample person's gear says which slots are empty", fresh(function()
+test("testsim_gear_slots: a sample person's gear says which slots are empty, one is still loading, one is old", fresh(function()
     NS.ToggleTestMode()
-    local seen = 0
+    local n = { inspected = 0, item = 0, empty = 0, pending = 0, old = 0 }
     for _, key in ipairs(keysOf(TD.Root())) do
         local ins = Store.Person(key).inspect
-        if ins then
-            seen = seen + 1
-            for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do
-                assertEqual(ins.slots[slot], ins.items[slot] and "item" or "empty", key .. " slot " .. slot)
+        if ins then n.inspected = n.inspected + 1 end
+        if ins and not ins.slots then n.old = n.old + 1 end
+        for _, slot in ipairs(ins and ins.slots and NS.Inspect.GEAR_SLOTS or {}) do
+            local state = ins.slots[slot]
+            n[state] = n[state] + 1
+            assertEqual(state == "item", ins.items[slot] ~= nil, key .. " slot " .. slot)
+        end
+    end
+    assertTrue(n.inspected > 5 and n.item > 0 and n.empty > 0, "worn and empty slots")
+    -- red under: a sample world with only whole inspects
+    assertEqual(n.pending, 1, "one slot not loaded yet")
+    assertEqual(n.old, 1, "one inspect from before the slot states")
+    NS.ToggleTestMode()
+end))
+
+test("testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get", fresh(function()
+    NS.ToggleTestMode()
+    local guilds, zones, longGuild, longName = {}, {}, 0, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local p = Store.Person(key)
+        for s in Store.Sightings(key) do
+            if s.guild and s.guild ~= "" then guilds[s.guild] = true end
+            zones[s.zone] = true
+        end
+        longGuild = math.max(longGuild, #(p.guild or ""))
+        longName = math.max(longName, #p.name)
+    end
+    for _, set in ipairs({ guilds, zones }) do
+        local options = {}
+        for name in pairs(set) do
+            options[#options + 1] = { value = name, label = name }
+            assertTrue(set ~= guilds or name:find("^Sample ") ~= nil or name:find("^Mock ") ~= nil, "a made-up guild: " .. name)
+        end
+        assertTrue(#options > NS.LetterMenu.FLAT, "more than a flat menu holds: " .. #options)
+        local rows = NS.LetterMenu.Rows(options, function(o) return { label = o.label } end)
+        assertTrue(#rows > 1 and rows[1].submenu ~= nil, "and it splits by letter")
+    end
+    assertEqual(longGuild, 24, "a guild name as long as the game takes")
+    assertTrue(longName >= 12, "a long player name: " .. longName)
+end))
+
+test("testsim_heatmap: the sample week has quiet and busy hours, every sighting in the past", fresh(function()
+    NS.ToggleTestMode()
+    local now, evening, night = (M.time or os.time)(), 0, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        for s in Store.Sightings(key) do
+            assertTrue(s.t <= now, "no sighting in the future")
+            -- the few guildless sightings of two hours ago follow the clock; the rest keep the sample hours
+            if now - s.t > 3 * 3600 then
+                local hour = tonumber(os.date("%H", s.t))
+                if hour >= 18 then evening = evening + 1 elseif hour < 8 then night = night + 1 end
             end
         end
     end
-    assertTrue(seen > 0, "someone was inspected")
+    assertEqual(night, 0, "quiet at night")
+    assertTrue(evening > 100, "busy in the evening: " .. evening)
+    local r = NS.Insights.Compute(NS.HistoryView.Stock())
+    local shades, n = {}, 0
+    for wd = 1, 7 do
+        for hour = 0, 23 do
+            local shade = NS.Heatmap.Shade(r.heat.cells[wd][hour], r.heat.max)
+            if not shades[shade] then shades[shade], n = true, n + 1 end
+        end
+    end
+    -- red under: sightings spread evenly over the day
+    assertTrue(n >= 4 and shades[0] and shades[NS.Heatmap.STEPS], "the cells take several shades: " .. n)
+end))
+
+test("testsim_stranger: the sample search's last person has no history, and is still a sample", fresh(function(real)
     NS.ToggleTestMode()
+    local rows = NS.WhoRunner.Results()
+    assertEqual(#rows, TD.SEARCH_ROWS + 1)
+    local key = rows[#rows].key
+    assertEqual(Store.Person(key), nil, "never seen")
+    assertTrue(NS.CardData.Build(key).stranger, "their card is a stranger's")
+    -- red under: sampleKeys taken from the sample store alone
+    assertTrue(TD.Refused(key), "no action reaches them")
+    NS.MainWindow.ShowCard(key)
+    Store.SetNote(key, "met in test mode")
+    NS.ToggleTestMode()
+    assertEqual(NS.MainWindow.CardKey(), nil, "their card closes with the sample")
+    assertEqual(real.people[key], nil, "the note went with it")
+end))
+
+test("testsim_searches: a saved search with new names, and recent ones of several kinds", fresh(function()
+    NS.ToggleTestMode()
+    local most = 0
+    for _, e in ipairs(NS.Saved.List()) do
+        for _, list in ipairs({ e.delta and e.delta.new or {}, e.delta and e.delta.gone or {} }) do
+            for _, key in ipairs(list) do assertTrue(Store.Person(key) ~= nil, "a sample person: " .. key) end
+        end
+        most = math.max(most, NS.Saved.DeltaCount(e, "new"))
+    end
+    assertTrue(most >= 3, "several new names: " .. most)
+    local recent = NS.Saved.Recent()
+    assertTrue(#recent >= 4, "recent searches: " .. #recent)
+    local several = false
+    for i, r in ipairs(recent) do
+        assertTrue(i == 1 or recent[i - 1].t >= r.t, "newest first")
+        several = several or #NS.Saved.Terms(r.text) > 1
+    end
+    assertTrue(several, "one of several terms")
 end))
 
 -- ── a note being typed as test mode starts or ends ──────────────────────────────────────────────

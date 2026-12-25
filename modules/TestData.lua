@@ -4,6 +4,12 @@ local _, NS = ...
 -- gear from an inspect, notes and tags, a recruit already contacted, guilds, saved searches with what
 -- changed since their last run and recent searches, and a sample /who search on the Search tab.
 --
+-- WHAT IT SHOWS OFF. More guilds and zones than one menu lists, so the Guild and Zone filters open by
+-- letter; a guild and a player with names as long as the game allows; a week with quiet and busy hours,
+-- so the Insights heatmap shades; gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
+-- inspect from before slots were kept (TD.OLD_INSPECT); and a stranger (TD.Stranger), the last row of the
+-- sample search, whom the store has never seen, so their card is the short one.
+--
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
 -- root through NS.Store's own API (Record, OpenGroup, GroupLoot, SetInspect, SetNote...), with the
 -- scratch attached for the length of the build; Enter lays that root over the real one
@@ -21,8 +27,9 @@ local _, NS = ...
 -- THE PEOPLE are LibKa0s-Sim-1.0's (preview-mode, *Sample characters*, rule 6): the five
 -- protagonists (NS.SampleCharacters) and the library's crowd (NS.SampleCrowd, seed 1), in this
 -- client's identity shape. The player is the library's sample "you" (Sim.SampleYou) and the crowd's
--- next person past the ones seen their alt, so "Seen by" never names the real character. Without the library there is no
--- sample person and test mode shows an empty window under its strip. Level, race, guild, zone and
+-- next person past the ones seen their alt, so "Seen by" never names the real character; the one after
+-- that is the stranger. Without the library there is no sample person and test mode shows an empty window
+-- under its strip. Level, race, guild, zone and
 -- sex are this file's data (rules 1 to 5): the guilds start Sample or Mock, the races are ones the
 -- class can be on this client, and the zones are real places on both clients.
 --
@@ -36,20 +43,45 @@ local L = NS.L
 
 local DAY, HOUR = 86400, 3600
 
-TD.CROWD = 40          -- crowd people besides the five (the library's seed-1 crowd)
+TD.CROWD = 60          -- crowd people besides the five (the library's seed-1 crowd)
 TD.SEED = 1
-TD.SEARCH_ROWS = 24    -- people the sample /who search found
+TD.SEARCH_ROWS = 24    -- people the sample /who search found, the stranger besides
+TD.PENDING = 5         -- the person whose last inspect still waits for an item (TD.PENDING_SLOT)
+TD.PENDING_SLOT = 15
+TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
 TD.GUILDS = { "Sample Company", "Mock Brigade", "Sample Wardens", "" }
+-- The long one (24 letters, the most a guild's name can have), the first person's, whose own name is long.
+TD.LONG_GUILD = "Sample Keepers of Embers"
+-- One guild each for the people from SMALL_FROM on, so the Guild menu opens by letter.
+TD.SMALL_GUILDS = {
+    "Mock Anvil", "Mock Banner", "Mock Caravan", "Mock Dawn", "Mock Ember Guard", "Mock Falcons", "Mock Garrison",
+    "Mock Harvest", "Mock Lanterns", "Mock Moonlight", "Mock Regiment", "Mock Voyage",
+    "Sample Armada", "Sample Bastion", "Sample Circle", "Sample Delvers", "Sample Expedition", "Sample Foundry",
+    "Sample Gale", "Sample Hearth", "Sample Order", "Sample Pilgrims", "Sample Rangers", "Sample Tide",
+}
+TD.SMALL_FROM = 34
 
--- Real places on both clients: { zone, sub-zone }. The first is the "online now" zone of the search.
+-- Real places on both clients: { zone, sub-zone }. The first is the "online now" zone of the search; the
+-- first BUSY_ZONES are where most people are seen.
 TD.ZONES = {
     { "Stormwind City", "Trade District" }, { "Ironforge", "The Commons" }, { "Elwynn Forest", "Goldshire" },
     { "Westfall", "Sentinel Hill" }, { "Duskwood", "Darkshire" }, { "Orgrimmar", "Valley of Strength" },
+    { "Ashenvale", "Astranaar" }, { "Burning Steppes", "Morgan's Vigil" }, { "Desolace", "Nijel's Point" },
+    { "Dun Morogh", "Kharanos" }, { "Durotar", "Razor Hill" }, { "Eastern Plaguelands", "Light's Hope Chapel" },
+    { "Felwood", "Talonbranch Glade" }, { "Feralas", "Camp Mojache" }, { "Loch Modan", "Thelsamar" },
+    { "Mulgore", "Bloodhoof Village" }, { "Redridge Mountains", "Lakeshire" }, { "Swamp of Sorrows", "Stonard" },
+    { "Tanaris", "Gadgetzan" }, { "The Hinterlands", "Aerie Peak" }, { "Thunder Bluff" },
+    { "Tirisfal Glades", "Brill" }, { "Un'Goro Crater", "Fire Plume Ridge" }, { "Wetlands", "Menethil Harbor" },
+    { "Winterspring", "Everlook" },
 }
+TD.BUSY_ZONES = 6
 TD.DUNGEON = "The Deadmines"
 TD.DIFFICULTY = "Normal"
+
+-- The hours (local) people are seen at: mostly evenings, a few by day, none in the small hours.
+TD.HOURS = { 20, 21, 20, 19, 13, 20, 21, 22, 18, 20, 9, 19, 21, 16, 20, 23, 12, 21, 19 }
 
 -- A race each class can be on its client (English, as /who prints it on enUS).
 local RACE = {
@@ -98,6 +130,26 @@ function TD.Seers()
         altClass = alt and alt.classFile or nil }
 end
 
+--- The person no one has met: the library's crowd past the seen ones and the alt, as TD.People's rows
+--- are. Nil without the library.
+--- @return table|nil
+function TD.Stranger()
+    local crowd = NS.SampleCrowd(TD.CROWD + 2, TD.SEED)
+    local p = crowd[TD.CROWD + 2]
+    if not p then return nil end
+    p.i, p.level, p.race, p.guild, p.sex = #crowd, NS.Compat.MaxLevel(), RACE[p.classFile] or "Human", "", 2
+    return p
+end
+
+-- Person `i`'s guild: the long name for the first, one of the four shared answers (no guild is one),
+-- and from SMALL_FROM on a small guild of their own for everyone who is not guildless.
+local function guildOf(i)
+    if i == 1 then return TD.LONG_GUILD end
+    local shared = TD.GUILDS[(i - 1) % #TD.GUILDS + 1]
+    if i < TD.SMALL_FROM or shared == "" then return shared end
+    return TD.SMALL_GUILDS[(i - TD.SMALL_FROM) % #TD.SMALL_GUILDS + 1]
+end
+
 --- The sample people in order: the five protagonists, then `crowd` of the library's crowd (default
 --- TD.CROWD), each a copy of the library's row plus this file's level, race,
 --- guild, sex, guid and `i`. The simulator's scenarios read the same people.
@@ -116,7 +168,7 @@ function TD.People(crowd)
             p.level = 1 + math.floor((i * 7) % maxLevel)
         end
         p.race = RACE[p.classFile] or "Human"
-        p.guild = TD.GUILDS[(i - 1) % #TD.GUILDS + 1]
+        p.guild = guildOf(i)
         p.sex = i % 2 == 0 and 3 or 2
         p.guid = ("Player-0-%08X"):format(i)
         out[#out + 1] = p
@@ -140,15 +192,29 @@ local who = TD.Who
 
 local SOURCES = { "who", "nameplate", "target", "mouseover", "group", "who" }
 
+-- The time of a sighting `days` before `now`, at one of the sample hours, `pick` choosing which. A day
+-- or more back, so never in the future.
+local function seenAt(now, days, pick)
+    local d = date("*t", now - days * DAY)
+    d.hour, d.min, d.sec, d.isdst = TD.HOURS[pick % #TD.HOURS + 1], pick * 7 % 60, 0, nil
+    return time(d)
+end
+
+-- Where: every other sighting in a busy zone, the rest spread over all of them.
+local function placeOf(p, j)
+    if (p.i + j) % 2 == 0 then return TD.ZONES[(p.i + j) % TD.BUSY_ZONES + 1] end
+    return TD.ZONES[(p.i * 3 + j) % #TD.ZONES + 1]
+end
+
 -- One person's sightings, oldest first: up to six over the last 30 days, a level-up on every fourth
 -- person, a guild left on every seventh (the recruiting view's "left N d ago").
 local function sightings(Store, p, now, seers)
     local n = 1 + p.i % 6
     for j = n, 1, -1 do
-        local zone = TD.ZONES[(p.i + j) % #TD.ZONES + 1]
+        local zone = placeOf(p, j)
         local s = who(p, {
             zone = zone[1], subzone = zone[2], source = SOURCES[(p.i + j) % #SOURCES + 1],
-            t = now - j * (DAY * 4 + HOUR * (p.i % 9)) - p.i * 60,
+            t = seenAt(now, (j - 1) * 4 + 1 + p.i % 4, p.i * 7 + j * 5),
             by = (p.i + j) % 5 == 0 and seers.alt or seers.you,
         })
         if j > 1 and p.i % 4 == 0 and p.level > 1 then s.level = p.level - 1 end
@@ -179,7 +245,8 @@ local function groups(Store, people, now)
     end
 end
 
--- Gear from an inspect on the five and every fifth of the crowd.
+-- Gear from an inspect on the five and every fifth of the crowd: what the sample gear leaves bare is
+-- empty, one slot of one person is not loaded yet, and one inspect has no slot states at all.
 local function gear(Store, people, now)
     local base = ILVL[client()] or ILVL.retail
     for _, p in ipairs(people) do
@@ -189,6 +256,8 @@ local function gear(Store, people, now)
             for g, row in ipairs(TD.GEAR) do
                 if g <= 6 + p.i % 5 then items[row[1]], slots[row[1]], worn = TD.Link(row), "item", worn + 1 end
             end
+            if p.i == TD.PENDING then slots[TD.PENDING_SLOT] = "pending" end
+            if p.i == TD.OLD_INSPECT then slots = nil end
             Store.SetInspect(who(p), { t = now - HOUR * (p.i % 12 + 1), ilvl = base + worn, items = items,
                 slots = slots, spec = p.specID })
         end
@@ -228,22 +297,28 @@ local function saved(people, now, maxLevel)
     end
     if b then
         b.lastRun, b.found, b.queries = now - DAY, 9, 1
-        b.last = { [k(people[1])] = maxLevel, [k(people[5])] = maxLevel }
-        b.delta = { new = { k(people[9]) }, gone = { k(people[13]) }, ups = { { key = k(people[8]), from = people[8].level - 1, to = people[8].level } } }
+        -- Sample Company's people: four new, one gone, one a level up
+        b.last = { [k(people[5])] = maxLevel, [k(people[29])] = people[29].level }
+        b.delta = { new = { k(people[9]), k(people[13]), k(people[17]), k(people[33]) }, gone = { k(people[25]) },
+            ups = { { key = k(people[29]), from = people[29].level - 1, to = people[29].level } } }
         S.SetOption(b.id, "remind", true)
     end
+    local priest = NS.Compat.ClassName("PRIEST") or "Priest"
+    S.NoteRecent(('g-"%s"'):format(TD.LONG_GUILD), now - DAY * 2)
+    S.NoteRecent(('%d c-"%s"%s%d c-"%s"'):format(maxLevel, priest, S.SEP, maxLevel, mage), now - HOUR * 7)
     S.NoteRecent(('z-"%s"'):format(TD.ZONES[4][1]), now - HOUR)
     S.NoteRecent(('c-"%s" 40-45'):format(mage), now - 1200)
 end
 
 --- The sample /who search: rows in Runner.Results' shape (the people in the search's zone, online
---- now), and its text.
+--- now, then the stranger), and its text.
 --- @param people table[]
 --- @return table[] rows, string text
 function TD.SearchRows(people)
-    local rows, zone = {}, TD.ZONES[1][1]
-    for _, p in ipairs(people) do
-        if #rows >= TD.SEARCH_ROWS then break end
+    local rows, zone, found = {}, TD.ZONES[1][1], {}
+    for i = 1, math.min(#people, TD.SEARCH_ROWS) do found[i] = people[i] end
+    found[#found + 1] = TD.Stranger()
+    for _, p in ipairs(found) do
         local w = who(p)
         local guild = p.i % 7 == 0 and "" or p.guild
         rows[#rows + 1] = { key = NS.Store.Key(w.name, w.realm), name = w.name, realm = w.realm,
@@ -282,7 +357,7 @@ end
 
 local shown      -- the scratch root laid over the store while test mode is on
 local overlaid   -- the overlay that was there before (nil in play)
-local sampleKeys -- { [key] = true }: the people Enter built (a note on a real player adds one to `shown`)
+local sampleKeys -- { [key] = true }: the people Enter built, the stranger too (a note on a real player adds one to `shown`)
 
 --- Whether the sample world is laid over the store now.
 --- @return boolean
@@ -311,8 +386,10 @@ function TD.Enter()
     local root, people = TD.Build(time())
     shown, sampleKeys = root, {}
     for key in pairs(root.people) do sampleKeys[key] = true end
+    local rows, text = TD.SearchRows(people)
+    for _, row in ipairs(rows) do sampleKeys[row.key] = true end   -- the stranger is in no list of the store's
     overlaid = NS.Store.Overlay(root)
-    NS.WhoRunner.Preview(TD.SearchRows(people))
+    NS.WhoRunner.Preview(rows, text)
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
     NS.Debug("Test", "sample world shown: %d people", #people)
 end
