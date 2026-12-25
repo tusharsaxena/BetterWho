@@ -163,7 +163,7 @@ lives.
 
 | Version | Date | Highlights |
 | ------- | ---- | ---------- |
-| 0.1.0 | unreleased | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes and tags<br>- The character card and the popup card from chat, player menus and Group Finder applicants<br>- Search, Saved, Guilds, History and Insights tabs<br>- Settings, skins, test mode and the simulator |
+| 0.1.0 | unreleased | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes and tags<br>- The character card and the popup card from chat, player menus and Group Finder applicants<br>- Saved searches you can run again with one click<br>- Search, Guilds, History and Insights tabs<br>- Settings, skins, test mode and the simulator |
 
 ## Credits
 

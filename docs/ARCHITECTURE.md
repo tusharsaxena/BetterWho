@@ -186,4 +186,7 @@ Frozen and generated material is out of the map and named once per directory (do
 
 ### Files over the 1500-line cap
 
-Nothing is over the cap today.
+Nothing is over the cap today. Four files are on notice, between 1000 and 1500 lines: `modules/Store.lua`
+(its inspect write already moved to `modules/StoreInspect.lua`), `modules/GuildsTab.lua`,
+`modules/SearchTab.lua` (its start page is `modules/SearchStart.lua`) and `core/Compat.lua`. The counts are
+the automated-test record's ([automated-tests/RESULTS.md](automated-tests/RESULTS.md)).

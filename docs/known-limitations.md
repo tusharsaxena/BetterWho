@@ -36,7 +36,8 @@ spill rule).
   you* one. A floor hit is said on the progress line in every state ("50+ (could not split
   further)"). Saved searches pin their rows to the top of the Filter menu through
   `NS.SearchTab.AddMenuSource` (BW-SAVED). The list draws through LibKa0s's VirtualList. In test mode
-  it shows a sample search (`NS.WhoRunner.Preview`) until test mode ends or a real search starts.
+  it shows a sample search (`NS.WhoRunner.Preview`) until test mode ends or a real search starts; the
+  real search's filters are set aside and come back with it, its card and selection do not.
 - The start page and the saved searches (builder's calls, BW-SAVED and the UX redesign): the start page is
   the Search tab with no search in hand, and it cannot be reached while a search runs (Stop ends one).
   Saved searches live in the history store's root (`global.saved`, account-wide; a scratch root has its

@@ -16,18 +16,18 @@ theme, and a retired number is never reused.
 | SLASH-1..3 | Slash | Both | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
 | WINDOW-1..12 | Window | Both | Toggle, position, size, lock, fold, the key binding, the tabs and the two panes, docked beside the Who list |
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
-| SEARCH-1..9 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches, the narrow bar |
-| BUILD-1..7 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers |
-| CARD-1..7 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states |
+| SEARCH-1..10 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches, the narrow bar, a drag on the start page |
+| BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
+| CARD-1..9 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode |
 | HIST-1..12 | History tab | Both | Every sighting, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view |
-| INS-1..6 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the shading |
+| INS-1..7 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the shading, the tile captions |
 | GLD-1..8 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix |
-| SAVED-1..12 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window |
+| SAVED-1..13 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin on WoW Forever |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
 | SETTINGS-1..14 | Feature pages | Both | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
-| TEST-1..10 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends |
-| SIM-1..6 | Simulator | Both | The simulator's panel, the Sim mode row, the three scenarios, the refusals |
+| TEST-1..12 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it |
+| SIM-1..8 | Simulator | Both | The simulator's panel, the Sim mode row, the three scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
@@ -292,13 +292,20 @@ theme, and a retired number is never reused.
 - **Expect:** While it runs the results stay on show. After Stop, Enter goes to the start page.
 - **Result:**
 
+### SEARCH-10
+
+- **Client:** Both
+- **Do:** On the start page, with several saved and recent searches, drag the resize grip about for a few seconds, wider, narrower, taller and shorter, then let go.
+- **Expect:** Both tables follow the drag without a stutter, their headers and cells in line. After the release every row is there and the recent list is still under the saved one.
+- **Result:**
+
 ## Build window
 
 ### BUILD-1
 
 - **Client:** Both
 - **Do:** On the Search tab press **Build…**. Fill in a guild, a class, a race and levels, watching *This sends*. Press **Search**.
-- **Expect:** The window opens over a dimmed body, titled "Build a search". *This sends* rewrites itself on every key. Search closes it, the text is in the box and the search runs. No `ADDON_ACTION_BLOCKED` error.
+- **Expect:** The window opens over a dimmed body, titled "Better Who · Build a search", with the close mark alone in its title bar. *This sends* rewrites itself on every key. Search closes it, the text is in the box and the search runs. No `ADDON_ACTION_BLOCKED` error.
 - **Result:**
 
 ### BUILD-2
@@ -341,6 +348,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** With the Build window open, drag the Better Who window, open the Class menu, then click a tab. Open it again and fold the window with the minimize mark.
 - **Expect:** The Build window moves with the window and stays above it; the menu opens above both; clicks on the dimmed body do nothing. A tab click and the fold each close it.
+- **Result:**
+
+### BUILD-8
+
+- **Client:** Both
+- **Do:** Select a saved search and press **Delete**. With the question still up, press **Edit**, then answer Yes. Then type the first letters of a guild you have seen in a new Build window, pick it with Down and Enter, and wait a moment.
+- **Expect:** The question stays above the Build window, and Yes closes that window with the search it was editing. The picked guild's list does not open again until you type.
 - **Result:**
 
 ## Character card
@@ -392,6 +406,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** In test mode open the card of the sample player tagged *Friend*, and hover the gear slots. Then open the card of someone with a very long guild name (Sample Keepers of Embers).
 - **Expect:** One slot is dim with dots and says it is not loaded yet, the bare ones are dim and say they are empty, the worn ones show the real item. Long names stay inside the card.
+- **Result:**
+
+### CARD-8
+
+- **Client:** Both
+- **Do:** Fold the Better Who window with the minimize mark. Open a player's popup from chat and press **Open full card**.
+- **Expect:** The window unfolds with that player's card in the right pane, drawn whole, its list and tabs back.
+- **Result:**
+
+### CARD-9
+
+- **Client:** Both
+- **Do:** In test mode open a sample player's card, **More** > Forget player, and end test mode with the question still up. Then ask it for a real player and turn test mode on.
+- **Expect:** The question goes away each time, and no one is forgotten.
 - **Result:**
 
 ## History tab
@@ -546,6 +574,13 @@ theme, and a retired number is never reused.
 - **Expect:** Evenings are bright, daytime is dim and the small hours are nearly bare, in several shades. After each switch the shades are still there in the new skin's color, never one flat block.
 - **Result:**
 
+### INS-7
+
+- **Client:** Both
+- **Do:** On Insights drag the window slowly narrower and stop just before the tiles go from one row to two.
+- **Expect:** Under each of the eight tiles the caption is whole, on a second line where it needs one, and touches neither its figure nor the next tile.
+- **Result:**
+
 ## Guilds tab
 
 ### GLD-1
@@ -640,7 +675,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** In test mode select *Guild check*, press **Edit**, add a class and press **Save…**, then **Save**. Press **Run now**.
-- **Expect:** Edit opens "Edit a saved search" with the guild filled in. After the save the detail reads the new search and "Not run yet.", since a changed search forgets its last run. Run now is green and starts it.
+- **Expect:** Edit opens "Better Who · Edit a saved search" with the guild filled in. After the save the detail reads the new search and "Not run yet.", since a changed search forgets its last run. Run now is green and starts it.
 - **Result:**
 
 ### SAVED-3
@@ -711,6 +746,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Save a search on one character, then log in on another and open the Search tab.
 - **Expect:** The same saved and recent searches are there.
+- **Result:**
+
+### SAVED-13
+
+- **Client:** WoW Forever
+- **Do:** On the Search tab open **Filter** and click a saved search pinned to it (SAVED-5).
+- **Expect:** The search runs and the menu closes. No "blocked from an action" message and no `ADDON_ACTION_BLOCKED` error.
 - **Result:**
 
 ## Launcher
@@ -834,9 +876,9 @@ theme, and a retired number is never reused.
 ### SETTINGS-12
 
 - **Client:** Both
-- **Do:** Data > History: read the readout under the three rows, then press *Purge history…*, press No, press it again and press Yes (out of combat). Try the button once in combat.
-- **Expect:** The readout shows people, sightings and the database size. No changes nothing; Yes empties the History tab, the readout drops to the people with a note or a tag, and their notes and tags are still on their cards. In combat the panel's combat lock refuses the press and nothing is purged.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** Data > History: read the readout under the three rows, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
+- **Expect:** The readout shows people, sightings and the database size. The question says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with a note or a tag, and their notes and tags are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
+- **Result:**
 
 ### SETTINGS-13
 
@@ -926,6 +968,20 @@ theme, and a retired number is never reused.
 - **Expect:** The note is saved on the real player. Nothing typed in test mode is on them afterwards.
 - **Result:**
 
+### TEST-11
+
+- **Client:** Both
+- **Do:** With no search run, type half a search in the box (do not press Enter). Turn test mode on and off again.
+- **Expect:** In test mode the box shows the sample search. Afterwards your own text is back in it.
+- **Result:**
+
+### TEST-12
+
+- **Client:** Both
+- **Do:** Run a real search and set a Class filter. Turn test mode on, set another filter there, and turn it off.
+- **Expect:** The sample search starts with no filter. Afterwards your own results are back, narrowed by your own filter.
+- **Result:**
+
 ## Simulator
 
 ### SIM-1
@@ -969,6 +1025,20 @@ theme, and a retired number is never reused.
 - **Do:** Try `/bwho sim start world` in a group, in an instance, in combat and with test mode on; with a session running, try `/bwho test`.
 - **Expect:** Each start refuses with its own line; test mode refuses while the session runs.
 - **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+
+### SIM-7
+
+- **Client:** Both
+- **Do:** `/bwho sim start world` and let it play. Take a name from the History tab and type `/run print("\124Hplayer:NAME\124h[NAME]\124h")` with it. Shift-click the printed name, then **More** > Forget player, Yes. With the popup still open, `/bwho sim stop`.
+- **Expect:** The popup opens for the simulated player and closes with the simulation. They are not in your history.
+- **Result:**
+
+### SIM-8
+
+- **Client:** Both
+- **Do:** `/bwho sim start who`, press Stop, clear the box and press Enter, so the start page shows. `/bwho sim stop`.
+- **Expect:** Your own saved and recent searches take the page's place at once, with an empty box and the right pane on its pick line. No Lua error.
+- **Result:**
 
 ## State
 
@@ -1204,14 +1274,14 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Hover the title bar's marks, the four tabs, and every button and column head of the Search tab, the start page's headings and Run buttons included.
-- **Expect:** Each answers with a tooltip that says what it does, above the control or beside the window, never covering it or running off the screen.
+- **Expect:** Each answers with a tooltip that says what it does, never covering it or running off the screen: beside the window for a column head, above the control for the rest.
 - **Result:**
 
 ### TIP-2
 
 - **Client:** Both
 - **Do:** Hover every control of the History and Insights bars and History's column heads.
-- **Expect:** Each has a tooltip. The menu buttons' tooltips carry their full words when the button cuts them.
+- **Expect:** Each has a tooltip, a column head's beside the window. The menu buttons' tooltips carry their full words when the button cuts them.
 - **Result:**
 
 ### TIP-3

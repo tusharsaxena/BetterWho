@@ -17,7 +17,7 @@
 - **Ka0s Better Who**: the landing page (options-ui-§5).
 - **General**
   - *Master controls*: Enable Ka0s Better Who, Scale, Opacity, Lock frame, Minimap button, Test mode,
-    Sim mode, Debug console; then Reset position and Reset all settings.
+    Sim mode, Debug console; then Reset position (the window and the popup card) and Reset all settings.
   - *Window*: Fade windows, Fade in, Fade out (options-ui-§24).
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
   - *Keybindings*: Toggle Better Who window.
@@ -53,7 +53,7 @@
     last confirmed value back. The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
     would lower a retention, and refuses in combat on the press and the accept; one that only raises
     or keeps them resets at once. Reset all settings asks its own confirmation. Either bulk write then
-    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`) and refuses in combat on the press and the accept.
+    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`), takes the recent searches too, keeps notes, tags and saved searches, and refuses in combat on the press and the accept.
 - **Profiles**: AceDBOptions.
 
 ## Builder's calls (BW-SETTINGS)

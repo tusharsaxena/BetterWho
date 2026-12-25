@@ -29,7 +29,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
 | `test_schema` | every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
 | `test_settings` | the six feature pages (Capture, Search, Card, Hooks, Recruit, Data): each row's default, range and effect, the zone list, the confirms, Purge history…, the readout |
-| `test_locale` | enUS carries every routed key and nothing else |
+| `test_locale` | enUS carries every routed key and nothing the addon's files no longer read |
 | `test_database` | the migration runner, the store's own name, the per-client default skin |
 | `test_bus` | the message catalog |
 | `test_store` | the person key, the record and its cooldown, retention and the caps, forget, purge, the encoding |
@@ -44,10 +44,10 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_ui` | the shared controls: a control's tooltip and its placement, the button's tones and primary look over a skin switch, the checkbox row, the empty pane's line, all without the library too |
 | `test_window` | the window's chrome, lock, position, size (the default, the cut to the screen and beside the Who list), test mode, the sim strip, the fold |
 | `test_mainwindow` | the window's body: the tab strip and its order, the two panes and their widths, the remembered tab, the tab and card registries, `Open`, `ShowCard`, `Toggle`, the fold over the body |
-| `test_searchbuilder` | the Build a search window: the form's text, the menus and suggestions, the keys, Save and Edit, every way it closes; a query in words |
+| `test_searchbuilder` | the Build a search window: the form's text, the menus and suggestions, the keys, Save and Edit, its title and layer, every way it closes; a query in words |
 | `test_searchstart` | the Search tab's start page: the saved and recent tables, what a click runs or shows, the ways back to it, the recent searches' rules, which button is the next step |
-| `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, the footer |
-| `test_card` | the card's model and the full card: the sections in order, the four figures, the gear's slot states, the tags, Raider.IO on Retail, the note, the actions and the pieces both cards share |
+| `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, the footer, the filters put back after test mode |
+| `test_card` | the card's model and the full card: the sections in order, the four figures, the gear's slot states, the tags, Raider.IO on Retail, the note, the actions, the Forget question across test mode, and the pieces both cards share |
 | `test_popup` | the popup card: what it shows, its place (the center, the drop, a smaller screen, Reset position), the note typed in it, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
 | `test_lettermenu` | a long menu cut by first letter: the groups and their sharing, accents, digits and other alphabets, a long letter split again, the tick on the way to the picked row |
 | `test_filterbar` | the filter bar History and Insights share: a filter in force outlined, class colors in its menus and buttons |
@@ -55,7 +55,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_insights` | the Insights tab: the tiles, the sections, the wide and narrow layouts, the heatmap's buckets and shades, every figure following the filter bar |
 | `test_guilds` | the Guilds tab: the guild list and its counts, the left rule, the recruiting view, Whisper and Guild invite, /who all of |
 | `test_saved` | the saved searches: create, edit, rename, delete, several terms merged, what changed since the last run and its cap, the login reminder, the pin, one search's detail in the right pane |
-| `test_tips` | every control has a tooltip: each view of the window, both cards and the search builder walked in a recording client, every control on show hovered, a bare one named; what is off says why |
+| `test_tips` | every control has a tooltip: each view of the window, both cards and the search builder walked in a recording client, every control on show hovered, a bare one named; what is off says why; column heads placed beside the window |
 | `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
 | `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the three scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
 | `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear with every slot state, guilds and zones past a flat menu, the week's quiet and busy hours, saved and recent searches, the stranger, the real history untouched, a note being typed as it starts or ends, capture underneath, combat, the refusals, real item ids only, no sample-name literal in shipped code |
