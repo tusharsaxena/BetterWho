@@ -175,6 +175,7 @@ test("recent_searches: newest first, each text once, ten at most, only for a sea
     assertEqual(#S.Recent(), S.RECENT_CAP, "a repeat moves, it does not add")
     assertEqual(S.Recent()[1].text, "n-h")
     assertEqual(S.Recent()[1].t, 50)
+    assertEqual(select(2, recents():gsub("n%-h", "")), 1, "listed once")
     -- a refused send notes nothing
     M.C_FriendList.SendWho = nil
     local before = recents()
