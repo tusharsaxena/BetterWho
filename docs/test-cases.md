@@ -308,7 +308,14 @@ Total.
 - lettermenu_split: a letter that outruns the screen splits by its next letters
 - lettermenu_split_deep: shared beginnings, one alphabet, thousands of names and twins all fit
 
-### test_history.lua (18)
+### test_filterbar.lua (4)
+
+- filterbar_letters: guild and zone open by letter once long; Any and No guild stay on top
+- filterbar_class_colors: class rows, and Seen by rows where the character's class is known
+- filterbar_in_force: a dimension or date in force is outlined in the accent, its value in class color
+- filterbar_tips: every control says what it does, a filter with its whole value as the title
+
+### test_history.lua (22)
 
 - history_filter_each_dimension: every filter narrows the sightings, newest first
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
@@ -316,6 +323,10 @@ Total.
 - history_export_csv: Current view and All data, the History columns
 - history: the level-up mark is read before the filters
 - history: the sort turns round and keeps blanks last
+- history_old_sort_opens: a saved view sorted by a column that is gone opens on the one that took it in
+- history_columns: When is one column, the sub-zone is in Zone, every head says what it is
+- history_widths: at the default window size nothing common is cut
+- history_row_paint: names in class colors, the sub-zone muted, a cut cell in full in the tooltip
 - history: the row menu opens the card, whispers, deletes a sighting and forgets
 - history: the footer says shown of total, players, the database size and the retention
 - history: a store change is read again on show, at most once every RELOAD_S
@@ -613,7 +624,8 @@ Total.
 | test_card.lua | 12 |
 | test_popup.lua | 7 |
 | test_lettermenu.lua | 6 |
-| test_history.lua | 18 |
+| test_filterbar.lua | 4 |
+| test_history.lua | 22 |
 | test_insights.lua | 8 |
 | test_guilds.lua | 13 |
 | test_saved.lua | 8 |
@@ -640,4 +652,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **434** |
+| **Total** | **442** |

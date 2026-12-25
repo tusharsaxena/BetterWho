@@ -193,7 +193,7 @@ test("history_save_reset_clear: Loot History's semantics, only a saved view surv
     v = HV.View("history")
     assertEqual(v.class, nil)
     assertEqual(v.groupBy, "none")
-    assertEqual(v.sort, "date")
+    assertEqual(v.sort, "when")
     assertEqual(v.desc, true, "the stock view: newest first")
 
     HT.Set("source", "who")
@@ -263,9 +263,98 @@ test("history: the sort turns round and keeps blanks last", fresh(function()
     assertEqual(first.name, "Pom", "level ascending")
     HT.Set("sort", "level")
     assertEqual(HT.Items()[1].row.level, 60, "the same column turned round")
-    HT.Set("sort", "subzone", false)
+    record("Nomad", { t = NOW - 5, guild = "" })
+    HT.Reload()
+    HT.Set("sort", "guild", false)
     local items = HT.Items()
-    assertEqual(items[#items].row.subzone, nil, "a blank sub-zone sorts last")
+    assertEqual(items[#items].row.guild, "", "a blank guild sorts last")
+    assertEqual(items[1].row.guild, "RUNT")
+end))
+
+-- ── the columns and the rows ─────────────────────────────────────────────────────────────────────
+
+test("history_old_sort_opens: a saved view sorted by a column that is gone opens on the one that took it in",
+    fresh(function()
+        for old, want in pairs({ date = "when", time = "when", subzone = "zone", nonsense = "when" }) do
+            NS.db.profile.savedViews = { history = { groupBy = "player", sort = old, desc = false, class = "ROGUE" } }
+            HV.ForgetLive()
+            NS.MainWindow.Open("history")
+            local v = HV.View("history")
+            assertEqual(v.sort, want, old)
+            assertEqual(v.desc, old == "nonsense", old .. " keeps its direction")
+            assertEqual(v.class, "ROGUE", "and its filters")
+            assertTrue(#HT.Items() > 0, "the rows show")
+            assertTrue(NS.Window.Frame().panes.history.columns[want].arrow:IsShown(), "the column wears the arrow")
+        end
+    end))
+
+test("history_columns: When is one column, the sub-zone is in Zone, every head says what it is", fresh(function()
+    NS.MainWindow.Open("history")
+    local pane, heads = NS.Window.Frame().panes.history, {}
+    for i, c in ipairs(HT.COLUMNS) do
+        heads[i] = c.label
+        assertTrue(NS.Tip.Read(pane.columns[c.key]) ~= nil, c.key .. " has a tooltip")
+    end
+    assertEqual(table.concat(heads, ","), "When,Player,Lvl,Race,Class,Guild,Zone,Source,Seen by")
+    assertEqual(HT.ROW_H, 22)
+    pane.columns.when:__fire("OnClick", "LeftButton")
+    assertEqual(HT.Items()[1].row.name, "Pom", "When turned round: the oldest first")
+end))
+
+test("history_widths: at the default window size nothing common is cut", function()
+    -- the list pane at 1280 wide, less the scroll bar
+    local K, V = NS.Constants.WINDOW, NS.Widgets.VIRTUAL_LIST
+    local list = NS.SplitPane.Widths(K.WIDTH - 2 * K.INSET)
+    local at = HT.ColumnLayout(list - V.BAR_W - V.BAR_GAP)
+    -- the longest words each column commonly holds, at 6 px a letter in the 10 px row font
+    for key, words in pairs({ when = "26 Dec 03:22", player = "Abcdefghijkl", race = "Dark Iron Dwarf",
+        class = "Demon Hunter", guild = "Copper Lanterns Guild", zone = "Redridge Mountains · Lakeshire",
+        source = "Nameplate", by = "Abcdefghijkl" }) do
+        assertTrue(at[key].w >= #words * 6, ("%s: %d px for %d letters"):format(key, at[key].w, #words))
+    end
+end)
+
+test("history_row_paint: names in class colors, the sub-zone muted, a cut cell in full in the tooltip", fresh(function()
+    local real = M.RAID_CLASS_COLORS
+    M.RAID_CLASS_COLORS = { ROGUE = { r = 1, g = 0.96, b = 0.41 }, DRUID = { r = 1, g = 0.49, b = 0.04 } }
+    local ok, err = pcall(function()
+        Store.SetCharClass(MAGE, "DRUID")
+        HT.Set("source", "nameplate")   -- one row: Stabbz at Flame Crest, a level up
+        NS.MainWindow.Open("history")
+        local pane = NS.Window.Frame().panes.history
+        pane.list.frame:__setGeom(900, 200)   -- the list measures its viewport for its pool of rows
+        pane.list:Resize()
+        NS.Window.Render()
+        local function rgb(r, g, b) return ("%.2f %.2f %.2f"):format(r, g, b) end
+        local row = pane.list.rows[1]
+        local c = row.cells
+        assertEqual(c.when:GetText(), os.date("%d %b %H:%M", NOW - 3 * D))
+        assertEqual(rgb(c.player:GetTextColor()), "1.00 0.96 0.41", "the player in class color")
+        assertEqual(rgb(c.by:GetTextColor()), "1.00 0.49 0.04", "Seen by in the character's class color")
+        local mr, mg, mb = NS.Skin.Color("text.muted")
+        assertEqual(c.zone:GetText(), "Burning Steppes" .. NS.FilterBar.Tint(" · Flame Crest", mr, mg, mb))
+        assertEqual(c.subzone, nil, "no column of its own")
+
+        local text, title = NS.Tip.Read(row)
+        assertTrue(title:find("Stabbz", 1, true) ~= nil, title)
+        assertTrue(text:find(os.date("%d-%b-%Y %H:%M", NOW - 3 * D), 1, true) ~= nil, "the full date: " .. text)
+        assertTrue(text:find("Leveled up", 1, true) ~= nil, "the up mark in words")
+        assertEqual(text:find("Zone: ", 1, true), nil, "nothing is cut")
+        c.zone.GetUnboundedStringWidth = function() return 999 end
+        text = NS.Tip.Read(row)
+        c.zone.GetUnboundedStringWidth = nil
+        assertTrue(text:find("Zone: Burning Steppes · Flame Crest", 1, true) ~= nil, text)
+
+        Store.SetCharClass(MAGE, "WARLOCK")   -- a class with no color here
+        NS.Window.Render()
+        assertEqual(rgb(c.by:GetTextColor()), rgb(NS.Skin.Color("text.body")), "a pooled row drops the last color")
+
+        HT.Set("groupBy", "zone")
+        assertTrue(pane.list.rows[1].item.kind == "group")
+        assertTrue(NS.Tip.Read(pane.list.rows[1]):find("fold", 1, true) ~= nil, "a group head says it folds")
+    end)
+    M.RAID_CLASS_COLORS = real
+    if not ok then error(err, 0) end
 end))
 
 test("history: the row menu opens the card, whispers, deletes a sighting and forgets", fresh(function()
@@ -412,7 +501,7 @@ end))
 -- ties newest first, then by key.
 local function refBefore(col, desc)
     local function val(r)
-        if col == "date" or col == "time" then return r.t end
+        if col == "when" then return r.t end
         if col == "player" then return r.name and r.name:lower() end
         if col == "by" then return r.by and HV.CharName(r.by):lower() end
         if col == "source" then return r.source and HV.SOURCE_LABEL[r.source] end
@@ -478,7 +567,7 @@ test("history: NewItems groups a step at a time, the same items HV.Items answers
     local ok, err = pcall(function()
         local rows = HV.Order(madeRows(), HV.Stock())
         for _, g in ipairs(HV.GROUPS) do
-            local view = { groupBy = g, sort = "date", desc = true }
+            local view = { groupBy = g, sort = "when", desc = true }
             local want = HV.Items(rows, view, { Orgrimmar = true, RUNT = true }, NOW)
             HV.STEP_OPS = 40
             local job, steps = HV.NewItems(rows, view, { Orgrimmar = true, RUNT = true }, NOW), 0

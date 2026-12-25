@@ -1,11 +1,16 @@
 local addonName, NS = ...
 -- modules/HistoryTab.lua — NS.HistoryTab, the window's History tab (BW-HIST, spec §7; approved in
 -- inputs/mockups/history-insights.html, built like Ka0s Loot History's History tab): one row per
--- sighting (Date, Time, Player, Lvl with a level-up mark, Race, Class, Guild, Zone, Sub-zone, Source,
--- Seen by), the filter bar (Group by; Date; the search box; Save, Reset, Clear; Source, Zone, Class,
--- Level, Guild, Seen by; Export), sortable headers, group heads that fold, the row menu (Open card,
+-- sighting (When, Player, Lvl with a level-up mark, Race, Class, Guild, Zone with the sub-zone after it in
+-- the muted color, Source, Seen by), the filter bar (Group by; Date; the search box; Save, Reset, Clear,
+-- Export; Source, Zone, Class, Level, Guild, Seen by), sortable headers, group heads that fold, the row menu (Open card,
 -- Whisper, Delete sighting, Forget player) and the footer (shown of total, players, the database's
 -- size). A row click shows that person's card in the right pane (NS.MainWindow.ShowCard).
+--
+-- A ROW'S COLORS AND TOOLTIP. The player and the class wear the player's class color, Seen by that of the
+-- character (NS.Store.CharClass, once known); they are set on every bind, so a pooled row never keeps the
+-- last one's and a skin switch repaints them with the window. The tooltip says the full date, a level-up,
+-- and in full every cell the column cuts.
 --
 -- THE MODEL IS modules/HistoryView.lua's: the views (live, saved, stock; Save / Reset / Clear), the
 -- matcher, the gather, the order and the groups. The filter bar is modules/FilterBar.lua's, shared
@@ -36,7 +41,7 @@ local HV = NS.HistoryView
 local L = NS.L
 
 local TAB = "history"
-HT.BAR_H, HT.HEADER_H, HT.ROW_H = NS.FilterBar.BAR_H, 20, 18
+HT.BAR_H, HT.HEADER_H, HT.ROW_H = NS.FilterBar.BAR_H, 20, 22
 HT.RELOAD_S = 2
 -- A stale re-read waits at least RELOAD_SCALE times as long as the last read took (BW-PERF, builder's
 -- call): at 150,000 sightings a read is seconds of 4 ms frames, so in a busy city the tab reads at
@@ -44,19 +49,20 @@ HT.RELOAD_S = 2
 HT.RELOAD_SCALE = 3
 local GAP = 4
 
--- The columns, left to right: a fixed width, or a share of what the fixed ones leave.
+-- The columns, left to right: a fixed width, or a share of what the fixed ones leave. The shares are
+-- the pixels each gets at the default window size, where the longest common words fit.
 HT.COLUMNS = {
-    { key = "date",    label = L["Date"],     width = 74 },
-    { key = "time",    label = L["Time"],     width = 36 },
-    { key = "player",  label = L["Player"],   flex = 3 },
-    { key = "level",   label = L["Lvl"],      width = 40 },
-    { key = "race",    label = L["Race"],     flex = 2 },
-    { key = "class",   label = L["Class"],    flex = 2 },
-    { key = "guild",   label = L["Guild"],    flex = 2 },
-    { key = "zone",    label = L["Zone"],     flex = 3 },
-    { key = "subzone", label = L["Sub-zone"], flex = 2 },
-    { key = "source",  label = L["Source"],   width = 64 },
-    { key = "by",      label = L["Seen by"],  flex = 2 },
+    { key = "when",   label = L["When"],    width = 92, tip = L["When you saw them."] },
+    { key = "player", label = L["Player"],  flex = 76, tip = L["Who you saw, in their class color."] },
+    { key = "level",  label = L["Lvl"],     width = 40,
+        tip = L["Their level then. An arrow marks a level gained since the sighting before."] },
+    { key = "race",   label = L["Race"],    flex = 94, tip = L["Their race."] },
+    { key = "class",  label = L["Class"],   flex = 76, tip = L["Their class."] },
+    { key = "guild",  label = L["Guild"],   flex = 130, tip = L["The guild they were in then."] },
+    { key = "zone",   label = L["Zone"],    flex = 206, tip = L["The zone they were in, then the place in it."] },
+    { key = "source", label = L["Source"],  width = 66,
+        tip = L["How you saw them: /who, a nameplate, your target, a mouseover, your group or an inspect."] },
+    { key = "by",     label = L["Seen by"], flex = 76, tip = L["Which of your characters saw them."] },
 }
 
 local state = {
@@ -464,6 +470,7 @@ local function buildHeader(pane, above)
         b.arrow:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b.arrow:Hide()
         b:SetScript("OnClick", function() HT.Set("sort", c.key) end)
+        NS.Tip.Attach(b, c.tip .. " " .. L["Click to sort by it, and again to turn the order round."], c.label)
         pane.columns[c.key] = b
         texts[#texts + 1], arrows[#arrows + 1] = b.label, b.arrow
     end
@@ -499,6 +506,52 @@ local function onRowClick(self, mouse)
     NS.MainWindow.ShowCard(it.row.key)
 end
 
+-- A row's zone and its sub-zone: the zone alone when there is no sub-zone or it has the zone's name, and
+-- the sub-zone in its place when the zone is not known.
+local function placeOf(r)
+    local zone, sub = r.zone or "", r.subzone or ""
+    if zone == "" then return sub, "" end
+    return zone, sub ~= zone and sub or ""
+end
+
+-- The words of a column's cell with no color in them.
+local function plainCell(key, r)
+    if key ~= "zone" then return HV.CELL[key](r) end
+    local zone, sub = placeOf(r)
+    return sub == "" and zone or zone .. " · " .. sub
+end
+
+-- A sighting row's tooltip (see the header).
+local function sightingTip(row, r)
+    local lines = { L["Seen %s"]:format(date("%d-%b-%Y %H:%M", r.t)) }
+    if r.up then lines[#lines + 1] = L["Leveled up since the sighting before."] end
+    for _, c in ipairs(HT.COLUMNS) do
+        local fs = row.cells[c.key]
+        if fs:GetUnboundedStringWidth() > fs:GetWidth() + 0.5 then
+            lines[#lines + 1] = L["%s: %s"]:format(c.label, plainCell(c.key, r))
+        end
+    end
+    lines[#lines + 1] = L["Click for their card, right-click for more."]
+    return table.concat(lines, "\n")
+end
+
+local function rowTip(row)
+    local it = row.item
+    if not it then return nil end
+    if it.kind == "row" then return sightingTip(row, it.row) end
+    return it.collapsed and L["Click to unfold this group."] or L["Click to fold this group."]
+end
+
+local function rowTipTitle(row)
+    local it = row.item
+    if not it then return nil end
+    if it.kind ~= "row" then return it.label end
+    return NS.FilterBar.Tint(HV.CELL.player(it.row), NS.Compat.ClassColor(it.row.class))
+end
+
+-- The columns a bind colors by class, and the token each wears without one.
+local CLASS_CELLS = { player = "text.heading", class = "text.body", by = "text.body" }
+
 local function createRow(row)
     row.cells = {}
     for _, c in ipairs(HT.COLUMNS) do
@@ -506,7 +559,7 @@ local function createRow(row)
         fs:SetJustifyH("LEFT")
         fs:SetWordWrap(false)
         NS.Skin.Font(fs)
-        if c.key ~= "class" then NS.Skin.Text(fs, c.key == "player" and "text.heading" or "text.body") end
+        if not CLASS_CELLS[c.key] then NS.Skin.Text(fs, "text.body") end
         row.cells[c.key] = fs
     end
     row.up = row:CreateTexture(nil, "OVERLAY")
@@ -528,6 +581,7 @@ local function createRow(row)
     row:SetScript("OnClick", onRowClick)
     row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(self)) end)
     row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(self)) end)
+    NS.Tip.Attach(row, rowTip, rowTipTitle)
 end
 
 local function layRow(row, layout)
@@ -544,11 +598,25 @@ local function layRow(row, layout)
     row.up:SetPoint("RIGHT", row, "LEFT", lv.x + lv.w, 0)
 end
 
+local function classTint(row, key, token)
+    local r, g, b = NS.Compat.ClassColor(token)
+    if not r then r, g, b = NS.SkinColor(CLASS_CELLS[key]) end
+    row.cells[key]:SetTextColor(r, g, b)
+end
+
 local function bindSighting(row, r)
-    for key, fs in pairs(row.cells) do fs:SetText(HV.CELL[key](r)) end
-    local cr, cg, cb = NS.Compat.ClassColor(r.class)
-    local class = row.cells.class
-    if cr then class:SetTextColor(cr, cg, cb) else class:SetTextColor(NS.SkinColor("text.body")) end
+    for key, fs in pairs(row.cells) do
+        if key ~= "zone" then fs:SetText(HV.CELL[key](r)) end
+    end
+    local zone, sub = placeOf(r)
+    if sub ~= "" then
+        local mr, mg, mb = NS.SkinColor("text.muted")
+        zone = zone .. NS.FilterBar.Tint(" · " .. sub, mr, mg, mb)
+    end
+    row.cells.zone:SetText(zone)
+    classTint(row, "player", r.class)
+    classTint(row, "class", r.class)
+    classTint(row, "by", NS.Store.CharClass(r.by))
     row.up:SetShown(r.up == true)
 end
 
