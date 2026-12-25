@@ -80,7 +80,14 @@ end
 -- The dimensions whose menu opens by letter once it is long.
 local BY_LETTER = { guild = true, zone = true }
 
-local function radio(spec, field, options, isSel)
+--- A dimension's radio rows: Any, then `options`, each setting `field` through `spec.set`. The Search
+--- tab's Filter menu draws its own with it.
+--- @param spec table { set = fn(field, value) }
+--- @param field string
+--- @param options table[] { value, label } each
+--- @param isSel function isSel(value) -> boolean, nil for Any
+--- @return table[]
+function FB.Radio(spec, field, options, isSel)
     local function row(o)
         local r, g, b = NS.Compat.ClassColor(FB.ClassOf(field, o.value))
         return { label = o.label, radio = true, selected = isSel(o.value), color = r and { r, g, b } or nil,
@@ -110,15 +117,15 @@ function FB.DimRows(spec, dim)
     local v = HV.View(spec.tab)
     local options = HV.Options(spec.options(), dim)
     if dim == "level" then
-        return radio(spec, "level", options, function(x) return sameBand(v.level, x) end)
+        return FB.Radio(spec, "level", options, function(x) return sameBand(v.level, x) end)
     end
     if dim == "guild" then
-        local rows = radio(spec, "guild", options, function(x) return not v.noGuild and v.guild == x end)
+        local rows = FB.Radio(spec, "guild", options, function(x) return not v.noGuild and v.guild == x end)
         table.insert(rows, 2, { label = L["No guild"], radio = true, selected = v.noGuild == true,
             onClick = function() spec.set("noGuild", true) end })
         return rows
     end
-    return radio(spec, dim, options, function(x) return v[dim] == x end)
+    return FB.Radio(spec, dim, options, function(x) return v[dim] == x end)
 end
 
 local function groupRows(spec)

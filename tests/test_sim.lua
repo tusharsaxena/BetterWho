@@ -239,3 +239,34 @@ test("testsim_draft: a note being typed as a session starts or stops never cross
     Store.SetNote(real, nil)
     if not ok then error(err, 0) end
 end))
+
+test("testsim_window: the open Search tab changes world with the session, and nothing picked crosses over", session(function()
+    local S, ST = NS.Saved, NS.SearchTab
+    local real = S.Create("Real", "n-Pom")
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    pane.box:SetText("")
+    NS.SavedDetail.Select(real.id)
+    local ok, err = pcall(function()
+        assertEqual(#pane.start.saved.items, 1)
+        assertTrue(NS.Sim:Start({ scenario = "who" }), "started")
+        assertEqual(#pane.start.saved.items, 0, "the scratch store's list")
+        assertEqual(NS.SavedDetail.Selected(), nil)
+        playAll()
+        assertTrue(pane.results:IsShown())
+        assertTrue(pane.box:GetText() ~= "", "the simulated search in the box")
+        local sim = S.Create("SimSaved", "n-Zul")
+        assertEqual(sim.id, real.id, "ids restart in each store")
+        NS.SavedDetail.Select(sim.id)
+        ST.SetFilter("level", { 1, 9 })
+        NS.Sim:Stop()
+        assertTrue(pane.start:IsShown() and not pane.results:IsShown(), "repainted")
+        assertEqual(pane.start.saved.items[1].name, "Real")
+        assertEqual(NS.SavedDetail.Selected(), nil, "not the real search of the same id")
+        assertEqual(next(ST.Filters()), nil)
+        assertEqual(pane.box:GetText(), "")
+    end)
+    if NS.Sim:IsActive() then NS.Sim:Stop() end
+    S.Delete(real.id)
+    if not ok then error(err, 0) end
+end))

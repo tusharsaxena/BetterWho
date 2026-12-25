@@ -287,7 +287,7 @@ Total.
 - builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
 - builder_tips: every control says what it does
 
-### test_searchstart.lua (10)
+### test_searchstart.lua (14)
 
 - start_page: the saved searches in words with what changed, and the recent ones
 - start_page_run: a row's Run sends inside the click, and the results take the page's place
@@ -299,8 +299,12 @@ Total.
 - recent_searches_test_mode: a search over the sample world is noted nowhere
 - search_next_step: Search is primary while idle or with other text; Save needs something to save
 - start_page_room: the recents keep their rows, the saved table takes the rest and never fewer than three
+- search_filters_go: another search, from any way in, starts with no filters, and Save keeps none
+- search_box_typed_twice: the text run before another search is that search's no more
+- search_box_sample: test mode's sample search leaves the box with it, a typed text stays
+- start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
 
-### test_searchtab.lua (9)
+### test_searchtab.lua (10)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
@@ -311,6 +315,7 @@ Total.
 - searchtab_colors: a name wears its class's color, and every header says what its column is
 - searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
 - searchtab: an empty box searches nothing and shows the start page
+- searchtab_filter_menu: guild and zone open by letter once long, and a class row wears its color
 
 ### test_card.lua (18)
 
@@ -429,7 +434,7 @@ Total.
 - guilds: names wear their class color, in the recruits and in a guild's members
 - guilds: every control says what it does, and a row what its cells had no room for
 
-### test_saved.lua (11)
+### test_saved.lua (12)
 
 - saved_crud: make, list, edit, rename, the options and delete; bad input refused
 - saved_delta: new names, names not online now and level-ups since the last run
@@ -442,6 +447,7 @@ Total.
 - saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
 - saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
 - saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
+- saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after
 
 ### test_compat.lua (13)
 
@@ -459,7 +465,7 @@ Total.
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 - compat: the worn item's id tells a hidden one from none, and the item load request is guarded
 
-### test_sim.lua (14)
+### test_sim.lua (15)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -475,6 +481,7 @@ Total.
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
 - testsim_draft: a note being typed as a session starts or stops never crosses into the other history
+- testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
 
 ### test_testdata.lua (17)
 
@@ -691,8 +698,8 @@ Total.
 | test_window.lua | 17 |
 | test_mainwindow.lua | 20 |
 | test_searchbuilder.lua | 13 |
-| test_searchstart.lua | 10 |
-| test_searchtab.lua | 9 |
+| test_searchstart.lua | 14 |
+| test_searchtab.lua | 10 |
 | test_card.lua | 18 |
 | test_popup.lua | 14 |
 | test_lettermenu.lua | 6 |
@@ -700,9 +707,9 @@ Total.
 | test_history.lua | 22 |
 | test_insights.lua | 13 |
 | test_guilds.lua | 19 |
-| test_saved.lua | 11 |
+| test_saved.lua | 12 |
 | test_compat.lua | 13 |
-| test_sim.lua | 14 |
+| test_sim.lua | 15 |
 | test_testdata.lua | 17 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -724,4 +731,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **506** |
+| **Total** | **513** |

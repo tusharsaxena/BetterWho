@@ -297,3 +297,113 @@ test("start_page_room: the recents keep their rows, the saved table takes the re
     assertEqual(P.SavedHeight(400, 40, 0), 400, "no recents: all of it")
     assertEqual(P.SavedHeight(600, 0, 0), fixed + 2 * P.ROW_H, "room for the empty line")
 end)
+
+-- ── the filters and the box belong to the search in hand ────────────────────────────────────────
+
+test("search_filters_go: another search, from any way in, starts with no filters, and Save keeps none", fresh(function(pane)
+    local e = S.Create("Recruits", "1-20", { noGuild = true })
+    S.NoteRecent('z-"Durotar"', os.time() - 60)
+    -- a saved search still brings its own
+    local function runSaved()
+        assertTrue(S.Run(e.id))
+        assertTrue(ST.Filters().noGuild, "the saved search's own filter")
+        reply()
+        assertEqual(ST.Counts(), 0)
+    end
+    local ways = {
+        ["a recent row"] = function() ST.Submit('z-"Durotar"') end,
+        ["the box"] = function() pane.box:SetText("orc"); click(pane.searchButton) end,
+        ["the builder"] = function() NS.SearchBuilder.Open({ spec = 'g-"RUNT"' }); NS.SearchBuilder.Search() end,
+        ["a guild's button"] = function() NS.GuildsTab.WhoAllOf("RUNT") end,
+        ["a typed /who, the window shut"] = function() NS.Window.Hide(); Runner.Start("n-Pom") end,
+    }
+    for way, run in pairs(ways) do
+        runSaved()
+        run()
+        assertEqual(next(ST.Filters()), nil, way)
+        reply()
+        assertEqual(ST.Counts(), 1, way)
+        NS.MainWindow.Open("search")
+    end
+    runSaved()
+    ST.Submit('g-"RUNT"')
+    reply()
+    ST.SaveSearch()
+    NS.SearchBuilder.Save()
+    local list = S.List()
+    assertEqual(#list, 2, "kept")
+    for _, s in ipairs(list) do
+        if s.id ~= e.id then assertEqual(s.filters and next(s.filters), nil, "no filter of the search before") end
+    end
+end))
+
+test("search_box_typed_twice: the text run before another search is that search's no more", fresh(function(pane)
+    pane.box:SetFocus()
+    pane.box:SetText("runt")
+    ST.Submit("runt", pane)
+    assertFalse(pane.searchButton.primary, "the search in hand, though the runner writes it another way")
+    Runner.Stop()
+    install(50, 120)
+    pane.box:ClearFocus()
+    assertTrue(Runner.Start('z-"Durotar"'), "a typed /who")
+    pane.box:SetText("runt")
+    pane.box:__fire("OnTextChanged", true)
+    assertTrue(pane.searchButton.primary, "another search")
+    assertTrue(ST.Submit("runt", pane), "sent while the other waits")
+    assertFalse(Runner.State().search == 'z-"Durotar"', "the new search is in hand")
+    -- a refused search is not what ran
+    reply()
+    local was = Runner.State().search
+    M.C_FriendList.SendWho = nil
+    assertFalse(ST.Submit("troll", pane))
+    assertEqual(Runner.State().search, was)
+    pane.box:SetText("troll")
+    pane.box:__fire("OnTextChanged", true)
+    assertTrue(pane.searchButton.primary, "still to be searched")
+end))
+
+test("search_box_sample: test mode's sample search leaves the box with it, a typed text stays", fresh(function(pane)
+    NS.ToggleTestMode()
+    local sample = pane.box:GetText()
+    pane.box:SetFocus()   -- a click in the box alone types nothing
+    NS.ToggleTestMode()
+    pane.box:ClearFocus()
+    assertTrue(sample ~= "", "the sample was in it")
+    assertEqual(pane.box:GetText(), "")
+    assertTrue(pane.start:IsShown())
+    assertFalse(ST.CanSave(), "nothing to save")
+    NS.ToggleTestMode()
+    pane.box:SetText("half a na")
+    NS.ToggleTestMode()
+    assertEqual(pane.box:GetText(), "half a na")
+end))
+
+test("start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end", fresh(function(pane)
+    for i = 1, 30 do S.Create("Search " .. i, "n-Pom") end
+    paint(pane)
+    for _ = 1, 4 do M.__fireTimers() end
+    local host, reads, lays = pane.start, 0, 0
+    local list, set = S.List, host.saved.host.SetHeight
+    S.List = function(...) reads = reads + 1 return list(...) end
+    rawset(host.saved.host, "SetHeight", function(self, h) lays = lays + 1 return set(self, h) end)
+    local grip = NS.Window.Frame().resizeGrip
+    local ok, err = pcall(function()
+        grip:__fire("OnMouseDown", "LeftButton")
+        for frame = 1, 5 do
+            for tick = 1, 3 do
+                host:__setGeom(600 + frame * 10 + tick, 400 + frame * 10 + tick)
+                host:__fire("OnSizeChanged")
+            end
+            assertEqual(lays, frame - 1, "nothing inside the size ticks")
+            M.__fireTimers()
+            assertEqual(lays, frame, "one pass a frame")
+        end
+        assertEqual(reads, 0, "no read of the searches while sizing")
+        grip:__fire("OnMouseUp", "LeftButton")
+        assertEqual(reads, 1, "one redraw at the release")
+    end)
+    S.List = list
+    rawset(host.saved.host, "SetHeight", nil)
+    host:__setGeom(nil, nil)
+    if not ok then error(err, 0) end
+end))
