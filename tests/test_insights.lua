@@ -275,15 +275,28 @@ test("insights_wide: no right pane; tiles in one row, the charts in two columns,
         assertTrue(lx > 1268 / 2 and cx < 20)
         local _, zy = at(h.zone)
         local gx, gy = at(h.guild)
-        assertEqual(zy, gy, "zones and guilds under them, side by side")
+        assertEqual(zy, gy, "zones and guilds side by side")
         assertEqual(gx, lx)
-        assertTrue(zy < cy)
         local hx, hy = at(h.heat)
         local _, sy = at(h.source)
         assertEqual(hx, cx)
-        assertTrue(hy < sy and hy < gy, "the heatmap last")
+        assertTrue(hy < cy and hy > zy and zy > sy, "the heatmap under class and level, over the rest")
         assertTrue((at(d.heatCells[24])) > 1100, "across the width")
         for i, card in ipairs(d.cards) do assertTrue(card.frame._tip ~= nil, "tile " .. i .. " has a tooltip") end
+    end)
+end))
+
+test("insights_heatmap_on_screen: with every list full, the heatmap still fits the stock window unscrolled", fresh(function()
+    local WIN, classes = NS.Constants.WINDOW, NS.Compat.Classes()
+    for i = 1, 60 do
+        NS.Store.Record({ name = "Crowd" .. string.char(97 + i % 26, 97 + math.floor(i / 26)), realm = "Argent Dawn", level = i,
+            guild = "Guild " .. i % 20, class = classes[i % #classes + 1], zone = "Zone " .. i % 20, source = "who",
+            t = os.time() - i * 60 })
+    end
+    atWidth(WIN.WIDTH - 2 * WIN.INSET, function(d)
+        local _, y = at(d.heatCells[7 * 24])
+        -- title bar, tabs, the bar's two rows, the footer and the gaps between them: 140 at most
+        assertTrue(NS.Heatmap.CELL_H - y < WIN.HEIGHT - 140, "the last row ends at " .. NS.Heatmap.CELL_H - y)
     end)
 end))
 
