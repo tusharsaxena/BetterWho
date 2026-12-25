@@ -225,7 +225,7 @@ Total.
 - ui_picktext: an empty pane's line is centered and muted
 - ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
 
-### test_window.lua (16)
+### test_window.lua (17)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
@@ -242,6 +242,7 @@ Total.
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
 - window: it opens at 1280 x 740, cut to the screen at the window's scale, and the cut is never stored
 - window: docked beside the Who list it opens no wider than the room right of it, and stores nothing
+- window: folded while docked and closed, the next opening away from the list has its full width back
 - window: a resize on a small screen keeps the larger stored size of the axis it did not move
 
 ### test_mainwindow.lua (19)
@@ -606,7 +607,7 @@ Total.
 | test_hooks.lua | 8 |
 | test_slash.lua | 9 |
 | test_ui.lua | 7 |
-| test_window.lua | 16 |
+| test_window.lua | 17 |
 | test_mainwindow.lua | 19 |
 | test_searchtab.lua | 7 |
 | test_card.lua | 12 |
@@ -638,4 +639,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **436** |
+| **Total** | **437** |

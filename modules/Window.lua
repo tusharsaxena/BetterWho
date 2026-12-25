@@ -125,6 +125,15 @@ local function applySize()
     frame._opened = { w, h }
 end
 
+-- The size of a new opening: the last one may have been cut beside the Who list, and the screen may
+-- have changed. A folded window takes the width alone, since its height is the fold's.
+local function sizeOpening()
+    if not frame._folded then return applySize() end
+    local w = openSize()
+    frame:SetWidth(w)
+    frame._opened[1] = w
+end
+
 -- `f`'s effective scale: a plain number over zero, else nil.
 local function effectiveScale(f)
     local s = coord(f:GetEffectiveScale())
@@ -441,8 +450,7 @@ function W.Show()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
     if W.IsShown() then return true end
-    -- the screen may have changed since the window was built
-    if frame and not frame._folded then applySize() end
+    if frame then sizeOpening() end
     local f = frame or build()
     NS.FadeShow(f)
     W.Render()

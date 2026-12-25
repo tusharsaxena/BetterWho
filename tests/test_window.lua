@@ -229,11 +229,12 @@ local function onScreen(w, h, stored, fn)
     local got = {}
     rawset(f, "SetSize", function(_, x, y) got.w, got.h = x, y end)
     rawset(f, "SetWidth", function(_, x) got.w = x end)
+    rawset(f, "SetHeight", function(_, y) got.h = y end)
     rawset(f, "GetWidth", function() return got.w end)
     rawset(f, "GetHeight", function() return got.h end)
     local ok, err = pcall(fn, f, function() return ("%sx%s"):format(tostring(got.w), tostring(got.h)) end, scr, got)
     NS.Window.Hide()
-    for _, k in ipairs({ "SetSize", "SetWidth", "GetWidth", "GetHeight" }) do rawset(f, k, nil) end
+    for _, k in ipairs({ "SetSize", "SetWidth", "SetHeight", "GetWidth", "GetHeight" }) do rawset(f, k, nil) end
     win.size, win.point = realSize, realPoint
     scr.restore()
     if not ok then error(err, 0) end
@@ -272,6 +273,33 @@ test("window: docked beside the Who list it opens no wider than the room right o
         NS.Window.ToggleFold()
         assertEqual(folded, before, "a folded window is not cut")
         assertEqual(got.w, 961, "until it expands beside the list")
+    end)
+end)
+
+test("window: folded while docked and closed, the next opening away from the list has its full width back", function()
+    onScreen(1365, 768, nil, function(f, size, scr, got)
+        local anchor = scr.frame({ left = 16, bottom = 200, width = 384, height = 420 })
+        local function close()
+            NS.Window.Hide()
+            f:__fire("OnHide")
+        end
+        assertTrue(NS.Window.DockBeside(anchor))
+        assertEqual(size(), "961x740", "cut beside the list")
+        NS.Window.ToggleFold()
+        local bar = got.h
+        assertTrue(bar < 740, "folded to the title bar")
+        close()
+        NS.Window.Show()
+        -- red under: a folded opening that keeps the width the dock cut
+        assertEqual(size(), "1280x" .. bar, "the title bar is full width and still folded")
+        NS.Window.ToggleFold()
+        assertEqual(size(), "1280x740", "and it expands to full size")
+        assertEqual(NS.db.profile.window.size, nil, "nothing stored")
+        NS.Window.ToggleFold()
+        close()
+        NS.Window.DockBeside(anchor)
+        NS.Window.ToggleFold()
+        assertEqual(size(), "961x740", "docked again while folded, it is cut when it expands")
     end)
 end)
 
