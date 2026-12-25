@@ -21,7 +21,7 @@ test("database: the store is the addon's own; nothing names another addon's Save
         local f = assert(io.open(path, "rb"))
         local src = f:read("*a")
         f:close()
-        for _, other in ipairs({ "ItemSearchDB", "BankLedgerDB", "DropWatcherDB" }) do
+        for _, other in ipairs({ "SearchMasterDB", "BankLedgerDB", "DropWatcherDB" }) do
             assertTrue(not src:find(other, 1, true), path .. " names " .. other)
         end
     end
