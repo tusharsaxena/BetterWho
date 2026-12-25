@@ -505,3 +505,53 @@ test("card_controls_tip: every control of the full card has a tooltip, and Whisp
     assertTrue(NS.Tip.Read(card.addTag) ~= nil and NS.Tip.Read(card.toneButton) ~= nil)
     assertTrue(NS.Tip.Read(card.tagBox) ~= nil and NS.Tip.Read(noteBox()) ~= nil)
 end))
+
+test("card_goes: a detail or a wide tab in its place saves the note draft and shuts the tag line", fresh(function()
+    local key = seeDaegun()
+    local id = NS.Saved.Create("RUNT online", 'g-"RUNT"').id
+    NS.MainWindow.Open("search")
+    for text, leave in pairs({
+        ["over a detail"] = function() NS.SavedDetail.Select(id) end,
+        ["on a wide tab"] = function() NS.MainWindow.SelectTab("insights") end,
+    }) do
+        NS.MainWindow.SelectTab("search")
+        NS.MainWindow.ShowCard(key)
+        local card = NS.Window.Frame().cardHost.card
+        card.addTag:GetScript("OnClick")(card.addTag, "LeftButton")
+        card.tagBox:SetText("abc")
+        local box = card.sections.note.box
+        box:SetFocus()
+        box:SetText(text)
+        leave()
+        assertFalse(box:HasFocus(), text)
+        assertEqual(Store.Person(key).note, text)
+        NS.MainWindow.ShowCard(key)
+        assertFalse(card.tagLine:IsShown(), text .. ": the tag line starts shut")
+        assertEqual(card.tagBox:GetText(), "")
+    end
+    NS.SavedDetail.Clear()
+    NS.MainWindow.SelectTab("search")
+end))
+
+test("card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD })
+    local real = NS.Compat.ItemIcon
+    local ok, err = pcall(function()
+        local blade
+        local function coords()
+            NS.MainWindow.ClearCard()
+            NS.MainWindow.ShowCard(key)
+            local sec = NS.Window.Frame().cardHost.card.sections.gear
+            for i, slot in ipairs(NS.Inspect.GEAR_SLOTS) do if slot == 16 then blade = sec.cells[i] end end
+            local c = { blade.icon:GetTexCoord() }
+            return ("%.2f"):format(c[1])
+        end
+        NS.Compat.ItemIcon = function() return 135349 end
+        assertEqual(coords(), "0.08")
+        NS.Compat.ItemIcon = function() return nil end
+        assertEqual(coords(), "0.00", "the pooled icon draws the glyph whole again")
+    end)
+    NS.Compat.ItemIcon = real
+    if not ok then error(err, 0) end
+end))

@@ -265,10 +265,14 @@ function PAINT.actions(sec) return Card.PaintActions(sec) end
 
 -- ── the line that adds a tag ────────────────────────────────────────────────────────────────
 
-local function closeTagLine(card)
+local function resetTagLine(card)
     card.tagLineOpen = false
     card.tagBox:SetText("")
     card.tagBox:ClearFocus()
+end
+
+local function closeTagLine(card)
+    resetTagLine(card)
     NS.Window.Render()
 end
 
@@ -354,8 +358,7 @@ function Card.Show(host, key)
     local card = host.card
     if not card then return end
     if card.key ~= key then
-        card.tagLineOpen = false
-        card.tagBox:SetText("")
+        resetTagLine(card)
         card.scroll:SetVerticalScroll(0)
     end
     card.key = key
@@ -374,12 +377,13 @@ function Card.Show(host, key)
     card.content:SetHeight(math.max(1, y))
 end
 
---- Take the built card down (no person picked: the right pane's empty line shows instead).
+--- Take the built card down (no person picked: something else has its place). Nothing when it is down.
 --- @param host table
 function Card.Hide(host)
     local card = host.card
-    if not card then return end
+    if not (card and card.key) then return end
     CV.LeaveNote(card.sections.note)
+    resetTagLine(card)
     card.key = nil
     card.scroll:Hide()
 end

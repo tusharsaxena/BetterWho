@@ -248,7 +248,7 @@ Total.
 - window: folded while docked and closed, the next opening away from the list has its full width back
 - window: a resize on a small screen keeps the larger stored size of the axis it did not move
 
-### test_mainwindow.lua (20)
+### test_mainwindow.lua (21)
 
 - mainwindow_tabs_order: the strip is Search, Guilds, History, Insights, left to right
 - mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
@@ -268,6 +268,7 @@ Total.
 - mainwindow_toggle: Toggle opens a closed window and closes an open one
 - mainwindow_stood_down: Open and ShowCard refuse while the addon is stood down
 - mainwindow_fold: the fold hides the tabs and the panes and the expand brings them back
+- mainwindow_fold_opens: a card, and a search's tab, open a folded window; a plain open leaves it folded
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
@@ -317,7 +318,7 @@ Total.
 - searchtab: an empty box searches nothing and shows the start page
 - searchtab_filter_menu: guild and zone open by letter once long, and a class row wears its color
 
-### test_card.lua (18)
+### test_card.lua (20)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -337,8 +338,10 @@ Total.
 - card_header: the class mark, and no specialization in brackets when it is the class's name
 - card_tags_row: a click on the player's own tag removes it, on the others nothing
 - card_controls_tip: every control of the full card has a tooltip, and Whisper is its primary button
+- card_goes: a detail or a wide tab in its place saves the note draft and shuts the tag line
+- card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole
 
-### test_popup.lua (14)
+### test_popup.lua (15)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -354,6 +357,7 @@ Total.
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 - popup_reset_position: Master controls' Reset position puts the popup back at the screen's center
+- popup_open_full: Open full card shows the card over a folded window and an open search builder
 
 ### test_lettermenu.lua (6)
 
@@ -696,12 +700,12 @@ Total.
 | test_slash.lua | 9 |
 | test_ui.lua | 7 |
 | test_window.lua | 17 |
-| test_mainwindow.lua | 20 |
+| test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 13 |
 | test_searchstart.lua | 14 |
 | test_searchtab.lua | 10 |
-| test_card.lua | 18 |
-| test_popup.lua | 14 |
+| test_card.lua | 20 |
+| test_popup.lua | 15 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 4 |
 | test_history.lua | 22 |
@@ -731,4 +735,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **513** |
+| **Total** | **517** |

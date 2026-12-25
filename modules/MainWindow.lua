@@ -25,7 +25,11 @@ local _, NS = ...
 -- detail view when it has one (Guilds: the selected guild; Search: the selected saved search, while its
 -- `has` says there is one), else its one centered line, the tab's `pick`, a string or a function. LEAVING a tab also calls its detail's `clear`, which drops what was selected
 -- there, so a tab is come back to with its pick text. A `wide` tab (Insights) has no right pane: its
--- list pane spans the window, and a card asked for from it opens on the History tab.
+-- list pane spans the window, and a card asked for from it opens on the History tab. The card is taken down
+-- (RegisterCard's `hide`) whenever something else has its place, so a note draft on it is saved then.
+--
+-- ASKED FOR IS ON SHOW. ShowCard, and Open with a tab, expand a window folded to its title bar; ShowCard closes
+-- the search builder, whose shade would cover the card.
 -- The shown card repaints on NS.MSG.PERSON_UPDATED for its person, or for everyone (a nil key).
 --
 -- STATE. The active tab is `profile.window.tab` (written here alone, by a tab click and Open(tab);
@@ -245,7 +249,6 @@ end
 
 local function paintCard(card, active)
     if not (cardKey and cardSpec) then
-        if card.built and cardSpec and cardSpec.hide then cardSpec.hide(card) end
         local p = cardKey and NS.Store.Person(cardKey)
         card.placeholder:SetText(cardKey and (p and p.name or cardKey) or pickText(active))
         card.placeholder:Show()
@@ -260,6 +263,7 @@ local function paintCard(card, active)
 end
 
 local function paintRight(f, active)
+    if not cardKey and f.cardHost.built and cardSpec and cardSpec.hide then cardSpec.hide(f.cardHost) end
     if f.split.wide then return end   -- the whole pane is hidden
     local host, spec = detailFor(f, active)
     local showDetail = host ~= nil and not cardKey
@@ -309,13 +313,23 @@ function MW.SelectTab(key)
     return true
 end
 
---- Show the window, on `tab` when it names one (else the remembered tab). Refused while stood down
+-- Expand a folded window, which paints it. Answers whether it was folded.
+local function unfold()
+    if not NS.Window.IsFolded() then return false end
+    NS.Window.ToggleFold()
+    return true
+end
+
+--- Show the window, on `tab` when it names one (else the remembered tab, a folded window left folded). Refused while stood down
 --- (NS.Window.Show's one refusal line).
 --- @param tab string|nil
 --- @return boolean shown
 function MW.Open(tab)
     if not NS.Window.Show() then return false end
-    if TAB_SET[tab] then MW.SelectTab(tab) end
+    if TAB_SET[tab] then
+        MW.SelectTab(tab)
+        unfold()
+    end
     return true
 end
 
@@ -326,10 +340,11 @@ end
 function MW.ShowCard(key)
     if type(key) ~= "string" or key == "" then return false end
     if not NS.Window.Show() then return false end
+    NS.SearchBuilder.Close()
     local spec = tabSpecs[MW.ActiveTab()]
     if spec and spec.wide then moveTo(WIDE_CARD_TAB) end
     cardKey = key
-    NS.Window.Render()
+    if not unfold() then NS.Window.Render() end
     return true
 end
 
