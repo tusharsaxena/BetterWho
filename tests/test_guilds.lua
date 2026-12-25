@@ -654,7 +654,9 @@ test("recruit_seen_lifetime: a recruit's Seen is the lifetime count their card s
     local r = G.Recruits(G.Compute(NOW), {}, NOW)
     for _, row in ipairs(r) do
         if row.key == key then
-            assertEqual(Store.SightingCount(key), 2, "two kept")
+            local kept = 0
+            for _ in Store.Sightings(key) do kept = kept + 1 end
+            assertEqual(kept, 2, "two kept")
             assertEqual(row.seen, 3, "seen three times")
             assertEqual(row.seen, Store.SeenCount(key))
             return

@@ -3,13 +3,13 @@ local _, NS = ...
 -- inputs/mockups/card.html), pure over the store: CardData.Build(key) answers what the card shows,
 -- section by section, and modules/Card.lua draws it. The popup card (BW-POPUP) reads the same model.
 --
--- THE SECTIONS, in the card's order: verdict (always), gear, whereabouts, raiderio, withYou, note
+-- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, whereabouts, raiderio, withYou, note
 -- (always), actions (always). A section with no data is LEFT OUT of `model.sections`, never handed over empty
 -- (spec §5: "each hidden when it has no data"). The note and the actions stay for everyone, a
 -- never-seen player included (builder's call): the note section is where a note is written, so
 -- hiding it while empty would leave no way to write the first one, and the actions need no history.
 --
--- THE VERDICT STRIP: name, realm, "Level 60 Orc Warrior (Arms)" (no specialization when its name is
+-- THE HEADER AND THE TAGS (`verdict`): name, realm, "Level 60 Orc Warrior (Arms)" (no specialization when its name is
 -- the class's, as WoW Forever's class-wide one is), the guild, and the tags in this order: Grouped N×
 -- (Better Who's own group record, spec §6.6), M+ <score> (Retail with Raider.IO), New to you (no history
 -- before today: modules/SearchTab.lua's Known, the same day line as the Search tab's Known column), then
@@ -89,7 +89,7 @@ local function blank(v) return v == nil or v == "" end
 
 local function day(t) return date("%d %b", t) end
 
--- ── the verdict strip ───────────────────────────────────────────────────────────────────────
+-- ── the header and the tags ─────────────────────────────────────────────────────────────────
 
 -- "Level 60 Orc Warrior (Arms)", each part only when known.
 local function identityLine(p)

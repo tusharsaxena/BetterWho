@@ -53,7 +53,7 @@ Total.
 - locale: every enUS key is written once
 - locale: the scan finds routed literals in the addon's files
 - locale: enUS carries every string routed through NS.L
-- locale: every enUS key is still read by the addon's or the library's files
+- locale: every enUS key is still read by the addon's files
 
 ### test_database.lua (7)
 

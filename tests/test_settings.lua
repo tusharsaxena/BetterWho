@@ -311,17 +311,17 @@ test("settings: Purge history… confirms, refuses in combat, and keeps notes an
     m.__popups = {}
     NS.PageRows.AskPurge()
     assertEqual(m.__popups[1], "BETTERWHO_PURGE")
-    assertTrue(NS.Store.SightingCount(k) > 0, "nothing purged on the press")
+    assertTrue(NS.Store.Sightings(k)() ~= nil, "nothing purged on the press")
     local popup = m.StaticPopupDialogs.BETTERWHO_PURGE
     assertTrue(popup.text:find("recent search", 1, true) and popup.text:find("saved searches", 1, true) and true or false,
         "it says the recent searches go and the saved ones stay")
     local realCombat = m.InCombatLockdown
     m.InCombatLockdown = function() return true end
     popup.OnAccept()
-    assertTrue(NS.Store.SightingCount(k) > 0, "the accept refused in combat")
+    assertTrue(NS.Store.Sightings(k)() ~= nil, "the accept refused in combat")
     m.InCombatLockdown = realCombat
     popup.OnAccept()
-    assertEqual(NS.Store.SightingCount(k), 0, "the sightings went")
+    assertEqual(NS.Store.Sightings(k)(), nil, "the sightings went")
     assertEqual(NS.Store.Person(k).note, "healer", "the note stayed")
 end)
 

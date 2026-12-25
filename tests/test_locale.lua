@@ -8,9 +8,8 @@
 -- every enUS key is a string literal somewhere in the addon's files (localization-§3: enUS
 -- accumulates no key nothing reads). The reverse is looser than an `L[...]` call site, because some
 -- keys are reached dynamically (tables of labels read through `L[label]`), but a key whose text
--- appears nowhere is read by nothing. The library is a reader too: LibKa0s-Verdict-1.0 and its
--- settings section label the verdict and the Comparison page through the host's L (B2/B3), so the
--- vendored library's files (libs/LibKa0s/LibKa0s.xml and LibKa0sForever.xml, in XML order) count for that direction.
+-- appears nowhere is read by nothing. A comment is no reader, and nor is the vendored library: this addon
+-- hands it no L, so a word both use ("Cancel") is not this addon's.
 --
 -- red under: delete any one entry from locales/enUS.lua; or leave an entry behind after its last
 -- reader goes; or write one key twice; or add a second enUS file to the TOC without a topic-file
@@ -132,13 +131,13 @@ test("locale: enUS carries every string routed through NS.L", function()
         .. table.concat(missing, "\n", 1, math.min(#missing, 20)))
 end)
 
-test("locale: every enUS key is still read by the addon's or the library's files", function()
+test("locale: every enUS key is still read by the addon's files", function()
     local parts = {}
-    local readers = addonFiles()
-    for _, rel in ipairs(Loader.libKa0sFiles()) do readers[#readers + 1] = rel end
-    for _, rel in ipairs(readers) do
+    for _, rel in ipairs(addonFiles()) do
         local f = assert(io.open(rel, "r"))
-        parts[#parts + 1] = f:read("*a")
+        for line in f:lines() do
+            if not line:match("^%s*%-%-") then parts[#parts + 1] = line end
+        end
         f:close()
     end
     local src = table.concat(parts, "\n")

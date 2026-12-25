@@ -113,7 +113,7 @@ test("card_hides_empty_sections: a section with no data is left out, the rest ke
     Store.CloseGroup(key, NOW - 3 * DAY + 3600)
     assertEqual(ids(CD.Build(key)), "verdict,gear,whereabouts,withYou,note,actions", "Gear and With you in their places")
 
-    -- someone never seen: the strip, the note and the actions, nothing else, and the strip says so
+    -- someone never seen: the header, the note and the actions, nothing else, and the header says so
     local never = Store.Key("Nobody", "Argent Dawn")
     local m = CD.Build(never)
     assertEqual(ids(m), "verdict,note,actions")
@@ -194,7 +194,7 @@ test("card_grouped_tag: Grouped N×, its tooltip with when and where last, from 
     local m = CD.Build(key)
     assertEqual(tagOf(m, "grouped").text, "Grouped 2×")
     assertEqual(tagOf(m, "grouped").tip, "You were in a group together 2 times. Last: 9 d ago, Scholomance.")
-    assertEqual(tagKinds(m), "grouped", "the strip's only tag")
+    assertEqual(tagKinds(m), "grouped", "the only tag")
 
     -- an open group is "now"
     Store.OpenGroup(who, NOW - 600, { zone = "Blackrock Spire" })

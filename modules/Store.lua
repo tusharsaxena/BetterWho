@@ -773,14 +773,6 @@ function Store.PeopleWalker()
     return walker
 end
 
---- How many sightings are stored for `key` now (what retention left; TIMES SEEN is Store.SeenCount).
---- @param key string
---- @return number
-function Store.SightingCount(key)
-    local list = type(key) == "string" and root().sightings[key] or nil
-    return list and #list or 0
-end
-
 --- How many times `key` was seen, over the person's whole life in the store (TIMES SEEN): 0 for
 --- someone never seen.
 --- @param key string

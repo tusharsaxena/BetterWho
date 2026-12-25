@@ -118,7 +118,6 @@ L["Bad"] = true
 L["Best run"] = true
 L["Build a search"] = true
 L["Build…"] = true
-L["Cancel"] = true
 L["Capture"] = true
 L["Card"] = true
 L["Change %s to %s? History past the new limit is deleted. This cannot be undone."] = true
@@ -665,7 +664,6 @@ L["to"] = true
 L["unknown command '%s'"] = true
 L["v%s slash commands"] = true
 L["yes"] = true
-L["…"] = true
 L["‹ Guilds"] = true
 
 -- The metatable answers the key itself; `true` above only documents the key. Replace each `true`

@@ -42,7 +42,7 @@ local function tallySample(n, key)
     if p.note then n.noted = n.noted + 1 end
     for _, g in ipairs(p.guilds or {}) do if g[2] and g[2] ~= "" then n.guilds[g[2]] = true end end
     if #(p.levels or {}) > 1 then n.ups = n.ups + 1 end
-    assertTrue(Store.SightingCount(key) >= 1 or hasGroups, "sightings or a group: " .. key)
+    assertTrue(Store.Sightings(key)() ~= nil or hasGroups, "sightings or a group: " .. key)
 end
 
 test("testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches", fresh(function()
