@@ -200,8 +200,8 @@ spill rule).
   The message is the Recruit page's row. **/who all of <guild> ›** opens
   the Search tab and starts the guild search there from the click (split past the cap like any search).
   Everything but the message is session-only. The guild list is read a step at a time after the tally
-  lands (`NS.Guilds.NewList`, BW-PERF); the recruiting view and No guild's detail are still read in one
-  call on the click that opens them (an open follow-up in [performance.md](performance.md)).
+  lands (`NS.Guilds.NewList`, BW-PERF), and so are the recruiting view and a guild's detail
+  (`NewRecruits`, `NewDetail`, BetterWho#2): what is on show stays until the new read lands.
 
 ## Test mode and the simulator
 

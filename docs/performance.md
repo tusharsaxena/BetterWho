@@ -55,6 +55,7 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `insights_layout_150k` | frame (16) | 14.6-22.2 ms | the tiles, bars and heatmap laid out (the mock frames' cost; 6.7 ms at 50 people, 8 ms at 30,000) |
 | `guilds_read_150k_open` | open (50) | 7.6-8.8 ms | the Guilds tab's first paint (walked to its count bound, below) |
 | `guilds_read_150k` | step (5) | 4.5-6.1 ms, 82-87 steps | the tally of the people, then the guild list, a step a frame |
+| `guilds_noguild_150k` | step (5) | 8.4-8.7 ms, 31-37 steps | No guild clicked: the recruiting view (8,969 unguilded) and No guild's detail, one read a frame (BetterWho#2); the worst step is the click's own paint and its first step |
 | `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 60,089 sightings and 24,066 people left |
 | `prune_160k_global_cap` | step (5) | 6.8-9.0 ms, 72-86 slices | the over database trimmed to the global cap, whole hours, oldest first |
 | `load_150k` | frame (50, the load budget) | 30.5-38.1 ms | a fresh instance's `OnInitialize` and `OnEnable` over the full database, the roster's build and the first record included |
@@ -67,8 +68,7 @@ held still, its figures are the step's worst case and the same on any machine. I
 still stops at its time budget first, so it spends no more than this.
 
 Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
-frame's, and no longer the export's), and the two Guilds reads that still run in one call on the click
-that opens them (open follow-ups, below).
+frame's, and no longer the export's).
 
 The wall clock is headless Lua on a developer machine, judged against the budget times the factor; on
 a machine under load the steps' largest figures rise (the same scenarios read 10 to 18 ms under a load
@@ -100,6 +100,11 @@ hold more people than 30,000 (open follow-up, below).
   the first tally lands, tallies a step at a time (`prepare`) instead of `Insights.Compute`.
 - **The Guilds list** is read a step at a time (`NS.Guilds.NewList`) after the tally lands; reading
   every member of every guild in that frame was 30 to 58 ms.
+- **The recruiting view and a guild's detail** (BetterWho#2) are read the same way (`NS.Guilds.NewRecruits`,
+  `NS.Guilds.NewDetail`: the members walked, sorted with the History tab's stepped merge sort, and the
+  detail's sightings sampled, each a step at a time). In one call they were 40 to 67 ms and 56 to 109 ms at
+  30,000 people. The tab's reads share one step a frame (the list, then the recruiting view, then the
+  detail), so No guild's click, which opens two of them, never doubles a frame's work.
 - **The stale re-read** on the History and Insights tabs waits `RELOAD_SCALE` (3) times as long as the
   last read took when that is longer than `RELOAD_S` (builder's call): at 150k a read is seconds of
   4 ms frames, and in a busy city it re-ran every 2 seconds, so the tab read about all of the time; now
@@ -109,10 +114,6 @@ hold more people than 30,000 (open follow-up, below).
 
 ## Open follow-ups
 
-- The Guilds tab's recruiting view (`NS.Guilds.Recruits`, about 40 to 67 ms at 30,000 people, 9,000
-  of them unguilded) and No guild's detail (`NS.Guilds.Detail`, 56 to 109 ms) are still one call on
-  the click that opens them, and again on the repaint after a store change while they are on show.
-  They want the list's treatment (a read in steps).
 - The person summaries have no cap of their own: Keep people for bounds them by time alone. A
   people-heavy year (most players seen once) would hold more than the scenarios' 30,000; the roster,
   the people walk and the Guilds tally scale with it.

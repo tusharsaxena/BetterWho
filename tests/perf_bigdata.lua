@@ -27,6 +27,8 @@
 --                            suites' path, never a frame's)
 --   guilds_read_150k         the Guilds tab opened (first paint), its tally of the person summaries
 --                            a step a frame, a repaint over 1,500 guilds (the tab's open item)
+--   guilds_noguild_150k      No guild clicked: the recruiting view (9,000 unguilded) and No guild's
+--                            detail read a step a frame (BetterWho#2; each was one call of 40 to 109 ms)
 --   walkers                  the key snapshots Store.Walker, PeopleWalker and StatsWalker take, each
 --                            one step (5 ms)
 --
@@ -43,6 +45,8 @@ local P = {}
 -- The three opens walk their first step to its count bound with the walk's clock held still (fullStep,
 -- below), re-measured 2026-12-25 (BW-VFY-M6) twice on each profile and pinned at the larger figure plus
 -- about 3% (the Insights open's bytes and calls move by under 2% between runs).
+-- guildsNoGuild (BetterWho#2, 2026-12-25): No guild's recruiting view and detail read in steps, measured
+-- twice on each profile (bytes 24.17 MB, calls 58 to 62, steps 33 to 37) and pinned with a read's room.
 P.CEILINGS = {
     burstNew       = { bytes = 1268000, api = 5400 },
     burstDeduped   = { bytes = 900000, api = 5400 },
@@ -59,6 +63,7 @@ P.CEILINGS = {
     guildsOpen     = { bytes = 1040000, api = 330 },
     guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
+    guildsNoGuild  = { bytes = 30200000, api = 80, steps = 56 },
     prune          = { bytes = 43300, api = 3, steps = 70 },
     pruneCap       = { bytes = 60000, api = 3, steps = 130 },
     load           = { bytes = 4580000 },
@@ -329,17 +334,25 @@ local function guilds150k(ctx, full)
     ctx.check("guilds_read_150k: every person tallied", GT.Result() ~= nil)
     B:repaint("guilds_read_150k_repaint", function() NS.Window.Render() end,
         { iters = 20, setup = P.Settle, ceilings = ctx.C.guildsRepaint })
-    -- recorded, not gated (open follow-ups in docs/performance.md): the recruiting view's rows and No
-    -- guild's detail are read in one call on the click that opens them
-    local r, G = GT.Result(), NS.Guilds
-    P.Settle()
-    local t0 = os.clock()
-    G.Recruits(r, {}, ctx.now)
-    print(("  guilds_recruits_150k_onecall: %.1f ms"):format((os.clock() - t0) * 1000))
-    P.Settle()
-    t0 = os.clock()
-    G.Detail(r, G.NO_GUILD, ctx.now, 30)
-    print(("  guilds_noguild_detail_150k_onecall: %.1f ms"):format((os.clock() - t0) * 1000))
+    -- No guild clicked: the recruiting view and No guild's detail, each read a step a frame (BetterWho#2)
+    local unguilded = 0
+    for _, p in pairs(full.people) do if p.guild == "" then unguilded = unguilded + 1 end end
+    local clicked = false
+    ctx.B:stepped("guilds_noguild_150k", function()
+        if not clicked then
+            clicked = true
+            GT.Select(NS.Guilds.NO_GUILD)
+            NS.Window.Render()
+        end
+        frame(mocks)
+        return not GT.Loading()
+    end, { start = P.Settle, ceilings = ctx.C.guildsNoGuild })
+    NS.Window.Render()
+    local drawn = GT.Drawn()
+    ctx.check("guilds_noguild_150k: every unguilded player read", drawn and drawn.pane.total == unguilded,
+        tostring(drawn and drawn.pane.total) .. " of " .. unguilded)
+    ctx.check("guilds_noguild_150k: No guild's detail landed", drawn and drawn.detail and drawn.detail.detail ~= nil
+        and drawn.detail.detail.noGuild == true)
     NS.Window.Hide()
     NS.Store.Attach(before)
 end

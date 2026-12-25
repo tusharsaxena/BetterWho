@@ -99,7 +99,7 @@ one level, class and race ends the search on the floor ("50+ (could not split fu
 names are compared as the client reports them (enUS capitals only). Groups with you and inspects are
 stored whatever the sighting exclusions say; WoW Forever stores no talents and its applicant rows get
 no button. The popup card keeps no place. The History, Insights and Guilds reads run a step a frame
-and land in O(1), but the recruiting view and No guild's detail are still read in one call. Test mode
+and land in O(1). Test mode
 and the simulator never write the real history; the capture engine still records under test mode. `/bw`
 is claimed at login only. Every limitation, with the builder's call behind it:
 [known-limitations.md](known-limitations.md).

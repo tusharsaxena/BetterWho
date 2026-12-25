@@ -293,7 +293,7 @@ Total.
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (9)
+### test_guilds.lua (12)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -303,6 +303,9 @@ Total.
 - guilds: the Compat seams open a whisper and type into the box, and invite through C_GuildInfo
 - guilds: the tally walks the people a step at a time and lands once
 - guilds_list_steps: the guild list is read a step at a time and lands G.List's rows
+- guilds_recruits_steps: the recruiting view is read a step at a time and lands G.Recruits' rows (BetterWho#2)
+- guilds_detail_steps: a guild's detail is read a step at a time and lands G.Detail's (BetterWho#2)
+- guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 
 ### test_saved.lua (8)
@@ -559,7 +562,7 @@ Total.
 | test_popup.lua | 7 |
 | test_history.lua | 18 |
 | test_insights.lua | 8 |
-| test_guilds.lua | 9 |
+| test_guilds.lua | 12 |
 | test_saved.lua | 8 |
 | test_compat.lua | 12 |
 | test_sim.lua | 13 |
@@ -584,4 +587,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **386** |
+| **Total** | **389** |

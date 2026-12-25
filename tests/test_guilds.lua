@@ -300,6 +300,87 @@ test("guilds_list_steps: the guild list is read a step at a time and lands G.Lis
     end
 end))
 
+-- Run `job` to the end with a clock that moves 1 ms a read, `budget` ms a step; answers the steps taken.
+local function stepped(job, budget)
+    local realClock, ms = M.debugprofilestop, 0
+    M.debugprofilestop = function() ms = ms + 1 return ms end
+    local steps, done = 0, false
+    local ok, err = pcall(function()
+        repeat
+            steps = steps + 1
+            done = job.Step(budget)
+        until done or steps > 5000
+    end)
+    M.debugprofilestop = realClock
+    if not ok then error(err, 0) end
+    assertTrue(done, "the job landed")
+    return steps
+end
+
+test("guilds_recruits_steps: the recruiting view is read a step at a time and lands G.Recruits' rows (BetterWho#2)",
+    fresh(function()
+        -- red under: a recruiting view read in one call on the click that opens it
+        for i = 1, 300 do record("Bulk" .. i, { guild = "", t = NOW - i * 60 }) end
+        local r = G.Compute(NOW)
+        local f = { within = 30 }
+        local whole, total = G.Recruits(r, f, NOW)
+        local job = G.NewRecruits(r, f, NOW)
+        local steps = stepped(job, 0.5)
+        assertTrue(steps >= 3, "300 unguilded players take steps, got " .. steps)
+        local rows, n = job.Result()
+        assertEqual(n, total, "the same total")
+        assertEqual(names(rows), names(whole), "the same rows, in the same order")
+        for i, row in ipairs(whole) do
+            assertEqual(rows[i].seen, row.seen)
+            assertEqual(rows[i].lastGuild, row.lastGuild)
+        end
+    end))
+
+test("guilds_detail_steps: a guild's detail is read a step at a time and lands G.Detail's (BetterWho#2)",
+    fresh(function()
+        for i = 1, 300 do record("Bulk" .. i, { guild = "", t = NOW - i * 60, class = i % 2 == 0 and "MAGE" or "PRIEST" }) end
+        local r = G.Compute(NOW)
+        local whole = G.Detail(r, G.NO_GUILD, NOW, 30)
+        local job = G.NewDetail(r, G.NO_GUILD, NOW, 30)
+        local steps = stepped(job, 0.5)
+        assertTrue(steps >= 3, "300 members take steps, got " .. steps)
+        local d = job.Result()
+        assertEqual(d.seen, whole.seen)
+        assertEqual(names(d.members), names(whole.members), "the same members, in the same order")
+        assertEqual(d.classes[1].token, whole.classes[1].token)
+        assertEqual(d.classes[1].n, whole.classes[1].n)
+        assertEqual(G.LevelText(d.levels), G.LevelText(whole.levels))
+        assertEqual(table.concat(d.zones, ","), table.concat(whole.zones, ","))
+        assertEqual(G.HoursText(d.hours), G.HoursText(whole.hours))
+        assertEqual(G.NewDetail(r, "Nobody", NOW, 30), nil, "a guild the tally never saw has no detail")
+    end))
+
+test("guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)",
+    fresh(function()
+        for i = 1, 300 do record("Bulk" .. i, { guild = "", t = NOW - i * 60 }) end
+        NS.MainWindow.Open("guilds")
+        for _ = 1, 50 do if not GT.Loading() then break end M.__fireTimers() end
+        assertFalse(GT.Loading(), "the tally and the list landed")
+        local realClock, ms = M.debugprofilestop, 0
+        M.debugprofilestop = function() ms = ms + 1 return ms end
+        local ok, err = pcall(function()
+            GT.Select("")
+            NS.Window.Render()
+            -- red under: the view read whole inside the paint
+            assertTrue(GT.Loading(), "the recruiting view is still being read after the paint")
+            for _ = 1, 500 do if not GT.Loading() then break end M.__fireTimers() end
+            assertFalse(GT.Loading(), "it lands")
+        end)
+        M.debugprofilestop = realClock
+        if not ok then error(err, 0) end
+        NS.Window.Render()
+        local d = GT.Drawn()
+        local whole = G.Recruits(GT.Result(), {}, M.time())
+        assertEqual(#d.items, #whole, "the landed rows are the view's")
+        assertEqual(d.detail.title:GetText(), NS.L["No guild"])
+        assertTrue(d.detail.placeholder ~= nil and not d.detail.placeholder:IsShown(), "the detail landed too")
+    end))
+
 test("guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click",
     fresh(function()
         local real = { start = NS.WhoRunner.Start, open = NS.Compat.OpenWhisper, can = NS.Compat.CanGuildInvite }

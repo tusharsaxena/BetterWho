@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | CARD-1..4 | Character card | The card's sections, the note and the tags, the actions, a never-seen player |
 | HIST-1..5 | History tab | Every sighting, the filters, Group by and the fold, Save / Reset / Clear, the row menu, Export |
 | INS-1..4 | Insights tab | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export |
-| GLD-1..5 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite |
+| GLD-1..6 | Guilds tab | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps |
 | SAVED-1..7 | Saved tab | Save current search, a run of several terms, what changed since the last run, Edit / Rename / Delete, the login reminder and the pin, a partial run, a run that outlives test mode |
 | LAUNCH-1..2 | Launcher | The minimap button and its menu |
 | PANEL-1..3 | Panel | The landing page, General, the Minimap button row, Reset all settings |
@@ -360,6 +360,15 @@ theme, and a retired number is never reused.
   typed in ("Hi <name>! My guild is recruiting...") and sends nothing; the player drops out of the list
   (contacted). Invite shows only for a rank that may invite, sends the guild invite, and drops the player
   too. Contacted: Show brings both back.
+- **Result:**
+
+### GLD-6
+
+- **Do:** With a large history (a few weeks of play in busy cities), open the Guilds tab, click
+  **No guild**, then change the Level and Class filters a few times. Click a big guild in the list too.
+- **Expect:** No freeze or stutter on any click (BetterWho#2). The recruiting view shows "Reading your
+  sightings..." for a moment the first time, then its rows; after that a filter change keeps the old rows
+  on show until the new ones land. The right pane's detail fills a moment later.
 - **Result:**
 
 ## Saved tab

@@ -10,7 +10,8 @@ local addonName, NS = ...
 -- left, the members seen); a member's row, like a recruit's, opens that person's card.
 --
 -- THE MODEL IS modules/Guilds.lua's. The tally walks the people a step a frame (NS.Guilds.Run) and only
--- the last result is kept; the list, the detail and the recruits are read from it at paint time, so a
+-- the last result is kept; the list, the detail and the recruits are read from it a step a frame once a
+-- paint asks (NS.Guilds.NewList, NewRecruits, NewDetail; what is on show stays until the read lands), so a
 -- filter change, the Seen window or a contacted mark needs no new tally. A store change
 -- (NS.MSG.PERSON_UPDATED) repaints the views at once and marks the tally stale: while the tab is on
 -- show it is read again at most once every RELOAD_S seconds, and when the tab is next shown otherwise.
@@ -79,9 +80,14 @@ local function stockState()
 end
 local state = stockState()
 local version = 0   -- one more per filter, sort, view or store change (the views' cache key)
--- The guild list read in steps (NS.Guilds.NewList, BW-PERF): the job in flight and the cache key it is
--- for, and the last rows landed and theirs. The rows on show stay until the next lands.
-local list = { key = nil, job = nil, done = nil, items = nil }
+-- The views read in steps (NS.Guilds.NewList, NewRecruits and NewDetail; BW-PERF, BetterWho#2): per view
+-- the job in flight and the cache key it is for, and the last result landed (`items`, and the recruiting
+-- view's `total`) and its key. What is on show stays until the next lands.
+local function newSlot() return { key = nil, job = nil, done = nil, items = nil, total = nil } end
+local slots = { list = newSlot(), recruit = newSlot(), detail = newSlot() }
+local list = slots.list
+local pumping = false   -- a step is timed for the next frame (see pump)
+local pumpGen = 0       -- one more per Cancel, so a step timed before it never runs
 
 -- ── the tally ───────────────────────────────────────────────────────────────────────────────
 
@@ -113,7 +119,8 @@ function GT.Cancel()
     if state.handle then state.handle.Cancel() end
     state.serial = state.serial + 1
     state.handle = nil
-    list.key, list.job = nil, nil
+    for _, slot in pairs(slots) do slot.key, slot.job = nil, nil end
+    pumping, pumpGen = false, pumpGen + 1
 end
 
 --- Back to the stock state, the tally dropped (the suites).
@@ -122,13 +129,20 @@ function GT.ResetState()
     local serial = state.serial
     state = stockState()
     state.serial = serial
-    list.items, list.done = nil, nil
+    for _, slot in pairs(slots) do slot.items, slot.total, slot.done = nil, nil, nil end
     version = version + 1
 end
 
---- Whether a tally, or the guild list read after it, is in flight.
+--- Whether a tally, or a view read after it (the guild list, the recruiting view, a guild's detail), is in
+--- flight.
 --- @return boolean
-function GT.Loading() return state.handle ~= nil or list.job ~= nil end
+function GT.Loading()
+    if state.handle ~= nil then return true end
+    for _, slot in pairs(slots) do
+        if slot.job ~= nil then return true end
+    end
+    return false
+end
 
 --- The last tally (NS.Guilds' result), or nil before the first.
 --- @return table|nil
@@ -202,35 +216,71 @@ local function listOpts()
     return { now = time(), within = f.within, text = f.text, sort = f.sort, desc = f.desc }
 end
 
--- One step of the list read for `key`; it lands with a repaint, else the next step is a frame on.
-local function stepList(key, sync)
-    if list.key ~= key or not list.job then return end
-    if list.job.Step(NS.Store.CHUNK_MS) then
-        list.items, list.done, list.job = list.job.Result(), key, nil
+-- The reads share one step a frame (NS.Store.CHUNK_MS), the first with a job in this order, so two
+-- views opened by one click (No guild's recruiting view and its detail) never double a frame's work.
+local ORDER = { "list", "recruit", "detail" }
+
+local function activeSlot()
+    for _, name in ipairs(ORDER) do
+        if slots[name].job then return slots[name] end
+    end
+    return nil
+end
+
+-- One step of the first read in flight; one that lands repaints (unless this is the paint that asked),
+-- and while any read is left the next step is a frame on.
+local function pump(sync, gen)
+    if gen and gen ~= pumpGen then return end
+    pumping = false
+    local slot = activeSlot()
+    if not slot then return end
+    if slot.job.Step(NS.Store.CHUNK_MS) then
+        slot.items, slot.total = slot.job.Result()
+        slot.done, slot.job = slot.key, nil
         if not sync and shownOnTab() then NS.Window.Render() end
-        return
     end
+    if pumping or not activeSlot() then return end
     if C_Timer and C_Timer.After then
-        C_Timer.After(0, function() stepList(key, false) end)
+        pumping = true
+        local g = pumpGen
+        C_Timer.After(0, function() pump(false, g) end)
     else
-        stepList(key, sync)
+        pump(sync)
     end
 end
 
--- The list's rows for the cache key `key`: the last landed, a new read started when they are for
--- another key (its first step inside this paint).
-local function listView(key)
-    if list.done ~= key and list.key ~= key then
-        list.key, list.job = key, NS.Guilds.NewList(state.result, listOpts())
-        stepList(key, true)
+-- `slot`'s result for the cache key `key`: the last landed, a new read (`make(a, b)`, a job or nil)
+-- started when it is for another key, its first step inside this paint when no other read waits for its
+-- frame. Answers items, total.
+local function slotView(slot, key, make, a, b)
+    if slot.done ~= key and slot.key ~= key then
+        slot.key, slot.job = key, make(a, b)
+        if not slot.job then
+            slot.items, slot.total, slot.done, slot.key = nil, nil, key, nil
+        elseif not pumping then
+            pump(true)
+        end
     end
-    return list.items or {}
+    return slot.items, slot.total
 end
 
-local function recruitView()
+local function makeList() return NS.Guilds.NewList(state.result, listOpts()) end
+
+local function makeRecruits()
     local f = state.recruit
-    return NS.Guilds.Recruits(state.result, { level = f.level, classes = f.classes, within = f.within,
+    return NS.Guilds.NewRecruits(state.result, { level = f.level, classes = f.classes, within = f.within,
         showContacted = f.showContacted, text = f.text }, time())
+end
+
+local function makeDetail(selected, within) return NS.Guilds.NewDetail(state.result, selected, time(), within) end
+
+local function listView(key)
+    return slotView(list, key, makeList) or {}
+end
+
+local function recruitView(key)
+    local items, total = slotView(slots.recruit, key, makeRecruits)
+    return items or {}, total or 0
 end
 
 --- The footer's line: the list's "612 guilds · 9140 players", or the recruiting view's "3 of 402
@@ -651,6 +701,7 @@ end
 
 local function recruitEmpty(v)
     if not state.result then return state.handle and L["Reading your sightings..."] or nil end
+    if not slots.recruit.items and slots.recruit.job then return L["Reading your sightings..."] end
     if (v.total or 0) == 0 then return L["No unguilded player seen yet."] end
     if #v.items == 0 then return L["No one matches the filters."] end
     return nil
@@ -660,10 +711,10 @@ local function paintRecruitView(pane, v)
     paintRecruitBars(v)
     v.layout = layHeader(v.header)
     v.canInvite = NS.Guilds.CanInvite()
-    local key = version .. ":" .. state.resultSerial
-    if v.cacheKey ~= key then
-        v.cacheKey = key
-        if state.result then v.items, v.total = recruitView() else v.items, v.total = {}, 0 end
+    if state.result then
+        v.items, v.total = recruitView(version .. ":" .. state.resultSerial)
+    else
+        v.items, v.total = {}, 0
     end
     pane.items, pane.total = v.items, v.total
     local empty = recruitEmpty(v)
@@ -852,12 +903,14 @@ end
 --- @param host table
 function GT.RefreshDetail(host)
     local key = version .. ":" .. state.resultSerial .. ":" .. tostring(state.selected)
-    if host.cacheKey ~= key then
-        host.cacheKey = key
-        local filters = state.mode == "recruit" and state.recruit or state.list
-        host.detail = state.result and state.selected
-            and NS.Guilds.Detail(state.result, state.selected, time(), filters.within) or nil
+    local d
+    if state.result and state.selected then
+        local selected, filters = state.selected, state.mode == "recruit" and state.recruit or state.list
+        d = slotView(slots.detail, key, makeDetail, selected, filters.within)
+        -- the last detail landed stays on show only while it is the selected guild's
+        if d and d.guild ~= selected then d = nil end
     end
+    host.detail = d
     showParts(host, host.detail ~= nil)
     if host.detail then paintDetail(host, host.detail) end
 end
