@@ -77,6 +77,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | Capital cities (*Record in capital cities*) | 20 (faction capitals and expansion hubs) | the 6 vanilla capitals | `defaults/Capitals.lua`, picked once by `ClientKey()` in `modules/Capture.lua` |
 | The Group Finder applicant look-up button | yes | no (owner: not now) | `core/Compat.lua` `HookApplicantMember`, `ForClient({ "retail" })` (clients-§4) |
 | The card's Raider.IO section and M+ tag | when the Raider.IO addon is loaded (`RaiderIO.GetProfile`) | none (spec §2) | `core/Compat.lua` `RaiderIOProfile`, `ForClient({ "retail" })` (clients-§4) |
+| The ranged slot as a gear slot (`NS.Inspect.GEAR_SLOTS`) | no: sixteen slots | yes: seventeen | `modules/Inspect.lua`, `ForClient({ "forever" })` (clients-§4) |
 | Another player's talents (the inspect cache) | the loadout import string | none (no readable trees, probe P-TALENTS) | `core/Compat.lua` `InspectTalents`, `ForClient({ "retail" })` (clients-§4) |
 
 A character's name is read through `NS.Compat.UnitCharacterName`, which answers "First Surname" with no

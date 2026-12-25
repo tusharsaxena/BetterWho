@@ -139,7 +139,7 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
 
-### test_inspect.lua (24)
+### test_inspect.lua (27)
 
 - inspect_queue_throttle
 - inspect_skips_in_combat
@@ -154,7 +154,7 @@ Total.
 - inspect: target and roster events request auto inspects, combat's end resumes
 - inspect: a person met only by an inspect is kept by it through the prune
 - inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
-- inspect_slots: sixteen gear slots, each an item, empty or pending
+- inspect_slots: every gear slot is an item, empty or pending; WoW Forever's ranged slot is one
 - inspect_retry: a pending slot is read again until its link loads, and only then is the inspect released
 - inspect_retry_bounded: the retries stop after about three seconds, and the partial read is tried again soon
 - inspect_retry_leaves: a target who leaves during the retries keeps what was read
@@ -165,6 +165,9 @@ Total.
 - inspect_link_whole: an item's enchant, gems and suffix stay in the stored link
 - inspect_hidden_item: a slot whose id is a secret holds an item, so the known link stays
 - inspect_retry_quiet: a retry that learns nothing stores nothing and tells nobody
+- inspect_partial_kept_link: a read with a slot not loaded is incomplete, even when a kept link fills it
+- inspect_extra_slots: the shirt and the tabard keep a known link and take one that loads on a retry
+- inspect_partial_carries: an incomplete read keeps the level, spec and talents it has no answer for
 
 ### test_who.lua (13)
 
@@ -592,7 +595,7 @@ Total.
 | test_store_roster.lua | 5 |
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
-| test_inspect.lua | 24 |
+| test_inspect.lua | 27 |
 | test_who.lua | 13 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 8 |
@@ -630,4 +633,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **428** |
+| **Total** | **431** |

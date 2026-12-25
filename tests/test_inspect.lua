@@ -315,11 +315,13 @@ local function inspectTarget()
     ready("Player-1-0A")
 end
 
-test("inspect_slots: sixteen gear slots, each an item, empty or pending", fresh(function()
-    assertEqual(#Inspect.GEAR_SLOTS, 16)
+test("inspect_slots: every gear slot is an item, empty or pending; WoW Forever's ranged slot is one", fresh(function()
+    local count = T.forever and 17 or 16
+    assertEqual(#Inspect.GEAR_SLOTS, count)
     local set = {}
     for _, slot in ipairs(Inspect.GEAR_SLOTS) do set[slot] = true end
     assertTrue(not set[4] and not set[19], "shirt and tabard are not gear")
+    assertEqual(set[18] == true, T.forever, "the ranged slot, on WoW Forever alone")
     M.__units.target = unitRow{ ids = { [5] = 12927 } }
     inspectTarget()
     local i = Store.Person(DAE()).inspect
@@ -331,7 +333,7 @@ test("inspect_slots: sixteen gear slots, each an item, empty or pending", fresh(
     assertEqual(i.slots[4], nil, "the shirt has no state")
     local n = 0
     for _ in pairs(i.slots) do n = n + 1 end
-    assertEqual(n, 16)
+    assertEqual(n, count)
     assertEqual(#M.__itemRequests, 1, "the client is asked for the missing item")
     assertEqual(M.__itemRequests[1], 12927)
 end))
@@ -492,4 +494,82 @@ test("inspect_retry_quiet: a retry that learns nothing stores nothing and tells 
     -- red under: a store at every retry
     assertEqual(updates, 1, "nothing new, nothing sent")
     assertEqual(Store.Person(DAE()).inspect.slots[1], "pending")
+end))
+
+-- ── incomplete reads (the UX redesign's F4) ─────────────────────────────────────────────────────
+
+-- Run the retries of the read in progress out.
+local function runRetries()
+    for _ = 1, Inspect.RETRIES do M.__fireTimers() end
+end
+
+test("inspect_partial_kept_link: a read with a slot not loaded is incomplete, even when a kept link fills it", fresh(function(tick)
+    M.__units.target = unitRow()
+    inspectTarget()
+    assertEqual(Store.Person(DAE()).inspect.partial, nil, "every slot answered: complete")
+    tick(Inspect.SPACING)
+    M.__units.target = unitRow{ items = { [16] = BLADE }, ids = { [1] = 19019 } }
+    inspectTarget()
+    runRetries()
+    local i = Store.Person(DAE()).inspect
+    assertEqual(i.slots[1], "item", "the known link fills the slot")
+    -- red under: a delay read off the merged slots
+    assertEqual(i.partial, true)
+    tick(Inspect.PARTIAL_TTL)
+    assertEqual(Inspect.Request("target", false), "queued", "asked again soon")
+    M.__units.target.items[1] = HELM
+    Inspect.Pump()
+    ready("Player-1-0A")
+    assertEqual(Store.Person(DAE()).inspect.partial, nil, "a whole read ends it")
+    tick(Inspect.PARTIAL_TTL)
+    assertEqual(Inspect.Request("target", false), "fresh")
+end))
+
+test("inspect_extra_slots: the shirt and the tabard keep a known link and take one that loads on a retry", fresh(function(tick)
+    M.__units.target = unitRow{ items = { [1] = HELM, [4] = OTHER, [19] = BLADE } }
+    inspectTarget()
+    tick(Inspect.SPACING)
+    M.__units.target = unitRow{ items = { [1] = HELM }, ids = { [4] = 777, [19] = 888 } }
+    inspectTarget()
+    local i = Store.Person(DAE()).inspect
+    -- red under: an extra slot read for its link alone
+    assertEqual(i.items[4], OTHER, "the same shirt, its link not loaded")
+    assertEqual(i.items[19], nil, "another tabard: the old link is wrong")
+    assertEqual(i.slots[4], nil, "no state of its own")
+    assertEqual(i.partial, nil, "and never makes the read incomplete")
+    tick(Inspect.SPACING)
+    M.__units.target = unitRow{ items = { [1] = HELM }, ids = { [5] = 12927, [19] = 19020 } }
+    inspectTarget()
+    assertEqual(Store.Person(DAE()).inspect.items[4], nil, "a shirt taken off")
+    M.__units.target.items[19] = BLADE
+    M.__fireTimers()
+    -- red under: a retry that stores only when a gear slot changed
+    assertEqual(Store.Person(DAE()).inspect.items[19], BLADE)
+end))
+
+test("inspect_partial_carries: an incomplete read keeps the level, spec and talents it has no answer for", fresh(function(tick)
+    M.__units.target = unitRow()
+    inspectTarget()
+    local talents = Store.Person(DAE()).inspect.talents
+    tick(Inspect.SPACING)
+    M.__units.target = { name = "Dae'gun", realm = "Argent Dawn", guid = "Player-1-0A", ids = { [1] = 19019 } }
+    inspectTarget()
+    local i = Store.Person(DAE()).inspect
+    -- red under: an ids-only read that replaces the whole inspect
+    assertEqual(i.ilvl, 612.4)
+    assertEqual(i.spec, 71)
+    assertEqual(i.talents, talents)
+    -- the read completes, still without a level: nothing has answered it
+    M.__units.target.items = { [1] = HELM }
+    M.__fireTimers()
+    i = Store.Person(DAE()).inspect
+    assertEqual(i.partial, nil)
+    assertEqual(i.ilvl, 612.4)
+    tick(Inspect.SPACING)
+    M.__units.target = unitRow{ ilvl = 620, spec = 72, talents = false, ids = { [5] = 777 } }
+    inspectTarget()
+    i = Store.Person(DAE()).inspect
+    assertEqual(i.ilvl, 620, "a later read answers them")
+    assertEqual(i.spec, 72)
+    assertEqual(i.talents, nil, "another specialization: the old talents are wrong")
 end))

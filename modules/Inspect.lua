@@ -4,12 +4,14 @@ local _, NS = ...
 -- a time and stored on the person (NS.Store.SetInspect), so the card shows them long after the player
 -- has gone. Adapted from Drop Watcher's inspect broker, cut down to what a card needs.
 --
--- WHAT IS STORED. person.inspect = { t, ilvl, items = {[slot] = link}, slots = {[slot] = state}, spec,
--- talents } (docs/schema.md): `t` the time of the read, `ilvl` the client's equipped item level, `items`
--- the links that answered, `slots` what is known of each of the sixteen GEAR_SLOTS (below), `spec` the
+-- WHAT IS STORED. person.inspect = { t, ilvl, items = {[slot] = link}, slots = {[slot] = state}, partial,
+-- spec, talents } (docs/schema.md): `t` the time of the read, `ilvl` the client's equipped item level, `items`
+-- the links that answered, `slots` what is known of each of the GEAR_SLOTS (below), `partial` true for a read
+-- that ended with a slot whose link never came (a known link may still fill it), `spec` the
 -- specialization id (class-wide on WoW Forever, forever-quirks-§6) and `talents` the loadout import string
 -- (Retail only, probe P-TALENTS). Each read replaces the last, but never drops a link already
--- known for an item it saw without its link (Store.SetInspect); a read with neither an item nor an item
+-- known for an item it saw without its link, and an incomplete one keeps the last level, spec and
+-- talents it does not answer (Store.SetInspect); a read with neither an item nor an item
 -- level (the client cleared its inspect first) stores nothing.
 -- Secret values are skipped field by field (spec §6.1).
 --
@@ -69,12 +71,13 @@ Inspect.RETRY_EVERY   = 0.6    -- seconds between two reads of the slots still p
 Inspect.RETRIES       = 5      -- reads after the first, about three seconds in all
 Inspect.PARTIAL_TTL   = 60     -- seconds: TTL for a person whose last inspect ended with pending slots
 
---- The sixteen gear slots in the card's order: head, neck, shoulders, back, chest, wrists, hands, waist,
---- legs, feet, the two rings, the two trinkets, main hand, off hand.
+--- The gear slots in the card's order: head, neck, shoulders, back, chest, wrists, hands, waist, legs,
+--- feet, the two rings, the two trinkets, main hand, off hand; on WoW Forever the ranged slot last.
 Inspect.GEAR_SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17 }
--- Read for their links alone, with no state and no retry of their own: the shirt and the tabard, which
--- are not gear, and WoW Forever's ranged slot.
-local EXTRA_SLOTS = { 4, 18, 19 }
+-- Read with no state and no retry of their own: the shirt and the tabard, which are not gear.
+local EXTRA_SLOTS = { 4, 19 }
+local ranged = NS.Compat.ForClient({ "forever" }) and Inspect.GEAR_SLOTS or EXTRA_SLOTS
+ranged[#ranged + 1] = 18
 
 --- The clock the spacing and timeouts read (seconds, GetTime). A field so the suites can hold it.
 --- @return number
@@ -181,6 +184,23 @@ local function readSlot(rd, unit, slot)
     return news
 end
 
+-- Read one of the EXTRA_SLOTS: its link, else its id (true for a hidden one), by which the store keeps a
+-- link it knows. Answers whether a link or a new id came.
+local function readExtra(rd, unit, slot)
+    if rd.items[slot] then return false end
+    local link = NS.Compat.InventoryItemLink(unit, slot)
+    if link then
+        rd.items[slot] = link
+        return true
+    end
+    local id, hidden = NS.Compat.InventoryItemID(unit, slot)
+    id = id or hidden
+    if not id or id == rd.ids[slot] then return false end
+    rd.ids[slot] = id
+    NS.Compat.RequestItemData(id)
+    return true
+end
+
 -- How many of `slots` are in `state`.
 local function countSlots(slots, state)
     local n = 0
@@ -202,10 +222,9 @@ local function readGear(rd, unit)
     if rd.bare then
         for _, slot in ipairs(Inspect.GEAR_SLOTS) do rd.slots[slot] = "pending" end
     end
-    for _, slot in ipairs(EXTRA_SLOTS) do
-        rd.items[slot] = rd.items[slot] or NS.Compat.InventoryItemLink(unit, slot)
-    end
-    return changed and not (wasBare and rd.bare)
+    changed = changed and not (wasBare and rd.bare)
+    for _, slot in ipairs(EXTRA_SLOTS) do changed = readExtra(rd, unit, slot) or changed end
+    return changed
 end
 
 -- Read `unit` (which holds the read's GUID) and store what is better than before.
@@ -307,9 +326,10 @@ local function insert(job)
     table.insert(queue, at, job)
 end
 
--- How long the stored inspect `ins` counts as fresh: TTL, or PARTIAL_TTL while a slot is pending.
+-- How long the stored inspect `ins` counts as fresh: TTL, or PARTIAL_TTL for an incomplete one (one
+-- stored before `partial` was kept says so by a pending slot).
 local function freshFor(ins)
-    if countSlots(ins.slots or {}, "pending") == 0 then return Inspect.TTL end
+    if not ins.partial and countSlots(ins.slots or {}, "pending") == 0 then return Inspect.TTL end
     return math.min(Inspect.PARTIAL_TTL, Inspect.TTL)
 end
 
