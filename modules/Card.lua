@@ -83,8 +83,8 @@ function Card.ConfirmForget(key)
     return gone
 end
 
---- A pretend history (test mode's, a simulation's) was taken away: the popup, the full card and the
---- party summary close when they show one of its people, so no note typed there makes them a real person.
+--- A pretend history (test mode's, a simulation's) was taken away: the popup and the full card close
+--- when they show one of its people, so no note typed there makes them a real person.
 --- @param isSample function(key) -> boolean
 function Card.CloseSamples(isSample)
     local inPopup, inCard = NS.Popup.Key(), NS.MainWindow.CardKey()
@@ -96,7 +96,6 @@ function Card.CloseSamples(isSample)
         NS.MainWindow.ClearCard()
         CV.DropDrafts(inCard)
     end
-    NS.PartySummary.CloseSamples(isSample)
 end
 
 -- The Forget question belongs to the history it was asked over: test mode and a simulation bring another,

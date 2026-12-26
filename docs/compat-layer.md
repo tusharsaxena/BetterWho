@@ -102,6 +102,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `UnitRole(unit)` | the role given in the group (`TANK`, `HEALER`, `DAMAGER`), or nil | `UnitGroupRolesAssigned` |
 | `SpecRole(id)` | the role of a specialization, Retail only, or nil | `GetSpecializationRoleByID` |
 | `InstanceKind()` | `dungeon` (a scenario too), `raid` or `battleground` (an arena too) and the map id; nil outside | `IsInInstance`, `GetInstanceInfo` |
+| `PlayerDead()` | whether the player is dead or a ghost (false with no API or a secret answer) | `UnitIsDeadOrGhost` |
 | `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |
 | `InviteByName(name)` | invites `name` to the group | `C_PartyInfo.InviteUnit`, `InviteUnit` |
 | `AddFriend(name)`, `AddIgnore(name)` | add `name` to the friends or ignore list | `C_FriendList.AddFriend`, `C_FriendList.AddIgnore` |

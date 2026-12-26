@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-727%2F727_passing-green)
+![Tests](https://img.shields.io/badge/Tests-764%2F764_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -79,6 +79,12 @@ Shift-click a name in chat, or pick **Better Who** from a player's right-click m
 card in a small window in the middle of the screen. The mark in the big card's corner opens it too. Drag it once and it opens there from then on. You can write your
 note right on it, and **Open full card** takes you to the big one.
 
+### After a group
+
+When a dungeon, raid or battleground is done, or your group breaks up, a window lists the people you were with.
+Give each one to five stars, add a tag, write a note. It never opens in combat, and `/bwho party` brings
+the last one back.
+
 ### Guilds
 
 The Guilds tab lists every guild you've seen, with its size, its activity, how many
@@ -101,7 +107,7 @@ weekday-by-hour grid that runs from green to red the busier the hour.
 `/bwho skin` opens the skin picker. While it's up the window shows sample data so you can see each skin
 on something real-looking; **Apply** keeps your pick, and closing without it puts everything back.
 `/bwho test` fills every tab with sample players so you can look around safely, and `/bwho sim` opens a
-simulator that plays a busy `/who`, a walk through town or a dungeon run. Neither one touches your real
+simulator that plays a busy `/who`, a walk through town, a dungeon run or a group to rate. Neither one touches your real
 history.
 
 Everything else is under **Settings → AddOns → Ka0s Better Who**, and `/bwho help` (or `/betterwho

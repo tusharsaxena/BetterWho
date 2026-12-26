@@ -410,21 +410,9 @@ function PS.ResetPosition()
     if PS.IsShown() then spot.Apply(shownHeight) end
 end
 
---- A pretend history was taken away (NS.Card.CloseSamples): close when it lists one of its people, and drop
---- what was being typed, so it makes nobody a real person.
---- @param isSample function(key) -> boolean
-function PS.CloseSamples(isSample)
-    local any = false
-    for _, it in ipairs(items) do
-        if isSample(it.key) then
-            CV.DropDrafts(it.key)
-            any = true
-        end
-    end
-    if any then PS.Hide() end
-end
-
--- `key` changed, or many people did (nil): someone no longer known drops out, and the rows are painted again.
+-- `key` changed, or many people did (nil): someone no longer known drops out, and the rows are painted
+-- again. Test mode and a simulation send nil at both ends, each after CardView.SettleDrafts: the people of the
+-- other history all drop out, and the window closes.
 local function changed(_, key)
     if not PS.IsShown() then return end
     local left, concerns = {}, key == nil

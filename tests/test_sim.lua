@@ -222,6 +222,29 @@ test("testsim_party: a dungeon run ends in the party summary, through the real e
     assertTrue(NS.Groups.now ~= realNow, "the clock is the real one again")
 end))
 
+test("testsim_party_waits: a real group's summary held as a session starts is shown once it stops", session(function()
+    local asks, dead, realAsk, realDead = {}, true, NS.PartySummary.Ask, M.UnitIsDeadOrGhost
+    NS.PartySummary.Ask = function(run) asks[#asks + 1] = run end
+    M.UnitIsDeadOrGhost = function() return dead end
+    local root, now = Store.__parts.home(), NS.PartyRun.now()
+    root.partyRun = { pending = { start = now - 3600, stop = now, kind = "dungeon", place = "Blackmaw Hold",
+        members = { { key = Store.Key("Realperson", "Argent Dawn"), joined = now - 3600 } } } }
+    local ok, err = pcall(function()
+        NS.bus:SendMessage(NS.MSG.GROUP_SYNCED)
+        assertEqual(#asks, 0, "the player is dead")
+        assertTrue(NS.Sim:Start({ scenario = "world" }), "started")
+        dead = false
+        playAll()
+        assertEqual(#asks, 0)
+        NS.Sim:Stop()
+        -- red under: an ask that waits for the next fight to end
+        assertEqual(#asks, 1)
+        assertEqual(asks[1].place, "Blackmaw Hold")
+    end)
+    NS.PartySummary.Ask, M.UnitIsDeadOrGhost, root.partyRun = realAsk, realDead, nil
+    if not ok then error(err, 0) end
+end))
+
 test("testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads", session(function()
     assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
     for _ = 1, 30 do
