@@ -110,7 +110,10 @@ spill rule).
   specialization has one. On WoW Forever a PvP rank shows as a number while the player's faction is not known.
 - The talents one by one (feedback 2): an inspect from before the ranks were read has the points of each tree
   and no more; the talent window then says the talents are read at the next inspect. The tree itself is drawn from
-  a layout read once per class or spec and game build, so the first inspect of one takes a little longer. **Show in
+  a layout read once per class or spec and game build, so the first inspect of one takes a little longer. After a patch
+  that renumbers talents, the players inspected before it show their points alone, with the same line. When an
+  inspect gets the points and no talents, the last ones stay only while nothing says the build changed, and the
+  window then dates them by their own read. **Show in
   game window** needs a loadout string, and is not offered without one or in combat.
 - Statistics (feedback 2): only the figures on Better Who's own list (`defaults/Statistics.lua`) are read, one player
   at a time, behind the inspect, never in combat, and never while the achievement window is open or another

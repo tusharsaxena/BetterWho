@@ -75,6 +75,11 @@ The wall clock is headless Lua on a developer machine, judged against the budget
 a machine under load the steps' largest figures rise (the same scenarios read 10 to 18 ms under a load
 average of 20). Compare within a run.
 
+Test mode's first start in a session makes the sample people's talent layouts, ranks and statistics and costs about
+2.1 MB; later starts take those as they are (`modules/TestData.lua`), write the people, their sightings and groups
+again, and cost about 1.3 MB. `testModeToggle` holds the first, the dearest. `load_150k` includes it: a fresh
+install's login shows the skin picker over the sample world.
+
 ## The global cap
 
 `Store.GLOBAL_CAP` stays at **150,000 sightings** (builder's call, from the scenarios above): at that

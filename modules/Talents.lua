@@ -11,6 +11,10 @@ local _, NS = ...
 -- node and its spell; the next ones only the nodes of the layout, until the game's build changes. Anything
 -- the client will not say plainly ends the read with nothing: the split stays, the nodes stay empty.
 --
+-- AFTER A PATCH the layout may be newer than someone's ranks. A rank the layout has no place for (its node or its
+-- choice is gone) means the talents were renumbered: none of that person's are drawn until their next inspect,
+-- since a learned one would show as untaken. A rank over the most is no such sign: gear can grant one.
+--
 -- THE TREES. WoW Forever's nodes name the groups they are in, and the trees are groups. Retail's go by what
 -- they cost: the class's currency or the specialization's; one with no cost goes to the tree whose columns it
 -- stands in, and a hero tree's node names its tree. Both hero trees of a specialization are kept, and For
@@ -230,6 +234,28 @@ local function nodesOf(layout, tree, ranks, entries)
     return out
 end
 
+-- Whether every rank of a build has its place in `layout` (AFTER A PATCH).
+local function fits(layout, ranks, entries)
+    local left = 0
+    for _ in pairs(ranks) do left = left + 1 end
+    for _, n in ipairs(layout.nodes) do
+        local entry = entries[n.id]
+        if entry and n.entries and not n.entries[entry] then return false end
+        if ranks[n.id] then left = left - 1 end
+    end
+    return left == 0
+end
+
+-- The layout, the ranks and the choices to draw the inspect of the person `p` with, or nil when either is not
+-- known or they do not belong together.
+local function buildOf(p)
+    local layout = p.inspect.ranks and NS.Store.TalentLayout(layoutKey(p))
+    if not layout then return nil end
+    local ranks, entries = unpackRanks(p.inspect.ranks)
+    if not fits(layout, ranks, entries) then return nil end
+    return layout, ranks, entries
+end
+
 -- "Hunter 31/0/20" on WoW Forever, "Fury Warrior" on Retail.
 local function headlineOf(p, trees)
     local words = {}
@@ -247,23 +273,23 @@ end
 
 --- Someone's talents as they are drawn, or nil when no inspect read their split: { class, headline, t, trees =
 --- { { name, icon, points, nodes = { { col, row, rank, max, spell, icon } } } } }. `nodes` holds every talent
---- of the tree, untaken ones at rank 0, and is empty when the ranks or the layout are not known.
+--- of the tree, untaken ones at rank 0, and is empty when the ranks or the layout are not known. `t` is when the
+--- split was read, or the talents where those are older.
 --- @param key string
 --- @return table|nil
 function Talents.For(key)
     local p = NS.Store.Person(key)
     local ins = p and p.inspect
     if not (ins and ins.trees and ins.trees[1]) then return nil end
-    local layout = ins.ranks and NS.Store.TalentLayout(layoutKey(p))
-    local ranks, entries
-    if layout then ranks, entries = unpackRanks(ins.ranks) end
+    local layout, ranks, entries = buildOf(p)
     local trees = {}
     for i, t in ipairs(ins.trees) do
         local at = layout and layoutTree(layout, t.name, i)
         trees[i] = { name = t.name, icon = t.icon, points = t.points,
             nodes = at and nodesOf(layout, at, ranks, entries) or {} }
     end
-    return { class = p.class, headline = headlineOf(p, trees), t = ins.treesT or ins.t, trees = trees }
+    return { class = p.class, headline = headlineOf(p, trees), t = layout and ins.ranksT or ins.treesT or ins.t,
+        trees = trees }
 end
 
 --- Whether OpenInGame has a build of `key`'s to show: their last inspect gave a loadout string.

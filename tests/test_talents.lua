@@ -149,6 +149,40 @@ test("talents_read: a frame's share at a time, and another's inspect in between 
     assertTrue(ins("Zul").trees ~= nil)
 end))
 
+test("talents_read: the PvP figures that come in between two frames of the ranks are kept", fresh(function()
+    Talents.NODES = 2
+    M.__inspect.kills = 77
+    M.__units.target = unitRow()
+    send()
+    addon.OnInspectReady(addon, "INSPECT_READY", A)
+    M.__fireTimers()
+    assertEqual(ins().ranks, nil, "the ranks are half read")
+    addon.OnInspectHonor(addon, "INSPECT_HONOR_UPDATE")
+    for _ = 1, 6 do M.__fireTimers() end
+    assertEqual(ins().ranks, "11:5,12:2,21:3")
+    assertEqual(Inspect.QueueState().inFlight, nil)
+    -- red under: a flight that ends on an update nobody read
+    assertEqual(ins().pvp and ins().pvp.kills, 77)
+end))
+
+test("talents_read: someone forgotten while the ranks are read is not stored again", fresh(function()
+    for _, how in ipairs({ "Forget", "Purge" }) do
+        Talents.NODES = 2
+        M.__units.target = unitRow()
+        inspect()
+        assertTrue(ins() ~= nil)
+        Store[how](key())
+        for _ = 1, 6 do M.__fireTimers() end
+        -- red under: a later store of the same read
+        assertEqual(Store.Person(key()), nil, how)
+        assertEqual(Inspect.QueueState().inFlight, nil, how)
+        Talents.NODES = 40
+        inspect()
+        assertEqual(ins().ranks, "11:5,12:2,21:3", "a new inspect stores them")
+        Store.Forget(key())
+    end
+end))
+
 test("talents_read: a secret or a missing piece keeps the split and no node", fresh(function()
     M.__units.target = unitRow()
     M.__inspect.nodes[2].activeRank = T.secret(2)
@@ -185,6 +219,74 @@ test("talents_store: ranks outlive a read without them only while the split is t
     assertEqual(ins().ranks, nil)
 end))
 
+test("talents_store: another loadout drops the ranks kept, and ranks nobody read again keep their own date", fresh(function()
+    local function read(points)
+        M.__units.target = unitRow{ talents = points }
+        clock = clock + 60
+        Talents.NODES = 2
+        Inspect.Request("target", true)
+        Inspect.Pump()
+        ready()
+        Inspect.OnNotifyInspect()   -- another addon's inspect ends the ranks' read
+        for _ = 1, 4 do M.__fireTimers() end
+        Talents.NODES = 40
+    end
+    M.__units.target = unitRow{ talents = "AAA" }
+    inspect()
+    local first = T0 + clock
+    read("AAA")
+    assertEqual(ins().ranks, "11:5,12:2,21:3", "the same loadout")
+    assertEqual(ins().treesT, T0 + clock)
+    assertEqual(Talents.For(key()).t, first, "the talents drawn are the first read's")
+    read("BBB")
+    -- red under: a split taken for the build
+    assertEqual(ins().ranks, nil)
+    assertEqual(#Talents.For(key()).trees[1].nodes, 0)
+    assertEqual(Talents.For(key()).t, T0 + clock, "the split is today's")
+    -- no loadout to compare: kept, under the date they were read
+    M.__units.target = unitRow{ talents = false }
+    inspect()
+    first = T0 + clock
+    read(false)
+    assertEqual(ins().ranks, "11:5,12:2,21:3")
+    assertEqual(Talents.For(key()).t, first)
+    read("CCC")
+    read("CCC")
+    -- red under: a loadout that matches the last read's taken for the ranks' own
+    assertEqual(Talents.For(key()).t, first)
+    inspect()
+    assertEqual(Talents.For(key()).t, T0 + clock)
+end))
+
+test("talents_store: another character of the same name takes over nothing", fresh(function()
+    local function put(guid, data)
+        data.ilvl = 60
+        Store.SetInspect({ name = "Sefa", realm = "Argent Dawn", class = "HUNTER", guid = guid }, data)
+    end
+    local full = { t = T0, spec = 253, talents = "AAA", trees = { { name = "A", points = 5 } }, ranks = "11:5",
+        pvp = { kills = 9 }, items = { [1] = HELM } }
+    put(A, full)
+    Store.SetStatistics({ name = "Sefa", realm = "Argent Dawn", guid = A }, { t = T0, values = { [588] = 289 } })
+    put(nil, { t = T0 + 1, spec = 253 })
+    assertEqual(ins().pvp.kills, 9, "a read that names no GUID is the same person's")
+    -- a sighting of the new one has moved the person's GUID before the inspect
+    Store.Record({ name = "Sefa", realm = "Argent Dawn", guid = B, zone = "Durotar", source = "target", t = T0 + 2 })
+    local at, last = Store.LastInspect(B)
+    assertEqual(at, key())
+    -- red under: the old one's inspect counting as this one's, so that they are not inspected
+    assertEqual(last, nil)
+    assertEqual(Store.StatisticsAt(B), nil)
+    put(B, { t = T0 + 3, spec = 253, slots = { [1] = "pending" } })
+    local i = ins()
+    assertEqual(i.trees, nil)
+    assertEqual(i.ranks, nil)
+    assertEqual(i.pvp, nil)
+    assertEqual(i.talents, nil)
+    assertEqual(i.items[1], nil)
+    assertEqual(Store.Statistics(key()), nil, "nor the statistics")
+    assertTrue(select(2, Store.LastInspect(B)) ~= nil)
+end))
+
 test("talents_for: the headline, the split and every talent of each tree", fresh(function()
     M.__units.target = unitRow()
     inspect()
@@ -211,6 +313,28 @@ test("talents_for: the headline, the split and every talent of each tree", fresh
     ins().trees = nil
     assertEqual(Talents.For(key()), nil)
     assertEqual(Talents.For("nobody"), nil)
+end))
+
+test("talents_for: ranks a later layout does not hold are not known, never a talent at 0", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    assertEqual(#Talents.For(key()).trees[1].nodes, 3)
+    -- a patch gives a talent another number, and the next of the class brings the new layout
+    M.GetBuildInfo = function() return "1.1", "778" end
+    M.__inspect.nodes[1].ID = 99
+    M.__units.target = unitRow{ name = "Zul", guid = B }
+    inspect(B)
+    assertEqual(#Talents.For(key("Zul")).trees[1].nodes, 3)
+    local s = Talents.For(key())
+    -- red under: the old number drawn as untaken
+    assertEqual(#s.trees[1].nodes, 0)
+    assertEqual(#s.trees[2].nodes, 0, "half a build is none")
+    assertEqual(s.trees[1].points, 7, "the split stays")
+    -- a choice given another number, and a rank over the most, as gear can grant
+    ins("Zul").ranks = "99:6,22:1:221"
+    assertEqual(Talents.For(key("Zul")).trees[1].nodes[1].rank, 6)
+    ins("Zul").ranks = "99:5,22:1:777"
+    assertEqual(#Talents.For(key("Zul")).trees[2].nodes, 0)
 end))
 
 if not T.forever then

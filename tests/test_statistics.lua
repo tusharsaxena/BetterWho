@@ -20,7 +20,11 @@ local function fresh(fn)
     end
 end
 
-local function put(values, t) return Store.SetStatistics(WHO, { t = t or T0, values = values }) end
+-- Statistics follow an inspect, so there is one first.
+local function put(values, t, who)
+    Store.SetInspect(who or WHO, { t = t or T0, ilvl = 60 })
+    return Store.SetStatistics(who or WHO, { t = t or T0, values = values })
+end
 
 local function texts(list)
     local out = {}
@@ -108,6 +112,38 @@ test("statistics_store: they go with the person: Forget, and Purge even where a 
     assertTrue(Store.TalentLayout("HUNTER") ~= nil, "a layout is the game's, not history")
 end))
 
+test("statistics_store: nobody without an inspect gets any, so a read still waiting brings nobody back", fresh(function()
+    local function late() return Store.SetStatistics(WHO, { t = T0 + 5, values = { [98] = 11 } }) end
+    assertEqual(late(), nil)
+    local key = put({ [98] = 10 })
+    Store.Forget(key)
+    -- red under: a write that makes the person it is about
+    assertEqual(late(), nil)
+    assertEqual(Store.Person(key), nil)
+    put({ [98] = 10 })
+    Store.SetNote(key, "Good tank")
+    Store.Purge()
+    assertEqual(late(), nil)
+    assertEqual(Store.Statistics(key), nil)
+end))
+
+test("statistics_store: another character of the same name starts from nothing", fresh(function()
+    local key = put({ [588] = 289, [98] = 1204 })
+    local new = { name = "Sefa", realm = "Argent Dawn", guid = "Player-1-0C", class = "HUNTER" }
+    Store.Record({ name = "Sefa", realm = "Argent Dawn", guid = new.guid, zone = "Durotar", source = "who", t = T0 + 1 })
+    Store.SetStatistics(new, { t = T0 + 2, values = { [98] = 3 } })
+    local s = Store.Statistics(key)
+    -- red under: the old one's kills under the new one's name
+    assertEqual(s.values[588], nil)
+    assertEqual(s.values[98], 3)
+    Store.SetStatistics({ name = "Sefa", realm = "Argent Dawn" }, { t = T0 + 3, values = { [588] = 1 } })
+    assertEqual(Store.Statistics(key).values[98], 3, "a read that names no GUID is the same person's")
+    -- figures from before the GUID was kept are taken for the person's own
+    Store.Person(key).stats.guid = nil
+    Store.SetStatistics(new, { t = T0 + 4, values = { [588] = 2 } })
+    assertEqual(Store.Statistics(key).values[98], 3)
+end))
+
 test("statistics_store: the prune keeps a recent person and drops them with a capped nearby inspect", fresh(function()
     local key = put({ [98] = 10 })
     repeat until Store.Prune(T0 + 60, 1000)
@@ -115,7 +151,7 @@ test("statistics_store: the prune keeps a recent person and drops them with a ca
     assertTrue(Store.Statistics(key) ~= nil, "read a minute ago")
     local cap = Store.NEARBY_CAP
     Store.NEARBY_CAP = 0
-    Store.SetInspect(WHO, { t = T0, ilvl = 60, nearby = true })
+    Store.Person(key).inspect.nearby = true
     repeat until Store.Prune(T0 + 60, 1000)
     Store.NEARBY_CAP = cap
     assertEqual(Store.Person(key).inspect, nil)
