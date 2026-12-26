@@ -6,10 +6,17 @@ local _, NS = ...
 --
 -- A PARTIAL READ never loses what is known. The client answers an inspect in pieces, so a slot can hold
 -- an item whose link it has not loaded: the link already kept for the same item stays, and so do the item
--- level, the spec and the talents such a read had no answer for.
+-- level, the spec and the talents such a read had no answer for. The talent trees and the PvP figures
+-- come from calls that name no player, so a read often may not ask (modules/Inspect.lua): one without them
+-- is incomplete there, whatever its slots say, and keeps the last ones. Trees go with a changed spec.
+--
+-- NEARBY. `nearby = true` marks an inspect only the nearby pass asked for. One made for any other reason
+-- clears it for good: a later nearby read refreshes that inspect and does not mark it again.
 --
 -- THE CAPTURE ENGINE'S ROOT. An inspect is the engine's own write, so it goes to the real history past test
--- mode's overlay (modules/Store.lua, THE OVERLAY).
+-- mode's overlay (modules/Store.lua, THE OVERLAY), and LastInspect, which the engine decides by, reads there.
+--
+-- Store.Titled is here too: the one reader of a stored title, for whatever draws a person's name.
 --
 -- LOAD ORDER. LOAD-BEARING: after modules/Store.lua, whose Store.__parts it reads at FILE SCOPE.
 
@@ -65,30 +72,64 @@ local function mergeSlots(data, items, known)
     return slots, partial
 end
 
+-- A read's talent trees { { name?, icon?, points } } copied plain, or nil: none, or points not plain.
+local function plainTrees(given)
+    if type(given) ~= "table" then return nil end
+    local out = {}
+    for i, tree in ipairs(given) do
+        local points = type(tree) == "table" and plainNumber(tree.points)
+        if not points then return nil end
+        out[i] = { name = plainText(tree.name), icon = plainNumber(tree.icon) or plainText(tree.icon), points = points }
+    end
+    return out[1] and out or nil
+end
+
+local BRACKETS = { "v2", "v3", "rbg", "shuffle", "blitz" }
+
+-- A read's PvP figures { honor?, kills?, ratings? } copied plain, or nil with none.
+local function plainPvP(given)
+    if type(given) ~= "table" then return nil end
+    local ratings = {}
+    for _, b in ipairs(BRACKETS) do
+        local v = type(given.ratings) == "table" and plainNumber(given.ratings[b])
+        if v and v > 0 then ratings[b] = v end
+    end
+    local out = { honor = plainNumber(given.honor), kills = plainNumber(given.kills),
+        ratings = next(ratings) and ratings or nil }
+    return next(out) and out or nil
+end
+
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
--- when this read has no answer and either read was incomplete (the client had not sent it all yet). The
--- old talents go with a changed spec.
+-- when this read has no answer and either read was incomplete (the client had not sent it all yet); its
+-- trees and PvP figures, each kept whenever this read has none (A PARTIAL READ). The old talents and trees
+-- go with a changed spec.
 local function newInspect(data, t, items, old)
     local slots, partial = mergeSlots(data, items, old.items or {})
     local ins = { t = t, ilvl = plainNumber(data.ilvl), items = items, slots = slots, partial = partial,
-        spec = plainNumber(data.spec), talents = plainText(data.talents) }
+        spec = plainNumber(data.spec), talents = plainText(data.talents), trees = plainTrees(data.trees),
+        pvp = plainPvP(data.pvp) or old.pvp }
     if partial or old.partial then
         ins.ilvl, ins.spec = ins.ilvl or old.ilvl, ins.spec or old.spec
         if ins.spec == old.spec then ins.talents = ins.talents or old.talents end
     end
+    if ins.spec == old.spec then ins.trees = ins.trees or old.trees end
+    if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
     return ins
 end
 
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
---- class?, race?, sex?) as their `inspect` = { t, ilvl, items = {[slot] = link}, slots = {[slot] =
---- "item"|"empty"|"pending"}, spec, talents }, replacing the last one, except that a pending slot (an
---- item with no link yet, its id in `ids`) keeps the link already known for the same item and is then
---- an "item" slot. A read with a slot pending as it was read is stored `partial = true` and keeps the
---- last level, spec and talents it does not answer. The person is created when never seen. A secret or
---- non-item link, and any other secret field, is dropped; a read with no item and no item level stores
---- nothing. A read without `slots` stores none. Answers the key, or nil when nothing was stored.
+--- class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
+--- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
+--- icon, points }}, pvp = { honor, kills, ratings }, nearby }, replacing the last one, except that a
+--- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
+--- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
+--- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have
+--- are kept always (A PARTIAL READ). `nearby` marks the inspect only while no other kind came before it.
+--- The person is created when never seen. A secret or non-item link, and any other secret field, is
+--- dropped; a read with no item and no item level stores nothing. A read without `slots` stores none.
+--- Answers the key, or nil when nothing was stored.
 --- @param who table
---- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents? }
+--- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents?, trees?, pvp?, nearby? }
 --- @return string|nil
 function Store.SetInspect(who, data)
     if type(who) ~= "table" or type(data) ~= "table" then return nil end
@@ -100,7 +141,54 @@ function Store.SetInspect(who, data)
     local key, name, realm = parts.resolveKey(r, who)
     if not key then return nil end
     local p = parts.unitPerson(r, key, name, realm, who)
+    parts.putRating(p, who.mplus, t)
     p.inspect = newInspect(data, t, items, p.inspect or {})
     parts.changed(key)
     return key
+end
+
+--- `person`'s name wearing their title ("Sergeant Dae'gun", "Dae'gun the Explorer"), or the bare name
+--- with none. The only reader of a stored title: the pattern is filled in by hand, never by string.format,
+--- and one that does not hold exactly one %s (a damaged or hand-edited file) is no title. `name` stands
+--- in for person.name when given. Nil for no person or no name.
+--- @param person table|nil
+--- @param name string|nil
+--- @return string|nil
+function Store.Titled(person, name)
+    if type(person) ~= "table" then return nil end
+    name = plainText(name) or plainText(person.name)
+    local title = name and plainText(person.title)
+    if not title then return name end
+    local names, odd = 0, false
+    local text = title:gsub("%%(.?)", function(c)
+        if c == "%" then return "%" end
+        if c == "s" then names = names + 1 else odd = true end
+        return name
+    end)
+    if names ~= 1 or odd then return name end
+    return text
+end
+
+--- The person the capture engine knows by `guid`, else by `key`, and their stored inspect (read it, never
+--- write it): nil, nil for someone unknown, nil second with no inspect. Two lookups, no walk.
+--- @param guid string
+--- @param key string|nil
+--- @return string|nil key, table|nil inspect
+function Store.LastInspect(guid, key)
+    local r = parts.home()
+    key = r.guids[guid] or key
+    local p = key and r.people[key]
+    if not p then return nil, nil end
+    return key, p.inspect
+end
+
+--- How many inspects kept only the nearby pass asked for (inspect.nearby). Walks everyone, so it is for
+--- the diagnostics report alone.
+--- @return number
+function Store.NearbyCount()
+    local n = 0
+    for _, p in pairs(parts.home().people) do
+        if p.inspect and p.inspect.nearby then n = n + 1 end
+    end
+    return n
 end

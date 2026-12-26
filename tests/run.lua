@@ -160,6 +160,7 @@ Kit.run{
         "test_saved",
         "test_tips",
         "test_compat",
+        "test_compat_inspect",
         "test_sim",
         "test_testdata",
         "test_launcher",

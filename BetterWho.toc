@@ -42,6 +42,9 @@ core\Namespace.lua
 # LOAD-BEARING: NS.Compat, the client questions; before core\SimSetup.lua, which wraps every NS.Compat
 # function member at load (Sim-1.0 host contract H2), and before every file that asks the client.
 core\Compat.lua
+# LOAD-BEARING: more of NS.Compat (a unit's title, rank, faction and rating; an inspect's talent trees and
+# PvP figures); after core\Compat.lua and before core\SimSetup.lua, which wraps every member at load.
+core\CompatInspect.lua
 # LOAD-BEARING: wraps NS.Compat's members at FILE SCOPE, so it follows every compat-family file.
 core\SimSetup.lua
 # LOAD-BEARING: NS.MediaFont, which core\Constants.lua resolves FONT_MONO from at FILE SCOPE.

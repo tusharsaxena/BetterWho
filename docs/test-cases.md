@@ -494,6 +494,24 @@ Total.
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 - compat: the worn item's id tells a hidden one from none, and the item load request is guarded
 
+### test_compat_inspect.lua (15)
+
+- compat_title: the name's place in UnitPVPName's answer is a %s, wherever it stands
+- compat_title: on WoW Forever the answer may hold only the first name
+- compat_title: a secret answer, a missing API and no unit are unknown
+- compat_unit_player: the title, the rank and the faction come with the unit; a rank never without its guild
+- compat_mplus: Retail's season rating; 0, a secret and a raise are unknown, and WoW Forever is never asked
+- compat_trees: each client's trees in order with the points spent
+- compat_trees: one unreadable tree is no split at all, and a sealed table is never indexed
+- compat_pvp: the honor level and kills on both clients, the ratings on Retail, a zero rating left out
+- compat_inspect_window: Blizzard's talent window over an inspected player counts as inspecting
+- capture_unit_facts: every unit source stores the title, the rank and the faction; the rating not from a nameplate
+- store_unit_facts: a deduped sighting refreshes them, nil never clears, false clears a title
+- store_guild_rank: another guild, or none, takes the old rank with it
+- store_quiet_dedupe: PERSON_UPDATED goes out for a deduped sighting only when something changed
+- store_titled: a stored pattern is filled in by hand, and a damaged one is no title
+- store_old_person: a person and an inspect from before these fields still read and take new ones
+
 ### test_sim.lua (16)
 
 - sim: the instance is the library's, its verb /bwho sim
@@ -744,6 +762,7 @@ Total.
 | test_saved.lua | 12 |
 | test_tips.lua | 7 |
 | test_compat.lua | 13 |
+| test_compat_inspect.lua | 15 |
 | test_sim.lua | 16 |
 | test_testdata.lua | 21 |
 | test_launcher.lua | 4 |
@@ -766,4 +785,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **544** |
+| **Total** | **559** |

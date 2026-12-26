@@ -173,6 +173,10 @@ function P.InspectSpecID(_, unit)
 end
 
 function P.InspectTalents() return nil end
+-- The client's own answers are about a real player, so a session never asks them.
+function P.InspectTrees() return nil end
+function P.InspectPvP() return nil end
+function P.MythicPlusRating() return nil end
 -- A sample person has no Raider.IO profile; the client's addon is never asked about one.
 function P.RaiderIOProfile() return nil end
 

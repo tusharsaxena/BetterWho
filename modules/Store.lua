@@ -25,8 +25,14 @@ local _, NS = ...
 -- entry per person is open, and it is always the newest.
 --
 -- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, slots,
--- partial, spec, talents}`, the last read only; modules/Inspect.lua decides when and writes through
--- Store.SetInspect, which is modules/StoreInspect.lua's, this store's other file (its seam is Store.__parts).
+-- partial, spec, talents, trees, pvp, nearby}`, the last read only; modules/Inspect.lua decides when and
+-- writes through Store.SetInspect, which is modules/StoreInspect.lua's, this store's other file (its seam is
+-- Store.__parts). `nearby` marks one only the nearby pass asked for: the prune keeps the newest
+-- NEARBY_CAP of those and drops the inspect, never the person, past that (nearbyOnly says whose may go).
+--
+-- WHAT A UNIT SHOWS (the title, the guild rank, the faction, the Mythic+ rating) lives on the person and
+-- follows every unit source, a deduped sighting too; a /who row knows none of it and changes none. The
+-- title is a pattern (Compat.UnitTitle) that only Store.Titled (modules/StoreInspect.lua) may fill in.
 --
 -- TIMES SEEN is a lifetime count on the person, `seen`: Record raises it by one each time it stores a
 -- new sighting (never for one inside the cooldown), and nothing lowers it. The per-person cap, the
@@ -77,6 +83,8 @@ Store.WALK_MIN_MS = 0.25
 -- LOOT_CAP items per entry (a long farm group stops listing, it never grows without bound).
 Store.GROUPS_CAP = 50
 Store.LOOT_CAP = 30
+-- Inspects only the nearby pass asked for (builder's call): a crowd's gear would outgrow the history.
+Store.NEARBY_CAP = 500
 
 local SOURCE_CODE = { who = "w", nameplate = "n", target = "t", mouseover = "m", group = "g", inspect = "i" }
 local SOURCE_NAME = {}
@@ -464,9 +472,10 @@ local function config()
         ret.peopleDays or dr.peopleDays, ret.perPerson or dr.perPerson
 end
 
--- A person with every fact a unit gives is sixteen fields, which is one table size: a seventeenth
--- doubles the table (640 bytes a person, 30,000 at the cap). So `tags` is made by the first tag (AddTag),
--- and its readers take nil for none.
+-- A person with every fact a /who row and a sighting give is sixteen fields, which is one table size: a
+-- seventeenth doubles the table (640 bytes a person, 30,000 at the cap). A person met as a unit pays it for
+-- their faction, title and rank; the rest stay under it, so `tags` is made by the first tag (AddTag) and
+-- its readers take nil for none, and a bare name stores no title.
 local function newPerson(key, t)
     return { key = key, firstSeen = t, levels = {}, guilds = {} }
 end
@@ -488,19 +497,60 @@ local function insideCooldown(list, zoneId, t, cooldown)
     return false
 end
 
--- The person's identity and the facts that live on the person (race, class, sex).
-local function updateIdentity(p, name, realm, s)
-    p.name = name
-    if not NS.Compat.RegionalNames() then p.realm = realm or p.realm or ownRealm() end
-    local guid = plainText(s.guid)
-    if guid then p.guid = guid end
-    p.class = plainText(s.class) or p.class
-    p.race = plainText(s.race) or p.race
-    p.sex = plainNumber(s.sex) or p.sex
-    return guid
+-- Set `p[field]` to `v` unless `v` is unknown (nil); answers whether that changed it.
+local function put(p, field, v)
+    if v == nil or p[field] == v then return false end
+    p[field] = v
+    return true
 end
 
--- Level and guild milestones; answers whether either changed from a known value.
+-- The title a source gave: a pattern sets it, a plain false (the bare name) clears it, nil says nothing.
+local function putTitle(p, title)
+    if isSecret(title) then return false end
+    if title ~= false then return put(p, "title", plainText(title)) end
+    local had = p.title ~= nil
+    p.title = nil
+    return had
+end
+
+-- The person's identity and the facts that live on the person (race, class, sex, title, faction).
+-- Answers the GUID given, and whether anything changed.
+local function updateIdentity(p, name, realm, s)
+    local news = put(p, "name", name)
+    if not NS.Compat.RegionalNames() then news = put(p, "realm", realm or p.realm or ownRealm()) or news end
+    local guid = plainText(s.guid)
+    news = put(p, "guid", guid) or news
+    news = put(p, "class", plainText(s.class)) or news
+    news = put(p, "race", plainText(s.race)) or news
+    news = put(p, "sex", plainNumber(s.sex)) or news
+    news = put(p, "faction", plainText(s.faction)) or news
+    news = putTitle(p, s.title) or news
+    return guid, news
+end
+
+-- The rank a source gave with the guild `guild`: kept only while that is the person's guild (a rank is a
+-- word in one guild's own list). Answers whether it changed.
+local function putRank(p, guild, rank)
+    rank = plainText(rank)
+    if not rank or guild == nil or guild == "" or p.guild ~= guild then return false end
+    return put(p, "guildRank", rank)
+end
+
+-- The Mythic+ rating seen at `t`; answers whether the rating changed.
+local function putRating(p, score, t)
+    score = plainNumber(score)
+    if not score or score <= 0 then return false end
+    local m = p.mplus
+    if m and m.score == score then
+        m.t = math.max(m.t or t, t)
+        return false
+    end
+    p.mplus = { score = score, t = t }
+    return true
+end
+
+-- Level and guild milestones; answers whether either changed from a known value. Another guild, or
+-- none, takes the rank held in the old one with it.
 local function updateMilestones(p, level, guild, t)
     local broke = false
     if level and level ~= p.level then
@@ -512,7 +562,7 @@ local function updateMilestones(p, level, guild, t)
     if guild and guild ~= p.guild then
         broke = broke or p.guild ~= nil
         p.guilds[#p.guilds + 1] = { t, guild }
-        p.guild = guild
+        p.guild, p.guildRank = guild, nil
     end
     return broke
 end
@@ -527,13 +577,16 @@ local function resolveKey(r, s)
     return nil
 end
 
--- lastSeen and lastZone follow every report, kept or deduped; firstSeen the earliest.
+-- lastSeen and lastZone follow every report, kept or deduped; firstSeen the earliest. Answers whether
+-- any of them moved.
 local function touch(p, t, zone)
+    local news = false
     if not p.lastSeen or t >= p.lastSeen then
-        p.lastSeen = t
-        p.lastZone = zone or p.lastZone
+        news = put(p, "lastSeen", t)
+        news = put(p, "lastZone", zone) or news
     end
-    if p.firstSeen == nil or t < p.firstSeen then p.firstSeen = t end
+    if p.firstSeen == nil or t < p.firstSeen then news = put(p, "firstSeen", t) or news end
+    return news
 end
 
 -- Store `sighting` on `key` unless the cooldown in its zone holds and nothing broke it; answers
@@ -554,10 +607,12 @@ local function addSighting(r, key, broke, sighting)
 end
 
 --- Record one sighting (spec §6.1-§6.3). `s` = { name, realm?, guid?, level?, guild?, race?, class?,
---- sex?, zone, subzone?, source, t, by? }; `source` is who|nameplate|target|mouseover|group|inspect,
---- `by` the character that saw it (default: the player's). Every call updates the person's
---- lastSeen and lastZone; a sighting is stored only past the cooldown in that zone or on a level or
---- guild change. A secret field is dropped; a secret or missing name (with no known GUID) skips.
+--- sex?, title?, guildRank?, faction?, mplus?, zone, subzone?, source, t, by? }; `source` is
+--- who|nameplate|target|mouseover|group|inspect, `by` the character that saw it (default: the player's),
+--- `title` Compat.UnitTitle's answer (false clears a stored one) and `mplus` a rating. Every call updates
+--- the person's lastSeen and lastZone and the facts it knows (nil changes nothing); a sighting is stored
+--- only past the cooldown in that zone or on a level or guild change. PERSON_UPDATED goes out when anything
+--- changed. A secret field is dropped; a secret or missing name (with no known GUID) skips.
 --- @param s table
 --- @return string "new"|"deduped"|"skipped"
 function Store.Record(s)
@@ -574,19 +629,22 @@ function Store.Record(s)
         r.people[key] = p
         track(r, key)
     end
-    local guid = updateIdentity(p, name, realm, s)
+    local guid, news = updateIdentity(p, name, realm, s)
     if guid then r.guids[guid] = key end
     local level, guild = plainNumber(s.level), plainString(s.guild)
+    news = news or (level ~= nil and p.level == nil) or (guild ~= nil and p.guild == nil)
     local broke = updateMilestones(p, level, guild, t)
+    news = putRank(p, guild, s.guildRank) or news
+    news = putRating(p, s.mplus, t) or news
     local zone = plainText(s.zone)
-    touch(p, t, zone)
+    news = touch(p, t, zone) or news
 
     local stored = addSighting(r, key, broke, {
         t = t, zone = zone, subzone = plainText(s.subzone), level = level, guild = guild, source = source,
         by = plainText(s.by) or NS.Compat.CharacterKey(),
     })
     if stored then p.seen = (p.seen or 0) + 1 end
-    changed(key)
+    if stored or news then changed(key) end
     return stored and "new" or "deduped"
 end
 
@@ -886,12 +944,13 @@ local function unitPerson(r, key, name, realm, who)
     end
     local guid = updateIdentity(p, name, realm, who)
     if guid then r.guids[guid] = key end
+    putRank(p, plainText(who.guild), who.guildRank)
     return p
 end
 
 --- What modules/StoreInspect.lua, this store's other file, writes through. Nothing else may use it.
-Store.__parts = { home = home, resolveKey = resolveKey, unitPerson = unitPerson, changed = changed,
-    plainNumber = plainNumber, plainText = plainText }
+Store.__parts = { home = home, resolveKey = resolveKey, unitPerson = unitPerson, putRating = putRating,
+    changed = changed, plainNumber = plainNumber, plainText = plainText }
 
 -- `key`'s open group entry (always the newest), or nil.
 local function openEntry(r, key)
@@ -1013,6 +1072,13 @@ local function keeps(p)
     return p ~= nil and ((p.note ~= nil and p.note ~= "") or (p.tags ~= nil and #p.tags > 0))
 end
 
+-- Whether `p`'s inspect is one only the nearby pass asked for and nothing else keeps: the cap on those
+-- drops the oldest. A note, a tag or a group with the player keeps it.
+local function nearbyOnly(p)
+    return p ~= nil and p.inspect ~= nil and p.inspect.nearby == true and not keeps(p)
+        and not (p.groups and #p.groups > 0)
+end
+
 -- When the person was last with the player: last seen, or the newest group's end (or its last
 -- stamp, or now for one still open), whichever is later. A member grouped out of sight has no
 -- sighting, and the group alone keeps them.
@@ -1070,7 +1136,8 @@ local function trim(list, cutoff, cap, hist)
 end
 
 -- Phase 1, per key: the sightings window, the per-person cap, the stale people; builds the hour
--- histogram the global cap reads, and the day histogram of the people the people cap may drop.
+-- histogram the global cap reads, the day histogram of the people the people cap may drop, and the
+-- times of the nearby inspects their cap may drop.
 local function pruneOne(r, st, key)
     local p, list = r.people[key], r.sightings[key]
     if p then
@@ -1085,6 +1152,10 @@ local function pruneOne(r, st, key)
             local d = math.floor(active / DAY)
             st.phist[d] = (st.phist[d] or 0) + 1
         end
+        if nearbyOnly(p) then
+            local at = p.inspect.t or 0
+            st.nearby, st.nhist[at] = st.nearby + 1, (st.nhist[at] or 0) + 1
+        end
     end
     if list then
         local before = #list
@@ -1094,28 +1165,16 @@ local function pruneOne(r, st, key)
     end
 end
 
--- The hour before which every sighting goes so the total fits the global cap.
-local function capCutoff(st)
-    local hours = {}
-    for h in pairs(st.hist) do hours[#hours + 1] = h end
-    table.sort(hours)
-    local over = st.total - Store.GLOBAL_CAP
-    for _, h in ipairs(hours) do
-        over = over - st.hist[h]
-        if over <= 0 then return (h + 1) * 3600 end
-    end
-    return math.huge
-end
-
--- The day before which every person the people cap may drop goes, so the people fit Store.PEOPLE_CAP.
-local function peopleCapCutoff(st)
-    local days = {}
-    for d in pairs(st.phist) do days[#days + 1] = d end
-    table.sort(days)
-    local over = st.people - Store.PEOPLE_CAP
-    for _, d in ipairs(days) do
-        over = over - st.phist[d]
-        if over <= 0 then return (d + 1) * DAY end
+-- The time before which everything counted in `hist` (by whole `unit` seconds) goes, so that at least
+-- `over` of it does: the sightings' hours for the global cap, the people's days for the people cap, the
+-- seconds of the nearby inspects for theirs.
+local function cutoffOf(hist, over, unit)
+    local steps = {}
+    for h in pairs(hist) do steps[#steps + 1] = h end
+    table.sort(steps)
+    for _, h in ipairs(steps) do
+        over = over - hist[h]
+        if over <= 0 then return (h + 1) * unit end
     end
     return math.huge
 end
@@ -1126,17 +1185,20 @@ local function startPrune(r, now)
     return {
         root = r, keys = keys, n = n, pos = 1, phase = 1, total = 0, hist = {}, perPerson = perPerson, now = now,
         sightCutoff = now - sightDays * DAY, peopleCutoff = now - peopleDays * DAY, people = 0, phist = {},
+        nearby = 0, nhist = {},
     }
 end
 
 -- Phase 2, per key: the people cap (a person last with the player before its cutoff goes, never one with a
--- note or a tag), then the global cap's cutoff on what is left.
+-- note or a tag), then the nearby inspects' cap (the inspect goes, the person stays), then the global
+-- cap's cutoff on what is left.
 local function capOne(r, st, key)
     local p = r.people[key]
     if st.peopleCap and p and not keeps(p) and lastActive(p, st.now) < st.peopleCap then
         dropPerson(r, key)
         return
     end
+    if st.nearbyCap and nearbyOnly(p) and (p.inspect.t or 0) < st.nearbyCap then p.inspect = nil end
     local list = st.capCutoff and r.sightings[key]
     if list then
         trim(list, st.capCutoff, st.perPerson)
@@ -1181,15 +1243,23 @@ local function pruneSlice(st, budgetMs, start)
         if st.phase == 1 then pruneOne(r, st, key) else capOne(r, st, key) end
         if st.pos % 32 == 0 and clock() - start >= budgetMs then return false end
     end
-    if st.phase == 1 and (st.total > Store.GLOBAL_CAP or st.people > Store.PEOPLE_CAP) then
+    if st.phase == 1 and (st.total > Store.GLOBAL_CAP or st.people > Store.PEOPLE_CAP
+        or st.nearby > Store.NEARBY_CAP) then
         st.phase, st.pos, st.removed = 2, 1, true
         -- the people cap first: the sightings of the people it drops would still count toward the global
         -- cap's cutoff, so with both over, this pass drops people and the next pass (Store.Prune starts it
         -- at once) measures the sightings again. That second pass applies both, so people a note or a tag
         -- keeps past the people cap never restart it again.
-        if st.people > Store.PEOPLE_CAP then st.peopleCap = peopleCapCutoff(st) end
+        if st.people > Store.PEOPLE_CAP then
+            st.peopleCap = cutoffOf(st.phist, st.people - Store.PEOPLE_CAP, DAY)
+        end
+        if st.nearby > Store.NEARBY_CAP then st.nearbyCap = cutoffOf(st.nhist, st.nearby - Store.NEARBY_CAP, 1) end
         if st.total > Store.GLOBAL_CAP then
-            if st.peopleCap and not st.second then st.again = true else st.capCutoff = capCutoff(st) end
+            if st.peopleCap and not st.second then
+                st.again = true
+            else
+                st.capCutoff = cutoffOf(st.hist, st.total - Store.GLOBAL_CAP, 3600)
+            end
         end
         return false
     end
@@ -1203,7 +1273,8 @@ end
 
 --- Prune for at most `budgetMs` (spec §6.5): sightings older than Keep sightings for, the per-person
 --- cap, people not seen for Keep people for (never one with a note or tag), then the people cap (the
---- least recently met first, whole days, never one with a note or tag) and the global cap, oldest first, then the roster compacted when a quarter of it is gone. Resumable: call once per
+--- least recently met first, whole days, never one with a note or tag), the nearby inspects past
+--- NEARBY_CAP (the oldest first, the person kept) and the global cap, oldest first, then the roster compacted when a quarter of it is gone. Resumable: call once per
 --- frame until it answers true. A pass walks the roster as it was when the pass started (THE ROSTER),
 --- so records made between slices are safe (a person added mid-pass waits for the next).
 --- @param now number
@@ -1283,16 +1354,17 @@ function Store.Purge()
     changed(nil)
 end
 
--- A stored inspect: its fields, each item link and each slot's state.
+-- A stored inspect: its fields, each item link, each slot's state, the talent trees and the PvP figures.
 local function inspectBytes(ins)
-    local bytes = 64 + #(ins.talents or "")
+    local bytes = 64 + #(ins.talents or "") + (ins.pvp and 80 or 0)
+    for _, tree in ipairs(ins.trees or {}) do bytes = bytes + 64 + #(tree.name or "") end
     for _, link in pairs(ins.items or {}) do bytes = bytes + 16 + #link end
     for _, state in pairs(ins.slots or {}) do bytes = bytes + 16 + #state end
     return bytes
 end
 
 local function personBytes(p)
-    local bytes = 176 + #(p.note or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
+    local bytes = 176 + #(p.note or "") + #(p.title or "") + #(p.guildRank or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
     if p.inspect then bytes = bytes + inspectBytes(p.inspect) end
     for _, g in ipairs(p.groups or {}) do
         bytes = bytes + 96

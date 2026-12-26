@@ -26,6 +26,9 @@ local _, NS = ...
 -- a finding in one place, never a crash. The class and race lists are per-client seed data, two
 -- lists picked once by ClientKey (clients-§5), never one Retail list filtered at run time.
 --
+-- THE SECOND FILE. core/CompatInspect.lua adds what a unit shows beyond its identity and what an inspect
+-- answers beyond the gear, under the same rules.
+--
 -- LOAD-BEARING POSITION: straight after core/Namespace.lua and before core/SimSetup.lua, which wraps
 -- every NS.Compat function member at load (Sim-1.0 host contract H2). Read inside functions only.
 
@@ -554,8 +557,10 @@ end
 --- sighting, spec §6.1), or a name the client has not loaded yet (UNKNOWNOBJECT, "Unknown", which a
 --- group member reads as for a moment after login). Every other field is nil when the client hands back a secret or nothing:
 --- { name, realm, guid, level, class (the token, as /who's classToken), race (localized, as /who's),
---- sex, guild, visible }. `level` is nil for a level the client hides (-1, "??"); `guild` is nil when
---- the client gives none, never "" (a unit's missing guild may only be unloaded); `visible` is
+--- sex, guild, guildRank, title, faction, visible }. `level` is nil for a level the client hides (-1,
+--- "??"); `guild` is nil when the client gives none, never "" (a unit's missing guild may only be
+--- unloaded), and `guildRank` is the rank's name in it; `title` is Compat.UnitTitle's (a pattern, or
+--- false for a plainly bare name) and `faction` the token (core/CompatInspect.lua); `visible` is
 --- whether the unit is in sight (a group member far away is not, and is not in the player's zone).
 --- @param unit string
 --- @return table|nil
@@ -566,10 +571,11 @@ function Compat.UnitPlayer(unit)
   local name, realm = Compat.UnitCharacterName(unit)
   if not name or rawequal(name, plainString(_G.UNKNOWNOBJECT)) then return nil end
   local class, race = unitClassRace(unit)
+  local guild, guildRank = Compat.UnitGuild(unit)
   return {
     name = name, realm = realm, guid = guid, level = unitLevel(unit), class = class, race = race,
     sex = UnitSex and plainNumber(UnitSex(unit)) or nil,
-    guild = GetGuildInfo and plainText((GetGuildInfo(unit))) or nil,
+    guild = guild, guildRank = guildRank, title = Compat.UnitTitle(unit, name), faction = Compat.UnitFaction(unit),
     visible = inSight(unit),
   }
 end
@@ -683,14 +689,23 @@ function Compat.ClearInspectPlayer()
   return true
 end
 
---- True when Blizzard's inspect window is open (the player is inspecting someone by hand).
---- @return boolean
-function Compat.IsInspectFrameShown()
-  local frame = _G.InspectFrame
+-- Whether `frame` is there and shown.
+local function isShown(frame)
   if not (type(frame) == "table" and frame.IsShown) then return false end
   local v = frame:IsShown()
   if isSecret(v) then return false end
   return v == true
+end
+
+--- True when the player is inspecting someone by hand: Blizzard's inspect window is open, or its talent
+--- window shows an inspected player's talents (PlayerSpellsFrame:GetInspectUnit, which outlives the
+--- inspect window). Another inspect then would swap the player shown.
+--- @return boolean
+function Compat.IsInspectFrameShown()
+  if isShown(_G.InspectFrame) then return true end
+  local spells = _G.PlayerSpellsFrame
+  if not isShown(spells) or type(spells.GetInspectUnit) ~= "function" then return false end
+  return spells:GetInspectUnit() ~= nil
 end
 
 --- Run `fn()` after every NotifyInspect call, anyone's (hooksecurefunc: the hook can never be
@@ -770,8 +785,8 @@ end
 
 --- The inspected `unit`'s talents as the client's loadout import string
 --- (C_Traits.GenerateInspectImportString), or nil. Retail's alone, a declaration (clients-§4): WoW
---- Forever has no readable talent trees for another player (probe P-TALENTS), so nil there. A raise,
---- a secret or an empty answer is nil.
+--- Forever has no loadouts, so nil there (its points per tree are Compat.InspectTrees'). A raise, a secret
+--- or an empty answer is nil.
 --- @param unit string
 --- @return string|nil
 function Compat.InspectTalents(unit)

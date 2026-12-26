@@ -123,8 +123,27 @@ return function()
     end
     M.GetGuildInfo = function(unit)
         local u = row(unit)
-        if u then return u.guild end
+        if u then return u.guild, u.guildRank end
         return nil
+    end
+    -- What a unit shows: a row's `pvpName` (the name with its title; the bare name without one), `faction`
+    -- and `mplus` (the season's score; the call answers nothing without one). The player reads as before.
+    M.UnitPVPName = function(unit)
+        local u = row(unit)
+        if u then return u.pvpName or u.name end
+        return baseName(unit)
+    end
+    local baseFaction = M.UnitFactionGroup
+    M.UnitFactionGroup = function(unit)
+        local u = row(unit)
+        if u then return u.faction, u.faction end
+        if baseFaction then return baseFaction(unit) end
+        return "Alliance", "Alliance"
+    end
+    M.C_PlayerInfo = M.C_PlayerInfo or {}
+    M.C_PlayerInfo.GetPlayerMythicPlusRatingSummary = function(unit)
+        local u = row(unit)
+        if u and u.mplus then return { currentSeasonScore = u.mplus, runs = {} } end
     end
     -- a unit row exists (a group member whose name is still loading reads as one, BW-VFY-M2)
     local baseExists = M.UnitExists
@@ -190,6 +209,53 @@ return function()
     M.C_Traits.GenerateInspectImportString = function(unit)
         local u = row(unit)
         return u and u.talents or nil
+    end
+    -- What an inspect answers for no unit, `M.__inspect`: whoever the client inspected last. `trees` is
+    -- { { name, icon, points, id?, order? } }, answered as WoW Forever's groups of tree 77 there and as
+    -- Retail's currencies of it (class, spec, hero) here; nil is no valid inspect data. `honor`, `kills` and
+    -- the ratings `v2`, `v3`, `rbg`, `shuffle`, `blitz` are the PvP figures (0 when absent).
+    M.__inspect = {}
+    M.Constants = M.Constants or {}
+    M.Constants.TraitConsts = { INSPECT_TRAIT_CONFIG_ID = -1 }
+    M.C_Traits.HasValidInspectData = function() return M.__inspect.trees ~= nil end
+    M.C_Traits.GetConfigInfo = function(id) return id == -1 and { ID = -1, treeIDs = { 77 } } or nil end
+    M.C_Traits.GetGroupDisplayInfoByTreeID = function()
+        local out = {}
+        for i, t in ipairs(M.__inspect.trees or {}) do
+            out[i] = { groupID = t.id or i, displayName = t.name, icon = t.icon, orderIndex = t.order or i }
+        end
+        return out
+    end
+    M.C_Traits.GetGroupCurrencyInfo = function()
+        local out = {}
+        for i, t in ipairs(M.__inspect.trees or {}) do
+            out[i] = { traitNodeGroupID = t.id or i, currencyInfos = { { traitCurrencyID = 100 + i, spent = t.points } } }
+        end
+        return out
+    end
+    M.C_Traits.GetTreeCurrencyInfo = function()
+        local out = {}
+        for i, t in ipairs(M.__inspect.trees or {}) do out[i] = { traitCurrencyID = 100 + i, spent = t.points } end
+        return out
+    end
+    M.C_ClassTalents = M.C_ClassTalents or {}
+    M.C_ClassTalents.GetHeroTalentSpecsForClassSpec = function() return { 11, 12 }, 71 end
+    M.C_Traits.GetSubTreeInfo = function(_, id)
+        local hero = (M.__inspect.trees or {})[3]
+        return { ID = id, name = hero and hero.name, isActive = id == 12 and hero ~= nil, traitCurrencyID = id == 12 and 103 or 104,
+            iconElementID = "talents-heroclass" }
+    end
+    M.GetInspectHonorData = function()
+        local d = M.__inspect
+        return 0, 0, 0, 0, d.kills or 0, 0, d.honor or 0, 0, 0
+    end
+    M.GetInspectArenaData = function(i)
+        local d = M.__inspect
+        return i == 1 and d.v2 or i == 2 and d.v3 or 0, 0, 0, 0, 0
+    end
+    for name, key in pairs({ GetInspectRatedBGData = "rbg", GetInspectRatedSoloShuffleData = "shuffle",
+        GetInspectRatedBGBlitzData = "blitz" }) do
+        M.C_PaperDollInfo[name] = function() return { rating = M.__inspect[key] or 0 } end
     end
     -- The enUS loot lines modules/Groups.lua reads CHAT_MSG_LOOT with (GlobalStrings).
     M.LOOT_ITEM = "%s receives loot: %s."
