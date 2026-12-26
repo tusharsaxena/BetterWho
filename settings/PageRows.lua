@@ -6,7 +6,9 @@ local _, NS = ...
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
 -- what the modules read before the rows existed; the two new knobs, Reply timeout and Re-inspect
 -- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s). Inspect nearby players
--- is a new feature's switch, on by default as the UX redesign's spec sets it (2026-12-26).
+-- is a new feature's switch, on by default as the UX redesign's spec sets it (2026-12-26), and so are Read
+-- statistics when inspecting and Ignore nameplates in capital cities, as the owner's second feedback round
+-- sets them (2026-12-26).
 --
 -- THE CACHES (options-ui-§29). Reply timeout and Re-inspect delay are read on timers and events, so
 -- they are cached on the modules' own fields (NS.WhoRunner.TIMEOUT, NS.Hooks.REPLY_WINDOW,
@@ -273,6 +275,11 @@ NS.RegisterSchemaRows({
     { path = "capture.capitals", page = "capture", group = GENERAL, type = "bool", default = C.capitals,
       label = L["Record in capital cities"],
       desc = L["Record sightings in capital cities too. Off keeps the busy cities out of your history. Default: on."] },
+    { path = "capture.skipCapitalPlates", page = "capture", group = GENERAL, type = "bool",
+      default = C.skipCapitalPlates,
+      label = L["Ignore nameplates in capital cities"],
+      desc = L["Do not record the players whose nameplates appear in a capital city. Players you target, mouse over, group with, inspect or find through /who there still count. Default: on. Needs Record in the open world and Record in capital cities."],
+      disabledIf = function() return off("capture.capitals") or off("capture.world") end },
     { path = "capture.cooldown", page = "capture", group = GENERAL, type = "number", default = C.cooldown,
       min = 300, max = 86400, step = 300,
       label = L["Sighting cooldown (seconds)"],
@@ -309,6 +316,10 @@ NS.RegisterSchemaRows({
       desc = L["Inspect the players on nameplates and under your mouse too, when no other inspect is waiting: at most one every 10 seconds, out of combat, and never where sightings are not recorded. Default: on. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
       onChange = applyCache },
+    { path = "capture.statistics", page = "card", group = GEAR, type = "bool", default = C.statistics,
+      label = L["Read statistics when inspecting"],
+      desc = L["Read a player's statistics when they are inspected, for the card's Statistics section: one player at a time, and never while the achievement window is open or another comparison is up. Default: on. Needs Inspect automatically."],
+      disabledIf = function() return off("capture.inspect") or off("capture.world") end },
     { path = "capture.reinspect", page = "card", group = GEAR, type = "number", default = C.reinspect,
       min = 300, max = 86400, step = 300,
       label = L["Re-inspect delay (seconds)"],

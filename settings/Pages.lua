@@ -2,10 +2,11 @@ local addonName, NS = ...
 -- settings/Pages.lua — the six feature pages (BW-SETTINGS, spec §9), between General
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
---   Capture   General (the three Record switches, Sighting cooldown) and Never record, a host tab
+--   Capture   General (the three Record switches, Ignore nameplates in capital cities, Sighting cooldown) and Never record, a host tab
 --             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
 --   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
---   Card      Gear: Inspect automatically, Inspect nearby players, Re-inspect delay.
+--   Card      Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
+--             Re-inspect delay.
 --   Hooks     Popup card: shift-click, the two menu entries, the applicant button (Retail).
 --   Recruit   Message: the recruit message.
 --   Data      History: the three retention rows, then the storage readout and Purge history… last
@@ -175,13 +176,13 @@ end
 
 local PAGES = {
     { key = "capture", title = L["Capture"],
-      tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the three Record switches and Sighting cooldown."],
+      tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the three Record switches, Ignore nameplates in capital cities and Sighting cooldown."],
       tabs = { { key = PR.ZONES_TAB, label = PR.ZONES_TAB, render = function(ctx) PR.ZonesTab(ctx) end } },
       defaults = confirmCaptureDefaults },
     { key = "search", title = L["Search"],
       tip = L["Restore every Search setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
     { key = "card", title = L["Card"],
-      tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players and Re-inspect delay."] },
+      tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
     { key = "hooks", title = L["Hooks"],
       tip = L["Restore every Hooks setting on this profile to its default: the popup card's ways in."] },
     { key = "recruit", title = L["Recruit"],

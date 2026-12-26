@@ -19,7 +19,9 @@ local _, NS = ...
 --
 -- WHERE CAPTURE IS OFF (spec §6.4): `capture.who` gates /who rows, `capture.world` every unit
 -- source, `capture.capitals` the capital cities (defaults/Capitals.lua, per client) and
--- `capture.zones` the never-record list. An excluded sighting stores nothing, not even last seen.
+-- `capture.zones` the never-record list. While the capitals are recorded, `capture.skipCapitalPlates` still
+-- drops their nameplates: walking through a capital is not meeting everyone in it. A target, a mouseover,
+-- the group, an inspect and /who count there as anywhere. An excluded sighting stores nothing, not even last seen.
 -- The zone tested is the sighting's: the player's for a unit, the row's for /who.
 --
 -- O(1) PER EVENT (spec §1 anti-goal "Costing frames"): a handler reads one unit, the zone, two hash
@@ -113,16 +115,36 @@ local function neverZones()
     return zoneSet
 end
 
---- Whether a sighting in `zone` is not recorded (spec §6.4): a capital city while *Record in capital
---- cities* is off, or a zone on the *Never record in these zones* list. Case and spacing do not
---- matter; nil or a secret zone is never excluded.
+--- Whether `zone` is one of this client's capital cities (defaults/Capitals.lua), whatever its case and
+--- spacing.
+--- @param zone string|nil
+--- @return boolean
+function Capture.IsCapital(zone)
+    local k = norm(zone)
+    return k ~= nil and capitals()[k] == true
+end
+
+--- Whether a sighting in `zone` from `source` is not recorded (spec §6.4): a capital city while *Record
+--- in capital cities* is off, a nameplate there while *Ignore nameplates in capital cities* is on, or a
+--- zone on the *Never record in these zones* list. Case and spacing do not matter; nil or a secret zone
+--- is never excluded. With no source, only what holds for every source.
+--- @param zone string|nil
+--- @param source string|nil
+--- @return boolean
+function Capture.IsExcludedFor(zone, source)
+    local k = norm(zone)
+    if not k then return false end
+    if capitals()[k] and (setting("capitals") == false
+        or (source == "nameplate" and setting("skipCapitalPlates") ~= false)) then return true end
+    return neverZones()[k] == true
+end
+
+--- Whether nothing at all is recorded in `zone` (IsExcludedFor with no source). The nearby inspect asks
+--- this one: it notes only people the store knows, so a capital's nameplates make nobody new there.
 --- @param zone string|nil
 --- @return boolean
 function Capture.IsExcluded(zone)
-    local k = norm(zone)
-    if not k then return false end
-    if setting("capitals") == false and capitals()[k] then return true end
-    return neverZones()[k] == true
+    return Capture.IsExcludedFor(zone, nil)
 end
 
 -- ── the sources ──────────────────────────────────────────────────────────────────────────────
@@ -136,7 +158,7 @@ function Capture.FromWho(info)
     counters.seen = counters.seen + 1
     if NS.IsStoodDown() or setting("who") == false then return outcome("off") end
     if type(info) ~= "table" or info.name == nil then return outcome("skipped") end
-    if Capture.IsExcluded(info.zone) then return outcome("excluded") end
+    if Capture.IsExcludedFor(info.zone, "who") then return outcome("excluded") end
     return outcome(NS.Store.Record{
         name = info.name, realm = info.realm, level = info.level, guild = info.guild, race = info.race,
         class = info.classToken, sex = info.sex, zone = info.zone, source = "who", t = Capture.now(),
@@ -159,7 +181,7 @@ function Capture.FromUnit(unit, source)
     local u = NS.Compat.UnitPlayer(unit)
     if not (u and u.visible) then return outcome("skipped") end
     local zone, subzone = NS.Compat.ZoneText()
-    if Capture.IsExcluded(zone) then return outcome("excluded") end
+    if Capture.IsExcludedFor(zone, source) then return outcome("excluded") end
     return outcome(NS.Store.Record{
         name = u.name, realm = u.realm, guid = u.guid, level = u.level, guild = u.guild, race = u.race,
         class = u.class, sex = u.sex, title = u.title, guildRank = u.guildRank, faction = u.faction,
