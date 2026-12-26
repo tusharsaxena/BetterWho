@@ -543,6 +543,30 @@ function Compat.PlayerClass()
   return (unitClassRace("player"))
 end
 
+--- The player's own faction token ("Alliance", "Horde", "Neutral"), or nil (no API, a secret).
+--- @return string|nil
+function Compat.PlayerFaction()
+  return UnitFactionGroup and plainText((UnitFactionGroup("player"))) or nil
+end
+
+--- WoW Forever's own title for the PvP rank `rank` ("Sergeant"), or nil: a side not known, or a client
+--- without the PVP_RANK_* strings. Read as Blizzard's inspect window reads it: the strings count from
+--- Enum.PvPRanks.Rank_1 (5), end in _1 for the Alliance and _0 for the Horde, and a woman's title, where
+--- there is one, ends in _FEMALE.
+--- @param rank number the rank's number, 0 for none
+--- @param faction string|nil "Alliance" or "Horde"
+--- @param sex number|nil UnitSex's numbering (3 is female)
+--- @return string|nil
+function Compat.PvPRankTitle(rank, faction, sex)
+  rank = plainNumber(rank)
+  if not rank then return nil end
+  if rank <= 0 then return plainText(_G.PVP_RANK_0_NAME) end
+  local side = faction == "Alliance" and 1 or faction == "Horde" and 0
+  if not side then return nil end
+  local key = ("PVP_RANK_%d_%d"):format(rank + 4, side)
+  return sex == 3 and plainText(_G[key .. "_FEMALE"]) or plainText(_G[key])
+end
+
 --- The player's own level, or nil (no API, a secret).
 --- @return number|nil
 function Compat.PlayerLevel()

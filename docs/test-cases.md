@@ -478,7 +478,7 @@ Total.
 - tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
 - tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do
 
-### test_compat.lua (13)
+### test_compat.lua (14)
 
 - compat: the client key matches the kit profile this run loads
 - compat: every world read answers a plain value, and the API's absence answers no
@@ -493,6 +493,7 @@ Total.
 - compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 - compat: the worn item's id tells a hidden one from none, and the item load request is guarded
+- compat: a PvP rank's own title by side and sex, and the player's side
 
 ### test_sim.lua (16)
 
@@ -743,7 +744,7 @@ Total.
 | test_guilds.lua | 21 |
 | test_saved.lua | 12 |
 | test_tips.lua | 7 |
-| test_compat.lua | 13 |
+| test_compat.lua | 14 |
 | test_sim.lua | 16 |
 | test_testdata.lua | 21 |
 | test_launcher.lua | 4 |
@@ -766,4 +767,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **544** |
+| **Total** | **545** |
