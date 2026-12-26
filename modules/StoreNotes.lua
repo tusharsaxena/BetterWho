@@ -52,11 +52,21 @@ function Store.SetRating(key, stars)
     return true
 end
 
+--- Whether the player's own words say something of the person `p`: a note, a rating or a tag they typed (WHAT
+--- KEEPS A PERSON), so they count as known. An automatic tag alone says nothing.
+--- @param p table|nil
+--- @return boolean
+function Store.OwnWords(p) return parts.keeps(p) end
+
 --- `key`'s stars (1 to RATING_MAX), or nil with none.
 --- @param key string
 --- @return number|nil
-function Store.Rating(key)
-    local p = Store.Person(key)
+function Store.Rating(key) return Store.RatingOf(Store.Person(key)) end
+
+--- The stars of the person `p` already in hand (a walk's), or nil with none.
+--- @param p table|nil
+--- @return number|nil
+function Store.RatingOf(p)
     local n = p and plainNumber(p.rating)
     return n and n >= 1 and n <= Store.RATING_MAX and n or nil
 end

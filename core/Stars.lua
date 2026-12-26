@@ -1,7 +1,7 @@
 local _, NS = ...
 -- core/Stars.lua: NS.Stars, a rating of 1 to 5 stars: the row of stars a rating is given on (New) and the same
 -- stars as text for a list cell or a tooltip line (Text). One icon, the library's `star`, in the accent color
--- when given and muted when not.
+-- when given and muted when not. Words and Line say a rating in words.
 --
 -- THE CLICK. A star rates with its number; the one the rating already ends on clears it. The row never turns
 -- itself: `onPick(stars)` gets the new rating (0 to clear) and the owner calls Set with what was stored. While
@@ -25,6 +25,16 @@ local function paint(row, n)
     end
 end
 
+--- `n` stars in words: "1 star", "4 stars".
+--- @param n number
+--- @return string
+function Stars.Words(n) return n == 1 and NS.L["1 star"] or NS.L["%d stars"]:format(n) end
+
+--- A tooltip's line for the rating `n`: "Your rating: 4 stars". Nil for none.
+--- @param n number|nil
+--- @return string|nil
+function Stars.Line(n) return n and NS.L["Your rating: %s"]:format(Stars.Words(n)) or nil end
+
 local function newStar(row, i, size, onPick)
     local b = CreateFrame("Button", nil, row)
     b:SetSize(size, size)
@@ -35,8 +45,7 @@ local function newStar(row, i, size, onPick)
     b:SetScript("OnClick", function()
         onPick(row.value == i and 0 or i)
     end)
-    NS.Tip.Attach(b, NS.L["Click to rate. Click the same star again to clear it."],
-        i == 1 and NS.L["1 star"] or NS.L["%d stars"]:format(i))
+    NS.Tip.Attach(b, NS.L["Click to rate. Click the same star again to clear it."], Stars.Words(i))
     b:HookScript("OnEnter", function() paint(row, i) end)
     b:HookScript("OnLeave", function() paint(row, row.value) end)
     return b

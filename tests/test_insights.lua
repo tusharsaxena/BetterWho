@@ -640,6 +640,15 @@ test("insights_follows_filter: every figure follows the tab's own filter bar", f
     assertEqual(HV.View("insights").source, "who", "Clear goes back to the saved view")
     IT.Reset()
     assertEqual(HV.View("insights").source, nil, "Reset puts the stock view live")
+    -- the Rating filter, on this tab's bar too
+    assertTrue(NS.Window.Frame().panes.insights.dims.rating ~= nil)
+    Store.SetRating(Store.Key("Pom", "Realm"), 5)
+    IT.Set("rating", 5)
+    NS.Window.Render()
+    for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
+    -- red under: a bar whose Rating menu the tally does not read
+    assertEqual(IT.Result().tiles.players, 1)
+    IT.Reset()
     assertEqual(NS.db.profile.savedViews, nil, "and deletes the saved one")
 end))
 

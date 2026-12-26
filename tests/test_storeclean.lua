@@ -97,7 +97,7 @@ test("storeclean_summary: an older first meeting and a later sighting elsewhere 
 end))
 
 test("storeclean_people: one with nothing left goes, one known otherwise stays", fresh(function()
-    for _, name in ipairs({ "Passer", "Noted", "Tagged", "Grouped", "Inspected", "Contacted" }) do
+    for _, name in ipairs({ "Passer", "Noted", "Tagged", "Rated", "Roled", "Grouped", "Inspected", "Contacted" }) do
         see(name, 0, "Orgrimmar")
         see(name, 2, "Orgrimmar")
     end
@@ -105,16 +105,20 @@ test("storeclean_people: one with nothing left goes, one known otherwise stays",
     Store.SetNote(key("Bare"), "never seen")
     Store.SetNote(key("Noted"), "healer")
     Store.AddTag(key("Tagged"), "friend")
+    Store.SetRating(key("Rated"), 2)
+    Store.AddRoleTag(key("Roled"), "HEALER")
     Store.OpenGroup({ name = "Grouped", realm = "Argent Dawn" }, T0, {})
     Store.CloseGroup(key("Grouped"), T0 + 60)
     Store.SetInspect({ name = "Inspected", realm = "Argent Dawn" }, { t = T0, ilvl = 400, nearby = true })
     Store.MarkContacted(key("Contacted"), T0)
-    assertEqual(toEnd(Clean.Count), "12/1")
+    assertEqual(toEnd(Clean.Count), "16/2")
     assertTrue(Store.Person(key("Passer")) ~= nil, "counted, not removed")
-    assertEqual(toEnd(Clean.Run), "12/1")
+    assertEqual(toEnd(Clean.Run), "16/2")
     assertEqual(Store.Person(key("Passer")), nil)
+    -- red under: a role tag nobody typed keeping its person
+    assertEqual(Store.Person(key("Roled")), nil)
     assertEqual(Store.KeyForGUID("Player-1-Passer"), nil, "the GUID goes with the person")
-    for _, name in ipairs({ "Noted", "Tagged", "Grouped", "Inspected", "Contacted" }) do
+    for _, name in ipairs({ "Noted", "Tagged", "Rated", "Grouped", "Inspected", "Contacted" }) do
         local p = Store.Person(key(name))
         assertTrue(p ~= nil, name .. " stays")
         assertEqual(p.seen, 1, name .. " was seen at least once")

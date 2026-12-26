@@ -665,3 +665,17 @@ test("testdata_crowd: the crowd is the library's, drawn once, and each caller ow
     assertEqual(b[1].name, want[1].name, "another caller's copy")
     assertEqual(NS.SampleCrowd(9, TD.SEED)[1].name, real(NS.SAMPLE_CLIENT, 1, TD.SEED)[1].name, "another seed")
 end)
+
+test("testsim_ratings: sample people show every state of the stars, and one wears an automatic role tag", fresh(function(real)
+    NS.ToggleTestMode()
+    local by, auto, unrated = {}, 0, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local n = Store.Rating(key)
+        if n then by[n] = (by[n] or 0) + 1 else unrated = unrated + 1 end
+        for _, tag in ipairs(Store.Person(key).tags or {}) do if tag.auto then auto = auto + 1 end end
+    end
+    assertTrue(by[1] ~= nil and by[4] ~= nil and by[5] ~= nil and unrated > 0)
+    assertEqual(auto, 1)
+    -- red under: a sample rating written to the real history
+    for _, p in pairs(real.people) do assertTrue(p.rating == nil and p.tags == nil) end
+end))

@@ -102,7 +102,9 @@ function CS.Build(card, parent, opts)
         end
     end
     card.shortForm = opts.shortForm
-    card.header = CV.BuildHeader(parent, opts.onPopOut and on(opts.onPopOut))
+    card.header = CV.BuildHeader(parent, opts.onPopOut and on(opts.onPopOut), function(stars)
+        on(function(key) NS.Store.SetRating(key, stars) end)()
+    end)
     card.tags, card.stats = CV.BuildTags(parent), CV.BuildStats(parent)
     card.sections = {
         gear         = CV.BuildGear(parent),

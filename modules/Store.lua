@@ -1058,14 +1058,15 @@ end
 local function keeps(p)
     if p == nil then return false end
     if (p.note ~= nil and p.note ~= "") or p.rating ~= nil then return true end
-    for _, tag in ipairs(p.tags or {}) do
+    if not p.tags then return false end   -- the prune asks this of everyone: no table made to walk (BW-PERF)
+    for _, tag in ipairs(p.tags) do
         if not tag.auto then return true end
     end
     return false
 end
 
 -- Whether `p`'s inspect is one only the nearby pass asked for and nothing else keeps: the cap on those
--- drops the oldest. A note, a tag or a group with the player keeps it.
+-- drops the oldest. A note, a rating, a typed tag or a group with the player keeps it.
 local function nearbyOnly(p)
     return p ~= nil and p.inspect ~= nil and p.inspect.nearby == true and not keeps(p)
         and not (p.groups and #p.groups > 0)

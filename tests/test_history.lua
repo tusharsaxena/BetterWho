@@ -207,6 +207,78 @@ test("history_seen_and_info: both filter and sort, and an old saved view opens w
     assertEqual(HV.View("history").info, nil)
 end))
 
+-- Give the list pane `w` pixels and lay it again; the list draws `rows` rows.
+local function sized(pane, w, rows)
+    pane.header:__setGeom(w, HT.HEADER_H)
+    pane.layoutW = nil
+    pane.list.frame:__setGeom(w, (rows or 9) * HT.ROW_H)
+    pane.list:Resize()
+    NS.Window.Render()
+end
+
+-- Pom 5 stars, Adeline 2, Stabbz none.
+local function rate()
+    Store.SetRating(Store.Key("Pom", "Realm"), 5)
+    Store.SetRating(Store.Key("Adeline", "Realm"), 2)
+end
+
+test("history_rating: filters by that many stars or more, sorts the most first and the unrated last either way", fresh(function()
+    rate()
+    assertEqual(names(gather(with{ rating = 5 })), "Pom@20")
+    -- red under: a filter that keeps only the exact number
+    assertEqual(names(gather(with{ rating = 1 })), "Adeline@60,Pom@20")
+    assertEqual(names(gather(with{ rating = 3 })), "Pom@20")
+    assertEqual(names(gather(with{ rating = "none" })), "Stabbz@60")
+    HT.Set("sort", "rating")
+    assertTrue(HV.View("history").desc, "the first click puts the most stars first")
+    assertEqual(names(gather(HV.View("history"))), "Pom@20,Adeline@60,Stabbz@60")
+    HT.Set("sort", "rating")
+    -- red under: an unrated player read as no stars, and so the least
+    assertEqual(names(gather(HV.View("history"))), "Adeline@60,Pom@20,Stabbz@60")
+
+    for _, bad in ipairs({ 0, 6, 2.5, "5", "some", true }) do assertFalse(HV.Set("history", "rating", bad)) end
+    assertFalse(HV.Filtered("history"))
+    assertTrue(HV.Set("history", "rating", 4))
+    assertTrue(HV.Filtered("history"))
+    assertTrue(HT.Save())
+    HT.Set("rating", "none")
+    HT.Clear()
+    assertEqual(HV.View("history").rating, 4, "saved and back")
+    HT.Reset()
+    assertEqual(HV.View("history").rating, nil)
+
+    NS.db.profile.savedViews = { history = { groupBy = "zone", seen = 5 } }
+    HV.ForgetLive()
+    assertEqual(HV.View("history").rating, nil, "a view saved before the filter")
+    assertEqual(HV.View("history").seen, 5)
+    NS.db.profile.savedViews = { history = { rating = 9 } }
+    HV.ForgetLive()
+    -- red under: a damaged view that hides everyone, under a button with no words
+    assertEqual(HV.View("history").rating, nil, "a damaged one")
+    NS.db.profile.savedViews = nil
+end))
+
+test("history_rating_cell: the stars in their own column at the least window size, none left on a pooled row", fresh(function()
+    rate()
+    -- red under: a damaged rating compared as a number
+    Store.Person(Store.Key("Stabbz", "Realm")).rating = "4"
+    HT.Reload()
+    NS.MainWindow.Open("history")
+    local pane = NS.Window.Frame().panes.history
+    sized(pane, 818)
+    local rows = pane.list.rows
+    assertTrue(pane.columns.rating:IsShown(), "in the narrowest list")
+    assertEqual(rows[1].cells.rating:GetText(), "", "Stabbz")
+    assertEqual(rows[2].cells.rating:GetText(), NS.Stars.Text(2, HT.STAR))
+    assertEqual(rows[3].cells.rating:GetText(), NS.Stars.Text(5, HT.STAR))
+    assertTrue(pane.layout.rating.w >= 5 * HT.STAR, "room for five")
+    HT.Set("sort", "rating")
+    assertEqual(rows[1].cells.rating:GetText(), NS.Stars.Text(5, HT.STAR))
+    assertEqual(rows[3].cells.rating:GetText(), "", "the last one's stars are gone")
+    HT.Set("groupBy", "guild")
+    assertFalse(rows[1].cells.rating:IsShown(), "a group head has none")
+end))
+
 test("history_insights_every_sighting: Insights still counts every sighting, its seen and info filters too",
     fresh(function()
         inspectOf("Stabbz", NOW - D)
@@ -215,6 +287,9 @@ test("history_insights_every_sighting: Insights still counts every sighting, its
         assertEqual(all.players, 3)
         assertEqual(NS.Insights.Compute(with{ info = "yes" }, NOW).shown, 4, "all of the inspected player's")
         assertEqual(NS.Insights.Compute(with{ seen = "once" }, NOW).shown, 1)
+        Store.SetRating(Store.Key("Stabbz", "Realm"), 4)
+        assertEqual(NS.Insights.Compute(with{ rating = 4 }, NOW).shown, 4, "all of the rated player's")
+        assertEqual(NS.Insights.Compute(with{ rating = "none" }, NOW).shown, 3)
     end))
 
 test("history_group_headers: each grouping heads its groups with a summary, folded groups hide rows", fresh(function()
@@ -296,6 +371,7 @@ test("history_export_csv: Current view and All data, the History columns", fresh
     local X = M.LibStub("LibKa0s-Export-1.0")
     HT.Set("class", "DRUID")
     Store.SetInspect({ name = "Adeline", realm = "Realm" }, { t = NOW - 2 * D, ilvl = 60 })
+    Store.SetRating(Store.Key("Adeline", "Realm"), 3)
     HT.Reload()
     local view = HT.ExportView()
     assertEqual(view.title, "Export History")
@@ -307,10 +383,10 @@ test("history_export_csv: Current view and All data, the History columns", fresh
     local header
     for i, line in ipairs(lines) do if line:find("^Date,") then header = i end end
     assertTrue(header ~= nil, "a header line: " .. text)
-    assertEqual(lines[header], "Date,Time,Player,Level,Level up,Race,Class,Guild,Zone,Sub-zone,Source,Seen by,Seen,Inspected")
+    assertEqual(lines[header], "Date,Time,Player,Level,Level up,Race,Class,Guild,Zone,Sub-zone,Source,Seen by,Rating,Seen,Inspected")
     assertEqual(#lines - header, 1, "the row on show")
     assertEqual(lines[header + 1], os.date("%Y-%m-%d", NOW - H - 60) .. "," .. os.date("%H:%M", NOW - H - 60)
-        .. ",Adeline,60,yes,Night Elf," .. NS.Compat.ClassName("DRUID") .. ",RUNT,Blackrock Mountain,,/who,Ka0sbank,2," .. os.date("%Y-%m-%d", NOW - 2 * D))
+        .. ",Adeline,60,yes,Night Elf," .. NS.Compat.ClassName("DRUID") .. ",RUNT,Blackrock Mountain,,/who,Ka0sbank,3,2," .. os.date("%Y-%m-%d", NOW - 2 * D))
 
     local done, all = view.datasets[1].prepare(nil, {})
     assertTrue(done, "All data runs to its end without a budget")
@@ -372,15 +448,6 @@ test("history_old_sort_opens: a saved view sorted by a column that is gone opens
         end
     end))
 
--- Give the list pane `w` pixels and lay it again; the list draws `rows` rows.
-local function sized(pane, w, rows)
-    pane.header:__setGeom(w, HT.HEADER_H)
-    pane.layoutW = nil
-    pane.list.frame:__setGeom(w, (rows or 9) * HT.ROW_H)
-    pane.list:Resize()
-    NS.Window.Render()
-end
-
 test("history_columns: one time column, the sub-zone is in Zone, every head says what it is", fresh(function()
     NS.MainWindow.Open("history")
     local pane, heads = NS.Window.Frame().panes.history, {}
@@ -388,7 +455,7 @@ test("history_columns: one time column, the sub-zone is in Zone, every head says
         heads[i] = c.label
         assertTrue(NS.Tip.Read(pane.columns[c.key]) ~= nil, c.key .. " has a tooltip")
     end
-    assertEqual(table.concat(heads, ","), "Last seen,Player,Lvl,Race,Class,Guild,Zone,Seen,Info,Source,Seen by")
+    assertEqual(table.concat(heads, ","), "Last seen,Player,Lvl,Race,Class,Guild,Zone,Rating,Seen,Info,Source,Seen by")
     assertEqual(HT.ROW_H, 22)
     pane.columns.when:__fire("OnClick", "LeftButton")
     assertEqual(HT.Items()[1].row.name, "Pom", "Last seen turned round: the longest ago first")
@@ -428,6 +495,10 @@ test("history_column_layout: the columns fill any width with no gap larger than 
         end
         assertTrue(x <= w and x > w - n - 1, ("%d px of %d used"):format(x, w))
     end
+    -- red under: a wide list that still cuts the sub-zone Rating took the room of
+    local least, more = HT.ColumnLayout(820), HT.ColumnLayout(890)
+    assertTrue(more.zone.w >= 182 and more.zone.w > least.zone.w + 50, "Zone first: " .. more.zone.w)
+    assertTrue(more.guild.w <= least.guild.w + 4, "before the others")
     local wide, wider = HT.ColumnLayout(1300), HT.ColumnLayout(2600)
     assertTrue(wide.by ~= nil and HT.ColumnLayout(818).by == nil)
     local r1, r2 = wide.zone.w / wide.race.w, wider.zone.w / wider.race.w
@@ -491,9 +562,10 @@ test("history_widths: at the default window size nothing common is cut", functio
     M.RegionalUniqueNamesEnabled = function() return T.forever end   -- as each client answers
     local at = HT.ColumnLayout(list - V.BAR_W - V.BAR_GAP)
     M.RegionalUniqueNamesEnabled = real
-    -- the longest words each column commonly holds, at 6 px a letter in the 10 px row font
+    -- the longest words each column commonly holds, at 6 px a letter in the 10 px row font. Zone gave its room
+    -- to Rating (BetterWho#6): it holds a zone's name, and the row's tooltip the place in it
     local common = { when = "26 Dec 03:22", player = "Abcdefghijkl", race = "Dark Iron Dwarf",
-        class = "Demon Hunter", guild = "Copper Lanterns Guild", zone = "Redridge Mountains · Lakeshire",
+        class = "Demon Hunter", guild = "Copper Lanterns Guild", zone = "Redridge Mountains",
         seen = "123×" }
     if T.forever then   -- "First Surname" (forever-quirks-§4), and the classic races and classes
         common.player = "Samplehunter Mockstride"
@@ -504,6 +576,7 @@ test("history_widths: at the default window size nothing common is cut", functio
         local w = at[key].w - (key == "seen" and 12 or 0)   -- a number ends at the sort arrow's room
         assertTrue(w >= letters * 6, ("%s: %d px for %d letters"):format(key, w, letters))
     end
+    assertTrue(at.rating.w >= 5 * HT.STAR, "five stars")
     for _, p in ipairs(NS.TestData.People()) do
         local name = T.forever and p.fullName or p.name
         assertTrue(at.player.w >= #name * 6, "test mode's " .. name)

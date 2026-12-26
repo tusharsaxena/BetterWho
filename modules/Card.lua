@@ -9,11 +9,12 @@ local addonName, NS = ...
 --
 -- A card taller than the pane scrolls with the mouse wheel (CardView.Scroller).
 --
--- THE NOTE is modules/CardView.lua's (its header says when a draft is saved).
+-- THE NOTE is modules/CardView.lua's (its header says when a draft is saved). A click on one of the header's
+-- stars rates the player at once (NS.Store.SetRating, through modules/CardSections.lua).
 --
 -- THE TAGS. "+ tag" behind the chips opens a line under them with a text box and a tone button (a click
 -- turns it Good, Caution, Bad); Enter adds the tag, Escape closes the line. A click on one of the
--- player's own tags removes it, as its tooltip says.
+-- player's own tags, or on a role's, removes it, as its tooltip says.
 --
 -- THE ACTIONS, built for both cards by Card.BuildActions. Whisper opens the chat box with the whisper
 -- ready (never sends), Invite and Add friend act at once, and More opens Ignore, Inspect (only when the
@@ -104,7 +105,7 @@ end
 local askedRoot   -- that table, nil once the question is answered
 
 StaticPopupDialogs.BETTERWHO_FORGET = {
-    text         = L["Forget %s? Their sightings, groups, note and tags are deleted."],
+    text         = L["Forget %s? Their sightings, groups, rating, note and tags are deleted."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
