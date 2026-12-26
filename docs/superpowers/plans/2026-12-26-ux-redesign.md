@@ -66,4 +66,4 @@ Work happens in `GIT/#Worktrees/ux/<repo>` on `feat/2026-12-26-ux-redesign`; a l
 | X1 | Titles, guild rank, faction, M+ rating, talent points, PvP; nearby inspects | core/Compat.lua, modules/Capture.lua, Store.lua, StoreInspect.lua, Inspect.lua, settings | done | cc35196, f2a0776, d545086, 38bc39e; review 198a431, f752bd8, fb9fa1c |
 | X2 | Title and rank in the header, Talents and PvP sections, the popup line | modules/CardData.lua, CardView.lua, Card.lua, Popup.lua | done | 0d68b73, 2b44d6a |
 | X3 | Merge, test mode data, docs, smoke rows, probes, review | modules/TestData.lua, docs/ | done | f13bf40, 44138f7, d42ec4b, 3388a6f; review a303e39 |
-| M1 | Owner's in-game check, merge, delete branches and worktrees | | owner | |
+| M1 | Merge, delete branches and worktrees (merged on the owner's word 2026-12-26; the in-game checks are still owed in docs/smoke-tests.md) | | done | the merge commit |
