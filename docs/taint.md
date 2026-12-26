@@ -18,6 +18,13 @@ reads.
 `modules/Inspect.lua`) is a post-hook that only reads the time, so anyone's inspect restarts the
 cache's spacing. It cannot be removed and does nothing while stood down.
 
+## The duel hook
+
+`hooksecurefunc("StartDuel")` (`NS.Compat.HookStartDuel`, installed once by `modules/Contacts.lua` at the first
+stand-up) is a post-hook that reads whom the player asked, a unit of the menu or the name after `/duel`, and writes
+only Better Who's own history. The invites, trades and whispers are read from events alone, with no hook on them.
+It cannot be removed and does nothing while stood down.
+
 ## The statistics comparison (`modules/InspectStats.lua`)
 
 Another player's statistics come through the client's achievement comparison:

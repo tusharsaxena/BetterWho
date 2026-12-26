@@ -65,10 +65,10 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (4) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (5) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
-| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
+| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`), `modules/StoreContacts.lua` (`contacts`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
 | `partyRun` | none (made while in a group) | the group each of the player's characters is followed in for the party summary, below; owner and only writer: `modules/PartyRun.lua`. A character's is gone once its group is over and no summary waits, or at the first login more than ten minutes after its last |
 | `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
@@ -182,17 +182,26 @@ answer that comes after *Forget player* or *Purge all history* stores nothing. T
 Optional, so there is no migration.
 
 **Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, sub, instance,
-difficulty, loot = {{t, link, zone, sub}}}}`, oldest first. `modules/Groups.lua` decides when an entry opens
-and closes; the store writes it (`OpenGroup`, `CloseGroup`, `GroupPlace`, `GroupLoot`,
+difficulty}}`, oldest first. `modules/Groups.lua` decides when an entry opens
+and closes; the store writes it (`OpenGroup`, `CloseGroup`, `GroupPlace`,
 `StampGroups`). `stop` is nil while the entry is open, and at most one entry per person is open (the
 newest). `seen` is the logout's or stand-down's stamp on an open entry: the next session closes the
 entry there when the member is gone. `zone` is where the group was formed; `instance` and
 `difficulty` the first instance the group went into. `sub` is the sub-zone the group was formed in, or, once
-an instance names the entry, the sub-zone there. `loot` holds the item links the member
-received while grouped, each with the zone and sub-zone it dropped in. An entry from before the places were
-kept has none of them; there is no migration. Caps (builder's call): the newest `NS.Store.GROUPS_CAP` (50) entries per
-person and the first `NS.Store.LOOT_CAP` (30) items per entry. A group counts as activity for
+an instance names the entry, the sub-zone there. An entry from before the places were
+kept has none; there is no migration. Cap (builder's call): the newest `NS.Store.GROUPS_CAP` (50) entries per
+person. A group counts as activity for
 *Keep people for*: a member grouped out of sight has no sighting, and the group alone keeps them.
+
+**Contacts with you** live there too: `contacts`, an array of strings `t,kind,sent,received,span,zone,sub`, oldest
+first, written by `NS.Store.AddContact` (`modules/StoreContacts.lua`) and read by `NS.Store.Contacts`. The numbers are
+base 36; `kind` is `w` whisper, `i` group invite, `t` trade or `d` duel; `sent` and `received` count each way (a trade
+tells no way and counts as sent); `span` is the seconds from the first to the last; `zone` and `sub` are ids into
+`intern.zones`, empty when unknown. What follows within `NS.Store.CONTACT_BURST` (300 seconds) of the last is the same
+entry: any whisper, another kind only when it goes the same way. The words are never stored. Cap (builder's call): the
+newest `NS.Store.CONTACTS_CAP` (50) per person. A contact is no activity for *Keep people for*. Someone it made has
+a `firstSeen` and no `lastSeen` or `seen`, and is counted from that. Optional, so there is no migration. `contacted`
+is another thing: the recruiting view's own mark.
 
 **The key** is an identity, never shown. On a realm client (Retail) it is `Name-realm`: the name with
 its first letter a capital and the rest lower case, the realm with spaces and hyphens removed and
@@ -242,7 +251,7 @@ removes the sightings made from a nameplate in a capital city (`defaults/Capital
 through the roster a slice a frame and waits while the player is in combat. A person's `seen` drops by the number
 removed, never under what is left or under 1. `firstSeen` moves only when the first meeting was one of those
 removed, `lastSeen` and `lastZone` only while `lastZone` is a capital. A person left with no sighting goes, unless
-they have a rating, a note, a tag of your own, a group with you, an inspect or a contacted mark.
+they have a rating, a note, a tag of your own, a group with you, a contact, an inspect or a contacted mark.
 
 ## Migrations
 
@@ -254,4 +263,5 @@ and the profile copies are removed. Version 4 starts each person's `seen` from t
 least 1 for a person with a `firstSeen` or a `lastSeen`; a count already there is never lowered), raises a
 stored `window.size` under 1280 x 740, the first size of that version, to it in every profile (each dimension
 on its own, a larger one stays, and only once, so a window made smaller afterwards stays smaller), and turns a stored `window.tab`
-of `"saved"` into `"search"`.
+of `"saved"` into `"search"`. Version 5 deletes the `loot` list of every group entry of every person (the owner's
+ruling of 2026-12-26); it cannot be brought back.

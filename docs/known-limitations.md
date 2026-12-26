@@ -81,14 +81,18 @@ spill rule).
   inspect there is made only of players already in the history.
 - The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
   already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
-  you, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
+  you, any contact, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
 - Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
-  list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS).
-  A loot line is matched with the client's own `LOOT_ITEM*` strings, so a chat addon that rewrites
-  them into a shape the strings no longer describe stops the loot list until it puts them back.
+  list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS). So are contacts.
   A member's group entry names the first instance the group entered; a second dungeon in the same
-  group is not a second entry. An entry and its loot name the sub-zone only from feedback 2 on: an older entry
-  shows its zone alone, an older item a dash in the See all window.
+  group is not a second entry. An entry names the sub-zone only from feedback 2 on: an older one shows its zone alone.
+- Contacts with you (feedback 3): whispers, group invites, trades and duels, from the update that brought them on, and
+  never a word that was said. Battle.net whispers are left out. A trade does not say who asked for it. An invite you
+  send counts once the game's own chat line says so, so an addon that rewrites that line stops the count. A name
+  typed after `/duel` counts only for someone already in your history. On Retail the names in a chat lockdown (a boss
+  fight, a keystone, a rated match) are secret, and those whispers are missed. The newest `NS.Store.CONTACTS_CAP` (50)
+  are kept per person. A contact keeps nobody in the history: someone known by a whisper alone goes *Keep people for*
+  after the first one.
 - The inspect cache (builder's calls, BW-INSPECT): an automatic inspect runs only out of combat,
   with *Inspect automatically* (`capture.inspect`, the Card page) and *Record
   in the open world* on, and not again within *Re-inspect delay* (`capture.reinspect`, an hour by default) of the person's last inspect; a job whose
@@ -201,7 +205,8 @@ spill rule).
   loadout string is not readable text, so the Talents section offers to copy it, and the More menu too. Inspect is offered only
   while the person is the target, focus, mouseover or a group member the client can inspect. Forget
   player asks first (`BETTERWHO_FORGET`) and closes the card. Interactions shows the newest
-  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics its first three; **See all** opens the rest.
+  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics its first three; **See all** opens the rest. Whereabouts' **See all** lists every sighting still
+  kept, so it goes back no further than *Keep sightings for* and the cap per player.
 - The gear grid shows the sixteen slots that count (seventeen on WoW Forever, with the ranged slot); the
   shirt and the tabard are left out. An item the client had not loaded shows dim with dots and counts as
   not loaded in "15 of 16 slots"; Better Who reads it again five times over three seconds, then leaves it
@@ -337,14 +342,14 @@ spill rule).
   sample search over the runner's (`NS.WhoRunner.Preview`), so every tab, the card and the popup draw
   sample data through their real paths. The world: the library's five sample characters and sixty of
   its seed-1 crowd, up to six sightings each over 30 days, mostly in the evening (level-ups, a guild left),
-  two dungeon runs with loot, gear from an inspect (one slot still loading, one inspect from before the
+  five groups, one person with more groups and contacts than the window shows at once, one known by a whisper alone, gear from an inspect (one slot still loading, one inspect from before the
   slots were kept) with this client's talent split and PvP figures, titles, guild ranks and on Retail a
   Mythic+ rating (one inspected person has none of it, and nobody has a loadout string, since a made-up one
   would not import), stars (5, 4 and 1; the rest have none), notes, tags, role tags on the last group, a contacted recruit, the guilds *Sample Company*, *Mock Brigade* and
   *Sample Wardens* and two dozen small ones, three saved searches (one pinned, one reminded, two with
   what changed) and recent ones. The sample search's last row is a stranger, whose card is the short
-  one. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
-  gear and loot are ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
+  one, and the one before it the whisperer. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
+  gear is ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
   item tooltip; their item levels are sample numbers. The overlay takes the player's writes (stars, a note,
   a tag, Forget, a saved search) and drops them with the sample; the capture engine writes past it,
   so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample group of four then. Whisper, Invite, Add friend,
@@ -359,7 +364,7 @@ spill rule).
   real planner splits it; each step sends the runner's next query and fires the reply the server would
   send for the query actually sent. `world` is a nameplate burst in a town outside the capitals (twelve
   new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone). `group` is a
-  Deadmines run (a group forms, enters, the tank is inspected, two members receive loot, the group
+  Deadmines run (a group forms, enters, the tank is inspected, one member whispers and one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72
   minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches
