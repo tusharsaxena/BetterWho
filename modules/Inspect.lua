@@ -75,7 +75,8 @@ local _, NS = ...
 -- inspect in between ends them and the split stays without its nodes.
 --
 -- THE STATISTICS are another request (modules/InspectStats.lua), which each stored read hands its player to
--- once it is over and the queue may move on.
+-- once it is over and the queue may move on. A target, a group member or a nearby player whose inspect is still
+-- fresh is handed over too while they have none stored, with no inspect; a nearby one in the nearby turn.
 --
 -- COSTS. Memory only besides the stored read: the queue and the flight. modules/Capture.lua records
 -- the inspect's sighting from the same INSPECT_READY; this module never records sightings. The
@@ -391,7 +392,7 @@ end
 
 -- Send `job` to `unit`.
 local function send(job, unit)
-    inFlight = { guid = job.guid, unit = unit, ours = true, nearby = job.nearby, doubt = countOwed() }
+    inFlight = { guid = job.guid, unit = unit, ours = true, nearby = job.nearby, manual = job.manual, doubt = countOwed() }
     noteAsked()
     counters.sent = counters.sent + 1
     if job.nearby then counters.nearby = counters.nearby + 1 end
@@ -452,21 +453,26 @@ local function isFresh(last)
     return last ~= nil and last.t ~= nil and Inspect.stamp() - last.t < freshFor(last)
 end
 
+-- Whether a nearby player with the stored inspect `last` has nothing to be asked for.
+local function isSettled(guid, last)
+    return isFresh(last) and not NS.InspectStats.Missing(guid)
+end
+
 -- ── nearby players ───────────────────────────────────────────────────────────────────────────
 
--- The first noted player who can be inspected now, with their unit. One who has gone, cannot be inspected
--- or was inspected meanwhile is dropped; one out of range stays noted.
+-- The first noted player who can be inspected now, with their unit and whether only their statistics are
+-- missing. One who has gone, cannot be inspected or was inspected meanwhile is dropped; one out of range stays noted.
 local function pickNearby()
     local i = 1
     while nearby[i] do
         local job = nearby[i]
         local unit = unitFor(job.guid, job.unit)
         local _, last = NS.Store.LastInspect(job.guid)
-        if not unit or isFresh(last) or not NS.Compat.CanInspect(unit) then
+        if not unit or isSettled(job.guid, last) or not NS.Compat.CanInspect(unit) then
             table.remove(nearby, i)
         elseif NS.Compat.InInspectRange(unit) then
             table.remove(nearby, i)
-            return job, unit
+            return job, unit, isFresh(last)
         else
             i = i + 1
         end
@@ -484,8 +490,9 @@ local function pumpNearby()
     end
     if NS.Compat.IsInspectFrameShown() then return armNearby(Inspect.NEARBY_SPACING) end
     if lastNotifyAt and lastNotifyAt + Inspect.NEARBY_SPACING > Inspect.now() then return armNearby() end
-    local job, unit = pickNearby()
-    if job then return send(job, unit) end
+    local job, unit, fresh = pickNearby()
+    if job and not fresh then return send(job, unit) end
+    if job then NS.InspectStats.After(job.guid, unit) end
     armNearby(Inspect.NEARBY_SPACING)
 end
 
@@ -507,7 +514,7 @@ function Inspect.Nearby(unit)
     local guid = NS.Compat.UnitGUID(unit)
     if not guid then return end
     local key, last = NS.Store.LastInspect(guid)
-    if not key or isFresh(last) then return end
+    if not key or isSettled(guid, last) then return end
     for _, job in ipairs(nearby) do
         if job.guid == guid then
             job.unit = unit
@@ -582,10 +589,13 @@ function Inspect.Request(unit, manual)
     if not manual then
         local refusal = autoRefusal(who)
         -- the flight's own first read is what makes its player fresh
-        if refusal and not (mine and refusal == "fresh") then return refusal end
+        if refusal and not (mine and refusal == "fresh") then
+            if refusal == "fresh" and NS.InspectStats.Missing(guid) then NS.InspectStats.After(guid, unit) end
+            return refusal
+        end
     end
     if mine then
-        inFlight.nearby = nil
+        inFlight.nearby, inFlight.manual = nil, inFlight.manual or manual
         return "queued"
     end
     if enqueue(guid, unit, manual) then schedulePump(0) end
@@ -648,7 +658,7 @@ step = function(rd)
         endFlight()
         schedulePump(0)
     end
-    if who and rd.stored then NS.InspectStats.After(rd.guid, unit) end
+    if who and rd.stored then NS.InspectStats.After(rd.guid, unit, rd.flight and rd.flight.manual) end
 end
 
 addon.OnInspectReady = function(_, _, guid)

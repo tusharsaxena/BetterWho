@@ -235,6 +235,110 @@ test("inspect_stats: off with its switch, and not again inside the inspect's TTL
     assertEqual(#M.__compared, 2)
 end))
 
+-- An inspect whose statistics went unread: the switch was off meanwhile.
+local function gearOnly(guid)
+    NS.db.profile.capture.statistics = false
+    inspect(guid)
+    M.__fireTimers()
+    NS.db.profile.capture.statistics = true
+end
+
+test("inspect_stats: an inspect by hand reads them again however new they are, an automatic one does not", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    M.__fireTimers()
+    answer(A)
+    assertEqual(statsOf().values[588], 289)
+    M.__units.target.statistics[588] = "290"
+    tick(60)
+    -- red under: the TTL held against a manual inspect
+    inspect()
+    M.__fireTimers()
+    assertEqual(#M.__compared, 2)
+    answer(A)
+    assertEqual(statsOf().values[588], 290)
+    -- the same read, of an inspect nobody asked for by hand
+    tick(60)
+    addon.OnInspectReady(addon, "INSPECT_READY", A)
+    for _ = 1, 3 do M.__fireTimers() end
+    assertEqual(#M.__compared, 2)
+    -- a click while an automatic inspect is on its way counts as by hand
+    tick(Inspect.TTL)
+    M.__units.party1 = other()
+    Inspect.Request("party1", false)
+    Inspect.Pump()
+    IS.After(B, "party1")
+    Store.SetStatistics({ name = "Zul", realm = "Argent Dawn", guid = B }, { t = T0 + clock, values = { [588] = 1 } })
+    assertEqual(Inspect.Request("party1", true), "queued")
+    addon.OnInspectHonor(addon, "INSPECT_HONOR_UPDATE")
+    addon.OnInspectReady(addon, "INSPECT_READY", B)
+    for _ = 1, 3 do M.__fireTimers() end
+    assertEqual(M.__compared[3], "party1")
+end))
+
+test("inspect_stats: a target whose gear is fresh has them read when none are stored, without another inspect", fresh(function()
+    M.__units.target = unitRow()
+    gearOnly()
+    assertEqual(#M.__compared, 0)
+    local asked = #M.__notified
+    -- red under: a fresh inspect that ends the request there
+    assertEqual(Inspect.Request("target", false), "fresh")
+    M.__fireTimers()
+    assertEqual(#M.__compared, 1)
+    assertEqual(#M.__notified, asked, "the gear is not read again")
+    -- nobody answers: not again at every target swap
+    tick(IS.READY_TIMEOUT)
+    M.__fireTimers()
+    Inspect.Request("target", false)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 1)
+    tick(IS.RETRY)
+    Inspect.Request("target", false)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 2)
+    answer(A)
+    assertEqual(statsOf().values[588], 289)
+    tick(IS.RETRY)
+    Inspect.Request("target", false)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 2, "stored: the TTL holds")
+end))
+
+test("inspect_stats: neither the switches off nor combat ask for a fresh target's", fresh(function()
+    M.__units.target = unitRow()
+    gearOnly()
+    local capture = NS.db.profile.capture
+    local was = capture.inspect
+    capture.inspect = false
+    Inspect.Request("target", false)
+    capture.inspect = was
+    M.__fireTimers()
+    inCombat(true)
+    Inspect.Request("target", false)
+    inCombat(false)
+    capture.statistics = false
+    Inspect.Request("target", false)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 0)
+end))
+
+test("inspect_stats: a nearby player with fresh gear and none stored takes the nearby turn for them alone", fresh(function()
+    M.__units.target = unitRow()
+    gearOnly()
+    M.__units.nameplate1, M.__units.target = M.__units.target, nil
+    local asked = #M.__notified
+    Inspect.Nearby("nameplate1")
+    assertEqual(Inspect.QueueState().nearby, 1)
+    tick(Inspect.NEARBY_SPACING)
+    for _ = 1, 2 do M.__fireTimers() end
+    assertEqual(M.__compared[1], "nameplate1")
+    assertEqual(#M.__notified, asked, "the gear is not read again")
+    answer(A)
+    assertEqual(statsOf().values[588], 289)
+    Inspect.Nearby("nameplate1")
+    assertEqual(Inspect.QueueState().nearby, 0, "nothing left to ask for")
+end))
+
 test("inspect_stats: the boss kills are listed once, and list and read are a few a frame", fresh(function()
     local list, values = {}, { [588] = "289" }
     for i = 1, 9 do

@@ -13,7 +13,7 @@ local _, NS = ...
 -- may be wider than its column.
 --
 -- SHOW IN GAME WINDOW is there where NS.Talents.CanOpenInGame says so (a loadout string is known); in combat
--- it says why not instead.
+-- it says why not instead, and so it does when the game does not open it.
 --
 -- LOAD ORDER. After modules/Modal.lua, which it makes its window from, and modules/CardData.lua and
 -- modules/CardView.lua, its upvalues, at FILE SCOPE; everything else is reached at CALL time.
@@ -27,7 +27,7 @@ local WIDTH, HEIGHT = 760, 480
 local GAP, INNER, HEAD_H, FOOT_H = 8, 8, 24, 30
 local CELL_MAX, CELL_MIN, CELL_GAP, EDGE, COLS_MIN = 36, 12, 7, 2, 4
 
-local function read(key) return NS.Talents and NS.Talents.For(key) or nil end
+local function read(key) return NS.Talents.For(key) end
 
 -- ── the cells ───────────────────────────────────────────────────────────────────────────────
 
@@ -207,7 +207,9 @@ local function openInGame()
         NS.Print(L["The game's talent window cannot be opened in combat."])
         return
     end
-    NS.Talents.OpenInGame(window.Key())
+    if not NS.Talents.OpenInGame(window.Key()) then
+        NS.Print(L["The game did not open its talent window for this build."])
+    end
 end
 
 local function build(f, body)
@@ -232,7 +234,7 @@ local function paint(f, _, key)
     if not (t and t.trees and #t.trees > 0) then return false end
     local whole = paintTrees(f, t.trees)
     f.note:SetText(whole and "" or L["The individual talents are read at the next inspect."])
-    f.inGame:SetShown(NS.Talents.CanOpenInGame ~= nil and NS.Talents.CanOpenInGame(key) == true)
+    f.inGame:SetShown(NS.Talents.CanOpenInGame(key) == true)
     local age = CD.Age(t.t)
     f.age:SetText(age and L["inspected %s"]:format(age) or "")
 end

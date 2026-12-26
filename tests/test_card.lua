@@ -701,11 +701,22 @@ test("card_talents: the split over a row a tree, each with its points and its sh
     assertFalse(sec:IsShown(), "no trees, no section")
 end))
 
-test("card_talents_copy: an inspect with only the loadout string still offers its copy, in the section and in More", fresh(function()
+test("card_talents_copy: an inspect with only the loadout string still offers its copy where the game can import one", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD }, nil, { talents = "CEkAAAA" })
     NS.MainWindow.ShowCard(key)
     local sec = cardSection("talents")
+    if T.forever then
+        -- red under: the string WoW Forever's inspect answers taken for one to import
+        assertFalse(sec:IsShown())
+        assertFalse(NS.Card.Run("talents", key))
+        inspect({ [16] = SWORD }, nil, { talents = "CEkAAAA", trees = THREE })
+        NS.Window.Render()
+        assertTrue(sec:IsShown())
+        assertFalse(sec.copy:IsShown())
+        assertTrue(NS.Talents.CanOpenInGame(key) == NS.Compat.HasTalentLinks(), "the game's own window has it")
+        return
+    end
     assertTrue(sec:IsShown() and sec.copy:IsShown())
     assertTrue(NS.Tip.Read(sec.copy) ~= nil)
     for _, r in ipairs(sec.rows) do assertFalse(r:IsShown()) end
@@ -796,7 +807,8 @@ test("card_least_width: at the card's least width the talent rows, the header an
     NS.CardView.PaintTalents(sec, section(m, "talents"), w)
     rawset(sec.head, "SetWidth", nil)
     local inner = w - 2 * NS.CardView.PAD
-    assertTrue(head > 120 and head < inner - 40, "the headline leaves the copy button room")
+    -- WoW Forever has no copy button
+    assertTrue(head > 120 and (T.forever and head == inner or head < inner - 40), "the headline leaves the copy button room")
     for _, r in ipairs(sec.rows) do
         assertTrue(r.name:GetWidth() > 120 and r.name:GetWidth() + r.points:GetWidth() < inner - 16,
             "the name leaves the icon and the points room")
@@ -816,7 +828,7 @@ end))
 local function reading(stats, talents, fn)
     local s, t = NS.Statistics, NS.Talents
     NS.Statistics = { For = function() return stats end }
-    NS.Talents = talents and { For = function() return talents end } or nil
+    NS.Talents = talents and { For = function() return talents end } or t
     local ok, err = pcall(fn)
     NS.Statistics, NS.Talents = s, t
     if not ok then error(err, 0) end

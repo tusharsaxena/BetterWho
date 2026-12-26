@@ -402,11 +402,9 @@ function HV.Band(lv, cap)
     return lo, math.min(lo - lo % 10 + 9, cap - 1)
 end
 
---- Mark each sighting's level-up (`s.up`) in a walker chunk: the chunk holds whole people, each
---- newest first, so walking it backwards meets each person's sightings oldest first. The Insights
---- tab's tally marks its chunks the same way.
---- @param chunk table
-function HV.MarkUps(chunk)
+-- Mark each sighting's level-up (`s.up`) in a walker chunk: the chunk holds whole people, each newest
+-- first, so walking it backwards meets each person's sightings oldest first.
+local function markUps(chunk)
     local key, prev
     for i = #chunk, 1, -1 do
         local s = chunk[i]
@@ -483,7 +481,7 @@ function HV.NewGather(view, now)
     -- the person being walked and their row: a chunk holds whole people, each newest first
     local key, row
     local function take(chunk)
-        HV.MarkUps(chunk)
+        markUps(chunk)
         for _, s in ipairs(chunk) do
             total = total + 1
             if s.key ~= key then key, row, people = s.key, nil, people + 1 end

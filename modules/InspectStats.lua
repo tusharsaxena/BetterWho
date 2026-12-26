@@ -4,8 +4,10 @@ local _, NS = ...
 --
 -- WHEN. modules/Inspect.lua hands over each player once their inspect is read and over (After), so this never
 -- delays or costs the gear, the talents or the PvP figures; it covers every kind of inspect. Not with
--- `capture.statistics` off, and not again within the inspect's own TTL of the last read. The next player is
--- asked for SPACING seconds after the last at least.
+-- `capture.statistics` off, and not again within the inspect's own TTL of the last read, unless the inspect was
+-- asked for by hand. It also hands over a player its automatic rules meet whose inspect is still fresh and who
+-- has none stored (Missing), once in RETRY seconds while they get no answer. The next player is asked for
+-- SPACING seconds after the last at least.
 --
 -- WHOSE FIGURES. The client compares with one player at a time and its answers name nobody. So a comparison is
 -- asked for only out of combat, while Blizzard's achievement window is shut and nobody else's comparison is
@@ -34,12 +36,14 @@ IS.RECHECK       = 3    -- seconds between looks while the window or another's c
 IS.FOREIGN_HOLD  = 30   -- seconds another's comparison counts as up when nobody ends it
 IS.KEEP          = 60   -- seconds a player waits for a turn at most
 IS.QUEUE_CAP     = 10
+IS.RETRY         = 60   -- seconds before a player who has none is asked for again without a new inspect
 IS.STEP          = 40   -- statistics listed or read a frame
 
 local addon = NS.addon
 
 local queue, flight = {}, nil    -- { guid, unit, at }; the one asked for, with its read's progress
 local lastAsk, foreign           -- when the last one was asked for; when someone else's began
+local tried = {}                 -- [guid] = when those with none stored were last asked for
 local acting = false             -- true inside a call of our own, so the hook knows it
 local bosses, listing            -- the boss statistics' ids once listed, and the listing in progress
 local timers = {}
@@ -217,7 +221,7 @@ end
 local function store(f, unit)
     local who = NS.Compat.UnitPlayer(unit)
     local key = who and NS.Store.SetStatistics(who, { t = NS.Inspect.stamp(), values = f.values })
-    if key then counters.stored = counters.stored + 1 end
+    if key then counters.stored, tried[f.job.guid] = counters.stored + 1, nil end
     NS.Debug(TAG, "statistics of %s: %s", tostring(key or f.job.guid), key and "stored" or "nothing to store")
 end
 
@@ -277,6 +281,7 @@ pump = function()
     if not job then return end
     flight = { job = job, values = {} }
     lastAsk, counters.asked = now(), counters.asked + 1
+    tried[job.guid] = lastAsk
     after("ready", IS.READY_TIMEOUT, function()
         counters.timeouts = counters.timeouts + 1
         endFlight()
@@ -287,13 +292,23 @@ pump = function()
     if not asked and flight and flight.job == job then endFlight(true) end
 end
 
+--- Whether the player with `guid` has no statistics stored and they are worth asking for now, their inspect
+--- being fresh (WHEN). O(1): a crowd's events ask it.
+--- @param guid string
+--- @return boolean
+function IS.Missing(guid)
+    if not isOn() or NS.Store.StatisticsAt(guid) or not NS.Compat.HasStatistics() then return false end
+    return not (tried[guid] and now() - tried[guid] < IS.RETRY)
+end
+
 --- The inspect of the player with `guid`, last seen as `unit`, is read and over: read their statistics next
 --- (WHEN).
 --- @param guid string
 --- @param unit string
-function IS.After(guid, unit)
+--- @param byHand boolean|nil the inspect was asked for by hand: read them however new the stored ones are
+function IS.After(guid, unit, byHand)
     if NS.IsStoodDown() or not isOn() or not NS.Compat.HasStatistics() then return end
-    local last = NS.Store.StatisticsAt(guid)
+    local last = not byHand and NS.Store.StatisticsAt(guid)
     if last and NS.Inspect.stamp() - last < NS.Inspect.TTL then return end
     if flight and flight.job.guid == guid then return end
     for _, job in ipairs(queue) do
@@ -318,7 +333,7 @@ end
 
 --- Forget the queue, the flight and the timers (the stand-down, the suites). What is stored stays.
 function IS.Reset()
-    queue = {}
+    queue, tried = {}, {}
     if flight then endFlight() end
     for name in pairs(timers) do cancel(name) end
     lastAsk, foreign, bosses, listing = nil, nil, nil, nil

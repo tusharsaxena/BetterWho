@@ -37,9 +37,9 @@ local _, NS = ...
 -- title is a pattern (Compat.UnitTitle) that only Store.Titled (modules/StoreInspect.lua) may fill in.
 --
 -- TIMES SEEN is a lifetime count on the person, `seen`: Record raises it by one each time it stores a
--- new sighting (never for one inside the cooldown), and nothing lowers it. The per-person cap, the
--- prune and a deleted row leave it alone; it goes with the person (Forget) and with the history
--- (Purge). Schema step 4 starts it from the sightings still kept (BackfillSeen).
+-- new sighting (never for one inside the cooldown), and only the clean-up of capital nameplates
+-- (modules/StoreClean.lua) lowers it. The per-person cap, the prune and a deleted row leave it alone; it
+-- goes with the person (Forget) and with the history (Purge). Schema step 4 starts it from the sightings still kept (BackfillSeen).
 --
 -- THE PLAYER'S CHARACTERS: `charClass[name]` is the class token of each of the player's own characters,
 -- by the "seen by" name (Compat.CharacterKey), stamped at login (a STAND_UP step, at the end). It is
