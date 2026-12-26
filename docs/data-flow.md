@@ -23,14 +23,23 @@
 | `INSPECT_READY` | `addon:OnCaptureInspect` | The inspected player, found among target, focus, mouseover and the group by GUID |
 | `GROUP_ROSTER_UPDATE` | `addon:OnGroupsRoster` | One group pass (`NS.Groups.Sync`) a second after a burst settles; shares the event with the capture row through the dispatcher |
 | `PLAYER_ENTERING_WORLD` | `addon:OnGroupsWorld` | A group pass, then the open entries take the instance's name and difficulty |
-| `CHAT_MSG_LOOT` | `addon:OnGroupsLoot` | While grouped, another member's loot goes on their open entry |
 | `PLAYER_LOGOUT` | `addon:OnGroupsLogout` | Stamps the open entries, so the next session can close the stale ones where they were last seen |
+| `CHAT_MSG_WHISPER`, `CHAT_MSG_WHISPER_INFORM` | `addon:OnContactWhisper` | A whisper received or sent: who and when, never the text (`modules/Contacts.lua`) |
+| `PARTY_INVITE_REQUEST` | `addon:OnContactInvited` | Another player invites you |
+| `CHAT_MSG_SYSTEM` | `addon:OnContactSystem` | The client's line that you invited someone; any other line costs one pattern match |
+| `TRADE_SHOW` | `addon:OnContactTrade` | A trade window opened |
+| `DUEL_REQUESTED`, `DUEL_TO_THE_DEATH_REQUESTED` | `addon:OnContactDuel` | Another player asks you to a duel |
 | `INSPECT_READY` | `addon:OnInspectReady` | The inspect in flight (or anyone's, for a player in sight) is read a moment later and stored (`modules/Inspect.lua`) |
 | `INSPECT_HONOR_UPDATE` | `addon:OnInspectHonor` | The last inspect's PvP figures are in; a flight held for them reads and ends |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnInspectNameplate` | A player's nameplate is noted for a nearby inspect; after the capture row for the same event |
 | `UPDATE_MOUSEOVER_UNIT` | `addon:OnInspectMouseover` | The same for the player under the mouse |
-| `PLAYER_TARGET_CHANGED` | `addon:OnInspectTarget` | An automatic inspect of the target, when another player |
+| `PLAYER_TARGET_CHANGED` | `addon:OnInspectTarget` | An automatic inspect of the target, when another player (this row and the next five: `modules/InspectWhen.lua`) |
 | `GROUP_ROSTER_UPDATE` | `addon:OnInspectRoster` | An automatic inspect of each member, a second after a burst settles |
+| `PLAYER_REGEN_ENABLED` | `addon:OnInspectAfterCombat` | The same pass over the group, and the target |
+| `READY_CHECK`, `BOSS_KILL`, `LFG_COMPLETION_REWARD`, `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE` | `addon:OnInspectSoon` | The same pass; one made in combat does nothing, and the fight's end makes the next |
+| `ENCOUNTER_END` | `addon:OnInspectEncounter` | The same pass after a won encounter |
+| `TRADE_SHOW` | `addon:OnInspectTrade` | An automatic inspect of the other side of the trade (the unit `npc`) |
+| `DUEL_REQUESTED`, `DUEL_TO_THE_DEATH_REQUESTED` | `addon:OnInspectDuel` | An automatic inspect of the challenger, when a unit in sight has the name |
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 | `INSPECT_ACHIEVEMENT_READY` | `addon:OnStatisticsReady` | The achievement comparison we asked for has its answer: the figures are read, some a frame (`modules/InspectStats.lua`) |
 | `PLAYER_REGEN_ENABLED` | `addon:OnStatisticsRegen` | Combat's end moves the statistics queue on; shares the event with the inspect cache's row through the dispatcher |
@@ -56,9 +65,9 @@ does not know is refused and listed under `rejected` in `/bwho diagnostics`.
 Each capture event becomes one `NS.Capture.FromUnit(unit, source)`: the unit's facts through
 `NS.Compat.UnitPlayer` (nil for a non-player, the player themself, or a secret name or GUID, which
 skips the sighting), the player's zone and sub-zone through `NS.Compat.ZoneText`, the exclusions
-(`NS.Capture.IsExcludedFor`, by zone and source: capitals while *Record in capital cities* is off, a
-nameplate in one while *Ignore nameplates in capital cities* is on, which is the default, and the
-never-record list),
+(`NS.Capture.IsOtherSide` first: a player of the other faction is recorded from no source unless they are in the player's group; then
+`NS.Capture.IsExcludedFor`, by zone and source: the never-record list, and in a capital what *In capital cities*,
+`capture.cities`, leaves out),
 then one `NS.Store.Record` stamped with the character that saw it (`NS.Compat.CharacterKey`). A unit
 out of sight (a group member in another zone) is skipped rather than placed in the player's zone. The
 `/who` runner hands each row to `NS.Capture.FromWho`, which tests the row's own zone. `capture.who`
@@ -71,6 +80,11 @@ Mythic+ rating of a target, a group member or an inspected player. They land on 
 sighting, and a sighting inside the cooldown still refreshes them. A `/who` row has none of them and
 changes none. `tests/test_endtoend.lua` follows each from the client's event to both cards.
 
+**In a capital city.** `all` records every source, `skipPlates` (the default) every one but nameplates, and `lookups`
+only the players looked up: a `/who` row, a shift-clicked name, the unit menu's entry and *Look up your target*
+(`FromUnit` with `byHand`), and an inspect made by hand (`NS.Inspect.ByHand`: ours, or Blizzard's inspect window on
+that player). A nearby inspect follows its own source, for a player already known too.
+
 ## Groups with you
 
 `NS.Groups.Sync` walks the group's units (`NS.Compat.GroupUnits`, each through
@@ -80,12 +94,22 @@ the first instance it goes into gives its name, difficulty and sub-zone. A membe
 longer in the group is closed at the pass's time (`NS.Store.CloseGroup`); alone, every one closes.
 The first pass of a session also closes each saved open entry (`NS.Store.OpenGroups`) whose member
 is gone, at the stamp the logout or the stand-down left on it, so a `/reload` inside a group
-continues the entry. `CHAT_MSG_LOOT` costs one table test while the player is alone; grouped, the
-line is read with the client's own `LOOT_ITEM*` patterns (the player's own lines first, and never
-recorded), the looter keyed through `NS.Store.Key` or the event's GUID, and an open member's item
-stored with `NS.Store.GroupLoot`, with the player's zone and sub-zone then. The cards read `NS.Groups.For(key)` and `NS.Groups.Count(key)`: the newest three
-of the groups and items, and every one in their See all window (`modules/Interactions.lua`).
+continues the entry. The cards read `NS.Groups.For(key)` and `NS.Groups.Count(key)`.
 Each full pass ends with `NS.MSG.GROUP_SYNCED`, which the party summary follows.
+
+## Contacts with you
+
+`modules/Contacts.lua` turns a whisper, a group invite, a trade or a duel into one `NS.Store.AddContact`, with the
+time, the way it went and the player's zone. What the player sends is read after the fact: the whisper's own echo, the
+client's line that an invite went out, and a post-hook on `StartDuel` (a typed name only finds the person, their stored
+name stays). The text of a whisper is never looked at.
+Within `NS.Store.CONTACT_BURST` (5 minutes) of the last, the next whisper with the same person is counted on the same
+entry. In a zone never recorded nothing is kept, of anyone (`NS.Capture.IsExcludedFor`, by hand: the list alone). Someone unknown is made with what the GUID tells of them, and it is no sighting: *Seen* does not rise.
+A stood-down addon keeps none, and while a simulation runs only the scenario's own count.
+
+`NS.CardData.Interactions` puts the groups and the contacts in one list, newest first: the cards show three, and their
+See all window (`modules/Interactions.lua`) every one. `NS.CardData.Seen` lists the kept sightings, for that window's
+*Seen* and for the Whereabouts window (`modules/Whereabouts.lua`).
 
 ## The party summary
 
@@ -149,13 +173,20 @@ both. Only `GameTooltip` gets them. The player is looked up by the GUID in the t
 else by the unit's name; a creature, the player's own character and an unreadable name with an unreadable GUID get
 nothing, and neither does a name whose stored GUID is another character's.
 
-**Whom you know.** Someone grouped with, rated, noted, tagged by hand, or first seen or first inspected before this
-encounter. The inspect that pointing at a stranger brings about makes nobody known.
+**Who gets lines.** Every player there is something to show of, one met just now too: their gear once an inspect has read
+it, a role tag, a note. A line with nothing to show is left out, and with none there is no block.
+
+**Filled again, and what comes while it is up.** Each fill of the tooltip, whoever asks for it, runs the hook and gets
+the block; a mark on a tooltip with fewer lines than the block left it with no longer counts. When something of the
+player changes while their tooltip is up (`PERSON_UPDATED`: an inspect that landed, a note), the block or the lines it
+lacks are added at once and the tooltip shown again, without a refill ([taint.md](taint.md)): out of combat, while the mouse
+is on that player (`NS.Compat.PointedPlayer`) and while nothing stands under the block. A new value on a line already there
+waits for the next fill.
 
 **An encounter** (`modules/StoreEncounter.lua`) lasts while they keep being seen near you: a sighting from a unit less
 than five minutes after the one before (`Store.ENCOUNTER`), or a nameplate that stays up. A `/who` row is no meeting.
-`NS.Store.Record` keeps it per person for the session, with when they were last seen before it, so a stranger stays one
-for as long as you stand together, and *Last seen* names the last time before that. After a `/reload` a running
+`NS.Store.Record` keeps it per person for the session, with when they were last seen before it, so *Last seen* names
+the last time before it, and someone new has no such line for as long as you stand together. After a `/reload` a running
 encounter is picked up from the kept sightings. In a group it goes back to where the group began. *Grouped* counts every
 group and names the last one that ended, or the open one when it is the first.
 
@@ -171,14 +202,13 @@ stand-down and the stand-up. Nothing here writes to the history.
 
 ## The inspect cache
 
-`NS.Inspect.Request(unit, manual)` queues one job per GUID: automatic ones from the target and the
-roster (only out of combat, with `capture.inspect` and `capture.world` on, and not within
+`NS.Inspect.Request(unit, manual)` queues one job per GUID: automatic ones from `modules/InspectWhen.lua` (only out of combat, with `capture.inspect` and `capture.world` on, and not within
 `Inspect.TTL`, an hour, of the person's last inspect, or `Inspect.PARTIAL_TTL`, a minute, when that one
-ended with slots still loading), manual ones from the card ahead of them.
+ended with slots still loading, unless the player's level has changed since), manual ones from the card ahead of them.
 `NS.Inspect.Pump` sends one `NS.Compat.NotifyInspect` at a time, `Inspect.SPACING` (2 s) after the
 last one anyone made (the `NotifyInspect` hook), never in combat and never while Blizzard's inspect
 window is open; the job's unit is found again by GUID, and a job whose player has gone, cannot be
-inspected or is out of range is dropped. `INSPECT_READY` is read `Inspect.READ_DELAY` later: the gear
+inspected or is out of range leaves the queue. `INSPECT_READY` is read `Inspect.READ_DELAY` later: the gear
 slots' links (`NS.Inspect.GEAR_SLOTS`), the item level, the spec and the talent string where the client makes one go to
 `NS.Store.SetInspect`, which keeps them on the person as `inspect` and sends `PERSON_UPDATED`. A slot
 whose item has an id but no link yet is `pending`: the client is asked to load the item
@@ -187,7 +217,21 @@ whose item has an id but no link yet is `pending`: the client is asked to load t
 the last read the client's inspect is
 released. No reply within `Inspect.READY_TIMEOUT` (4 s) ends the flight. The stand-down releases an
 inspect in flight and forgets the queue. `Store.Forget` and `Store.Purge` drop what was asked for of that
-player, or of everyone (`Inspect.Forget`): one already sent is ignored when it is answered.
+player, or of everyone (`Inspect.Forget`): one already sent is ignored when it is answered. A forgotten group member is
+not inspected by itself again while the group lasts, and someone forgotten outside a group not before a sighting makes
+them known again; a request by hand ends either. Turning *Inspect automatically* or *Record in the open world* off drops
+the automatic jobs that wait, for inspects and for statistics (`Inspect.DropAutomatic`).
+
+**When, by itself** (`NS.InspectWhen`). A new target at once; the group and the target a second after a roster change,
+a ready check, the end of a fight, a won boss or a finished run; the other player of a trade or a duel request. A
+target or member who is due but too far away, loading or queued is looked for again: ten seconds later
+(`When.LOOK_EVERY`), then after twice as long each time nobody could be asked, a minute at most (`When.LOOK_MAX`).
+It is one timer, and it stops once each is read or gone, in combat, with the switches off and at the stand-down. A
+target is given up after `When.TARGET_LOOKS` (10), and a player whose inspects stored nothing or ended with an item still
+loading `When.MISSES` (5) times running is left to the next of those moments. A look asks for inspects alone, never for
+the statistics of someone whose inspect is fresh. A target the store does not know is not inspected by itself where a
+target is not recorded, since the inspect would make them known. One made by hand makes them known, but in a zone never
+recorded it goes to `NS.Store.ShowInspect`, which holds that one player in memory for the cards and saves nothing.
 
 **Whose figures.** The talent trees and PvP figures come from calls that name no player: they answer for
 the client's last inspect. The trees are read only while the last `INSPECT_READY` was this player's and
@@ -198,9 +242,8 @@ nobody has asked since. The PvP figures are read only for a flight of our own th
 
 **Nearby players** (`capture.inspectNearby`). A nameplate or the mouse notes a recorded player, the newest
 `Inspect.NEARBY_QUEUE` (8), and one is inspected when nothing is queued, `Inspect.NEARBY_SPACING` (10 s)
-after the last inspect, out of combat, inside the same TTL and never where `NS.Capture.IsExcluded` says no
-(a zone never recorded). Nameplates in a capital make nobody new by default, but a player already in the
-history is still noted there.
+after the last inspect, out of combat, inside the same TTL and never where `NS.Capture.IsExcludedFor` leaves out that nameplate or the mouse
+(a zone never recorded, and by default a nameplate in a capital).
 One who has gone is dropped. The inspect is stored with `nearby = true`; a target, group or manual request
 takes it over. The prune keeps the newest `NS.Store.NEARBY_CAP` (500), and a session runs one after every
 `Inspect.NEARBY_PRUNE` (250) stored.
@@ -213,14 +256,20 @@ PvP figures that come in between two of those frames are read at the next one. A
 runs is not stored again by it.
 
 **The statistics** (`capture.statistics`). When an inspect's flight ends, `NS.InspectStats.After(guid, unit)`
-queues the player, ten at most, unless their figures were read within *Re-inspect delay*. One comparison
+queues the player, a raid's worth at most (`IS.QUEUE_CAP`, 40), unless their figures were read within *Re-inspect
+delay*. One asked for by hand goes before the others, is never pushed out and has no limit on the wait; the others wait
+five minutes at most (`IS.KEEP`). One comparison
 runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then `INSPECT_ACHIEVEMENT_READY`
 naming that GUID, while the unit still holds it. The figures are then read 40 a frame, each text turned into a number
 (`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
-(`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are listed from the client's own category once a
-session. Nothing is asked for in combat, with the achievement or statistics window open, or while
+(`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are a fixed list on
+WoW Forever (`defaults/Statistics.lua`), where the client can mark one hidden, likely until your own character has the kill (not proven). On Retail they are listed from the client's
+own category once a session, as its comparison window lists them, less the titles that name no place. Someone read with an
+older list (`NS.STATISTICS_REV`) counts as not read, so they are asked for once more at the next chance, at the same pace
+as anyone. Nothing is asked for in combat, with the achievement or statistics window open, or while
 someone else's comparison is up (the comparison hook tells); a read those interrupt goes back into the
-queue, and an answer that does not come in 5 seconds is given up until the next inspect. Afterwards the
+queue. An answer that does not come in 5 seconds is given up, and nothing but a request by hand asks that player again
+for ten minutes (`IS.RETRY`). Afterwards the
 comparison is let go, unless it is no longer ours. The stand-down drops the queue.
 
 ## The /who search
@@ -324,16 +373,16 @@ the panel's buttons use the game's.
 ## The character card
 
 `modules/CardData.lua` reads one person through `NS.Store.Person`, `NS.Store.SeenCount` (the *seen*
-figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (Interactions, *Grouped N×*), `NS.Statistics.For` (Statistics), `NS.Talents.For` (Talents), `NS.SearchTab.Known`
+figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (Interactions, *Grouped N×*), `NS.Statistics.For` (Professions, Statistics, PvE, and PvP's battlegrounds and, where the inspect brought none, its kills), `NS.Talents.For` (Talents), `NS.SearchTab.Known`
 (*New to you*: not seen before today) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing. The header's name wears
 the stored title through `NS.Store.Titled`, the only reader of one, and falls back to the plain name where the
 two do not fit. Under the guild stand five stars (`NS.Stars`, `core/Stars.lua`): a click saves that many through
-`NS.Store.SetRating`, and a click on the last one lit clears them. Talents and PvP come from the last inspect's `trees`, `ranks`, `talents` and `pvp`, each with its own date when it was
+`NS.Store.SetRating`, and a click on the last one lit clears them. Talents and the rest of PvP come from the last inspect's `trees`, `ranks`, `talents` and `pvp`, each with its own date when it was
 kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
 whereabouts, the note) and `modules/CardSections.lua` stacks them in one order for both cards: the gear, the
-talents, the statistics, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
+talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open full card among the actions. Both write only through the store's setters
 (`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
@@ -343,7 +392,7 @@ or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, In
 friend and Ignore go through `NS.Compat` and store nothing.
 
 **See all** and **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
-`modules/Interactions.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. Each reads the same model whole,
+`modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).
 

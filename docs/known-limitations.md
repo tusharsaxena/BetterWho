@@ -73,27 +73,41 @@ spill rule).
 ## Sightings, groups and inspects
 
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
-  another language *Record in capital cities* off excludes nothing until the list carries that
-  language's names. The same list decides *Ignore nameplates in capital cities* and the capital clean-up, so on
-  such a client neither does anything.
-- *Ignore nameplates in capital cities* (on by default, feedback 2) leaves out the crowd you walk past: those
-  players are in no list until something else meets them (a target, the mouse, a group, a `/who`). A nearby
-  inspect there is made only of players already in the history.
+  another language *In capital cities* leaves nobody out until the list carries that
+  language's names, and the capital clean-up, which goes by the same list, finds nothing.
+- Only the player's own faction is recorded, except a member of their group. Someone whose side the client does not
+  say is recorded all the same (a whisper or an invite from a race both sides play), and one
+  saved before 2026-12-27 stays while a character that met them has not logged in with the new version.
+- *In capital cities* leaves out nameplates by default: the crowd you walk past is in no list until something else
+  meets them (a target, the mouse, a group, a look-up), and no nearby inspect comes from a nameplate there. With
+  *Only players you look up* a target and the mouse add nobody either; groups with you are recorded all the same.
 - The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
   already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
-  you, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
+  you, any contact, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
 - Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
-  list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS).
-  A loot line is matched with the client's own `LOOT_ITEM*` strings, so a chat addon that rewrites
-  them into a shape the strings no longer describe stops the loot list until it puts them back.
+  list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS). Contacts follow the
+  never-record list alone, by the zone you stand in: a whisper that reaches you there is not kept, wherever the other
+  player is, and in a capital they are kept whatever *In capital cities* says.
   A member's group entry names the first instance the group entered; a second dungeon in the same
-  group is not a second entry. An entry and its loot name the sub-zone only from feedback 2 on: an older entry
-  shows its zone alone, an older item a dash in the See all window.
+  group is not a second entry. An entry names the sub-zone only from feedback 2 on: an older one shows its zone alone.
+- Contacts with you (feedback 3): whispers, group invites, trades and duels, from the update that brought them on, and
+  never a word that was said. Battle.net whispers are left out. A trade does not say who asked for it. An invite you
+  send counts once the game's own chat line says so, so an addon that rewrites that line stops the count. A name
+  typed after `/duel` counts only for someone already in your history. On Retail the names in a chat lockdown (a boss
+  fight, a keystone, a rated match) are secret, and those whispers are missed. The newest `NS.Store.CONTACTS_CAP` (50)
+  are kept per person. A contact keeps nobody in the history: someone known by a whisper alone goes *Keep people for*
+  after the first one.
 - The inspect cache (builder's calls, BW-INSPECT): an automatic inspect runs only out of combat,
   with *Inspect automatically* (`capture.inspect`, the Card page) and *Record
   in the open world* on, and not again within *Re-inspect delay* (`capture.reinspect`, an hour by default) of the person's last inspect; a job whose
-  player has left, cannot be inspected or is out of range is dropped rather than retried (the next
-  target change or roster pass asks again). It is stored whatever the sighting exclusions say, and
+  player has left, cannot be inspected or is out of range leaves the queue. The target and the group members are
+  tried again for a while, everyone else at the next occasion. A member you forget is not inspected by itself again
+  while that group lasts (a `/reload` ends that), though a sighting or the next group makes them known again. Someone asked for a duel by you is not inspected for it: the client
+  reports only the requests you receive. An inspect of a player already known is stored whatever the sighting
+  exclusions say. One of a stranger is stored where a target is recorded, or when made by hand. In a zone on the
+  never-record list an inspect by hand shows a stranger's gear, talents and statistics on their card and keeps nothing:
+  one player at a time, gone with the next such inspect or a `/reload`. Rating, noting or tagging them makes them known
+  by that alone, so their gear leaves the card until the next inspect. And
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are the
   points in each tree and each talent's rank on both clients, and the loadout string where the client makes one.
 - What a player's unit shows (the UX redesign's X1): the title, the guild rank and the faction come from a
@@ -116,12 +130,19 @@ spill rule).
   window then dates them by their own read.
 - Statistics (feedback 2): only the figures on Better Who's own list (`defaults/Statistics.lua`) are read, one player
   at a time, behind the inspect, never in combat, and never while the achievement window is open or another
-  addon compares. A request that gets no answer is not repeated until the next inspect. Someone inspected
+  addon compares. Someone who gives no answer is not asked again by itself for ten minutes. In a raid the members get
+  their turn one after another, which takes up to four minutes when nobody answers. Someone inspected
   within *Re-inspect delay* before statistics were read gets them at the inspect after it. A figure the client
   writes in words Better Who does not know is left out, never guessed. A boss's name and place are cut from the
-  client's own title, and only English's " kills" is taken off it. Retail's boss kills cover this expansion only,
-  WoW Forever's the vanilla raids. A figure is as old as the date beside the section, and a read never takes away
-  one already known.
+  client's own title, and only English's " kills" is taken off it. Retail's boss kills cover this expansion only.
+  WoW Forever can mark a boss's statistic hidden, likely until your own character has the kill (not proven, probe
+  P-BOSSKILLS), so Better Who asks for them by id. It gets answers for other players, but maybe not for every boss: a 0
+  on the card can be a kill the game did not show, and its tooltip says so. The game counts one boss for each raid
+  size there: The Wild King (20 players), Onyxia (40) and Sonya Darkhallow (10, in the statistics window alone). Kills in
+  Molten Core and the like are not counted. It has two statistics for Baron Rivendare, shown as one row with the higher
+  count. A profession's figure is the highest skill ever reached, so one given up may still be listed; the tooltip says
+  so. Retail's places have no level in Better Who's data, so they are listed by kills. A figure is as old as the date
+  beside the section, and a read never takes away one already known.
 - Nearby inspects (X1) are kept for 500 players at most, the newest, one every ten seconds at most, so in a
   crowd most people pass without one. A player further than inspect range is skipped until they come closer.
 - Not read at all: achievements and achievement points, and a guild's member count.
@@ -148,8 +169,8 @@ spill rule).
 - The unit tooltip (builder's calls, BetterWho#5): no lines when the client hides both the name and the GUID, which
   Retail may do in an instance, and none at all on a client with neither hook (probe P-TIP; `/bwho diagnostics` then
   says `hook=none`).
-- A first-time group member has a *Grouped* line. Neither a role tag nor an inspect made in this encounter makes
-  anyone known.
+- Someone new has the lines there are but no *Last seen*. Lines that come while the tooltip is up are added under the
+  block; in combat, or with another addon's lines under it, they wait for the next time the tooltip is filled.
 - An encounter (builder's calls) ends after five minutes without a sighting. A nameplate that stays up counts as being
   seen. With nameplates off, someone who stands by unnoticed for longer than that reads as last seen when the mouse,
   the target or the group last found them. A `/reload` picks the encounter up from the kept sightings, so then someone
@@ -201,7 +222,8 @@ spill rule).
   loadout string is not readable text, so the Talents section offers to copy it, and the More menu too. Inspect is offered only
   while the person is the target, focus, mouseover or a group member the client can inspect. Forget
   player asks first (`BETTERWHO_FORGET`) and closes the card. Interactions shows the newest
-  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics its first three; **See all** opens the rest.
+  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics four; **See all** opens the rest. Whereabouts' **See all** lists every sighting still
+  kept, so it goes back no further than *Keep sightings for* and the cap per player.
 - The gear grid shows the sixteen slots that count (seventeen on WoW Forever, with the ranged slot); the
   shirt and the tabard are left out. An item the client had not loaded shows dim with dots and counts as
   not loaded in "15 of 16 slots"; Better Who reads it again five times over three seconds, then leaves it
@@ -337,14 +359,14 @@ spill rule).
   sample search over the runner's (`NS.WhoRunner.Preview`), so every tab, the card and the popup draw
   sample data through their real paths. The world: the library's five sample characters and sixty of
   its seed-1 crowd, up to six sightings each over 30 days, mostly in the evening (level-ups, a guild left),
-  two dungeon runs with loot, gear from an inspect (one slot still loading, one inspect from before the
+  five groups, one person with more groups and contacts than the window shows at once, one known by a whisper alone, gear from an inspect (one slot still loading, one inspect from before the
   slots were kept) with this client's talent split and PvP figures, titles, guild ranks and on Retail a
   Mythic+ rating (one inspected person has none of it, and nobody has a loadout string, since a made-up one
   would not import), stars (5, 4 and 1; the rest have none), notes, tags, role tags on the last group, a contacted recruit, the guilds *Sample Company*, *Mock Brigade* and
   *Sample Wardens* and two dozen small ones, three saved searches (one pinned, one reminded, two with
   what changed) and recent ones. The sample search's last row is a stranger, whose card is the short
-  one. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
-  gear and loot are ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
+  one, and the one before it the whisperer. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
+  gear is ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
   item tooltip; their item levels are sample numbers. The overlay takes the player's writes (stars, a note,
   a tag, Forget, a saved search) and drops them with the sample; the capture engine writes past it,
   so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample group of four then. Whisper, Invite, Add friend,
@@ -359,7 +381,7 @@ spill rule).
   real planner splits it; each step sends the runner's next query and fires the reply the server would
   send for the query actually sent. `world` is a nameplate burst in a town outside the capitals (twelve
   new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone). `group` is a
-  Deadmines run (a group forms, enters, the tank is inspected, two members receive loot, the group
+  Deadmines run (a group forms, enters, the tank is inspected, one member whispers and one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72
   minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches

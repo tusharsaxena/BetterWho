@@ -14,32 +14,32 @@ theme, and a retired number is never reused.
 |---|---|---|---|
 | INSTALL-1..6 | Install | Both | Load on both clients, the first-run skin picker, the upgrade of an older history |
 | SLASH-1..3 | Slash | Both | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
-| WINDOW-1..14 | Window | Both | Toggle, position, size, lock, fold, the key binding, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size |
+| WINDOW-1..15 | Window | Both | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size |
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..29 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars |
+| CARD-1..33 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions |
 | HIST-1..20 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too) |
 | INS-1..12 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
 | SAVED-1..15 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
-| SETTINGS-1..23 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's |
+| SETTINGS-1..24 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's |
 | TEST-1..18 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the popup and the windows over the cards, the sample party summary and stars |
 | SIM-1..10 | Simulator | Both | The simulator's panel, the Sim mode row, the four scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
-| CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
-| GROUPS-1..3 | Groups | Both | Groups with you: entries opened and closed, loot other members receive, where each happened |
+| CAPTURE-1..9 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction |
+| GROUPS-1..7 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
+| INSPECT-1..30 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
-| HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
+| HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
-| UNITTIP-1..13 | Unit tooltip | Both | What the game's tooltip adds about a known player, who gets no lines, the key, combat, each line's switch, the hook on each client |
+| UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
 | DIAG-1..2 | Diagnostics | Both | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
 
@@ -213,6 +213,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Fold and expand the window where it was dropped, then again docked beside the Who list.
 - **Expect:** It folds to its title bar and comes back at the same size and place both times.
+- **Result:**
+
+### WINDOW-15
+
+- **Client:** Both
+- **Do:** In General > Keybindings (or the game's own Keybindings) bind *Look up your target*. Press it with another player targeted, with a creature targeted, with nothing targeted, and in combat with a player targeted. Then `/bwho disable` and press it again.
+- **Expect:** It has no key at first. On a player the popup card opens and their gear follows a moment later, in combat only after the fight. With no player targeted one chat line says to target another player first. Disabled, one line says so. No Lua error.
 - **Result:**
 
 ## Ways in
@@ -419,7 +426,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have grouped with and inspected. On Retail do it with Raider.IO loaded.
-- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank, the stars; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Statistics; PvP; Whereabouts; Raider.IO (Retail only); Interactions; Your note; the buttons. A part with nothing to show is left out; Interactions says so when there are none.
+- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank, the stars; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Professions; Statistics; PvE; PvP; Whereabouts; Raider.IO (Retail only); Interactions; Your note; the buttons. A part with nothing to show is left out; Interactions says so when there are none.
 - **Result:**
 
 ### CARD-2
@@ -482,21 +489,21 @@ theme, and a retired number is never reused.
 
 - **Client:** Retail
 - **Do:** Target a max-level player in range out of combat, wait five seconds and open their full card, then their popup. Hover each talent row. If you can, inspect the same player in the game's window and compare.
-- **Expect:** Talents is headed like "Fury Warrior". Under it are the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of the 80 points spent". The popup has the same section. The points match the game's talent window.
+- **Expect:** The line under the name ends with the specialization, like "(Fury)". Talents has the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of the 80 points spent". The popup has the same section. The points match the game's talent window.
 - **Result:**
 
 ### CARD-11
 
 - **Client:** WoW Forever
 - **Do:** Target a player of level 10 or more in range out of combat, wait five seconds and open their full card, then their popup. Inspect the same player in the game's window and compare.
-- **Expect:** Talents is headed by the class and the split, like "Hunter 31/0/20", a tree with no points as 0. Under it are the class's three trees with icon, points and bar. The popup has the same section. The numbers match the game's window, in its order. **Copy** is there only when the client gave a loadout string (probe P-LOADOUT).
+- **Expect:** The line under the name ends with the split, like "Level 60 Orc Hunter (31/0/20)", a tree with no points as 0. Talents has the class's three trees with icon, points and bar, and no line over them. The popup has the same section. The numbers match the game's window, in its order. **Copy** is there only when the client gave a loadout string (probe P-LOADOUT).
 - **Result:**
 
 ### CARD-12
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have targeted in range out of combat, someone who plays PvP. Compare the PvP section with the PvP tab of the game's inspect window.
-- **Expect:** Retail: honor level, lifetime kills and each rating they have, none at 0. WoW Forever: the rank with its title, like "5 · Sergeant", and lifetime kills. The figures match the game's window (probe P-PVP). The popup has the same lines.
+- **Expect:** Retail: honor level, lifetime kills and each rating they have, none at 0. WoW Forever: the rank with its title, like "5 · Sergeant", and lifetime kills. Both: battlegrounds won / played, from the statistics; honorable kills are there once, as Lifetime kills. The figures match the game's window (probe P-PVP). The popup has the same lines.
 - **Result:**
 
 ### CARD-13
@@ -537,8 +544,8 @@ theme, and a retired number is never reused.
 ### CARD-18
 
 - **Client:** Both
-- **Do:** On the card of someone you have grouped with, press **See all** beside Interactions. Try All, Groups and Loot; hover an item.
-- **Expect:** "Better Who · Interactions with <name>" opens over the card. Newest first, each line has the date and time, what it was, the details and where, with the sub-zone. A line from before this version shows only its zone, or a dash. The filters narrow it. An item shows its own tooltip with the whole place as its last line.
+- **Do:** On the card of someone you have grouped with and whispered, press **See all** beside Interactions. Try All, Groups, Contact and Seen; hover a line that is cut short.
+- **Expect:** "Better Who · Interactions with <name>" opens over the card. Newest first, each line has the date and time, what it was, the details and where, with the sub-zone, or a dash. Groups, whispers, invites, trades and duels are under All. Seen has the sightings with how you saw them, and All has none of those. The count beside the filters follows the choice.
 - **Result:**
 
 ### CARD-19
@@ -566,7 +573,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On the card of an inspected player press **See all** beside Statistics.
-- **Expect:** The card has up to three lines. The window has Character, Combat, and Dungeons and raids on the left, Skills and Boss kills on the right, each boss with its place and count, only lines there are. A long list scrolls with the wheel, and the foot says when they were inspected.
+- **Expect:** The card has total gold acquired, quests completed, total kills and creatures killed. The window has Character, Combat (the two kill counts), PvP (honorable kills, battlegrounds, duels), and Dungeons and raids on the left, and on the right Professions (Primary, then Secondary, the highest skill first) and the boss kills, a place's bosses together. WoW Forever: a section each for 5-player dungeons, 20-player and 40-player raids, "No kills known" in one with none, and 10-player raids only with a kill; the highest dungeon first, Upper Blackrock Spire before Lower. Retail: dungeon, raid and other bosses, the most killed place first. A long list scrolls with the wheel, and the foot says when they were inspected.
 - **Result:**
 
 ### CARD-23
@@ -616,6 +623,34 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** With a rated player's card and History open, switch skins with `/bwho skin`.
 - **Expect:** The stars on the card and in the list take the new skin's accent color.
+- **Result:**
+
+### CARD-30
+
+- **Client:** Both
+- **Do:** On the card of a player you have seen in several places, press **See all** beside Whereabouts. Do the same on the popup. See them once more with the window open.
+- **Expect:** "Better Who · Whereabouts of <name>" lists every kept sighting, newest first: the time, the zone, the sub-zone or a dash, how you saw them, and the level where it changed. The foot says how many are kept and since when, and follows the new one. No section link has a line under it; each changes color under the mouse.
+- **Result:**
+
+### CARD-31
+
+- **Client:** Both
+- **Do:** Open the card of a player inspected after a dungeon run, then the popup of the same player. Hover each row of **PvE** and press its **See all**. Then open the card of a low-level player with no dungeon.
+- **Expect:** PvE stands between Statistics and PvP on both. WoW Forever: 5-player, 20-player raid and 40-player raid boss kills, 0 too, for the low-level player as well; a hover gives the dungeons or raids entered and the most killed bosses, and for the raids that only The Wild King or Onyxia is counted. Retail: dungeons and raids entered, and this expansion's boss kills, only those there are, so the low-level player has no PvE section. See all opens the statistics window. No label is cut, in the window at its least width either.
+- **Result:**
+
+### CARD-32
+
+- **Client:** Both
+- **Do:** Look at the four boxes under the tags on a card and at the three of a saved search with a last run, next to a figure box of Ka0s Loot History's Farm Session. Switch through the skins.
+- **Expect:** Each box has a muted label on top and a larger white figure under it, both centered, on the skin's card. Only the new players' figure is green. Label and figure do not touch, in any skin.
+- **Result:**
+
+### CARD-33
+
+- **Client:** Both
+- **Do:** Open the card and the popup of an inspected player with professions, and of one with none. Hover both lines. Do it once with the window at its least width.
+- **Expect:** Professions stands over Statistics: Primary and Secondary, each on one line, the highest skill first, cut with an ellipsis when too long. The hover names all of them, and for the primary ones says a profession they gave up may still be listed. A line with nothing is left out, and with neither the section is too.
 - **Result:**
 
 ## History tab
@@ -1099,7 +1134,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the settings panel and walk the sidebar.
-- **Expect:** The pages run General, Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Popup card (on WoW Forever without *Show the applicant look-up button*); Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with Players you know and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
+- **Expect:** The pages run General, Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Popup card (on WoW Forever without *Show the applicant look-up button*); Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
 - **Result:**
 
 ### SETTINGS-2
@@ -1112,8 +1147,8 @@ theme, and a retired number is never reused.
 ### SETTINGS-3
 
 - **Client:** Both
-- **Do:** Capture > General: untick *Record in capital cities*, stand in Stormwind City (Orgrimmar on the Horde) near other players and target two of them, then open the History tab. Tick it again and target two others.
-- **Expect:** *Ignore nameplates in capital cities* is grayed while it is off, and nobody met in the city is added. Once it is back on, the two you target are.
+- **Do:** Capture > General: set *In capital cities* to *Only players you look up*, stand in Stormwind City (Orgrimmar on the Horde) near other players you have not met, target two of them and mouse over a third, then open the History tab. Now look three others up: shift-click a name in chat, right-click a unit > Better Who, and `/who` a name. Inspect a fourth by hand. Look at History again and put the setting back.
+- **Expect:** The two targets and the third are not added. The three you looked up and the one you inspected are.
 - **Result:**
 
 ### SETTINGS-4
@@ -1126,8 +1161,8 @@ theme, and a retired number is never reused.
 ### SETTINGS-5
 
 - **Client:** Both
-- **Do:** Add a zone to Never record, set *Sighting cooldown* to 600 and untick *Ignore nameplates in capital cities*, then press the Capture page's **Defaults**; press No, then press it again and press Yes.
-- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list, puts the cooldown back to 3600 and ticks *Ignore nameplates in capital cities*.
+- **Do:** Add a zone to Never record, set *Sighting cooldown* to 600 and *In capital cities* to *Everyone*, then press the Capture page's **Defaults**; press No, then press it again and press Yes.
+- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list, puts the cooldown back to 3600 and *In capital cities* to *Everyone but nameplates*.
 - **Result:**
 
 ### SETTINGS-6
@@ -1176,7 +1211,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Data > History: read the readout under the three rows; the clean-up's line and button stand between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
-- **Expect:** The readout shows people, sightings and the database size. The question says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note or a tag of your own, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
+- **Expect:** The readout shows people, sightings and the database size. The question names the contacts among what goes, and says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note or a tag of your own, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
 - **Result:**
 
 ### SETTINGS-13
@@ -1196,8 +1231,8 @@ theme, and a retired number is never reused.
 ### SETTINGS-15
 
 - **Client:** Both
-- **Do:** With the defaults, stand in a capital city with nameplates on for a minute, then open History. Target a player there and mouse over another. Untick Capture > General > *Ignore nameplates in capital cities*, walk through the crowd and look again. Tick it.
-- **Expect:** At first no new row has that city from a nameplate; the two you pointed at are added. Unticked, the crowd is recorded. Outside the capitals nameplates count either way.
+- **Do:** With the defaults, stand in a capital city with nameplates on for a minute, then open History. Target a player there and mouse over another. Set Capture > General > *In capital cities* to *Everyone*, walk through the crowd and look again. Put it back.
+- **Expect:** At first no new row has that city from a nameplate; the two you pointed at are added. With *Everyone*, the crowd is recorded. Outside the capitals nameplates count either way.
 - **Result:**
 
 ### SETTINGS-16
@@ -1256,6 +1291,13 @@ theme, and a retired number is never reused.
 - **Expect:** The first applies, the second is refused, and the third never goes past 30.
 - **Result:**
 
+### SETTINGS-24
+
+- **Client:** Both
+- **Do:** On a profile from an older build with *Record in capital cities* unticked, and one with only *Ignore nameplates in capital cities* unticked, log in with this build and look at Capture > General on each.
+- **Expect:** *In capital cities* reads *Only players you look up* on the first and *Everyone* on the second. A profile where neither was changed reads *Everyone but nameplates*. Its tooltip says what still works in a city. It is grayed while *Record in the open world* is off.
+- **Result:**
+
 ## Test mode
 
 ### TEST-1
@@ -1276,7 +1318,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Turn test mode on and visit every tab: Search, Guilds (and No guild), History, Insights. Click a few people.
-- **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show titles, guild ranks, gear, talents and PvP figures as this client has them (Retail: an M+ tag too), a Deadmines run with loot, a note and tags. "Seen by" shows Sampleself, never your character.
+- **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show titles, guild ranks, gear, talents, professions and PvP figures as this client has them (Retail: an M+ tag too; WoW Forever: 20-player and 40-player raid boss kills), Deadmines runs, whispers and trades, a note and tags. "Seen by" shows Sampleself, never your character.
 - **Result:**
 
 ### TEST-4
@@ -1361,8 +1403,8 @@ theme, and a retired number is never reused.
 ### TEST-15
 
 - **Client:** Both
-- **Do:** In test mode press **Pop out** on a sample player's card, then on the popup **See all** beside Interactions and beside Statistics, and **See talents**. Right-click the strip of the last one and choose **End test**. Do the same with the popup's strip.
-- **Expect:** The popup and each of the three windows have the amber test strip right under the title bar, its words readable, nothing under it cut off. Its menu opens over the window. End test ends test mode and closes the windows that showed sample players.
+- **Do:** In test mode press **Pop out** on a sample player's card, then on the popup **See all** beside Whereabouts, Interactions and Statistics, and **See talents**. Right-click the strip of the last one and choose **End test**. Do the same with the popup's strip.
+- **Expect:** The popup and each of the four windows have the amber test strip right under the title bar, its words readable, nothing under it cut off. Its menu opens over the window. End test ends test mode and closes the windows that showed sample players.
 - **Result:**
 
 ### TEST-16
@@ -1413,14 +1455,14 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** `/bwho sim start world` and let it play; watch the History tab.
-- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, the mouseover, one level-up (marked in History) and six in another zone. After `/bwho sim stop` none of them is in your history.
+- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, the mouseover, one level-up (marked in History) and six in another zone. Then one of the town's players is inspected and a sample of the game's tooltip shows them with Better Who's gear line, though they were just met. After `/bwho sim stop` none of them is in your history.
 - **Result:**
 
 ### SIM-5
 
 - **Client:** Both
 - **Do:** `/bwho sim start group` and let it play; open a member's card.
-- **Expect:** Four members get a group entry named The Deadmines, the tank's card shows Gear after the inspect step, the healer and the mage each show one item looted, and every entry closes when the group breaks up. The last step shows a sample of the game's tooltip over the window with the tank and Better Who's lines, gone when the simulation stops. After the stop none of it is in your history. Try Purge history… during the run: it refuses with one line.
+- **Expect:** Four members get a group entry named The Deadmines, the tank's card shows Gear after the inspect step, the healer shows one whisper received and the mage one trade, and every entry closes when the group breaks up. The last step shows a sample of the game's tooltip over the window with the tank and Better Who's lines, gone when the simulation stops. After the stop none of it is in your history. Try Purge history… during the run: it refuses with one line.
 - **Result:**
 
 ### SIM-6
@@ -1526,7 +1568,28 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** In a capital city join a group, inspect a player by hand, and run a `/who` for the city.
-- **Expect:** All of them are recorded there: only nameplates are ignored.
+- **Expect:** All of them are recorded there: by default only nameplates are left out.
+- **Result:**
+
+### CAPTURE-7
+
+- **Client:** Both
+- **Do:** Add the zone you stand in to Capture > *Never record* and read the text above the list. With a player you have never met: press *Look up your target* on them, let them whisper you, trade with you and ask you for a duel. Then inspect a player you already know from their card. Look at History, `/reload`, and look again. Join a group with the first player, then take the zone off the list.
+- **Expect:** The popup shows the stranger's gear, talents and statistics a moment later. They are in no list, and after the `/reload` their card is the never-seen one, with no whisper, trade or duel. The known player's gear is up to date. Once grouped the first player is in the history with that group. The text said all of this.
+- **Result:**
+
+### CAPTURE-8
+
+- **Client:** Both
+- **Do:** Near players of the other faction, let their nameplates show, point at one and target one. On Retail, also group with one and target them.
+- **Expect:** None of them is in History, and `other faction` in `/bwho diagnostics` grows. The one in your group is recorded.
+- **Result:**
+
+### CAPTURE-9
+
+- **Client:** WoW Forever
+- **Do:** With players of the other faction in History from before this version, log in on the character that met them and wait a minute out of combat. Search History for their races.
+- **Expect:** They are gone with their sightings. One with a note, a rating, a tag of yours, a group, an inspect or a contact is still there, and so is everyone of your own faction.
 - **Result:**
 
 ## Groups
@@ -1541,15 +1604,43 @@ theme, and a retired number is never reused.
 ### GROUPS-2
 
 - **Client:** Both
-- **Do:** On each client, in a group, run a dungeon or kill a few creatures until another member loots an item, and loot one yourself. `/bwho diagnostics`. Retail: also inside a dungeon, with secret values in play.
-- **Expect:** No Lua error and no secret-value error. The `groups` line's `lootLines` has grown, and `loot` grew by the other members' items only: your own loot is never counted (probe P-LOOT).
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** With a second player, on each client: whisper each other three times within a minute, invite each other, open a trade, ask each other to a duel from the menu. Whisper a Battle.net friend. `/bwho diagnostics`, then open the player's card. Retail: once more with a player from another realm.
+- **Expect:** No Lua error. The `groups` line's `contacts` has grown. The card's Interactions list one whisper line with the count each way, the invites and the duels each with who asked, and the trade, each with the right time and place, all on one player. Nothing of what you wrote is anywhere, and the Battle.net friend has no line (probe P-CONTACT).
+- **Result:**
 
 ### GROUPS-3
 
 - **Client:** Both
-- **Do:** Form a group in a city, enter a dungeon together, and have another member loot an item. Open their card and Interactions' See all.
-- **Expect:** The group's line names the dungeon and the sub-zone, and the item's line the zone and sub-zone it dropped in.
+- **Do:** Form a group in a city and enter a dungeon together. Open a member's card and Interactions' See all.
+- **Expect:** The group's line names the dungeon and the sub-zone.
+- **Result:**
+
+### GROUPS-4
+
+- **Client:** Both
+- **Do:** Have a player you have never met whisper you, then open their card from the chat.
+- **Expect:** The card knows their race and class, says nothing of having seen them, and shows the whisper under Interactions. Seen in the See all window is empty and says so. Target them: from now on they count as seen once.
+- **Result:**
+
+### GROUPS-5
+
+- **Client:** Retail
+- **Do:** Inside a boss fight or a keystone, have a group member whisper you, and whisper back. `/bwho diagnostics`.
+- **Expect:** No Lua error and no secret-value error. A whisper whose name is secret there is not kept; the ones outside are.
+- **Result:**
+
+### GROUPS-6
+
+- **Client:** Both
+- **Do:** With a history from the version before, that has groups with loot, log in. Open the card of someone who had looted. `/bwho diagnostics`.
+- **Expect:** No Lua error. The groups are all there, no item is listed anywhere, and the stored schema is at least 5.
+- **Result:**
+
+### GROUPS-7
+
+- **Client:** Both
+- **Do:** Type `/duel` and the name of a nearby player you already know, in lower case, on Retail also with their realm. Open their card.
+- **Expect:** The duel is under Interactions, and the name reads as it did before.
 - **Result:**
 
 ## Party summary
@@ -1749,8 +1840,8 @@ theme, and a retired number is never reused.
 
 - **Client:** Retail
 - **Do:** On Retail, target a player and start a fight before the inspect is sent (or target one in combat); `/bwho diagnostics` in combat and again after it. Then open Blizzard's inspect window on a player (right-click > Inspect) and target another player while it is open.
-- **Expect:** No Lua error and no secret-value error. Nothing is sent in combat (`sent` does not grow until combat ends, and an automatic request made in combat is not sent at all). With Blizzard's inspect window open, Better Who sends nothing and the window keeps its player; the player it shows is stored too (`stored` grows).
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** No Lua error and no secret-value error. Nothing is sent in combat (`sent` does not grow until combat ends); a second or so after the fight the player you still target is asked for. With Blizzard's inspect window open, Better Who sends nothing and the window keeps its player; the player it shows is stored too (`stored` grows).
+- **Result:**
 
 ### INSPECT-3
 
@@ -1791,7 +1882,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Stand still in a crowded place outside the capitals with nameplates on, out of combat, for three minutes, targeting nobody. `/bwho diagnostics` at the start and the end. Open the cards of a few players near you. Then do the same in a capital city.
-- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents. In the capital only players already in your history are inspected, so it may not grow at all.
+- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents. In the capital nobody is inspected from a nameplate, also nobody already in your history, so it does not grow.
 - **Result:**
 
 ### INSPECT-9
@@ -1869,6 +1960,83 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** In a capital city, inspect a player from their card and press **Forget** there within two seconds. Wait ten seconds beside them without targeting them, then look for them in History and with `/who`. Do the same with another player and Data > *Purge history…*.
 - **Expect:** Neither player comes back by themselves: no card, no statistics, not known in the search results. Inspected again, they are stored as new.
+- **Result:**
+
+### INSPECT-20
+
+- **Client:** Both
+- **Do:** Group with a player who is far away and has not been inspected in the last hour, `/bwho diagnostics`, then meet up and stay within a few steps for a minute without targeting them. `/bwho diagnostics` again.
+- **Expect:** The `inspect looks` line reads `waiting=true` while they are far away. Within a minute of meeting, their gear is on their card. Once every member is read it reads `waiting=false` and `looks` stops growing.
+- **Result:**
+
+### INSPECT-21
+
+- **Client:** Both
+- **Do:** With members not inspected in the last hour, or *Re-inspect delay* at 300 and five minutes gone, start a ready check. Do it again by finishing a fight, then by killing a dungeon boss.
+- **Expect:** Each time the members in range are inspected one after the other, out of combat only. Someone inspected within the delay is not asked again.
+- **Result:**
+
+### INSPECT-22
+
+- **Client:** Both
+- **Do:** Untick Card > *Inspect nearby players*. Without targeting them, let a player you have not inspected trade with you, and another ask you for a duel. Tick it again.
+- **Expect:** Each one's gear is on their card a few seconds later (probe P-WHEN).
+- **Result:**
+
+### INSPECT-23
+
+- **Client:** Both
+- **Do:** Inspect a friend who is about to level, let them gain the level within the hour, and target them again out of combat.
+- **Expect:** They are inspected again at once: the card's gear reads a few seconds old.
+- **Result:**
+
+### INSPECT-24
+
+- **Client:** Both
+- **Do:** In a raid in a capital city, with nameplates on, move about for some minutes, then press Inspect on the card of someone near you.
+- **Expect:** No stutter. The one you asked for by hand is read next, before the members still waiting.
+- **Result:**
+
+### INSPECT-25
+
+- **Client:** Both
+- **Do:** Inspect a player you know has killed dungeon bosses, then read `/bwho diagnostics`.
+- **Expect:** The `boss kills in the last statistics` line gives how many figures came of those asked for. On WoW Forever write the numbers down (probe P-BOSSKILLS). With 0 the card still looks right: on WoW Forever each boss kill line reads 0 and its hover says the game may not have shown them, on Retail there is no such line.
+- **Result:**
+
+### INSPECT-26
+
+- **Client:** Both
+- **Do:** With a history from before this version, target someone whose statistics were read less than *Re-inspect delay* ago. Wait ten seconds, look at their card, then target them again and read `/bwho diagnostics`.
+- **Expect:** Their boss kills arrive without waiting the delay out. The second time `asked` does not grow.
+- **Result:**
+
+### INSPECT-27
+
+- **Client:** Both
+- **Do:** In a raid most of whose members were inspected within the hour and never had their statistics read (tick *Read statistics when inspecting* once they are inspected), have a ready check called. Straight after it press Inspect on the card of a player outside the raid. Wait five minutes and read `/bwho diagnostics`.
+- **Expect:** The player from outside gets their Statistics within seconds. Within the five minutes every member near you has theirs, or gave no answer. `asked` then stops growing until the next ready check or fight.
+- **Result:**
+
+### INSPECT-28
+
+- **Client:** Both
+- **Do:** Group with one player near you and one who is offline or in another zone, and stand still for ten minutes. Read `/bwho diagnostics` at the start and at the end.
+- **Expect:** `requested` and the statistics' `asked` grow by a handful at most, also when an item of the near one never loads.
+- **Result:**
+
+### INSPECT-29
+
+- **Client:** Both
+- **Do:** In a group with one player near you and one far away, wait until the near one has gear on their card, then **More** > Forget player on them. Stand still for two minutes without pointing at them or targeting them, and look for them in History. Then target them and press Inspect on their card.
+- **Expect:** They stay gone for the two minutes. The inspect by hand brings their gear back.
+- **Result:**
+
+### INSPECT-30
+
+- **Client:** Both
+- **Do:** Join a raid and, while its members are still being inspected, untick Card > *Inspect automatically*. Read `/bwho diagnostics` twice, a minute apart. Tick it again.
+- **Expect:** `sent` does not grow between the two.
 - **Result:**
 
 ## /who hooks
@@ -2017,6 +2185,13 @@ theme, and a retired number is never reused.
 - **Expect:** The simulation stops and the popup shows the player's real card. None of its sample players is in your history.
 - **Result:**
 
+### HOOKS-7
+
+- **Client:** Both
+- **Do:** Target a real player and `/bwho sim start world`. Press *Look up your target* at once. Start it again, let it play past *Target a player*, and press the key again.
+- **Expect:** Each time the simulation stops and the popup shows the player you really have targeted, never a sample one.
+- **Result:**
+
 ## Tooltips
 
 ### TIP-1
@@ -2074,7 +2249,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** With the default settings, point at a player you have never met and keep the mouse there for ten seconds.
-- **Expect:** No Better Who lines, not even after the nearby inspect, and never "Last seen" with the present moment.
+- **Expect:** No Better Who lines at first. Once the inspect has landed their item level and talents appear, without moving the mouse. Never a "Last seen".
 - **Result:**
 
 ### UNITTIP-3
@@ -2144,7 +2319,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Stand beside a stranger for ten minutes and point at them now and then, with nameplates on. `/reload` and point again. Then lose sight of them for more than five minutes, come back and point.
-- **Expect:** No Better Who lines while you stand together, nor after the reload. After the break *Last seen* gives how long they were out of sight.
+- **Expect:** Whatever lines there are, no *Last seen* while you stand together, nor after the reload. After the break *Last seen* gives how long they were out of sight.
 - **Result:**
 
 ### UNITTIP-13
@@ -2152,6 +2327,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Rate and note a character of your own from another account or a friend's, have them delete it and make a new one with the same name, and point at it.
 - **Expect:** No stars and no note in the tooltip. The card still shows both. After a new rating the tooltip shows them.
+- **Result:**
+
+### UNITTIP-14
+
+- **Client:** Both
+- **Do:** Type `/console taintLog 1` and `/reload`. Point at a player you never inspected and hold the mouse there until the lines come; do it on the player, on a party frame, and moving the mouse off just before they come. Then fight something and read `Logs\taint.log`.
+- **Expect:** The lines join the tooltip, which grows to fit them. A tooltip you left fades out as usual and does not stay up. No Lua error, no blocked action, no BetterWho line in the log.
+- **Result:**
+
+### UNITTIP-15
+
+- **Client:** Both
+- **Do:** With EllesmereUI's tooltip on (or another tooltip skin), point at known and new players, and hold the mouse still for ten seconds.
+- **Expect:** The Better Who lines are there once, readable in that skin, and stay while the skin adds its own lines (its item level, for one). Lines that find the skin's under them come at the next hover.
 - **Result:**
 
 ## Diagnostics

@@ -1,21 +1,27 @@
--- tests/test_modal.lua — modules/Modal.lua and the three windows made from it (BW-MODAL):
--- modules/Interactions.lua, modules/TalentWindow.lua, modules/StatsWindow.lua. One at a time, over the
+-- tests/test_modal.lua — modules/Modal.lua and the four windows made from it (BW-MODAL):
+-- modules/Interactions.lua, modules/Whereabouts.lua, modules/TalentWindow.lua, modules/StatsWindow.lua. One at a time, over the
 -- cards; Escape closes them alone; they follow their person and come down with the addon.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 local Store, CD = NS.Store, NS.CardData
-local I, TW, SW = NS.Interactions, NS.TalentWindow, NS.StatsWindow
+local I, TW, SW, W = NS.Interactions, NS.TalentWindow, NS.StatsWindow, NS.Whereabouts
 local DAY = 86400
 local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 12 })
-local SWORD = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
 local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
 
 local STATS = { t = NOW - 900, character = { { label = "Deaths", text = "12" } }, combat = {},
     instances = { { label = "Dungeons entered", text = "40", tip = "all of them" } },
-    skills = { { label = "Fishing", text = "150/300" } },
-    bosses = { { name = "Sample boss", place = "Sample hall", n = 3 }, { name = "Other boss", n = 1 } },
+    pvp = { { label = "Honorable kills", text = "289" } },
+    primary = { { label = "Mining", text = "300", tip = "highest" } }, secondary = { { label = "Fishing", text = "150" } },
+    bosses = { { name = "Sample boss", place = "Sample hall", n = 1203 }, { name = "Other boss", n = 1 } },
+    bossSections = {
+        { kind = "dungeon", label = "Dungeon bosses", bosses = { { name = "Sample boss", place = "Sample hall", n = 1203 },
+            { name = "Other boss", n = 1 } } },
+        { kind = "raid20", label = "Raid bosses", bosses = { { name = "Raid boss", place = "Sample lair", n = 2 } } },
+        { kind = "raid40", label = "Bigger raid bosses", bosses = {} },
+    },
     summary = { { label = "Deaths", text = "12" } } }
 
 local function node(col, row, rank, max) return { col = col, row = row, rank = rank, max = max, spell = 100 + col, icon = 5 } end
@@ -38,11 +44,11 @@ local function fresh(fn)
         Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
-        NS.Statistics = { For = function() return w.stats end }
+        NS.Statistics = { For = function() return w.stats end, Number = realS.Number, NONE_TIP = realS.NONE_TIP }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
         if w.undo then w.undo() end
-        for _, win in ipairs({ I, TW, SW }) do win.Close() end
+        for _, win in ipairs({ I, TW, SW, W }) do win.Close() end
         NS.Popup.Hide()
         NS.Window.Hide()
         NS.Statistics, NS.Talents, M.GameTooltip = realS, realT, realTip
@@ -77,7 +83,7 @@ local function escape()
     return found
 end
 
-test("modal_open_close: the three open for one person, one at a time, over both cards", fresh(function(w)
+test("modal_open_close: they open for one person, one at a time, over both cards", fresh(function(w)
     assertTrue(I.Open(w.key))
     assertEqual(I.Key(), w.key)
     local f = I.Frame()
@@ -149,7 +155,7 @@ local function pressLink(id, onPopup)
 end
 
 test("modal_owner: each goes with the card it was opened from, and stays when the other one closes", fresh(function(w)
-    for id, win in pairs({ interactions = I, talents = TW, statistics = SW }) do
+    for id, win in pairs({ interactions = I, talents = TW, statistics = SW, whereabouts = W }) do
         NS.MainWindow.ShowCard(w.key)
         NS.Popup.Show(w.key)
         pressLink(id)
@@ -174,7 +180,7 @@ end))
 test("modal_owner_fold: folding the window closes the one its card opened; its filters keep the owner, another card's link moves it", fresh(function(w)
     NS.MainWindow.ShowCard(w.key)
     pressLink("interactions")
-    I.Frame().filters.loot:__fire("OnClick", "LeftButton")
+    I.Frame().filters.contact:__fire("OnClick", "LeftButton")
     NS.Window.ToggleFold()
     -- red under: a repaint from its own buttons that forgets who opened it
     assertFalse(I.IsShown())
@@ -202,8 +208,8 @@ test("modal_follows: a change to its person repaints it, nobody else's does, and
     group(w.key, NOW - DAY, 3600)
     CD.Interactions = real
     assertEqual(others, 0)
-    assertEqual(#I.Shown(), 1, "the new group is listed")
-    assertEqual(I.Frame().count:GetText(), "1 group · 0 items")
+    assertEqual(#I.Frame().table.items, 1, "the new group is listed")
+    assertEqual(I.Frame().count:GetText(), "1 group")
     Store.Forget(w.key)
     assertFalse(I.IsShown())
 end))
@@ -242,70 +248,106 @@ local function placed(frames, fn)
     for _, f in pairs(frames) do rawset(f, "SetPoint", nil) rawset(f, "SetSize", nil) end
 end
 
--- The lines the interactions list draws, as "when|what|details|where".
-local function drawn(f)
+-- The lines a window's list draws, the `n` cells (4) of each joined by "|".
+local function drawn(f, n)
     local out = {}
     for i, row in ipairs(f.list.rows) do
         if row:IsShown() then
             local cells = {}
-            for c = 1, 4 do cells[c] = row.cells[c]:GetText() end
+            for c = 1, n or 4 do cells[c] = row.cells[c]:GetText() end
             out[i] = table.concat(cells, "|")
         end
     end
     return out
 end
 
-local function twoGroups(w)
-    -- the loot as Store.GroupLoot keeps it, with its place
-    local real = NS.Groups.For
-    w.undo = function() NS.Groups.For = real end
-    NS.Groups.For = function(key)
-        local list = real(key)
-        for _, g in ipairs(list) do
-            for i in ipairs(g.loot) do g.loot[i] = { NOW - 2 * DAY + 600, SWORD, "Blackrock Spire", "Hall of Blackhand" } end
-            if g.start < NOW - 300 * DAY then g.where = nil else g.sub = "The Rookery" end
-        end
-        return list
-    end
+-- Two groups, a talk, a duel and a trade; the list measures its viewport for its pool of rows.
+local function history(w)
     group(w.key, NOW - 400 * DAY, 1800)
-    group(w.key, NOW - 2 * DAY, 3840, { loot = { { NOW - 2 * DAY + 600, SWORD } } })
+    group(w.key, NOW - 2 * DAY, 3840)
+    local g = Store.Person(w.key).groups
+    g[1].zone, g[2].sub = nil, "The Rookery"
+    local rook = { zone = "Blackrock Spire", sub = "The Rookery" }
+    for i, c in ipairs({ { 600, "whisper", true }, { 660, "whisper", false }, { 700, "whisper", false },
+        { 900, "duel", false }, { 1000, "trade", true } }) do
+        Store.AddContact(PLAYER, { t = NOW - 2 * DAY + c[1], kind = c[2], out = c[3], zone = i < 5 and rook.zone, sub = rook.sub })
+    end
     I.Open(w.key)
-    I.Frame().list.frame:__setGeom(690, 200)   -- the list measures its viewport for its pool of rows
+    I.Frame().list.frame:__setGeom(690, 200)
     I.Frame().list:Resize()
 end
 
 test("interactions_rows: newest first with date, place and details, an older entry with a dash", fresh(function(w)
-    twoGroups(w)
+    history(w)
     local f = I.Frame()
-    assertEqual(f.count:GetText(), "2 groups · 1 item")
+    assertEqual(f.count:GetText(), "2 groups · 3 contacts")
     local lines = drawn(f)
-    assertEqual(#lines, 3)
-    assertEqual(lines[1], "22 Dec 12:10|Loot|" .. SWORD .. "|Blackrock Spire · Hall of Blackhand")
-    assertEqual(lines[2], "22 Dec 12:00|Grouped|Blackrock Spire · 1 h 4 min|Blackrock Spire · The Rookery")
-    assertEqual(lines[3], os.date("%d %b %Y %H:%M", NOW - 400 * DAY) .. "|Grouped|Unknown zone · 30 min|-", "no place kept")
-    local rows = f.list.rows
-    local item = hover(rows[1])
-    assertEqual(item.hyperlink, SWORD)
-    -- red under: an item's line whose cut place reads nowhere
-    assertEqual(item.lines[1], "Blackrock Spire · Hall of Blackhand", "the place whole, under the item's own lines")
-    assertEqual(hover(rows[2]).hyperlink, nil)
-    assertTrue(NS.Tip.Read(rows[2]):find("The Rookery", 1, true) ~= nil, "a cut line reads whole on hover")
+    assertEqual(#lines, 5)
+    assertEqual(lines[1], "22 Dec 12:16|Trade|Trade opened|-")
+    assertEqual(lines[2], "22 Dec 12:15|Duel|They asked you to a duel|Blackrock Spire · The Rookery")
+    assertEqual(lines[3], "22 Dec 12:10|Whisper|1 sent, 2 received|Blackrock Spire · The Rookery")
+    assertEqual(lines[4], "22 Dec 12:00|Grouped|Blackrock Spire · 1 h 4 min|Blackrock Spire · The Rookery")
+    assertEqual(lines[5], os.date("%d %b %Y %H:%M", NOW - 400 * DAY) .. "|Grouped|Unknown zone · 30 min|-", "no place kept")
+    assertTrue(NS.Tip.Read(f.list.rows[4]):find("The Rookery", 1, true) ~= nil, "a cut line reads whole on hover")
 end))
 
-test("interactions_filter: Groups and Loot narrow the list, and another person starts at All", fresh(function(w)
-    twoGroups(w)
+test("interactions_filter: each choice lists its own with its count, Seen is never under All, another person starts at All", fresh(function(w)
+    history(w)
     local f = I.Frame()
-    f.filters.loot:__fire("OnClick", "LeftButton")
-    assertEqual(#drawn(f), 1)
-    -- red under: a pooled row keeping the item's tooltip for the group it now shows
-    f.filters.group:__fire("OnClick", "LeftButton")
-    assertEqual(#drawn(f), 2)
-    assertEqual(f.list.rows[1].link, nil)
+    local function pick(id)
+        f.filters[id]:__fire("OnClick", "LeftButton")
+        return drawn(f)
+    end
+    assertEqual(#pick("group"), 2)
+    assertEqual(f.count:GetText(), "2 groups")
+    assertEqual(#pick("contact"), 3)
+    assertEqual(f.count:GetText(), "3 contacts")
+    Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 61, guild = "Hush", zone = "Durotar", subzone = "Razor Hill",
+        source = "nameplate", t = NOW - 3 * DAY })
+    local seen = pick("seen")
+    assertEqual(#seen, 2)
+    assertEqual(f.count:GetText(), "2 sightings")
+    assertEqual(seen[1], "21 Dec 12:00|Nameplate|Level 61 · Hush|Durotar · Razor Hill")
+    assertEqual(seen[2]:match("|(.*)$"), "/who|Level 60|Orgrimmar")
+    assertEqual(#pick("all"), 5)
+    pick("seen")
     Store.Record({ name = "Zul", realm = "Argent Dawn", zone = "Durotar", source = "who", t = NOW })
     I.Open(Store.Key("Zul", "Argent Dawn"))
-    assertEqual(f.empty:GetText(), "No groups with this player yet")
+    assertEqual(f.empty:GetText(), "No groups or contact with this player yet")
+    assertEqual(f.count:GetText(), "")
+    pick("contact")
+    assertEqual(f.empty:GetText(), "No contact with this player yet")
     I.Open(w.key)
-    assertEqual(#drawn(f), 3)
+    assertEqual(#drawn(f), 5)
+end))
+
+test("whereabouts_rows: every kept sighting newest first, its level where it changed, and since when", fresh(function(w)
+    local function see(days, level, zone, sub, source)
+        Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = level, zone = zone, subzone = sub, source = source,
+            t = NOW - days * DAY })
+    end
+    see(9, 60, "Durotar", "Razor Hill", "target")
+    see(5, 61, "Durotar", nil, "mouseover")
+    see(4, nil, "Ashenvale", "Astranaar", "group")
+    see(3, 61, "Westfall", nil, "inspect")
+    assertTrue(W.Open(w.key))
+    local f = W.Frame()
+    assertEqual(f.title:GetText(), "Better Who · Whereabouts of Dae'gun")
+    f.list.frame:__setGeom(690, 200)
+    f.list:Resize()
+    local lines = drawn(f, 5)
+    assertEqual(#lines, 5)
+    assertEqual(lines[1], "21 Dec 12:00|Westfall|-|Inspect|")
+    assertEqual(lines[2], "20 Dec 12:00|Ashenvale|Astranaar|Group|")
+    -- red under: a level the source could not read taken for a change
+    assertEqual(lines[3], "19 Dec 12:00|Durotar|-|Mouseover|61")
+    assertEqual(lines[4], "15 Dec 12:00|Durotar|Razor Hill|Target|")
+    assertEqual(f.kept:GetText(), "5 sightings kept, since " .. os.date("%d %b %Y", NOW - 90 * DAY))
+    see(1, 61, "Felwood", nil, "who")
+    assertEqual(#drawn(f, 5), 6, "it follows")
+    -- nothing kept: nothing to open
+    local bare = Store.OpenGroup({ name = "Zul", realm = "Argent Dawn" }, NOW, {})
+    assertFalse(W.Open(bare))
 end))
 
 test("talentwindow_grid: the trees side by side, each talent in its place with its rank and tooltip", fresh(function(w)
@@ -368,37 +410,50 @@ test("talentwindow_no_layout: the split alone says the talents are read at the n
     assertFalse(TW.Open(w.key))
 end))
 
-test("statswindow_sections: two columns of the sections there are, bosses with their place and count", fresh(function(w)
+test("statswindow_sections: two columns of the sections there are, dungeon and raid bosses with their place and count", fresh(function(w)
     SW.Open(w.key)
     local f = SW.Frame()
     local s = f.sections
-    assertTrue(s.character:IsShown() and s.instances:IsShown() and s.skills:IsShown() and s.bosses:IsShown())
-    assertFalse(s.combat:IsShown(), "nothing in it")
-    assertEqual(s.bosses.aside:GetText(), "2 bosses")
-    local row = s.bosses.pairs[1]
+    assertTrue(s.character:IsShown() and s.pvp:IsShown() and s.instances:IsShown() and s.professions:IsShown())
+    assertEqual(s.dungeon.title:GetText() .. "/" .. s.raid20.title:GetText(), "Dungeon bosses/Raid bosses")
+    assertTrue(s.combat == nil, "nothing in it")
+    assertEqual(s.dungeon.aside:GetText(), "2 bosses")
+    assertEqual(s.raid20.aside:GetText(), "1 boss")
+    -- red under: a heading over nothing
+    assertTrue(s.raid40:IsShown())
+    assertEqual(s.raid40.pairs[1].k:GetText(), "No kills known")
+    assertEqual(NS.Tip.Read(s.raid40.pairs[1]), NS.Statistics.NONE_TIP)
+    assertEqual(s.raid40.aside:GetText() or "", "")
+    local row = s.dungeon.pairs[1]
     assertTrue(row.k:GetText():find("Sample boss", 1, true) ~= nil and row.k:GetText():find("· Sample hall", 1, true) ~= nil)
-    assertEqual(row.v:GetText(), "3")
+    assertEqual(row.v:GetText(), "1,203")
     assertEqual(NS.Tip.Read(row), "Sample boss · Sample hall")
+    -- the professions under their two headings
+    local lines = {}
+    for i, r in ipairs(s.professions.pairs) do lines[i] = r.k:GetText():gsub("|c%x%x%x%x%x%x%x%x(.-)|r", "%1") .. "=" .. r.v:GetText() end
+    assertEqual(table.concat(lines, ","), "Primary=,Mining=300,Secondary=,Fishing=150")
+    assertEqual(NS.Tip.Read(s.professions.pairs[2]), "highest")
     placed(s, function() SW.Open(w.key) end)
-    assertTrue(s.skills.at[1] > s.character.at[1])
-    assertTrue(s.instances.at[2] < s.character.at[2])
+    assertTrue(s.professions.at[1] > s.character.at[1])
+    assertTrue(s.dungeon.at[2] < s.professions.at[2] and s.raid20.at[2] < s.dungeon.at[2], "one under the other")
+    assertTrue(s.pvp.at[2] < s.character.at[2] and s.instances.at[2] < s.pvp.at[2])
     assertEqual(f.age:GetText(), "inspected 15 min ago")
     -- one side empty: the other takes the width
     local half = s.character.size[1]
     w.stats = { t = NOW, character = STATS.character }
     placed(s, function() NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key) end)
     assertTrue(s.character.size[1] > 1.5 * half)
-    assertFalse(s.bosses:IsShown())
+    assertFalse(s.dungeon:IsShown())
     -- a long list scrolls, by the wheel, to its end
     local skills = {}
     for i = 1, 60 do skills[i] = { label = "Skill " .. i, text = tostring(i) } end
-    w.stats = { t = NOW, skills = skills }
+    w.stats = { t = NOW, secondary = skills }
     f.scroller.scroll:__setGeom(716, 380)
     SW.Open(w.key)
     for _ = 1, 40 do f.scroller.scroll:__fire("OnMouseWheel", -1) end
     assertEqual(f.scroller.scroll:GetVerticalScroll(), f.scroller.contentH - 380)
     assertTrue(f.scroller.thumb:IsShown())
-    w.stats = { character = {}, skills = {} }
+    w.stats = { character = {}, secondary = {} }
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
     assertFalse(SW.IsShown(), "not one line")
 end))

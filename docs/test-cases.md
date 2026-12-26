@@ -39,7 +39,7 @@ Total.
 - settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
 - settings: Inspect nearby players sits under Inspect automatically and depends on it
 - settings: Read statistics when inspecting depends on Inspect automatically, as Inspect nearby players does
-- settings: Ignore nameplates in capital cities follows Record in capital cities and depends on it
+- settings: In capital cities is one dropdown of three choices, and says what still works there
 - settings: the three switches of a nearby inspect reach one resolved flag, on every route
 - settings: the capture switches reach the capture
 - settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
@@ -68,7 +68,7 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's files
 
-### test_database.lua (7)
+### test_database.lua (9)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -77,6 +77,8 @@ Total.
 - database: v3 lifts the retention to the account, the longest of every profile, and drops the profile copies
 - database: v4 starts Times seen from the sightings still kept, at least 1 for a person seen
 - database: v4 raises a small stored window to 1280 x 740 in every profile, once, a larger dimension kept
+- database: v5 deletes the saved loot of every group and leaves the rest of the entry
+- database: v6 turns the two city checkboxes into In capital cities, in every profile
 
 ### test_bus.lua (3)
 
@@ -122,11 +124,14 @@ Total.
 - store_roster_compacts_in_slices_and_loses_nobody
 - store_roster_purge_rebuilds
 
-### test_capture.lua (16)
+### test_capture.lua (22)
 
-- capture_capital_excluded_when_off
-- capture_capital_nameplates_ignored: a nameplate in a capital is dropped, every other source counts
-- capture_capital_nearby_inspect: a stranger's nameplate in a capital is not inspected, a known player's is
+- capture_cities_plates: by default a nameplate in a capital is dropped and every other source counts
+- capture_cities_all: Everyone records the nameplates too
+- capture_cities_lookups: only a /who and what the player asked for by hand are recorded in a capital
+- capture_cities_inspect: with lookups only, an inspect made by hand is recorded and an automatic one is not
+- capture_cities_nearby: a nameplate in a capital brings no nearby inspect, also of a known player, unless Everyone
+- capture_never_stranger: in a zone never recorded an inspect by hand shows a stranger's gear and makes nobody
 - capture_zone_list
 - capture_nonplayer_nameplate_ignored
 - capture_secret_name_skipped
@@ -140,6 +145,9 @@ Total.
 - capture_inspect_ready: the inspected unit is found by its GUID
 - capture_events_wired: the five events reach the handlers, and a stood-down addon records nothing
 - capture_prune_after_login: the stand-up runs the prune in slices
+- capture_faction: a player of the other faction is recorded from no source, unless they are in your group
+- capture_faction_neutral: a player with no side of their own yet leaves nobody out
+- capture_faction_secret: a group's answer the client hides drops no member
 
 ### test_storeclean.lua (8)
 
@@ -152,12 +160,17 @@ Total.
 - storeclean_purged_meanwhile: a purge between two slices leaves the new history alone
 - storeclean_refused: not in combat, in test mode or with the addon off, and a stand-down drops it
 
-### test_groups.lua (12)
+### test_storesides.lua (4)
+
+- storesides_run: whom only the other side's characters met goes, once, with their sightings
+- storesides_alts: a second character's side finishes what the first could not tell
+- storesides_both: the Horde character's people stay, and the Alliance ones it never met too
+- storesides_wait: combat holds it, a side the client does not say starts nothing, what a unit showed outranks the race
+
+### test_groups.lua (10)
 
 - groups_open_close
-- groups_places: an entry and each item keep the zone and the sub-zone, an old one still reads
-- groups_loot_other_member
-- groups_ignores_own_loot
+- groups_places: an entry keeps the zone and the sub-zone, an old one still reads
 - groups_count
 - groups: a /reload inside the group continues the entry, a stale one closes where it was last seen
 - groups: a pass before the client has loaded the roster closes nothing
@@ -165,7 +178,25 @@ Total.
 - groups: a loading member with no readable GUID holds every close until the next pass
 - groups: a member's secret name is skipped, and a group-only person survives the prune
 - groups: purge and forget drop the entries
-- groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
+- groups_events_wired: the roster, world and logout events, and a stood-down addon records nothing
+
+### test_contacts.lua (15)
+
+- contacts_whisper: both directions of a talk are one entry with a count, and no word of it is kept
+- contacts_person: someone unknown is made with who they are, and it is no sighting
+- contacts_prune: a contact lengthens nobody's stay, and a person it made goes as one from /who does
+- contacts_skipped: secrets, a game master, Battle.net, yourself and a stood-down addon
+- contacts_never_zone: nothing is kept in a zone never recorded, and a capital's choice leaves contacts alone
+- contacts_invites: one sent once the client says so, one received with who sent it
+- contacts_trade: a trade that opens, whoever asked
+- contacts_duels: asked by the menu or a typed name, and received
+- contacts_cap: the oldest entries go past the cap, and Purge keeps none
+- contacts_typed_duel: a name typed after /duel finds the person and changes nothing of who they are
+- contacts_noted_first: a contact dates someone who was only noted, so the prune does not take them for old
+- contacts_overlay: test mode's sample takes none of what happens meanwhile
+- contacts_other_character: what was said with an earlier one is not the new one's
+- contacts_faction: nobody of the other faction is made known by a contact, but a member of the group is
+- contacts_faction_name: a race whose token both sides share goes by its name
 
 ### test_ratings.lua (6)
 
@@ -267,7 +298,32 @@ Total.
 - nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
 - nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
 
-### test_inspect_stats.lua (18)
+### test_inspect_when.lua (22)
+
+- when_missing: a member too far away is looked for again until read, and then nothing is left running
+- when_spacing: the looks for a member who never comes near grow apart, one timer at a time, and end with the group
+- when_off: no timer runs with the settings off, nor in combat, and combat's end takes it up again
+- when_silent: a member whose inspect never answers is given up after a few tries
+- when_partial: a member with an item that never loads is given up by the looks, though another stays out of reach
+- when_statistics: a look asks for no statistics again of someone who did not answer
+- when_forgotten: a forgotten member is not read again by itself while the group lasts, until asked for by hand
+- when_off_queue: turning the automatic inspects off drops the members still waiting, not the one asked for by hand
+- when_target: a target too far away is looked for again, for a while and never for ever
+- when_swaps: changing targets does not put off the look for a missing member
+- when_combat: the end of a fight asks for the target and for whoever of the group is missing
+- when_ready: a ready check asks for the group, and never for a member inspected within the delay
+- when_boss: a won boss or a finished run asks for the missing ones, once out of combat; a lost one does not
+- when_level: a player whose level changed since their last inspect is not fresh any more
+- when_trade: a trade and a duel request inspect that player
+- when_wired: every trigger is registered, and a stood-down addon asks for nobody and keeps no timer
+- when_raid_city: forty in a city are read one at a time, two seconds apart, the crowd not at all
+- when_look_cost: a look at forty members who are still missing is far under a frame's work
+- when_raid_statistics: a raid read before gets its statistics one by one, everyone once, a silent one too
+- when_statistics_by_hand: the one asked for by hand is next, whatever a raid's pass puts behind
+- when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it
+- when_lookups_city: with lookups only, the group is still read in a capital and a targeted stranger is not
+
+### test_inspect_stats.lua (20)
 
 - inspect_stats: asked for once the inspect is over, read when the client names the player, let go
 - inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
@@ -276,19 +332,21 @@ Total.
 - inspect_stats: our own calls are no takeover, through the hooks the client runs
 - inspect_stats: the achievement window holds everything: no start, no read, no clear
 - inspect_stats: out of combat alone, and after it the player's turn comes
+- inspect_stats: one asked for by hand goes before those who wait, and no crowd pushes them out
 - inspect_stats: no answer in time is given up, and the next player asked for
 - inspect_stats: off with its switch, and not again inside the inspect's TTL
 - inspect_stats: an inspect by hand reads them again however new they are, an automatic one does not
 - inspect_stats: a target whose gear is fresh has them read when none are stored, without another inspect
+- inspect_stats: someone read before the boss kills were gets another turn at once, and only one
 - inspect_stats: neither the switches off nor combat ask for a fresh target's
 - inspect_stats: a nearby player with fresh gear and none stored takes the nearby turn for them alone
-- inspect_stats: the boss kills are listed once, and list and read are a few a frame
+- inspect_stats: the boss kills are asked for by id, on Retail listed once, a few a frame
 - inspect_stats: a takeover in the middle of the read stores none of it
 - inspect_stats: Forget and Purge hold against an answer still on its way
 - inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
 - inspect_stats: the stand-down lets the comparison go and forgets who waited
 
-### test_statistics.lua (15)
+### test_statistics.lua (26)
 
 - statistics_parse: counts, with any language's separators
 - statistics_parse: blanks and what is no count answer nothing
@@ -301,10 +359,21 @@ Total.
 - statistics_store: the prune keeps a recent person and drops them with a capped nearby inspect
 - statistics_store: the size estimate counts them
 - statistics_for: sections in order, pairs on one row, blanks left out
+- statistics_summary: gold, quests and the two kill counts, and nothing the card says elsewhere
+- statistics_professions: primary and secondary apart, the highest skill first
 - statistics_for: a pair with one side blank, and amounts under a gold
 - statistics_for: boss kills by count, the boss and the place out of the client's title
+- statistics_bosses: a section for each kind of place, a place's bosses together
+- statistics_bosses: WoW Forever's dungeons by level, equal ones by name, Upper Blackrock Spire over Lower
+- statistics_bosses: a stored figure that names no place and is on no list is no boss
+- statistics_for: two statistics of one title are one boss, with the higher count
+- statistics_pve: WoW Forever's three lines, a 0 shown, and what the game counts in the tooltip
+- statistics_pve: Retail's lines, the entered ones and this expansion's kills, each only with a figure
+- statistics_pve: the tooltip names the five most killed
 - statistics_for: nobody, nothing read, and nothing to show
 - statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it
+- statistics_ids: WoW Forever's bosses are the fixed list, and Retail's the client's own
+- statistics_pve_rev: kills never asked for are not drawn as 0
 
 ### test_talents.lua (12)
 
@@ -496,13 +565,13 @@ Total.
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 - searchtab_paint_state: one paint builds the runner's state once, on the start page and over results
 
-### test_card.lua (38)
+### test_card.lua (43)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
 - card_new_to_you_tag: New to you marks a person with no history before today
 - card_grouped_tag: Grouped N×, its tooltip with when and where last, from Better Who's own group record
-- card_interactions_and_whereabouts: the interactions list groups and their loot, newest first; Whereabouts reads the history
+- card_interactions_and_whereabouts: the interactions list groups and contacts, newest first; Whereabouts reads the history
 - card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
 - card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
 - card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm
@@ -511,6 +580,7 @@ Total.
 - card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
 - card_age_text: ages read now, minutes, hours, days, months
 - card_stats: seen, last seen, known for and item level, an unknown figure left out
+- card_known_for: a first date that came from a contact says met, and no level of a later day
 - card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending
 - card_gear_old_inspect: an inspect stored before the slot states draws its items and calls nothing empty
 - card_header: the class mark, and no specialization in brackets when it is the class's name
@@ -527,9 +597,13 @@ Total.
 - card_older_figures: talents and PvP figures kept from an older inspect say when they were read
 - card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO has no score
 - card_least_width: at the card's least width the talent rows, the header and the copy button stay inside
-- card_interactions: three at most, the count and See all; none says so with no button
+- card_interactions: three at most, the counts and See all; none says so with no button
+- card_links: Whereabouts' See all needs a sighting, and no link has a line under it
 - card_statistics: the summary lines between Talents and PvP, and nothing read hides the section
-- card_talents_reader: NS.Talents' headline and trees come first, and give See talents
+- card_pve: its own section between Statistics and PvP on both cards, gone with no figure
+- card_professions: two lines over Statistics on both cards, each only with something to say
+- card_pvp_statistics: battlegrounds in PvP, and the honorable kills once, the inspect's first
+- card_talents_reader: NS.Talents' split and trees come first, and give See talents
 - card_header_top: the class mark's top is level with the top of the name's capitals
 - card_pop_out: the header's button opens the popup for the same person
 - card_stars: a click in the header rates at once and repaints, on the last star it clears
@@ -558,9 +632,9 @@ Total.
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
 - popup_stars: the popup's header rates too, a stranger and all, and both cards follow
 
-### test_modal.lua (14)
+### test_modal.lua (15)
 
-- modal_open_close: the three open for one person, one at a time, over both cards
+- modal_open_close: they open for one person, one at a time, over both cards
 - modal_escape: Escape closes the window over the cards alone, and the next one what is under it
 - modal_first_popup: a popup built while one is open closes it, so Escape never takes both
 - modal_first_window: the main window built while one is open closes it, so Escape never takes both
@@ -569,21 +643,25 @@ Total.
 - modal_follows: a change to its person repaints it, nobody else's does, and a forgotten person closes it
 - modal_stand_down: it comes down with the addon, and does not open while it is down
 - interactions_rows: newest first with date, place and details, an older entry with a dash
-- interactions_filter: Groups and Loot narrow the list, and another person starts at All
+- interactions_filter: each choice lists its own with its count, Seen is never under All, another person starts at All
+- whereabouts_rows: every kept sighting newest first, its level where it changed, and since when
 - talentwindow_grid: the trees side by side, each talent in its place with its rank and tooltip
 - talentwindow_fit: Retail's wide trees keep a readable cell and every talent inside its tree
 - talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
-- statswindow_sections: two columns of the sections there are, bosses with their place and count
+- statswindow_sections: two columns of the sections there are, dungeon and raid bosses with their place and count
 
-### test_unittip.lua (26)
+### test_unittip.lua (30)
 
 - unittip_known: every line in the mockup's order, under a spacer
-- unittip_now: someone seen only in this encounter gets no block, a rating or a note makes one
+- unittip_now: someone met just now has the lines there are, and no Last seen
 - unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out
-- unittip_inspect_new: an inspect made in this encounter makes nobody known, an earlier one does
-- unittip_stand_together: a stranger stays one while they keep being seen, last seen is the time before
+- unittip_inspect_new: a new player's gear shows as soon as it is read, whoever asked for it
+- unittip_late: an inspect that lands while the tooltip is up adds its lines, without filling it again
+- unittip_late: not in combat, not for another's tooltip or an item's, nor once the mouse has left
+- unittip_refilled: a tooltip filled again has the block again, told by the client or not
+- unittip_stand_together: no Last seen while they keep being seen, then the time before
 - unittip_plate_reload: a nameplate up for long before a /reload is still the same encounter
-- unittip_purged_name: after a purge the new bearer of a noted name is a stranger again
+- unittip_purged_name: after a purge the new bearer of a noted name has only what is theirs
 - unittip_who_row: a /who row is no meeting, and does not start or stretch one
 - unittip_plate: a nameplate that stays up is standing together, unhovered
 - unittip_forgotten: forgetting someone forgets the encounter too
@@ -602,7 +680,8 @@ Total.
 - unittip_no_library: without LibKa0s-TooltipBlock-1.0 there is no block and no error
 - unittip_raiderio: Raider.IO's score on Retail, where that addon answers
 - unittip_perf: the block's fill is noted while a capture is on
-- unittip_sim: the group scenario ends on a sample tooltip with the block, gone with the session
+- unittip_sim: the group scenario ends on the tooltip of someone grouped with
+- unittip_sim: the town's crowd ends on the tooltip of someone met and inspected just now
 
 ### test_partysummary.lua (25)
 
@@ -632,15 +711,17 @@ Total.
 - summary_modal_stays: the first automatic summary leaves a window over the cards open
 - summary_notice_world: the notice goes when test mode or a simulation starts or stops
 
-### test_endtoend.lua (8)
+### test_endtoend.lua (10)
 
 - endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
 - endtoend_target: a target is inspected and both cards show the talents, and the PvP figures
+- endtoend_faction: the other faction's player is not recorded, inspected by hand or not
+- endtoend_faction_asked: no inspect is sent for the other faction, known from before or not
 - endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect
 - endtoend_nearby: a player only ever seen on a nameplate gets a full card from the nearby pass
 - endtoend_two_inspects: two inspects one after the other keep each player's figures their own
-- endtoend_everywhere: one inspect reaches both cards, the three windows and History's tooltip
-- endtoend_loot_place: an item a member loots is a line of the Interactions window with its place
+- endtoend_everywhere: one inspect reaches both cards, their windows and History's tooltip
+- endtoend_contact: a whisper, a trade and a group reach the card and the Interactions window with their place
 - endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates
 
 ### test_lettermenu.lua (6)
@@ -806,7 +887,7 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (20)
+### test_sim.lua (21)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -817,7 +898,7 @@ Total.
 - testsim_guarded: nothing outward reaches the client while a session runs
 - testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
 - testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
-- testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear
+- testsim_group: a dungeon run opens entries, names the dungeon, records a whisper, a trade and gear
 - testsim_party: a dungeon run ends in the party summary, through the real engine
 - testsim_party_waits: a real group's summary held as a session starts is shown once it stops
 - testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
@@ -827,9 +908,10 @@ Total.
 - testsim_draft: a note being typed as a session starts or stops never crosses into the other history
 - testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
 - testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs
+- testsim_lookup_key: Look up your target ends the simulation before it reads the target
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (30)
+### test_testdata.lua (31)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -840,7 +922,8 @@ Total.
 - testsim_talents: every rank is one of the client's own nodes, spends the split and leaves no real layout
 - testsim_talents: the layouts are made once a session, and test mode's second start draws the same
 - testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one
-- testsim_interactions: one person's groups and loot fill more than the window, with places and an entry without
+- testsim_interactions: one person's groups and contacts fill more than the window, every kind and direction among them
+- testsim_met_by_whisper: one sample person is known by a whisper alone, in the sample search's list
 - testsim_seen_by: "seen by" names the library's sample you, never the real character
 - testsim_refuse_during_sim: test mode refuses to start while a simulation runs
 - testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
@@ -869,20 +952,22 @@ Total.
 - launcher: the menu is Enabled, Locked, Test mode, Sim mode, Show window in that order (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
 
-### test_keybinds.lua (4)
+### test_keybinds.lua (5)
 
-- keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+- keybinds: Bindings.xml is two CLICK lines in this addon's category, no header, no default
 - keybinds: the bound button is plain and runs the window's one toggle handler
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+- keybinds: Look up your target opens the target's card and inspects them, as the unit menu's entry does
 
-### test_skinsetup.lua (5)
+### test_skinsetup.lua (6)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
 - skin: the picker's preview is the test mode (skinning-§10)
 - skin: /bwho skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+- skin: every figure box has the one look (skinning-§12)
 
 ### test_perf.lua (2)
 
@@ -1042,19 +1127,22 @@ Total.
 | test_schema.lua | 7 |
 | test_settings.lua | 30 |
 | test_locale.lua | 5 |
-| test_database.lua | 7 |
+| test_database.lua | 9 |
 | test_bus.lua | 3 |
 | test_store.lua | 27 |
 | test_store_roster.lua | 5 |
-| test_capture.lua | 16 |
+| test_capture.lua | 22 |
 | test_storeclean.lua | 8 |
-| test_groups.lua | 12 |
+| test_storesides.lua | 4 |
+| test_groups.lua | 10 |
+| test_contacts.lua | 15 |
 | test_ratings.lua | 6 |
 | test_partyrun.lua | 36 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
-| test_inspect_stats.lua | 18 |
-| test_statistics.lua | 15 |
+| test_inspect_when.lua | 22 |
+| test_inspect_stats.lua | 20 |
+| test_statistics.lua | 26 |
 | test_talents.lua | 12 |
 | test_who.lua | 14 |
 | test_whohook.lua | 7 |
@@ -1066,12 +1154,12 @@ Total.
 | test_searchbuilder.lua | 18 |
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 15 |
-| test_card.lua | 38 |
+| test_card.lua | 43 |
 | test_popup.lua | 18 |
-| test_modal.lua | 14 |
-| test_unittip.lua | 26 |
+| test_modal.lua | 15 |
+| test_unittip.lua | 30 |
 | test_partysummary.lua | 25 |
-| test_endtoend.lua | 8 |
+| test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
 | test_history.lua | 31 |
@@ -1081,11 +1169,11 @@ Total.
 | test_tips.lua | 7 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 20 |
-| test_testdata.lua | 30 |
+| test_sim.lua | 21 |
+| test_testdata.lua | 31 |
 | test_launcher.lua | 4 |
-| test_keybinds.lua | 4 |
-| test_skinsetup.lua | 5 |
+| test_keybinds.lua | 5 |
+| test_skinsetup.lua | 6 |
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
@@ -1103,4 +1191,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **833** |
+| **Total** | **909** |

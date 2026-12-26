@@ -15,8 +15,8 @@
 --
 -- THE SCENARIOS (the plan's names; each prints its budget: lines):
 --   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
---                            frame (16 ms), new then deduped; plus one event alone (5 ms). *Ignore
---                            nameplates in capital cities* is off for it: on, its default, records none
+--                            frame (16 ms), new then deduped; plus one event alone (5 ms). *In capital
+--                            cities* is Everyone for it: its default records none
 --   load_150k                a fresh instance's OnInitialize + OnEnable over the full database as
 --                            BetterWhoDB, and its first record (50 ms, the load budget)
 --   prune_150k_chunked       NS.Store.Prune over the aged database at Capture.PRUNE_MS a slice,
@@ -64,6 +64,9 @@ local P = {}
 -- bytes, 342 / 338 calls); a fresh install's load shows the window over the sample world for the skin picker, and
 -- both grew (5,531,566 / 5,553,784 bytes; tests/perf.lua, windowOpen and testModeToggle). The roster it builds
 -- over the 30,000 people is the same 1,835,400 bytes.
+-- guildsOpen re-pinned 2026-12-26 by 8,200 bytes: the second key binding's button is one more frame, and at that count
+-- the mock's own list of frames (tests/_kit/mock_paint.lua) doubles inside this open, 8,192 bytes at once; any one
+-- frame more does it, and the tab itself allocates what it did (the calls are unchanged).
 -- load re-pinned again 2026-12-26, plus 2%: the sample world under the skin picker has statistics, ranks and layouts
 -- (6,165,786 / 5,905,915 bytes; tests/perf.lua, testModeToggle). insightsOpen too: most of its calls are one date
 -- for each quarter hour the first step meets, a number that moves with the time of the run (1,665 to 1,693 calls,
@@ -71,6 +74,9 @@ local P = {}
 -- burstNew and load re-pinned 2026-12-26 (BetterWho#5), plus 2%: a new player near you starts an encounter, a table
 -- of four and its places in three maps (modules/StoreEncounter.lua; 1,474,577 bytes, no call more), and a fresh
 -- load, the sample world's sightings among it, 6,307,389 / 6,047,518 bytes.
+-- guildsOpen re-pinned 2026-12-26 (feedback 3), plus 2%: 1,099,004 bytes, 338 calls. The tab does what it did
+-- (1,097,180 with the same code): Lua's one growth of its call stack, 1,824 bytes, now falls in this check, since
+-- unitTipHover's warm-up takes it out of that one.
 P.CEILINGS = {
     burstNew       = { bytes = 1504000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -85,7 +91,7 @@ P.CEILINGS = {
     insightsOpen   = { bytes = 3808200, api = 1727 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
     insightsLayout = { bytes = 4362000, api = 1707 },
-    guildsOpen     = { bytes = 1098200, api = 349 },
+    guildsOpen     = { bytes = 1121000, api = 349 },
     guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
     guildsNoGuild  = { bytes = 30200000, api = 100, steps = 75 },
@@ -196,8 +202,8 @@ local function nameplateBurst(ctx, full)
     local savedZone, savedSub = ctxz.zone, ctxz.subZone
     ctxz.zone, ctxz.subZone = "Orgrimmar", "Valley of Strength"
     local cap = NS.db.profile.capture
-    local savedSkip = cap.skipCapitalPlates
-    cap.skipCapitalPlates = false
+    local savedCities = cap.cities
+    cap.cities = "all"
     -- 300 players a frame, each new: Store.Record's new-person path, the interning and the message
     local function units(tag)
         for n = 1, 300 do
@@ -236,7 +242,7 @@ local function nameplateBurst(ctx, full)
     end
     for n = 1, 300 do mocks.__units["nameplate" .. n] = nil end
     ctxz.zone, ctxz.subZone = savedZone, savedSub
-    cap.skipCapitalPlates = savedSkip
+    cap.cities = savedCities
     NS.Store.Attach(before)
 end
 

@@ -2,12 +2,14 @@ local _, NS = ...
 -- modules/StoreStats.lua: the history store's third file, not another owner: it writes through the store's
 -- own parts (Store.__parts). Two fields:
 --
--- person.stats = { t, p, guid }: what the client answered of someone's statistics. `t` is when, `p` one string of
+-- person.stats = { t, p, guid, rev }: what the client answered of someone's statistics. `t` is when, `rev` with which
+-- list of ids (NS.STATISTICS_REV, absent before there was one), `p` one string of
 -- "id:value" pairs joined by ",", both base 36, by statistic id; money in copper. A blank or a zero is not
 -- stored, and a read never takes away a figure it has no answer for: these counts only grow. That holds for one
 -- character: `guid` is whose they are, and a read of another who took the name starts from nothing. They live and
 -- go with the person's inspect (modules/Store.lua's prune), and with the person (Forget, Purge): nobody without
--- an inspect gets any, so an answer that comes after a Forget brings nobody back.
+-- an inspect gets any, so an answer that comes after a Forget brings nobody back. A guest's (modules/StoreInspect.lua)
+-- stay with the guest.
 --
 -- global.talentLayouts[key] = { build, trees = {{ name, icon }}, nodes = {{ id, tree, col, row, max, spell,
 -- icon, entries }} }: where each talent stands in its tree, once per class (WoW Forever) or class and
@@ -16,8 +18,8 @@ local _, NS = ...
 -- WHICH ROOT. Writes, and what the capture engine decides by, go to the real history past test mode's overlay;
 -- what the window reads asks the overlay first (modules/Store.lua, THE OVERLAY).
 --
--- LOAD ORDER. LOAD-BEARING: after modules/Store.lua, whose Store.__parts it reads at FILE SCOPE; the part
--- modules/StoreInspect.lua adds, isAnother, is read at CALL time.
+-- LOAD ORDER. LOAD-BEARING: after modules/Store.lua, whose Store.__parts it reads at FILE SCOPE; the parts
+-- modules/StoreInspect.lua adds, isAnother and guestRoot, are read at CALL time.
 
 local Store = NS.Store
 local parts = Store.__parts
@@ -64,7 +66,7 @@ end
 --- was another character's. Someone never seen, or with no inspect, gets none. Answers the key, or nil when
 --- nothing was stored.
 --- @param who table
---- @param data table { t, values }
+--- @param data table { t, values, rev? }
 --- @return string|nil
 function Store.SetStatistics(who, data)
     if type(who) ~= "table" or type(data) ~= "table" then return nil end
@@ -72,6 +74,7 @@ function Store.SetStatistics(who, data)
     if not (t and fresh) then return nil end
     local r = parts.home()
     local key, name, realm = parts.resolveKey(r, who)
+    r = parts.guestRoot(r, key) or r
     local p = key and r.people[key]
     if not (p and p.inspect) then return nil end
     parts.unitPerson(r, key, name, realm, who, t)
@@ -80,29 +83,29 @@ function Store.SetStatistics(who, data)
     if parts.isAnother(old, guid) then old = {} end
     local values = decode(old.p)
     for id, n in pairs(fresh) do values[id] = n end
-    p.stats = { t = t, p = encode(values), guid = guid or old.guid }
+    p.stats = { t = t, p = encode(values), guid = guid or old.guid, rev = plainNumber(data.rev) }
     parts.changed(key)
     return key
 end
 
---- `key`'s stored statistics as { t, values = {[id] = n} } (a fresh table), or nil with none.
+--- `key`'s stored statistics as { t, rev, values = {[id] = n} } (a fresh table), or nil with none.
 --- @param key string
 --- @return table|nil
 function Store.Statistics(key)
     local p = Store.Person(key)
     if not (p and p.stats) then return nil end
-    return { t = p.stats.t, values = decode(p.stats.p) }
+    return { t = p.stats.t, rev = p.stats.rev, values = decode(p.stats.p) }
 end
 
---- When the capture engine last stored statistics of the player with `guid`, or nil.
+--- When the capture engine last stored statistics of the player with `guid`, and with which list; or nil.
 --- @param guid string
---- @return number|nil
+--- @return number|nil t, number|nil rev
 function Store.StatisticsAt(guid)
     local r = parts.home()
     local key = r.guids[guid]
     local p = key and r.people[key]
     if not (p and p.stats) or parts.isAnother(p.stats, guid) then return nil end
-    return p.stats.t
+    return p.stats.t, p.stats.rev
 end
 
 --- Keep the talent layout `layout` under `key`.

@@ -15,11 +15,18 @@ local _, NS = ...
 -- `treesT` and `pvp.t` are when each was read, so the card can say that it is older than the gear.
 --
 -- ANOTHER CHARACTER. A name can pass to someone else. An inspect keeps the GUID it was read from (`guid`), and a
--- read of another one starts from nothing: neither the last inspect nor the statistics are theirs. `first` is when
--- the first of them all was read, kept from the second on: whom you had inspected before (modules/UnitTip.lua).
+-- read of another one starts from nothing: neither the last inspect nor the statistics are theirs.
+--
+-- THE LEVEL. `level` is the player's as it was read: another one now makes the inspect old (modules/Inspect.lua).
 --
 -- NEARBY. `nearby = true` marks an inspect only the nearby pass asked for. One made for any other reason
 -- clears it for good: a later nearby read refreshes that inspect and does not mark it again.
+--
+-- A GUEST is a stranger whose inspect is shown and not kept (Store.ShowInspect): one the player inspected in a zone
+-- never recorded. The last one alone is held, in memory, in a small root of its own, so nothing of them reaches the
+-- history, a list, a count or SavedVariables. Store.Person answers them while the history they are a stranger to is
+-- the one on show and does not know them, which is what the cards read by. They go with the next guest, Forget, Purge
+-- and the session.
 --
 -- THE CAPTURE ENGINE'S ROOT. An inspect is the engine's own write, so it goes to the real history past test
 -- mode's overlay (modules/Store.lua, THE OVERLAY), and LastInspect, which the engine decides by, reads there.
@@ -161,10 +168,30 @@ local function newInspect(data, t, items, old)
     return ins
 end
 
+-- Write the inspect `data` of the player `who` into the root `r` (Store.SetInspect says what of it).
+local function write(r, who, data)
+    if type(who) ~= "table" or type(data) ~= "table" then return nil end
+    local t = plainNumber(data.t)
+    if not t then return nil end
+    local items, any = plainLinks(data.items)
+    if not (any or plainNumber(data.ilvl) or namesItem(data)) then return nil end
+    local key, name, realm = parts.resolveKey(r, who)
+    if not key then return nil end
+    local p = parts.unitPerson(r, key, name, realm, who, t)
+    parts.putRating(p, who.mplus, t)
+    local guid, old = plainText(who.guid), p.inspect or {}
+    if parts.isAnother(old, guid) then old = {} end
+    if parts.isAnother(p.stats, guid) then p.stats = nil end
+    p.inspect = newInspect(data, t, items, old)
+    p.inspect.guid = guid or old.guid
+    p.inspect.level = plainNumber(who.level)
+    return key, p
+end
+
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
---- class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
+--- level?, class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
 --- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
---- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid, first }, replacing the last one, except that a
+--- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid, level }, replacing the last one, except that a
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
 --- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have
@@ -176,21 +203,40 @@ end
 --- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents?, trees?, ranks?, pvp?, nearby? }
 --- @return string|nil
 function Store.SetInspect(who, data)
-    if type(who) ~= "table" or type(data) ~= "table" then return nil end
-    local t = plainNumber(data.t)
-    if not t then return nil end
-    local items, any = plainLinks(data.items)
-    if not (any or plainNumber(data.ilvl) or namesItem(data)) then return nil end
-    local r = parts.home()
-    local key, name, realm = parts.resolveKey(r, who)
+    local key = write(parts.home(), who, data)
+    if key then parts.changed(key) end
+    return key
+end
+
+local guest   -- { home = the root they are a stranger to, r = their own } (A GUEST)
+
+--- The guest's own root when `key` is theirs, a stranger to the root `r`; else nil.
+--- @param r table
+--- @param key string|nil
+--- @return table|nil
+function parts.guestRoot(r, key)
+    if not (guest and key and guest.home == r and not r.people[key] and guest.r.people[key]) then return nil end
+    return guest.r
+end
+
+--- Let the guest go: `key`'s, or with nil whoever it is (Forget player, Purge).
+--- @param key string|nil
+function parts.dropGuest(key)
+    if guest and (key == nil or guest.r.people[key]) then guest = nil end
+end
+
+--- Show an inspect of a player the history does not know, and keep nothing (A GUEST). Same arguments and answer as
+--- Store.SetInspect.
+--- @param who table
+--- @param data table
+--- @return string|nil
+function Store.ShowInspect(who, data)
+    local home = parts.home()
+    local r = parts.guestRoot(home, (parts.resolveKey(home, who))) or { people = {}, guids = {} }
+    local key, p = write(r, who, data)
     if not key then return nil end
-    local p = parts.unitPerson(r, key, name, realm, who, t)
-    parts.putRating(p, who.mplus, t)
-    local guid, old = plainText(who.guid), p.inspect or {}
-    if parts.isAnother(old, guid) then old = {} end
-    if parts.isAnother(p.stats, guid) then p.stats = nil end
-    p.inspect = newInspect(data, t, items, old)
-    p.inspect.guid, p.inspect.first = guid or old.guid, old.first or old.t
+    p.level, p.guild, p.guildRank = plainNumber(who.level), plainText(who.guild), plainText(who.guildRank)
+    guest = { home = home, r = r }
     parts.changed(key)
     return key
 end

@@ -20,10 +20,13 @@ local _, NS = ...
 -- is still recorded. KeyForGUID asks the overlay, then the real root.
 --
 -- GROUPS WITH YOU (spec §6.6) live on the person, `groups = {{start, stop, seen, zone, instance,
--- difficulty, sub, loot = {{t, link, zone, sub}}}}`, oldest first (older ones have no sub-zone and no place
--- on the loot; `sub` is in the instance once one names the entry); modules/Groups.lua decides when an entry opens and
--- closes and writes through OpenGroup, CloseGroup, GroupPlace, GroupLoot and StampGroups. At most one
+-- difficulty, sub}}`, oldest first (older ones have no sub-zone; `sub` is in the instance once one names the
+-- entry); modules/Groups.lua decides when an entry opens and
+-- closes and writes through OpenGroup, CloseGroup, GroupPlace and StampGroups. At most one
 -- entry per person is open, and it is always the newest.
+--
+-- CONTACTS WITH YOU live there as well, `contacts`, an array of packed strings; modules/StoreContacts.lua,
+-- another of this store's files, writes and reads them.
 --
 -- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, slots,
 -- partial, spec, talents, trees, treesT, pvp, nearby}`, the last read only; modules/Inspect.lua decides when and
@@ -82,10 +85,8 @@ Store.CHUNK_MS = 4
 Store.WALK_SHARE = 0.4
 Store.WALK_MIN_SHARE = 0.05
 Store.WALK_MIN_MS = 0.25
--- Groups with you (builder's call): the newest GROUPS_CAP entries per person, and the first
--- LOOT_CAP items per entry (a long farm group stops listing, it never grows without bound).
+-- Groups with you (builder's call): the newest GROUPS_CAP entries per person.
 Store.GROUPS_CAP = 50
-Store.LOOT_CAP = 30
 -- Inspects only the nearby pass asked for (builder's call): a crowd's gear would outgrow the history.
 Store.NEARBY_CAP = 500
 
@@ -660,12 +661,17 @@ end
 -- ── reads ────────────────────────────────────────────────────────────────────────────────────
 
 --- The person summary for `key`, or nil. The live table: read it, never write it (the setters below
---- are the only writers). Shape: docs/schema.md.
+--- are the only writers). Shape: docs/schema.md. For someone the history does not know it is the guest,
+--- who is shown and not kept (modules/StoreInspect.lua).
 --- @param key string
 --- @return table|nil
 function Store.Person(key)
     if type(key) ~= "string" then return nil end
-    return root().people[key]
+    local r = root()
+    local p = r.people[key]
+    if p then return p end
+    local g = Store.__parts.guestRoot(r, key)
+    return g and g.people[key] or nil
 end
 
 --- The key a GUID was last seen under, or nil.
@@ -930,10 +936,11 @@ local function unitPerson(r, key, name, realm, who, t)
     return p
 end
 
---- What modules/StoreInspect.lua, StoreStats.lua, StoreNotes.lua, StoreEncounter.lua and StoreClean.lua, this store's other files, write through. Nothing else may use it.
+--- What modules/StoreInspect.lua, StoreStats.lua, StoreNotes.lua, StoreEncounter.lua, StoreContacts.lua and StoreClean.lua, this store's other files, write through. Nothing else may use it.
 Store.__parts = { home = home, root = root, b36 = b36, resolveKey = resolveKey, unitPerson = unitPerson, putRating = putRating,
     personFor = personFor, changed = changed, plainNumber = plainNumber, plainText = plainText,
-    cooldown = function() return (config()) end }
+    cooldown = function() return (config()) end, un36 = un36,
+    zoneId = function(r, zone) return idField(r.intern.zones, zone) end }
 
 -- `key`'s open group entry (always the newest), or nil.
 local function openEntry(r, key)
@@ -968,7 +975,7 @@ function Store.OpenGroup(who, t, place)
     place = type(place) == "table" and place or {}
     p.groups = p.groups or {}
     p.groups[#p.groups + 1] = { start = t, zone = plainText(place.zone), instance = plainText(place.instance),
-        difficulty = plainText(place.difficulty), sub = plainText(place.sub), loot = {} }
+        difficulty = plainText(place.difficulty), sub = plainText(place.sub) }
     while #p.groups > Store.GROUPS_CAP do table.remove(p.groups, 1) end
     r.groupsOpen[key] = true
     changed(key)
@@ -1005,26 +1012,6 @@ function Store.GroupPlace(key, instance, difficulty, sub)
     local g = instance and type(key) == "string" and openEntry(home(), key)
     if not g or g.instance then return false end
     g.instance, g.difficulty, g.sub = instance, plainText(difficulty), plainText(sub)
-    changed(key)
-    return true
-end
-
---- Add the item `link` that `key` received at `t` to their open group entry, with where the player was. Answers whether it was
---- stored (no open entry, a secret or non-item link, or a full entry store nothing).
---- @param key string
---- @param t number
---- @param link string
---- @param zone string|nil
---- @param sub string|nil
---- @return boolean
-function Store.GroupLoot(key, t, link, zone, sub)
-    t, link = plainNumber(t), plainText(link)
-    if not (t and link and link:find("|Hitem:", 1, true)) or type(key) ~= "string" then return false end
-    local g = openEntry(home(), key)
-    if not g then return false end
-    g.loot = g.loot or {}
-    if #g.loot >= Store.LOOT_CAP then return false end
-    g.loot[#g.loot + 1] = { t, link, plainText(zone), plainText(sub) }
     changed(key)
     return true
 end
@@ -1076,9 +1063,10 @@ end
 
 -- When the person was last with the player: last seen, or the newest group's end (or its last
 -- stamp, or now for one still open), whichever is later. A member grouped out of sight has no
--- sighting, and the group alone keeps them.
+-- sighting, and the group alone keeps them. Someone only ever in contact counts from the first one, as from
+-- a /who row, and no later contact moves it.
 local function lastActive(p, now)
-    local t = p.lastSeen or 0
+    local t = p.lastSeen or p.firstSeen or 0
     local g = p.groups and p.groups[#p.groups]
     if g then
         local gt = g.stop or (g.seen and math.max(g.seen, g.start or 0)) or now
@@ -1326,10 +1314,11 @@ end
 --- @param key string
 --- @return boolean
 function Store.Forget(key)
-    local r = root()
-    if type(key) ~= "string" or not (r.people[key] or r.sightings[key]) then return false end
-    if NS.Inspect then NS.Inspect.Forget(r.people[key] and r.people[key].guid or key) end
+    local r, p = root(), Store.Person(key)
+    if type(key) ~= "string" or not (p or r.sightings[key]) then return false end
+    if NS.Inspect then NS.Inspect.Forget(p and p.guid or key) end
     dropPerson(r, key)
+    Store.__parts.dropGuest(key)
     changed(key)
     return true
 end
@@ -1359,6 +1348,7 @@ function Store.Purge()
     rosters[r] = nil   -- rebuilt from the kept people on its next need
     pruneState = nil
     Store.__parts.dropNear(r, nil)
+    Store.__parts.dropGuest(nil)
     changed(nil)
 end
 
@@ -1375,10 +1365,8 @@ local function personBytes(p)
     local bytes = 176 + #(p.note or "") + #(p.title or "") + #(p.guildRank or "") + 24 * (#(p.levels or {}) + #(p.guilds or {}))
     if p.inspect then bytes = bytes + inspectBytes(p.inspect) end
     if p.stats then bytes = bytes + 64 + #p.stats.p end
-    for _, g in ipairs(p.groups or {}) do
-        bytes = bytes + 96
-        for _, l in ipairs(g.loot or {}) do bytes = bytes + 72 + #(l[2] or "") end
-    end
+    bytes = bytes + 96 * #(p.groups or {})
+    for _, c in ipairs(p.contacts or {}) do bytes = bytes + #c + 24 end
     return bytes
 end
 

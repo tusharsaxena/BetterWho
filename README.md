@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-833%2F833_passing-green)
+![Tests](https://img.shields.io/badge/Tests-909%2F909_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -31,7 +31,8 @@ Screenshots come with the first release.
 
 Type `/who` the way you always have. With Better Who on, the results open in its window instead of
 the game's Who list and the chat. You can also open it with `/bwho show`, a key bound to **Toggle
-Better Who window**, or the minimap button's menu. `/betterwho` works everywhere `/bwho` does, and so
+Better Who window**, or the minimap button's menu. A second key, **Look up your target**, opens the card of the
+player you have targeted. `/betterwho` works everywhere `/bwho` does, and so
 does `/bw`, unless another addon already has it. BigWigs does, so most raiders will be typing `/bwho`.
 If you open the game's own Who list by hand, Better Who docks beside it.
 
@@ -68,10 +69,11 @@ Filter menu. It never runs on its own.
 
 Click any player to see their card on the right. It starts with who they are, title and guild rank
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
-many times you've grouped. Below that come the gear, item level, talents, statistics and PvP figures
-from your last inspect, where they've been, and the groups and loot you shared. **See talents** opens their
-talent trees, and **See all** every statistic (gold, kills, boss kills and more) or every group and
-item. Figures kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
+many times you've grouped. Below that come the gear, item level, talents, professions, statistics, dungeon and
+raid boss kills, and PvP figures from your last inspect, where they've been, and the groups, whispers, invites,
+trades and duels you shared. **See talents** opens their talent trees, and **See all** every statistic
+(gold, kills, boss kills and more), every place you saw them or everything you did together. Figures
+kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
 score if you run that addon. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
 caution or bad. Whisper, Invite and Add friend are at the bottom, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
@@ -88,8 +90,8 @@ turns it off for some kinds of group, or swaps it for a small notice.
 
 ### In the game's tooltip
 
-Point at a player you know and the game's own tooltip also shows your stars, tags and note, when you last
-grouped, where you last saw them, and their gear and talents. The **Tooltip** page picks the lines, or shows them only
+Point at a player and the game's own tooltip also shows what Better Who has on them: your stars, tags and note, when you
+last grouped, where you last saw them, and their gear and talents. The **Tooltip** page picks the lines, or shows them only
 while you hold a key.
 
 ### Guilds
@@ -138,8 +140,9 @@ addons and never sends anything over the addon channel.
   Old entries are cleared a little at a time after you log in, so you won't feel it.
 - Titles and guild ranks come from players you can see, so someone you only know from `/who` won't have
   one yet.
-- When you group with someone, Better Who notes the dungeon and the loot they got. Out of combat it
-  inspects your target and group members from time to time to keep their gear, talents and statistics current, then
+- When you group with someone, Better Who notes the dungeon. It also notes when you whispered,
+  invited, traded or dueled, but never what was said. Out of combat it
+  inspects your target and group members from time to time, and after a fight or at a ready check, to keep their gear, talents and statistics current, then
   players nearby when it has nothing else to do, one every ten seconds at most. Untick **Inspect nearby
   players** on the Card page if you'd rather it didn't.
 - History, stars, notes, tags and saved searches belong to your account, so every character sees them.
@@ -163,7 +166,7 @@ addons and never sends anything over the addon channel.
 | The window is off screen | Open the settings and press **Reset position** under Master controls. It puts the small card back in the middle too. |
 | Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player and pick **Inspect** in the card's More menu. |
 | A search says no reply came | The server throttles fast searches. Wait a moment and press **Continue**. |
-| Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. Nameplates in capital cities are ignored unless you untick that there. |
+| Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. In capital cities nameplates don't count unless you pick **Everyone** under **In capital cities** there. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
 
 ## Reporting a bug

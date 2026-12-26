@@ -155,6 +155,7 @@ test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, 
     assertEqual(steps[2].detail, "8 new, 6 deduped", "six seen again inside the cooldown")
     assertEqual(steps[5].detail, "1 new, 0 deduped", "the level-up breaks the cooldown")
     assertEqual(steps[6].detail, "6 new, 0 deduped", "another zone is another sighting")
+    assertEqual(steps[7].detail, "0 new, 0 deduped", "a capital: nameplates are left out")
     local people = NS.SimHost.World().people
     local cap, ups = NS.Compat.MaxLevel(), 0
     for _, p in ipairs(people) do
@@ -171,7 +172,7 @@ test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, 
     assertTrue(ups >= 1, "the level-up is on the person")
 end))
 
-test("testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear", session(function()
+test("testsim_group: a dungeon run opens entries, names the dungeon, records a whisper, a trade and gear", session(function()
     assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
     playAll()
     local people = NS.SimHost.World().people
@@ -185,10 +186,24 @@ test("testsim_group: a dungeon run opens entries, names the dungeon, records loo
         assertEqual(p.groups[1].instance, NS.TestData.DUNGEON, "named after the dungeon")
         assertTrue(p.groups[1].stop ~= nil, "closed when the group broke up")
     end
-    assertEqual(#person(4).groups[1].loot, 1, "the healer's loot")
-    assertEqual(#person(3).groups[1].loot, 1, "the mage's loot")
+    local function contact(i)
+        local c = Store.Contacts(person(i).key)
+        assertEqual(#c, 1)
+        return c[1].kind .. c[1].sent .. c[1].received
+    end
+    assertEqual(contact(4), "whisper01", "the healer's")
+    assertEqual(contact(3), "trade10", "the mage's")
+    -- red under: what really happens meanwhile, written into the session
+    M.__fireEvent("CHAT_MSG_WHISPER", "a word", "Zul", "", "", "Zul", "", 0, 0, "", 0, 1, nil, 0)
+    assertEqual(Store.Person(Store.Key("Zul")), nil)
     local tank = person(5)
     assertTrue(tank.inspect and next(tank.inspect.items) ~= nil, "the tank's gear from the inspect")
+    -- red under: a member out of range at the ready check who is never tried again
+    local now = NS.Inspect.now
+    NS.Inspect.now = function() return now() + 10 end   -- the spacing since the tank's
+    for _ = 1, 4 do M.__fireTimers() end
+    NS.Inspect.now = now
+    assertTrue(person(4).inspect ~= nil, "the healer's, read once in range")
 end))
 
 test("testsim_party: a dungeon run ends in the party summary, through the real engine", session(function()
@@ -279,6 +294,10 @@ test("testsim_inspect: the tank's inspect brings talents, PvP figures and statis
     for id, n in pairs(NS.TestData.Statistics(p)) do
         if n >= 1 then assertEqual(stats.values[id], n, "statistic " .. id) end
     end
+    -- red under: a sample tank with no profession or no raid kill to show
+    local shown = NS.Statistics.For(key)
+    assertTrue(#shown.primary == 2 and #shown.secondary == 3 and shown.battlegrounds ~= nil)
+    for _, id in ipairs(T.forever and { 63580, 1098 } or { 61277 }) do assertTrue((stats.values[id] or 0) > 0, "raid kills " .. id) end
     -- red under: the boss list a session read kept for the real ones
     NS.Sim:Stop()
     assertEqual(NS.InspectStats.Counters().queued, 0)
@@ -383,6 +402,49 @@ test("testsim_sim_strip: the popup and the windows over the cards say sim mode w
         assertFalse(f.simStrip:IsShown(), "gone with the session")
     end)
     if NS.Sim:IsActive() then NS.Sim:Stop() end
+    NS.Popup.Hide()
+    if not ok then error(err, 0) end
+end))
+
+test("testsim_lookup_key: Look up your target ends the simulation before it reads the target", session(function()
+    local asked, request = {}, NS.Inspect.Request
+    local kim, sample = Store.Key("Kim"), nil
+    local ok, err = pcall(function()
+        NS.Inspect.Request = function(unit, manual) asked[#asked + 1] = unit .. ":" .. tostring(manual) return "queued" end
+        M.__units.target = { name = "Kim", guid = "Player-1-0K", level = 60, class = "Warrior", classToken = "WARRIOR",
+            race = "Orc", sex = 2 }
+        assertTrue(NS.Sim:Start({ scenario = "world" }), "started")
+        assertEqual(NS.Compat.UnitPlayer("target"), nil, "the scenario has no target yet")
+        M.__resetPrinted()
+        NS.Hooks.LookUpTarget()
+        -- red under: a target asked of the scenario
+        assertFalse(NS.Sim:IsActive(), "the simulation ends")
+        assertTrue(NS.Popup.IsShown())
+        assertEqual(NS.Popup.Key(), kim)
+        NS.Popup.Hide()
+        -- the scenario has a target of its own
+        assertTrue(NS.Sim:Start({ scenario = "world" }), "started again")
+        playAll()
+        local who = NS.Compat.UnitPlayer("target")
+        assertTrue(who ~= nil, "a sample person is targeted")
+        sample = Store.Key(who.name, who.realm)
+        local fromMenu
+        NS.Hooks.OnUnitMenu(nil, { CreateDivider = function() end,
+            CreateButton = function(_, _, fn) fromMenu = fn end }, { unit = "target" })
+        NS.Hooks.LookUpTarget()
+        assertFalse(NS.Sim:IsActive())
+        assertEqual(NS.Popup.Key(), kim, "never the sample person's card")
+        assertTrue(sample ~= kim)
+        -- the menu's entry, opened over the same unit
+        NS.Popup.Hide()
+        assertTrue(NS.Sim:Start({ scenario = "world" }))
+        fromMenu()
+        assertFalse(NS.Sim:IsActive())
+        assertEqual(NS.Popup.Key(), kim, "from the menu too")
+        assertEqual(asked[#asked], "target:true")
+    end)
+    if NS.Sim:IsActive() then NS.Sim:Stop() end
+    NS.Inspect.Request, M.__units.target = request, nil
     NS.Popup.Hide()
     if not ok then error(err, 0) end
 end))

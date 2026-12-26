@@ -210,9 +210,29 @@ local RACES = {
   },
   forever = {
     { "Human", "Alliance" }, { "Dwarf", "Alliance" }, { "Night Elf", "Alliance" }, { "Gnome", "Alliance" },
+    { "High Order Skyborne", "Alliance" },
     { "Orc", "Horde" }, { "Undead", "Horde" }, { "Tauren", "Horde" }, { "Troll", "Horde" },
+    { "Windshaper Skyborne", "Horde" },   -- both Skyborne: ChrRaces 95 and 96 of 1.60.1.71619, one token
   },
 }
+
+-- A race's token (the client's own word for it, the same in every language) -> its faction.
+local raceSides
+
+--- The faction the race `token` ("NightElf", "Scourge"), or its English name ("Night Elf", "Undead"), belongs to, or nil for one either plays or not known.
+--- @param token string|nil
+--- @return string|nil
+function Compat.RaceFaction(token)
+  if not raceSides then
+    raceSides = { Scourge = "Horde" }
+    for _, races in pairs(RACES) do
+      for _, row in ipairs(races) do
+        if row[2] ~= "both" then raceSides[row[1]], raceSides[(row[1]:gsub("[ ']", ""))] = row[2], row[2] end
+      end
+    end
+  end
+  return token and raceSides[token] or nil
+end
 
 -- The level cap when the client cannot answer (probe P-LEVEL): Midnight's on Retail, vanilla's on Forever.
 local MAX_LEVEL = { retail = 90, forever = 60 }
@@ -623,7 +643,7 @@ function Compat.InstanceInfo()
   return plainText(name), plainText(difficulty)
 end
 
---- The client's GlobalString `name` (a LOOT_ITEM* line), raw, read at call time, so a string another
+--- The client's GlobalString `name` (ERR_INVITE_PLAYER_S, a WHO_LIST* line), raw, read at call time, so a string another
 --- addon rewrites at run time is read as it now stands; nil for a non-string name. The caller treats
 --- a secret or empty answer as absent.
 --- @param name string

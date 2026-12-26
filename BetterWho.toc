@@ -54,6 +54,9 @@ core\CompatGroup.lua
 # LOAD-BEARING: more of NS.Compat (whose unit tooltip it is, the modifier keys, a tooltip's rebuild); after
 # core\Compat.lua and before core\SimSetup.lua, which wraps every member at load.
 core\CompatTooltip.lua
+# LOAD-BEARING: more of NS.Compat (who a whisper, an invite, a trade or a duel is with); after core\Compat.lua and
+# before core\SimSetup.lua, which wraps every member at load.
+core\CompatContact.lua
 # LOAD-BEARING: wraps NS.Compat's members at FILE SCOPE, so it follows every compat-family file.
 core\SimSetup.lua
 # LOAD-BEARING: NS.MediaFont, which core\Constants.lua resolves FONT_MONO from at FILE SCOPE.
@@ -122,15 +125,23 @@ modules\StoreNotes.lua
 # FILE SCOPE; the encounters, fed by modules\Store.lua and modules\Capture.lua and read by modules\UnitTip.lua at
 # CALL time.
 modules\StoreEncounter.lua
+# LOAD-BEARING: after modules\Store.lua (Store.__parts), read at FILE SCOPE; the contacts, written by
+# modules\Contacts.lua and read by modules\CardData.lua at CALL time.
+modules\StoreContacts.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
 # event rows and steps to at FILE SCOPE; NS.Capture, read by the /who runner at CALL time.
 modules\Capture.lua
 # LOAD-BEARING: after modules\Store.lua (Store.__parts) and core\BetterWho.lua (NS.STAND_DOWN), both read at
 # FILE SCOPE; NS.StoreClean, run from settings\PageRows.lua at CALL time.
 modules\StoreClean.lua
+# LOAD-BEARING: after modules\StoreClean.lua, whose rule for who stays (Store.__parts.known) it reads.
+modules\StoreSides.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
 # event rows and steps to at FILE SCOPE; NS.Groups, read by the card at CALL time.
 modules\Groups.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
+# event rows and its step to at FILE SCOPE; NS.Contacts, read by the diagnostics at CALL time.
+modules\Contacts.lua
 # LOAD-BEARING: after modules\Groups.lua, whose event rows run before these, modules\Store.lua (Store.__parts),
 # core\Bus.lua (NS.NewBusTarget) and core\BetterWho.lua (NS.FEATURE_EVENTS, NS.STAND_DOWN), all read at FILE
 # SCOPE; NS.PartyRun, the group followed for the party summary, which it calls at CALL time.
@@ -138,6 +149,9 @@ modules\PartyRun.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
 # event rows and steps to at FILE SCOPE; installs the NotifyInspect hook at load; NS.Inspect, read by the card at CALL time.
 modules\Inspect.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS) and modules\Inspect.lua, both read at FILE
+# SCOPE; NS.InspectWhen, when the automatic inspects happen, reset by modules\Inspect.lua at CALL time.
+modules\InspectWhen.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
 # event rows and a step to at FILE SCOPE; installs the comparison's hooks at load; NS.InspectStats, which
 # modules\Inspect.lua hands each read player to at CALL time.
@@ -198,11 +212,14 @@ modules\Card.lua
 modules\Popup.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Modal, the small
-# windows over the cards, called at FILE SCOPE by the three files after it.
+# windows over the cards, called at FILE SCOPE by the window files after it.
 modules\Modal.lua
+# Conventional: NS.ModalList, the table in two of the windows after it, called at CALL time.
+modules\ModalList.lua
 # LOAD-BEARING: after modules\Modal.lua (NS.Modal.New), modules\CardData.lua and modules\CardView.lua, read at FILE
-# SCOPE; NS.Interactions, NS.TalentWindow and NS.StatsWindow, opened by both cards at CALL time.
+# SCOPE; NS.Interactions, NS.Whereabouts, NS.TalentWindow and NS.StatsWindow, opened by both cards at CALL time.
 modules\Interactions.lua
+modules\Whereabouts.lua
 modules\TalentWindow.lua
 modules\StatsWindow.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), core\Bus.lua

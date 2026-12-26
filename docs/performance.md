@@ -22,7 +22,7 @@ if t0 then Perf.Note("windowRender", debugprofilestop() - t0) end
 
 `tests/perf.lua` (outside the gate, performance-§9) runs the frame-budget checks through
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first open, a repaint, the fold,
-test mode's start and end, the diagnostics report, and `unitTipHover`, a repeat fill of a known player's
+test mode's start and end, the diagnostics report, and `unitTipHover`, a repeat fill of a player's
 tooltip (640 bytes and 13 calls on both clients, 2026-12-26, held to 700 and 15: the client asks for one several times a second, so no line
 is made again). Each prints one `budget:` line, held to the
 owner's budgets (50 ms first open, 16 ms a repaint or transition or frame, 5 ms a step) times the
@@ -78,10 +78,14 @@ places in three maps (`modules/StoreEncounter.lua`): `nameplate_burst_capital_ne
 
 **The party summary, the stars and the unit tooltip (2026-12-26)** moved two ceilings. History's open went from
 2,602,000 bytes and 208 calls to 2,633,000 and 220 (measured 2,551,541 and 214 on Retail) for the Rating menu and
-column. `reportDiagnostics` went from 69,600 bytes to 71,200 (measured 70,457) for the report's two new lines. Both
+column. `reportDiagnostics` went from 69,600 bytes to 72,900 (measured 70,457) for the report's two new lines. Both
 prune rows kept their ceilings: the prune asks of every person whether the player's own words keep them
 (`keeps`, `modules/Store.lua`), and that makes no table for someone with no tags. All 26 checks are under on both
 clients.
+
+**Contacts with you (feedback 3, 2026-12-26)** moved one ceiling, test mode's own: `testModeToggle` went from
+2,193,100 bytes to 2,289,400 (measured 2,244,505 on Retail, no call more), for the sample people's whispers, invites,
+trades and duels and the one more person known by a whisper alone.
 
 Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
 frame's, and no longer the export's).
@@ -91,7 +95,7 @@ a machine under load the steps' largest figures rise (the same scenarios read 10
 average of 20). Compare within a run.
 
 Test mode's first start in a session makes the sample people's talent layouts, ranks and statistics and costs about
-2.1 MB; later starts take those as they are (`modules/TestData.lua`), write the people, their sightings and groups
+2.2 MB; later starts take those as they are (`modules/TestData.lua`), write the people, their sightings, groups and contacts
 again, and cost about 1.3 MB. `testModeToggle` holds the first, the dearest. `load_150k` includes it: a fresh
 install's login shows the skin picker over the sample world.
 

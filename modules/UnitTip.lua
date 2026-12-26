@@ -1,21 +1,18 @@
 local addonName, NS = ...
--- modules/UnitTip.lua: NS.UnitTip, the Better Who block under the game's own unit tooltip for a player you know
+-- modules/UnitTip.lua: NS.UnitTip, the Better Who block under the game's own unit tooltip for another player
 -- (BetterWho#5): the stars, the tags, the note, the groups together, when they were last seen, the gear and on
--- Retail Raider.IO's score. A line with nothing to show is left out, and with no line there is no block.
+-- Retail Raider.IO's score. A line with nothing to show is left out, and with no line there is no block. Someone met
+-- just now has the lines there are, like anyone.
 --
 -- READ ONLY. It reads one stored person, found by GUID, else by name. It records, inspects and writes nothing,
 -- and it only adds lines: the drawing is LibKa0s-TooltipBlock-1.0's, which replaces no script. Without that
 -- library there is no block.
 --
--- WHOM YOU KNOW: someone you grouped with, rated, noted or tagged by hand, or inspected or saw before this
--- encounter. A role tag Better Who added by itself is shown, but makes nobody known, and neither does the inspect
--- the pointer itself brings about.
---
 -- THIS ENCOUNTER lasts while they keep being seen near you (Store.Encounter), and in a group from before it began.
 -- A sighting within Store.ENCOUNTER seconds before it (a /who row, the way to the group) counts as part of it.
 -- *Last seen* is the last time before that: the one the encounter remembers, else the newest kept sighting old
--- enough (at most the sightings kept per person are read, and only when the lines are made). Someone whose older
--- sightings were all pruned has none, and the line is left out. *Grouped* counts as the card does and names the
+-- enough (at most the sightings kept per person are read, and only when the lines are made). Someone new, or whose
+-- older sightings were all pruned, has none, and the line is left out. *Grouped* counts as the card does and names the
 -- last group that ended, the open one only when it is the first.
 --
 -- ANOTHER CHARACTER OF THE NAME shows only what is theirs (Store.Bearer), until the player rates, notes or tags
@@ -24,6 +21,16 @@ local addonName, NS = ...
 -- THE HOT PATH. The client fills a hovered tooltip several times a second. A person's lines are kept until they
 -- change (PERSON_UPDATED), the settings or the skin do, or UnitTip.CACHE_S passes; a repeat hover is a lookup
 -- and the client's own AddLine calls. A person with no block is kept too.
+--
+-- FILLED AGAIN. The client, a skin or another addon may clear the tooltip and fill it again while it is up. Each fill
+-- runs the hook, and the block goes on again: the clear takes the library's mark off, and a mark on a tooltip that has
+-- fewer lines than the block left it with is no longer true either. A second call for one fill adds nothing.
+--
+-- WHAT COMES WHILE IT IS UP (an inspect that lands, a note). The new lines are added at once, the block or the lines
+-- it did not have, and the tooltip shown again so it takes their size: AddLine and Show from our own code, never a
+-- refill, which would run Blizzard's under our taint (docs/taint.md). Only out of combat, only while the mouse is on
+-- that player (Show would hold a tooltip that is fading out), and a line for a block that has other lines below it, or
+-- a new value on a line already there, waits for the next fill.
 --
 -- THE HOOK. A tooltip data post call for units; on a client without one, the game tooltip's OnTooltipSetUnit
 -- script where it has it. Never both, installed by the stand-up. Only GameTooltip is written to: unit frames,
@@ -155,21 +162,7 @@ end
 
 local ORDER = { "tags", "note", "groups", "seen", "gear", "raiderio" }
 
-local function taggedByHand(p)
-    for _, tag in ipairs(p.tags or {}) do
-        if not tag.auto then return true end
-    end
-    return false
-end
-
-local function known(p, cutoff)
-    if p.note or p.groups and p.groups[1] then return true end
-    local ins = p.inspect
-    if ins and (ins.first or ins.t or 0) <= cutoff then return true end
-    return (p.firstSeen or math.huge) <= cutoff or NS.Store.RatingOf(p) ~= nil or taggedByHand(p)
-end
-
--- The block's rows (LibKa0s-TooltipBlock-1.0's AppendRows), or false for none.
+-- The block's rows (LibKa0s-TooltipBlock-1.0's AppendRows), each line's with its `id`, or false for none.
 local function build(key, p, cfg, now)
     local Store = NS.Store
     local start, t, zone = Store.Encounter(key, now)
@@ -177,13 +170,12 @@ local function build(key, p, cfg, now)
     local open = p.groups and p.groups[#p.groups]
     if open and not open.stop then start = math.min(start, open.start) end
     local before = { cutoff = start - Store.ENCOUNTER, t = t, zone = zone }
-    if not known(p, before.cutoff) then return false end
     local stars = cfg.rating and NS.Stars.Text(Store.RatingOf(p), STAR_SIZE) or ""
     local rows = { { left = " " }, { left = NS.Constants.BRAND_SHORT, right = stars ~= "" and stars or nil, lt = "gtip.title" } }
     for _, id in ipairs(ORDER) do
         if cfg[id] then
             local left, right, token, wrap = LINES[id](key, p, now, before)
-            if left then rows[#rows + 1] = { left = left, right = right, lt = token or "gtip.muted", wrap = wrap } end
+            if left then rows[#rows + 1] = { id = id, left = left, right = right, lt = token or "gtip.muted", wrap = wrap } end
         end
     end
     return (#rows > 2 or stars ~= "") and rows
@@ -212,11 +204,14 @@ local function rowsFor(key, p, cfg)
     return got.rows
 end
 
+local addNews   -- the drawing's, below
+
 local ev = NS.NewBusTarget()
 if ev then
     ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
         if key == nil then return drop() end
         if kept[key] then kept[key], count = nil, count - 1 end
+        if block and hook ~= "none" then addNews(key) end
     end)
 end
 NS.SkinPaint(UnitTip, drop)   -- the stars and the tags carry their colors
@@ -240,14 +235,46 @@ local function personOf(tip, data)
     return key, p
 end
 
+-- [tooltip] = the block on it: `rows`, those it has, and `last`, how many lines the tooltip had once they were on.
+local drawn = setmetatable({}, { __mode = "k" })
+
+-- The block on `tip` about `key`, or nil: none, or gone with a fill (FILLED AGAIN).
+local function drawnOn(tip, key)
+    local on = block:Marked(tip, key) and drawn[tip]
+    local n = on and on.last and TB.NumLines(tip)
+    return on and not (n and n < on.last) and on or nil
+end
+
+local function noteDrawn(tip, rows)
+    local on = drawn[tip] or {}
+    on.rows, on.last = rows, TB.NumLines(tip)
+    drawn[tip] = on
+end
+
+-- Add the lines of `rows` the block `on` the tooltip does not have, when it is still the last thing there.
+local function addMissing(tip, on, rows)
+    if on.rows == rows or on.last ~= TB.NumLines(tip) then return false end
+    local has, missing = {}, {}
+    for _, row in ipairs(on.rows) do has[row.id or ""] = true end
+    for _, row in ipairs(rows) do
+        if row.id and not has[row.id] then missing[#missing + 1] = row end
+    end
+    if #missing == 0 or not block:AppendRows(tip, missing) then return false end
+    noteDrawn(tip, rows)
+    return true
+end
+
 local function draw(tip, data, cfg)
     local key, p = personOf(tip, data)
-    if not key or block:Marked(tip, key) then return false end
+    if not key then return false end
     local rows = rowsFor(key, p, cfg)
     if not rows then return false end
+    local on = drawnOn(tip, key)
+    if on then return addMissing(tip, on, rows) end
     local first = block:AppendRows(tip, rows)
     if not first then return false end
     block:Mark(tip, key)
+    noteDrawn(tip, rows)
     counters.drawn = counters.drawn + 1
     if type(first) == "number" then block:Separator(tip, first, RULE) end
     return true
@@ -258,8 +285,8 @@ local function switchedOn(cfg)
     return cfg.enabled and (cfg.combat or not NS.Compat.InCombatLockdown())
 end
 
---- Add the block to the unit tooltip `tip`, whose player is `data`'s GUID or else the tooltip's unit. Answers
---- whether it was added.
+--- Add the block to the unit tooltip `tip`, whose player is `data`'s GUID or else the tooltip's unit, or to one that
+--- has it the lines it lacks. Answers whether anything was added.
 --- @param tip table
 --- @param data table|nil the tooltip data
 --- @return boolean
@@ -275,7 +302,16 @@ local function onTooltip(tip, data)
     if rawequal(tip, GameTooltip) then UnitTip.OnUnit(tip, data) end
 end
 
--- The key the block waits for went down or up while a known player's tooltip is up: the client fills it again,
+-- Something of `key` changed: when the game's tooltip is up about them, its new lines come now (WHAT COMES WHILE IT
+-- IS UP). Three looks at the client while a tooltip is up, none otherwise.
+addNews = function(key)
+    local tip = GameTooltip
+    if not TB.Writable(tip) or tip:IsShown() ~= true or NS.Compat.InCombatLockdown() then return end
+    local guid = NS.Compat.PointedPlayer(tip)
+    if guid and NS.Store.KeyForGUID(guid) == key and UnitTip.OnUnit(tip, { guid = guid }) then tip:Show() end
+end
+
+-- The key the block waits for went down or up while a player's tooltip with lines is up: the client fills it again,
 -- and the hook above adds the block or not.
 NS.addon.OnTipModifier = function(_, _, pressed)
     local cfg = config()

@@ -4,16 +4,29 @@ local _, NS = ...
 --
 -- The rows and their order are defaults/Statistics.lua's. A figure the read did not have is no row, and nor is
 -- a zero. A won count goes with its played one on one row, "41 / 77 · 53%". Every stored id that is no row's
--- is a boss's kills: its name is the client's ("Onyxia kills (Onyxia's Lair)"), cut into the boss and the place.
+-- is a boss's kills: its name is the client's ("Onyxia kills (Onyxia's Lair)"), cut into the boss and the place, and
+-- its kind that file's. Two statistics of one title are one boss: the higher count is shown, never their sum, since
+-- both may have counted the same kill.
+--
+-- THE ORDER of the boss kills is the places': where that file gives them a level the highest first, equal ones by
+-- name, else the place with the most kills first. A place's bosses stand together, the most killed first.
+--
+-- ONCE A CARD. The summary has none of what the cards' other sections say: the boss kills and the dungeons and raids
+-- entered are PvE's (`pve`), the skills Professions', the battlegrounds and the honorable kills PvP's (`battlegrounds`,
+-- `honorable`, modules/CardData.lua). The statistics window has all of them.
 
 NS.Statistics = NS.Statistics or {}
 local Statistics = NS.Statistics
 
 local L = NS.L
 
--- The card's lines, the best first: gold, kills, battlegrounds, then whatever else is known.
-local SUMMARY = { 328, 588, 840, 932, 1197, 98, 319, 107 }
-Statistics.SUMMARY_ROWS = 3
+-- The card's lines in order: gold, quests, all kills, creatures killed.
+local SUMMARY = { 328, 98, 1197, 107 }
+local HONORABLE, BATTLEGROUNDS = 588, 840
+-- A PvE row's tooltip names this many bosses.
+Statistics.TOP_BOSSES = 5
+-- What a hover says of no kills: the client hides some (defaults/Statistics.lua).
+Statistics.NONE_TIP = L["0 can also mean that the game did not show this player's kills."]
 
 --- This client's statistics (defaults/Statistics.lua), Retail's for a client that is neither.
 --- @return table
@@ -25,6 +38,11 @@ local function thousands(n)
     local out = ("%d"):format(n):reverse():gsub("(%d%d%d)", "%1,"):reverse()
     return (out:gsub("^,", ""))
 end
+
+--- A whole number as every figure here is written: "1,204".
+--- @param n number
+--- @return string
+function Statistics.Number(n) return thousands(n) end
 
 local COIN = { { 10000, L["%sg"] }, { 100, L["%ss"] }, { 1, L["%sc"] } }
 
@@ -47,12 +65,12 @@ local function pairText(won, all)
         L["%s lost"]:format(thousands(all - won))
 end
 
--- One row of the list as { label, text, tip }, or nil when it is blank.
+-- One row of the list as { label, text, tip, n }, or nil when it is blank.
 local function drawn(row, values)
     local n = values[row.id]
     local all = row.played and values[row.played]
     if row.lost and (n or values[row.lost]) then all = (n or 0) + (values[row.lost] or 0) end
-    local r = { label = row.label }
+    local r = { label = row.label, n = n }
     if all then
         r.text, r.tip = pairText(n, all)
     elseif not n then
@@ -76,40 +94,164 @@ function Statistics.BossTitle(title)
     return (name:gsub("%s+[Kk]ills$", "")), place
 end
 
+-- ── the bosses ───────────────────────────────────────────────────────────────────────────────
+
+-- A client's statistics -> { kinds = { [id] = kind }, places = { [id] = its place's entry in `kinds` } }.
+local listed = setmetatable({}, { __mode = "k" })
+
+local function listOf(config)
+    if listed[config] then return listed[config] end
+    local out = { kinds = {}, places = {} }
+    for kind, entries in pairs(config.bosses.kinds) do
+        for _, entry in ipairs(entries) do
+            if entry.level then
+                for _, id in ipairs(entry) do out.kinds[id], out.places[id] = kind, entry end
+            else
+                for id = entry[1], entry[2] do out.kinds[id] = kind end
+            end
+        end
+    end
+    listed[config] = out
+    return out
+end
+
+--- Every boss statistic `config` (this client's by default) names, { [id] = kind }. Read it, never write it.
+--- @param config table|nil
+--- @return table
+function Statistics.Bosses(config) return listOf(config or Statistics.Config()).kinds end
+
+--- The ids of the boss kills in order where `config` (this client's by default) has them all, or nil where the
+--- client lists them (`bosses.category`).
+--- @param config table|nil
+--- @return table|nil
+function Statistics.FixedBosses(config)
+    config = config or Statistics.Config()
+    if config.bosses.category then return nil end
+    local out = {}
+    for id in pairs(Statistics.Bosses(config)) do out[#out + 1] = id end
+    table.sort(out)
+    return out
+end
+
 local function byKills(a, b)
     if a.n ~= b.n then return a.n > b.n end
     if a.name ~= b.name then return a.name < b.name end
     return (a.place or "") < (b.place or "")
 end
 
--- The boss kills among `values`: every id no row reads. One the client cannot name is left out.
+-- The boss kills among `values`: every id no row reads. One the client cannot name is left out, and so is one on no
+-- list whose title names no place ("Has Died"): an earlier version stored such figures, and they count no boss.
 local function bossRows(config, values)
-    local taken, out = {}, {}
+    local taken, out, titled = {}, {}, {}
+    local list = listOf(config)
     for _, row in ipairs(config.rows) do
         taken[row.id] = true
         if row.played or row.lost then taken[row.played or row.lost] = true end
     end
     for id, n in pairs(values) do
         local title = not taken[id] and NS.Compat.StatisticName(id)
-        if title then
-            local name, place = Statistics.BossTitle(title)
-            out[#out + 1] = { name = name, place = place, n = n }
+        local name, place
+        if title then name, place = Statistics.BossTitle(title) end
+        if name and (place or list.kinds[id]) then
+            local b = titled[title]
+            if b then
+                b.n = math.max(b.n, n)
+            else
+                local at = list.places[id] or {}
+                b = { name = name, place = place, n = n, kind = list.kinds[id] or "other", level = at.level, first = at.first }
+                titled[title], out[#out + 1] = b, b
+            end
         end
     end
     table.sort(out, byKills)
     return out
 end
 
---- Someone's statistics as they are drawn, or nil with nothing to show: { t, character, combat, instances,
---- skills, bosses, summary }. Each list but `bosses` is { { label, text, tip? } } and may be empty; `bosses` is
---- { { name, place?, n } }, the most killed first; `summary` is up to three of the rows, for the card.
+-- The bosses of `kind` out of `bosses`, in the order the header gives.
+local function byPlace(bosses, kind)
+    local out, kills = {}, {}
+    for _, b in ipairs(bosses) do
+        if b.kind == kind then
+            local place = b.place or b.name
+            out[#out + 1], kills[place] = b, (kills[place] or 0) + b.n
+        end
+    end
+    table.sort(out, function(a, b)
+        local pa, pb = a.place or a.name, b.place or b.name
+        if pa == pb then return byKills(a, b) end
+        if a.level ~= b.level then return (a.level or 0) > (b.level or 0) end
+        if a.first ~= b.first then return a.first == true end
+        if not a.level and kills[pa] ~= kills[pb] then return kills[pa] > kills[pb] end
+        return pa < pb
+    end)
+    return out
+end
+
+local function bossSections(config, bosses)
+    local out = {}
+    for _, sec in ipairs(config.bosses.sections) do
+        local list = byPlace(bosses, sec.kind)
+        if #list > 0 or sec.always then out[#out + 1] = { kind = sec.kind, label = sec.label, bosses = list } end
+    end
+    return out
+end
+
+-- ── the PvE section ──────────────────────────────────────────────────────────────────────────
+
+-- The kills of the bosses of `kind`, and the most killed of them as a tooltip's lines, nil with none.
+local function killsOf(bosses, kind)
+    local n, lines = 0, { L["Most killed:"] }
+    for _, b in ipairs(bosses) do
+        if b.kind == kind then
+            n = n + b.n
+            if #lines <= Statistics.TOP_BOSSES then
+                lines[#lines + 1] = L["%s: %s"]:format(b.place and b.name .. " · " .. b.place or b.name, thousands(b.n))
+            end
+        end
+    end
+    return n, n > 0 and table.concat(lines, "\n") or nil
+end
+
+-- `drawnRows`: the rows of the list that were drawn, by id. `asked`: whether the bosses were asked for, so that no
+-- kills are a 0 and not merely unknown.
+local function pveRows(config, drawnRows, bosses, asked)
+    local out = {}
+    for _, row in ipairs(config.pve) do
+        local entered = drawnRows[row.entered or 0]
+        local kills, top = killsOf(bosses, row.kills)
+        if not row.kills then
+            out[#out + 1] = entered
+        elseif kills > 0 or (row.always and asked) then
+            local tips = { entered and L["%s: %s"]:format(entered.label, entered.text) }
+            tips[#tips + 1] = row.note
+            tips[#tips + 1] = top or Statistics.NONE_TIP
+            out[#out + 1] = { label = row.label, text = thousands(kills), tip = table.concat(tips, "\n") }
+        end
+    end
+    return out
+end
+
+-- ── what is drawn ────────────────────────────────────────────────────────────────────────────
+
+local function bySkill(a, b)
+    if a.n ~= b.n then return a.n > b.n end
+    return a.label < b.label
+end
+
+--- Someone's statistics as they are drawn, or nil with nothing to show: { t, character, combat, pvp, instances,
+--- primary, secondary, summary, pve, honorable, battlegrounds, bosses, bossSections }. Each list is
+--- { { label, text, tip? } } and may be empty, but the bosses': `bosses` is { { name, place?, n, kind, level?, first? } },
+--- the most killed first, and `bossSections` the same ones as the window lists them, { { kind, label, bosses } }.
+--- `primary` and `secondary` are the professions, the highest skill first, `summary` and `pve` the cards' lines, and
+--- `honorable` and `battlegrounds` two of `pvp`'s rows, nil while not known.
 --- @param key string
 --- @return table|nil
 function Statistics.For(key)
     local stored = NS.Store.Statistics(key)
     if not stored then return nil end
     local config, byID = Statistics.Config(), {}
-    local out = { t = stored.t, character = {}, combat = {}, instances = {}, skills = {}, summary = {} }
+    local out = { t = stored.t, character = {}, combat = {}, pvp = {}, instances = {}, primary = {}, secondary = {},
+        summary = {} }
     for _, row in ipairs(config.rows) do
         local r = drawn(row, stored.values)
         if r then
@@ -117,10 +259,14 @@ function Statistics.For(key)
             list[#list + 1], byID[row.id] = r, r
         end
     end
-    for _, id in ipairs(SUMMARY) do
-        if byID[id] and #out.summary < Statistics.SUMMARY_ROWS then out.summary[#out.summary + 1] = byID[id] end
-    end
+    for _, id in ipairs(SUMMARY) do out.summary[#out.summary + 1] = byID[id] end
+    out.honorable, out.battlegrounds = byID[HONORABLE], byID[BATTLEGROUNDS]
+    table.sort(out.primary, bySkill)
+    table.sort(out.secondary, bySkill)
+    for _, r in ipairs(out.primary) do r.tip = L["The highest skill reached. A profession they gave up may still be listed."] end
     out.bosses = bossRows(config, stored.values)
+    out.bossSections = bossSections(config, out.bosses)
+    out.pve = pveRows(config, byID, out.bosses, (stored.rev or 0) >= NS.STATISTICS_REV)
     if next(byID) == nil and #out.bosses == 0 then return nil end
     return out
 end

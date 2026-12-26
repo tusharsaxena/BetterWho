@@ -18,11 +18,17 @@ local _, NS = ...
 -- field is skipped and the rest stored; a secret name or GUID skips the whole sighting (spec §6.1).
 --
 -- WHERE CAPTURE IS OFF (spec §6.4): `capture.who` gates /who rows, `capture.world` every unit
--- source, `capture.capitals` the capital cities (defaults/Capitals.lua, per client) and
--- `capture.zones` the never-record list. While the capitals are recorded, `capture.skipCapitalPlates` still
--- drops their nameplates: walking through a capital is not meeting everyone in it. A target, a mouseover,
--- the group, an inspect and /who count there as anywhere. An excluded sighting stores nothing, not even last seen.
+-- source, `capture.cities` the capital cities (defaults/Capitals.lua, per client) and
+-- `capture.zones` the never-record list, which rules every source and the contacts (modules/Contacts.lua); an inspect
+-- by hand of a stranger there is shown and not kept (modules/Inspect.lua), and groups with you are kept. In a capital "skipPlates", the default, drops
+-- the nameplates: walking through a capital is not meeting everyone in it. "lookups" drops every unit source, "all"
+-- none. Whatever `capture.cities` says, a /who row and what the player asks for by hand (`byHand`: the Better Who menu entry,
+-- its key, an inspect) are recorded there. An excluded sighting stores nothing, not even last seen.
 -- The zone tested is the sighting's: the player's for a unit, the row's for /who.
+--
+-- YOUR OWN SIDE ONLY (the owner's ruling of 2026-12-27). A player of the other faction is recorded from no source,
+-- by hand neither, unless they are in the player's group (Retail groups both). A side the client does not say, a
+-- neutral one or the player's own not chosen yet leaves nobody out. /who lists the own faction only.
 --
 -- A NAMEPLATE THAT STAYS UP is reported once, as it appears. When it came and went goes to the store too
 -- (Store.PlateUp, Store.PlateDown), so someone standing by all along is one encounter (modules/StoreEncounter.lua),
@@ -48,10 +54,10 @@ Capture.PRUNE_STEP  = 0    -- seconds between slices (AceTimer floors it at a fr
 --- @return number
 function Capture.now() return time() end
 
-local counters = { seen = 0, new = 0, deduped = 0, skipped = 0, excluded = 0, off = 0 }
+local counters = { seen = 0, new = 0, deduped = 0, skipped = 0, excluded = 0, otherside = 0, off = 0 }
 
 --- A copy of the capture counters since load (or the last reset): `seen` handler calls, and one
---- count per outcome (new, deduped, skipped, excluded, off).
+--- count per outcome (new, deduped, skipped, excluded, otherside, off).
 --- @return table
 function Capture.Counters()
     local out = {}
@@ -128,27 +134,45 @@ function Capture.IsCapital(zone)
     return k ~= nil and capitals()[k] == true
 end
 
---- Whether a sighting in `zone` from `source` is not recorded (spec §6.4): a capital city while *Record
---- in capital cities* is off, a nameplate there while *Ignore nameplates in capital cities* is on, or a
---- zone on the *Never record in these zones* list. Case and spacing do not matter; nil or a secret zone
---- is never excluded. With no source, only what holds for every source.
+--- Whether a sighting in `zone` from `source` is not recorded (spec §6.4): a zone on the *Never record in
+--- these zones* list, or a capital city by *In capital cities* (WHERE CAPTURE IS OFF). Case and spacing do not
+--- matter; nil or a secret zone is never excluded.
 --- @param zone string|nil
---- @param source string|nil
+--- @param source string
+--- @param byHand boolean|nil the player asked for this one
 --- @return boolean
-function Capture.IsExcludedFor(zone, source)
+function Capture.IsExcludedFor(zone, source, byHand)
     local k = norm(zone)
     if not k then return false end
-    if capitals()[k] and (setting("capitals") == false
-        or (source == "nameplate" and setting("skipCapitalPlates") ~= false)) then return true end
-    return neverZones()[k] == true
+    if neverZones()[k] then return true end
+    if byHand or source == "who" or not capitals()[k] then return false end
+    local choice = setting("cities")
+    return choice == "lookups" or (source == "nameplate" and choice ~= "all")
 end
 
---- Whether nothing at all is recorded in `zone` (IsExcludedFor with no source). The nearby inspect asks
---- this one: it notes only people the store knows, so a capital's nameplates make nobody new there.
---- @param zone string|nil
+local SIDE = { Alliance = "Horde", Horde = "Alliance" }
+
+local function isOther(faction)
+    local other = faction and SIDE[faction]
+    return other ~= nil and NS.Compat.UnitFaction("player") == other
+end
+
+--- Whether `unit`, of `faction`, is left out as a player of the other side (YOUR OWN SIDE ONLY).
+--- @param unit string
+--- @param faction string|nil
 --- @return boolean
-function Capture.IsExcluded(zone)
-    return Capture.IsExcludedFor(zone, nil)
+function Capture.IsOtherSide(unit, faction)
+    return isOther(faction) and not NS.Compat.UnitInGroup(unit)
+end
+
+--- The same of a player with no unit at hand, `who` = { name, guid?, faction? }: one whose side is not given is
+--- looked for among the units in sight.
+--- @param who table
+--- @return boolean
+function Capture.IsOtherSidePlayer(who)
+    if who.faction then return isOther(who.faction) and not NS.Compat.GUIDInGroup(who.guid) end
+    local unit = NS.Inspect.UnitNamed(who.name)
+    return unit ~= nil and Capture.IsOtherSide(unit, NS.Compat.UnitFaction(unit))
 end
 
 -- ── the sources ──────────────────────────────────────────────────────────────────────────────
@@ -170,24 +194,43 @@ function Capture.FromWho(info)
     })
 end
 
+local lastZone   -- the player's zone as the last unit in sight was read
+
+--- The player's zone as the last unit in sight was read. The nearby inspect hears the same event right after and
+--- asks this, so a crowd's events read the zone once.
+--- @return string|nil
+function Capture.LastZone() return lastZone end
+
+local lastOther   -- the GUID of the last unit in sight, if it was left out as the other side's
+
+--- Whether `guid` is the last unit in sight's and was left out as the other side's: for the nearby inspect too, so a
+--- crowd's events ask for each side once.
+--- @param guid string
+--- @return boolean
+function Capture.WasOtherSide(guid) return guid == lastOther end
+
 -- The sources whose units are asked for a Mythic+ rating.
 local RATED = { target = true, group = true, inspect = true }
 
 --- Record the player `unit` shows, from `source` (nameplate, target, mouseover, group, inspect), in
---- the player's zone and sub-zone. Answers the outcome as FromWho does; "skipped" for no unit, a
---- non-player, the player themself, a secret name or GUID, or a unit out of sight.
+--- the player's zone and sub-zone. `byHand` says the player asked for it (IsExcludedFor). Answers the outcome as FromWho does; "skipped" for no unit, a
+--- non-player, the player themself, a secret name or GUID, or a unit out of sight; "otherside" for the other faction.
 --- @param unit string
 --- @param source string
+--- @param byHand boolean|nil
 --- @return string
-function Capture.FromUnit(unit, source)
+function Capture.FromUnit(unit, source, byHand)
     counters.seen = counters.seen + 1
     if NS.IsStoodDown() or setting("world") == false then return outcome("off") end
     local u = NS.Compat.UnitPlayer(unit)
     if not (u and u.visible) then return outcome("skipped") end
+    lastOther = Capture.IsOtherSide(unit, u.faction) and u.guid or nil
+    if lastOther then return outcome("otherside") end
     local t = Capture.now()
     if source == "nameplate" then NS.Store.PlateUp(unit, u.guid, t) end
     local zone, subzone = NS.Compat.ZoneText()
-    if Capture.IsExcludedFor(zone, source) then return outcome("excluded") end
+    lastZone = zone
+    if Capture.IsExcludedFor(zone, source, byHand) then return outcome("excluded") end
     return outcome(NS.Store.Record{
         name = u.name, realm = u.realm, guid = u.guid, level = u.level, guild = u.guild, race = u.race,
         class = u.class, sex = u.sex, title = u.title, guildRank = u.guildRank, faction = u.faction,
@@ -237,7 +280,7 @@ end
 addon.OnCaptureInspect = function(_, _, guid)
     if NS.IsStoodDown() or type(guid) ~= "string" or NS.Compat.IsSecret(guid) then return end
     local unit = unitForGUID(guid)
-    if unit then Capture.FromUnit(unit, "inspect") end
+    if unit then Capture.FromUnit(unit, "inspect", NS.Inspect.ByHand(guid)) end
 end
 
 local function pruneStep()

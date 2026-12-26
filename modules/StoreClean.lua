@@ -1,12 +1,12 @@
 local _, NS = ...
 -- modules/StoreClean.lua — NS.StoreClean, the clean-up of what nameplates in capital cities saved before
--- *Ignore nameplates in capital cities* was there: the stored sightings whose source is a nameplate and
+-- the capture left them out by default (*In capital cities*): the stored sightings whose source is a nameplate and
 -- whose zone is one of this client's capitals (defaults/Capitals.lua). It never runs by itself: the
 -- History tab of the Data settings page counts, asks, then runs it (settings/PageRows.lua).
 --
 -- WHO GOES. A person left with no sighting goes too, unless there is something else to know them by: a
--- note, a rating, a tag they typed, a group with the player, an inspect, or a message or an invite sent (`contacted`). A
--- person who had no sighting left before is not looked at.
+-- note, a rating, a tag they typed, a group with the player, an inspect, a message or an invite sent from the recruiting
+-- view (`contacted`), or any other contact (modules/StoreContacts.lua). A person who had no sighting left before is not looked at.
 --
 -- WHO STAYS keeps a summary that agrees with what is left. TIMES SEEN drops by what went, never below
 -- what is left nor below 1. `firstSeen` moves to the oldest sighting left only when it was one of those
@@ -82,8 +82,11 @@ end
 
 -- Whether `p` stays with no sighting left (WHO GOES).
 local function known(p)
-    return parts.keeps(p) or p.inspect ~= nil or p.contacted ~= nil or (p.groups ~= nil and #p.groups > 0)
+    return parts.keeps(p) or p.inspect ~= nil or p.contacted ~= nil or p.contacts ~= nil
+        or (p.groups ~= nil and #p.groups > 0)
 end
+
+parts.known = known   -- modules/StoreSides.lua asks the same
 
 -- `p`'s summary after `gone` of their sightings went, the oldest of those at `oldest` (WHO STAYS).
 local function follow(jb, p, list, gone, oldest)

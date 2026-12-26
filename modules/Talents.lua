@@ -256,14 +256,21 @@ local function buildOf(p)
     return layout, ranks, entries
 end
 
+-- "31/0/20" on WoW Forever; nil on Retail, whose trees are no split.
+local function splitOf(trees)
+    if not isForever() then return nil end
+    local points = {}
+    for i, t in ipairs(trees) do points[i] = tostring(t.points) end
+    return table.concat(points, "/")
+end
+
 -- "Hunter 31/0/20" on WoW Forever, "Fury Warrior" on Retail.
 local function headlineOf(p, trees)
     local words = {}
     local class = p.class and NS.Compat.ClassName(p.class)
     if isForever() then
-        local points = {}
-        for i, t in ipairs(trees) do points[i] = tostring(t.points) end
-        words[1], words[2] = class or table.concat(points, "/"), class and table.concat(points, "/")
+        local split = splitOf(trees)
+        words[1], words[2] = class or split, class and split
     else
         local spec = NS.Compat.SpecName(p.inspect.spec) or (trees[2] and trees[2].name)
         words[1], words[2] = spec or class, spec and class
@@ -271,10 +278,10 @@ local function headlineOf(p, trees)
     return table.concat(words, " ")
 end
 
---- Someone's talents as they are drawn, or nil when no inspect read their split: { class, headline, t, trees =
+--- Someone's talents as they are drawn, or nil when no inspect read their split: { class, headline, split, t, trees =
 --- { { name, icon, points, nodes = { { col, row, rank, max, spell, icon } } } } }. `nodes` holds every talent
 --- of the tree, untaken ones at rank 0, and is empty when the ranks or the layout are not known. `t` is when the
---- split was read, or the talents where those are older.
+--- split was read, or the talents where those are older. `split` is WoW Forever's alone ("31/0/20").
 --- @param key string
 --- @return table|nil
 function Talents.For(key)
@@ -288,6 +295,6 @@ function Talents.For(key)
         trees[i] = { name = t.name, icon = t.icon, points = t.points,
             nodes = at and nodesOf(layout, at, ranks, entries) or {} }
     end
-    return { class = p.class, headline = headlineOf(p, trees), t = layout and ins.ranksT or ins.treesT or ins.t,
-        trees = trees }
+    return { class = p.class, headline = headlineOf(p, trees), split = splitOf(trees),
+        t = layout and ins.ranksT or ins.treesT or ins.t, trees = trees }
 end

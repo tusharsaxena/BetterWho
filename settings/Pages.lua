@@ -2,7 +2,7 @@ local addonName, NS = ...
 -- settings/Pages.lua — the eight feature pages (BW-SETTINGS, spec §9), between General
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
---   Capture   General (the three Record switches, Ignore nameplates in capital cities, Sighting cooldown) and Never record, a host tab
+--   Capture   General (the two Record switches, In capital cities, Sighting cooldown) and Never record, a host tab
 --             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
 --   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
 --   Card      Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
@@ -83,7 +83,7 @@ end
 function PR.ZonesTab(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
-    H.TextRow(ctx, L["Nothing is recorded in these zones, from any source. Names match whatever their case. Default: none."],
+    H.TextRow(ctx, L["Nobody is recorded in these zones: no sighting, whisper, invite, trade or duel. If you inspect a stranger there, you see their gear but nothing is kept. Groups with you are still kept, and an inspect still updates a player you already know. Names match whatever their case. Default: none."],
         { gapBelow = true })
     addLine(ctx, scroll)
     local list = NS.GetSetting("capture.zones")
@@ -190,7 +190,7 @@ end
 
 local PAGES = {
     { key = "capture", title = L["Capture"],
-      tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the three Record switches, Ignore nameplates in capital cities and Sighting cooldown."],
+      tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the two Record switches, In capital cities and Sighting cooldown."],
       tabs = { { key = PR.ZONES_TAB, label = PR.ZONES_TAB, render = function(ctx) PR.ZonesTab(ctx) end } },
       defaults = confirmCaptureDefaults },
     { key = "search", title = L["Search"],

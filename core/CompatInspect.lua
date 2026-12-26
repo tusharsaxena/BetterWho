@@ -55,6 +55,23 @@ local function member(ns, name)
   return type(ns) == "table" and ns[name] or nil
 end
 
+--- `unit`'s level, or nil for one the client hides (-1) or hands back as a secret.
+--- @param unit string
+--- @return number|nil
+function Compat.UnitLevel(unit)
+  local level = _G.UnitLevel and plainText(unit) and plainNumber(_G.UnitLevel(unit))
+  if not level or level <= 0 then return nil end
+  return level
+end
+
+--- The GUID of the player Blizzard's inspect window was opened on, or nil: Blizzard_InspectUI keeps the unit on
+--- its frame (`InspectFrame.unit`) from the request until the window shuts, so it is there before the window shows.
+--- @return string|nil
+function Compat.InspectWindowGUID()
+  local unit = plainText(member(_G.InspectFrame, "unit"))
+  return unit and Compat.UnitGUID(unit) or nil
+end
+
 -- ── what a unit shows (no inspect needed) ─────────────────────────────────────────────────────
 
 -- A byte of a word: a letter, a digit, or part of a UTF-8 letter.
@@ -126,6 +143,36 @@ end
 function Compat.UnitFaction(unit)
   if not (UnitFactionGroup and plainText(unit)) then return nil end
   return plainText((UnitFactionGroup(unit)))
+end
+
+--- Whether the player `guid` is a member of the player's party or raid.
+--- @param guid string|nil
+--- @return boolean
+function Compat.GUIDInGroup(guid)
+  if not guid then return false end
+  for _, token in ipairs(Compat.GroupUnits()) do
+    if Compat.UnitGUID(token) == guid then return true end
+  end
+  return false
+end
+
+--- Whether `unit` is in the player's party or raid. A group's own token is, and where the client hides its answer
+--- the unit's GUID is looked for among the members' (a secret is never tested, not even for truth).
+--- @param unit string
+--- @return boolean
+function Compat.UnitInGroup(unit)
+  if not plainText(unit) then return false end
+  if unit:find("^party%d") or unit:find("^raid%d") then return true end
+  local hidden = false
+  for _, inGroup in ipairs({ UnitInParty or false, UnitInRaid or false }) do
+    local answer = inGroup and inGroup(unit)
+    if Compat.IsSecret(answer) then
+      hidden = true
+    elseif answer then
+      return true
+    end
+  end
+  return hidden and Compat.GUIDInGroup(Compat.UnitGUID(unit))
 end
 
 --- `unit`'s Mythic+ rating this season (C_PlayerInfo.GetPlayerMythicPlusRatingSummary), or nil: 0 (no

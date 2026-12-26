@@ -9,7 +9,7 @@ local T0 = 1800000000
 local HELM = "|cffa335ee|Hitem:19019::::::::60:::::|h[Crown]|h|r"
 local A, B = "Player-1-0A", "Player-1-0B"
 local addon = NS.addon
-local BOSS = NS.STATISTICS[T.forever and "forever" or "retail"].bosses[1]
+local BOSS = NS.STATISTICS.retail.bosses.category
 
 local function unitRow(over)
     local u = { name = "Sefa", realm = "Argent Dawn", guid = A, level = 60, class = "Hunter", classToken = "HUNTER",
@@ -42,6 +42,7 @@ local function fresh(fn)
         local real = { now = Inspect.now, stamp = Inspect.stamp, combat = M.InCombatLockdown, step = IS.STEP }
         Inspect.now = function() return clock end
         Inspect.stamp = function() return T0 + clock end
+        IS.STEP = 1000   -- a read is one frame's work, but where a case says otherwise
         local capture = NS.db.profile.capture
         local saved = capture.statistics
         M.__notified, M.__compared, M.__comparisonCleared, M.__statistics = {}, {}, 0, {}
@@ -194,12 +195,33 @@ test("inspect_stats: out of combat alone, and after it the player's turn comes",
     inCombat(true)
     answer(A)
     assertEqual(statsOf(), nil)
+    M.__units.party1 = inspectedOnce(other())
+    IS.After(B, "party1")
     inCombat(false)
     tick(IS.KEEP)
     addon.OnStatisticsRegen(addon, "PLAYER_REGEN_ENABLED")
     M.__fireTimers()
     M.__fireTimers()
-    assertEqual(#M.__compared, 1, "one who waited too long is dropped")
+    -- red under: one asked for by hand dropped for a long fight
+    assertEqual(table.concat(M.__compared, " "), "target target", "the one asked for by hand still gets their turn")
+    answer(A)
+    for _ = 1, 3 do M.__fireTimers() end
+    assertEqual(#M.__compared, 2, "one asked for by nobody waited too long and is dropped")
+end))
+
+test("inspect_stats: one asked for by hand goes before those who wait, and no crowd pushes them out", fresh(function()
+    inCombat(true)
+    for i = 1, IS.QUEUE_CAP + 5 do
+        IS.After("Player-1-1" .. i, "raid" .. i)
+        if i == 3 then IS.After(A, "target", true) end
+    end
+    assertEqual(IS.Counters().queued, IS.QUEUE_CAP)
+    M.__units.target = unitRow()
+    inCombat(false)
+    addon.OnStatisticsRegen(addon, "PLAYER_REGEN_ENABLED")
+    M.__fireTimers()
+    -- red under: the oldest dropped from a full queue, whoever asked
+    assertEqual(M.__compared[1], "target")
 end))
 
 test("inspect_stats: no answer in time is given up, and the next player asked for", fresh(function()
@@ -310,6 +332,38 @@ test("inspect_stats: a target whose gear is fresh has them read when none are st
     assertEqual(#M.__compared, 2, "stored: the TTL holds")
 end))
 
+test("inspect_stats: someone read before the boss kills were gets another turn at once, and only one", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    M.__fireTimers()
+    answer(A)
+    local key = Store.Key("Sefa", "Argent Dawn")
+    Store.Person(key).stats.rev = nil   -- as an earlier version stored it
+    tick(IS.RETRY)
+    local asked = #M.__notified
+    -- red under: an hour's wait for a figure the first read never asked about
+    assertEqual(Inspect.Request("target", false), "fresh")
+    M.__fireTimers()
+    assertEqual(#M.__compared, 2)
+    assertEqual(#M.__notified, asked, "the gear is not read again")
+    -- an answer that never comes is not asked for at every target swap
+    tick(IS.READY_TIMEOUT)
+    M.__fireTimers()
+    Inspect.Request("target", false)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 2)
+    tick(IS.RETRY)
+    Inspect.Request("target", false)
+    M.__fireTimers()
+    answer(A)
+    assertEqual(#M.__compared, 3)
+    assertEqual(Store.Person(key).stats.rev, NS.STATISTICS_REV)
+    tick(IS.RETRY)
+    Inspect.Request("target", false)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 3, "once: no boss kill answered or not")
+end))
+
 test("inspect_stats: neither the switches off nor combat ask for a fresh target's", fresh(function()
     M.__units.target = unitRow()
     gearOnly()
@@ -345,17 +399,23 @@ test("inspect_stats: a nearby player with fresh gear and none stored takes the n
     assertEqual(Inspect.QueueState().nearby, 0, "nothing left to ask for")
 end))
 
-test("inspect_stats: the boss kills are listed once, and list and read are a few a frame", fresh(function()
-    local list, values = {}, { [588] = "289" }
-    for i = 1, 9 do
-        list[i] = { 5000 + i, "Boss " .. i .. " kills (Somewhere)", i == 9 }
-        values[5000 + i] = tostring(i)
+test("inspect_stats: the boss kills are asked for by id, on Retail listed once, a few a frame", fresh(function()
+    local ids = T.forever and { 1092, 1093, 1094, 1095, 1096, 1098, 6137, 63593 } or { 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008 }
+    local list, values = {}, { [588] = "289", [15329] = "9" }
+    for i, id in ipairs(ids) do
+        list[i] = { id, "Boss " .. i .. " kills (Somewhere)" }
+        values[id] = tostring(i)
     end
+    list[9] = { 15329, "Has Died" }
     M.__statistics = { [BOSS] = list }
     M.__units.target = unitRow{ statistics = values }
     IS.STEP = 10
-    local listed, real = 0, M.GetStatistic
-    M.GetStatistic = function(...) listed = listed + 1 return real(...) end
+    local listed, real = 0, M.GetAchievementInfo
+    M.GetAchievementInfo = function(id, i)
+        if i then listed = listed + 1 end
+        return real(id, i)
+    end
+    local once = T.forever and 0 or 9
     local ok, err = pcall(function()
         inspect()
         M.__fireTimers()
@@ -367,10 +427,12 @@ test("inspect_stats: the boss kills are listed once, and list and read are a few
             frames = frames + 1
         end
         assertTrue(frames > 2 and frames < 10, "frames: " .. frames)
-        assertEqual(statsOf().values[5001], 1)
-        assertEqual(statsOf().values[5008], 8)
-        assertEqual(statsOf().values[5009], nil, "what the game's own window leaves out")
-        assertEqual(listed, 9)
+        -- red under: what the game's own statistics window hides left out, on WoW Forever every boss
+        assertEqual(statsOf().values[ids[1]], 1)
+        assertEqual(statsOf().values[ids[8]], 8)
+        assertEqual(statsOf().values[15329], nil, "no boss's kills: its title names no place")
+        assertEqual(listed, once)
+        assertEqual(IS.Counters().bosses .. "/" .. IS.Counters().listed, T.forever and "8/34" or "8/8")
         -- red under: a list made for every player
         M.__units.party1 = inspectedOnce(other())
         IS.After(B, "party1")
@@ -380,9 +442,10 @@ test("inspect_stats: the boss kills are listed once, and list and read are a few
         answer(B)
         for _ = 1, 8 do M.__fireTimers() end
         assertEqual(statsOf("Zul").values[588], 7)
-        assertEqual(listed, 9)
+        assertEqual(listed, once)
+        assertEqual(IS.Counters().bosses, 0, "the last read's")
     end)
-    M.GetStatistic = real
+    M.GetAchievementInfo = real
     if not ok then error(err, 0) end
 end))
 

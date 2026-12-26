@@ -6,9 +6,9 @@ local _, NS = ...
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
 -- what the modules read before the rows existed; the two new knobs, Reply timeout and Re-inspect
 -- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s). Inspect nearby players
--- is a new feature's switch, on by default as the UX redesign's spec sets it (2026-12-26), and so are Read
--- statistics when inspecting and Ignore nameplates in capital cities, as the owner's second feedback round
--- sets them (2026-12-26). The party summary's and the unit tooltip's rows are new features' too (#6, #5):
+-- is a new feature's switch, on by default as the UX redesign's spec sets it (2026-12-26), and so is Read
+-- statistics when inspecting, as the owner's second feedback round sets it (2026-12-26). In capital cities
+-- starts where the two checkboxes it replaced stood (the third round). The party summary's and the unit tooltip's rows are new features' too (#6, #5):
 -- everything on, the summary as a window, as the owner ruled (2026-12-26).
 --
 -- THE CACHES (options-ui-§29). Reply timeout and Re-inspect delay are read on timers and events, so
@@ -63,7 +63,7 @@ end
 
 --- Re-read every cached setting from the active profile: the runner's reply timeout and the
 --- shift-click's wait on it, the inspect cache's re-inspect delay and whether it inspects nearby players, and the retention values a shorter
---- change is measured against. The unit tooltip re-reads its own.
+--- change is measured against. With the automatic inspects off, nobody waits for one any more. The unit tooltip re-reads its own.
 function PR.ApplyCache()
     local timeout = NS.GetSetting("search.replyTimeout") or P.search.replyTimeout
     if NS.WhoRunner then NS.WhoRunner.TIMEOUT = timeout end
@@ -71,6 +71,7 @@ function PR.ApplyCache()
     if NS.Inspect then
         NS.Inspect.TTL = NS.GetSetting("capture.reinspect") or P.capture.reinspect
         NS.Inspect.NEARBY_ON = not (off("capture.inspectNearby") or off("capture.inspect") or off("capture.world"))
+        if not NS.Inspect.IsAuto() then NS.Inspect.DropAutomatic() end
     end
     for _, path in ipairs(RETENTION) do confirmed[path] = NS.GetSetting(path) end
     applyUnitTip()
@@ -212,7 +213,7 @@ end
 -- ── Purge history… (BETTERWHO_PURGE) ─────────────────────────────────────────────────────────
 
 StaticPopupDialogs.BETTERWHO_PURGE = {
-    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character, and the recent searches? Ratings, notes, tags and saved searches are kept. This cannot be undone."],
+    text         = L["Purge every sighting, group, contact and inspect Better Who has recorded, on every character, and the recent searches? Ratings, notes, tags and saved searches are kept. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -318,7 +319,11 @@ local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
 -- The Party Summary and Tooltip pages: one General tab each, its headings, and the first switch every other row needs.
 local PS, UT = P.party, P.tooltip
 local WHEN, WHICH, TAGS = L["When a group ends"], L["For these groups"], L["Tags"]
-local KNOWN, LINES = L["Players you know"], L["Lines"]
+local CITIES = {
+    { value = "all", text = L["Everyone"] }, { value = "skipPlates", text = L["Everyone but nameplates"] },
+    { value = "lookups", text = L["Only players you look up"] },
+}
+local TIP_WHEN, LINES = L["When to show"], L["Lines"]
 local function partyOff() return off("party.enabled") end
 local function tooltipOff() return off("tooltip.enabled") end
 
@@ -329,16 +334,13 @@ NS.RegisterSchemaRows({
       desc = L["Record every player a /who search lists, typed or from the Search tab. Default: on."] },
     { path = "capture.world", page = "capture", group = GENERAL, type = "bool", default = C.world,
       label = L["Record in the open world"],
-      desc = L["Record the players around you: nameplates, your target, your mouseover and your group. Off also stops the automatic inspects. Default: on."],
+      desc = L["Record the players around you: nameplates, your target and your mouseover, of your own faction only, and everyone in your group. Off also stops the automatic inspects. Default: on."],
       onChange = applyCache },
-    { path = "capture.capitals", page = "capture", group = GENERAL, type = "bool", default = C.capitals,
-      label = L["Record in capital cities"],
-      desc = L["Record sightings in capital cities too. Off keeps the busy cities out of your history. Default: on."] },
-    { path = "capture.skipCapitalPlates", page = "capture", group = GENERAL, type = "bool",
-      default = C.skipCapitalPlates,
-      label = L["Ignore nameplates in capital cities"],
-      desc = L["Do not record the players whose nameplates appear in a capital city. Players you target, mouse over, group with, inspect or find through /who there still count. Default: on. Needs Record in the open world and Record in capital cities."],
-      disabledIf = function() return off("capture.capitals") or off("capture.world") end },
+    { path = "capture.cities", page = "capture", group = GENERAL, type = "string", widget = "Dropdown",
+      values = CITIES, default = C.cities,
+      label = L["In capital cities"],
+      desc = L["Who is recorded in capital cities. Everyone but nameplates leaves out the crowd you walk past and does not inspect it either. Only players you look up also leaves out your target, your mouseover and your group. Whatever you pick, a /who, a shift-click on a name in chat, the Better Who menu entry, its key and an inspect you make yourself still work there and are recorded. Default: Everyone but nameplates. Needs Record in the open world."],
+      disabledIf = function() return off("capture.world") end },
     { path = "capture.cooldown", page = "capture", group = GENERAL, type = "number", default = C.cooldown,
       min = 300, max = 86400, step = 300,
       label = L["Sighting cooldown (seconds)"],
@@ -347,7 +349,7 @@ NS.RegisterSchemaRows({
     { path = "capture.zones", page = "capture", group = PR.ZONES_TAB, type = "map", skipRender = true,
       default = C.zones,
       label = L["Never record in these zones"],
-      desc = L["The zones where nothing is recorded, by name. Default: none."] },
+      desc = L["The zones where nobody is recorded, by name. Groups with you are still kept. Default: none."] },
 
     -- Search > General: the typed /who and the search's wait (spec §3.1, §3.6, §4.2).
     { path = "hooks.who", page = "search", group = GENERAL, type = "bool", default = H.who,
@@ -367,12 +369,12 @@ NS.RegisterSchemaRows({
     -- Card > Gear: the inspect cache behind the card's Gear section (spec §5).
     { path = "capture.inspect", page = "card", group = GEAR, type = "bool", default = C.inspect,
       label = L["Inspect automatically"],
-      desc = L["Inspect your target and your group members by yourself, out of combat, for the card's gear, item level, talents and PvP figures. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
+      desc = L["Inspect your target and your group by yourself, out of combat, for the card's gear, item level, talents and PvP figures. It happens when you target someone, when your group changes, at a ready check, after a fight, a boss kill or a finished run, and when someone trades with you or asks you for a duel. Group members who are too far away are tried again until they are read. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
       disabledIf = function() return off("capture.world") end,
       onChange = applyCache },
     { path = "capture.inspectNearby", page = "card", group = GEAR, type = "bool", default = C.inspectNearby,
       label = L["Inspect nearby players"],
-      desc = L["Inspect the players on nameplates and under your mouse too, when no other inspect is waiting: at most one every 10 seconds, out of combat, and never where sightings are not recorded. Default: on. Needs Inspect automatically."],
+      desc = L["Inspect the players on nameplates and under your mouse too, when no other inspect is waiting: at most one every 10 seconds, out of combat, and only where that nameplate or mouseover is recorded (see In capital cities, Capture > General). Default: on. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
       onChange = applyCache },
     { path = "capture.statistics", page = "card", group = GEAR, type = "bool", default = C.statistics,
@@ -382,7 +384,7 @@ NS.RegisterSchemaRows({
     { path = "capture.reinspect", page = "card", group = GEAR, type = "number", default = C.reinspect,
       min = 300, max = 86400, step = 300,
       label = L["Re-inspect delay (seconds)"],
-      desc = L["How long to wait before inspecting the same player again automatically. Default: 3600 seconds. Needs Inspect automatically."],
+      desc = L["How long to wait before inspecting the same player again automatically. A player whose level changed is inspected sooner. Default: 3600 seconds. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
       onChange = applyCache },
 
@@ -441,16 +443,16 @@ NS.RegisterSchemaRows({
       desc = L["Tag each player with the role they had in the group. Only groups the summary asks about are tagged, and a tag you remove is not added again. Default: on. Needs Show the party summary."],
       disabledIf = partyOff },
 
-    -- Tooltip > General: the unit tooltip's block about a known player (#5; modules/UnitTip.lua reads them).
-    { path = "tooltip.enabled", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "bool", default = UT.enabled,
+    -- Tooltip > General: the unit tooltip's block about a player (#5; modules/UnitTip.lua reads them).
+    { path = "tooltip.enabled", page = "tooltip", group = GENERAL, subgroup = TIP_WHEN, type = "bool", default = UT.enabled,
       label = L["Show in unit tooltips"],
-      desc = L["Show what you know about a player in the game's tooltip when you point at them. Players who are new to you get no extra lines. Default: on."],
+      desc = L["Show what Better Who has on a player in the game's tooltip when you point at them, as soon as there is something to show. Default: on."],
       onChange = applyUnitTip },
-    { path = "tooltip.combat", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "bool", default = UT.combat,
+    { path = "tooltip.combat", page = "tooltip", group = GENERAL, subgroup = TIP_WHEN, type = "bool", default = UT.combat,
       label = L["Show in combat"],
       desc = L["Show these lines while you are in combat too. Default: on. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.modifier", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "string", widget = "Dropdown",
+    { path = "tooltip.modifier", page = "tooltip", group = GENERAL, subgroup = TIP_WHEN, type = "string", widget = "Dropdown",
       values = { { value = "none", text = L["No key"] }, { value = "shift", text = L["Shift"] },
           { value = "ctrl", text = L["Ctrl"] }, { value = "alt", text = L["Alt"] } },
       default = UT.modifier,

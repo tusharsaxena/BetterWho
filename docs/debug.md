@@ -22,7 +22,8 @@ The sections, in order:
 - **settings**: every setting that differs from its default, plus `enabled` and the skin always.
 - **state**: the window (shown, locked, folded) and test mode; the inspects (requested, sent, stored, timed out,
   waiting), the nearby ones, the statistics (`asked`, `stored`, `timeouts`, `lost` to someone else's comparison,
-  `queued`, and the `people` who have some) and the talents (`ranks` read this session, `layouts` kept); while stood down, one line saying the
+  `queued`, and the `people` who have some), how many boss kill figures the last read got of those it asked for (`boss kills in
+  the last statistics`) and the talents (`ranks` read this session, `layouts` kept); while stood down, one line saying the
   runtime state was released and nothing else read.
 - **integrations**: the client, whether this install holds `/bw`, the simulator (active, panel) and
   the launcher (registered, shown).

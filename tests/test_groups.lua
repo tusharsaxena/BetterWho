@@ -1,13 +1,11 @@
 -- tests/test_groups.lua — modules/Groups.lua: the group entries a roster change opens and closes,
--- the loot other members receive while grouped, the counts the card reads (spec §6.6, BW-GROUPS).
+-- the counts the card reads (spec §6.6, BW-GROUPS).
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 
 local Store, Groups = NS.Store, NS.Groups
 local T0 = 1800000000
-local SWORD = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
-local CLOTH = "|cffffffff|Hitem:4306::::::::60:::::|h[Silk Cloth]|h|r"
 
 local function member(over)
     local u = { name = "Dae'gun", realm = "Argent Dawn", guid = "Player-1-0A", level = 70, class = "Warrior",
@@ -48,12 +46,6 @@ local function fresh(fn)
         Store.Attach(before)
         if not ok then error(err, 0) end
     end
-end
-
-local function loot(text, guid)
-    -- CHAT_MSG_LOOT: text, playerName, languageName, channelName, playerName2, specialFlags,
-    -- zoneChannelID, channelIndex, channelBaseName, languageID, lineID, guid
-    NS.addon.OnGroupsLoot(NS.addon, "CHAT_MSG_LOOT", text, "", "", "", "", "", 0, 0, "", 0, 1, guid)
 end
 
 -- ── the plan's cases ────────────────────────────────────────────────────────────────────────
@@ -103,7 +95,7 @@ test("groups_open_close", fresh(function(tick)
     assertEqual(dae[2].stop, T0 + 1800)
 end))
 
-test("groups_places: an entry and each item keep the zone and the sub-zone, an old one still reads", fresh(function(tick)
+test("groups_places: an entry keeps the zone and the sub-zone, an old one still reads", fresh(function(tick)
     M.__context.subZone = "Goldshire"
     party({ member() })
     Groups.Sync()
@@ -120,70 +112,13 @@ test("groups_places: an entry and each item keep the zone and the sub-zone, an o
     assertEqual(entry.sub, "Mast Room")
     tick(30)
     M.__context.subZone = "Ironclad Cove"
-    NS.addon.OnGroupsLoot(NS.addon, "CHAT_MSG_LOOT", ("%s receives loot: %s."):format("Dae'gun-ArgentDawn", SWORD))
-    local item = Groups.For(DAE())[1].loot[1]
-    assertEqual(item[2], SWORD)
-    assertEqual(item[3], "The Deadmines")
-    assertEqual(item[4], "Ironclad Cove")
+    Groups.Sync()
+    assertEqual(Groups.For(DAE())[1].sub, "Mast Room", "the first one, wherever the group goes next")
     -- an entry stored before places were kept
-    Store.Person(DAE()).groups[1] = { start = T0, stop = T0 + 5, zone = "Westfall", loot = { { T0, CLOTH } } }
+    Store.Person(DAE()).groups[1] = { start = T0, stop = T0 + 5, zone = "Westfall" }
     entry = Groups.For(DAE())[1]
     assertEqual(entry.where, "Westfall")
     assertEqual(entry.sub, nil)
-    assertEqual(entry.loot[1][3], nil)
-end))
-
-test("groups_loot_other_member", fresh(function(tick)
-    -- chat names a member from another realm "Name-Realm" (the realm without spaces) and one from
-    -- the player's own realm by the bare name
-    party({ member(), member{ name = "Zul", realm = "Stormrage", guid = "Player-2-0B" },
-        member{ name = "Homie", realm = false, guid = "Player-0-0C" } })
-    Groups.Sync()
-    tick(30)
-    loot("Dae'gun-ArgentDawn receives loot: " .. SWORD .. ".")
-    local dae = Groups.For(DAE())
-    assertEqual(#dae[1].loot, 1, "a member's loot line lands on their open entry")
-    assertEqual(dae[1].loot[1][1], T0 + 30)
-    assertEqual(dae[1].loot[1][2], SWORD)
-    loot("Homie receives loot: " .. SWORD .. ".")
-    assertEqual(#Groups.For(Store.Key("Homie"))[1].loot, 1, "a same-realm member by the bare name")
-    -- a stack, bonus loot
-    loot("Zul-Stormrage receives loot: " .. CLOTH .. "x5.")
-    local zul = Groups.For(Store.Key("Zul", "Stormrage"))
-    assertEqual(#zul[1].loot, 1, "a stack")
-    assertEqual(zul[1].loot[1][2], CLOTH, "the link without the count")
-    loot("Dae'gun-ArgentDawn receives bonus loot: " .. CLOTH .. ".")
-    assertEqual(#Groups.For(DAE())[1].loot, 2, "bonus loot is loot")
-    -- a looter who is not in the group, a secret line, a line with no item: nothing stored
-    loot("Stranger receives loot: " .. SWORD .. ".")
-    assertEqual(Store.Person(Store.Key("Stranger")), nil, "a non-member's loot is not recorded")
-    loot(T.secret("Dae'gun-ArgentDawn receives loot: " .. SWORD .. "."))
-    loot("Dae'gun-ArgentDawn receives loot: [Not a link].")
-    assertEqual(#Groups.For(DAE())[1].loot, 2, "a secret line and a line without an item are skipped")
-    -- a player hyperlink is unwrapped; a name that places nobody falls back to the event's GUID
-    loot("|Hplayer:Dae'gun-ArgentDawn|h[Dae'gun-ArgentDawn]|h receives loot: " .. SWORD .. ".")
-    assertEqual(#Groups.For(DAE())[1].loot, 3, "a player hyperlink is unwrapped")
-    loot("Daegun receives loot: " .. CLOTH .. ".", "Player-1-0A")
-    assertEqual(#Groups.For(DAE())[1].loot, 4, "the event's GUID places a looter the name does not")
-    loot("Daegun receives loot: " .. CLOTH .. ".", T.secret("Player-1-0A"))
-    assertEqual(#Groups.For(DAE())[1].loot, 4, "a secret GUID is not used")
-    -- not grouped: nothing is read
-    party({})
-    Groups.Sync()
-    loot("Dae'gun-ArgentDawn receives loot: " .. SWORD .. ".")
-    assertEqual(#Groups.For(DAE())[1].loot, 4, "out of a group no line is recorded")
-end))
-
-test("groups_ignores_own_loot", fresh(function()
-    party({ member() })
-    Groups.Sync()
-    loot("You receive loot: " .. SWORD .. ".")
-    loot("You receive loot: " .. CLOTH .. "x3.")
-    loot("You receive item: " .. SWORD .. ".")
-    -- the player named in the third person (a log or a rewrite) is not a member either
-    loot(M.__context.name .. " receives loot: " .. SWORD .. ".", M.__playerGUID)
-    assertEqual(#Groups.For(DAE())[1].loot, 0, "the player's own loot is never recorded")
-    assertEqual(Store.Person(Store.Key(M.__context.name)), nil, "and the player never becomes a person")
 end))
 
 test("groups_count", fresh(function(tick)
@@ -329,17 +264,17 @@ test("groups: purge and forget drop the entries", fresh(function()
     assertEqual(#Groups.For(DAE()), 0)
 end))
 
-test("groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing",
+test("groups_events_wired: the roster, world and logout events, and a stood-down addon records nothing",
     function()
         local iNS, m = T.enableAddon()
         local registered = {}
         for _, r in ipairs(m.__registrations()) do
             if r.kind ~= "message" then registered[r.event] = true end
         end
-        for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "CHAT_MSG_LOOT", "PLAYER_ENTERING_WORLD",
-                                 "PLAYER_LOGOUT" }) do
+        for _, event in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT" }) do
             assertTrue(registered[event], event .. " is registered")
         end
+        assertEqual(registered.CHAT_MSG_LOOT, nil, "loot is nobody's business")
         m.__units.party1 = member()
         m.__context.inGroup, m.__context.groupSize = true, 2
         m.__fireEvent("GROUP_ROSTER_UPDATE")
@@ -347,7 +282,5 @@ test("groups_events_wired: the roster, loot, world and logout events, and a stoo
         local key = iNS.Store.Key("Dae'gun", "Argent Dawn")
         assertEqual(#iNS.Groups.For(key), 1, "a fired roster event opened the entry")
         iNS.SetByPath("enabled", false)
-        m.__fireEvent("CHAT_MSG_LOOT", "Dae'gun receives loot: " .. SWORD .. ".")
-        assertEqual(#iNS.Groups.For(key)[1].loot, 0, "a stood-down addon reads no loot")
         assertEqual(iNS.Groups.Sync(), false, "a stood-down sync does nothing")
     end)

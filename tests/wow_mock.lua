@@ -137,9 +137,17 @@ return function()
     M.UnitFactionGroup = function(unit)
         local u = row(unit)
         if u then return u.faction, u.faction end
+        if unit == "player" and M.__context.faction then return M.__context.faction, M.__context.faction end
         if baseFaction then return baseFaction(unit) end
         return "Alliance", "Alliance"
     end
+    -- Whether a row says it is in the player's group (`inGroup`), or its token is a group's.
+    local function grouped(unit)
+        local u = row(unit)
+        return u ~= nil and (u.inGroup == true or unit:find("^party%d") ~= nil or unit:find("^raid%d") ~= nil)
+    end
+    M.UnitInParty = grouped
+    M.UnitInRaid = function(unit) return grouped(unit) and 1 or nil end
     M.C_PlayerInfo = M.C_PlayerInfo or {}
     M.C_PlayerInfo.GetPlayerMythicPlusRatingSummary = function(unit)
         local u = row(unit)
@@ -279,7 +287,7 @@ return function()
     -- The achievement comparison (modules/InspectStats.lua through core/CompatStats.lua): each unit compared with
     -- in `M.__compared`, the times it was let go in `M.__comparisonCleared`, and the compared unit row's
     -- `statistics` ({[id] = text}) as its answers. `M.__statistics` lists the statistics there are:
-    -- {[category] = { { id, name, skip } }}.
+    -- {[category] = { { id, name } }}.
     M.__compared, M.__comparisonCleared, M.__statistics = {}, 0, {}
     local compared
     M.SetAchievementComparisonUnit = function(unit)
@@ -295,11 +303,12 @@ return function()
         return u and u.statistics and u.statistics[id] or "--"
     end
     M.GetCategoryNumAchievements = function(category) return #(M.__statistics[category] or {}) end
-    M.GetStatistic = function(category, i)
-        local s = (M.__statistics[category] or {})[i]
-        if s then return "--", s[3] == true, s[1] end
-    end
-    M.GetAchievementInfo = function(id)
+    M.GetAchievementInfo = function(id, i)
+        if i then
+            local s = (M.__statistics[id] or {})[i]
+            if s then return s[1], s[2] end
+            return
+        end
         for _, list in pairs(M.__statistics) do
             for _, s in ipairs(list) do
                 if s[1] == id then return id, s[2] end
@@ -318,19 +327,15 @@ return function()
         GetInspectRatedBGBlitzData = "blitz" }) do
         M.C_PaperDollInfo[name] = function() return { rating = M.__inspect[key] or 0 } end
     end
-    -- The enUS loot lines modules/Groups.lua reads CHAT_MSG_LOOT with (GlobalStrings).
-    M.LOOT_ITEM = "%s receives loot: %s."
-    M.LOOT_ITEM_MULTIPLE = "%s receives loot: %sx%d."
-    M.LOOT_ITEM_SELF = "You receive loot: %s."
-    M.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
-    M.LOOT_ITEM_PUSHED = "%s receives item: %s."
-    M.LOOT_ITEM_PUSHED_MULTIPLE = "%s receives item: %sx%d."
-    M.LOOT_ITEM_PUSHED_SELF = "You receive item: %s."
-    M.LOOT_ITEM_PUSHED_SELF_MULTIPLE = "You receive item: %sx%d."
-    M.LOOT_ITEM_BONUS_ROLL = "%s receives bonus loot: %s."
-    M.LOOT_ITEM_BONUS_ROLL_MULTIPLE = "%s receives bonus loot: %sx%d."
-    M.LOOT_ITEM_BONUS_ROLL_SELF = "You receive bonus loot: %s."
-    M.LOOT_ITEM_BONUS_ROLL_SELF_MULTIPLE = "You receive bonus loot: %sx%d."
+    -- What tells of a contact (core/CompatContact.lua): the invite's line, a player's facts by GUID
+    -- (`M.__players[guid]` = { class, token, race, sex, name, realm }) and the duel's call.
+    M.ERR_INVITE_PLAYER_S = "You have invited %s to join your group."
+    M.__players = {}
+    M.GetPlayerInfoByGUID = function(guid)
+        local p = M.__players[guid]
+        if p then return p.class, p.token, p.race, p.race, p.sex, p.name, p.realm end
+    end
+    M.StartDuel = function() end
     -- The enUS /who chat lines modules/WhoHook.lua keeps quiet while a search waits (GlobalStrings).
     M.WHO_LIST_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s - %s"
     M.WHO_LIST_GUILD_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s <%s> - %s"

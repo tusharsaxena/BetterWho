@@ -12,7 +12,7 @@ local KEY = Store.Key("Sefa", "Argent Dawn")
 
 -- A tooltip of the client's shape: lines on named font strings, scripts hooked, a clear that fires them.
 local function newTip(name)
-    local tip = { lines = {}, scripts = {}, shown = true, adds = 0 }
+    local tip = { lines = {}, scripts = {}, shown = true, adds = 0, shows = 0 }
     local function put(left, right)
         tip.adds = tip.adds + 1
         tip.lines[#tip.lines + 1] = { left, right }
@@ -23,6 +23,7 @@ local function newTip(name)
     function tip.NumLines() return #tip.lines end
     function tip.GetName() return name end
     function tip.IsShown() return tip.shown end
+    function tip.Show() tip.shown, tip.shows = true, tip.shows + 1 end
     function tip.IsForbidden() return tip.forbidden == true end
     function tip.CreateTexture() return M.CreateFrame("Frame"):CreateTexture() end
     function tip.GetUnit() return nil, tip.unit end
@@ -39,16 +40,21 @@ local function newTip(name)
     return tip
 end
 
--- One hover: the client clears the tooltip and fills it. Answers the block's lines as "left|right".
-local function hover(tip, data)
-    tip.clear()
-    UnitTip.OnUnit(tip, data or { guid = GUID })
+-- The tooltip's lines as "left|right".
+local function linesOf(tip)
     local out = {}
     for i, l in ipairs(tip.lines) do
         local text = l[1] .. (l[2] and "|" .. l[2] or "")
         out[i] = text:gsub("|cff%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "*")
     end
     return table.concat(out, "\n")
+end
+
+-- One hover: the client clears the tooltip and fills it. Answers the block's lines.
+local function hover(tip, data)
+    tip.clear()
+    UnitTip.OnUnit(tip, data or { guid = GUID })
+    return linesOf(tip)
 end
 
 local function sighting(t, zone, over)
@@ -108,12 +114,13 @@ test("unittip_known: every line in the mockup's order, under a spacer", fresh(fu
         "Item level 61|" .. headline .. " · 2 d ago" }, "\n"))
 end))
 
-test("unittip_now: someone seen only in this encounter gets no block, a rating or a note makes one", fresh(function(tip)
+test("unittip_now: someone met just now has the lines there are, and no Last seen", fresh(function(tip)
     sighting(T0 - 2 * MIN, "Durotar")
     -- red under: "Last seen now", from the sighting the pointer itself just made
-    assertEqual(hover(tip), "")
+    assertEqual(hover(tip), "", "nothing to say yet")
     Store.AddRoleTag(KEY, "HEALER")
-    assertEqual(hover(tip), "", "a role tag alone makes nobody known")
+    -- red under: the lines kept for players you already know
+    assertEqual(hover(tip), " \nBetter Who\nHealer")
     Store.SetRating(KEY, 2)
     assertEqual(hover(tip), " \nBetter Who|*****\nHealer")
 end))
@@ -145,34 +152,111 @@ local function point(tip, at, over)
     return hover(tip, { guid = over and over.guid or GUID })
 end
 
-test("unittip_inspect_new: an inspect made in this encounter makes nobody known, an earlier one does", fresh(function(tip)
-    local who = { name = "Sefa", realm = "Argent Dawn", guid = GUID, class = "WARRIOR" }
-    assertEqual(point(tip, 0), "")
-    Store.SetInspect(who, { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
-    -- red under: the addon's own nearby inspect gives a stranger a block two seconds later
-    assertEqual(point(tip, 3), "")
-    Store.SetInspect(who, { t = T0 + 4, ilvl = 61, items = {} })
-    assertEqual(point(tip, 5), "", "whoever asked for it")
-    assertTrue(point(tip, DAY):find("Item level 61", 1, true) ~= nil, "a day later they are known")
+local WARRIOR = { name = "Sefa", realm = "Argent Dawn", guid = GUID, class = "WARRIOR" }
 
-    -- known from an inspect alone (no sighting was recorded there), read again now
-    Store.Attach({})
-    UnitTip.ApplySettings()
-    Store.SetInspect(who, { t = T0 - DAY, ilvl = 60, items = {} })
-    NS.CardData.now = function() return T0 end
-    assertTrue(hover(tip) ~= "")
-    Store.SetInspect(who, { t = T0, ilvl = 61, items = {} })
-    -- red under: a second read that takes the first one's date with it
-    assertTrue(hover(tip) ~= "", "they were inspected before")
+test("unittip_inspect_new: a new player's gear shows as soon as it is read, whoever asked for it", fresh(function(tip)
+    assertEqual(point(tip, 0), "")
+    Store.SetInspect(WARRIOR, { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
+    -- red under: no lines for a stranger, the owner's own first report
+    assertEqual(point(tip, 3), " \nBetter Who\nItem level 61")
+    assertEqual(Store.Person(KEY).inspect.first, nil, "nothing asks for the first inspect's date any more")
 end))
 
-test("unittip_stand_together: a stranger stays one while they keep being seen, last seen is the time before", fresh(function(tip)
+-- The mouse on Sefa, whose tooltip the client has filled once with the unit it names.
+local function pointedAt(tip)
+    M.Enum.TooltipDataType = M.Enum.TooltipDataType or { Unit = 2 }
+    M.TooltipDataProcessor = { AddTooltipPostCall = function() end }
+    UnitTip.Install()
+    M.__units.mouseover = { name = "Sefa", realm = "Argent Dawn", guid = GUID }
+    tip.unit = "mouseover"
+    tip.clear()
+    tip:AddLine("Sefa")
+    UnitTip.OnUnit(tip, { guid = GUID })
+end
+
+test("unittip_late: an inspect that lands while the tooltip is up adds its lines, without filling it again", fresh(function(tip, cfg)
+    local refilled = 0
+    tip.RefreshData = function() refilled = refilled + 1 end
+    pointedAt(tip)
+    sighting(T0, "Durotar")
+    assertEqual(linesOf(tip) .. tip.shows, "Sefa0", "a sighting has nothing to say")
+    Store.SetInspect(WARRIOR, { t = T0, ilvl = 61, items = {} })
+    -- red under: a new hover needed
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\nItem level 61")
+    assertEqual(tip.shows, 1, "shown again, so it takes the new size")
+    -- a line that is there stays as it is, a new one goes under the block's last
+    Store.SetInspect(WARRIOR, { t = T0, ilvl = 62, items = {} })
+    assertEqual(tip.shows, 1)
+    Store.SetNote(KEY, "Fine")
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\nItem level 61\n“Fine”")
+    assertEqual(hover(tip), " \nBetter Who\n“Fine”\nItem level 62", "in order at the next fill")
+    -- another addon's line under ours: ours would stand apart, so it waits
+    tip:AddLine("Not ours")
+    Store.AddTag(KEY, "Friendly", "good")
+    assertEqual(linesOf(tip):find("Friendly", 1, true), nil)
+    assertEqual(refilled, 0, "never by Blizzard's own refill")
+    cfg.enabled = false
+end))
+
+test("unittip_late: not in combat, not for another's tooltip or an item's, nor once the mouse has left", fresh(function(tip, cfg)
+    local n = 0
+    local function lands(why)
+        n = n + 1
+        Store.SetInspect(WARRIOR, { t = T0 + n, ilvl = 60 + n, items = {} })
+        assertEqual(linesOf(tip) .. tip.shows, "Sefa0", why)
+        Store.Forget(KEY)
+    end
+    local real = M.InCombatLockdown
+    M.InCombatLockdown = function() return true end
+    pointedAt(tip)
+    lands("in combat")
+    M.InCombatLockdown = real
+    M.__units.party1 = { name = "Sefa", realm = "Argent Dawn", guid = GUID }
+    tip.unit = "party1"
+    M.__units.mouseover = nil
+    -- red under: a tooltip fading out held on the screen
+    lands("the mouse has left")
+    M.__units.mouseover = { name = "Zul", realm = "Argent Dawn", guid = "Player-1-0B" }
+    lands("on someone else")
+    pointedAt(tip)
+    tip.unit = nil
+    -- red under: the lines under a spell's tooltip, the mouse on a unit frame's aura
+    lands("a tooltip of no unit")
+    pointedAt(tip)
+    tip.shown = false
+    lands("not up")
+    tip.shown = true
+    cfg.modifier = "shift"
+    lands("the key is not held")
+    cfg.modifier = "none"
+    M.__units.mouseover.guid = T.secret(GUID)
+    lands("a GUID that may not be read")
+    M.__units.mouseover.guid = GUID
+    Store.SetInspect(WARRIOR, { t = T0, ilvl = 61, items = {} })
+    assertTrue(linesOf(tip):find("Item level 61", 1, true) ~= nil, "with none of these in the way it lands")
+end))
+
+test("unittip_refilled: a tooltip filled again has the block again, told by the client or not", fresh(function(tip)
+    sighting(T0 - 2 * DAY, "Durotar")
+    pointedAt(tip)
+    local text = linesOf(tip)
+    assertTrue(text:find("Better Who", 1, true) ~= nil)
+    pointedAt(tip)
+    assertEqual(linesOf(tip), text)
+    -- red under: a block taken for still there after a clear no script told of
+    tip.lines = {}
+    tip:AddLine("Sefa")
+    UnitTip.OnUnit(tip, { guid = GUID })
+    assertEqual(linesOf(tip), text)
+end))
+
+test("unittip_stand_together: no Last seen while they keep being seen, then the time before", fresh(function(tip)
     for at = 0, 40 * MIN, MIN do
         -- red under: "Last seen 6 min ago" about someone who never left
         assertEqual(point(tip, at), "", at / MIN .. " min")
     end
     reload()
-    assertEqual(point(tip, 41 * MIN), "", "a /reload does not make them known")
+    assertEqual(point(tip, 41 * MIN), "", "nor after a /reload")
     assertEqual(point(tip, 45 * MIN), "")
     -- gone for ten minutes: the last time is when they were last there, not when they were first recorded
     assertTrue(point(tip, 55 * MIN):find("Last seen|Durotar, 10 min ago", 1, true) ~= nil, hover(tip))
@@ -185,11 +269,11 @@ test("unittip_plate_reload: a nameplate up for long before a /reload is still th
     Store.PlatesNear(T0 + 10 * MIN)
     Store.PlateDown("nameplate1", T0 + 10 * MIN)
     reload()
-    -- red under: last seen when the plate appeared, so a stranger known after the /reload
+    -- red under: last seen when the plate appeared, after a /reload
     assertEqual(point(tip, 10 * MIN + 5), "")
 end))
 
-test("unittip_purged_name: after a purge the new bearer of a noted name is a stranger again", fresh(function(tip)
+test("unittip_purged_name: after a purge the new bearer of a noted name has only what is theirs", fresh(function(tip)
     local NEW = { guid = "Player-1-0B", class = "PRIEST" }
     sighting(T0 - 90 * DAY, "Westfall")
     Store.SetNote(KEY, "Left mid-boss")
@@ -198,8 +282,8 @@ test("unittip_purged_name: after a purge the new bearer of a noted name is a str
     assertEqual(point(tip, 0, NEW), "")
     Store.SetInspect({ name = "Sefa", realm = "Argent Dawn", guid = NEW.guid, class = "PRIEST" },
         { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
-    -- red under: the day the name passed read as a first sighting
-    assertEqual(hover(tip, NEW), "")
+    -- red under: the earlier one's note, or the day the name passed as a last sighting
+    assertEqual(hover(tip, NEW), " \nBetter Who\nItem level 61")
 end))
 
 test("unittip_who_row: a /who row is no meeting, and does not start or stretch one", fresh(function(tip)
@@ -545,16 +629,18 @@ test("unittip_perf: the block's fill is noted while a capture is on", fresh(func
     assertEqual(seen, 1)
 end))
 
-test("unittip_sim: the group scenario ends on a sample tooltip with the block, gone with the session", function()
+-- The simulator's scenario `name`, which ends on a sample tooltip with the block, gone with the session.
+local sample   -- the tooltip of its own, made once a session
+local function endsOnTooltip(name)
     Store.Attach(nil)
-    local realCreate, sample, last = M.CreateFrame, nil, nil
+    local realCreate, last = M.CreateFrame, nil
     local ok, err = pcall(function()
         M.CreateFrame = function(kind, ...)
             local f = realCreate(kind, ...)
             if kind == "GameTooltip" then sample = f end
             return f
         end
-        assertTrue(NS.Sim:Start({ scenario = "group" }))
+        assertTrue(NS.Sim:Start({ scenario = name }))
         for _ = 1, 30 do
             local s = NS.Sim:Step()
             for _ = 1, 4 do M.__fireTimers() end
@@ -573,4 +659,9 @@ test("unittip_sim: the group scenario ends on a sample tooltip with the block, g
     NS.Sim:HidePanel()
     NS.Window.Hide()
     if not ok then error(err, 0) end
-end)
+end
+
+test("unittip_sim: the group scenario ends on the tooltip of someone grouped with", function() endsOnTooltip("group") end)
+
+-- red under: a player met just now shown as having no lines
+test("unittip_sim: the town's crowd ends on the tooltip of someone met and inspected just now", function() endsOnTooltip("world") end)

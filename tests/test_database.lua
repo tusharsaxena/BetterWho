@@ -118,3 +118,61 @@ test("database: v4 raises a small stored window to 1280 x 740 in every profile, 
     iNS:RunMigrations()
     assertEqual(P.Small.window.size[1], 700)
 end)
+
+test("database: v5 deletes the saved loot of every group and leaves the rest of the entry", function()
+    local iNS = T.enableAddon()
+    local g = iNS.db.global
+    g.people = {
+        Two = { key = "Two", groups = { { start = 1, stop = 2, zone = "Westfall", loot = { { 1, "an item" } } },
+            { start = 3, zone = "Durotar", sub = "Razor Hill", loot = {} } } },
+        Bare = { key = "Bare", groups = { { start = 5, stop = 6 } } },
+        None = { key = "None" },
+    }
+    g.schemaVersion = 4
+    iNS:RunMigrations()
+    local two = g.people.Two.groups
+    assertEqual(two[1].loot, nil)
+    assertEqual(two[2].loot, nil)
+    assertEqual(two[1].stop .. two[1].zone .. two[2].sub, "2WestfallRazor Hill")
+    assertEqual(g.people.Bare.groups[1].start, 5)
+    assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
+    iNS.Store.OpenGroup({ name = "Newcomer", realm = "Argent Dawn" }, 9, { zone = "Westfall" })
+    assertEqual(g.people[iNS.Store.Key("Newcomer", "Argent Dawn")].groups[1].loot, nil, "and none is made again")
+end)
+
+test("database: v6 turns the two city checkboxes into In capital cities, in every profile", function()
+    local iNS = T.enableAddon()
+    local g, sv = iNS.db.global, iNS.db.sv
+    local P = sv.profiles
+    P.Off     = { capture = { capitals = false } }
+    P.OffAll  = { capture = { capitals = false, skipCapitalPlates = false } }
+    P.All     = { capture = { skipCapitalPlates = false, cooldown = 600 } }
+    P.Plain   = { capture = { cooldown = 600 } }
+    P.Said    = { capture = { capitals = true, skipCapitalPlates = true } }
+    P.Bare    = {}
+    P.Odd     = { capture = "?" }
+    -- the active profile holds the new default already, as AceDB fills it in at load
+    iNS.db.profile.capture.capitals = false
+    g.schemaVersion = 4
+    iNS:RunMigrations()
+    -- red under: a step that reads the active profile alone, or leaves the filled-in default standing
+    assertEqual(iNS.db.profile.capture.cities, "lookups", "the active profile")
+    assertEqual(iNS.db.profile.capture.capitals, nil)
+    assertEqual(P.Off.capture.cities, "lookups")
+    assertEqual(P.OffAll.capture.cities, "lookups", "capitals off ruled over the nameplates")
+    assertEqual(P.All.capture.cities, "all")
+    assertEqual(P.All.capture.skipCapitalPlates, nil, "the old keys are gone")
+    assertEqual(P.All.capture.cooldown, 600, "nothing else moves")
+    assertEqual(P.Plain.capture.cities, nil, "nothing stored: the default")
+    assertEqual(P.Said.capture.cities, "skipPlates")
+    assertEqual(P.Said.capture.capitals, nil)
+    assertEqual(P.Bare.capture, nil)
+    assertEqual(P.Odd.capture, "?")
+    assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
+    assertTrue(iNS.SCHEMA_VERSION >= 6)
+    -- again, once a choice was made since: it stands
+    P.All.capture.cities = "lookups"
+    g.schemaVersion = 4
+    iNS:RunMigrations()
+    assertEqual(P.All.capture.cities, "lookups")
+end)

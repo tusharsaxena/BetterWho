@@ -3,8 +3,8 @@ local _, NS = ...
 -- (modules/Popup.lua) are both drawn from, through modules/CardSections.lua: the header (the class-colored
 -- band and mark, the name, the identity line, the guild, the stars), the tag chips, the four figures, the gear grid,
 -- the talents, the whereabouts lines and the note. They draw modules/CardData.lua's model. The windows
--- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, Interactions.lua) use the small ones: Text,
--- BuildSection, PaintPairs, ItemTip, Scroller.
+-- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, ModalList.lua) use the small ones: Text,
+-- BuildSection, PaintPairs, ItemTip, Scroller; modules/SavedDetail.lua uses FigureBox.
 --
 -- THE SHAPE of every piece: `BuildX(parent)` makes its frame once, hidden, and `PaintX(part, data,
 -- width)` fills it for a body `width` wide and answers the height it used, 0 when there is nothing to
@@ -180,11 +180,6 @@ function CV.AddLink(sec, words, tip, onClick)
     b.text = CV.Text(b, nil, "sem.info")
     b.text:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
     b.text:SetText(words)
-    b.line = b:CreateTexture(nil, "ARTWORK")
-    b.line:SetHeight(1)
-    b.line:SetPoint("TOPLEFT", b.text, "BOTTOMLEFT", 0, -1)
-    b.line:SetPoint("TOPRIGHT", b.text, "BOTTOMRIGHT", 0, -1)
-    NS.SkinPaint(b.line, function(tex) fill(tex, "sem.info") end)
     b:SetScript("OnClick", onClick)
     b:SetScript("OnEnter", function() NS.Skin.Text(b.text, "text.accent") end)
     b:SetScript("OnLeave", function() NS.Skin.Text(b.text, "sem.info") end)
@@ -271,9 +266,9 @@ function CV.Scroller(host)
     return s
 end
 
--- ── an item's or a talent's own tooltip (a gear cell, a loot line, a talent) ────────────────
+-- ── an item's or a talent's own tooltip (a gear cell, a talent) ─────────────────────────────
 
--- `frame.link`'s tooltip with its `placeLine`, or `frame.spell`'s with its `rankLine`, placed as every body
+-- `frame.link`'s tooltip, or `frame.spell`'s with its `rankLine`, placed as every body
 -- element's is.
 local function showItem(frame)
     local tip = GameTooltip
@@ -281,10 +276,6 @@ local function showItem(frame)
     tip:SetOwner(frame, TipLib and "ANCHOR_NONE" or "ANCHOR_RIGHT")
     if frame.link then
         tip:SetHyperlink(frame.link)
-        if frame.placeLine then
-            local r, g, b = NS.SkinColor("text.accent")
-            tip:AddLine(frame.placeLine, r, g, b, true)
-        end
     else
         tip:SetSpellByID(frame.spell)
         if frame.rankLine then tip:AddLine(frame.rankLine, NS.SkinColor("text.accent")) end
@@ -323,7 +314,7 @@ local function kvLine(sec, i, keyW, width)
         row:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -(TITLE + (i - 1) * LINE))
         row.k, row.v = CV.Text(row, nil, "text.muted"), CV.Text(row)
         row.k:SetPoint("LEFT", row, "LEFT", 0, 0)
-        itemTip(row, lineTip)
+        NS.Tip.Attach(row, lineTip)
         sec.kv[i] = row
     end
     row:SetWidth(width - 2 * PAD)
@@ -334,7 +325,7 @@ local function kvLine(sec, i, keyW, width)
     return row
 end
 
---- Fill a section's lines from `list` ({ key, value, tip = string|nil, link = itemLink|nil }, a line with
+--- Fill a section's lines from `list` ({ key, value, tip = string|nil }, a line with
 --- no value skipped). Answers the section's height.
 --- @param sec table
 --- @param list table[]
@@ -349,7 +340,7 @@ function CV.PaintLines(sec, list, keyW, width)
             local row = kvLine(sec, n, keyW, width)
             row.k:SetText(kv[1])
             row.v:SetText(kv[2])
-            row.tip, row.link = kv.tip, kv.link
+            row.tip = kv.tip
             row:Show()
         end
     end
@@ -636,21 +627,35 @@ end
 
 -- ── the four figures ────────────────────────────────────────────────────────────────────────
 
---- The figures' row, `cells` by CV.STATS' keys, each a `value` over its label.
+--- A box with one figure (skinning-§12): the skin's Card as it is, `label` first in muted letters, the figure
+--- (`value`) under it in the highlight color, or in `token` for one whose color says something.
+--- @param parent table
+--- @param h number its height
+--- @param inset number the label's gap to the top, and the figure's to the bottom
+--- @param label string
+--- @param template string the figure's font object
+--- @param token string|nil
+--- @return table
+function CV.FigureBox(parent, h, inset, label, template, token)
+    local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    c:SetHeight(h)
+    NS.Skin.Card(c)
+    c.label = CV.Text(c, nil, "text.muted")
+    c.label:SetPoint("TOP", c, "TOP", 0, -inset)
+    c.label:SetText(label)
+    c.value = CV.Text(c, template, token or "text.highlight")
+    c.value:SetPoint("BOTTOM", c, "BOTTOM", 0, inset)
+    return c
+end
+
+--- The figures' row, `cells` by CV.STATS' keys, each a FigureBox.
 --- @param parent table
 --- @return table
 function CV.BuildStats(parent)
     local part = newPart(parent)
     part.cells = {}
     for _, id in ipairs(CV.STATS) do
-        local c = CreateFrame("Frame", nil, part, "BackdropTemplate")
-        c:SetHeight(STAT_H)
-        NS.Skin.Panel(c, { inset = true })
-        c.value = CV.Text(c, "GameFontNormal", "text.heading")
-        c.value:SetPoint("TOP", c, "TOP", 0, -6)
-        c.label = CV.Text(c, nil, "text.muted")
-        c.label:SetPoint("BOTTOM", c, "BOTTOM", 0, 6)
-        c.label:SetText(STAT_LABEL[id])
+        local c = CV.FigureBox(part, STAT_H, 6, STAT_LABEL[id], "GameFontNormal")
         NS.Tip.Attach(c, function(self) return self.tip end)
         part.cells[id] = c
     end
@@ -772,8 +777,8 @@ end
 
 -- ── the talents ─────────────────────────────────────────────────────────────────────────────
 
---- The talents section: the headline in `head`, a row a tree in `rows`, `copy`, the loadout string's button,
---- and See talents.
+--- The talents section: a row a tree in `rows`, `head`, the line over them with `copy`, the loadout string's
+--- button, only where there is one to copy, and See talents.
 --- @param parent table
 --- @param onCopy function called at a click on Copy
 --- @param onOpen function called at a click on See talents
@@ -785,9 +790,10 @@ function CV.BuildTalents(parent, onCopy, onOpen)
     sec.head = CreateFrame("Frame", nil, sec)
     sec.head:SetHeight(HEAD_H)
     sec.head:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE)
-    sec.head.text = CV.Text(sec.head, "GameFontNormal", "text.heading")
+    sec.head.text = CV.Text(sec.head, "GameFontNormal", "text.muted")
     sec.head.text:SetPoint("LEFT", sec.head, "LEFT", 0, 0)
     sec.head.text:SetPoint("RIGHT", sec.head, "RIGHT", 0, 0)
+    sec.head.text:SetText(L["Talent loadout"])
     NS.Tip.Attach(sec.head, function(self) return self.tip end)
     sec.copy = NS.UI.Button(sec, COPY_W, L["Copy"], onCopy,
         { height = HEAD_H - 2, tip = L["Copy the talent loadout string, to import it in the talent window"] })
@@ -795,10 +801,9 @@ function CV.BuildTalents(parent, onCopy, onOpen)
     return sec
 end
 
-local function newTreeRow(sec, i)
+local function newTreeRow(sec)
     local r = CreateFrame("Frame", nil, sec)
     r:SetHeight(TREE_H)
-    r:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -(TITLE + HEAD_H + (i - 1) * TREE_H))
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(TREE_ICON, TREE_ICON)
     r.icon:SetPoint("LEFT", r, "LEFT", 0, 0)
@@ -814,9 +819,11 @@ local function newTreeRow(sec, i)
     return r
 end
 
--- One tree's row, `width` wide, its words `x` in (past the icons, when any tree has one).
-local function paintTree(r, t, x, width)
+-- One tree's row, `y` down its section and `width` wide, its words `x` in (past the icons, when any tree has one).
+local function paintTree(r, t, x, y, width)
     r.tip = t.tip
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", r:GetParent(), "TOPLEFT", PAD, -y)
     r:SetWidth(width)
     r.icon:SetShown(t.icon ~= nil)
     if t.icon then NS.SetIcon(r.icon, t.icon) end
@@ -834,8 +841,7 @@ local function paintTree(r, t, x, width)
     r:Show()
 end
 
---- Paint the model's talents section `s`: the headline and the trees, or for a loadout string with no trees its
---- name and its button alone.
+--- Paint the model's talents section `s`: a row a tree, under the loadout string's Copy where there is one.
 --- @param sec table
 --- @param s table|nil
 --- @param width number
@@ -846,24 +852,28 @@ function CV.PaintTalents(sec, s, width)
     CV.PaintAge(sec, s)
     CV.ShowLink(sec, s.open == true)
     sec.copy:SetShown(s.loadout)
-    sec.head:SetWidth(inner - (s.loadout and COPY_W + 4 or 0))
+    sec.head:SetShown(s.loadout)
+    sec.head:SetWidth(inner - COPY_W - 4)
     sec.head.tip = s.tip
-    sec.head.text:SetText(s.headline or L["Talent loadout"])
-    NS.Skin.Text(sec.head.text, s.headline and "text.heading" or "text.muted")
+    local top = TITLE + (s.loadout and HEAD_H or 0)
     for _, t in ipairs(s.trees) do if t.icon then x = TREE_ICON + 6 end end
     for i, t in ipairs(s.trees) do
-        sec.rows[i] = sec.rows[i] or newTreeRow(sec, i)
-        paintTree(sec.rows[i], t, x, inner)
+        sec.rows[i] = sec.rows[i] or newTreeRow(sec)
+        paintTree(sec.rows[i], t, x, top + (i - 1) * TREE_H, inner)
     end
     for i = #s.trees + 1, #sec.rows do sec.rows[i]:Hide() end
-    return TITLE + HEAD_H + #s.trees * TREE_H + 6
+    return top + #s.trees * TREE_H + 6
 end
 
 -- ── the whereabouts ─────────────────────────────────────────────────────────────────────────
 
 --- @param parent table
 --- @return table
-function CV.BuildWhereabouts(parent) return CV.BuildSection(parent, L["Whereabouts"]) end
+function CV.BuildWhereabouts(parent, onClick)
+    local sec = CV.BuildSection(parent, L["Whereabouts"])
+    CV.AddLink(sec, L["See all"], L["Every sighting kept, with time and place"], onClick)
+    return sec
+end
 
 --- Paint the model's whereabouts section `s`.
 --- @param sec table
@@ -872,6 +882,7 @@ function CV.BuildWhereabouts(parent) return CV.BuildSection(parent, L["Whereabou
 --- @return number
 function CV.PaintWhereabouts(sec, s, width)
     if not s then return 0 end
+    CV.ShowLink(sec, s.seen)
     return CV.PaintLines(sec, {
         { L["Last in"], s.last }, { L["Often in"], s.zones }, { L["Leveling"], s.pace },
         { L["Guilds"], s.guilds, tip = s.guildsTip },

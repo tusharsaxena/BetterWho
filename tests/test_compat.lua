@@ -151,7 +151,10 @@ test("compat_classes_per_client: races follow the client and the player's factio
         assertTrue(not all["Pandaren"] and not all["Blood Elf"], "no Retail-only race on Forever")
         local n = 0
         for _ in pairs(all) do n = n + 1 end
-        assertEqual(n, 8)
+        assertEqual(n, 10)
+        -- red under: the eight vanilla races alone (a split by race never asked for the two Skyborne)
+        assertTrue(alliance["High Order Skyborne"] and not alliance["Windshaper Skyborne"])
+        assertTrue(horde["Windshaper Skyborne"] and not horde["High Order Skyborne"])
     else
         assertTrue(horde["Pandaren"] and alliance["Pandaren"], "Pandaren is neutral on Retail")
         assertTrue(horde["Blood Elf"] and alliance["Void Elf"], "Retail's own races")

@@ -5,7 +5,7 @@ local _, NS = ...
 -- player has gone. Adapted from Drop Watcher's inspect broker, cut down to what a card needs.
 --
 -- WHAT IS STORED. person.inspect = { t, ilvl, items = {[slot] = link}, slots = {[slot] = state}, partial,
--- spec, talents, trees, treesT, ranks, pvp, nearby } (docs/schema.md): `t` the time of the read, `ilvl` the client's
+-- spec, talents, trees, treesT, ranks, pvp, nearby, level } (docs/schema.md): `t` the time of the read, `ilvl` the client's
 -- equipped item level, `items` the links that answered, `slots` what is known of each of the GEAR_SLOTS
 -- (below), `partial` true for a read that ended with a slot whose link never came (a known link may still
 -- fill it), `spec` the specialization id (class-wide on WoW Forever, forever-quirks-§6), `talents` the
@@ -17,13 +17,15 @@ local _, NS = ...
 -- level (the client cleared its inspect first) stores nothing.
 -- Secret values are skipped field by field (spec §6.1).
 --
--- AUTO AND MANUAL. Request(unit, manual). Auto requests come from PLAYER_TARGET_CHANGED (the target)
--- and the roster (each member, one pass a second after a burst settles); they run only with *Inspect
+-- AUTO AND MANUAL. Request(unit, manual). Auto requests come from modules/InspectWhen.lua (the target, the
+-- group, a trade, a duel; it also tries again for whoever is out of range); they run only with *Inspect
 -- automatically* (`capture.inspect`) and *Record in the open world* (`capture.world`) on, only out
 -- of combat, and never again inside TTL seconds of the person's last inspect (PARTIAL_TTL when that one
--- ended with slots still pending: soon, but not at every target swap). A manual request (the card's
+-- ended with slots still pending: soon, but not at every target swap), unless the player's level is another than
+-- at that inspect (`level`). A manual request (the card's
 -- Inspect, the unit-frame menu) ignores the switches and the TTL and goes ahead of every auto
--- job. None inspects a non-player, the player, or a unit whose name or GUID is secret.
+-- job. None inspects a non-player, the player, or a unit whose name or GUID is secret. Turning either switch off
+-- drops the auto jobs that wait (DropAutomatic).
 --
 -- THE QUEUE. One job per GUID, manual ones first, each in arrival order, at most QUEUE_CAP. One
 -- NotifyInspect is in flight at a time, at least SPACING seconds after the last one (anyone's: the
@@ -31,12 +33,13 @@ local _, NS = ...
 -- job queued in combat is sent when PLAYER_REGEN_ENABLED arrives) and while Blizzard's inspect window
 -- is open, so the player's own inspect is never taken over. At send time the job's unit is found
 -- again by GUID (a token can move); a job whose player is gone, cannot be inspected or is out of
--- range is dropped, not retried: the next target change or roster pass asks again.
+-- range is dropped from the queue: modules/InspectWhen.lua's looks bring a target or a group member back.
 --
 -- NEARBY. With *Inspect nearby players* (`capture.inspectNearby`) on besides the two switches above, a
 -- player whose nameplate appears or who is under the mouse is noted, the last NEARBY_QUEUE of them, and one is
 -- inspected when nothing else waits: NEARBY_SPACING seconds after the last inspect (anyone's), out of
--- combat, inside the same TTL, and never where sightings are not recorded (NS.Capture.IsExcluded). One who
+-- combat, inside the same TTL, and never where a sighting from that nameplate or from the mouse is not recorded
+-- (NS.Capture.IsExcludedFor: a zone never recorded, by default a nameplate in a capital). One who
 -- has gone or cannot be inspected is dropped; one still too far away is tried again at the next turn.
 -- THE HANDLER is O(1), for a crowded city: one flag (NEARBY_ON, the three switches resolved), one GUID, two lookups in the store and a look
 -- through the few noted. Someone the store does not know by GUID is no player or was not recorded, so
@@ -76,7 +79,9 @@ local _, NS = ...
 -- are read at the next frame, not after the ranks.
 --
 -- FORGOTTEN MEANWHILE. A read stores several times. Once its player has no inspect any more (Forget, Purge), it
--- stores nothing further.
+-- stores nothing further. A player forgotten while in a group is not inspected by itself again until that group ends,
+-- and one forgotten outside a group not before they are met again (`forgotten`): an inspect would make them known
+-- once more. A request by hand ends it. The session remembers it, nothing is saved.
 --
 -- THE STATISTICS are another request (modules/InspectStats.lua), which each stored read hands its player to
 -- once it is over and the queue may move on. A target, a group member or a nearby player whose inspect is still
@@ -84,10 +89,12 @@ local _, NS = ...
 --
 -- COSTS. Memory only besides the stored read: the queue and the flight. modules/Capture.lua records
 -- the inspect's sighting from the same INSPECT_READY; this module never records sightings. The
--- inspect is stored whatever the sighting exclusions say (they gate sightings, as for groups).
+-- inspect of a player already known is stored whatever the sighting exclusions say (they gate sightings, as
+-- for groups). An automatic one of a stranger is not made where a target is not recorded; one made by hand (ByHand)
+-- makes them known, but in a zone never recorded it is only shown (Store.ShowInspect).
 --
--- THE EDGE. INSPECT_READY, INSPECT_HONOR_UPDATE, PLAYER_TARGET_CHANGED, GROUP_ROSTER_UPDATE,
--- NAME_PLATE_UNIT_ADDED, UPDATE_MOUSEOVER_UNIT and PLAYER_REGEN_ENABLED are NS.FEATURE_EVENTS rows, shared with the other modules' rows through core/BetterWho.lua's
+-- THE EDGE. INSPECT_READY, INSPECT_HONOR_UPDATE, NAME_PLATE_UNIT_ADDED,
+-- UPDATE_MOUSEOVER_UNIT and PLAYER_REGEN_ENABLED are NS.FEATURE_EVENTS rows, shared with the other modules' rows through core/BetterWho.lua's
 -- dispatcher. The stand-down releases an inspect in flight and forgets the queue; the hook stays
 -- installed (it cannot be removed) and does nothing while stood down.
 
@@ -103,7 +110,6 @@ Inspect.TTL           = 3600   -- seconds: an auto request inside this of the la
                                -- *Re-inspect delay*, kept here by settings/PageRows.lua
 Inspect.NEARBY_ON     = true   -- the three switches of a nearby inspect all on (NEARBY); kept here by
                                -- settings/PageRows.lua, since a crowd's events ask it
-Inspect.ROSTER_DELAY  = 1      -- seconds: a burst of GROUP_ROSTER_UPDATE becomes one pass
 Inspect.QUEUE_CAP     = 40     -- jobs; a raid's worth
 Inspect.RECHECK       = 1      -- seconds between looks while Blizzard's inspect window holds the queue
 Inspect.RETRY_EVERY   = 0.6    -- seconds between two reads of the slots still pending
@@ -135,6 +141,8 @@ local queue, seq = {}, 0
 local nearby, nearbyStored = {}, 0   -- the players noted, oldest first; the inspects stored since a prune
 local inFlight, lastNotifyAt
 local current, owed = nil, {}     -- WHOSE FIGURES
+local misses = {}                 -- [guid] = the target's, group's and manual inspects in a row that missed (Inspect.Misses)
+local forgotten = {}              -- [guid] = a player taken out of the store: true while their group lasts, then false
 local timers = {}
 local notifying = false   -- true while this module calls NotifyInspect, so the hook knows its own
 local counters = { requested = 0, sent = 0, stored = 0, timeouts = 0, nearby = 0, ranks = 0 }
@@ -176,10 +184,13 @@ function Inspect.QueueState()
         nearby = #nearby }
 end
 
--- The flight is over: its timeout canceled, and the client's inspect released when it was ours and
--- Blizzard's inspect window has not taken it.
+-- The flight is over: its timeout canceled, whether it brought anything noted, and the client's inspect released
+-- when it was ours and Blizzard's inspect window has not taken it.
 local function endFlight()
     local f = inFlight
+    if f and not (f.nearby or f.dropped) then
+        misses[f.guid] = (f.partial or not f.stored) and (misses[f.guid] or 0) + 1 or nil
+    end
     inFlight = nil
     cancel("ready")
     if f and f.ours and not NS.Compat.IsInspectFrameShown() then
@@ -193,32 +204,37 @@ function Inspect.Reset()
     if inFlight then endFlight() end
     for name in pairs(timers) do cancel(name) end
     queue, seq, lastNotifyAt = {}, 0, nil
-    nearby, current, owed = {}, nil, {}
+    nearby, current, owed, misses, forgotten = {}, nil, {}, {}, {}
+    if NS.InspectWhen then NS.InspectWhen.Reset() end
 end
 
 -- ── finding a player's unit ──────────────────────────────────────────────────────────────────
 
-local function names(unit, guid)
-    return NS.Compat.UnitGUID(unit) == guid
+local function holds(unit, guid) return NS.Compat.UnitGUID(unit) == guid end
+
+local function isNamed(unit, key)
+    local who = NS.Compat.UnitPlayer(unit)
+    return who ~= nil and NS.Store.Key(who.name, who.realm) == key
 end
 
 local PLATES = {}
 for i = 1, 40 do PLATES[i] = "nameplate" .. i end
 
--- The unit holding `guid` now: the hint first, then target, focus, mouseover, the group and the
--- nameplates. Asked when an inspect is sent and read, never for an event of the crowd's.
-local function unitFor(guid, hint)
-    if hint and names(hint, guid) then return hint end
-    for _, unit in ipairs({ "target", "focus", "mouseover" }) do
-        if names(unit, guid) then return unit end
-    end
-    for _, unit in ipairs(NS.Compat.GroupUnits()) do
-        if names(unit, guid) then return unit end
-    end
-    for _, unit in ipairs(PLATES) do
-        if names(unit, guid) then return unit end
+-- The first of target, focus, mouseover, the group and the nameplates for which `matches(unit, wanted)`. Walked
+-- when an inspect is sent and read and for a duel, never for an event of the crowd's.
+local function findUnit(matches, wanted)
+    for _, list in ipairs({ { "target", "focus", "mouseover" }, NS.Compat.GroupUnits(), PLATES }) do
+        for _, unit in ipairs(list) do
+            if matches(unit, wanted) then return unit end
+        end
     end
     return nil
+end
+
+-- The unit holding `guid` now, the hint first.
+local function unitFor(guid, hint)
+    if hint and holds(hint, guid) then return hint end
+    return findUnit(holds, guid)
 end
 
 --- The unit holding the player `guid` now, the unit `hint` first, or nil (modules/InspectStats.lua's too).
@@ -226,6 +242,15 @@ end
 --- @param hint string|nil
 --- @return string|nil
 function Inspect.UnitFor(guid, hint) return unitFor(guid, hint) end
+
+--- The unit in sight of the player called `name` ("Name" or "Name-Realm", as an event gives it), or nil.
+--- @param name string|nil
+--- @return string|nil
+function Inspect.UnitNamed(name)
+    if NS.Compat.IsSecret(name) then return nil end
+    local key = NS.Store.Key(name)
+    return key and findUnit(isNamed, key) or nil
+end
 
 -- ── the read ─────────────────────────────────────────────────────────────────────────────────
 
@@ -332,6 +357,7 @@ end
 -- A read was stored for the first time: count it, and prune once a session has stored enough nearby ones.
 local function noteStored(rd)
     rd.stored = true
+    if rd.flight then rd.flight.stored = true end
     counters.stored = counters.stored + 1
     if not rd.nearby then return end
     nearbyStored = nearbyStored + 1
@@ -340,15 +366,25 @@ local function noteStored(rd)
     NS.Capture.SchedulePrune()
 end
 
--- Store what the read `rd` knows so far on the player `who`.
+-- Whether the read `rd` of the player `who` is shown and not kept: a stranger's in a zone never recorded, and all of
+-- that read, wherever it ends.
+local function isGuest(rd, who)
+    if NS.Store.LastInspect(rd.guid, NS.Store.Key(who.name, who.realm)) then return false end
+    rd.guest = rd.guest or (not rd.stored and NS.Capture.IsExcludedFor((NS.Compat.ZoneText()), "inspect", true))
+    return rd.guest
+end
+
+-- Store what the read `rd` knows so far on the player `who`, or show it (isGuest).
 local function store(rd, who)
-    if rd.stored and not select(2, NS.Store.LastInspect(rd.guid)) then return end   -- FORGOTTEN MEANWHILE
-    local key = NS.Store.SetInspect(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
+    local guest = isGuest(rd, who)
+    if rd.stored and not guest and not select(2, NS.Store.LastInspect(rd.guid)) then return end   -- FORGOTTEN MEANWHILE
+    local set = guest and NS.Store.ShowInspect or NS.Store.SetInspect
+    local key = set(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
         ids = rd.ids, spec = rd.spec, talents = rd.talents, trees = rd.trees, ranks = rd.ranks, pvp = rd.pvp,
         nearby = rd.nearby })
     if key and not rd.stored then noteStored(rd) end
     NS.Debug(TAG, "read %s (try %d): %s, %d slots pending", tostring(key or rd.guid), rd.tries,
-        key and "stored" or "nothing to store", countSlots(rd.slots, "pending"))
+        key and (guest and "shown" or "stored") or "nothing to store", countSlots(rd.slots, "pending"))
 end
 
 -- Read `unit` (which holds the read's GUID) and store what is better than before.
@@ -428,7 +464,7 @@ local function pick()
     while #queue > 0 do
         local job = table.remove(queue, 1)
         local unit = unitFor(job.guid, job.unit)
-        if unit and NS.Compat.CanInspect(unit) and NS.Compat.InInspectRange(unit) then return job, unit end
+        if unit and Inspect.InReach(unit) then return job, unit end
         NS.Debug(TAG, "dropped %s: %s", tostring(job.guid), unit and "cannot inspect now" or "gone")
     end
     return nil
@@ -464,31 +500,43 @@ local function freshFor(ins)
     return math.min(Inspect.PARTIAL_TTL, Inspect.TTL)
 end
 
--- Whether the stored inspect `last` (nil for none) is recent enough not to be asked for again.
-local function isFresh(last)
-    return last ~= nil and last.t ~= nil and Inspect.stamp() - last.t < freshFor(last)
+-- Whether the stored inspect `last` (nil for none) of a player now at `level` (nil when the client hides it) is
+-- recent enough not to be asked for again: another level is another build.
+local function isFresh(last, level)
+    if not (last and last.t) or Inspect.stamp() - last.t >= freshFor(last) then return false end
+    return level == nil or last.level == nil or last.level == level
 end
 
--- Whether a nearby player with the stored inspect `last` has nothing to be asked for.
-local function isSettled(guid, last)
-    return isFresh(last) and not NS.InspectStats.Missing(guid)
+-- Whether a nearby player at `level` with the stored inspect `last` has nothing to be asked for.
+local function isSettled(guid, last, level)
+    return isFresh(last, level) and not NS.InspectStats.Missing(guid)
+end
+
+-- Whether the player `guid`, whom the store has under `key` (nil: does not know), was forgotten and is to stay so
+-- (FORGOTTEN MEANWHILE).
+local function isForgotten(guid, key)
+    local grouped = forgotten[guid]
+    return grouped == true or (grouped == false and key == nil)
 end
 
 -- ── nearby players ───────────────────────────────────────────────────────────────────────────
 
 -- The first noted player who can be inspected now, with their unit and whether only their statistics are
--- missing. One who has gone, cannot be inspected or was inspected meanwhile is dropped; one out of range stays noted.
+-- missing. One who has gone, cannot be inspected, was inspected meanwhile or is not recorded here is dropped; one
+-- out of range stays noted.
 local function pickNearby()
-    local i = 1
+    local i, zone = 1, (NS.Compat.ZoneText())
     while nearby[i] do
         local job = nearby[i]
         local unit = unitFor(job.guid, job.unit)
         local _, last = NS.Store.LastInspect(job.guid)
-        if not unit or isSettled(job.guid, last) or not NS.Compat.CanInspect(unit) then
+        local level = unit and NS.Compat.UnitLevel(unit)
+        if not unit or isSettled(job.guid, last, level) or NS.Capture.IsExcludedFor(zone, job.source)
+            or not NS.Compat.CanInspect(unit) then
             table.remove(nearby, i)
         elseif NS.Compat.InInspectRange(unit) then
             table.remove(nearby, i)
-            return job, unit, isFresh(last)
+            return job, unit, isFresh(last, level)
         else
             i = i + 1
         end
@@ -500,7 +548,7 @@ end
 -- arms this again.
 local function pumpNearby()
     if NS.IsStoodDown() or inFlight or #queue > 0 or parked() then return end
-    if not Inspect.NEARBY_ON or NS.Capture.IsExcluded((NS.Compat.ZoneText())) then
+    if not Inspect.NEARBY_ON then
         nearby = {}
         return
     end
@@ -523,22 +571,27 @@ armNearby = function(atLeast)
 end
 
 --- Note the player `unit` shows (a nameplate, the mouse) for a nearby inspect (NEARBY). O(1): one GUID, the
---- store's two lookups and the few already noted.
+--- store's two lookups, the zone the capture has just read for the same event and the few already noted. The zone is
+--- read again at the turn (pickNearby).
 --- @param unit string
-function Inspect.Nearby(unit)
+--- @param source string "nameplate" or "mouseover"
+function Inspect.Nearby(unit, source)
     if NS.IsStoodDown() or not Inspect.NEARBY_ON or parked() then return end
     local guid = NS.Compat.UnitGUID(unit)
     if not guid then return end
     local key, last = NS.Store.LastInspect(guid)
-    if not key or isSettled(guid, last) then return end
+    if not key or isForgotten(guid, key) or NS.Capture.IsExcludedFor(NS.Capture.LastZone(), source)
+        or isSettled(guid, last, last and NS.Compat.UnitLevel(unit))
+        or NS.Capture.WasOtherSide(guid) then return end
     for _, job in ipairs(nearby) do
         if job.guid == guid then
             job.unit = unit
+            if source == "mouseover" then job.source = source end   -- pointing at someone outranks their nameplate
             return
         end
     end
     if #nearby >= Inspect.NEARBY_QUEUE then table.remove(nearby, 1) end
-    nearby[#nearby + 1] = { guid = guid, unit = unit, nearby = true }
+    nearby[#nearby + 1] = { guid = guid, unit = unit, source = source, nearby = true }
     armNearby()
 end
 
@@ -561,12 +614,62 @@ local function insert(job)
     table.insert(queue, at, job)
 end
 
+-- Whether a player the store does not know may not be made known here by an automatic inspect.
+local function isUnrecorded()
+    return NS.Capture.IsExcludedFor((NS.Compat.ZoneText()), "target")
+end
+
 -- Why an auto request for `who` is not queued, or nil when it may be.
 local function autoRefusal(who)
-    if setting("inspect") == false or setting("world") == false then return "off" end
+    if not Inspect.IsAuto() then return "off" end
     if parked() then return "combat" end
-    local _, last = NS.Store.LastInspect(who.guid, NS.Store.Key(who.name, who.realm))
-    return isFresh(last) and "fresh" or nil
+    local key, last = NS.Store.LastInspect(who.guid, NS.Store.Key(who.name, who.realm))
+    if isForgotten(who.guid, key) then return "forgotten" end
+    if isFresh(last, who.level) then return "fresh" end
+    return not key and isUnrecorded() and "unrecorded" or nil
+end
+
+-- What modules/InspectWhen.lua asks before it asks for anyone.
+
+--- Whether the switches of the automatic inspects are on.
+--- @return boolean
+function Inspect.IsAuto() return setting("inspect") ~= false and setting("world") ~= false end
+
+--- Why an automatic request for `who` (Compat.UnitPlayer's shape) would not be queued, as Request answers it, or
+--- nil when it would.
+--- @param who table
+--- @param unit string the unit it was read from
+--- @return string|nil
+function Inspect.Refusal(who, unit)
+    return NS.Capture.IsOtherSide(unit, who.faction) and "otherside" or autoRefusal(who)
+end
+
+--- Whether the player `guid` is queued or in flight already, for more than the nearby pass.
+--- @param guid string
+--- @return boolean
+function Inspect.IsAsked(guid)
+    if inFlight and inFlight.guid == guid and not (inFlight.nearby or inFlight.dropped) then return true end
+    return findJob(guid) ~= nil
+end
+
+--- Whether `unit` can be inspected from here.
+--- @param unit string
+--- @return boolean
+function Inspect.InReach(unit) return NS.Compat.CanInspect(unit) and NS.Compat.InInspectRange(unit) end
+
+--- How many inspects of the player `guid` in a row stored nothing (no answer, or an empty one) or ended with an item
+--- still loading.
+--- @param guid string
+--- @return number
+function Inspect.Misses(guid) return misses[guid] or 0 end
+
+--- Whether the inspect of the player `guid` now asked for or answered is one the player made: by hand here, or in
+--- Blizzard's own inspect window.
+--- @param guid string
+--- @return boolean
+function Inspect.ByHand(guid)
+    if inFlight and inFlight.guid == guid and inFlight.manual then return true end
+    return NS.Compat.InspectWindowGUID() == guid
 end
 
 -- Queue `guid`'s inspect, or refresh the job already queued for it (a manual request jumps the auto
@@ -588,21 +691,32 @@ local function enqueue(guid, unit, manual)
     return true
 end
 
+-- The player `unit` is, or nil and why they may not be asked for: "otherside", or nothing for no player.
+local function askable(unit)
+    if NS.IsStoodDown() then return nil end
+    local who = NS.Compat.UnitPlayer(unit)
+    if not (who and who.guid) then return nil end
+    if NS.Capture.IsOtherSide(unit, who.faction) then return nil, "otherside" end
+    return who
+end
+
 --- Ask for `unit`'s inspect. `manual` (the card, a unit menu) ignores the switches and the TTL and
 --- jumps the auto queue; one already in flight for a nearby player becomes this request's. Answers "queued" (queued, already queued or in flight), or for an auto
---- request "off" (a switch), "combat" or "fresh" (inspected inside TTL seconds, or PARTIAL_TTL); nil for
+--- request, "otherside" (the other faction's player, by hand too), "off" (a switch), "combat", "forgotten" (FORGOTTEN MEANWHILE), "fresh" (inspected inside TTL seconds, or
+--- PARTIAL_TTL) or "unrecorded" (a stranger, where a target is not recorded); nil for
 --- a stood-down addon, no unit, a non-player, the player or a secret name or GUID.
 --- @param unit string
 --- @param manual boolean|nil
 --- @return string|nil
 function Inspect.Request(unit, manual)
-    if NS.IsStoodDown() then return nil end
-    local who = NS.Compat.UnitPlayer(unit)
-    if not (who and who.guid) then return nil end
+    local who, why = askable(unit)
+    if not who then return why end
     local guid = who.guid
     counters.requested = counters.requested + 1
     local mine = inFlight and inFlight.guid == guid and not inFlight.dropped
-    if not manual then
+    if manual then
+        forgotten[guid] = nil
+    else
         local refusal = autoRefusal(who)
         -- the flight's own first read is what makes its player fresh
         if refusal and not (mine and refusal == "fresh") then
@@ -627,10 +741,11 @@ local function without(list, guid)
 end
 
 --- Drop every inspect asked for of the player `guid` (nil: of everyone), for Store.Forget and Store.Purge,
---- so none stores the person again. One sent and not answered stays in flight, `dropped`, until its
---- INSPECT_READY or timeout, since that answer is still to come.
+--- so none stores the person again, nor an automatic one later (FORGOTTEN MEANWHILE). One sent and not answered stays
+--- in flight, `dropped`, until its INSPECT_READY or timeout, since that answer is still to come.
 --- @param guid string|nil
 function Inspect.Forget(guid)
+    if guid then forgotten[guid] = #NS.Compat.GroupUnits() > 0 end
     queue, nearby = guid and without(queue, guid) or {}, guid and without(nearby, guid) or {}
     for name in pairs(timers) do
         if name == "read:" .. (guid or "") or (not guid and name:find("^read:")) then cancel(name) end
@@ -642,6 +757,23 @@ function Inspect.Forget(guid)
     end
     endFlight()
     schedulePump(0)
+end
+
+--- The group changed: with it over, a member forgotten in it is one met outside (FORGOTTEN MEANWHILE).
+function Inspect.OnRoster()
+    if next(forgotten) == nil or #NS.Compat.GroupUnits() > 0 then return end
+    for guid in pairs(forgotten) do forgotten[guid] = false end
+end
+
+--- An automatic inspect's switch was turned off (settings/PageRows.lua, ApplyCache): nobody waits for one any more,
+--- nor for the statistics behind one. What was asked for by hand stays, and so does the inspect in flight.
+function Inspect.DropAutomatic()
+    local kept = {}
+    for _, job in ipairs(queue) do
+        if job.manual then kept[#kept + 1] = job end
+    end
+    queue, nearby = kept, {}
+    NS.InspectStats.DropAutomatic()
 end
 
 --- NotifyInspect was called (the hook). Anyone's call restarts the spacing; another's call while
@@ -697,10 +829,33 @@ step = function(rd)
         if holdForHonor(rd) then return end
     end
     if rd.flight and inFlight == rd.flight then
+        rd.flight.partial = countSlots(rd.slots, "pending") > 0
         endFlight()
         schedulePump(0)
     end
     if who and rd.stored then NS.InspectStats.After(rd.guid, unit, rd.flight and rd.flight.manual) end
+end
+
+-- Whether an inspect nobody here asked for may be stored: not one of a player who was forgotten, nor one that would
+-- make a stranger known where a target is not recorded, unless the player made it.
+local function mayStore(guid, unit)
+    if Inspect.ByHand(guid) then
+        forgotten[guid] = nil
+        return true
+    end
+    local who = NS.Compat.UnitPlayer(unit)
+    if not who then return false end
+    local key = NS.Store.LastInspect(guid, NS.Store.Key(who.name, who.realm))
+    return not isForgotten(guid, key) and (key ~= nil or not isUnrecorded())
+end
+
+-- The unit to read the inspect of `guid` from, answered to our flight `f` or to nobody here (nil); nil for none.
+local function unitToRead(guid, f)
+    if f and f.dropped then return nil end
+    local unit = unitFor(guid, f and f.unit)
+    if unit and NS.Capture.IsOtherSide(unit, NS.Compat.UnitFaction(unit)) then return nil end
+    if f then return unit end
+    return unit and mayStore(guid, unit) and unit or nil
 end
 
 addon.OnInspectReady = function(_, _, guid)
@@ -711,7 +866,7 @@ addon.OnInspectReady = function(_, _, guid)
         f.readyAt = f.readyAt or Inspect.now()
         cancel("ready")
     end
-    local unit = not (f and f.dropped) and unitFor(guid, f and f.unit)
+    local unit = unitToRead(guid, f)
     if not unit then
         if f then endFlight() schedulePump(0) end
         return
@@ -740,21 +895,8 @@ addon.OnInspectHonor = function()
     step(rd)
 end
 
-addon.OnInspectNameplate = function(_, _, unit) Inspect.Nearby(unit) end
-addon.OnInspectMouseover = function() Inspect.Nearby("mouseover") end
-
-addon.OnInspectTarget = function()
-    if NS.IsStoodDown() then return end
-    Inspect.Request("target", false)
-end
-
-addon.OnInspectRoster = function()
-    if timers.roster or NS.IsStoodDown() then return end
-    timers.roster = addon:ScheduleTimer(function()
-        timers.roster = nil
-        for _, unit in ipairs(NS.Compat.GroupUnits()) do Inspect.Request(unit, false) end
-    end, Inspect.ROSTER_DELAY)
-end
+addon.OnInspectNameplate = function(_, _, unit) Inspect.Nearby(unit, "nameplate") end
+addon.OnInspectMouseover = function() Inspect.Nearby("mouseover", "mouseover") end
 
 addon.OnInspectRegen = function()
     if NS.IsStoodDown() or (#queue == 0 and #nearby == 0) then return end
@@ -766,8 +908,6 @@ EV[#EV + 1] = { "INSPECT_READY", "OnInspectReady" }
 EV[#EV + 1] = { "INSPECT_HONOR_UPDATE", "OnInspectHonor" }
 EV[#EV + 1] = { "NAME_PLATE_UNIT_ADDED", "OnInspectNameplate" }
 EV[#EV + 1] = { "UPDATE_MOUSEOVER_UNIT", "OnInspectMouseover" }
-EV[#EV + 1] = { "PLAYER_TARGET_CHANGED", "OnInspectTarget" }
-EV[#EV + 1] = { "GROUP_ROSTER_UPDATE", "OnInspectRoster" }
 EV[#EV + 1] = { "PLAYER_REGEN_ENABLED", "OnInspectRegen" }
 
 -- Installed once, at load: a hook cannot be removed, so it checks the latch itself.

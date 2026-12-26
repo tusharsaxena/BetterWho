@@ -64,6 +64,9 @@ answers, and whether each race filter returns that race. Assumed: Forever has th
 `core/Compat.lua`'s seed, Pandaren, Dracthyr, Earthen and Haranir neutral; `r-"<name>"` takes the
 race's English name. A race the function lists that the seed lacks, or a filter that returns nobody,
 is a finding against the seed. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
+Since then (2026-12-27) the seed has Forever's two others too, High Order Skyborne (Alliance) and Windshaper Skyborne
+(Horde), from the client's own ChrRaces table and the owner's history. Still to read: `/who r-"High Order Skyborne"`
+on an Alliance character lists that race. Result:
 
 **P-WHO7. The class filter's names.** On Forever: `/dump GetNumClasses(), C_SpecializationInfo.GetAllClassIDs()`,
 then `/who c-"Druid"` and `/who c-"Paladin"`. Read the class count and ids, and whether each filter
@@ -173,6 +176,17 @@ player, and each figure is the client's own text ("31,770", or "--" for none) (`
 `Compat.ComparisonStatistic`, `IS.READY_TIMEOUT`). If it never comes, the cards have no Statistics section and
 nothing else changes. Result:
 
+**P-BOSSKILLS. Boss kills one's own character has not made.** On Forever, set up as for P-STATS, on a player who has killed dungeon bosses
+(your group after a run is best), type
+`/run local f,G=CreateFrame("Frame"),GetComparisonStatistic f:RegisterEvent("INSPECT_ACHIEVEMENT_READY") f:SetScript("OnEvent",function() for _,i in ipairs{932,1095,1098,6137,63570} do print(i,G(i)) end end) SetAchievementComparisonUnit("target")`.
+The first is dungeons entered; the others are kills of Thaurissan, Onyxia, Aku'mai and VanCleef. Then read
+`/dump GetStatistic(1095)`: a second value `true` is the client's hidden mark on that boss. Do it on a character that has
+the kill and on one that does not, and read the `boss kills in the last statistics` line of `/bwho diagnostics`. Known: 1095
+answers for another player (the owner, 2026-12-26), and of 76 players in the owner's data seven had a boss kill, for ten
+bosses out of 34. Assumed, not proven: the client hides a boss's statistic until one's own character has the kill
+(`Compat.ComparisonStatistic`, `defaults/Statistics.lua`). If that holds, others' kills of that boss read as none, the cards' lines
+count too few, and their hover says so where a line reads 0. Result:
+
 **P-GOLD. How the client writes gold.** Right after P-STATS, on the same target, type
 `/run print((GetComparisonStatistic(328):gsub("|","||")))`. Read the raw text of *Total gold acquired*: how the
 gold, silver and copper are marked (a picture, an atlas or a letter) and how thousands are grouped. Assumed: one of
@@ -219,15 +233,17 @@ and the difficulty name (the fourth value) come back. Assumed: both answer on bo
 group entry names the dungeon and its difficulty (`Compat.InstanceInfo`). A blank difficulty leaves
 the entry without one, never an error. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
 
-**P-LOOT. Another member's loot line.** On Forever and on Retail, in a group, when another member
-loots an item:
-`/run local f=CreateFrame("Frame") f:RegisterEvent("CHAT_MSG_LOOT") f:SetScript("OnEvent",function(_,_,t,...) print(t, (select(11, ...))) end)`.
-Read the line as printed, how it spells the member's name (bare, `Name-Realm`, or on Forever the
-whole name), and whether the last value is the member's GUID. On Retail, also inside a dungeon, add
-`issecretvalue(t)` to the print. Assumed: the line is the client's `LOOT_ITEM` (or `_MULTIPLE`,
-`_PUSHED`, `_BONUS_ROLL`) GlobalString filled in, the name as the chat writes it (the realm only for
-another realm's player), and the GUID is the looter's; a secret line is skipped
-(`modules/Groups.lua`). Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
+**P-CONTACT. Who a whisper, an invite, a trade and a duel are with.** On Forever and on Retail, with a second player
+(on Retail also one from another realm), type
+`/run local f=CreateFrame("Frame") for _,e in ipairs{"CHAT_MSG_WHISPER","CHAT_MSG_WHISPER_INFORM","PARTY_INVITE_REQUEST","TRADE_SHOW","DUEL_REQUESTED","DUEL_TO_THE_DEATH_REQUESTED"} do print(e,pcall(f.RegisterEvent,f,e)) end f:SetScript("OnEvent",function(_,e,a,b,...) print(e,e:find("WHISPER") and b or a,UnitIsPlayer("NPC"),UnitGUID("NPC"),UnitName("NPC")) end)`
+and `/dump ERR_INVITE_PLAYER_S`. Whisper each other, invite each other, open a trade, ask each other to a duel. Read
+that every event name prints `true`; how each event spells the name (`Name-Realm`, a bare name, or on Forever the whole
+name); what the trade prints for `NPC` (true, the player's GUID, their name); and that your own invite prints a system
+line shaped as `ERR_INVITE_PLAYER_S`, with the name spelled the same way. Assumed: all of that holds, the unit `NPC` is
+the other player during a trade, and on Retail a bare name in a duel or an invite comes with a GUID that tells the realm
+(`core/CompatContact.lua`). A name spelled another way would make a second person of them. On Retail, whisper
+once inside a running boss fight or keystone too: the name may be secret there, and then that whisper is not kept.
+Result:
 
 **P-ROLE. The role each member was given.** On Forever and on Retail, in a party, type
 `/run for i=1,4 do local u="party"..i if UnitExists(u) then print(u,UnitGroupRolesAssigned(u)) end end`. Do it once in
@@ -259,6 +275,18 @@ and a Druid. Assumed: Warrior Arms, Fury, Protection; Paladin Holy, Protection, 
 Shadow; Shaman Elemental, Enhancement, Restoration; Druid Balance, Feral Combat, Restoration (`TREE_ROLES` in
 `modules/PartyRun.lua`). Another order gives wrong Tank and Healer tags to players the group gave no role. Result:
 
+**P-WHEN. What sets off an inspect.** On Forever and on Retail type
+`/run local f=CreateFrame("Frame") for _,e in ipairs{"READY_CHECK","TRADE_SHOW","DUEL_REQUESTED","DUEL_TO_THE_DEATH_REQUESTED"} do print(e,pcall(f.RegisterEvent,f,e)) end f:SetScript("OnEvent",function(_,e,a) print(e,a,UnitName("npc")) end)`.
+Read whether the four names print `true`. Then have another player start a ready check, trade with you and ask you
+for a duel, and for one to the death where the game has it, one from another realm too on Retail. Assumed: `TRADE_SHOW` prints the other player's name as the unit
+`npc`, and either duel event the challenger's name, with `-Realm` for another realm and with the surname on Forever
+(`modules/InspectWhen.lua`). An event or a name that differs costs that one inspect, nothing else. Result:
+
+**P-INSPECTWINDOW. Whom Blizzard's inspect window shows.** On Forever and on Retail, open the game's inspect window on
+your target and type `/dump InspectFrame.unit, UnitName(InspectFrame.unit)`. Assumed: a unit that names that player
+(`Compat.InspectWindowGUID`). Without it, a stranger inspected in that window is not recorded in a capital while
+*In capital cities* is *Only players you look up*. Result:
+
 ## The unit tooltip
 
 **P-TIP. The game's unit tooltip.** On Forever and on Retail, type
@@ -266,8 +294,9 @@ Shadow; Shaman Elemental, Enhancement, Restoration; Druid Balance, Feral Combat,
 Read the four values, and the `unit tooltip` line of `/bwho diagnostics`. Then type
 `/run TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit,function(t,d) if t==GameTooltip then print(issecretvalue(d.guid)) end end)`
 and point at another player in the open world, in a dungeon, and in combat there. An error is an answer too; `/reload`
-stops the printing. Assumed: Retail has the first two and `RefreshData`, and prints `false` at least in the open world;
-Forever has either the first two or the third (`Compat.TooltipPlayer`, `Compat.RefreshUnitTooltip`,
+stops the printing. Blizzard's source for both clients (read 2026-12-26) has the first two and `RefreshData`, runs the post call after its own
+lines and before `Show`, with the tooltip and data that has the GUID, so `hook=postcall` is expected on both. Assumed: `false`
+is printed at least in the open world (`Compat.TooltipPlayer`, `Compat.RefreshUnitTooltip`,
 `modules/UnitTip.lua`). `hook=postcall` or `hook=script` means the lines can show. With `hook=none` there are none on
 that client, and nothing else changes. Where the GUID is secret the player is looked up by the unit instead. Result:
 

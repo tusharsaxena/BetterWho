@@ -8,7 +8,7 @@ local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 local Store, Statistics, Parse = NS.Store, NS.Statistics, NS.InspectStats.Parse
 local T0 = 1800000000
 local WHO = { name = "Sefa", realm = "Argent Dawn", guid = "Player-1-0A", class = "HUNTER" }
-local BOSS = NS.STATISTICS[T.forever and "forever" or "retail"].bosses[1]
+local BOSS = NS.STATISTICS.retail.bosses.category
 
 local function fresh(fn)
     return function()
@@ -23,7 +23,7 @@ end
 -- Statistics follow an inspect, so there is one first.
 local function put(values, t, who)
     Store.SetInspect(who or WHO, { t = t or T0, ilvl = 60 })
-    return Store.SetStatistics(who or WHO, { t = t or T0, values = values })
+    return Store.SetStatistics(who or WHO, { t = t or T0, values = values, rev = NS.STATISTICS_REV })
 end
 
 local function texts(list)
@@ -177,14 +177,32 @@ test("statistics_for: sections in order, pairs on one row, blanks left out", fre
     assertEqual(s.t, T0)
     assertEqual(texts(s.character), "Total gold acquired=4,812g; Quests completed=1,204")
     assertEqual(s.character[1].tip, "4,812g 37s 5c")
-    assertEqual(texts(s.combat), "Total kills=31,770; Honorable kills=289; Battlegrounds won / played=41 / 77 · 53%; "
-        .. "Duels won / played=18 / 25 · 72%")
-    assertEqual(s.combat[3].tip, "36 lost")
+    -- red under: honorable kills, battlegrounds and duels among the kills of creatures
+    assertEqual(texts(s.combat), "Total kills=31,770")
+    assertEqual(texts(s.pvp), "Honorable kills=289; Battlegrounds won / played=41 / 77 · 53%; Duels won / played=18 / 25 · 72%")
+    assertEqual(s.pvp[2].tip, "36 lost")
     assertEqual(texts(s.instances), "5-player dungeons entered=112; "
         .. (T.forever and "20-player" or "25-player") .. " raids entered=6")
-    assertEqual(texts(s.skills), "Cooking=300")
-    assertEqual(#s.bosses, 0)
-    assertEqual(texts(s.summary), "Total gold acquired=4,812g; Honorable kills=289; Battlegrounds won / played=41 / 77 · 53%")
+    assertEqual(texts(s.secondary), "Cooking=300")
+    assertEqual(#s.primary + #s.bosses, 0)
+    assertEqual(s.honorable.text .. "; " .. s.battlegrounds.text, "289; 41 / 77 · 53%")
+end))
+
+test("statistics_summary: gold, quests and the two kill counts, and nothing the card says elsewhere", fresh(function()
+    local key = put({ [328] = 48123705, [98] = 1204, [1197] = 31770, [107] = 25000, [588] = 289, [839] = 77, [840] = 41,
+        [319] = 18, [320] = 7, [932] = 112, [1524] = 300 })
+    -- red under: three lines at most, or the battlegrounds that stand in PvP
+    assertEqual(texts(Statistics.For(key).summary), "Total gold acquired=4,812g; Quests completed=1,204; Total kills=31,770; "
+        .. "Creatures killed=25,000")
+end))
+
+test("statistics_professions: primary and secondary apart, the highest skill first", fresh(function()
+    local s = Statistics.For(put({ [1532] = 285, [1537] = 300, [1535] = 75, [281] = 150, [1519] = 225, [1524] = 150 }))
+    assertEqual(texts(s.primary), "Mining=300; Blacksmithing=285; Enchanting=75")
+    assertEqual(s.primary[3].tip, "The highest skill reached. A profession they gave up may still be listed.")
+    -- equal skills by name
+    assertEqual(texts(s.secondary), "Fishing=225; Cooking=150; First Aid=150")
+    assertEqual(s.secondary[1].tip, nil, "nobody gives these up")
 end))
 
 test("statistics_for: a pair with one side blank, and amounts under a gold", fresh(function()
@@ -192,12 +210,12 @@ test("statistics_for: a pair with one side blank, and amounts under a gold", fre
     local s = Statistics.For(key)
     assertEqual(texts(s.character), "Total gold acquired=12s")
     -- red under: a lost streak shown as nothing at all
-    assertEqual(texts(s.combat), "Battlegrounds won / played=0 / 5 · 0%; Duels won / played=0 / 3 · 0%")
+    assertEqual(texts(s.pvp), "Battlegrounds won / played=0 / 5 · 0%; Duels won / played=0 / 3 · 0%")
     Store.Attach({})
     key = put({ [840] = 4, [1541] = 75 })
     s = Statistics.For(key)
-    assertEqual(texts(s.combat), "Battlegrounds won / played=4", "played not known: no share made up")
-    assertEqual(texts(s.summary), "Battlegrounds won / played=4", "a skill is no summary line")
+    assertEqual(texts(s.pvp), "Battlegrounds won / played=4", "played not known: no share made up")
+    assertEqual(#s.summary, 0, "neither a battleground nor a skill is a summary line")
 end))
 
 test("statistics_for: boss kills by count, the boss and the place out of the client's title", fresh(function()
@@ -220,6 +238,116 @@ test("statistics_for: boss kills by count, the boss and the place out of the cli
     assertEqual(place, nil)
 end))
 
+-- The boss sections as "label: boss n, boss n; ...".
+local function drawnSections(s)
+    local out = {}
+    for i, sec in ipairs(s.bossSections) do
+        local names = {}
+        for n, b in ipairs(sec.bosses) do names[n] = b.name .. " " .. b.n end
+        out[i] = sec.label .. ": " .. table.concat(names, ", ")
+    end
+    return table.concat(out, "; ")
+end
+
+test("statistics_bosses: a section for each kind of place, a place's bosses together", fresh(function()
+    if T.forever then
+        M.__statistics = { [BOSS] = { { 1092, "Arugal kills (Shadowfang Keep)" }, { 1093, "Mograine kills (Scarlet Monastery)" },
+            { 6786, "Whitemane kills (Scarlet Monastery)" }, { 63580, "The Wild King kills (Hyjal Summit)" },
+            { 63581, "Sonya Darkhallow kills (Barrow Deeps)" }, { 99999, "Newcomer kills (Scarlet Monastery)" } } }
+        local s = Statistics.For(put({ [1092] = 50, [1093] = 1, [6786] = 6, [63580] = 2 }))
+        -- red under: the most killed place over the higher dungeon, or a 10-player raid with no kill
+        assertEqual(drawnSections(s), "5-player dungeon bosses: Whitemane 6, Mograine 1, Arugal 50; "
+            .. "20-player raid bosses: The Wild King 2; 40-player raid bosses: ")
+        s = Statistics.For(put({ [63581] = 3, [99999] = 4 }, T0 + 1))
+        assertTrue(drawnSections(s):find("40-player raid bosses: ; 10-player raid bosses: Sonya Darkhallow 3; Other bosses: Newcomer 4", 1, true) ~= nil,
+            drawnSections(s))
+        return
+    end
+    M.__statistics = { [BOSS] = { { 41293, "Arugal kills (Shadowfang Keep)" }, { 61273, "Mograine kills (Scarlet Monastery)" },
+        { 61274, "Whitemane kills (Scarlet Monastery)" }, { 61277, "Averzian kills (Voidspire)" },
+        { 99999, "Newcomer kills (Scarlet Monastery)" } } }
+    local s = Statistics.For(put({ [41293] = 5, [61273] = 1, [61274] = 6 }))
+    assertEqual(drawnSections(s), "Dungeon bosses: Whitemane 6, Mograine 1, Arugal 5", "the most killed place first, no empty section")
+    s = Statistics.For(put({ [61277] = 2, [99999] = 3 }, T0 + 1))
+    -- red under: a boss no list has yet left out, or taken for a dungeon's
+    assertTrue(drawnSections(s):find("; Raid bosses: Averzian 2; Other bosses: Newcomer 3", 1, true) ~= nil, drawnSections(s))
+end))
+
+test("statistics_bosses: WoW Forever's dungeons by level, equal ones by name, Upper Blackrock Spire over Lower", fresh(function()
+    if not T.forever then return end
+    M.__statistics = { [BOSS] = { { 6145, "Wyrmthalak kills (Lower Blackrock Spire)" }, { 1096, "Drakkisath kills (Upper Blackrock Spire)" },
+        { 1095, "Thaurissan kills (Blackrock Depths)" }, { 63575, "Blazeroar kills (Alcaz Prison)" },
+        { 63574, "Nanaya kills (Shaper's Terrace)" }, { 15027, "Bazzalan kills (Ragefire Chasm)" },
+        { 63573, "Dirgehammer kills (Hall of Thanes)" } } }
+    local s = Statistics.For(put({ [6145] = 9, [1096] = 1, [1095] = 30, [63575] = 1, [63574] = 1, [15027] = 40, [63573] = 1 }))
+    -- red under: Lower before Upper, by name or by kills
+    assertEqual(drawnSections(s):match("^(.-);"), "5-player dungeon bosses: Nanaya 1, Drakkisath 1, Wyrmthalak 9, Blazeroar 1, "
+        .. "Thaurissan 30, Dirgehammer 1, Bazzalan 40")
+end))
+
+test("statistics_bosses: a stored figure that names no place and is on no list is no boss", fresh(function()
+    M.__statistics = { [BOSS] = { { 15329, "Has Died" }, { T.forever and 1095 or 41293, "Emperor" }, { 99999, "Newcomer kills (Hall)" } } }
+    local s = Statistics.For(put({ [15329] = 312, [T.forever and 1095 or 41293] = 2, [99999] = 1 }))
+    -- red under: "Has Died" among the bosses, or its 312 in a sum
+    assertEqual(#s.bosses, 2)
+    assertEqual(s.bosses[1].name, "Emperor", "one on the list stays, whatever its title")
+    for _, r in ipairs(s.pve) do assertTrue(tonumber(r.text) <= 2, r.label .. " " .. r.text) end
+end))
+
+test("statistics_for: two statistics of one title are one boss, with the higher count", fresh(function()
+    M.__statistics = { [BOSS] = { { 1097, "Baron Rivendare kills (Stratholme)" }, { 15031, "Baron Rivendare kills (Stratholme)" } } }
+    local s = Statistics.For(put({ [1097] = 4, [15031] = 9 }))
+    -- red under: Baron Rivendare twice, or one kill counted by both
+    assertEqual(#s.bosses, 1)
+    assertEqual(s.bosses[1].n, 9)
+end))
+
+test("statistics_pve: WoW Forever's three lines, a 0 shown, and what the game counts in the tooltip", fresh(function()
+    if not T.forever then return end
+    M.__statistics = { [BOSS] = { { 1092, "Arugal kills (Shadowfang Keep)" }, { 1093, "Mograine kills (Scarlet Monastery)" },
+        { 63580, "The Wild King kills (Hyjal Summit)" }, { 63581, "Sonya Darkhallow kills (Barrow Deeps)" } } }
+    local pve = Statistics.For(put({ [932] = 1112, [934] = 6, [1092] = 1038, [1093] = 2, [63580] = 2, [63581] = 7 })).pve
+    -- red under: the 10-player raid's kills in either raid line, or a line of 0 left out
+    assertEqual(texts(pve), "5-player boss kills=1,040; 20-player raid boss kills=2; 40-player raid boss kills=0")
+    assertEqual(pve[1].tip, "5-player dungeons entered: 1,112\nMost killed:\nArugal · Shadowfang Keep: 1,038\n"
+        .. "Mograine · Scarlet Monastery: 2")
+    assertEqual(pve[2].tip, "20-player raids entered: 6\nThe game counts one boss here, The Wild King. No other 20-player raid boss "
+        .. "is counted.\nMost killed:\nThe Wild King · Hyjal Summit: 2")
+    assertEqual(pve[3].tip, "The game counts one boss here, Onyxia. Others, such as those of Molten Core, are not counted.\n"
+        .. "0 can also mean that the game did not show this player's kills.")
+    Store.Attach({})
+    assertEqual(texts(Statistics.For(put({ [98] = 4 })).pve),
+        "5-player boss kills=0; 20-player raid boss kills=0; 40-player raid boss kills=0")
+end))
+
+test("statistics_pve: Retail's lines, the entered ones and this expansion's kills, each only with a figure", fresh(function()
+    if T.forever then return end
+    M.__statistics = { [BOSS] = { { 41293, "Arugal kills (Shadowfang Keep)" }, { 61277, "Averzian kills (Voidspire)" },
+        { 99999, "Newcomer kills (Hall)" } } }
+    local pve = Statistics.For(put({ [932] = 1112, [933] = 58, [934] = 6, [41293] = 38, [61277] = 1, [99999] = 2 })).pve
+    assertEqual(texts(pve), "5-player dungeons entered=1,112; 10-player raids entered=58; 25-player raids entered=6; "
+        .. "Dungeon boss kills=38; Raid boss kills=1; Other boss kills=2")
+    assertEqual(pve[1].tip, nil)
+    assertEqual(pve[4].tip, "Bosses of this expansion.\nMost killed:\nArugal · Shadowfang Keep: 38")
+    Store.Attach({})
+    -- red under: a row of zeros for someone who never raided
+    assertEqual(texts(Statistics.For(put({ [932] = 4 })).pve), "5-player dungeons entered=4")
+    Store.Attach({})
+    assertEqual(#Statistics.For(put({ [98] = 4 })).pve, 0)
+end))
+
+test("statistics_pve: the tooltip names the five most killed", fresh(function()
+    local ids = T.forever and { 1092, 1093, 1094, 1095, 1096, 6137 } or { 41293, 41294, 41295, 61215, 61216, 61217 }
+    local list, values = {}, {}
+    for i, id in ipairs(ids) do
+        list[i], values[id] = { id, "Boss " .. i .. " kills (Hall)" }, i
+    end
+    M.__statistics = { [BOSS] = list }
+    local pve = Statistics.For(put(values)).pve
+    assertTrue(pve[1].tip:find("Boss 6 · Hall: 6\n.*Boss 2 · Hall: 2$") ~= nil, pve[1].tip)
+    assertEqual(pve[1].tip:find("Boss 1", 1, true), nil)
+end))
+
 test("statistics_for: nobody, nothing read, and nothing to show", fresh(function()
     assertEqual(Statistics.For("nobody"), nil)
     Store.Record({ name = "Sefa", realm = "Argent Dawn", zone = "Durotar", source = "who", t = T0 })
@@ -228,7 +356,7 @@ test("statistics_for: nobody, nothing read, and nothing to show", fresh(function
 end))
 
 test("statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it", function()
-    local sections = { character = true, combat = true, instances = true, skills = true }
+    local sections = { character = true, combat = true, pvp = true, instances = true, primary = true, secondary = true }
     for client, config in pairs(NS.STATISTICS) do
         local seen = {}
         for _, r in ipairs(config.rows) do
@@ -239,9 +367,46 @@ test("statistics_ids: each client's rows are whole, once each, and what a client
                 seen[id] = true
             end
         end
-        assertTrue(#config.bosses > 0, client)
+        for _, r in ipairs(config.pve) do
+            assertTrue(r.kills and type(r.label) == "string" or r.entered ~= nil, client .. " pve row")
+            assertTrue(not r.entered or seen[r.entered], client .. " shows " .. tostring(r.entered) .. " unread")
+        end
+        local drawnKinds = {}
+        for _, sec in ipairs(config.bosses.sections) do drawnKinds[sec.kind] = type(sec.label) == "string" end
+        assertTrue(drawnKinds.other, client)
+        -- each boss once, never a figure of the rows, and in a kind the window has a section for
+        local bosses = 0
+        for id, kind in pairs(Statistics.Bosses(config)) do
+            bosses = bosses + 1
+            assertTrue(not seen[id], client .. " has " .. id .. " as a row and a boss")
+            assertTrue(drawnKinds[kind], client .. " draws no " .. tostring(kind))
+        end
+        assertTrue(bosses > 30, client)
         assertEqual(seen[1540] == true, client == "retail", "Jewelcrafting")
         assertEqual(seen[64184] == true, client == "forever", "40-player raids")
         assertEqual(seen[933] == true, client == "retail", "10-player raids")
     end
 end)
+
+test("statistics_ids: WoW Forever's bosses are the fixed list, and Retail's the client's own", function()
+    local ids = Statistics.FixedBosses(NS.STATISTICS.forever)
+    assertEqual(#ids, 34)
+    for i = 2, #ids do assertTrue(ids[i] > ids[i - 1], "in order, once each") end
+    local kinds = Statistics.Bosses(NS.STATISTICS.forever)
+    assertEqual(table.concat({ kinds[1098], kinds[1097], kinds[15031], kinds[63580], kinds[63581] }, " "),
+        "raid40 dungeon dungeon raid20 raid10")
+    for _, list in pairs(NS.STATISTICS.forever.bosses.kinds) do
+        for _, place in ipairs(list) do assertTrue(place.level >= 13 and place.level <= 60, "each place has its level") end
+    end
+    assertEqual(Statistics.FixedBosses(NS.STATISTICS.retail), nil)
+    assertEqual(Statistics.Bosses(NS.STATISTICS.retail)[61307], "raid")
+end)
+
+test("statistics_pve_rev: kills never asked for are not drawn as 0", fresh(function()
+    if not T.forever then return end   -- Retail draws a PvE line only with a figure
+    local key = put({ [98] = 10 })
+    assertEqual(#Statistics.For(key).pve, 3, "asked for: a 0 each")
+    Store.SetStatistics(WHO, { t = T0 + 1, values = { [98] = 10 } })
+    -- red under: a 0 for someone read with a list that had no bosses
+    assertEqual(#Statistics.For(key).pve, 0)
+end))

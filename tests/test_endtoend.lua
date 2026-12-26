@@ -56,7 +56,7 @@ local function world(fn)
         NS.Inspect.now = function() return clock end
         local function stamp() return T0 + clock end
         NS.Inspect.stamp, NS.Capture.now, NS.CardData.now, NS.Groups.now = stamp, stamp, stamp, stamp
-        m.__context.zone = "Elwynn Forest"
+        m.__context.zone, m.__context.faction = "Elwynn Forest", "Horde"   -- the sample people's side
         local w = { NS = NS, m = m, units = m.__units, fire = m.__fireEvent }
         function w.tick(s) clock = clock + s end
         function w.settle()
@@ -80,20 +80,27 @@ end
 
 local function key(w, u) return w.NS.Store.Key(u.name .. (T.forever and " " .. u.realm or ""), u.realm) end
 
--- The full card and the popup on `u`, as { name, guild, tags, talents, pvp } each.
+-- The lines a card's section shows, "label=figure" each.
+local function lines(sec)
+    local out = {}
+    for _, r in ipairs(sec:IsShown() and (sec.pairs or sec.kv) or {}) do
+        if r:IsShown() then out[#out + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
+    end
+    return table.concat(out, ",")
+end
+
+-- The full card and the popup on `u`, as { name, guild, line, trees, pvp } each.
 local function fullCard(w, u)
     w.NS.MainWindow.ShowCard(key(w, u))
     local card = w.NS.Window.Frame().cardHost.card
-    local out = { name = card.header.name:GetText(), guild = card.header.guild:GetText(), pvp = {}, trees = {} }
-    local talents, pvp = card.sections.talents, card.sections.pvp
-    out.talents = talents:IsShown() and talents.head.text:GetText() or nil
+    local out = { name = card.header.name:GetText(), guild = card.header.guild:GetText(), trees = {},
+        pvp = lines(card.sections.pvp) }
+    local talents = card.sections.talents
+    out.line = card.header.line:GetText()
     for _, r in ipairs(talents:IsShown() and talents.rows or {}) do
         if r:IsShown() then out.trees[#out.trees + 1] = r.name:GetText() .. " " .. r.points:GetText() end
     end
-    for _, r in ipairs(pvp:IsShown() and pvp.kv or {}) do
-        if r:IsShown() then out.pvp[#out.pvp + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
-    end
-    out.trees, out.pvp = table.concat(out.trees, ","), table.concat(out.pvp, ",")
+    out.trees = table.concat(out.trees, ",")
     return out
 end
 
@@ -101,7 +108,7 @@ local function popupCard(w, u)
     w.NS.Popup.Show(key(w, u))
     local f = w.NS.Popup.Frame()
     return { name = f.header.name:GetText(), guild = f.header.guild:GetText(),
-        talents = f.sections.talents:IsShown() and f.sections.talents.head.text:GetText() or nil }
+        line = f.header.line:GetText() }
 end
 
 local function tag(w, u, kind)
@@ -123,7 +130,7 @@ test("endtoend_nameplate: a nameplate alone puts the title and the guild rank on
     for _, card in ipairs({ full, popup }) do
         assertEqual(card.name, "Sergeant " .. PLAIN)
         assertEqual(card.guild, "<Night Watch> · Officer")
-        assertEqual(card.talents, nil)
+        assertEqual(card.line:find("(", 1, true), nil, "no split without an inspect")
     end
     assertEqual(full.pvp, "")
     assertEqual(tag(w, daegun(), "mplus"), nil, "a nameplate is never asked for the rating")
@@ -143,17 +150,61 @@ test("endtoend_target: a target is inspected and both cards show the talents, an
     answer(w, A, WARRIOR)
     local full, popup = fullCard(w, daegun()), popupCard(w, daegun())
     assertEqual(full.name, "Sergeant " .. PLAIN)
-    local headline = T.forever and "Warrior 31/20/0" or "Arms Warrior"
-    assertEqual(full.talents, headline)
-    assertEqual(popup.talents, headline)
+    local words = T.forever and "Warrior (31/20/0)" or "Warrior (Arms)"
+    assertTrue(full.line:find(words, 1, true) ~= nil, full.line)
+    assertEqual(popup.line, full.line)
     assertEqual(full.trees, T.forever and "Arms 31,Fury 20,Protection 0" or "Warrior 34,Arms 33,Colossus 13")
-    assertEqual(full.pvp, T.forever and "Rank=5 · Sergeant,Lifetime kills=1234"
-        or "Honor level=45,Lifetime kills=1234,2v2=1810,Solo shuffle=2050")
+    assertEqual(full.pvp, T.forever and "Rank=5 · Sergeant,Lifetime kills=1,234"
+        or "Honor level=45,Lifetime kills=1,234,2v2=1810,Solo shuffle=2050")
     assertEqual(tag(w, daegun(), "mplus"), (not T.forever) and "M+ 2314" or nil)
     -- a look at another zone's sighting loses none of it
     w.tick(7200)
     w.fire("PLAYER_TARGET_CHANGED")
-    assertEqual(fullCard(w, daegun()).talents, headline)
+    assertEqual(fullCard(w, daegun()).line, full.line)
+end))
+
+test("endtoend_faction: the other faction's player is not recorded, inspected by hand or not", world(function(w)
+    w.m.__context.faction = "Alliance"
+    w.units.target = daegun()
+    w.fire("PLAYER_TARGET_CHANGED")
+    w.settle()
+    -- red under: an inspect that makes known whom the sighting left out
+    w.m.InspectFrame = { unit = "target", IsShown = function() return true end }
+    answer(w, A, WARRIOR)
+    assertEqual(w.NS.Store.Person(key(w, daegun())), nil)
+    assertEqual(w.NS.Capture.Counters().new, 0)
+end))
+
+test("endtoend_faction_asked: no inspect is sent for the other faction, known from before or not", world(function(w)
+    local NS, sent = w.NS, 0
+    local real = w.m.NotifyInspect
+    w.m.NotifyInspect = function(...) sent = sent + 1 return real(...) end
+    w.units.target = daegun()
+    w.fire("PLAYER_TARGET_CHANGED")
+    w.settle()
+    assertEqual(sent, 1, "the own side")
+    answer(w, A, WARRIOR)
+    w.m.__context.faction = "Alliance"
+    w.tick(90000)
+    w.fire("PLAYER_TARGET_CHANGED")
+    w.units.nameplate7 = daegun()
+    w.fire("NAME_PLATE_UNIT_ADDED", "nameplate7")
+    w.settle()
+    -- red under: a side looked at when the answer comes, not before asking
+    assertEqual(NS.Inspect.Request("target", false), "otherside")
+    assertEqual(NS.Inspect.Request("target", true), "otherside", "by hand neither")
+    w.settle()
+    w.settle()
+    assertEqual(sent, 1)
+    assertEqual(NS.Inspect.QueueState().inFlight, nil)
+    -- looked up by hand: said, and the card still opens
+    local print, said = NS.Print, nil
+    NS.Print = function(line) said = line end
+    local ok, err = pcall(NS.Hooks.LookUpTarget)
+    NS.Print = print
+    assertTrue(ok, tostring(err))
+    assertEqual(said, "That player is of the other faction. Better Who records only your own.")
+    assertEqual(sent, 1)
 end))
 
 test("endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect", world(function(w)
@@ -167,8 +218,8 @@ test("endtoend_group: a group member's title, rank and rating come with the rost
     local full, popup = fullCard(w, zul()), popupCard(w, zul())
     assertEqual(full.name, T.forever and "Zul Sunforge the Patient" or "Zul the Patient")
     assertEqual(full.guild, "<Night Watch> · Member")
-    assertEqual(full.talents, T.forever and "Mage 17/34/0" or "Fire Mage")
-    assertEqual(popup.talents, full.talents)
+    assertTrue(full.line:find(T.forever and "Mage (17/34/0)" or "Mage (Fire)", 1, true) ~= nil)
+    assertEqual(popup.line, full.line)
     assertEqual(full.pvp, T.forever and "Rank=1 · Scout,Lifetime kills=7" or "Honor level=2,Lifetime kills=7")
     assertEqual(tag(w, zul(), "grouped"), "Grouped 1×")
 end))
@@ -180,8 +231,8 @@ test("endtoend_nearby: a player only ever seen on a nameplate gets a full card f
     assertEqual(w.m.__notified[1], "nameplate7")
     answer(w, A, WARRIOR)
     local full = fullCard(w, daegun())
-    assertEqual(full.talents, T.forever and "Warrior 31/20/0" or "Arms Warrior")
-    assertTrue(full.pvp:find("Lifetime kills=1234", 1, true) ~= nil, full.pvp)
+    assertTrue(full.line:find(T.forever and "Warrior (31/20/0)" or "Warrior (Arms)", 1, true) ~= nil)
+    assertTrue(full.pvp:find("Lifetime kills=1,234", 1, true) ~= nil, full.pvp)
     assertEqual(w.NS.Store.Person(key(w, daegun())).inspect.nearby, true)
 end))
 
@@ -203,14 +254,12 @@ test("endtoend_two_inspects: two inspects one after the other keep each player's
     w.m.__inspect = MAGE
     w.fire("INSPECT_HONOR_UPDATE")
     local one, two = fullCard(w, daegun()), fullCard(w, zul())
-    assertTrue(one.pvp:find("Lifetime kills=1234", 1, true) ~= nil, one.pvp)
+    assertTrue(one.pvp:find("Lifetime kills=1,234", 1, true) ~= nil, one.pvp)
     assertTrue(two.pvp:find("Lifetime kills=7", 1, true) ~= nil, two.pvp)
-    assertFalse(one.talents == two.talents, "and the talents too")
+    assertFalse(one.trees == two.trees, "and the talents too")
 end))
 
--- ── a player's inspect, a group's loot and the clean-up, to every place that shows them ──────────
-
-local BLADE = "|cff0070dd|Hitem:11815::::::::60:::::|h[Hand of Justice]|h|r"
+-- ── a player's inspect, their contacts and the clean-up, to every place that shows them ──────────
 
 -- The warrior's talents as the client answers them one by one, the first two trees' first talents.
 local function talentNode(id, tree, x, y, rank, max)
@@ -240,14 +289,7 @@ local function inspected(w, guid, figures)
         w.m.__fireTimers()
     end
     w.fire("INSPECT_ACHIEVEMENT_READY", guid)
-end
-
-local function statLines(sections)
-    local out = {}
-    for _, r in ipairs(sections.statistics:IsShown() and sections.statistics.pairs or {}) do
-        if r:IsShown() then out[#out + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
-    end
-    return table.concat(out, ",")
+    for _ = 1, 4 do w.m.__fireTimers() end   -- the read takes a few frames
 end
 
 -- A window or a pane with its list measured: the list draws rows only for a height it knows.
@@ -264,10 +306,13 @@ local function history(w)
     return sized(w.NS.Window.Frame().panes.history)
 end
 
-local GOLD = "Total gold acquired=4,812g,Honorable kills=289,Battlegrounds won / played=41 / 77 · 53%"
+local GOLD = "Total gold acquired=4,812g"
 
-test("endtoend_everywhere: one inspect reaches both cards, the three windows and History's tooltip", world(function(w)
-    w.units.target = known()
+test("endtoend_everywhere: one inspect reaches both cards, their windows and History's tooltip", world(function(w)
+    local boss = T.forever and 1095 or 41293
+    w.m.__statistics = { [w.NS.STATISTICS.retail.bosses.category] = { { boss, "Emperor kills (Blackrock Depths)" } } }
+    local stats = { [328] = "4,812g 73s 12c", [588] = "289", [840] = "41", [839] = "77", [1524] = "300", [932] = "112", [boss] = "9" }
+    w.units.target = known({ statistics = stats })
     w.fire("PLAYER_TARGET_CHANGED")
     w.settle()
     inspected(w, A, withNodes(WARRIOR))
@@ -279,7 +324,11 @@ test("endtoend_everywhere: one inspect reaches both cards, the three windows and
     NS.Popup.Show(k)
     fullCard(w, daegun())
     for name, sections in pairs({ card = NS.Window.Frame().cardHost.card.sections, popup = NS.Popup.Frame().sections }) do
-        assertEqual(statLines(sections), GOLD, name)
+        assertEqual(lines(sections.statistics), GOLD, name)
+        assertEqual(lines(sections.pve), T.forever and "5-player boss kills=9,20-player raid boss kills=0,40-player raid boss kills=0"
+            or "5-player dungeons entered=112,Dungeon boss kills=9", name)
+        assertTrue(lines(sections.pvp):find("Lifetime kills=1,234,Battlegrounds won / played=41 / 77 · 53%", 1, true) ~= nil, name .. ": " .. lines(sections.pvp))
+        assertEqual(lines(sections.professions), "Secondary=Cooking 300", name)
         assertEqual(sections.statistics.aside:GetText() or "", "", name .. ": as new as the gear")
         assertTrue(sections.talents.link:IsShown() and sections.statistics.link:IsShown(), name)
         assertFalse(sections.interactions.link:IsShown(), name .. ": never grouped with")
@@ -296,10 +345,11 @@ test("endtoend_everywhere: one inspect reaches both cards, the three windows and
     sections.statistics.link:__fire("OnClick", "LeftButton")
     assertTrue(NS.StatsWindow.IsShown() and not NS.TalentWindow.IsShown())
     local st = NS.StatsWindow.Frame().sections
-    assertTrue(st.character:IsShown() and st.combat:IsShown() and st.skills:IsShown())
-    assertFalse(st.bosses:IsShown(), "no kill was answered")
+    assertTrue(st.character:IsShown() and st.pvp:IsShown() and st.professions:IsShown())
+    assertEqual(st.dungeon.pairs[1].v:GetText(), "9")
+    assertEqual(st.raid40 ~= nil and st.raid40:IsShown(), T.forever, "said on WoW Forever, though no kill was answered")
     assertTrue(NS.Interactions.Open(k))
-    assertEqual(NS.Interactions.Frame().empty:GetText(), "No groups with this player yet")
+    assertEqual(NS.Interactions.Frame().empty:GetText(), "No groups or contact with this player yet")
     -- History
     local row = history(w).list.rows[1]
     assertEqual(row.item.row.key, k)
@@ -308,36 +358,37 @@ test("endtoend_everywhere: one inspect reaches both cards, the three windows and
     assertTrue(tip:find("gear, item level 61, talents, PvP, statistics", 1, true) ~= nil, tip)
 end))
 
-test("endtoend_loot_place: an item a member loots is a line of the Interactions window with its place", world(function(w)
+test("endtoend_contact: a whisper, a trade and a group reach the card and the Interactions window with their place", world(function(w)
     local ctx, NS = w.m.__context, w.NS
     NS.SetByPath("capture.inspect", false)
+    ctx.zone, ctx.subZone = "Westfall", "Sentinel Hill"
+    local name = T.forever and "Dae'gun Sunforge" or "Dae'gun-ArgentDawn"
+    w.fire("CHAT_MSG_WHISPER", "a word", name, "", "", name, "", 0, 0, "", 0, 1, A, 0)
+    w.tick(60)
     w.units.party1 = daegun()
     ctx.inGroup, ctx.inRaid, ctx.groupSize = true, false, 2
-    ctx.zone, ctx.subZone = "Westfall", "Sentinel Hill"
     w.fire("GROUP_ROSTER_UPDATE")
     w.settle()
-    w.tick(60)
-    ctx.subZone = "Moonbrook"
-    local name = T.forever and "Dae'gun Sunforge" or "Dae'gun-ArgentDawn"
-    w.fire("CHAT_MSG_LOOT", ("%s receives loot: %s."):format(name, BLADE), "", "", "", "", "", 0, 0, "", 0, 1, A)
     fullCard(w, daegun())
     local sec = NS.Window.Frame().cardHost.card.sections.interactions
-    assertEqual(sec.kv[1].v:GetText(), "Received " .. BLADE .. " · Westfall")
+    assertEqual(sec.aside:GetText(), "1 group · 1 contact")
+    assertEqual(sec.kv[2].v:GetText(), "Whisper: 1 received")
     sec.link:__fire("OnClick", "LeftButton")
     local rows = sized(NS.Interactions.Frame()).list.rows
-    assertEqual(rows[1].cells[2]:GetText() .. "|" .. rows[1].cells[3]:GetText() .. "|" .. rows[1].cells[4]:GetText(),
-        "Loot|" .. BLADE .. "|Westfall · Moonbrook")
-    assertEqual(rows[2].cells[2]:GetText() .. "|" .. rows[2].cells[4]:GetText(), "Grouped|Westfall · Sentinel Hill")
+    local function line(i) return rows[i].cells[2]:GetText() .. "|" .. rows[i].cells[3]:GetText() .. "|" .. rows[i].cells[4]:GetText() end
+    assertEqual(line(2), "Whisper|1 received|Westfall · Sentinel Hill")
     -- the next one while the window is open
     w.tick(60)
-    w.fire("CHAT_MSG_LOOT", ("%s receives loot: %s."):format(name, HELM), "", "", "", "", "", 0, 0, "", 0, 1, A)
-    assertEqual(rows[1].cells[3]:GetText(), HELM)
+    ctx.subZone = "Moonbrook"
+    w.units.NPC = daegun()
+    w.fire("TRADE_SHOW")
+    assertEqual(line(1), "Trade|Trade opened|Westfall · Moonbrook")
 end))
 
 test("endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates", world(function(w)
     local NS, ctx = w.NS, w.m.__context
     NS.SetByPath("capture.inspect", false)
-    NS.SetByPath("capture.skipCapitalPlates", false)
+    NS.SetByPath("capture.cities", "all")
     w.m.time = NS.Capture.now
     w.units.nameplate1, w.units.nameplate2 = daegun(), zul()
     ctx.zone, ctx.subZone = "Durotar", "Razor Hill"

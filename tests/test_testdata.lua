@@ -42,7 +42,7 @@ local function tallySample(n, key)
     if p.note then n.noted = n.noted + 1 end
     for _, g in ipairs(p.guilds or {}) do if g[2] and g[2] ~= "" then n.guilds[g[2]] = true end end
     if #(p.levels or {}) > 1 then n.ups = n.ups + 1 end
-    assertTrue(Store.Sightings(key)() ~= nil or hasGroups, "sightings or a group: " .. key)
+    assertTrue(Store.Sightings(key)() ~= nil or hasGroups or p.contacts ~= nil, "sightings, a group or a contact: " .. key)
 end
 
 test("testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches", fresh(function()
@@ -129,9 +129,6 @@ test("testsim_no_invented_id: every sample item link names one of the real items
     end
     for _, p in pairs(TD.Root().people) do
         for _, link in pairs(p.inspect and p.inspect.items or {}) do check(link) end
-        for _, g in ipairs(p.groups or {}) do
-            for _, l in ipairs(g.loot or {}) do check(l[2]) end
-        end
     end
     assertTrue(seen > 10, "links checked: " .. seen)
 end))
@@ -214,6 +211,9 @@ test("testsim_talents: the layouts are made once a session, and test mode's seco
 end))
 
 test("testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one", fresh(function(real)
+    local titles = {}
+    for i, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do titles[i] = { id, "Boss " .. i .. " kills (Hall)" } end
+    M.__statistics = { titles }
     NS.ToggleTestMode()
     local known, n = {}, 0
     for _, row in ipairs(NS.Statistics.Config().rows) do
@@ -228,9 +228,11 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
         for id in pairs(s.values) do assertTrue(known[id], "a real statistic: " .. id) end
         local shown = NS.Statistics.For(key)
         assertTrue(#shown.summary > 0, "lines for the card: " .. i)
+        assertTrue(#shown.pve > 0, "and for PvE: " .. i)
         if i <= 5 then
-            assertEqual(#shown.summary, 3)
-            assertTrue(#shown.skills == 5 and #shown.combat == 5 and #shown.instances == 3)
+            assertEqual(#shown.summary, 4)
+            assertTrue(#shown.primary == 2 and #shown.secondary == 3 and #shown.instances == 3)
+            assertTrue(#shown.combat == 2 and #shown.pvp == 3 and shown.battlegrounds ~= nil)
         end
         assertTrue(s.values[840] == nil or s.values[840] <= s.values[839], "no more won than played")
     end)
@@ -241,24 +243,39 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
     end
     assertTrue(sectionOf(TD.SPLIT_ONLY, "statistics").age ~= nil, "one read before the gear")
     assertEqual(sectionOf(1, "statistics").age, nil)
+    assertEqual(sectionOf(TD.PLAIN, "pve"), nil, "a card without PvE")
+    assertEqual(#sectionOf(1, "pve").rows, T.forever and 3 or 5)
+    assertEqual(#sectionOf(1, "professions").rows, 2)
+    if T.forever then
+        -- red under: a sample world where every raid line reads 0
+        for _, r in ipairs(sectionOf(1, "pve").rows) do assertTrue(r.text ~= "0", r.label) end
+    end
+    -- every kind of boss there is, in the client's own ids
+    local kinds, has = NS.Statistics.Bosses(), {}
+    for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do has[kinds[id] or "none"] = true end
+    assertTrue(has.dungeon and not has.none)
+    for _, kind in ipairs(T.forever and { "raid10", "raid20", "raid40" } or { "raid" }) do assertTrue(has[kind], kind) end
+    M.__statistics = {}
     NS.ToggleTestMode()
     for _, p in pairs(real.people) do assertEqual(p.stats, nil) end
 end))
 
-test("testsim_interactions: one person's groups and loot fill more than the window, with places and an entry without", fresh(function()
+test("testsim_interactions: one person's groups and contacts fill more than the window, every kind and direction among them", fresh(function()
     NS.ToggleTestMode()
     local people = TD.People()
-    local key = Store.Key(TD.Who(people[TD.LOOTER]).name, TD.Who(people[TD.LOOTER]).realm)
+    local key = Store.Key(TD.Who(people[TD.REGULAR]).name, TD.Who(people[TD.REGULAR]).realm)
     local all = NS.CardData.Interactions(key)
     assertEqual(all.groups, 5)
-    assertTrue(#all.rows > 25, "rows: " .. #all.rows)
-    local places, none = {}, 0
+    assertTrue(#all.rows > 20, "rows: " .. #all.rows)
+    local got, none = {}, 0
     for _, r in ipairs(all.rows) do
-        if r.kind == "loot" and r.place then places[r.place] = true elseif r.kind == "loot" then none = none + 1 end
+        got[r.text] = true
+        if not r.place then none = none + 1 end
     end
-    assertTrue(places[TD.DUNGEON .. " · " .. TD.DUNGEON_SUB] and places[TD.DUNGEON] and places[TD.OTHER_DUNGEON]
-        and places["Westfall · Sentinel Hill"], "zones and sub-zones")
-    assertTrue(none > 0, "an item from before places were kept")
+    for _, text in ipairs({ "You invited them", "They invited you", "Trade opened", "You asked them to a duel",
+        "They asked you to a duel" }) do assertTrue(got[text], text) end
+    assertTrue(none > 0, "one with no place, drawn as a dash")
+    assertTrue(#NS.CardData.Seen(key) > 1)
     NS.Interactions.Open(key)
     -- the list's room in the 420 px window: less the title, the padding, the filters and the headings
     local list = NS.Interactions.Frame().list
@@ -267,6 +284,20 @@ test("testsim_interactions: one person's groups and loot fill more than the wind
     assertTrue(#list.rows > 10 and #list.rows < #all.rows, "the window scrolls")
     NS.ToggleTestMode()
     assertFalse(NS.Interactions.IsShown(), "closed with the sample")
+end))
+
+test("testsim_met_by_whisper: one sample person is known by a whisper alone, in the sample search's list", fresh(function()
+    NS.ToggleTestMode()
+    local p = TD.Whisperer()
+    local key = Store.Key(TD.Who(p).name, TD.Who(p).realm)
+    assertEqual(Store.SeenCount(key), 0)
+    assertEqual(#Store.Contacts(key), 1)
+    local listed = false
+    for _, row in ipairs(NS.WhoRunner.Results()) do listed = listed or row.key == key end
+    assertTrue(listed)
+    local m = NS.CardData.Build(key)
+    assertFalse(m.stranger)
+    assertEqual(#NS.CardData.Section(m, "interactions").rows, 1)
 end))
 
 test("testsim_seen_by: \"seen by\" names the library's sample you, never the real character", fresh(function()
@@ -397,7 +428,7 @@ test("testsim_shown: sample people wear titles and ranks, with talents, PvP figu
         assertEqual(spent, people[5].level - 9, "a point a level from the tenth")
         assertTrue(s.trees[3].points > s.trees[1].points, "a tank's")
     else
-        assertEqual(s.headline, "Protection " .. NS.Compat.ClassName("WARRIOR"))
+        assertEqual(s.trees[2].name, "Protection")
     end
     local p, m = Store.Person(keyOf(TD.PLAIN)), NS.CardData.Build(keyOf(TD.PLAIN))
     assertTrue(p.inspect ~= nil and NS.CardData.Section(m, "gear") ~= nil, "inspected all the same")
@@ -463,7 +494,7 @@ end))
 test("testsim_stranger: the sample search's last person has no history, and is still a sample", fresh(function(real)
     NS.ToggleTestMode()
     local rows = NS.WhoRunner.Results()
-    assertEqual(#rows, TD.SEARCH_ROWS + 1)
+    assertEqual(#rows, TD.SEARCH_ROWS + 2)   -- the whisperer, then the stranger
     local key = rows[#rows].key
     assertEqual(Store.Person(key), nil, "never seen")
     assertTrue(NS.CardData.Build(key).stranger, "their card is a stranger's")

@@ -1,6 +1,6 @@
 local _, NS = ...
--- defaults/Capitals.lua — the capital cities, per client (spec §6.4): the zones *Record in capital
--- cities* covers when it is off. Data, kept here so a wrong or missing name is a one-line fix.
+-- defaults/Capitals.lua — the capital cities, per client (spec §6.4): the zones *In capital cities*
+-- speaks of. Data, kept here so a wrong or missing name is a one-line fix.
 --
 -- Each name is the zone text the client reports there (GetRealZoneText, and a /who row's zone), enUS.
 -- modules/Capture.lua picks one list once by NS.Compat.ClientKey() (clients-§5) and compares without

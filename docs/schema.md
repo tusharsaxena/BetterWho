@@ -25,9 +25,9 @@
 | `tooltip.enabled`, `tooltip.combat`, `tooltip.modifier` | `true`, `true`, `"none"` | Tooltip > General's *Show in unit tooltips*, *Show in combat* and *Only while holding* (`"none"`, `"shift"`, `"ctrl"` or `"alt"`); read by `modules/UnitTip.lua` at each tooltip |
 | `tooltip.rating`, `tooltip.tags`, `tooltip.note`, `tooltip.groups`, `tooltip.seen`, `tooltip.gear`, `tooltip.raiderio` | `true` each | the switches under *Lines*, one a line (the Raider.IO score's row on Retail only). Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
-| `capture.who`, `capture.world`, `capture.capitals` | `true`, `true`, `true` | Capture > General's three Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source, sightings in capital cities (`defaults/Capitals.lua`) |
-| `capture.skipCapitalPlates` | `true` | Capture > General's *Ignore nameplates in capital cities*, under *Record in capital cities*; read by `NS.Capture.IsExcludedFor`: a nameplate in a capital records nobody, while a target, a group member, the player under the mouse, an inspect and a `/who` row there still count. With `capture.capitals` off nothing at all is recorded there, whatever this says |
-| `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
+| `capture.who`, `capture.world` | `true`, `true` | Capture > General's two Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source |
+| `capture.cities` | `"skipPlates"` | Capture > General's *In capital cities* (`"all"` Everyone, `"skipPlates"` Everyone but nameplates, `"lookups"` Only players you look up); read by `NS.Capture.IsExcludedFor` for the zones of `defaults/Capitals.lua`. A `/who` row, a look-up and an inspect by hand are recorded there whatever it says; in a zone never recorded none of them records anybody new. Contacts do not ask it |
+| `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua`. There no sighting is stored, no contact is kept (`modules/Contacts.lua`), and an inspect of a stranger is shown from memory and not kept (`NS.Store.ShowInspect`). Someone already known is still updated by an inspect, and groups with you are kept |
 | `capture.inspect` | `true` | Card > Gear's *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
 | `capture.inspectNearby` | `true` | Card > Gear's *Inspect nearby players*, under *Inspect automatically*: the players on nameplates and under the mouse too, when no other inspect waits; with `capture.inspect` and `capture.world` cached as one flag, `NS.Inspect.NEARBY_ON`, by `NS.PageRows.ApplyCache` (each row's onChange), which `NS.Inspect.Nearby` reads |
 | `capture.statistics` | `true` | Card > Gear's *Read statistics when inspecting*, under *Inspect automatically*: after each inspect, the player's statistics through the game's achievement comparison; read by `modules/InspectStats.lua` |
@@ -65,10 +65,11 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (4) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (6) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
-| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
+| `sides` | none (made by `NS.StoreSides`) | the faction of each of the player's characters, by the key a sighting's `by` has; a character listed has had its clean-up of the other faction |
+| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`), `modules/StoreContacts.lua` (`contacts`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
 | `partyRun` | none (made while in a group) | the group each of the player's characters is followed in for the party summary, below; owner and only writer: `modules/PartyRun.lua`. A character's is gone once its group is over and no summary waits, or at the first login more than ten minutes after its last |
 | `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
@@ -135,7 +136,7 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, ranksT, treesT, pvp, nearby, guid, first }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
@@ -153,6 +154,7 @@ tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, 
 honor level, the honorable kills and Retail's ratings, a zero rating left out and `ratings` nil with none.
 A read that could not ask for them keeps the last ones; the trees go when the specialization changes. `treesT`
 and `pvp.t` are when each was read, so the card dates one older than `t`.
+`level` is the player's level at the read, nil when the client hid it: at another level the inspect counts as old.
 `nearby` is `true` while only the nearby pass has inspected the person; an inspect of the target, the
 group or by hand clears it for good. All of these are absent from an older inspect. At most
 `NS.Store.NEARBY_CAP` (500) nearby inspects are kept: see **Retention**.
@@ -164,16 +166,21 @@ be another build, so `ranksT` is when the ranks themselves were read, and the ta
 from before the ranks were read has none. Ranks naming a node or a choice the layout does not hold (a patch
 renumbered them) are not drawn.
 
+An inspect made by hand of a stranger in a zone never recorded is in no table here: the store holds the last such player
+in memory (`NS.Store.ShowInspect`, `modules/StoreInspect.lua`), with their statistics, and `NS.Store.Person` answers them
+to the cards until the next one, *Forget player*, *Purge all history* or the end of the session.
+
 `guid` is the character the inspect was read from. A sighting or a read of another GUID under the
 same name drops the inspect and the statistics, so a new character never shows the old one's. Absent from an older inspect, which is taken for the same character's.
-`first` is when that character was first inspected, there from the second inspect on.
+An inspect stored by an earlier version may also hold `first`, which nothing reads; the next read drops it.
 
 **`talentLayouts[key]`** (`key` the class token on WoW Forever, `class:specID` on Retail) is
 `{ build, trees = {{name, icon}}, nodes = {{id, tree, col, row, max, spell, icon, entries}} }`: where each talent
 stands and what it is, the same for everyone, so a person stores only ranks. It is read again when the game's
 build changes.
 
-**Statistics** live on the person: `stats = { t, p, guid }`, `t` when they were last read and `p` the figures,
+**Statistics** live on the person: `stats = { t, p, guid, rev }`, `t` when they were last read, `rev`
+with which list (`NS.STATISTICS_REV`; none on an older read, which is asked for again at the next chance) and `p` the figures,
 `"id:value"` in base 36 joined by commas and sorted by id, money in copper. `modules/InspectStats.lua` reads
 them after an inspect, `NS.Store.SetStatistics` writes and `NS.Store.Statistics` reads. A figure the client gave
 as none, or in words the reader does not know, is not stored, and a read never removes a figure already
@@ -182,17 +189,27 @@ answer that comes after *Forget player* or *Purge all history* stores nothing. T
 Optional, so there is no migration.
 
 **Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, sub, instance,
-difficulty, loot = {{t, link, zone, sub}}}}`, oldest first. `modules/Groups.lua` decides when an entry opens
-and closes; the store writes it (`OpenGroup`, `CloseGroup`, `GroupPlace`, `GroupLoot`,
+difficulty}}`, oldest first. `modules/Groups.lua` decides when an entry opens
+and closes; the store writes it (`OpenGroup`, `CloseGroup`, `GroupPlace`,
 `StampGroups`). `stop` is nil while the entry is open, and at most one entry per person is open (the
 newest). `seen` is the logout's or stand-down's stamp on an open entry: the next session closes the
 entry there when the member is gone. `zone` is where the group was formed; `instance` and
 `difficulty` the first instance the group went into. `sub` is the sub-zone the group was formed in, or, once
-an instance names the entry, the sub-zone there. `loot` holds the item links the member
-received while grouped, each with the zone and sub-zone it dropped in. An entry from before the places were
-kept has none of them; there is no migration. Caps (builder's call): the newest `NS.Store.GROUPS_CAP` (50) entries per
-person and the first `NS.Store.LOOT_CAP` (30) items per entry. A group counts as activity for
+an instance names the entry, the sub-zone there. An entry from before the places were
+kept has none; there is no migration. Cap (builder's call): the newest `NS.Store.GROUPS_CAP` (50) entries per
+person. A group counts as activity for
 *Keep people for*: a member grouped out of sight has no sighting, and the group alone keeps them.
+
+**Contacts with you** live there too: `contacts`, an array of strings `t,kind,sent,received,span,zone,sub`, oldest
+first, written by `NS.Store.AddContact` (`modules/StoreContacts.lua`) and read by `NS.Store.Contacts`. The numbers are
+base 36; `kind` is `w` whisper, `i` group invite, `t` trade or `d` duel; `sent` and `received` count each way (a trade
+tells no way and counts as sent); `span` is the seconds from the first to the last; `zone` and `sub` are ids into
+`intern.zones`, empty when unknown. What follows within `NS.Store.CONTACT_BURST` (300 seconds) of the last is the same
+entry: any whisper, another kind only when it goes the same way. The words are never stored. Cap (builder's call): the
+newest `NS.Store.CONTACTS_CAP` (50) per person. A contact is no activity for *Keep people for*. The first with someone
+never seen, one it made or one known by a note alone, sets their `firstSeen` (the start of an earlier group when there
+is one), with no `lastSeen` or `seen`, and they are counted from that. Optional, so there is no migration. `contacted`
+is another thing: the recruiting view's own mark.
 
 **The key** is an identity, never shown. On a realm client (Retail) it is `Name-realm`: the name with
 its first letter a capital and the rest lower case, the realm with spaces and hyphens removed and
@@ -242,7 +259,7 @@ removes the sightings made from a nameplate in a capital city (`defaults/Capital
 through the roster a slice a frame and waits while the player is in combat. A person's `seen` drops by the number
 removed, never under what is left or under 1. `firstSeen` moves only when the first meeting was one of those
 removed, `lastSeen` and `lastZone` only while `lastZone` is a capital. A person left with no sighting goes, unless
-they have a rating, a note, a tag of your own, a group with you, an inspect or a contacted mark.
+they have a rating, a note, a tag of your own, a group with you, a contact, an inspect or a contacted mark.
 
 ## Migrations
 
@@ -254,4 +271,8 @@ and the profile copies are removed. Version 4 starts each person's `seen` from t
 least 1 for a person with a `firstSeen` or a `lastSeen`; a count already there is never lowered), raises a
 stored `window.size` under 1280 x 740, the first size of that version, to it in every profile (each dimension
 on its own, a larger one stays, and only once, so a window made smaller afterwards stays smaller), and turns a stored `window.tab`
-of `"saved"` into `"search"`.
+of `"saved"` into `"search"`. Version 5 deletes the `loot` list of every group entry of every person (the owner's
+ruling of 2026-12-26); it cannot be brought back.
+Version 6 puts `capture.cities` in the place of two checkboxes, in every profile:
+`capture.capitals` off becomes `"lookups"`, `capture.skipCapitalPlates` off (with the first on) `"all"`, and anything
+else the default, `"skipPlates"`; the two old keys are removed.

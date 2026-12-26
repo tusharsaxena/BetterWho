@@ -152,24 +152,17 @@ local function buildButtons(host)
     host.delete:SetPoint("LEFT", host.edit, "RIGHT", GAP, 0)
 end
 
--- The three figures: { delta key, label, value token, the names' line, what it means }.
+-- The three figures: { delta key, label, the figure's own color (nil for the usual one), the names' line, what it means }.
 local STATS = {
     { "new", L["new"], "sem.good", "new", L["Found this time and not the time before."] },
-    { "gone", L["not online"], "text.heading", "gone", L["Found the time before and not online this time."] },
-    { "ups", L["leveled up"], "text.heading", "ups", L["Found both times, at a higher level this time."] },
+    { "gone", L["not online"], nil, "gone", L["Found the time before and not online this time."] },
+    { "ups", L["leveled up"], nil, "ups", L["Found both times, at a higher level this time."] },
 }
 
 local function buildStats(host)
     host.stats = {}
     for i, s in ipairs(STATS) do
-        local c = CreateFrame("Frame", nil, host, "BackdropTemplate")
-        c:SetHeight(STAT_H)
-        NS.Skin.Panel(c, { inset = true })
-        c.value = text(c, "GameFontNormalLarge", s[3])
-        c.value:SetPoint("TOP", c, "TOP", 0, -5)
-        c.label = text(c, "GameFontHighlightSmall", "text.muted")
-        c.label:SetPoint("BOTTOM", c, "BOTTOM", 0, 5)
-        c.label:SetText(s[2])
+        local c = NS.CardView.FigureBox(host, STAT_H, 5, s[2], "GameFontNormalLarge", s[3])
         NS.Tip.Attach(c, function()
             local e = entry()
             local names = e and NS.Saved.DeltaLines(e)[s[4]]

@@ -4,7 +4,7 @@ local _, NS = ...
 -- section by section, and modules/Card.lua draws it. The popup card (BW-POPUP) reads the same model.
 --
 -- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, talents,
--- statistics, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
+-- professions, statistics, pve, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
 -- no data is LEFT OUT of `model.sections`, never handed over empty (spec §5: "each hidden when
 -- it has no data"). The note and the actions stay for everyone, a never-seen player included (builder's
 -- call): the note section is where a note is written, so hiding it while empty would leave no way to write
@@ -27,21 +27,28 @@ local _, NS = ...
 -- "item", "empty", "pending" (not loaded yet), or "unknown", a slot an inspect stored before the states
 -- were kept has no link for. `loaded` counts the slots not pending.
 --
--- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order, `headline`
--- ("Hunter 31/0/20", or on Retail "Fury Warrior"), `tip` (every tree in full), `loadout`, whether there is a
+-- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order,
+-- `tip` (every tree in full), `loadout`, whether there is a
 -- string to copy (Retail alone: WoW Forever's opens in the game's window and can be imported nowhere), and `open`, whether the talent window has them. The section stays for the string alone.
--- The headline and the trees are NS.Talents.For's.
+-- The trees are NS.Talents.For's, and so is WoW Forever's split (31/0/20), which ends the header's line as the
+-- specialization does on Retail.
 --
--- STATISTICS are NS.Statistics.For's: the section's `rows` are its summary lines.
+-- STATISTICS, PVE AND PROFESSIONS are NS.Statistics.For's. The `rows` of the first two are its `summary` and `pve`,
+-- { { label, text, tip } }; both have See all, so with PvE there and no summary line Statistics is left out.
+-- Professions' are { { key, value, tip = } }, Primary and Secondary, each on one line ("Mining 300 · Blacksmithing 285")
+-- and only where there is one; the tip has a profession on each line.
 --
--- INTERACTIONS: every group with the person and every item they took in one, newest first
--- (CardData.Interactions, the interactions window's rows too); the section has the first INTERACTION_ROWS.
+-- INTERACTIONS: every group and contact with the person, newest first (CardData.Interactions, the interactions
+-- window's rows too); the section has the first INTERACTION_ROWS. A sighting is none: CardData.Seen lists them, for
+-- the window's Seen and for the whereabouts window. `seen`, on the whereabouts: whether there is one.
 --
--- `age`, on the talents, the statistics and PvP: how long ago they were read, only when that was before the
+-- `age`, on the talents, the professions, the statistics, PvE and PvP: how long ago they were read, only when that was before the
 -- gear was (an inspect that could not ask for them keeps the last ones); nil when they are as new as the gear.
 --
--- PVP: `rows` = { { label, value } }, unknown ones left out. The one number the client hands over is the
--- honor level on Retail and the PvP rank on WoW Forever; the ratings are Retail's.
+-- PVP: `rows` = { { label, text, tip } }, unknown ones left out, from the inspect and from the statistics: the section
+-- is there when either has something, and dated by the older of those it shows. The one number the inspect hands over is
+-- the honor level on Retail and the PvP rank on WoW Forever; the ratings are Retail's. The honorable kills are one row,
+-- Lifetime kills: the inspect's, or the statistic where that has none. The battlegrounds are the statistics'.
 --
 -- RAIDER.IO (Retail, optional). NS.Compat.RaiderIOProfile hands over Raider.IO's own profile table;
 -- this file reads it DEFENSIVELY (builder's call): every field is checked for type before it is used,
@@ -61,7 +68,7 @@ local CD = NS.CardData
 local L = NS.L
 
 local MIN, HOUR, DAY = 60, 3600, 86400
--- The cards list at most this many interactions (a group and each item it brought count one each).
+-- The cards list at most this many interactions.
 CD.INTERACTION_ROWS = 3
 -- Often in names at most this many zones.
 CD.USUAL_ZONES = 3
@@ -129,14 +136,16 @@ local function day(t) return date("%d %b", t) end
 -- ── the header and the tags ─────────────────────────────────────────────────────────────────
 
 -- "Level 60 Orc Warrior (Arms)", each part only when known.
-local function identityLine(p)
+local function identityLine(key, p)
     local parts = {}
     if p.level then parts[#parts + 1] = L["Level %d"]:format(p.level) end
     if p.race then parts[#parts + 1] = p.race end
     local class = p.class and NS.Compat.ClassName(p.class)
     if class then parts[#parts + 1] = class end
     local spec = p.inspect and NS.Compat.SpecName(p.inspect.spec)
-    if spec and spec ~= class then parts[#parts + 1] = "(" .. spec .. ")" end
+    local read = NS.Talents.For(key)
+    local build = spec and spec ~= class and spec or read and read.split
+    if build then parts[#parts + 1] = "(" .. build .. ")" end
     return table.concat(parts, " ")
 end
 
@@ -205,7 +214,7 @@ local function verdict(key, p, rio, now)
     end
     v.name, v.classToken = p.name or nameFromKey(key), p.class
     if not NS.Compat.RegionalNames() then v.realm = p.realm end
-    v.line = identityLine(p)
+    v.line = identityLine(key, p)
     -- a bare record made by a note is still someone never seen
     if v.line == "" and NS.Store.SeenCount(key) == 0 then v.line, v.stranger = L["Never seen"], true end
     if not blank(p.guild) then v.guild, v.guildRank = p.guild, str(p.guildRank) end
@@ -286,6 +295,16 @@ local function lastSubzone(key, p)
     return s and s.zone == p.lastZone and not blank(s.subzone) and s.subzone or nil
 end
 
+-- When they were first met, in words. `firstSeen` can be a contact's time: then they were met and not seen, and the
+-- first level known is of a later day. Without a contact it is a sighting's.
+local function metText(key, p)
+    local first = (p.levels or {})[1]
+    local leveled = first ~= nil and first[1] <= p.firstSeen
+    local seen = NS.Store.SeenCount(key) > 0 and (leveled or p.contacts == nil)
+    local text = (seen and L["First seen %s"] or L["First met %s"]):format(date("%d %b %Y", p.firstSeen))
+    return leveled and p.firstLevel and L["%s at level %d"]:format(text, p.firstLevel) or text
+end
+
 local function stats(key, p, now)
     local out = {}
     if not p then return out end
@@ -303,9 +322,7 @@ local function stats(key, p, now)
         out.last = { text = secs < MIN and L["now"] or CD.Span(secs), tip = tip }
     end
     if p.firstSeen then
-        local tip = L["First seen %s"]:format(date("%d %b %Y", p.firstSeen))
-        if p.firstLevel then tip = L["%s at level %d"]:format(tip, p.firstLevel) end
-        out.known = { text = CD.Span(now - p.firstSeen), tip = tip }
+        out.known = { text = CD.Span(now - p.firstSeen), tip = metText(key, p) }
     end
     local ilvl = p.inspect and p.inspect.ilvl
     if type(ilvl) == "number" then
@@ -315,7 +332,7 @@ local function stats(key, p, now)
     return out
 end
 
--- ── gear, talents, statistics, pvp, interactions, whereabouts ───────────────────────────────
+-- ── gear, talents, professions, statistics, pvp, interactions, whereabouts ───────────────────────────────
 
 -- How long ago a part of the inspect `ins` read at `t` was read, when an older inspect brought it; else nil.
 local function olderAge(ins, t, now)
@@ -375,7 +392,7 @@ local function talents(key, p, now)
     for i, t in ipairs(s.trees) do tips[i] = t.tip end
     s.age = olderAge(ins, ins.treesT, now)
     if s.age then tips[#tips + 1] = L["Inspected %s"]:format(s.age) end
-    s.headline, s.tip = str(read.headline), table.concat(tips, "\n")
+    s.tip = table.concat(tips, "\n")
     return s
 end
 
@@ -385,16 +402,34 @@ end
 function CD.Statistics(key)
     local read = NS.Statistics.For(key)
     if not read then return nil end
-    for _, id in ipairs({ "summary", "character", "combat", "instances", "skills", "bosses" }) do
+    for _, id in ipairs({ "summary", "character", "combat", "pvp", "instances", "primary", "secondary", "bosses" }) do
         if read[id] and #read[id] > 0 then return read end
     end
     return nil
 end
 
-local function statistics(key, p, now)
-    local read = p and CD.Statistics(key)
+-- The statistics' and the PvE section, nil for one with nothing to say.
+local function statistics(read, age)
     if not read then return nil end
-    return { id = "statistics", rows = read.summary or {}, age = p.inspect and olderAge(p.inspect, read.t, now) }
+    local summary, rows = read.summary or {}, read.pve or {}
+    local pve = #rows > 0 and { id = "pve", rows = rows, age = age } or nil
+    return (#summary > 0 or not pve) and { id = "statistics", rows = summary, age = age } or nil, pve
+end
+
+local function professions(read, age)
+    local rows = {}
+    local function line(label, list)
+        if not (list and list[1]) then return end
+        local names = {}
+        for i, r in ipairs(list) do names[i] = ("%s %s"):format(r.label, r.text) end
+        rows[#rows + 1] = { label, table.concat(names, " · "),
+            tip = table.concat(names, "\n") .. (list[1].tip and "\n" .. list[1].tip or "") }
+    end
+    if read then
+        line(L["Primary"], read.primary)
+        line(L["Secondary"], read.secondary)
+    end
+    return #rows > 0 and { id = "professions", rows = rows, age = age } or nil
 end
 
 -- "5 · Sergeant", the number alone without the client's title for it, or the client's word for no rank.
@@ -404,24 +439,38 @@ local function rankText(p, rank)
     return title and ("%d · %s"):format(rank, title) or tostring(rank)
 end
 
-local function pvp(p, now)
-    local got = p and p.inspect and tbl(p.inspect.pvp)
-    if not got then return nil end
-    local rows, honor, kills = {}, num(got.honor), num(got.kills)
-    local retail = NS.Compat.ForClient({ "retail" })
-    local function add(label, value) if value then rows[#rows + 1] = { label, value } end end
-    if retail then
-        add(L["Honor level"], honor and tostring(honor))
-    else
-        add(L["Rank"], honor and rankText(p, honor))
+-- The inspect's part of the PvP section: the honor level or the rank, the kills and Retail's ratings, as text.
+local function inspectedPvP(p)
+    local got, retail = tbl(p.inspect.pvp) or {}, NS.Compat.ForClient({ "retail" })
+    local honor, ratings = num(got.honor), {}
+    for _, r in ipairs(retail and RATINGS or {}) do
+        local v = num((tbl(got.ratings) or {})[r[1]])
+        if v and v > 0 then ratings[#ratings + 1] = { label = r[2], text = tostring(v) } end
     end
-    add(L["Lifetime kills"], kills and tostring(kills))
-    local ratings = retail and tbl(got.ratings) or {}
-    for _, r in ipairs(RATINGS) do
-        local v = num(ratings[r[1]])
-        add(r[2], v and v > 0 and tostring(v))
+    local text = honor and (retail and tostring(honor) or rankText(p, honor))
+    return { t = got.t, kills = num(got.kills), ratings = ratings,
+        standing = text and { label = retail and L["Honor level"] or L["Rank"], text = text } }
+end
+
+local function pvp(p, read, now)
+    if not (p and p.inspect) then return nil end
+    local got, rows, oldest = inspectedPvP(p), {}, nil
+    -- `t`: when the figure was read
+    local function add(t, row)
+        rows[#rows + 1] = row
+        if row and num(t) then oldest = math.min(oldest or t, t) end
     end
-    return #rows > 0 and { id = "pvp", rows = rows, age = olderAge(p.inspect, got.t, now) } or nil
+    add(got.t, got.standing)
+    local counted = read and read.honorable
+    -- the count only grows, so the higher one is the later one
+    if counted and (got.kills or 0) < (counted.n or 0) then
+        add(read.t, { label = L["Lifetime kills"], text = counted.text })
+    elseif got.kills then
+        add(got.t, { label = L["Lifetime kills"], text = NS.Statistics.Number(got.kills) })
+    end
+    if read then add(read.t, read.battlegrounds) end
+    for _, r in ipairs(got.ratings) do add(got.t, r) end
+    return #rows > 0 and { id = "pvp", rows = rows, age = olderAge(p.inspect, oldest, now) } or nil
 end
 
 local function groupText(g, span)
@@ -430,35 +479,46 @@ local function groupText(g, span)
     return text .. " · " .. (g.stop and span(g.stop - g.start) or L["now"])
 end
 
--- "Blackrock Spire · The Rookery", or nil for an entry from before places were kept.
+-- "Blackrock Spire · The Rookery", or nil for a place that is not known.
 local function placeText(zone, sub)
     if blank(zone) then return nil end
     return blank(sub) and zone or zone .. " · " .. sub
 end
 
---- Every group with `key` and every item they took in one, newest first: { rows = {{ kind = "group"|"loot",
---- t, day, line (the card's words), text (the window's), place = string|nil, link = itemLink|nil }}, groups,
---- items }. An item's time, link and places are read by name or by position ({ t, link, zone, sub }).
+local CONTACT = { invite = { L["You invited them"], L["They invited you"] }, trade = { L["Trade opened"], L["Trade opened"] },
+    duel = { L["You asked them to a duel"], L["They asked you to a duel"] } }
+
+-- "2 sent, 1 received" for a talk, else what happened, with how often past once.
+local function contactText(c)
+    if c.kind == "whisper" then
+        local parts = {}
+        if c.sent > 0 then parts[1] = L["%d sent"]:format(c.sent) end
+        if c.received > 0 then parts[#parts + 1] = L["%d received"]:format(c.received) end
+        return table.concat(parts, ", ")
+    end
+    local text, n = CONTACT[c.kind][c.sent > 0 and 1 or 2], c.sent + c.received
+    return n > 1 and L["%s (%d times)"]:format(text, n) or text
+end
+
+--- Every group and contact with `key`, newest first: { rows = {{ kind = "group"|"contact", what = "group" or the
+--- contact's kind, t, day, line (the card's words), text (the window's), place = string|nil }}, groups, contacts }.
 --- @param key string
 --- @return table
 function CD.Interactions(key)
-    local list = NS.Groups.For(key)
-    local out = { rows = {}, groups = #list, items = 0 }
+    local groups, contacts = NS.Groups.For(key), NS.Store.Contacts(key)
+    local out = { rows = {}, groups = #groups, contacts = #contacts }
     local function add(r)
         r.at, r.day = #out.rows + 1, day(r.t)
         out.rows[r.at] = r
     end
-    for _, g in ipairs(list) do
-        for i = #(g.loot or {}), 1, -1 do
-            local l = g.loot[i]
-            local t, link, zone = l.t or l[1], l.link or l[2], l.zone or l[3]
-            local line = L["Received %s"]:format(link)
-            add({ kind = "loot", t = t, link = link, text = link, place = placeText(zone, l.sub or l[4]),
-                line = blank(zone) and line or line .. " · " .. zone })
-            out.items = out.items + 1
-        end
-        add({ kind = "group", t = g.start, line = groupText(g, CD.Span), text = groupText(g, CD.SpanFine),
+    for _, g in ipairs(groups) do
+        add({ kind = "group", what = "group", t = g.start, line = groupText(g, CD.Span), text = groupText(g, CD.SpanFine),
             place = placeText(g.where, g.sub) })
+    end
+    for _, c in ipairs(contacts) do
+        local text = contactText(c)
+        add({ kind = "contact", what = c.kind, t = c.t, text = text, place = placeText(c.zone, c.sub),
+            line = c.kind == "whisper" and L["Whisper: %s"]:format(text) or text })
     end
     table.sort(out.rows, function(a, b)
         if a.t ~= b.t then return a.t > b.t end
@@ -471,9 +531,30 @@ end
 local function interactions(key, stranger)
     local all = CD.Interactions(key)
     if stranger and #all.rows == 0 then return nil end
-    local s = { id = "interactions", rows = {}, groups = all.groups, items = all.items }
+    local s = { id = "interactions", rows = {}, groups = all.groups, contacts = all.contacts }
     for i = 1, math.min(#all.rows, CD.INTERACTION_ROWS) do s.rows[i] = all.rows[i] end
     return s
+end
+
+--- Every sighting kept of `key`, newest first: { kind = "seen", t, how (its source in words), text (the level and
+--- the guild), zone, sub, place, level (only where it differs from the one known before it) }.
+--- @param key string
+--- @return table[]
+function CD.Seen(key)
+    local out = {}
+    for s in NS.Store.Sightings(key) do
+        local parts = { s.level and L["Level %d"]:format(s.level) }
+        if s.guild then parts[#parts + 1] = s.guild == "" and L["No guild"] or s.guild end
+        out[#out + 1] = { kind = "seen", t = s.t, how = NS.HistoryView.SOURCE_LABEL[s.source], text = table.concat(parts, " · "),
+            zone = s.zone, sub = not blank(s.subzone) and s.subzone or nil, place = placeText(s.zone, s.subzone), level = s.level }
+    end
+    local before
+    for i = #out, 1, -1 do
+        local level = out[i].level
+        if level == before or before == nil then out[i].level = nil end
+        before = level or before
+    end
+    return out
 end
 
 local function usualZones(key)
@@ -526,6 +607,7 @@ local function whereabouts(key, p, now)
     if sub then s.last = s.last .. " · " .. sub end
     s.guilds, s.guildsTip = guildHistory(p, now)
     if not (s.last or s.zones or s.pace or s.guilds) then return nil end
+    s.seen = NS.Store.Sightings(key)() ~= nil
     return s
 end
 
@@ -548,8 +630,13 @@ function CD.Build(key)
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = gear(p, now)
     list[#list + 1] = talents(key, p, now)
-    list[#list + 1] = statistics(key, p, now)
-    list[#list + 1] = pvp(p, now)
+    local read = p and CD.Statistics(key)
+    local age = read and p.inspect and olderAge(p.inspect, read.t, now) or nil
+    list[#list + 1] = professions(read, age)
+    local figures, pve = statistics(read, age)
+    list[#list + 1] = figures
+    list[#list + 1] = pve
+    list[#list + 1] = pvp(p, read, now)
     list[#list + 1] = whereabouts(key, p, now)
     if rio then
         rio.id = "raiderio"

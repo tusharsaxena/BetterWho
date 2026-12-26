@@ -6,8 +6,8 @@ local _, NS = ...
 -- THE LAYOUT is a run of CardView.Place calls: every height is counted, none waits on a font string's
 -- measure. The header, the tags and the figures stand first, then CS.ORDER.
 --
--- WHAT OPENS MORE. Talents, Statistics and Interactions each have a link on their heading line that opens a
--- window over the card (modules/TalentWindow.lua, StatsWindow.lua, Interactions.lua) for the same person,
+-- WHAT OPENS MORE. Talents, Statistics, PvE, Whereabouts and Interactions each have a link on their heading line that
+-- opens a window over the card (modules/TalentWindow.lua, StatsWindow.lua, Whereabouts.lua, Interactions.lua) for the same person,
 -- which closes with the card's own window (`opts.owner`, modules/Modal.lua).
 --
 -- LOAD ORDER. After modules/CardView.lua and modules/CardData.lua, its file-scope upvalues;
@@ -18,25 +18,31 @@ local CS = NS.CardSections
 local CD, CV = NS.CardData, NS.CardView
 local L = NS.L
 
-local KEY_W, PVP_W, DAY_W = 72, 112, 48
+local KEY_W, DAY_W = 72, 48
 
 --- The sections under the header, the tags and the figures, in order, on both cards.
-CS.ORDER = { "gear", "talents", "statistics", "pvp", "whereabouts", "raiderio", "interactions", "note", "actions" }
+CS.ORDER = { "gear", "talents", "professions", "statistics", "pve", "pvp", "whereabouts", "raiderio", "interactions", "note",
+    "actions" }
 
 -- ── the painters: each fills its part from the model's section and answers its height ────────
 
 local PAINT = { gear = CV.PaintGear, talents = CV.PaintTalents, whereabouts = CV.PaintWhereabouts }
 
-function PAINT.statistics(sec, s, width)
+function PAINT.professions(sec, s, width)
     CV.PaintAge(sec, s)
-    CV.ShowLink(sec, true)
-    return CV.PaintPairs(sec, s.rows, width)
+    return CV.PaintLines(sec, s.rows, KEY_W, width)
 end
 
 function PAINT.pvp(sec, s, width)
     CV.PaintAge(sec, s)
-    return CV.PaintLines(sec, s.rows, PVP_W, width)
+    return CV.PaintPairs(sec, s.rows, width)
 end
+
+function PAINT.statistics(sec, s, width)
+    CV.ShowLink(sec, true)
+    return PAINT.pvp(sec, s, width)
+end
+PAINT.pve = PAINT.statistics
 
 function PAINT.raiderio(sec, s, width)
     sec.aside:SetText(L["from Raider.IO"])
@@ -47,18 +53,24 @@ function PAINT.raiderio(sec, s, width)
     }, KEY_W, width)
 end
 
---- "1 group", "3 groups".
---- @param n number
+--- "3 groups · 1 contact", without the one there is none of; "" for neither.
+--- @param groups number
+--- @param contacts number
 --- @return string
-function CS.GroupsText(n) return n == 1 and L["1 group"] or L["%d groups"]:format(n) end
+function CS.CountText(groups, contacts)
+    local parts = {}
+    if groups > 0 then parts[1] = groups == 1 and L["1 group"] or L["%d groups"]:format(groups) end
+    if contacts > 0 then parts[#parts + 1] = contacts == 1 and L["1 contact"] or L["%d contacts"]:format(contacts) end
+    return table.concat(parts, " · ")
+end
 
 function PAINT.interactions(sec, s, width)
     local any = #s.rows > 0
-    sec.aside:SetText(any and CS.GroupsText(s.groups) or "")
+    sec.aside:SetText(CS.CountText(s.groups, s.contacts))
     CV.ShowLink(sec, any)
     sec.none:SetShown(not any)
     local list = {}
-    for i, r in ipairs(s.rows) do list[i] = { r.day, r.line, link = r.link } end
+    for i, r in ipairs(s.rows) do list[i] = { r.day, r.line } end
     local h = CV.PaintLines(sec, list, DAY_W, width)
     return any and h or h + CV.LINE
 end
@@ -79,10 +91,10 @@ end
 
 local function buildInteractions(parent, onClick)
     local sec = linked(parent, L["Interactions"], L["See all"],
-        L["Every group and item with this player, with time and place"], onClick)
+        L["Every group, whisper, invite, trade and duel with this player, with time and place"], onClick)
     sec.none = CV.Text(sec, nil, "text.muted")
     sec.none:SetPoint("TOPLEFT", sec, "TOPLEFT", CV.PAD, -CV.TITLE)
-    sec.none:SetText(L["No groups with this player yet"])
+    sec.none:SetText(L["No groups or contact with this player yet"])
     return sec
 end
 
@@ -106,14 +118,18 @@ function CS.Build(card, parent, opts)
         on(function(key) NS.Store.SetRating(key, stars) end)()
     end)
     card.tags, card.stats = CV.BuildTags(parent), CV.BuildStats(parent)
+    local function openStatistics() on(function(key) NS.StatsWindow.Open(key, opts.owner) end)() end
     card.sections = {
         gear         = CV.BuildGear(parent),
         talents      = CV.BuildTalents(parent, on(function(key) NS.Card.Run("talents", key) end),
             on(function(key) NS.TalentWindow.Open(key, opts.owner) end)),
+        professions  = CV.BuildSection(parent, L["Professions"]),
         statistics   = linked(parent, L["Statistics"], L["See all"],
-            L["Every statistic read, boss kills included"], on(function(key) NS.StatsWindow.Open(key, opts.owner) end)),
+            L["Every statistic read, boss kills included"], openStatistics),
+        pve          = linked(parent, L["PvE"], L["See all"],
+            L["Every statistic read, boss kills included"], openStatistics),
         pvp          = CV.BuildSection(parent, L["PvP"]),
-        whereabouts  = CV.BuildWhereabouts(parent),
+        whereabouts  = CV.BuildWhereabouts(parent, on(function(key) NS.Whereabouts.Open(key, opts.owner) end)),
         raiderio     = CV.BuildSection(parent, L["Raider.IO"]),
         interactions = buildInteractions(parent, on(function(key) NS.Interactions.Open(key, opts.owner) end)),
         note         = CV.BuildNote(parent),

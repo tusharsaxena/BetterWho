@@ -3,13 +3,13 @@
 | Page | Covers |
 |---|---|
 | Ka0s Better Who (landing) | The logo, the tagline and the slash commands |
-| General | Master controls, the window fade, the skin and the key binding |
+| General | Master controls, the window fade, the skin and the key bindings |
 | Capture | Where sightings are recorded: the three Record switches, nameplates in capital cities, the sighting cooldown, the never-record zones |
 | Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
 | Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
 | Hooks | The popup card's ways in: shift-click, the two menu entries, Retail's applicant button |
 | Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
-| Tooltip | What the game's unit tooltip adds about a player you know: when it shows, and which lines |
+| Tooltip | What the game's unit tooltip adds about a player: when it shows, and which lines |
 | Recruit | The recruit message the Guilds tab's Whisper types |
 | Data | The retention, the storage readout, *Clean up capital nameplates* and *Purge history…* |
 | Profiles | AceDB profiles |
@@ -22,11 +22,11 @@
     Sim mode, Debug console; then Reset position (the window, the popup card and the party summary) and Reset all settings.
   - *Window*: Fade windows, Fade in, Fade out (options-ui-§24).
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
-  - *Keybindings*: Toggle Better Who window.
+  - *Keybindings*: Toggle Better Who window, Look up your target (`NS.BINDINGS`, `modules/Window.lua`).
 - **Capture** (`settings/PageRows.lua`, `settings/Pages.lua`)
-  - *General*: Record from /who (`capture.who`), Record in the open world (`capture.world`), Record in
-    capital cities (`capture.capitals`), Ignore nameplates in capital cities (`capture.skipCapitalPlates`, on by
-    default, grayed while Record in capital cities or Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
+  - *General*: Record from /who (`capture.who`), Record in the open world (`capture.world`), In
+    capital cities (`capture.cities`, a dropdown: Everyone `all`, Everyone but nameplates `skipPlates`, the default,
+    Only players you look up `lookups`; grayed while Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
     step 300).
   - *Never record*: a host tab over `capture.zones`: the add box (Enter adds a typed zone), Add current
     zone, then one line per zone with Remove. The writer is `NS.PageRows.AddZone`, `AddCurrentZone` and
@@ -59,7 +59,7 @@
 - **Tooltip** (`tooltip.*`). Every row but the first is grayed while *Show in unit tooltips* is off, and each
   calls `NS.UnitTip.ApplySettings`.
   - *General*
-    - *Players you know*: Show in unit tooltips (`tooltip.enabled`), Show in combat (`tooltip.combat`), Only
+    - *When to show*: Show in unit tooltips (`tooltip.enabled`), Show in combat (`tooltip.combat`), Only
       while holding (`tooltip.modifier`, a dropdown: No key `none`, Shift `shift`, Ctrl `ctrl`, Alt `alt`).
     - *Lines*: Rating (`tooltip.rating`), Tags (`tooltip.tags`), Note (`tooltip.note`), Groups together
       (`tooltip.groups`), Last seen (`tooltip.seen`), Gear and talents (`tooltip.gear`), Raider.IO score
@@ -113,13 +113,15 @@
 | The chat's quiet time after a reply | `modules/WhoHook.lua` `Hook.GRACE` | 2 seconds | A value with no player meaning: it only covers a chat line that trails the reply | A player sees a stray `/who` line | 2026-12-25, BW-SETTINGS |
 | The nearby pass's pacing | `modules/Inspect.lua` `NEARBY_SPACING`, `NEARBY_QUEUE`, `HONOR_WAIT` | 10 seconds, 8 players, 1.5 seconds | Client limits on inspect traffic shared with every addon; the pass must never be felt | The client relaxes its inspect throttle | 2026-12-26, UX redesign X1 |
 | The nearby inspects kept | `modules/Store.lua` `Store.NEARBY_CAP` | 500 inspects | Keeps the saved file and its load small in a crowded city; anyone with a rating, a note, a tag of your own, a group with you or a fuller inspect is not counted | Players ask for more | 2026-12-26, UX redesign X1 |
+| When a missing target or member is tried again | `modules/InspectWhen.lua` `SOON`, `LOOK_EVERY`, `LOOK_MAX`, `TARGET_LOOKS`, `MISSES` | 1 second, 10 seconds, 60 seconds, 10 looks, 5 inspects | Client limits on inspect traffic shared with every addon; a look costs a walk over the group | The client relaxes its inspect throttle | 2026-12-26 |
 | The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
-| The statistics read's pacing | `modules/InspectStats.lua` `SPACING`, `READY_TIMEOUT`, `QUEUE_CAP`, `STEP` | 1 second, 5 seconds, 10 players, 40 figures a frame | The client has one comparison, shared with its own window and every addon; the read must never be felt | The client relaxes it | 2026-12-26, feedback 2 (builder's call) |
+| The statistics read's pacing | `modules/InspectStats.lua` `SPACING`, `READY_TIMEOUT`, `QUEUE_CAP`, `KEEP`, `RETRY`, `STEP` | 1 second, 5 seconds, 40 players, 5 minutes, 10 minutes, 40 figures a frame | The client has one comparison, shared with its own window and every addon; the read must never be felt | The client relaxes it | 2026-12-26, feedback 2 (builder's call) |
 | The talents read a frame | `modules/Talents.lua` | 40 nodes | A frame-budget value with no player meaning | The perf budgets change | 2026-12-26, feedback 2 (builder's call) |
-| The statistics read, and the three rows on the cards | `defaults/Statistics.lua`, `modules/Statistics.lua` | this client's list; the first three a player has of gold, honorable kills, battlegrounds, dungeons, kills, quests, duels, creatures | A chosen list; the window has all of it | A player asks for another statistic | 2026-12-26, feedback 2 |
+| The statistics read, and which stand on the cards | `defaults/Statistics.lua`, `modules/Statistics.lua` | this client's list; gold, quests, total kills and creatures killed in Statistics, the skills in Professions, the boss kills in PvE, the battlegrounds and the honorable kills in PvP | A chosen list; the window has all of it | A player asks for another statistic | 2026-12-26, feedback 2 |
 | Interactions shown on the cards | `modules/CardData.lua` `INTERACTION_ROWS` | 3 | Complex window geometry (options-ui-§25); See all has the rest | The cards gain a compact mode | 2026-12-26, feedback 2 |
 | The window's least size | `core/Constants.lua` `C.WINDOW` | 1200 x 660 | Below it the columns and a card no longer fit side by side; a smaller screen still wins | The window gains a compact mode | 2026-12-26, feedback 2 |
-| Group entries and loot per person | `modules/Store.lua` `GROUPS_CAP`, `LOOT_CAP` | 50 groups, 30 items a group | A storage bound with no player meaning | A player asks for a longer Interactions list | 2026-12-25, BW-SETTINGS |
+| Group entries per person | `modules/Store.lua` `GROUPS_CAP` | 50 groups | A storage bound with no player meaning | A player asks for a longer Interactions list | 2026-12-25, BW-SETTINGS |
+| Contacts per person, and what is one contact | `modules/StoreContacts.lua` `CONTACTS_CAP`, `CONTACT_BURST` | 50; the next whisper within 5 minutes is the same talk | A storage bound with no player meaning | A player asks for a longer Interactions list | 2026-12-26, feedback 3 (builder's call) |
 | Names listed in a saved search's change line | `modules/Saved.lua` `S.NAMES_SHOWN` | 8 | Complex window geometry (options-ui-§25): the tooltips of a saved search's three figures | A player asks for more names | 2026-12-25, BW-SETTINGS |
 | Recent searches kept | `modules/Saved.lua` `S.RECENT_CAP` | 10 | A short list beside the saved ones; what matters is saved | A player asks for more | 2026-12-26, UX redesign |
 | *My level*'s span in the Build window | `modules/SearchBuilder.lua` `B.MY_LEVEL` | 5 levels either side | A starting point; both level boxes can be typed over | A player asks for another span | 2026-12-26, UX redesign (builder's call) |

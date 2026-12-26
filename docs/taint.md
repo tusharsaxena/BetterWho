@@ -7,7 +7,7 @@ source before it was used (events-frames-taint-§9): Retail at `wow-ui-source@1b
 
 ## Nothing secure
 
-The window, the key binding's button (a plain `Button`, no secure template) and the settings pages
+The window, the two key bindings' buttons (each a plain `Button`, no secure template) and the settings pages
 are insecure frames. The settings panel and Reset all settings refuse in combat through the library
 (options-ui-§2). The simulator never answers a protected call: it wraps only `NS.Compat`'s world
 reads.
@@ -17,6 +17,13 @@ reads.
 `hooksecurefunc("NotifyInspect")` (`NS.Compat.HookNotifyInspect`, installed once by
 `modules/Inspect.lua`) is a post-hook that only reads the time, so anyone's inspect restarts the
 cache's spacing. It cannot be removed and does nothing while stood down.
+
+## The duel hook
+
+`hooksecurefunc("StartDuel")` (`NS.Compat.HookStartDuel`, installed once by `modules/Contacts.lua` at the first
+stand-up) is a post-hook that reads whom the player asked, a unit of the menu or the name after `/duel`, and writes
+only Better Who's own history. The invites, trades and whispers are read from events alone, with no hook on them.
+It cannot be removed and does nothing while stood down.
 
 ## The statistics comparison (`modules/InspectStats.lua`)
 
@@ -192,7 +199,7 @@ Blizzard's frame and nothing of Blizzard's is hidden, moved or reassigned. The n
 
 ## The unit tooltip (`modules/UnitTip.lua`)
 
-Better Who adds lines to the game's unit tooltip for a player you know. What it touches:
+Better Who adds lines to the game's unit tooltip for another player. What it touches:
 
 - **The way in.** `TooltipDataProcessor.AddTooltipPostCall` for units, Blizzard's own way for an addon to add to a
   tooltip, through LibKa0s-TooltipBlock-1.0. On a client without it, a `HookScript` on `GameTooltip`'s
@@ -205,11 +212,18 @@ Better Who adds lines to the game's unit tooltip for a player you know. What it 
   the rule one pixel high.
 - **In combat** the lines are added too, unless *Show in combat* is off.
 
-**Filling the tooltip again.** With *Only while holding* set to a key, pressing or letting go of it while a known
-player's tooltip is up has the client fill it again: `GameTooltip:RefreshData()`, else `SetUnit` with the unit it shows
+**Lines that come late.** When an inspect lands while its player's tooltip is up, Better Who adds the lines with the same
+`AddLine` and `AddDoubleLine` and calls `GameTooltip:Show()` so the tooltip takes the new size. Both are calls on the frame
+from Better Who's own code: no Blizzard tooltip code is run for it, and nothing is filled again. It is done out of combat
+alone, and only while the mouse is on that player, since `Show` would hold a tooltip that is fading out. Read in
+Blizzard's source for both clients (2026-12-26), not seen in game (smoke UNITTIP-14).
+
+**Filling the tooltip again.** With *Only while holding* set to a key, pressing or letting go of it while a player's tooltip is up has the client fill it again: `GameTooltip:RefreshData()`, else `SetUnit` with the unit it shows
 (`NS.Compat.RefreshUnitTooltip`), from Better Who's own `MODIFIER_STATE_CHANGED` handler. This is Blizzard code run
 from addon code, so it runs under Better Who's taint, and on Retail in combat it may meet secret values. The call is in
-a `pcall`, which hides an error and not taint. It has not been read in Blizzard's source and not been seen in game. With
+a `pcall`, which hides an error and not taint. Blizzard's source (both clients, 2026-12-26) has
+`RefreshData` as a plain function, not one of the tooltip's secure calls, so the whole rebuild is tainted, which is why
+nothing else here uses it. It has not been seen in game. With
 the setting at *No key*, the default, the call is never made.
 
 ## The card's and the Guilds tab's actions (`core/Compat.lua`)
