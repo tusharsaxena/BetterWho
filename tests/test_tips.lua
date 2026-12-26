@@ -11,7 +11,8 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 -- What may go without one, each with why. A row matches by `is`.
 local EXEMPT = {
     { name = "a window's title bar", why = "dragged as every window's is; a tooltip would follow the pointer over the whole bar",
-      is = function(f, w) return f == w.window.titleBar or w.popup and f == w.popup.titleBar end },
+      is = function(f, w) return f == w.window.titleBar or w.popup and f == w.popup.titleBar
+          or w.modal and f == w.modal.titleBar end },
     { name = "a list's scroll bar", why = "LibKa0s-Widgets' own slider; it looks and drags like every scroll bar in the game",
       is = function(f) return f.__frameType == "Slider" end },
     { name = "a group's head in the search results", why = "a line of text in a pooled row: a click on it does nothing",
@@ -249,6 +250,24 @@ view("the popup: someone known, and a stranger", function(w)
     NS.Popup.Show("Nobody-nowhere")
     w.look("stranger's popup", NS.Popup.Frame())
     NS.Popup.Hide()
+end)
+view("the windows over the cards: interactions, talents and statistics", function(w)
+    local NS = w.NS
+    local key = someone(NS)
+    w.modal = nil
+    local talents, stats = NS.Talents, NS.Statistics
+    NS.Talents = { CanOpenInGame = function() return true end, For = function()
+        return { headline = "Warrior 1/0/0", t = 1, trees = { { name = "Arms", points = 1,
+            nodes = { { col = 1, row = 1, rank = 1, max = 5, spell = 12282, icon = 1 } } } } } end }
+    NS.Statistics = { For = function() return { t = 1, character = { { label = "Deaths", text = "1" } },
+        bosses = { { name = "Sample boss", place = "Sample hall", n = 2 } } } end }
+    for _, name in ipairs({ "Interactions", "TalentWindow", "StatsWindow" }) do
+        assertTrue(NS[name].Open(key), name .. " opens")
+        w.modal = NS[name].Frame()
+        w.look(name, w.modal)
+        NS[name].Close()
+    end
+    NS.Talents, NS.Statistics = talents, stats
 end)
 view("folded to the title bar, then sim mode's strip", function(w)
     local NS = w.NS

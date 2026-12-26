@@ -1,0 +1,215 @@
+local addonName, NS = ...
+-- modules/Modal.lua — NS.Modal, the small windows opened over the cards for one person: every interaction
+-- (modules/Interactions.lua), the talents (modules/TalentWindow.lua), the statistics (modules/StatsWindow.lua).
+--
+-- `Modal.New{ name, title = fn(key), width, height, build = fn(frame, body), paint = fn(frame, body, key) }`
+-- answers a handle `{ Open(key), Close(), IsShown(), Key(), Frame() }`. The frame is built on the first Open,
+-- `build` once, `paint` at each Open and each change to the person; a `paint` that answers false has nothing
+-- to show, and the window does not open or closes. `body` is the room under the title bar, inside the padding.
+--
+-- ONE AT A TIME. Opening one closes another, and the search builder.
+--
+-- THE LAYER (frame-layering-§1, C.LAYERS): the modal tier, over the Better Who window and the popup card,
+-- toplevel and clamped, dragged by its title bar; where it is dropped holds for the session. No shade: the
+-- card under it stays in use. A companion window (standalone-windows): its title bar has the close alone,
+-- and reads the addon's bare name, then what the window shows. Nothing in it is secure, so it opens and
+-- closes in combat.
+--
+-- ESCAPE closes it alone. The client's walk over UISpecialFrames hides every name there at once, so while a
+-- modal is open the window's and the popup's names stand aside there (UNDER), its own in the last one's place:
+-- they are back once it hides, behind the walk that hid it.
+--
+-- ONE WORLD. A change to the person repaints it (NS.MSG.PERSON_UPDATED, theirs or everyone's); a person no
+-- longer in the history in view (forgotten, or test mode or a simulation came or went) closes it.
+--
+-- LOAD ORDER. After core/BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
+-- core/Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker; modules/Interactions.lua,
+-- modules/TalentWindow.lua and modules/StatsWindow.lua make their windows from it at FILE SCOPE.
+
+NS.Modal = NS.Modal or {}
+local Modal = NS.Modal
+local C = NS.Constants
+
+Modal.PAD = 12
+local UNDER = "BetterWhoUnder:"   -- before a name standing aside in UISpecialFrames: names no frame
+
+local current   -- the open window's record, or nil
+
+-- ── Escape (see the header) ─────────────────────────────────────────────────────────────────
+
+-- Put `name` in the list; answers the name whose place it took, nil when it took none's.
+local function standIn(name)
+    local list, at = UISpecialFrames, nil
+    if type(list) ~= "table" then return nil end
+    for i, n in ipairs(list) do
+        if n == C.WINDOW.NAME or n == C.POPUP.NAME then list[i], at = UNDER .. n, i end
+    end
+    if not at then
+        list[#list + 1] = name
+        return nil
+    end
+    local was = list[at]:sub(#UNDER + 1)
+    list[at] = name
+    return was
+end
+
+local function indexOf(list, name)
+    for i, n in ipairs(type(list) == "table" and list or {}) do if n == name then return i end end
+    return nil
+end
+
+local function standBack(name, was)
+    local list = UISpecialFrames
+    local at = indexOf(list, name)
+    if not at then return end
+    for i, n in ipairs(list) do
+        if n:sub(1, #UNDER) == UNDER then list[i] = n:sub(#UNDER + 1) end
+    end
+    if was then list[at] = was else table.remove(list, at) end
+end
+
+-- ── the frame ───────────────────────────────────────────────────────────────────────────────
+
+local function buildMarks(m, f, bar)
+    local function close() m.Close() end
+    local hb = NS.Widgets.HeaderButtons(bar, {
+        owner = addonName, frame = f, point = "RIGHT", y = 0, companion = true,
+        makeClose = NS.MakeCloseButton, close = close,
+    })
+    if not hb then
+        local b = NS.MakeCloseButton(bar, close)
+        if b then b:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
+        hb = { close = b, right = {} }
+    end
+    f.headerButtons, f.closeButton = hb, hb.close
+    local level = f:GetFrameLevel() + C.LAYERS.LEVEL.CHROME
+    for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
+end
+
+local function buildTitle(m, f)
+    local bar = CreateFrame("Frame", nil, f)
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    bar:SetHeight(tonumber(NS.Skin.Token("title.height")) or 30)
+    bar:EnableMouse(true)
+    bar:RegisterForDrag("LeftButton")
+    bar:SetScript("OnDragStart", function() f:StartMoving() end)
+    bar:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    f.titleBar = bar
+    f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    f.title:SetWordWrap(false)
+    NS.Skin.TitleBar(bar, { text = f.title })
+    buildMarks(m, f, bar)
+end
+
+-- Off the screen: Escape's place given back.
+local function gone(m)
+    if current == m then current = nil end
+    standBack(m.spec.name, m.stoodFor)
+    m.stoodFor = nil
+end
+
+local function build(m)
+    local spec = m.spec
+    local f = CreateFrame("Frame", spec.name, UIParent, "BackdropTemplate")
+    f:SetFrameStrata(C.LAYERS.STRATA.MODAL)
+    f:SetToplevel(true)
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetSize(spec.width, spec.height)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    f:Hide()
+    buildTitle(m, f)
+    f.body = CreateFrame("Frame", nil, f)
+    f.body:SetPoint("TOPLEFT", f.titleBar, "BOTTOMLEFT", Modal.PAD - 1, -Modal.PAD)
+    f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -Modal.PAD, Modal.PAD)
+    spec.build(f, f.body)
+    NS.ApplySkin(f)
+    NS.Skin.Shell(f, { noTopBar = true })
+    NS.Skin.Header(f, { bars = { f.titleBar } })
+    -- hidden with the whole interface (Alt-Z) it is still open
+    f:SetScript("OnHide", function(self) if not self:IsShown() then gone(m) end end)
+    f.fader = NS.Fader(f, function() return NS.GetSetting("alpha") or 1 end)
+    m.frame = f
+    return f
+end
+
+-- The addon's own scale, less when the window would not fit the screen at it.
+local function scaleFor(spec)
+    local scale, h = NS.GetSetting("scale") or 1, UIParent:GetHeight()
+    if NS.Compat.IsSecret(h) or type(h) ~= "number" or h <= 0 then return scale end
+    return math.min(scale, h / (spec.height + 2 * Modal.PAD))
+end
+
+-- Fill the window for its person; false with nothing to show.
+local function paint(m)
+    local f = m.frame
+    f.title:SetText(C.BRAND_SHORT .. " · " .. m.spec.title(m.key))
+    return m.spec.paint(f, f.body, m.key) ~= false
+end
+
+-- ── the handle ──────────────────────────────────────────────────────────────────────────────
+
+local function open(m, key)
+    if type(key) ~= "string" or key == "" then return false end
+    local refusal = NS.StoodDownRefusal()
+    if refusal then NS.Print(refusal) return false end
+    local f = m.frame or build(m)
+    m.key = key
+    if not paint(m) then
+        m.Close()
+        return false
+    end
+    if current ~= m then
+        if current then current.Close() end
+        NS.SearchBuilder.Close()   -- its name holds the window's place for Escape
+        current, m.stoodFor = m, standIn(m.spec.name)
+    end
+    f:SetScale(scaleFor(m.spec))
+    NS.FadeShow(f)
+    f:Raise()
+    NS.RaiseStaticPopups()
+    return true
+end
+
+--- A window over the cards for one person (see the header).
+--- @param spec table { name, title, width, height, build, paint }
+--- @return table { Open(key) -> boolean, Close(), IsShown() -> boolean, Key() -> string|nil, Frame() -> table|nil }
+function Modal.New(spec)
+    local m = { spec = spec }
+    function m.Open(key) return open(m, key) end
+    function m.Close()
+        if not m.IsShown() then return end
+        gone(m)
+        NS.FadeHide(m.frame)
+    end
+    function m.IsShown() return m.frame ~= nil and NS.FadeShown(m.frame) == true end
+    function m.Key() return m.key end
+    function m.Frame() return m.frame end
+    return m
+end
+
+--- Close the open window, if any.
+function Modal.Close() if current then current.Close() end end
+
+local function repaint()
+    if current and not paint(current) then current.Close() end
+end
+
+-- A skin switch repaints it open: some of its colors are markup.
+if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(repaint) end
+
+-- See ONE WORLD. On this file's own bus target (architecture-§4), which the bus record takes down with the
+-- addon and replays on the stand-up (core/Bus.lua).
+Modal.__ev = NS.NewBusTarget()
+if Modal.__ev then
+    Modal.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
+        if not current or (key ~= nil and key ~= current.key) then return end
+        if NS.Store.Person(current.key) then repaint() else current.Close() end
+    end)
+end
+
+-- The stand-down: it comes down with the addon (slash-commands-§7).
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = Modal.Close

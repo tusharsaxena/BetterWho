@@ -1,15 +1,19 @@
 local _, NS = ...
 -- modules/CardView.lua — NS.CardView, the pieces the full card (modules/Card.lua) and the popup card
--- (modules/Popup.lua) are both drawn from, so the two read alike and are fixed in one place: the header
--- (the class-colored band and mark, the name, the identity line, the guild), the tag chips, the four
--- figures, the gear grid, the talents (the full card's section, the popup's one line), the whereabouts
--- lines and the note. They draw modules/CardData.lua's model.
+-- (modules/Popup.lua) are both drawn from, through modules/CardSections.lua: the header (the class-colored
+-- band and mark, the name, the identity line, the guild), the tag chips, the four figures, the gear grid,
+-- the talents, the whereabouts lines and the note. They draw modules/CardData.lua's model. The windows
+-- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, Interactions.lua) use the small ones: Text,
+-- BuildSection, PaintPairs, ItemTip, Scroller.
 --
 -- THE SHAPE of every piece: `BuildX(parent)` makes its frame once, hidden, and `PaintX(part, data,
 -- width)` fills it for a body `width` wide and answers the height it used, 0 when there is nothing to
 -- show. `CV.Place(part, y, h)` then hangs it `y` under its parent's top (hidden for 0) and answers the
 -- next piece's `y`, so a card is a run of Place calls and its height is the last answer. A line is LINE
 -- high and never wraps; one too long for its row shows whole in the row's tooltip.
+--
+-- THE CLASS MARK hangs from MARK_TOP, and the name's glyphs start level with its top edge: a font string's
+-- own top is above its capitals by about CAP_INSET of the font's size, measured on the skins' faces.
 --
 -- THE HEADER'S NAME wears its title while the title, and the realm after it, fit; else it is the plain name, cut
 -- when even that is too long. The header's tooltip has all of it, the guild's rank and the faction with it.
@@ -42,12 +46,14 @@ if TipLib and type(TipLib.PlaceOr) ~= "function" then TipLib = nil end   -- a co
 CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H = 8, 15, 22, 20
 local PAD, LINE, TITLE, BOX_H = CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H
 local HEADER_H, MARK, NAME_H = 66, 46, 20
+local MARK_TOP, CAP_INSET, POP_W = 10, 0.2, 18
 local CHIP_H, CHIP_GAP, CHIP_MIN = 18, 5, 24
 local STAT_H, STAT_GAP = 40, 1
 local HEAD_H, TREE_H, TREE_ICON, SHARE_H = 20, 22, 16, 3
 local CELL_GAP, CELL_EDGE, CELL_MAX = 4, 2, 44
 local COPY_W, POINTS_W = 50, 28
-local KEY_W = 72   -- the key column of the whereabouts and of the popup's talents
+local KEY_W = 72   -- the key column of the whereabouts
+local SCROLL_STEP, SCROLL_BAR, THUMB_MIN = LINE * 3, 3, 16
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 CV.STATS = { "seen", "last", "known", "ilvl" }
@@ -155,14 +161,124 @@ function CV.BuildSection(parent, title)
     return sec
 end
 
--- ── an item's own tooltip (a gear cell, a loot line) ────────────────────────────────────────
+-- ── a section's link, and a scrolling region ────────────────────────────────────────────────
 
--- `frame.link`'s tooltip, placed as every body element's is.
+--- Give `sec` a link on its heading line's right (`sec.link`), shown by CV.ShowLink.
+--- @param sec table
+--- @param words string
+--- @param tip string
+--- @param onClick function
+function CV.AddLink(sec, words, tip, onClick)
+    local b = CreateFrame("Button", nil, sec)
+    b:SetHeight(LINE)
+    b:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -4)
+    b.text = CV.Text(b, nil, "sem.info")
+    b.text:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+    b.text:SetText(words)
+    b.line = b:CreateTexture(nil, "ARTWORK")
+    b.line:SetHeight(1)
+    b.line:SetPoint("TOPLEFT", b.text, "BOTTOMLEFT", 0, -1)
+    b.line:SetPoint("TOPRIGHT", b.text, "BOTTOMRIGHT", 0, -1)
+    NS.SkinPaint(b.line, function(tex) fill(tex, "sem.info") end)
+    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", function() NS.Skin.Text(b.text, "text.accent") end)
+    b:SetScript("OnLeave", function() NS.Skin.Text(b.text, "sem.info") end)
+    NS.Tip.Attach(b, tip)
+    sec.link = b
+end
+
+--- Show or hide `sec`'s link; its `aside` stands left of it.
+--- @param sec table
+--- @param on boolean
+function CV.ShowLink(sec, on)
+    sec.link:SetShown(on)
+    sec.link:SetWidth(math.max(24, math.ceil(textWidth(sec.link.text))))
+    sec.aside:ClearAllPoints()
+    if on then
+        sec.aside:SetPoint("TOPRIGHT", sec.link, "TOPLEFT", -8, 0)
+    else
+        sec.aside:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -4)
+    end
+end
+
+local function height(frame)
+    local h = frame:GetHeight()
+    return type(h) == "number" and h or 0
+end
+
+-- The thumb at the offset's place, hidden with nothing to scroll.
+local function paintThumb(s)
+    local view, offset = s.view or height(s.scroll), s.scroll:GetVerticalScroll()
+    local max = s.contentH - view
+    local on = view > 0 and max > 0
+    s.thumb:SetShown(on)
+    if not on then return end
+    local h = math.max(THUMB_MIN, view * view / s.contentH)
+    s.thumb:SetHeight(h)
+    s.thumb:ClearAllPoints()
+    s.thumb:SetPoint("TOPRIGHT", s.over, "TOPRIGHT", -1, -(type(offset) == "number" and offset or 0) / max * (view - h))
+end
+
+--- A region over all of `host` that the wheel scrolls, a thin thumb on its right edge saying where: its
+--- `scroll` frame, its `content`, `:SetContentHeight(h, view)` (`view` the host's height when it is only now
+--- being set) and `:ScrollTo(offset)`, both held inside the content.
+--- @param host table
+--- @return table
+function CV.Scroller(host)
+    local s = { contentH = 1 }
+    s.scroll = CreateFrame("ScrollFrame", nil, host)
+    s.scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    s.scroll:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
+    s.content = CreateFrame("Frame", nil, s.scroll)
+    s.content:SetSize(1, 1)
+    s.scroll:SetScrollChild(s.content)
+    s.over = CreateFrame("Frame", nil, s.scroll)   -- over the content, so the thumb is
+    s.over:SetAllPoints(s.scroll)
+    s.over:EnableMouse(false)
+    s.over:SetFrameLevel(s.scroll:GetFrameLevel() + NS.Constants.LAYERS.LEVEL.CHROME)
+    s.thumb = s.over:CreateTexture(nil, "OVERLAY")
+    s.thumb:SetWidth(SCROLL_BAR)
+    NS.SkinPaint(s.thumb, function(tex)
+        local r, g, b = NS.SkinColor("text.muted")
+        if r then tex:SetColorTexture(r, g, b, 0.7) end
+    end)
+    function s.ScrollTo(self, offset)
+        local max = math.max(0, self.contentH - (self.view or height(self.scroll)))
+        self.scroll:SetVerticalScroll(math.max(0, math.min(max, offset)))
+        paintThumb(self)
+    end
+    function s.SetContentHeight(self, h, view)
+        self.contentH, self.view = math.max(1, h), view
+        self.content:SetHeight(self.contentH)
+        local at = self.scroll:GetVerticalScroll()
+        self:ScrollTo(type(at) == "number" and at or 0)
+    end
+    s.scroll:SetScript("OnSizeChanged", function(self, w)
+        if type(w) == "number" and w > 0 then s.content:SetWidth(w) end
+        local at = self:GetVerticalScroll()
+        s:ScrollTo(type(at) == "number" and at or 0)
+    end)
+    s.scroll:EnableMouseWheel(true)
+    s.scroll:SetScript("OnMouseWheel", function(self, delta)
+        local at = self:GetVerticalScroll()
+        s:ScrollTo((type(at) == "number" and at or 0) - delta * SCROLL_STEP)
+    end)
+    return s
+end
+
+-- ── an item's or a talent's own tooltip (a gear cell, a loot line, a talent) ────────────────
+
+-- `frame.link`'s tooltip, or `frame.spell`'s with its `rankLine`, placed as every body element's is.
 local function showItem(frame)
     local tip = GameTooltip
-    if not (tip and frame.link) then return end
+    if not (tip and (frame.link or frame.spell)) then return end
     tip:SetOwner(frame, TipLib and "ANCHOR_NONE" or "ANCHOR_RIGHT")
-    tip:SetHyperlink(frame.link)
+    if frame.link then
+        tip:SetHyperlink(frame.link)
+    else
+        tip:SetSpellByID(frame.spell)
+        if frame.rankLine then tip:AddLine(frame.rankLine, NS.SkinColor("text.accent")) end
+    end
     tip:Show()
     if TipLib then
         TipLib.PlaceOr(tip, frame)
@@ -170,12 +286,15 @@ local function showItem(frame)
     end
 end
 
--- Give `frame` its item's tooltip while it has a `link`, and `words(frame)` otherwise. NS.Tip's leave
--- hides either.
-local function itemTip(frame, words)
-    NS.Tip.Attach(frame, function(self) return not self.link and words(self) or nil end)
+--- Give `frame` its item's tooltip while it has a `link`, its spell's while it has a `spell`, and
+--- `words(frame)` otherwise. NS.Tip's leave hides each.
+--- @param frame table
+--- @param words function
+function CV.ItemTip(frame, words)
+    NS.Tip.Attach(frame, function(self) return not (self.link or self.spell) and words(self) or nil end)
     frame:HookScript("OnEnter", showItem)
 end
+local itemTip = CV.ItemTip
 
 -- ── key and value lines ─────────────────────────────────────────────────────────────────────
 
@@ -228,6 +347,44 @@ function CV.PaintLines(sec, list, keyW, width)
     return TITLE + n * LINE + 6
 end
 
+-- A pair's words on hover: its own `tip`, else its whole label when the row cuts it short.
+local function pairTip(row)
+    return row.tip or textWidth(row.k) > row.k:GetWidth() and row.k:GetText() or nil
+end
+
+local function newPair(sec, i)
+    local row = CreateFrame("Frame", nil, sec)
+    row:SetHeight(LINE)
+    row:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -(TITLE + (i - 1) * LINE))
+    row.k, row.v = CV.Text(row, nil, "text.muted"), CV.Text(row)
+    row.v:SetJustifyH("RIGHT")
+    row.v:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+    row.k:SetPoint("LEFT", row, "LEFT", 0, 0)
+    row.k:SetPoint("RIGHT", row.v, "LEFT", -8, 0)
+    itemTip(row, pairTip)
+    return row
+end
+
+--- Fill a section with a label on the left and its figure on the right from `list` ({ label, text, tip? }).
+--- Answers the section's height.
+--- @param sec table
+--- @param list table[]
+--- @param width number
+--- @return number
+function CV.PaintPairs(sec, list, width)
+    sec.pairs = sec.pairs or {}
+    for i, p in ipairs(list) do
+        local row = sec.pairs[i] or newPair(sec, i)
+        sec.pairs[i], row.tip = row, p.tip or p[3]
+        row:SetWidth(width - 2 * PAD)
+        row.k:SetText(p.label or p[1])
+        row.v:SetText(tostring(p.text or p[2] or ""))
+        row:Show()
+    end
+    for i = #list + 1, #sec.pairs do sec.pairs[i]:Hide() end
+    return TITLE + #list * LINE + 6
+end
+
 -- ── the header ──────────────────────────────────────────────────────────────────────────────
 
 -- The header's tooltip: every line of it uncut, and the faction when it is not the player's own.
@@ -245,17 +402,35 @@ local function headerTipTitle(h)
     return vm.realm and name .. " - " .. vm.realm or name
 end
 
---- The header: `name`, `realm`, `line`, `guild`, the `band` behind them and the class mark (`icon`, or
---- the class's `initial`).
+-- The mark that opens the popup, on the header's right; words where the icon set is not there.
+local function buildPopOut(h, onPopOut)
+    local art, tip = NS.Icon("external-link"), L["Pop out: this card in a small window of its own"]
+    if not art then return NS.UI.Button(h, 60, L["Pop out"], onPopOut, { height = POP_W, tip = tip }) end
+    local b = CreateFrame("Button", nil, h)
+    b:SetSize(POP_W, POP_W)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(POP_W - 4, POP_W - 4)
+    b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
+    NS.Skin.Mark(b.icon, { art = art })
+    b:SetScript("OnClick", onPopOut)
+    b:SetScript("OnEnter", function() NS.Skin.Mark(b.icon, { art = art, token = "text.accent" }) end)
+    b:SetScript("OnLeave", function() NS.Skin.Mark(b.icon, { art = art }) end)
+    NS.Tip.Attach(b, tip)
+    return b
+end
+
+--- The header: `name`, `realm`, `line`, `guild`, the `band` behind them, the class mark (`icon`, or
+--- the class's `initial`) and, with `onPopOut`, the Pop out button (`popOut`).
 --- @param parent table
+--- @param onPopOut function|nil
 --- @return table
-function CV.BuildHeader(parent)
+function CV.BuildHeader(parent, onPopOut)
     local h = newPart(parent)
     h.band = h:CreateTexture(nil, "BACKGROUND")
     h.band:SetAllPoints(h)
     h.mark = CreateFrame("Frame", nil, h)
     h.mark:SetSize(MARK, MARK)
-    h.mark:SetPoint("LEFT", h, "LEFT", PAD + 2, 0)
+    h.mark:SetPoint("TOPLEFT", h, "TOPLEFT", PAD + 2, -MARK_TOP)
     h.edge = h.mark:CreateTexture(nil, "BACKGROUND")
     h.edge:SetAllPoints(h.mark)
     h.back, h.icon = h.mark:CreateTexture(nil, "BORDER"), h.mark:CreateTexture(nil, "ARTWORK")
@@ -268,7 +443,13 @@ function CV.BuildHeader(parent)
     h.name = CV.Text(h, "GameFontNormalLarge", "text.heading")
     h.realm = CV.Text(h, nil, "text.muted")
     h.realm:SetPoint("LEFT", h.name, "RIGHT", 4, 0)
-    h.realm:SetPoint("RIGHT", h, "RIGHT", -PAD, 0)
+    h.inset = PAD
+    if onPopOut then
+        h.popOut = buildPopOut(h, onPopOut)
+        h.popOut:SetPoint("TOPRIGHT", h, "TOPRIGHT", -PAD, -MARK_TOP + 2)
+        h.inset = PAD + h.popOut:GetWidth() + 6
+    end
+    h.realm:SetPoint("RIGHT", h, "RIGHT", -h.inset, 0)
     h.line, h.guild = CV.Text(h), CV.Text(h, nil, "text.heading")
     NS.Tip.Attach(h, headerTip, headerTipTitle)
     return h
@@ -333,10 +514,11 @@ function CV.PaintHeader(h, vm, width)
     h.line:SetText(vm.line or "")
     NS.Skin.Text(h.line, vm.classToken and "text.body" or "text.muted")
     h.guild:SetText(vm.guild and ("<" .. vm.guild .. ">" .. (vm.guildRank and " · " .. vm.guildRank or "")) or "")
-    -- the lines there are, centered on the mark
     local x = PAD + 2 + MARK + 12
-    paintName(h, vm, math.max(1, width - x - PAD))
-    local y = -(HEADER_H - NAME_H - LINE - (vm.guild and LINE or 0)) / 2
+    paintName(h, vm, math.max(1, width - x - h.inset))
+    -- the capitals' top level with the mark's (THE CLASS MARK)
+    local _, size = h.name:GetFont()
+    local y = -MARK_TOP + math.floor((tonumber(size) or 16) * CAP_INSET + 0.5)
     h.name:ClearAllPoints()
     h.name:SetPoint("TOPLEFT", h, "TOPLEFT", x, y)
     for i, fs in ipairs({ h.line, h.guild }) do
@@ -541,12 +723,15 @@ end
 
 -- ── the talents ─────────────────────────────────────────────────────────────────────────────
 
---- The talents section: the headline in `head`, a row a tree in `rows`, and `copy`, the loadout string's button.
+--- The talents section: the headline in `head`, a row a tree in `rows`, `copy`, the loadout string's button,
+--- and See talents.
 --- @param parent table
 --- @param onCopy function called at a click on Copy
+--- @param onOpen function called at a click on See talents
 --- @return table
-function CV.BuildTalents(parent, onCopy)
+function CV.BuildTalents(parent, onCopy, onOpen)
     local sec = CV.BuildSection(parent, L["Talents"])
+    CV.AddLink(sec, L["See talents"], L["Every talent they took, in a window of its own"], onOpen)
     sec.rows = {}
     sec.head = CreateFrame("Frame", nil, sec)
     sec.head:SetHeight(HEAD_H)
@@ -610,6 +795,7 @@ function CV.PaintTalents(sec, s, width)
     if not s then return 0 end
     local inner, x = width - 2 * PAD, 0
     CV.PaintAge(sec, s)
+    CV.ShowLink(sec, s.open == true)
     sec.copy:SetShown(s.loadout)
     sec.head:SetWidth(inner - (s.loadout and COPY_W + 4 or 0))
     sec.head.tip = s.tip
@@ -622,32 +808,6 @@ function CV.PaintTalents(sec, s, width)
     end
     for i = #s.trees + 1, #sec.rows do sec.rows[i]:Hide() end
     return TITLE + HEAD_H + #s.trees * TREE_H + 6
-end
-
---- The popup's one line of talents: the headline in `value`, every tree in its tooltip.
---- @param parent table
---- @return table
-function CV.BuildTalentLine(parent)
-    local part = newPart(parent)
-    part.label, part.value = CV.Text(part, nil, "text.muted"), CV.Text(part)
-    part.label:SetPoint("LEFT", part, "LEFT", PAD, 0)
-    part.label:SetWidth(KEY_W)
-    part.label:SetText(L["Talents"])
-    part.value:SetPoint("LEFT", part, "LEFT", PAD + KEY_W + 4, 0)
-    part.value:SetPoint("RIGHT", part, "RIGHT", -PAD, 0)
-    NS.Tip.Attach(part, function(self) return self.tip end)
-    return part
-end
-
---- Paint the model's talents section `s` on the line, with their age when older than the gear; nothing without trees.
---- @param part table
---- @param s table|nil
---- @return number
-function CV.PaintTalentLine(part, s)
-    if not (s and s.headline) then return 0 end
-    part.value:SetText(s.age and s.headline .. " · " .. s.age or s.headline)
-    part.tip = s.tip
-    return LINE + 6
 end
 
 -- ── the whereabouts ─────────────────────────────────────────────────────────────────────────
