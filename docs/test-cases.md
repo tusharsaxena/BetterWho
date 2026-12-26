@@ -323,7 +323,7 @@ Total.
 - when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it
 - when_lookups_city: with lookups only, the group is still read in a capital and a targeted stranger is not
 
-### test_inspect_stats.lua (20)
+### test_inspect_stats.lua (24)
 
 - inspect_stats: asked for once the inspect is over, read when the client names the player, let go
 - inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
@@ -345,6 +345,10 @@ Total.
 - inspect_stats: Forget and Purge hold against an answer still on its way
 - inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
 - inspect_stats: the stand-down lets the comparison go and forgets who waited
+- inspect_stats_panel: Blizzard's comparison panel does not hear our answers, late ones neither
+- inspect_stats_panel: it hears again once someone else compares, and at a stand-down
+- inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not
+- inspect_stats_panel: one that did not listen is not made to
 
 ### test_statistics.lua (26)
 
@@ -1141,7 +1145,7 @@ Total.
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 22 |
-| test_inspect_stats.lua | 20 |
+| test_inspect_stats.lua | 24 |
 | test_statistics.lua | 26 |
 | test_talents.lua | 12 |
 | test_who.lua | 14 |
@@ -1191,4 +1195,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **909** |
+| **Total** | **913** |

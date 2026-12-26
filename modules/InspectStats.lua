@@ -21,6 +21,10 @@ local _, NS = ...
 -- LETTING GO. The comparison is cleared after the read, the timeout and the stand-down, but never when it is
 -- not ours any more, nor while the achievement window is open: that window ends its own.
 --
+-- BLIZZARD'S PANEL. The achievement window's hidden comparison panel hears every answer and raises an error at one it
+-- did not ask for (core/CompatStats.lua). It is kept from hearing from our first question on, for an answer may come
+-- late, until anyone else compares or the addon stands down.
+--
 -- THE READ takes STEP statistics a frame, some 60 on WoW Forever and 130 on Retail. The ids of the boss kills are a
 -- fixed list on WoW Forever; on Retail the client lists them, once a session, in the same steps, and one whose
 -- title names no place is no boss's.
@@ -49,6 +53,7 @@ local addon = NS.addon
 local queue, flight = {}, nil    -- { guid, unit, at, byHand }, those by hand first; the one asked for, with its read's progress
 local lastAsk, foreign           -- when the last one was asked for; when someone else's began
 local tried = {}                 -- [guid] = when those with none stored were last asked for
+local quiet = false              -- true while Blizzard's panel is to hear nothing (BLIZZARD'S PANEL)
 local acting = false             -- true inside a call of our own, so the hook knows it
 local bosses, listing            -- the boss statistics' ids once listed, and the listing in progress
 local timers = {}
@@ -323,10 +328,18 @@ pump = function()
         counters.timeouts = counters.timeouts + 1
         endFlight()
     end)
+    quiet = true
+    NS.Compat.QuietComparisonPanel()
     acting = true
     local asked = NS.Compat.StartComparison(unit)
     acting = false
     if not asked and flight and flight.job == job then endFlight(true) end
+end
+
+-- Blizzard's panel hears again.
+local function unquiet()
+    quiet = false
+    NS.Compat.RestoreComparisonPanel()
 end
 
 -- When the player with `guid` was last read with the list of now, or nil.
@@ -395,6 +408,7 @@ end
 function IS.OnComparison(what)
     if acting or NS.IsStoodDown() then return end
     foreign = what == "set" and now() or nil
+    if foreign then unquiet() end
     if flight then lose(true) end
 end
 
@@ -404,6 +418,7 @@ function IS.Reset()
     if flight then endFlight() end
     for name in pairs(timers) do cancel(name) end
     lastAsk, foreign, bosses, listing = nil, nil, nil, nil
+    unquiet()
 end
 
 -- ── the events (NS.FEATURE_EVENTS rows; methods of NS.addon) ─────────────────────────────────
@@ -416,6 +431,10 @@ addon.OnStatisticsReady = function(_, _, guid)
     step()
 end
 
+addon.OnStatisticsAddonLoaded = function(_, _, name)
+    if quiet and name == "Blizzard_AchievementUI" then NS.Compat.QuietComparisonPanel() end
+end
+
 addon.OnStatisticsRegen = function()
     if #queue > 0 then after("pump", 0, pump) end
 end
@@ -423,6 +442,7 @@ end
 local EV = NS.FEATURE_EVENTS
 EV[#EV + 1] = { "INSPECT_ACHIEVEMENT_READY", "OnStatisticsReady" }
 EV[#EV + 1] = { "PLAYER_REGEN_ENABLED", "OnStatisticsRegen" }
+EV[#EV + 1] = { "ADDON_LOADED", "OnStatisticsAddonLoaded" }
 
 -- Installed once, at load: a hook cannot be removed, so it checks the latch itself.
 NS.Compat.HookComparison(function(what) IS.OnComparison(what) end)

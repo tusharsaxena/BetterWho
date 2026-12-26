@@ -504,3 +504,79 @@ test("inspect_stats: the stand-down lets the comparison go and forgets who waite
     iNS.InspectStats.After(A, "target")
     assertEqual(iNS.InspectStats.Counters().queued, 0)
 end)
+
+-- ── Blizzard's comparison panel ──────────────────────────────────────────────────────────────
+
+-- Blizzard's panel as far as this needs it: it hears the answer from the moment its addon loads.
+local function panel()
+    local f = { on = true }
+    function f.IsEventRegistered(_, e) return e == "INSPECT_ACHIEVEMENT_READY" and f.on end
+    function f.UnregisterEvent(_, e) if e == "INSPECT_ACHIEVEMENT_READY" then f.on = false end end
+    function f.RegisterEvent(_, e) if e == "INSPECT_ACHIEVEMENT_READY" then f.on = true end end
+    M.AchievementFrameComparison = f
+    return f
+end
+
+-- Inspect the target and let the comparison be asked for, a frame later.
+local function ask()
+    inspect()
+    M.__fireTimers()
+    assertEqual(#M.__compared > 0, true, "asked")
+end
+
+local function withPanel(fn)
+    return fresh(function()
+        local ok, err = pcall(fn)
+        IS.Reset()
+        M.AchievementFrameComparison = nil
+        if not ok then error(err, 0) end
+    end)
+end
+
+test("inspect_stats_panel: Blizzard's comparison panel does not hear our answers, late ones neither", withPanel(function()
+    local f = panel()
+    M.__units.target = unitRow()
+    ask()
+    -- red under: the panel left listening (GetCategoryNumAchievements("summary") raised at each answer)
+    assertEqual(f.on, false)
+    answer(A)
+    assertEqual(f.on, false, "the same event reaches the panel after us")
+    tick(IS.READY_TIMEOUT + 1)
+    M.__fireTimers()
+    assertEqual(f.on, false, "an answer may still come")
+end))
+
+test("inspect_stats_panel: it hears again once someone else compares, and at a stand-down", withPanel(function()
+    local f = panel()
+    M.__units.target = unitRow()
+    ask()
+    IS.OnComparison("set")
+    assertEqual(f.on, true, "the player's own comparison")
+    IS.Reset()
+    ask()
+    assertEqual(f.on, false)
+    IS.Reset()
+    assertEqual(f.on, true, "a stand-down")
+end))
+
+test("inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not", withPanel(function()
+    M.__units.target = unitRow()
+    ask()
+    local f = panel()
+    addon.OnStatisticsAddonLoaded(addon, "ADDON_LOADED", "Blizzard_Other")
+    assertEqual(f.on, true)
+    addon.OnStatisticsAddonLoaded(addon, "ADDON_LOADED", "Blizzard_AchievementUI")
+    assertEqual(f.on, false)
+    IS.OnComparison("set")
+    addon.OnStatisticsAddonLoaded(addon, "ADDON_LOADED", "Blizzard_AchievementUI")
+    assertEqual(f.on, true)
+end))
+
+test("inspect_stats_panel: one that did not listen is not made to", withPanel(function()
+    local f = panel()
+    f.on = false
+    M.__units.target = unitRow()
+    ask()
+    IS.Reset()
+    assertEqual(f.on, false)
+end))
