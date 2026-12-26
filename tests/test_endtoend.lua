@@ -101,7 +101,7 @@ local function popupCard(w, u)
     w.NS.Popup.Show(key(w, u))
     local f = w.NS.Popup.Frame()
     return { name = f.header.name:GetText(), guild = f.header.guild:GetText(),
-        talents = f.talents:IsShown() and f.talents.value:GetText() or nil }
+        talents = f.sections.talents:IsShown() and f.sections.talents.head.text:GetText() or nil }
 end
 
 local function tag(w, u, kind)
@@ -135,7 +135,7 @@ test("endtoend_nameplate: a nameplate alone puts the title and the guild rank on
     assertEqual(full.guild, "<Copper Lanterns> · Initiate")
 end))
 
-test("endtoend_target: a target is inspected and both cards show the talents, the full one the PvP figures", world(function(w)
+test("endtoend_target: a target is inspected and both cards show the talents, and the PvP figures", world(function(w)
     w.units.target = daegun({ mplus = 2314 })
     w.fire("PLAYER_TARGET_CHANGED")
     w.settle()
@@ -143,7 +143,7 @@ test("endtoend_target: a target is inspected and both cards show the talents, th
     answer(w, A, WARRIOR)
     local full, popup = fullCard(w, daegun()), popupCard(w, daegun())
     assertEqual(full.name, "Sergeant " .. PLAIN)
-    local headline = T.forever and "31 / 20 / 0" or "Arms · Colossus"
+    local headline = T.forever and "Warrior 31/20/0" or "Arms Warrior"
     assertEqual(full.talents, headline)
     assertEqual(popup.talents, headline)
     assertEqual(full.trees, T.forever and "Arms 31,Fury 20,Protection 0" or "Warrior 34,Arms 33,Colossus 13")
@@ -167,7 +167,7 @@ test("endtoend_group: a group member's title, rank and rating come with the rost
     local full, popup = fullCard(w, zul()), popupCard(w, zul())
     assertEqual(full.name, T.forever and "Zul Sunforge the Patient" or "Zul the Patient")
     assertEqual(full.guild, "<Night Watch> · Member")
-    assertEqual(full.talents, T.forever and "17 / 34 / 0" or "Fire · Sunfury")
+    assertEqual(full.talents, T.forever and "Mage 17/34/0" or "Fire Mage")
     assertEqual(popup.talents, full.talents)
     assertEqual(full.pvp, T.forever and "Rank=1 · Scout,Lifetime kills=7" or "Honor level=2,Lifetime kills=7")
     assertEqual(tag(w, zul(), "grouped"), "Grouped 1×")
@@ -180,7 +180,7 @@ test("endtoend_nearby: a player only ever seen on a nameplate gets a full card f
     assertEqual(w.m.__notified[1], "nameplate7")
     answer(w, A, WARRIOR)
     local full = fullCard(w, daegun())
-    assertEqual(full.talents, T.forever and "31 / 20 / 0" or "Arms · Colossus")
+    assertEqual(full.talents, T.forever and "Warrior 31/20/0" or "Arms Warrior")
     assertTrue(full.pvp:find("Lifetime kills=1234", 1, true) ~= nil, full.pvp)
     assertEqual(w.NS.Store.Person(key(w, daegun())).inspect.nearby, true)
 end))

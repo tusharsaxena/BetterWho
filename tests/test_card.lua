@@ -89,6 +89,9 @@ local function section(model, id)
     return nil
 end
 
+-- WoW Forever's headline: the class, then the points of each tree.
+local function split(points) return NS.Compat.ClassName("WARRIOR") .. " " .. points end
+
 local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
 
 -- An inspect whose slots are all empty but `items` (links) and `pending` (slot numbers).
@@ -106,12 +109,12 @@ end
 
 test("card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order", fresh(function()
     local key = seeDaegun()
-    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,note,actions", "a /who sighting alone: Whereabouts, no Gear, no With you")
+    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,interactions,note,actions", "a /who sighting alone: Whereabouts, no Gear")
 
     Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW - 2 * DAY, ilvl = 61, items = { [16] = SWORD } })
     Store.OpenGroup({ name = "Dae'gun", realm = "Argent Dawn" }, NOW - 3 * DAY, { zone = "Blackrock Spire" })
     Store.CloseGroup(key, NOW - 3 * DAY + 3600)
-    assertEqual(ids(CD.Build(key)), "verdict,gear,whereabouts,withYou,note,actions", "Gear and With you in their places")
+    assertEqual(ids(CD.Build(key)), "verdict,gear,whereabouts,interactions,note,actions", "Gear in its place")
 
     -- someone never seen: the header, the note and the actions, nothing else, and the header says so
     local never = Store.Key("Nobody", "Argent Dawn")
@@ -137,17 +140,17 @@ end))
 test("card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail", fresh(function()
     local key = seeDaegun()
     local m = CD.Build(key)
-    assertEqual(ids(m), "verdict,whereabouts,note,actions", "no Raider.IO loaded: no section")
+    assertEqual(ids(m), "verdict,whereabouts,interactions,note,actions", "no Raider.IO loaded: no section")
     assertTrue(tagOf(m, "mplus") == nil, "and no M+ tag")
 
     raiderIO(RIO_PROFILE)
     m = CD.Build(key)
     if T.forever then
-        assertEqual(ids(m), "verdict,whereabouts,note,actions", "WoW Forever never reads Raider.IO")
+        assertEqual(ids(m), "verdict,whereabouts,interactions,note,actions", "WoW Forever never reads Raider.IO")
         assertTrue(tagOf(m, "mplus") == nil)
         return
     end
-    assertEqual(ids(m), "verdict,whereabouts,raiderio,note,actions", "Raider.IO under Whereabouts")
+    assertEqual(ids(m), "verdict,whereabouts,raiderio,interactions,note,actions", "Raider.IO under Whereabouts")
     local rio = m.sections[3]
     assertEqual(rio.score, 2640)
     assertEqual(rio.role, "Healer")
@@ -158,10 +161,10 @@ test("card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded
 
     -- a profile with nothing to render hides the section again
     raiderIO({ mythicKeystoneProfile = { hasRenderableData = false, currentScore = 0 } })
-    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,note,actions", "an empty profile: no section")
+    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,interactions,note,actions", "an empty profile: no section")
     -- a raise inside Raider.IO is a missing source, never an error
     M.RaiderIO = { GetProfile = function() error("boom") end }
-    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,note,actions", "a raise: no section")
+    assertEqual(ids(CD.Build(key)), "verdict,whereabouts,interactions,note,actions", "a raise: no section")
 end))
 
 test("card_new_to_you_tag: New to you marks a person with no history before today", fresh(function()
@@ -208,7 +211,7 @@ test("card_grouped_tag: Grouped N×, its tooltip with when and where last, from 
     assertEqual(m.verdict.tags[2].text, "left-mid-run")
 end))
 
-test("card_with_you_and_whereabouts: the timeline lists groups and their loot; Whereabouts reads the history", fresh(function()
+test("card_interactions_and_whereabouts: the interactions list groups and their loot, newest first; Whereabouts reads the history", fresh(function()
     local key = seeDaegun(NOW - 40 * DAY, { level = 41, guild = "" })
     seeDaegun(NOW - 2 * DAY, { level = 60, guild = "RUNT", zone = "Blackrock Spire", subzone = "The Rookery" })
     local who = { name = "Dae'gun", realm = "Argent Dawn" }
@@ -218,12 +221,13 @@ test("card_with_you_and_whereabouts: the timeline lists groups and their loot; W
     local m = CD.Build(key)
     local with, where
     for _, s in ipairs(m.sections) do
-        if s.id == "withYou" then with = s elseif s.id == "whereabouts" then where = s end
+        if s.id == "interactions" then with = s elseif s.id == "whereabouts" then where = s end
     end
     assertEqual(#with.rows, 2, "the group and its loot")
-    assertEqual(with.rows[1].text, "Scholomance · 1 h")
-    assertEqual(with.rows[2].text, "Received " .. SWORD)
-    assertEqual(with.rows[2].link, SWORD, "the loot's own tooltip")
+    assertEqual(with.rows[1].line, "Received " .. SWORD, "the loot came after the group began")
+    assertEqual(with.rows[1].link, SWORD, "the loot's own tooltip")
+    assertEqual(with.rows[1].place, nil, "kept before places were")
+    assertEqual(with.rows[2].line, "Scholomance · 1 h")
     assertEqual(where.last, "Blackrock Spire · The Rookery")
     assertEqual(where.zones, "Blackrock Spire, Orgrimmar")
     assertEqual(where.pace, "41 to 60 in 38 d")
@@ -664,9 +668,9 @@ test("card_talents: the split over a row a tree, each with its points and its sh
     assertEqual(section(CD.Build(key), "talents"), nil, "an inspect with no trees")
     Store.Person(key).inspect.trees = THREE
     local s = section(CD.Build(key), "talents")
-    assertEqual(s.headline, T.forever and "31 / 20 / 0" or "Fury · Protection",
+    assertEqual(s.headline, T.forever and split("31/20/0") or "Fury " .. NS.Compat.ClassName("WARRIOR"),
         "Retail's trees are the class, the specialization and the hero tree")
-    assertEqual(ids(CD.Build(key)), "verdict,gear,talents,whereabouts,note,actions")
+    assertEqual(ids(CD.Build(key)), "verdict,gear,talents,whereabouts,interactions,note,actions")
 
     NS.MainWindow.ShowCard(key)
     local sec = cardSection("talents")
@@ -683,7 +687,7 @@ test("card_talents: the split over a row a tree, each with its points and its sh
 
     -- red under: the class's tree told by its row, when it had no name to make a row with
     Store.Person(key).inspect.trees = { { points = 31 }, THREE[2], THREE[3] }
-    assertEqual(section(CD.Build(key), "talents").headline, T.forever and "20 / 0" or "Fury · Protection")
+    assertEqual(section(CD.Build(key), "talents").headline, T.forever and split("31/20/0") or "Fury " .. NS.Compat.ClassName("WARRIOR"))
 
     -- fewer trees, one with no icon, no points at all: the rows follow and nothing divides by zero
     Store.Person(key).inspect.trees = { { name = "Holy", points = 0 }, { name = "?", points = "x" } }
@@ -712,7 +716,7 @@ test("card_talents_copy: an inspect with only the loadout string still offers it
     assertEqual(ran, "talents:" .. key)
 end))
 
-test("card_pvp: the honor or the rank, the kills and the ratings there are, on the full card alone", fresh(function()
+test("card_pvp: the honor or the rank, the kills and the ratings there are", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD })
     local p = Store.Person(key)
@@ -804,4 +808,147 @@ test("card_least_width: at the card's least width the talent rows, the header an
         NS.CardView.PaintHeader(card.header, m.verdict, 900)
         assertEqual(card.header.name:GetText(), "Dae'gun of the Shattered Sun")
     end)
+end))
+
+-- ── the sections both cards share (modules/CardSections.lua) ────────────────────────────────
+
+-- NS.Statistics and NS.Talents answering `stats` and `talents` while `fn` runs.
+local function reading(stats, talents, fn)
+    local s, t = NS.Statistics, NS.Talents
+    NS.Statistics = { For = function() return stats end }
+    NS.Talents = talents and { For = function() return talents end } or nil
+    local ok, err = pcall(fn)
+    NS.Statistics, NS.Talents = s, t
+    if not ok then error(err, 0) end
+end
+
+local function kv(sec)
+    local out = {}
+    for _, row in ipairs(sec.kv or {}) do
+        if row:IsShown() then out[#out + 1] = row.k:GetText() .. "=" .. row.v:GetText() end
+    end
+    return table.concat(out, ",")
+end
+
+test("card_interactions: three at most, the count and See all; none says so with no button", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local sec = cardSection("interactions")
+    assertTrue(sec:IsShown() and sec.none:IsShown(), "someone seen and never grouped with")
+    assertEqual(sec.none:GetText(), "No groups with this player yet")
+    assertFalse(sec.link:IsShown(), "nothing to see all of")
+    assertEqual(kv(sec), "")
+    for i = 1, 3 do
+        Store.OpenGroup(PLAYER, NOW - (10 - i) * DAY, { zone = "Zone " .. i })
+        Store.CloseGroup(key, NOW - (10 - i) * DAY + 5400)
+    end
+    -- loot with its place, by position or by name
+    local real, named = NS.Groups.For, false
+    NS.Groups.For = function(k)
+        local list = real(k)
+        local g = list[1]
+        if #list == 3 then
+            g.loot = { named and { t = g.start + 60, link = SWORD, zone = "Blackrock Spire", sub = "The Rookery" }
+                or { g.start + 60, SWORD, "Blackrock Spire", "The Rookery" } }
+        end
+        return list
+    end
+    local ok, err = pcall(function()
+        for _, by in ipairs({ false, true }) do
+            named = by
+            assertEqual(CD.Interactions(key).rows[1].place, "Blackrock Spire · The Rookery")
+        end
+        NS.Window.Render()
+        assertFalse(sec.none:IsShown())
+        assertTrue(sec.link:IsShown())
+        assertEqual(sec.aside:GetText(), "3 groups")
+        -- red under: the oldest first, or an item under its group
+        assertEqual(kv(sec), "17 Dec=Received " .. SWORD .. " · Blackrock Spire,17 Dec=Zone 3 · 1 h,16 Dec=Zone 2 · 1 h")
+        local all = CD.Interactions(key)
+        assertEqual(#all.rows, 4)
+        assertEqual(all.items, 1)
+        assertEqual(all.rows[2].text, "Zone 3 · 1 h 30 min", "the window's to the minute")
+    end)
+    NS.Groups.For = real
+    if not ok then error(err, 0) end
+    -- a stranger with a note alone has no such section
+    local never = Store.Key("Nobody", "Argent Dawn")
+    Store.SetNote(never, "asked for a port")
+    assertEqual(section(CD.Build(never), "interactions"), nil)
+end))
+
+test("card_statistics: the summary lines between Talents and PvP, and nothing read hides the section", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD }, nil, { trees = THREE, pvp = { kills = 3 } })
+    local lists = { character = {}, combat = {}, instances = {}, skills = {}, bosses = {}, summary = {} }
+    reading(lists, nil, function() assertEqual(section(CD.Build(key), "statistics"), nil, "empty lists") end)
+    lists.t, lists.summary = NOW - 40 * DAY, { { label = "Deaths", text = "12" }, { label = "Boss kills", text = "9", tip = "all" } }
+    reading(lists, nil, function()
+        assertEqual(ids(CD.Build(key)), "verdict,gear,talents,statistics,pvp,whereabouts,interactions,note,actions")
+        NS.MainWindow.ShowCard(key)
+        local sec = cardSection("statistics")
+        assertTrue(sec:IsShown() and sec.link:IsShown())
+        assertEqual(sec.pairs[1].k:GetText() .. sec.pairs[1].v:GetText(), "Deaths12")
+        assertEqual(NS.Tip.Read(sec.pairs[2]), "all")
+        assertEqual(sec.aside:GetText(), "inspected 40 d ago", "older than the gear")
+        lists.summary = { lists.summary[1] }
+        NS.Window.Render()
+        assertFalse(sec.pairs[2]:IsShown(), "a line gone is hidden")
+    end)
+end))
+
+test("card_talents_reader: NS.Talents' headline and trees come first, and give See talents", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD }, nil, { trees = THREE })
+    NS.MainWindow.ShowCard(key)
+    reading(nil, { headline = "Hunter 31/0/20", t = NOW, trees = { { name = "Beast Mastery", points = 31, nodes = {} } } }, function()
+        NS.Window.Render()
+        local sec = cardSection("talents")
+        assertEqual(sec.head.text:GetText(), "Hunter 31/0/20")
+        assertEqual(sec.rows[1].name:GetText(), "Beast Mastery")
+        assertFalse(sec.rows[2]:IsShown())
+        assertTrue(sec.link:IsShown())
+    end)
+end))
+
+test("card_header_top: the class mark's top is level with the top of the name's capitals", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local h, m = NS.Window.Frame().cardHost.card.header, CD.Build(key)
+    local create = M.CreateFrame
+    M.CreateFrame = function(...)   -- the header is placed once, as it is built
+        local f = create(...)
+        rawset(f, "SetPoint", function(self, _, _, _, _, y) self.top = y end)
+        return f
+    end
+    local ok, built = pcall(NS.CardView.BuildHeader, h)
+    M.CreateFrame = create
+    assertTrue(ok, built)
+    local mark = built.mark.top
+    local function nameTop(size)
+        local name
+        rawset(h.name, "GetFont", function() return "face", size end)
+        rawset(h.name, "SetPoint", function(_, _, _, _, _, y) name = y end)
+        NS.CardView.PaintHeader(h, m.verdict, 380)
+        rawset(h.name, "GetFont", nil)
+        rawset(h.name, "SetPoint", nil)
+        return name
+    end
+    for _, size in ipairs({ 14, 16, 24 }) do
+        local name = nameTop(size)
+        -- red under: the lines centered on the mark
+        assertEqual(name, mark + math.floor(size * 0.2 + 0.5), "a font string's top stands above its capitals, at " .. size)
+    end
+end))
+
+test("card_pop_out: the header's button opens the popup for the same person", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local h = NS.Window.Frame().cardHost.card.header
+    assertTrue(NS.Tip.Read(h.popOut) ~= nil)
+    h.popOut:__fire("OnClick", "LeftButton")
+    assertTrue(NS.Popup.IsShown())
+    assertEqual(NS.Popup.Key(), key)
+    assertEqual(NS.Popup.Frame().header.popOut, nil, "not on the popup itself")
+    NS.Popup.Hide()
 end))

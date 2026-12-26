@@ -264,7 +264,7 @@ test("testsim_shown: sample people wear titles and ranks, with talents, PvP figu
         assertEqual(spent, people[5].level - 9, "a point a level from the tenth")
         assertTrue(s.trees[3].points > s.trees[1].points, "a tank's")
     else
-        assertEqual(s.headline, "Protection · Mountain Thane")
+        assertEqual(s.headline, "Protection " .. NS.Compat.ClassName("WARRIOR"))
     end
     local p, m = Store.Person(keyOf(TD.PLAIN)), NS.CardData.Build(keyOf(TD.PLAIN))
     assertTrue(p.inspect ~= nil and NS.CardData.Section(m, "gear") ~= nil, "inspected all the same")

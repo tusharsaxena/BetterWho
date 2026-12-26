@@ -164,13 +164,25 @@ modules\CardData.lua
 # LOAD-BEARING: NS.CardView, the pieces both cards are drawn from, a file-scope upvalue of modules\Card.lua and
 # modules\Popup.lua.
 modules\CardView.lua
+# LOAD-BEARING: after modules\CardData.lua and modules\CardView.lua, its file-scope upvalues; NS.CardSections, the
+# sections both cards show and their painter, a file-scope upvalue of modules\Card.lua and modules\Popup.lua.
+modules\CardSections.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the card into at FILE SCOPE, and
-# modules\CardData.lua and modules\CardView.lua, its file-scope upvalues.
+# modules\CardData.lua, modules\CardView.lua and modules\CardSections.lua, its file-scope upvalues.
 modules\Card.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Popup, the popup
 # card the hooks open, drawn with modules\CardView.lua's pieces and modules\Card.lua's actions at CALL time.
 modules\Popup.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Modal, the small
+# windows over the cards, called at FILE SCOPE by the three files after it.
+modules\Modal.lua
+# LOAD-BEARING: after modules\Modal.lua (NS.Modal.New), modules\CardData.lua and modules\CardView.lua, read at FILE
+# SCOPE; NS.Interactions, NS.TalentWindow and NS.StatsWindow, opened by both cards at CALL time.
+modules\Interactions.lua
+modules\TalentWindow.lua
+modules\StatsWindow.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua
