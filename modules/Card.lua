@@ -18,7 +18,7 @@ local addonName, NS = ...
 -- THE ACTIONS, built for both cards by Card.BuildActions. Whisper opens the chat box with the whisper
 -- ready (never sends), Invite and Add friend act at once, and More opens Ignore, Inspect (only when the
 -- person is a unit the client can inspect now: the target, focus, mouseover or a group member;
--- NS.Inspect.Request, manual), Copy name, Copy talent loadout (when the inspect cache holds one) and
+-- NS.Inspect.Request, manual), Copy name, Copy talent loadout (Retail, when the inspect cache holds one) and
 -- Forget player, which asks first (BETTERWHO_FORGET); for someone the store has no record of, Ignore and
 -- Copy name, with Inspect while they are such a unit. Every client call goes through NS.Compat.
 --
@@ -133,10 +133,7 @@ local RUN = {
     friend  = function(key) return NS.Compat.AddFriend(CD.ChatName(key)) end,
     ignore  = function(key) return NS.Compat.AddIgnore(CD.ChatName(key)) end,
     copy    = function(key) return copy(CD.ChatName(key)) end,
-    talents = function(key)
-        local p = NS.Store.Person(key)
-        return copy(p and p.inspect and p.inspect.talents)
-    end,
+    talents = function(key) return copy(CD.Loadout(NS.Store.Person(key))) end,
     inspect = function(key)
         local ok, unit = canInspect(key)
         return ok and NS.Inspect.Request(unit, true) ~= nil
@@ -177,9 +174,9 @@ end
 
 -- ── the actions row, both cards' ─────────────────────────────────────────────────────────────
 
--- Why Copy talent loadout is off for someone with none stored: only Retail's inspect reads one.
+-- Why Copy talent loadout is off: only Retail can import one.
 local function noLoadout()
-    if not NS.Compat.ForClient({ "retail" }) then return L["WoW Forever has no talent loadout to copy."] end
+    if not NS.Compat.ForClient({ "retail" }) then return L["WoW Forever has no place to import a talent loadout."] end
     return L["No talent loadout known. Inspecting them may read it."]
 end
 
@@ -196,7 +193,7 @@ local function moreRows(key)
     rows[#rows + 1] = row(L["Copy name"], "copy")
     if p then
         rows[#rows + 1] = row(L["Copy talent loadout"], "talents",
-            not (p.inspect and p.inspect.talents) and noLoadout() or nil)
+            not CD.Loadout(p) and noLoadout() or nil)
         rows[#rows + 1] = { divider = true }
         rows[#rows + 1] = row(L["Forget player"], "forget")
     end

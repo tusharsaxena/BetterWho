@@ -299,8 +299,6 @@ test("talentwindow_no_layout: the split alone says the talents are read at the n
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
     assertFalse(TW.IsShown())
     assertFalse(TW.Open(w.key))
-    NS.Talents = nil
-    assertFalse(TW.Open(w.key), "no reader at all")
 end))
 
 test("talentwindow_in_game: Show in game window only when it can, and never in combat", fresh(function(w)
@@ -318,6 +316,12 @@ test("talentwindow_in_game: Show in game window only when it can, and never in c
     NS.Compat.InCombatLockdown, NS.Print = real, said
     assertEqual(w.ran, 1)
     assertEqual(told, "The game's talent window cannot be opened in combat.")
+    -- red under: a client that will not open it, and nothing said
+    NS.Talents.OpenInGame = function() return false end
+    NS.Print = function(s) told = s end
+    b:__fire("OnClick", "LeftButton")
+    NS.Print = said
+    assertEqual(told, "The game did not open its talent window for this build.")
 end))
 
 test("statswindow_sections: two columns of the sections there are, bosses with their place and count", fresh(function(w)

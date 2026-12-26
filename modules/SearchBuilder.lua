@@ -671,6 +671,7 @@ function B.Open(opts)
     state = { root = NS.Store.SavedSearches(), savedId = e and e.id, entryTerms = e and table.concat(e.terms, "\n"), filters = opts.filters,
         name = opts.name or (e and e.name), naming = e ~= nil }
     fill(list and NS.Saved.Terms(spec) or {}, not list and spec or nil)
+    NS.Modal.Close()   -- a window over the cards holds the window's place for Escape
     f.boxes.saveAs:SetText(state.name or "")
     startCount()
     swapEscape(WIN.NAME, M.NAME)

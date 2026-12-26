@@ -218,6 +218,9 @@ modules\Saved.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua
+# Conventional: NS.SampleTalents, the sample people's talents (the game's own nodes, per client), read by
+# modules\TestData.lua and modules\SimScenario.lua at CALL time.
+modules\SampleTalents.lua
 # Conventional: NS.TestData, test mode's sample world, read by core\BetterWho.lua at CALL time.
 modules\TestData.lua
 # LOAD-BEARING: after modules\TestData.lua (NS.TestData, a file-scope upvalue) and core\SimSetup.lua

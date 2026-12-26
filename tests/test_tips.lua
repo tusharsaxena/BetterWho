@@ -359,7 +359,7 @@ test("tips_menu_rows: a grayed-out menu row says why", function()
     NS.Popup.Show(bare)
     NS.Popup.Frame().actions.buttons.more:__fire("OnClick", "LeftButton")
     assertEqual(tipOf("Inspect"), "Target them up close to inspect them.")
-    assertEqual(tipOf("Copy talent loadout"), T.forever and "WoW Forever has no talent loadout to copy."
+    assertEqual(tipOf("Copy talent loadout"), T.forever and "WoW Forever has no place to import a talent loadout."
         or "No talent loadout known. Inspecting them may read it.")
 end)
 

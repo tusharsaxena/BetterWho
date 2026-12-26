@@ -138,6 +138,23 @@ test("builder_keys: Enter searches, Tab walks the boxes, Escape closes this wind
     assertFalse(B.IsShown(), "Escape in a box closes it too")
 end))
 
+test("builder_over_modal: opening it closes a window over the cards, so Escape still closes it alone", fresh(function()
+    Store.Record({ name = "Pom", realm = "Argent Dawn", level = 60, zone = "Westfall", source = "who", t = 1800000000 })
+    NS.MainWindow.Open("search")
+    assertTrue(NS.Interactions.Open(Store.Key("Pom", "Argent Dawn")))
+    assertTrue(B.Open({ spec = "n-Pom" }))
+    assertFalse(NS.Interactions.IsShown())
+    local function listed(name)
+        for _, n in ipairs(M.UISpecialFrames) do if n == name then return true end end
+        return false
+    end
+    assertTrue(listed(NS.Constants.BUILDER.NAME))
+    -- red under: the window's name put back over an open builder by the other window's close
+    assertFalse(listed(NS.Window.FRAME_NAME))
+    B.Close()
+    assertTrue(listed(NS.Window.FRAME_NAME))
+end))
+
 test("builder_my_level: five levels either side, within 1 and the cap", fresh(function()
     local real = M.__context.level
     local cap = NS.Compat.MaxLevel()

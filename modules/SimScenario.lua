@@ -8,7 +8,8 @@ local _, NS = ...
 -- the client would fire through NS.Sim:Fire, which modules/Sim.lua's `deliver` hands to the same
 -- handlers the client's registration calls. The real engine decides the rest: NS.Capture records (or
 -- dedupes) each sighting, NS.WhoRunner merges each reply and NS.WhoPlanner splits it, NS.Groups opens,
--- places and closes the group entries and reads the loot lines, NS.Inspect reads the gear. Nothing here
+-- places and closes the group entries and reads the loot lines, NS.Inspect sends the inspect and reads the
+-- gear, the talents and the PvP figures, NS.InspectStats the statistics after it. Nothing here
 -- calls a NS.Store writer. Everything lands in the session's scratch root (modules/Sim.lua, H4).
 --
 -- THE SCENARIOS.
@@ -18,7 +19,7 @@ local _, NS = ...
 --   world  a nameplate burst in a capital: a crowd arrives, part of it again inside the cooldown
 --          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another city.
 --   group  a dungeon run with loot: a group forms, enters the dungeon (the entry takes its name),
---          the tank is inspected (gear), two members receive loot, the group breaks up.
+--          the tank is inspected (gear, talents, PvP figures, then statistics), two members receive loot, the group breaks up.
 --
 -- THE TIMELINE IS PURE. Each `timeline(def, opts)` reads only the def, the sample people and the client's
 -- fixed facts (the level cap, the class names) and builds fresh step tables: the who scenario plans its
@@ -143,10 +144,29 @@ function P.WhoInfo(_, i)
     return c
 end
 
--- The inspect queue stays quiet (nothing can be inspected); the scenario's own INSPECT_READY is read.
-function P.CanInspect() return false end
-function P.InInspectRange() return false end
+-- Only a unit the scenario gave gear to can be inspected, so the queue stays quiet for everyone else. The
+-- client's answers come ANSWER seconds after each question.
+local ANSWER = 0.3
+
+local function gearOf(unit)
+    local w = Host.World()
+    return w and w.gear[unit] or nil
+end
+
+function P.CanInspect(_, unit) return gearOf(unit) ~= nil end
+function P.InInspectRange(_, unit) return gearOf(unit) ~= nil end
 function P.IsInspectFrameShown() return false end
+
+function P.NotifyInspect(_, unit)
+    local w, g = Host.World(), gearOf(unit)
+    if not g then return true end
+    w.inspected = g
+    NS.Sim:After(ANSWER, function()
+        NS.Sim:Fire("INSPECT_READY", g.guid)
+        NS.Sim:Fire("INSPECT_HONOR_UPDATE")
+    end)
+    return true
+end
 
 function P.InventoryItemLink(_, unit, slot)
     local w = Host.World()
@@ -172,10 +192,102 @@ function P.InspectSpecID(_, unit)
     return g and g.spec or nil
 end
 
-function P.InspectTalents() return nil end
--- The client's own answers are about a real player, so a session never asks them.
-function P.InspectTrees() return nil end
-function P.InspectPvP() return nil end
+function P.InspectTalents() return nil end   -- a made-up loadout string would not import
+
+-- What the client answers of the player it inspected last: the sample person's own figures.
+local function inspected()
+    local w = Host.World()
+    return w and w.inspected or nil
+end
+
+function P.InspectTrees()
+    local g = inspected()
+    return g and g.trees
+end
+
+function P.HasInspectPvP() return true end
+function P.InspectPvP()
+    local g = inspected()
+    return g and g.pvp
+end
+
+-- The talents one by one, from modules/SampleTalents.lua: a tree is its own group on WoW Forever and its own
+-- currency or hero tree on Retail, by its number.
+function P.InspectTalentSource(_, specID, class)
+    local g = inspected()
+    local key, set = NS.SampleTalents.Set(class, specID)
+    if not (g and g.trees and key) then return nil end
+    local forever = NS.SAMPLE_CLIENT == "forever"
+    local out = { key = key, build = "sample", config = 0, grouped = forever, trees = {}, nodes = {} }
+    g.nodes, g.entries = {}, {}
+    local ranks = NS.SampleTalents.Ranks(set, g.trees)
+    for i, tree in ipairs(g.trees) do
+        out.trees[i] = { name = tree.name, icon = tree.icon, group = forever and i or nil,
+            currency = not forever and i < 3 and i or nil, sub = not forever and i == 3 and i or nil }
+        for _, node in ipairs(set[i]) do
+            out.nodes[#out.nodes + 1] = node.id
+            g.nodes[node.id] = { tree = i, node = node, rank = ranks[node.id] or 0 }
+            for _, c in ipairs(node.choice or {}) do g.entries[c.entry] = c.spell end
+        end
+    end
+    return out
+end
+
+function P.InspectNode(_, _, id)
+    local g = inspected()
+    local at = g and g.nodes and g.nodes[id]
+    if not at then return nil end
+    local node, forever, entries = at.node, NS.SAMPLE_CLIENT == "forever", {}
+    for i, c in ipairs(node.choice or {}) do entries[i] = c.entry end
+    entries[1] = entries[1] or -id   -- a node with no choice: its one entry, by the node
+    return { id = id, rank = at.rank, max = node.max, x = at.tree * 10000 + node.col * 600, y = node.row * 600,
+        visible = true, entries = entries, groups = forever and { at.tree } or {},
+        sub = not forever and at.tree == 3 and 3 or nil, entry = at.rank > 0 and NS.SampleTalents.Chosen(node) or nil }
+end
+
+function P.InspectNodeCurrency(_, _, id)
+    local g = inspected()
+    return g and g.nodes and g.nodes[id] and g.nodes[id].tree
+end
+
+function P.InspectEntry(_, _, entry)
+    local g = inspected()
+    if not (g and g.nodes) then return nil end
+    local spell = entry < 0 and g.nodes[-entry].node.spell or g.entries[entry]
+    return spell, spell and NS.Compat.SpellIcon(spell)
+end
+
+-- The statistics, as the client's comparison answers them for the unit asked about last.
+function P.HasStatistics() return true end
+function P.IsAchievementWindowShown() return false end
+
+function P.StartComparison(_, unit)
+    local w, g = Host.World(), gearOf(unit)
+    if not g then return false end
+    w.compared = g
+    NS.Sim:After(ANSWER, function() NS.Sim:Fire("INSPECT_ACHIEVEMENT_READY", g.guid) end)
+    return true
+end
+
+-- "4,812g 73s 12c" is the text of an amount, the bare number any other's.
+function P.ComparisonStatistic(_, id)
+    local w = Host.World()
+    local n = w and w.compared and w.compared.statistics and w.compared.statistics[id]
+    if not n or n < 1 then return "--" end
+    for _, row in ipairs(NS.Statistics.Config().rows) do
+        if row.id == id and row.money then
+            return ("%dg %ds %dc"):format(math.floor(n / 10000), math.floor(n / 100) % 100, n % 100)
+        end
+    end
+    return tostring(n)
+end
+
+function P.StatisticCount(_, category)
+    return category == NS.Statistics.Config().bosses[1] and #TD.BOSSES[NS.SAMPLE_CLIENT] or 0
+end
+function P.StatisticAt(_, _, i) return TD.BOSSES[NS.SAMPLE_CLIENT][i] end
+
+-- The client's own answer is about a real player, so a session never asks it.
 function P.MythicPlusRating() return nil end
 -- A sample person has no Raider.IO profile; the client's addon is never asked about one.
 function P.RaiderIOProfile() return nil end
@@ -310,7 +422,7 @@ function OPS.join(step, w)
 end
 
 function OPS.enter(step, w)
-    w.zone, w.subzone, w.instance, w.difficulty = step.instance, nil, step.instance, TD.DIFFICULTY
+    w.zone, w.subzone, w.instance, w.difficulty = step.instance, step.sub, step.instance, TD.DIFFICULTY
     NS.Sim:Fire("PLAYER_ENTERING_WORLD", false, false)
     return step.instance
 end
@@ -324,8 +436,10 @@ function OPS.inspect(step, w)
         if g <= step.slots then items[row[1]], worn = TD.Link(row), worn + 1 end
     end
     local p = w.people[step.person]
-    w.gear[unit] = { items = items, ilvl = (TD.ILVL[NS.SAMPLE_CLIENT] or TD.ILVL.retail) + worn, spec = p and p.specID }
-    NS.Sim:Fire("INSPECT_READY", u.guid)
+    local more = TD.Figures(p)
+    w.gear[unit] = { guid = u.guid, items = items, ilvl = (TD.ILVL[NS.SAMPLE_CLIENT] or TD.ILVL.retail) + worn,
+        spec = p.specID, trees = more.trees, pvp = more.pvp, statistics = TD.Statistics(p) }
+    NS.Inspect.Request(unit, true)
     return L["%d items"]:format(worn)
 end
 
@@ -418,8 +532,8 @@ SC.defs.group = {
             step("join", L["A group forms"], L["Four players join you: each gets a group entry and a sighting."],
                 { members = { 2, 3, 4, 5 } }),
             step("enter", L["Enter the dungeon"], L["The group entries take the dungeon's name."],
-                { instance = TD.DUNGEON }),
-            step("inspect", L["Inspect the tank"], L["The tank's gear and item level go on the card."],
+                { instance = TD.DUNGEON, sub = TD.DUNGEON_SUB }),
+            step("inspect", L["Inspect the tank"], L["The tank's gear goes on the card, then the talents, the PvP figures and the statistics."],
                 { unit = "party4", person = 5, slots = 8 }),
             step("loot", L["The healer receives loot"], L["The loot line goes on the healer's group entry."],
                 { person = 4, item = 7 }),

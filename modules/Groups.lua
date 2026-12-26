@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/Groups.lua — NS.Groups, Better Who's own record of the groups the player shared with
 -- other players and the loot those players received while grouped (spec §6.6). It feeds the card's
--- *Grouped N×* tag and its With-you timeline; no other addon is read (Loot History records only the
+-- *Grouped N×* tag and its Interactions; no other addon is read (Loot History records only the
 -- player's own loot, and neither it nor Drop Watcher has a read API for this, spec §13.1).
 --
 -- THE ENTRIES. A roster pass (Groups.Sync) opens an entry for each member not already open and

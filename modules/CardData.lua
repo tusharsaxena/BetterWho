@@ -15,7 +15,7 @@ local _, NS = ...
 -- Forever's class-wide one is), the guild and the rank in it, `faction` (its name, only when it is not the
 -- player's own), and the tags in this order: Grouped N× (Better Who's own group record, spec §6.6), M+
 -- <score> (Raider.IO's, else the client's own rating), New to you (no history before today:
--- modules/SearchTab.lua's Known, the same day line as the Search tab's Known column), then the player's own
+-- modules/SearchTab.lua's Known), then the player's own
 -- tags with their tone (good, caution, bad). Each tag has its tooltip, `tip`.
 --
 -- THE FIGURES, `stats` = { seen, last, known, ilvl }, each { text, tip } and nil while not known: how
@@ -28,8 +28,8 @@ local _, NS = ...
 --
 -- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order, `headline`
 -- ("Hunter 31/0/20", or on Retail "Fury Warrior"), `tip` (every tree in full), `loadout`, whether there is a
--- string to copy, and `open`, whether the talent window has them. The section stays for the string alone.
--- NS.Talents.For's headline and trees come first.
+-- string to copy (Retail alone: WoW Forever's opens in the game's window and can be imported nowhere), and `open`, whether the talent window has them. The section stays for the string alone.
+-- The headline and the trees are NS.Talents.For's.
 --
 -- STATISTICS are NS.Statistics.For's: the section's `rows` are its summary lines.
 --
@@ -344,32 +344,26 @@ local function readTrees(trees)
     return out
 end
 
--- NS.Talents.For's words for the stored trees: "Hunter 31/0/20", or Retail's specialization, its second
--- tree, and the class, "Fury Warrior".
-local function headline(p, trees)
-    local class = p.class and NS.Compat.ClassName(p.class)
-    if NS.Compat.ForClient({ "retail" }) then
-        local spec = trees[2] and str(trees[2].name)
-        return table.concat({ spec or class, spec and class }, " ")
-    end
-    local points = {}
-    for i, t in ipairs(trees) do points[i] = tostring(num(t.points) or 0) end
-    return (class and class .. " " or "") .. table.concat(points, "/")
+--- The loadout string of the person `p` to copy, or nil: none known, or a client with nowhere to import it.
+--- @param p table|nil
+--- @return string|nil
+function CD.Loadout(p)
+    if not (p and p.inspect and NS.Compat.ForClient({ "retail" })) then return nil end
+    return str(p.inspect.talents)
 end
 
 local function talents(key, p, now)
     local ins = p and p.inspect
     if not ins then return nil end
-    local read = NS.Talents and NS.Talents.For(key)
-    local s = { id = "talents", trees = readTrees(read and read.trees), loadout = str(ins.talents) ~= nil }
+    local read = NS.Talents.For(key)
+    local s = { id = "talents", trees = readTrees(read and read.trees), loadout = CD.Loadout(p) ~= nil }
     s.open = #s.trees > 0
-    if not s.open then s.trees = readTrees(ins.trees) end
-    if #s.trees == 0 then return s.loadout and s or nil end
+    if not s.open then return s.loadout and s or nil end
     local tips = {}
     for i, t in ipairs(s.trees) do tips[i] = t.tip end
     s.age = olderAge(ins, ins.treesT, now)
     if s.age then tips[#tips + 1] = L["Inspected %s"]:format(s.age) end
-    s.headline, s.tip = read and str(read.headline) or headline(p, tbl(ins.trees) or {}), table.concat(tips, "\n")
+    s.headline, s.tip = str(read.headline), table.concat(tips, "\n")
     return s
 end
 
@@ -377,7 +371,7 @@ end
 --- @param key string
 --- @return table|nil
 function CD.Statistics(key)
-    local read = NS.Statistics and NS.Statistics.For(key)
+    local read = NS.Statistics.For(key)
     if not read then return nil end
     for _, id in ipairs({ "summary", "character", "combat", "instances", "skills", "bosses" }) do
         if read[id] and #read[id] > 0 then return read end
