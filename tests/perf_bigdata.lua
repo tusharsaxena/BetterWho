@@ -52,6 +52,9 @@ local P = {}
 -- burstNew, burstDeduped and burstOne re-pinned 2026-12-26 (the UX redesign's X1): each nameplate now reads
 -- the title and the faction too (two calls), and those fields carry a person, and the table a unit is read
 -- into, past sixteen (640 bytes each). burstNearby, new with it, is the inspect's row for the same event.
+-- The History rows re-pinned 2026-12-26 (one row a player): the walk reuses its rows and only a player's newest
+-- match is kept, so a read fell from 163.4 MB to 34.9 MB; the open rose (2,525,905 bytes, 202 calls), its bar
+-- and list having two more menus and columns, and a repaint paints the two more menus (1,540).
 P.CEILINGS = {
     burstNew       = { bytes = 1445000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -60,9 +63,9 @@ P.CEILINGS = {
     walker         = { bytes = 800, api = 0 },
     peopleWalker   = { bytes = 400, api = 0 },
     stats          = { bytes = 1000, api = 0 },
-    historyOpen    = { bytes = 2260000, api = 195 },
-    historyRead    = { bytes = 168000000, api = 700, steps = 800 },
-    historyRepaint = { bytes = 1500, api = 5 },
+    historyOpen    = { bytes = 2602000, api = 208 },
+    historyRead    = { bytes = 43700000, api = 480, steps = 570 },
+    historyRepaint = { bytes = 1600, api = 5 },
     insightsOpen   = { bytes = 3750000, api = 1690 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
     insightsLayout = { bytes = 3610000, api = 1340 },
@@ -308,6 +311,8 @@ local function history150k(ctx, full)
     local read = stepTab(ctx, "history_render_150k", HT.Loading, ctx.C.historyRead)
     ctx.check("history_render_150k: every sighting read", HT.Result() and HT.Result().total == 150000,
         tostring(HT.Result() and HT.Result().total))
+    ctx.check("history_render_150k: one row a player", HT.Result() and #HT.Result().rows == 30000,
+        tostring(HT.Result() and #HT.Result().rows))
     B:repaint("history_render_150k_repaint", function() NS.Window.Render() end,
         { iters = 20, setup = P.Settle, ceilings = ctx.C.historyRepaint })
     ctx.readMs.history = read.totalMs
