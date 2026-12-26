@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Party summary and tooltip</title>
+<meta name="claude:search" content="Interface mockups for a World of Warcraft who-list addon: a party summary window with star ratings, tags and notes for each player, a unit tooltip block about players you know, stars on the character card and in the history list, and the settings for both. Dark brown game style with gold headings. The stars can be clicked.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--page:#3a2417;--win:#201a14;--deep:#15110d;--line:#4a4037;--gold:#f5b041;--tan:#d0a37c;--ink:#fff;--mut:#b0a598;--good:#7ed36b;--bad:#ff7b6b;--info:#5cc8f5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:#fff;font:500 16px/1.5 "Fira Sans",sans-serif;overflow-x:clip}
+header,section>.cap{max-width:1312px;margin:auto;padding:0 16px}
+header{padding-top:36px}h1{font-size:40px;line-height:1.05;margin:0 0 12px;font-weight:600}h2{font-size:26px;margin:0 0 6px;font-weight:600}
+p{margin:0 0 10px;max-width:70ch}.cap ul{margin:0 0 14px;padding-left:20px;max-width:80ch}
+nav{position:sticky;top:0;z-index:5;background:#2a190f;margin-top:20px;overflow-x:auto;display:flex;gap:4px;padding:6px 16px}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 12px}nav a:hover{background:#4a2f1e}
+section{padding:44px 0 8px;scroll-margin-top:50px}
+.sc{overflow-x:auto;padding:0 16px 20px}.row{display:flex;gap:28px;width:max-content;margin:auto;align-items:flex-start}
+.w{background:var(--win);border:1px solid #000;box-shadow:0 8px 30px #0008;font-size:13px;line-height:1.35;position:relative;display:flex;flex-direction:column;flex:none}
+
+.big{width:1280px;height:740px;margin:auto}
+.tb{height:34px;background:#000;display:flex;align-items:center;justify-content:center;font-weight:600;position:relative;flex:none}
+.tb i{position:absolute;right:12px;font-style:normal;color:#ccc;letter-spacing:9px}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;flex:none}.tabs b{width:104px;text-align:center;padding:6px;color:var(--mut);font-weight:500;font-size:14px;border-bottom:2px solid transparent}
+.tabs b.on{background:var(--deep);color:#fff;border-color:var(--tan)}
+.bd{flex:1;display:flex;gap:14px;padding:10px 10px 8px;min-height:0}.l{flex:1;display:flex;flex-direction:column;gap:8px;overflow:hidden}.r{width:350px;border-left:1px solid var(--line);padding-left:14px;overflow:hidden;flex:none}
+.ft{border-top:1px solid var(--line);height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;color:var(--mut);flex:none}
+.bar{display:flex;gap:6px;align-items:center}
+.b{background:#17130f;border:1px solid #5a4e43;padding:5px 12px;text-align:center;white-space:nowrap;cursor:pointer;color:#fff}.b:hover{border-color:var(--gold)}
+.b.p{background:#7a4a0c;border-color:var(--gold);color:#ffe2ae;font-weight:600}.b.go{background:#2d6424;border-color:var(--good);color:#efffe9;font-weight:600}.b.no{background:#6b2119;border-color:var(--bad);color:#ffe6e2;font-weight:600}
+.b.act{border-color:var(--gold);color:var(--gold)}.b.dis{color:#8c8177;border-color:#3a332c}
+.in{background:#050403;border:1px solid #4a4037;padding:5px 9px;color:#fff;flex:1;white-space:nowrap;overflow:hidden}.in.h{color:var(--mut)}
+table{border-collapse:collapse;width:100%;table-layout:fixed}th{background:var(--deep);color:var(--tan);font-weight:500;text-align:left;padding:5px 8px}td{padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:nth-child(odd) td{background:#ffffff10}tr.sel td{background:#d0a37c38}tr:hover td{background:#d0a37c28}.n{text-align:right}
+.pick{height:100%;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:15px;padding:0 30px}
+.m{color:var(--mut)}.g{color:var(--gold)}
+.nm{font-size:22px;font-weight:600;line-height:1.15}.hd{display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:10px}
+.cl{width:46px;height:46px;border:2px solid;display:grid;place-items:center;font-weight:600;font-size:19px;background:#0008;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}.chip{border:1px solid;padding:1px 8px;font-size:12px}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:12px}.st div{background:var(--deep);padding:7px 4px;text-align:center}.st b{display:block;font-size:16px;color:var(--gold);font-weight:600;white-space:nowrap}.st span{color:var(--mut);font-size:12px}
+.sh{display:flex;justify-content:space-between;color:var(--gold);margin:0 0 6px}.sh span{color:var(--mut)}
+.gear{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:12px}.gear i{aspect-ratio:1;border:2px solid;font-style:normal;font-size:10px;display:grid;place-items:center;background:linear-gradient(135deg,#4b4138,#1b1713);color:#eee}
+.kv{display:grid;grid-template-columns:84px 1fr;gap:3px 8px;margin-bottom:12px}.kv span:nth-child(odd){color:var(--mut)}
+.menu{background:#17130f;border:1px solid #000;box-shadow:0 4px 16px #000a;padding:4px 0;width:170px;flex:none}.menu div{padding:4px 12px;display:flex;justify-content:space-between}.menu .on{background:#d0a37c38}
+.ck{display:flex;gap:8px;align-items:center;margin:0 0 7px}.ck::before{content:"";width:13px;height:13px;border:1px solid var(--tan);background:#050403}.ck.on::before{background:var(--gold);box-shadow:inset 0 0 0 2px #050403}
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}.tiles div{background:var(--deep);border:1px solid #3a332c;padding:9px 4px;text-align:center}.tiles b{display:block;color:var(--gold);font-size:17px;font-weight:600;white-space:nowrap}.tiles span{color:var(--mut);font-size:12px}
+.br{display:grid;grid-template-columns:78px 1fr 40px;gap:8px;align-items:center;margin-bottom:4px}.br u{display:block;height:13px;background:#ffffff12}.br u i{display:block;height:100%}
+.hm{display:grid;grid-template-columns:34px repeat(24,1fr);gap:2px;font-size:11px;color:var(--mut)}.hm i{height:15px;background:#5b8def}
+.pg{height:4px;background:#000}.pg i{display:block;height:100%;width:42%;background:var(--gold)}
+.modal{position:absolute;left:350px;top:110px;width:500px;border-color:var(--gold)}.fm{display:grid;grid-template-columns:78px 1fr;gap:8px 10px;padding:14px;align-items:center}
+.shade{position:absolute;inset:34px 0 0;background:#0009}
+#tip{position:fixed;background:#0b0b12f5;border:1px solid #8a8a99;padding:7px 10px;max-width:270px;font-size:13px;pointer-events:none;z-index:9;display:none}
+
+.big{width:1200px;height:660px}
+tr.sel td{background:#000!important;box-shadow:inset 0 1px var(--gold),inset 0 -1px var(--gold)}tr.sel td:first-child{box-shadow:inset 5px 0 var(--gold),inset 0 1px var(--gold),inset 0 -1px var(--gold)}tr.sel td:last-child{box-shadow:inset -1px 0 var(--gold),inset 0 1px var(--gold),inset 0 -1px var(--gold)}
+.b.go{background:#7ed36b26;border-color:#7ed36b8c;color:#c4f0b8}.b.no{background:#ff7b6b22;border-color:#ff7b6b8c;color:#ffc2b9}
+.b.s{padding:2px 9px}.sh .lk{color:var(--info);cursor:pointer;text-decoration:underline}
+.band{display:flex;align-items:center;gap:10px;background:#3b2a16;border-left:4px solid var(--gold);padding:7px 10px;font-size:16px;font-weight:600;color:var(--gold)}.band span{font-size:13px;font-weight:500;color:var(--mut);margin-left:auto}
+.over{position:absolute;z-index:2;border-color:var(--gold);box-shadow:0 12px 50px #000}
+.pad{padding:12px;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.trees{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tree{background:var(--deep);border:1px solid #3a332c;padding:8px}.tree h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;color:var(--gold)}
+.tg{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:46px;gap:6px}.tn{border:2px solid #555;background:linear-gradient(135deg,#4b4138,#221c17);display:grid;place-items:center;font-size:11px;position:relative;color:#8c8177}.tn.on{border-color:var(--good);color:#fff}.tn.max{border-color:var(--gold);color:#fff}.tn b{position:absolute;right:-3px;bottom:-6px;background:#000;padding:0 4px;font-size:11px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px 26px}.br{grid-template-columns:132px 1fr 46px}.ins{height:auto}.sc .over{margin:0}
+.hm i{background:none}.cols{display:flex;align-items:flex-end;gap:3px;height:92px}.cols i{flex:1;background:#5b8def}
+.stat{display:grid;grid-template-columns:1fr auto;gap:2px 10px}.stat span:nth-child(even){text-align:right}.stat span:nth-child(odd){color:var(--mut)}
+.leg{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px}.leg i{width:130px;height:10px;background:linear-gradient(90deg,#3f8f4a,#d9c23c,#d8402f)}
+.stars{display:inline-flex;gap:2px;cursor:pointer;vertical-align:middle}.stars svg{width:17px;height:17px;fill:#ffffff10;stroke:#8c8177;stroke-width:1.4}.stars svg.on{fill:var(--gold);stroke:var(--gold)}.stars.sm svg{width:12px;height:12px}.stars.sm{cursor:default}
+.pl{display:grid;grid-template-columns:200px 112px 1fr;gap:6px 14px;padding:9px 10px;background:var(--deep);border:1px solid #3a332c;align-items:center}.pl .nn{font-size:15px;font-weight:600}.pl .chips{margin:0;align-items:center}
+.list{display:flex;flex-direction:column;gap:6px}.sum{display:flex;gap:26px;padding:2px 2px 4px}.sum b{display:block;font-size:16px;font-weight:600}.sum span{color:var(--mut);font-size:12px}
+.toast{width:330px;border-color:var(--gold);padding:11px 14px;cursor:pointer}.toast b{color:var(--gold);font-size:15px}
+.scene{width:1100px;margin:auto;padding:26px;display:flex;gap:40px;justify-content:center;background:linear-gradient(#51624f,#2d3a2c 60%,#232a1e)}
+.gt{width:318px;background:#0a0a14f2;border:1px solid #9a9aa8;border-radius:4px;padding:9px 11px;font-size:13px;line-height:1.45}.gt .t{font-size:16px;font-weight:600}.gt hr{border:0;border-top:1px solid #6b5a33;margin:7px 0 5px}.gt .r2{display:flex;justify-content:space-between;gap:12px}.gt .r2 span:last-child{text-align:right}.gt .h{color:var(--gold);font-weight:600}.gt figcaption{color:#ddd}
+figure{margin:0}figcaption{margin:8px 2px 0;font-size:14px;max-width:318px}
+.scr{width:7px;background:#000;border:1px solid #3a332c;position:relative}.scr i{position:absolute;left:0;right:0;top:0;height:38%;background:var(--tan)}
+.set{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}.set h3{grid-column:1/-1;margin:8px 0 4px;color:var(--gold);font-size:14px}
+</style></head><body>
+<header><h1>Party summary and tooltip</h1><p>Mockups for issues 5 and 6. Click any large star to try it, and hover controls for their tooltips. Players and figures are samples.</p></header>
+<nav><a href="#summary">Party summary</a><a href="#raid">Raids and battlegrounds</a><a href="#notice">Notice</a><a href="#tooltip">Tooltip</a><a href="#card">Card</a><a href="#history">History</a><a href="#settings">Settings</a></nav>
+<main id="app"></main><div id="tip" role="tooltip"></div>
+<script>{
+const C={Warrior:'#c69b6d',Mage:'#3fc7eb',Rogue:'#fff468',Druid:'#ff7c0a',Hunter:'#aad372',Warlock:'#8788ee',Priest:'#ffffff',Paladin:'#f48cba',Shaman:'#0070dd'};
+const c=(k,t)=>`<span style="color:${C[k]}">${t??k}</span>`,m=t=>`<span class="m">${t}</span>`;
+const B=(t,tip,k='')=>`<span class="b ${k}" data-tip="${tip}">${t}</span>`;
+const star=on=>`<svg class="${on?'on':''}" viewBox="0 0 20 20"><path d="M10 1.8l2.5 5.3 5.8.8-4.2 4 1 5.8-5.1-2.8-5.1 2.8 1-5.8-4.2-4 5.8-.8z"/></svg>`;
+const S=(n,sm)=>`<span class="stars ${sm?'sm':''}" data-n="${n}" ${sm?'':'data-tip="Click a star to rate. Click the same star again to clear it."'}>${[1,2,3,4,5].map(i=>star(i<=n)).join('')}</span>`;
+const T={good:'#7ed36b',bad:'#ff7b6b',warn:'#f5b041',info:'#5cc8f5',plain:'#d8cfc4'};
+const chip=(t,k='plain',auto)=>`<span class="chip" style="color:${T[k]};border-color:${T[k]}99" data-tip="${auto?'Added from the role they had. Click x to remove it.':'Your tag. Click x to remove it.'}">${t} ×</span>`;
+const add=`<span class="chip m" style="border-style:dashed;cursor:pointer" data-tip="Add a tag, the same tags the card uses">+ Tag</span>`;
+const sh=(t,r='')=>`<div class="sh">${t}<span>${r}</span></div>`;
+const row=([n,k,l,g,past,stars,tags,note])=>`<div class="pl"><div><div class="nn">${c(k,n)}</div>${m(`${l} ${k}${g?` · &lt;${g}&gt;`:''}`)}</div><div>${S(stars)}<div class="m" style="font-size:12px">${past}</div></div><div style="display:grid;gap:6px"><div class="chips">${tags.map(t=>chip(...t)).join('')}${add}</div><span class="in ${note?'':'h'}">${note||'Add a note'}</span></div></div>`;
+const R=[['Bram Holloway','Warrior',58,'Night Ferry','rated before',4,[['Tank','info',1],['Friendly','good']],'Knows every pull. Waits for mana.'],['Lena Quill','Priest',60,'Salt and Ember','first group',0,[['Healer','info',1]],''],['Isolde Marsh','Mage',57,'','first group',0,[['DPS','info',1]],''],['Torvald Greaves','Hunter',55,'Copper Lanterns','2nd group',0,[['DPS','info',1]],'']];
+const sum=a=>`<div class="sum">${a.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
+const W=(t,b,f)=>`<div class="sc"><div class="w" style="width:780px;margin:auto;border-color:var(--gold)"><div class="tb">${t}<i>✕</i></div><div class="pad">${b}</div><div class="ft" style="height:42px">${f}</div></div></div>`;
+const foot=n=>`<span>${n}</span><span>${B('Close','Everything is already saved','p')}</span>`;
+const RD=[['Odo Brightwell','Priest',60,'Night Ferry','first group',0,[['Healer','info',1]],''],['Petra Vane','Warlock',60,'Night Ferry','first group',0,[['DPS','info',1]],''],['Mira Fenwick','Paladin',60,'Copper Lanterns','3rd group',0,[],''],['Tam Fairley','Druid',60,'Quiet Hours','first group',0,[['Healer','info',1]],'']];
+const tip=(a,b)=>`<figure><div class="gt">${a}</div><figcaption>${b}</figcaption></figure>`;
+const r2=(a,b)=>`<div class="r2"><span>${a}</span><span>${b}</span></div>`;
+const H=[['Last seen','11%'],['Player','15%'],['Lvl','5%'],['Race','9%'],['Class','8%'],['Guild','14%'],['Zone','17%'],['Rating','9%'],['Seen','6%'],['Info','6%']];
+const P=[['Sefa Lindqvist',60,'Night Elf','Hunter','Quiet Hours','Redridge Mountains',5,'5×',1],['Bram Holloway',58,'Human','Warrior','Night Ferry','Blackmaw Hold',4,'22×',1],['Lena Quill',60,'Night Elf','Priest','Salt and Ember','Blackmaw Hold',0,'9×',1],['Isolde Marsh',57,'Gnome','Mage','','Feralas',0,'6×',0],['Garrick Stone',44,'Dwarf','Rogue','Paper Moon','Wetlands',1,'3×',0]];
+const eye='<svg width="18" height="12" viewBox="0 0 18 12"><path d="M1 6Q9-3 17 6 9 15 1 6Z" fill="none" stroke="#d0a37c" stroke-width="1.6"/><circle cx="9" cy="6" r="2.4" fill="#d0a37c"/></svg>';
+const ck=(t,on=1)=>`<div class="ck ${on?'on':''}">${t}</div>`;
+const sec=(id,t,pts,b)=>`<section id="${id}"><div class="cap"><h2>${t}</h2><ul>${pts.map(p=>`<li>${p}</li>`).join('')}</ul></div>${b}</section>`;
+document.getElementById('app').innerHTML=[
+sec('summary','Party summary',['Opens once per group, after combat: when the run is complete, when you leave the instance after a boss kill, or when the group ends.','Stars, tags and notes save as you make them and are the same ones the player\'s card shows. There is nothing to submit.','The role tag is added for you. Clicking a name opens that player\'s card.'],
+W('Party summary',sum([['Blackmaw Hold','Dungeon'],['26 Dec 15:48','started'],['1 h 12 min','together'],['4','players']])+`<div class="list">${R.map(row).join('')}</div>`,foot('Reopen the last one with /bwho party'))),
+sec('raid','Raids and battlegrounds',['The same window, with a scrolling list. Players you have not rated come first, then the ones you have.','People who left early are listed too, if they were with you for at least two minutes.'],
+W('Party summary',sum([['Molten Core','Raid'],['26 Dec 20:02','started'],['2 h 41 min','together'],['39','players'],['31','not rated yet']])+`<div style="display:flex;gap:6px"><div class="list" style="flex:1">${RD.map(row).join('')}</div><div class="scr"><i></i></div></div>`,foot('4 of 39 shown, scroll for more'))),
+sec('notice','The notice instead of the window',['Off by default. Pick it in Settings and a finished group shows this for 15 seconds. Clicking it opens the summary.'],
+`<div class="sc"><div class="w toast" style="margin:auto" data-tip="Click to open the party summary"><b>Rate your group</b><span>Blackmaw Hold · 4 players, 3 not rated yet</span></div></div>`),
+sec('tooltip','Unit tooltip',['The Better Who block sits under the game\'s own lines, on players, unit frames and nameplates.','Lines with nothing to show are left out, so most tooltips grow by one to three lines. Someone you have never met gets no block.','It only reads what is already saved. Pointing at someone never counts as seeing them.'],
+`<div class="sc"><div class="scene">${tip(`<div class="t">${c('Warrior','Bram Holloway')}</div><div class="g">&lt;Night Ferry&gt;</div>Level 58 Human Warrior<hr>${r2('<span class="h">Better Who</span>',S(4,1))}${r2(`<span style="color:${T.info}">Tank</span>, <span style="color:${T.good}">Friendly</span>`,'')}<div>“Knows every pull. Waits for mana.”</div>${r2(m('Grouped 5×'),'Blackmaw Hold, 3 d ago')}${r2(m('Last seen'),'Azshara, 2 h ago · 22×')}${r2(m('Item level 61'),'Warrior 5/5/41')}`,'Everything on: someone you know well.')}${tip(`<div class="t">${c('Rogue','Garrick Stone')}</div><div class="g">&lt;Paper Moon&gt;</div>Level 44 Dwarf Rogue<hr>${r2('<span class="h">Better Who</span>',S(1,1))}${r2(`<span style="color:${T.bad}">Left mid-run</span>`,'')}${r2(m('Grouped 1×'),'The Stockade, 9 d ago')}${r2(m('Last seen'),'Wetlands, 6 d ago · 3×')}`,'No note and never inspected.')}${tip(`<div class="t">${c('Mage','Isolde Marsh')}</div>Level 57 Gnome Mage<hr>${r2('<span class="h">Better Who</span>','')}${r2(m('Last seen'),'Feralas, 4 d ago · 6×')}`,'Only seen in passing.')}</div></div>`),
+sec('card','Stars on the card',['Both cards carry the stars in the header, and you can click them there.'],
+`<div class="sc"><div class="w" style="width:380px;margin:auto"><div class="tb">Better Who<i>✕</i></div><div class="pad"><div class="hd" style="margin:0;align-items:flex-start;background:linear-gradient(90deg,${C.Hunter}38,transparent)"><div class="cl" style="border-color:${C.Hunter};color:${C.Hunter}">H</div><div><div class="nm">${c('Hunter','Sefa Lindqvist')}</div>Level 60 Night Elf Hunter<br><span class="g">&lt;Quiet Hours&gt; · Officer</span><div style="margin-top:5px">${S(5)}</div></div></div><div class="chips" style="margin:0">${chip('DPS','info',1)}${chip('Friendly','good')}${add}</div><div class="st" style="margin:0"><div><b>5×</b><span>seen</span></div><div><b>14 min</b><span>last seen</span></div><div><b>9 d</b><span>known for</span></div><div><b>62</b><span>item level</span></div></div></div></div></div>`),
+sec('history','Rating in History',['A Rating column that sorts, and a Rating filter: any, 1 to 5 stars and up, or not rated.'],
+`<div class="sc"><div class="w" style="width:1200px;margin:auto"><div class="tb">Better Who<i>▣✕</i></div><div class="pad"><div class="bar">${['Source: Any','Zone: Any','Class: Any','Level: Any','Guild: Any','Seen by: Any','Seen: Any','Info: Any'].map(t=>B(t,'Filter')).join('')}${B('Rating: Any','Any, 5 stars, 4 and up, 3 and up, 2 and up, 1 and up, not rated','act')}</div><table><colgroup>${H.map(h=>`<col style="width:${h[1]}">`).join('')}</colgroup><tr>${H.map(h=>`<th>${h[0]}</th>`).join('')}</tr>${P.map((p,i)=>`<tr>${[`26 Dec 1${7-i}:42`,c(p[3],p[0]),p[1],p[2],c(p[3]),p[4],p[5],p[6]?S(p[6],1):'',p[7],p[8]?eye:''].map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table></div></div></div>`),
+sec('settings','Settings',['One new page for each feature, set as shown here on a new profile.'],
+`<div class="sc"><div class="row"><div class="w" style="width:560px"><div class="tb">Party summary</div><div class="set"><h3>When a group ends</h3>${ck('Show the party summary')}<div>Show as <span class="b">Window ▾</span></div><h3>For these groups</h3>${ck('Dungeons')}${ck('Raids')}${ck('Open-world parties')}${ck('Battlegrounds')}<div style="grid-column:1/-1">Shortest group to ask about: <span class="b">2 minutes</span></div><h3>Tags</h3>${ck('Tag Tank, Healer and DPS')}</div></div><div class="w" style="width:560px"><div class="tb">Tooltip</div><div class="set"><h3>Players you know</h3>${ck('Show in unit tooltips')}${ck('Show in combat')}<div style="grid-column:1/-1">Only while holding <span class="b">No key ▾</span></div><h3>Lines</h3>${ck('Rating')}${ck('Tags')}${ck('Note')}${ck('Groups together')}${ck('Last seen')}${ck('Gear and talents')}${ck('Raider.IO score (Retail)')}</div></div></div></div>`)
+].join('');
+const el=document.getElementById('tip');
+document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');el.style.display=t?'block':'none';if(t){el.textContent=t.dataset.tip;el.style.left=Math.min(e.clientX+14,innerWidth-285)+'px';el.style.top=Math.min(e.clientY+16,innerHeight-90)+'px'}});
+document.addEventListener('click',e=>{const s=e.target.closest('.stars:not(.sm)');const v=e.target.closest('svg');if(!s||!v)return;let n=[...s.children].indexOf(v)+1;if(n==s.dataset.n)n=0;s.dataset.n=n;[...s.children].forEach((x,i)=>x.classList.toggle('on',i<n))});
+}</script></body></html>
