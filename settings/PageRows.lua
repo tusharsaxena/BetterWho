@@ -1,7 +1,7 @@
 local _, NS = ...
 -- settings/PageRows.lua — the schema rows of the six feature pages (BW-SETTINGS, spec §9): Capture,
 -- Search, Card, Hooks, Recruit and Data, and the acts behind them: the zone list's writer, the
--- retention's confirm, Purge history… and the settings caches. settings/Pages.lua draws the pages.
+-- retention's confirm, Clean up capital nameplates, Purge history… and the settings caches. settings/Pages.lua draws the pages.
 --
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
 -- what the modules read before the rows existed; the two new knobs, Reply timeout and Re-inspect
@@ -241,6 +241,50 @@ function PR.Purge()
     NS.Print(L["History purged."])
     if PR.OnPurged then PR.OnPurged() end
     return true
+end
+
+-- ── Clean up capital nameplates (BETTERWHO_CLEAN_PLATES) ─────────────────────────────────────
+
+-- "1,204", as the History tab writes it.
+local function thousands(n)
+    local HT = NS.HistoryTab
+    return HT and HT.Thousands and HT.Thousands(n) or tostring(n)
+end
+
+StaticPopupDialogs.BETTERWHO_CLEAN_PLATES = {
+    text         = L["Remove %s nameplate sightings in capital cities, and %s players seen nowhere else? Players with a note, a tag, a group, an inspect, or a whisper or invite from you stay. This cannot be undone."],
+    button1      = YES,
+    button2      = NO,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+    OnAccept     = function()
+        if refusedInCombat("clean", "history") then return end
+        PR.Clean()
+    end,
+}
+
+--- Clean up capital nameplates' press: count first (NS.StoreClean.Count, a slice a frame), then the
+--- confirmation with both numbers, or one line when there is nothing to remove. Refused in combat and
+--- while test mode or a simulation is on.
+function PR.AskClean()
+    if refusedInCombat("clean", "history") then return end
+    NS.StoreClean.Count(function(n)
+        if n.sightings == 0 then
+            NS.Print(L["No nameplate sightings in capital cities to clean up."])
+            return
+        end
+        StaticPopup_Show("BETTERWHO_CLEAN_PLATES", thousands(n.sightings), thousands(n.players))
+    end)
+end
+
+--- Remove them (NS.StoreClean.Run) and say what went.
+function PR.Clean()
+    NS.StoreClean.Run(function(n)
+        NS.Print(L["Removed %s nameplate sightings in capital cities and %s players."]:format(
+            thousands(n.sightings), thousands(n.players)))
+        if PR.OnPurged then PR.OnPurged() end
+    end)
 end
 
 --- The Data > History readout: "1,204 people · 18,340 sightings · about 3.1 MB". One walk of the

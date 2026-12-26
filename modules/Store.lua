@@ -948,7 +948,7 @@ local function unitPerson(r, key, name, realm, who)
     return p
 end
 
---- What modules/StoreInspect.lua, this store's other file, writes through. Nothing else may use it.
+--- What modules/StoreInspect.lua and modules/StoreClean.lua, this store's other files, write through. Nothing else may use it.
 Store.__parts = { home = home, resolveKey = resolveKey, unitPerson = unitPerson, putRating = putRating,
     changed = changed, plainNumber = plainNumber, plainText = plainText }
 
@@ -1112,6 +1112,8 @@ local function dropPerson(r, key)
     r.people[key] = nil
     r.sightings[key] = nil
 end
+
+Store.__parts.keeps, Store.__parts.dropPerson, Store.__parts.dropList = keeps, dropPerson, dropList
 
 -- Drop from `list` every sighting older than `cutoff`, then down to `cap`; answers the count left.
 local function trim(list, cutoff, cap, hist)

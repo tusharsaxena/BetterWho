@@ -400,6 +400,38 @@ test("settings: Purge history… confirms, refuses in combat, and keeps notes an
     assertEqual(NS.Store.Person(k).note, "healer", "the note stayed")
 end)
 
+test("settings: Clean up capital nameplates counts, asks with both numbers, removes and says so", function()
+    local NS, m = T.enableAddon()
+    local function press() m.__popups = {} m.__resetPrinted() NS.PageRows.AskClean() end
+    local realShow, args = m.StaticPopup_Show, nil
+    m.StaticPopup_Show = function(name, a, b) args = { a, b } return realShow(name, a, b) end
+    local function said(text) return table.concat(m.__printed(), "\n"):find(text, 1, true) ~= nil end
+    press()
+    assertEqual(#m.__popups, 0, "nothing to remove asks nothing")
+    assertTrue(said("No nameplate sightings in capital cities to clean up."))
+    for i = 1, 1200 do
+        NS.Store.Record({ name = "Passer" .. i, zone = "Orgrimmar", source = "nameplate", t = os.time() })
+    end
+    NS.Store.Record({ name = "Zul", zone = "Orgrimmar", source = "nameplate", t = os.time() })
+    NS.Store.SetNote(NS.Store.Key("Zul"), "healer")
+    press()
+    for _ = 1, 10 do m.__fireTimers() end
+    assertEqual(m.__popups[1], "BETTERWHO_CLEAN_PLATES")
+    assertEqual(table.concat(args, "|"), "1,201|1,200", "both numbers")
+    assertEqual(NS.Store.Stats().people, 1201, "nothing removed on the press")
+    local popup = m.StaticPopupDialogs.BETTERWHO_CLEAN_PLATES
+    assertTrue(popup.text:format(args[1], args[2]):find("Remove 1,201 nameplate sightings in capital cities, and 1,200", 1, true) ~= nil)
+    m.InCombatLockdown = function() return true end
+    popup.OnAccept()
+    m.InCombatLockdown = function() return false end
+    for _ = 1, 10 do m.__fireTimers() end
+    assertEqual(NS.Store.Stats().people, 1201, "the accept refused in combat")
+    popup.OnAccept()
+    for _ = 1, 10 do m.__fireTimers() end
+    assertEqual(NS.Store.Stats().people, 1, "only the noted one is left")
+    assertTrue(said("Removed 1,201 nameplate sightings in capital cities and 1,200 players."))
+end)
+
 test("settings: the recruit message reaches the recruiting view's Whisper", function()
     local NS = T.enableAddon()
     NS.SetByPath("recruit.message", "Hey {name}, join us")

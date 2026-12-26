@@ -98,6 +98,9 @@ modules\StoreInspect.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
 # event rows and steps to at FILE SCOPE; NS.Capture, read by the /who runner at CALL time.
 modules\Capture.lua
+# LOAD-BEARING: after modules\Store.lua (Store.__parts) and core\BetterWho.lua (NS.STAND_DOWN), both read at
+# FILE SCOPE; NS.StoreClean, run from settings\PageRows.lua at CALL time.
+modules\StoreClean.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
 # event rows and steps to at FILE SCOPE; NS.Groups, read by the card at CALL time.
 modules\Groups.lua
