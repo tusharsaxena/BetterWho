@@ -631,3 +631,18 @@ test("settings: each page's Defaults, Reset all settings and a profile switch co
         NS.ResetProfileCounted(NS.db)
     end
 end)
+
+test("retention texts: what keeps a player is a rating, a note or a tag the player added", function()
+    -- red under: "a note or a tag", which a rated player and one with a role tag alone read wrong
+    local NS, desc, keys = T.NS, nil, 0
+    for _, row in ipairs(NS.Schema) do
+        if row.path == "global.retention.peopleDays" then desc = row.desc end
+    end
+    assertTrue(desc:find("a rating, a note or a tag you added", 1, true) ~= nil)
+    assertTrue(T.mocks.StaticPopupDialogs.BETTERWHO_CLEAN_PLATES.text:find("a rating, a note, a tag you added", 1, true) ~= nil)
+    for key in pairs(NS.L) do
+        keys = keys + 1
+        assertEqual(key:find("with a note", 1, true), nil, key)
+    end
+    assertTrue(keys > 100, "the locale was walked")
+end)
