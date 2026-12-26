@@ -13,7 +13,7 @@ and recent searches), Guilds, History and Insights. Around them: the settings (G
 pages), the slash commands, the launcher, test mode with its sample world, the simulator's four
 scenarios and the diagnostics report.
 
-It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.142.0, vendored
+It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.143.0, vendored
 whole into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a
 degradation stub (library-stack-§7). One codebase and one TOC serve both clients
 (`## Interface: 120107, 16001`); every client difference goes through `core/Compat.lua` (clients-§3,
