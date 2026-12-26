@@ -325,7 +325,7 @@ local function readTrees(ins)
     end
     for _, t in ipairs(out) do
         t.share = total > 0 and t.points / total or 0
-        t.tip = L["%s: %d of %d points"]:format(t.name, t.points, total)
+        t.tip = L["%s: %d of the %d points spent"]:format(t.name, t.points, total)
     end
     return out
 end

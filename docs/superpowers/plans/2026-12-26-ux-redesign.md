@@ -63,7 +63,7 @@ Work happens in `GIT/#Worktrees/ux/<repo>` on `feat/2026-12-26-ux-redesign`; a l
 | T1 | Tooltip sweep over every control, with a case that fails on a bare one | all tabs | done | 3e9032a..d8a68e7 |
 | D1 | Test mode data, docs, smoke rows, test-cases.md, README | docs/, modules/TestData.lua | done | df6ceaa..340ea54, 030b381 |
 | R1 | Whole-branch review and fixes | | done | 846a32d, 5012986, d94e806, 3ea0356 and later |
-| X1 | Titles, guild rank, faction, M+ rating, talent points, PvP; nearby inspects | core/Compat.lua, modules/Capture.lua, Store.lua, StoreInspect.lua, Inspect.lua, settings | todo | |
-| X2 | Title and rank in the header, Talents and PvP sections, the popup line | modules/CardData.lua, CardView.lua, Card.lua, Popup.lua | todo | |
-| X3 | Merge, test mode data, docs, smoke rows, probes, review | modules/TestData.lua, docs/ | todo | |
+| X1 | Titles, guild rank, faction, M+ rating, talent points, PvP; nearby inspects | core/Compat.lua, modules/Capture.lua, Store.lua, StoreInspect.lua, Inspect.lua, settings | done | cc35196, f2a0776, d545086, 38bc39e; review 198a431, f752bd8, fb9fa1c |
+| X2 | Title and rank in the header, Talents and PvP sections, the popup line | modules/CardData.lua, CardView.lua, Card.lua, Popup.lua | done | 0d68b73, 2b44d6a |
+| X3 | Merge, test mode data, docs, smoke rows, probes, review | modules/TestData.lua, docs/ | done | f13bf40, 44138f7, d42ec4b, 3388a6f; review a303e39 |
 | M1 | Owner's in-game check, merge, delete branches and worktrees | | owner | |

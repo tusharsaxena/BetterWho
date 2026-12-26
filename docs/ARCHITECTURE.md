@@ -154,7 +154,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `compat-layer.md` | Present | `core/Compat.lua` and `core/CompatInspect.lua` hold more than three function members (78 on 2026-12-26) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes: talents, PvP figures and titles are unanswered (BW-PROBES) |
+| `forever-probes.md` | Present | Clients includes Forever; the probes for talents, PvP figures and titles are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Five messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (BW-DOCS spilled it); the hub keeps the summary |
 | `taint.md` | Present | The `/who` hooks' reasoning and Blizzard source citations (the execution plan names this file, BW-WHOHOOK); the hub's Taint Notes is the summary |

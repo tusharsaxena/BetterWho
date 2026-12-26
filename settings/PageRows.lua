@@ -301,7 +301,7 @@ NS.RegisterSchemaRows({
     -- Card > Gear: the inspect cache behind the card's Gear section (spec §5).
     { path = "capture.inspect", page = "card", group = GEAR, type = "bool", default = C.inspect,
       label = L["Inspect automatically"],
-      desc = L["Inspect your target and your group members by yourself, out of combat, for the card's gear and item level. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
+      desc = L["Inspect your target and your group members by yourself, out of combat, for the card's gear, item level, talents and PvP figures. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
       disabledIf = function() return off("capture.world") end,
       onChange = applyCache },
     { path = "capture.inspectNearby", page = "card", group = GEAR, type = "bool", default = C.inspectNearby,

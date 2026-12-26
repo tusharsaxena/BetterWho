@@ -674,7 +674,7 @@ test("card_talents: the split over a row a tree, each with its points and its sh
     assertEqual(sec.head.text:GetText(), s.headline)
     local r = sec.rows
     assertEqual(r[1].name:GetText() .. r[1].points:GetText(), "Arms31")
-    assertEqual(NS.Tip.Read(r[2]), "Fury: 20 of 51 points")
+    assertEqual(NS.Tip.Read(r[2]), "Fury: 20 of the 51 points spent")
     assertTrue(r[1].fill:GetWidth() > r[2].fill:GetWidth(), "a bar for its share")
     assertTrue(r[2].fill:IsShown())
     assertFalse(r[3].fill:IsShown(), "none for a tree with nothing in it")

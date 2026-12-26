@@ -426,7 +426,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Retail
 - **Do:** Target a max-level player in range out of combat, wait five seconds and open their full card, then their popup. Hover each talent row and the popup's Talents line. If you can, inspect the same player in the game's window and compare.
-- **Expect:** Talents is headed by the specialization and the hero tree. Under it are the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of 80 points". The popup has the same heading on one line, with every tree in its tooltip. The points match the game's talent window.
+- **Expect:** Talents is headed by the specialization and the hero tree. Under it are the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of the 80 points spent". The popup has the same heading on one line, with every tree in its tooltip. The points match the game's talent window.
 - **Result:**
 
 ### CARD-11

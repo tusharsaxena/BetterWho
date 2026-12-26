@@ -200,7 +200,7 @@ local function foreverTrees(config, tree)
     if id then spent[id] = points end
   end
   for i, r in ipairs(rows) do
-    if not spent[r.id] then return nil end
+    if not (r.name and spent[r.id]) then return nil end
     out[i] = { name = r.name, icon = r.icon, points = spent[r.id] }
   end
   return out

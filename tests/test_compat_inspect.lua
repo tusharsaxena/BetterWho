@@ -146,6 +146,11 @@ test("compat_trees: one unreadable tree is no split at all, and a sealed table i
         assertEqual(Compat.InspectTrees(71, "WARRIOR"), nil)
         M.__inspect.trees[2].points = 20
         assertTrue(Compat.InspectTrees(71, "WARRIOR") ~= nil)
+        if T.forever then -- Retail names its trees from the specialization
+            M.__inspect.trees[2].name = T.secret("Fury")
+            assertEqual(Compat.InspectTrees(71, "WARRIOR"), nil, "a tree with no name")
+            M.__inspect.trees[2].name = "Fury"
+        end
         local info = setmetatable({}, { __index = function() error("indexed a sealed table") end })
         local real = M.C_Traits.GetConfigInfo
         M.C_Traits.GetConfigInfo = function() return info end
