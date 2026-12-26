@@ -54,7 +54,7 @@ B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, 
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2193100, api = 1417 } })
 -- reportDiagnostics: re-pinned 2026-12-26 for the party summary's and the tooltip's lines (measured 70,457).
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 71200, api = 6 } })
--- unitTipHover: one fill of the unit tooltip of a known player whose lines are kept (modules/UnitTip.lua), which the
+-- unitTipHover: one fill of the unit tooltip of a player whose lines are kept (modules/UnitTip.lua), which the
 -- client asks for several times a second. No line is made again: a figure that grows is a table or a text made at
 -- every fill. The tooltip stands in for the client's and allocates nothing. Measured 2026-12-26: 640 bytes and 13 calls on
 -- both clients, the library's reads of each line's color, plus a little.
@@ -73,12 +73,11 @@ do
     local now, held = NS.CardData.now, NS.CardData.now()
     NS.CardData.now = function() return held end
     NS.UnitTip.ApplySettings()
-    for _ = 1, 5 do   -- untimed first, a full collection between: the library's tables reach their steady size
-        collectgarbage("collect")
-        clear(tip)
-        NS.UnitTip.OnUnit(tip, data)
-    end
-    B:frame("unitTipHover", function() clear(tip); NS.UnitTip.OnUnit(tip, data) end, { iters = 500, ceilings = { bytes = 700, api = 15 } })
+    local function hover() clear(tip); NS.UnitTip.OnUnit(tip, data) end
+    -- Five first that no figure counts, a full collection between: the library's tables reach their steady size, and Lua's
+    -- call stack the depth it has under the check's own calls (its one growth is 2,112 bytes, and no hover's).
+    PB.new{ print = function() end }:frame("unitTipHover warm-up", hover, { iters = 5 })
+    B:frame("unitTipHover", hover, { iters = 500, ceilings = { bytes = 700, api = 15 } })
     NS.CardData.now = now
 end
 if NS.IsTestMode() then NS.ToggleTestMode() end

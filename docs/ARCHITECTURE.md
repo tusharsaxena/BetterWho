@@ -8,7 +8,7 @@ Documentation map lists; this file keeps a summary and one link per topic.
 Ka0s Better Who is a better `/who` for Retail and WoW Forever: a search window over the game's `/who`,
 a history of every player sighting (from `/who` and the open world, one per player per zone per hour,
 pruned after 30 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a popup card on the game's player names and menus, a summary of each finished group to rate its players in,
-a few lines about a known player under the game's unit tooltip, and four tabs: Search (which also keeps the saved
+a few lines about the player you point at under the game's unit tooltip, and four tabs: Search (which also keeps the saved
 and recent searches), Guilds, History and Insights. Around them: the settings (General and eight feature
 pages), the slash commands, the launcher, test mode with its sample world, the simulator's four
 scenarios and the diagnostics report.
@@ -179,7 +179,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua` and `core/CompatTooltip.lua` hold more than three function members |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics, each talent's rank, the unit tooltip, group roles, a finished run, a boss kill and the order of the talent trees are unanswered (BW-PROBES) |
+| `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics, hidden boss kills, each talent's rank, the unit tooltip, group roles, a finished run, a boss kill and the order of the talent trees are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Six messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (BW-DOCS spilled it); the hub keeps the summary |
 | `taint.md` | Present | The `/who` hooks' reasoning and Blizzard source citations (the execution plan names this file, BW-WHOHOOK); the hub's Taint Notes is the summary |

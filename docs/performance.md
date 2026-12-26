@@ -22,7 +22,7 @@ if t0 then Perf.Note("windowRender", debugprofilestop() - t0) end
 
 `tests/perf.lua` (outside the gate, performance-§9) runs the frame-budget checks through
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first open, a repaint, the fold,
-test mode's start and end, the diagnostics report, and `unitTipHover`, a repeat fill of a known player's
+test mode's start and end, the diagnostics report, and `unitTipHover`, a repeat fill of a player's
 tooltip (640 bytes and 13 calls on both clients, 2026-12-26, held to 700 and 15: the client asks for one several times a second, so no line
 is made again). Each prints one `budget:` line, held to the
 owner's budgets (50 ms first open, 16 ms a repaint or transition or frame, 5 ms a step) times the

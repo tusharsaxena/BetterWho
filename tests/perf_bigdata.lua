@@ -71,6 +71,9 @@ local P = {}
 -- burstNew and load re-pinned 2026-12-26 (BetterWho#5), plus 2%: a new player near you starts an encounter, a table
 -- of four and its places in three maps (modules/StoreEncounter.lua; 1,474,577 bytes, no call more), and a fresh
 -- load, the sample world's sightings among it, 6,307,389 / 6,047,518 bytes.
+-- guildsOpen re-pinned 2026-12-26 (feedback 3), plus 2%: 1,099,004 bytes, 338 calls. The tab does what it did
+-- (1,097,180 with the same code): Lua's one growth of its call stack, 1,824 bytes, now falls in this check, since
+-- unitTipHover's warm-up takes it out of that one.
 P.CEILINGS = {
     burstNew       = { bytes = 1504000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -85,7 +88,7 @@ P.CEILINGS = {
     insightsOpen   = { bytes = 3808200, api = 1727 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
     insightsLayout = { bytes = 4362000, api = 1707 },
-    guildsOpen     = { bytes = 1098200, api = 349 },
+    guildsOpen     = { bytes = 1121000, api = 349 },
     guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
     guildsNoGuild  = { bytes = 30200000, api = 100, steps = 75 },

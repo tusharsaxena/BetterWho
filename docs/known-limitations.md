@@ -119,8 +119,11 @@ spill rule).
   addon compares. A request that gets no answer is not repeated until the next inspect. Someone inspected
   within *Re-inspect delay* before statistics were read gets them at the inspect after it. A figure the client
   writes in words Better Who does not know is left out, never guessed. A boss's name and place are cut from the
-  client's own title, and only English's " kills" is taken off it. Retail's boss kills cover this expansion only,
-  WoW Forever's the vanilla raids. A figure is as old as the date beside the section, and a read never takes away
+  client's own title, and only English's " kills" is taken off it. Retail's boss kills cover this expansion only.
+  WoW Forever hides its boss kill statistics from its own list, so Better Who asks for them by id, and whether the
+  server answers is not known (probe P-BOSSKILLS): with no answer the cards show the dungeons and raids entered and the
+  window no boss lists. It has one boss kill statistic for the 40-player raids (Onyxia), none for the 20-player ones, two
+  for raids whose size is not known, and two for Baron Rivendare, shown as one row with the higher count. A figure is as old as the date beside the section, and a read never takes away
   one already known.
 - Nearby inspects (X1) are kept for 500 players at most, the newest, one every ten seconds at most, so in a
   crowd most people pass without one. A player further than inspect range is skipped until they come closer.
@@ -148,8 +151,8 @@ spill rule).
 - The unit tooltip (builder's calls, BetterWho#5): no lines when the client hides both the name and the GUID, which
   Retail may do in an instance, and none at all on a client with neither hook (probe P-TIP; `/bwho diagnostics` then
   says `hook=none`).
-- A first-time group member has a *Grouped* line. Neither a role tag nor an inspect made in this encounter makes
-  anyone known.
+- Someone new has the lines there are but no *Last seen*. Lines that come while the tooltip is up are added under the
+  block; in combat, or with another addon's lines under it, they wait for the next time the tooltip is filled.
 - An encounter (builder's calls) ends after five minutes without a sighting. A nameplate that stays up counts as being
   seen. With nameplates off, someone who stands by unnoticed for longer than that reads as last seen when the mouse,
   the target or the group last found them. A `/reload` picks the encounter up from the kept sightings, so then someone

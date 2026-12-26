@@ -149,13 +149,20 @@ both. Only `GameTooltip` gets them. The player is looked up by the GUID in the t
 else by the unit's name; a creature, the player's own character and an unreadable name with an unreadable GUID get
 nothing, and neither does a name whose stored GUID is another character's.
 
-**Whom you know.** Someone grouped with, rated, noted, tagged by hand, or first seen or first inspected before this
-encounter. The inspect that pointing at a stranger brings about makes nobody known.
+**Who gets lines.** Every player there is something to show of, one met just now too: their gear once an inspect has read
+it, a role tag, a note. A line with nothing to show is left out, and with none there is no block.
+
+**Filled again, and what comes while it is up.** Each fill of the tooltip, whoever asks for it, runs the hook and gets
+the block; a mark on a tooltip with fewer lines than the block left it with no longer counts. When something of the
+player changes while their tooltip is up (`PERSON_UPDATED`: an inspect that landed, a note), the block or the lines it
+lacks are added at once and the tooltip shown again, without a refill ([taint.md](taint.md)): out of combat, while the mouse
+is on that player (`NS.Compat.PointedPlayer`) and while nothing stands under the block. A new value on a line already there
+waits for the next fill.
 
 **An encounter** (`modules/StoreEncounter.lua`) lasts while they keep being seen near you: a sighting from a unit less
 than five minutes after the one before (`Store.ENCOUNTER`), or a nameplate that stays up. A `/who` row is no meeting.
-`NS.Store.Record` keeps it per person for the session, with when they were last seen before it, so a stranger stays one
-for as long as you stand together, and *Last seen* names the last time before that. After a `/reload` a running
+`NS.Store.Record` keeps it per person for the session, with when they were last seen before it, so *Last seen* names
+the last time before it, and someone new has no such line for as long as you stand together. After a `/reload` a running
 encounter is picked up from the kept sightings. In a group it goes back to where the group began. *Grouped* counts every
 group and names the last one that ended, or the open one when it is the first.
 
@@ -217,8 +224,11 @@ queues the player, ten at most, unless their figures were read within *Re-inspec
 runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then `INSPECT_ACHIEVEMENT_READY`
 naming that GUID, while the unit still holds it. The figures are then read 40 a frame, each text turned into a number
 (`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
-(`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are listed from the client's own category once a
-session. Nothing is asked for in combat, with the achievement or statistics window open, or while
+(`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are a fixed list on
+WoW Forever (`defaults/Statistics.lua`), where the client marks them hidden. On Retail they are listed from the client's
+own category once a session, as its comparison window lists them, less the titles that name no place. Someone read with an
+older list (`NS.STATISTICS_REV`) counts as not read, so they are asked for once more at the next chance, at the same pace
+as anyone. Nothing is asked for in combat, with the achievement or statistics window open, or while
 someone else's comparison is up (the comparison hook tells); a read those interrupt goes back into the
 queue, and an answer that does not come in 5 seconds is given up until the next inspect. Afterwards the
 comparison is let go, unless it is no longer ours. The stand-down drops the queue.
@@ -324,7 +334,7 @@ the panel's buttons use the game's.
 ## The character card
 
 `modules/CardData.lua` reads one person through `NS.Store.Person`, `NS.Store.SeenCount` (the *seen*
-figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (Interactions, *Grouped N×*), `NS.Statistics.For` (Statistics), `NS.Talents.For` (Talents), `NS.SearchTab.Known`
+figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (Interactions, *Grouped N×*), `NS.Statistics.For` (Statistics and PvE), `NS.Talents.For` (Talents), `NS.SearchTab.Known`
 (*New to you*: not seen before today) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing. The header's name wears
 the stored title through `NS.Store.Titled`, the only reader of one, and falls back to the plain name where the
 two do not fit. Under the guild stand five stars (`NS.Stars`, `core/Stars.lua`): a click saves that many through
@@ -333,7 +343,7 @@ kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
 whereabouts, the note) and `modules/CardSections.lua` stacks them in one order for both cards: the gear, the
-talents, the statistics, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
+talents, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open full card among the actions. Both write only through the store's setters
 (`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires

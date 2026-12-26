@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-833%2F833_passing-green)
+![Tests](https://img.shields.io/badge/Tests-844%2F844_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -68,8 +68,8 @@ Filter menu. It never runs on its own.
 
 Click any player to see their card on the right. It starts with who they are, title and guild rank
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
-many times you've grouped. Below that come the gear, item level, talents, statistics and PvP figures
-from your last inspect, where they've been, and the groups and loot you shared. **See talents** opens their
+many times you've grouped. Below that come the gear, item level, talents, statistics, dungeons and
+raids, and PvP figures from your last inspect, where they've been, and the groups and loot you shared. **See talents** opens their
 talent trees, and **See all** every statistic (gold, kills, boss kills and more) or every group and
 item. Figures kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
 score if you run that addon. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
@@ -88,8 +88,8 @@ turns it off for some kinds of group, or swaps it for a small notice.
 
 ### In the game's tooltip
 
-Point at a player you know and the game's own tooltip also shows your stars, tags and note, when you last
-grouped, where you last saw them, and their gear and talents. The **Tooltip** page picks the lines, or shows them only
+Point at a player and the game's own tooltip also shows what Better Who has on them: your stars, tags and note, when you
+last grouped, where you last saw them, and their gear and talents. The **Tooltip** page picks the lines, or shows them only
 while you hold a key.
 
 ### Guilds
