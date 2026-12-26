@@ -581,6 +581,12 @@ end
 
 local function openCardHint() return L["Click to open their card."] end
 
+-- A recruit's, whose row has your note on them: your rating too.
+local function recruitHint(it)
+    local rating = NS.Stars.Line(NS.Store.Rating(it.key))
+    return rating and rating .. "\n" .. openCardHint() or openCardHint()
+end
+
 -- ── the guild list ──────────────────────────────────────────────────────────────────────────
 
 local function guildSelected(row) return row.item ~= nil and row.item.guild == state.selected end
@@ -682,7 +688,7 @@ local function createRecruitRow(row)
     row.invite:SetPoint("LEFT", row.whisper, "RIGHT", GAP, 0)
     row:SetScript("OnClick", function(self) if self.item then NS.MainWindow.ShowCard(self.item.key) end end)
     hover(row, recruitSelected)
-    rowTip(row, RECRUIT_COLUMNS, openCardHint)
+    rowTip(row, RECRUIT_COLUMNS, recruitHint)
 end
 
 -- A recruit row's cells for `it`, or blank cells for none.

@@ -9,7 +9,7 @@ local addonName, NS = ...
 -- screen's: a taller card scrolls with the mouse wheel.
 --
 -- A STRANGER (RF1). A key the store has never seen still opens the popup: the name from the key and
--- the line "No /who result; never seen", the note, and the buttons but Invite. When the shift-click's
+-- the line "No /who result; never seen", the stars, the note, and the buttons but Invite. When the shift-click's
 -- /who reply lands, the store's PERSON_UPDATED repaints the popup with what it recorded.
 --
 -- ONE popup, reused: a second Show paints the next person into the same frame where it stands.

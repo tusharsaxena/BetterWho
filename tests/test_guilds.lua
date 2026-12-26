@@ -768,7 +768,9 @@ test("guilds: every control says what it does, and a row what its cells had no r
         v = d.pane.recruitView
         for _, k in ipairs({ "back", "box", "level", "class", "seen", "contacted" }) do tip(v[k], k, "chrome") end
         heads(v.header, "the recruits")
-        tip(d.rows[1], "a recruit")
+        assertEqual(tip(d.rows[1], "a recruit"), NS.L["Click to open their card."], "not rated")
+        Store.SetRating(d.rows[1].item.key, 1)
+        assertEqual(tip(d.rows[1], "a recruit"), "Your rating: 1 star\n" .. NS.L["Click to open their card."])
         tip(d.rows[1].whisper, "Whisper")
         tip(d.rows[1].invite, "Invite")
         GT.SetRecruitFilter("class", "PRIEST")

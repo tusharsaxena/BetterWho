@@ -203,7 +203,7 @@ end
 -- ── Purge history… (BETTERWHO_PURGE) ─────────────────────────────────────────────────────────
 
 StaticPopupDialogs.BETTERWHO_PURGE = {
-    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character, and the recent searches? Notes, tags and saved searches are kept. This cannot be undone."],
+    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character, and the recent searches? Ratings, notes, tags and saved searches are kept. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -400,7 +400,7 @@ NS.RegisterSchemaRows({
     { path = "global.retention.sightingsDays", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.sightingsDays, min = 1, max = 365, step = 1,
       label = L["Keep sightings for (days)"],
-      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Notes and tags are never deleted. Shared by every character. Default: 30 days."],
+      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Shared by every character. Default: 30 days."],
       onChange = retentionChanged("global.retention.sightingsDays") },
     { path = "global.retention.peopleDays", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.peopleDays, min = 30, max = 1825, step = 5,

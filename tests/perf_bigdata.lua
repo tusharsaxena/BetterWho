@@ -56,6 +56,7 @@ local P = {}
 -- The History rows re-pinned 2026-12-26 (one row a player): the walk reuses its rows and only a player's newest
 -- match is kept, so a read fell from 163.4 MB to 34.9 MB; the open rose (2,525,905 bytes, 202 calls), its bar
 -- and list having two more menus and columns, and a repaint paints the two more menus (1,540).
+-- historyOpen re-pinned 2026-12-26 (BetterWho#6): the Rating menu and column (2,557,073 bytes, 214 calls), plus 3%.
 -- insightsLayout re-pinned 2026-12-26 (the second feedback round): six more sections, the heatmap's legend and a
 -- first draw of their pooled bars (4,276,419 bytes, 1,673 calls), plus 2%.
 -- guildsOpen and load re-pinned 2026-12-26 (the UX redesign and the second feedback round), plus 2%: the Guilds
@@ -75,7 +76,7 @@ P.CEILINGS = {
     walker         = { bytes = 800, api = 0 },
     peopleWalker   = { bytes = 400, api = 0 },
     stats          = { bytes = 1000, api = 0 },
-    historyOpen    = { bytes = 2602000, api = 208 },
+    historyOpen    = { bytes = 2633000, api = 220 },
     historyRead    = { bytes = 43700000, api = 480, steps = 570 },
     historyRepaint = { bytes = 1600, api = 5 },
     insightsOpen   = { bytes = 3808200, api = 1727 },

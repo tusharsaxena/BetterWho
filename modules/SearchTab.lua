@@ -40,12 +40,12 @@ local addonName, NS = ...
 -- Guild, Zone or Class heads each group with its name and count, groups in name order and the blank
 -- group (No guild, the unknown zone) last; the rows inside keep the sort.
 --
--- KNOWN is the card's *New to you* tag (ST.Known, spec §5): first seen before today, or a note, a tag or
--- a group with you. A /who result is recorded as a sighting the moment it arrives, so "is in the store"
+-- KNOWN is the card's *New to you* tag (ST.Known, spec §5): first seen before today, or a note, a rating,
+-- a tag you typed or a group with you. A /who result is recorded as a sighting the moment it arrives, so "is in the store"
 -- cannot be it.
 --
 -- SEEN is the lifetime count (NS.Store.SeenCount, this search's own sighting in it), or "new" for someone
--- never met before this search: no note, tag or group, and first seen after it started (`since`), or not in
+-- never met before this search: no note, rating, typed tag or group, and first seen after it started (`since`), or not in
 -- the store at all (recording off). INFO is the eye of a person with an inspect. Both are read from the store
 -- at each view, and by the filters through the row's key, so a saved search's delta can ask them too.
 --
@@ -221,13 +221,13 @@ local function dayStart(now)
     return time(d)
 end
 
--- Whether person `p` carries a note, a tag or a group with you.
+-- Whether person `p` carries a note, a rating, a tag you typed or a group with you.
 local function hasRecord(p)
-    return not blank(p.note) or (p.tags and #p.tags > 0) or (p.groups and #p.groups > 0) or false
+    return NS.Store.OwnWords(p) or (p.groups and #p.groups > 0) or false
 end
 
---- Whether `key` has history (see KNOWN in the header): first seen before today, or a note, a tag or
---- a group with you.
+--- Whether `key` has history (see KNOWN in the header): first seen before today, or a note, a
+--- rating, a tag you typed or a group with you.
 --- @param key string
 --- @param now number|nil
 --- @return boolean
@@ -907,14 +907,16 @@ local function rowState(row)
         selected = key ~= nil and key == NS.MainWindow.CardKey() }
 end
 
--- A row's tooltip: with an inspect, how old it is too.
+-- A row's tooltip: how old their inspect is, your rating of them, and what a click does.
 local function rowTip(row)
     local it = row.item
     if not (it and it.kind == "row") then return nil end
-    local p = it.row.info and NS.Store.Person(it.row.key)
-    local age = p and p.inspect and NS.CardData.Age(p.inspect.t)
-    if age then return L["Inspected %s"]:format(age) .. "\n" .. L["Click to see their card."] end
-    return L["Click to see their card."]
+    local p, lines = NS.Store.Person(it.row.key), {}
+    local age = it.row.info and p and p.inspect and NS.CardData.Age(p.inspect.t)
+    if age then lines[1] = L["Inspected %s"]:format(age) end
+    lines[#lines + 1] = NS.Stars.Line(NS.Store.RatingOf(p))
+    lines[#lines + 1] = L["Click to see their card."]
+    return table.concat(lines, "\n")
 end
 
 local function createRow(pane)

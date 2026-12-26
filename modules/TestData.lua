@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/TestData.lua — NS.TestData, test mode's sample world (preview-mode; BW-TESTSIM): sample
 -- people with their sightings, level-ups and guild moves, groups with you and the loot they took,
--- gear from an inspect, notes and tags, a recruit already contacted, guilds, saved searches with what
+-- gear from an inspect, ratings, notes and tags, a recruit already contacted, guilds, saved searches with what
 -- changed since their last run and recent searches, and a sample /who search on the Search tab.
 --
 -- WHAT IT SHOWS OFF. More guilds and zones than one menu lists, so the Guild and Zone filters open by
@@ -11,7 +11,8 @@ local _, NS = ...
 -- the header, guild ranks, the talent split and PvP figures this client gives and on Retail a Mythic+
 -- rating, statistics and boss kills, with one inspected person who has none of it (TD.PLAIN); every talent's
 -- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
--- one person with more groups and loot than the interactions window shows at once (TD.LOOTER); and a stranger (TD.Stranger), the last row of the
+-- one person with more groups and loot than the interactions window shows at once (TD.LOOTER); players rated
+-- five, four and one star among many not rated, one with the role tag Better Who adds; and a stranger (TD.Stranger), the last row of the
 -- sample search, whom the store has never seen, so their card is the short one.
 --
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
@@ -476,7 +477,11 @@ local function notes(Store, people, now)
     end
     local function key(p) return p and Store.Key(who(p).name, who(p).realm) end
     Store.SetNote(key(tank), L["Steady tank. Happy to run dungeons again."])
+    Store.AddRoleTag(key(tank), "TANK")
     Store.AddTag(key(tank), L["Friend"], "good")
+    Store.SetRating(key(tank), 5)
+    Store.SetRating(key(healer), 4)
+    Store.SetRating(key(people[3]), 1)
     Store.AddTag(key(healer), L["Great healer"], "good")
     Store.AddTag(key(people[3]), L["Stood in fire"], "caution")
     if recruit then

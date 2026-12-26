@@ -5,7 +5,7 @@ local _, NS = ...
 -- History tab of the Data settings page counts, asks, then runs it (settings/PageRows.lua).
 --
 -- WHO GOES. A person left with no sighting goes too, unless there is something else to know them by: a
--- note, a tag, a group with the player, an inspect, or a message or an invite sent (`contacted`). A
+-- note, a rating, a tag they typed, a group with the player, an inspect, or a message or an invite sent (`contacted`). A
 -- person who had no sighting left before is not looked at.
 --
 -- WHO STAYS keeps a summary that agrees with what is left. TIMES SEEN drops by what went, never below

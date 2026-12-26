@@ -3,8 +3,8 @@ local addonName, NS = ...
 -- inputs/mockups/history-insights.html and docs/superpowers/specs/2026-12-26-feedback-2-mockups.html, built
 -- like Ka0s Loot History's History tab): one row per PLAYER, at their newest sighting the view keeps (Last
 -- seen, Player, Lvl with a level-up mark, Race, Class, Guild, Zone with the sub-zone after it in the muted
--- color, Seen, Info, and Source and Seen by on a wide list), the filter bar (Group by; Date; the search box;
--- Save, Reset, Clear, Export; Source, Zone, Class, Level, Guild, Seen by, Seen, Info), sortable headers,
+-- color, Rating, Seen, Info, and Source and Seen by on a wide list), the filter bar (Group by; Date; the search box;
+-- Save, Reset, Clear, Export; Source, Zone, Class, Level, Guild, Seen by, Seen, Info, Rating), sortable headers,
 -- group heads that fold, the row menu (Open card, Whisper, Delete the sighting on show, Forget player) and
 -- the footer (players, sightings, the database's size). A row click shows that person's card in the right
 -- pane (NS.MainWindow.ShowCard).
@@ -12,6 +12,10 @@ local addonName, NS = ...
 -- SEEN AND INFO. Seen is how often the player was seen over their whole life in the store
 -- (NS.Store.SeenCount). Info shows an eye for a player with an inspect; the row's tooltip says what is known
 -- and since when (NS.HistoryView.InfoText).
+--
+-- RATING is the stars the player gave them (NS.Store.Rating), empty for none. The most stars sort first, and
+-- someone not rated last either way round. The sub-zone gives it its room: at the window's least size Zone
+-- holds a zone's name, and the row's tooltip says the place in it.
 --
 -- A ROW'S COLORS AND TOOLTIP. The player and the class wear the player's class color, Seen by that of the
 -- character (NS.Store.CharClass, once known); they are set on every bind, so a pooled row never keeps the
@@ -48,6 +52,7 @@ local L = NS.L
 
 local TAB = "history"
 HT.BAR_H, HT.HEADER_H, HT.ROW_H = NS.FilterBar.BAR_H, 20, 22
+HT.STAR = HV.STAR
 HT.RELOAD_S = 2
 -- A stale re-read waits at least RELOAD_SCALE times as long as the last read took (BW-PERF, builder's
 -- call): at 150,000 sightings a read is seconds of 4 ms frames, so in a busy city the tab reads at
@@ -55,11 +60,12 @@ HT.RELOAD_S = 2
 HT.RELOAD_SCALE = 3
 local GAP = 4
 
--- The columns, left to right: `width` the pixels each needs, where the longest common words fit; a wider
+-- The columns, left to right: `width` the pixels each needs, where the longest common words fit (Zone's: a zone's name); a wider
 -- list stretches them all alike (HT.ColumnLayout), a narrower one takes from every column but the `fixed`
 -- ones. `wideNames` is the need where a character is "First Surname" (NS.Compat.RegionalNames, WoW Forever):
 -- two words of up to 12 letters, the room taken from its short classic races and classes. `extra` columns
--- show only where the list has room for every column. `num` reads from the right; `icon` holds no words.
+-- show only where the list has room for every column. Zone takes what is left over first, up to its `full`
+-- width, where the place in the zone fits too. `num` reads from the right; `icon` holds no words.
 HT.COLUMNS = {
     { key = "when",   label = L["Last seen"], width = 78, fixed = true,
         tip = L["When you last saw them, of the sightings the filters keep."] },
@@ -70,7 +76,10 @@ HT.COLUMNS = {
     { key = "race",   label = L["Race"],    width = 92, wideNames = 58, tip = L["Their race."] },
     { key = "class",  label = L["Class"],   width = 76, wideNames = 48, tip = L["Their class."] },
     { key = "guild",  label = L["Guild"],   width = 128, tip = L["The guild they were in then."] },
-    { key = "zone",   label = L["Zone"],    width = 182, tip = L["The zone they were in, then the place in it."] },
+    { key = "zone",   label = L["Zone"],    width = 116, full = 182,
+        tip = L["The zone they were in, then the place in it."] },
+    { key = "rating", label = L["Rating"],  width = 62, fixed = true,
+        tip = L["The stars you gave them on their card."] },
     { key = "seen",   label = L["Seen"],    width = 46, fixed = true, num = true,
         tip = L["How many times you have seen them in all."] },
     { key = "info",   label = L["Info"],    width = 38, fixed = true, icon = true,
@@ -434,7 +443,7 @@ local BAR = {
     export = function() return HT.Export() end,
 }
 
---- A dimension's menu rows (source, zone, class, level, guild, by, seen, info), from what the store holds.
+--- A dimension's menu rows (source, zone, class, level, guild, by, seen, info, rating), from what the store holds.
 --- @param dim string
 --- @return table[]
 function HT.DimRows(dim) return NS.FilterBar.DimRows(BAR, dim) end
@@ -444,14 +453,17 @@ local function barInset()
     return V and (V.BAR_W + V.BAR_GAP) or 0
 end
 
---- The columns inside `total` pixels, { [key] = { x, w } }: every column stretched alike to fill it. The
---- `extra` ones are left out (no entry) unless every column has the pixels it needs.
+--- The columns inside `total` pixels, { [key] = { x, w } }: Zone up to its `full` width, then every column
+--- stretched alike to fill it. The `extra` ones are left out (no entry) unless every column has the pixels it needs.
 --- @param total number
 --- @return table
 function HT.ColumnLayout(total)
     total = type(total) == "number" and total or 0
     local regional = NS.Compat.RegionalNames()
-    local function need(c) return regional and c.wideNames or c.width end
+    local spare = 0   -- what Zone takes past its need
+    local function need(c)
+        return (regional and c.wideNames or c.width) + (c.full and math.min(spare, c.full - c.width) or 0)
+    end
     -- the pixels every column shown needs (the fixed ones apart), and their gaps
     local function sum(extras)
         local fixed, flex, gaps = 0, 0, GAP
@@ -469,6 +481,8 @@ function HT.ColumnLayout(total)
         extras = false
         fixed, flex, gaps = sum(false)
     end
+    spare = math.max(0, total - fixed - flex - gaps)
+    fixed, flex = sum(extras)
     local room = math.max(0, total - gaps)
     local grow = math.max(1, room / (fixed + flex))
     local flexBy = math.max(0, room - fixed * grow) / flex

@@ -449,7 +449,7 @@ Total.
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 - searchtab_paint_state: one paint builds the runner's state once, on the start page and over results
 
-### test_card.lua (34)
+### test_card.lua (38)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -485,8 +485,12 @@ Total.
 - card_talents_reader: NS.Talents' headline and trees come first, and give See talents
 - card_header_top: the class mark's top is level with the top of the name's capitals
 - card_pop_out: the header's button opens the popup for the same person
+- card_stars: a click in the header rates at once and repaints, on the last star it clears
+- card_stars_note: rating someone leaves the note being typed alone
+- card_stars_height: the header holds the stars under the guild, or in its place with none, and never cuts the mark
+- card_role_tag: an automatic tag says where it came from and that it stays off, a typed one keeps its words
 
-### test_popup.lua (17)
+### test_popup.lua (18)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -505,6 +509,7 @@ Total.
 - popup_open_full: Open full card shows the card over a folded window and an open search builder
 - popup_same_sections: both cards show the same sections in the same order
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
+- popup_stars: the popup's header rates too, a stranger and all, and both cards follow
 
 ### test_modal.lua (14)
 
@@ -543,19 +548,22 @@ Total.
 - lettermenu_split: a letter that outruns the screen splits by its next letters
 - lettermenu_split_deep: shared beginnings, one alphabet, thousands of names and twins all fit
 
-### test_filterbar.lua (5)
+### test_filterbar.lua (6)
 
 - filterbar_letters: guild and zone open by letter once long; Any and No guild stay on top
 - filterbar_class_colors: class rows, and Seen by rows where the character's class is known
 - filterbar_in_force: a dimension or date in force is outlined in the accent, its value in class color
 - filterbar_seen_info: fixed menus, whatever is stored; outlined in force and gone with Clear
 - filterbar_tips: every control says what it does, a filter with its whole value as the title
+- filterbar_rating: any, five stars, four to one and up, not rated; the words on the button
 
-### test_history.lua (29)
+### test_history.lua (31)
 
 - history_filter_each_dimension: every filter keeps players at their newest match, last seen first
 - history_one_row_a_player: at the newest sighting that matches, under every grouping and a stepped walk
 - history_seen_and_info: both filter and sort, and an old saved view opens without them
+- history_rating: filters by that many stars or more, sorts the most first and the unrated last either way
+- history_rating_cell: the stars in their own column at the least window size, none left on a pooled row
 - history_insights_every_sighting: Insights still counts every sighting, its seen and info filters too
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
 - history_save_reset_clear: Loot History's semantics, only a saved view survives
@@ -715,7 +723,7 @@ Total.
 - testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (29)
+### test_testdata.lua (30)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -746,6 +754,7 @@ Total.
 - testsim_popup_strip: the popup says test mode under its title bar, makes room for it, and ends the mode
 - testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it
 - testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
+- testsim_ratings: sample people show every state of the stars, and one wears an automatic role tag
 
 ### test_launcher.lua (4)
 
@@ -950,13 +959,13 @@ Total.
 | test_searchbuilder.lua | 18 |
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 15 |
-| test_card.lua | 34 |
-| test_popup.lua | 17 |
+| test_card.lua | 38 |
+| test_popup.lua | 18 |
 | test_modal.lua | 14 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
-| test_filterbar.lua | 5 |
-| test_history.lua | 29 |
+| test_filterbar.lua | 6 |
+| test_history.lua | 31 |
 | test_insights.lua | 21 |
 | test_guilds.lua | 23 |
 | test_saved.lua | 12 |
@@ -964,7 +973,7 @@ Total.
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
 | test_sim.lua | 18 |
-| test_testdata.lua | 29 |
+| test_testdata.lua | 30 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -985,4 +994,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **727** |
+| **Total** | **736** |
