@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..10 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches, the narrow bar, a drag on the start page |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..13 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header |
+| CARD-1..14 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect |
 | HIST-1..12 | History tab | Both | Every sighting, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view |
 | INS-1..7 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the shading, the tile captions |
 | GLD-1..8 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix |
@@ -447,7 +447,14 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** In test mode open the cards of *Samplehunter*, *Sampleblade*, *Mockflame*, *Samplemender* and *Mockshield*, at the window's usual width and at its least. Hover each header.
-- **Expect:** Sampleblade and Mockflame wear their titles, one before the name and one after. Samplehunter's is too long, so the plain name shows and nothing runs over the edge. Samplemender has gear but no title, rank, talents, PvP or M+ tag. Each header's tooltip has the whole name with its title and the guild with its rank.
+- **Expect:** At the usual width Sampleblade and Mockflame wear their titles, one before the name and one after, and Samplehunter's is too long, so the plain name shows. At the least width Sampleblade and Mockflame show the plain name too. At both widths a title shows whole or not at all and nothing runs over the edge. Samplemender has gear but no title, rank, talents, PvP or M+ tag. Each header's tooltip has the whole name with its title and the guild with its rank.
+- **Result:**
+
+### CARD-14
+
+- **Client:** Both
+- **Do:** With a player in range out of combat, press Inspect on their full card and wait until PvP shows figures. A few minutes later open the game's own inspect window on them, close it and look at the card again.
+- **Expect:** After the first inspect only Gear says when it was inspected. After the second Gear's time is new, and PvP says "inspected" with the first one's age on its right. Talents has no time of its own, since the game's window gave them again. Pressing Inspect once more takes PvP's time away.
 - **Result:**
 
 ## History tab
