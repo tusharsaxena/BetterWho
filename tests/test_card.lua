@@ -582,3 +582,196 @@ test("card_forget_test_mode: the Forget question goes when test mode comes or go
     yes(nil, key)
     assertEqual(Store.Person(key), nil, "asked and answered in the same history")
 end))
+
+-- ── more from every sighting and inspect: the title, the rank, the talents, the PvP lines, the rating ──
+
+-- The person `key` with `over`'s fields laid on them, as the capture engine stores them.
+local function know(key, over)
+    local p = Store.Person(key)
+    for k, v in pairs(over) do p[k] = v end
+    return p
+end
+
+local THREE = { { name = "Arms", icon = 132355, points = 31 }, { name = "Fury", icon = 132347, points = 20 },
+    { name = "Protection", icon = 132341, points = 0 } }
+
+local function cardSection(id) return NS.Window.Frame().cardHost.card.sections[id] end
+
+-- `fs` measures `per` a byte while `fn` runs.
+local function measured(per, fs, fn)
+    rawset(fs, "GetUnboundedStringWidth", function(self) return #(self:GetText() or "") * per end)
+    local ok, err = pcall(fn)
+    rawset(fs, "GetUnboundedStringWidth", nil)
+    if not ok then error(err, 0) end
+end
+
+test("card_title: the name wears its title where it fits, the plain name where not, and the tooltip has all of it", fresh(function()
+    local key = seeDaegun()
+    know(key, { title = "Private %s", guildRank = "Officer" })
+    NS.MainWindow.ShowCard(key)
+    local h = NS.Window.Frame().cardHost.card.header
+    assertEqual(h.name:GetText(), "Private Dae'gun")
+    assertEqual(h.guild:GetText(), "<Night Watch> · Officer")
+    measured(40, h.name, function()
+        NS.Window.Render()
+        assertEqual(h.name:GetText(), "Dae'gun", "too long for the header")
+        local text, title = NS.Tip.Read(h)
+        assertTrue(title:find("Private Dae'gun", 1, true) ~= nil, title)
+        assertTrue(text:find("Night Watch · Officer", 1, true) ~= nil, text)
+        assertTrue(h.name:GetWidth() <= NS.Constants.WINDOW.CARD_W, "and a name longer than the card is cut")
+    end)
+    NS.Window.Render()
+    assertEqual(h.name:GetText(), "Private Dae'gun", "back where there is room")
+    assertEqual(h.name:GetWidth(), 0, "its own width again")
+
+    -- red under: string.format or a pattern replace, which a % in a title or a name breaks
+    know(key, { title = "%s, 100% Mad" })
+    assertEqual(CD.Build(key).verdict.titled, "Dae'gun, 100% Mad")
+    know(key, { title = "%s%", name = "D%1" })
+    assertEqual(CD.Build(key).verdict.titled, "D%1%")
+    for _, none in ipairs({ false, "no place for a name", "%s" }) do
+        know(key, { title = none, name = "Dae'gun" })
+        assertEqual(CD.Build(key).verdict.titled, nil, tostring(none))
+    end
+    know(key, { guild = "" })
+    assertEqual(CD.Build(key).verdict.guildRank, nil, "no guild, no rank")
+end))
+
+test("card_faction: the header's tooltip names the faction only when it is not the player's own", fresh(function()
+    local key = seeDaegun()
+    know(key, { faction = "Horde" })
+    NS.MainWindow.ShowCard(key)
+    local h = NS.Window.Frame().cardHost.card.header
+    local real = M.UnitFactionGroup
+    local ok, err = pcall(function()
+        for own, shown in pairs({ Alliance = true, Horde = false }) do
+            M.UnitFactionGroup = function() return own, own end
+            NS.Window.Render()
+            assertEqual((NS.Tip.Read(h)):find("Horde", 1, true) ~= nil, shown, own)
+        end
+        M.UnitFactionGroup = function() return nil end
+        NS.Window.Render()
+        assertEqual((NS.Tip.Read(h)):find("Horde", 1, true), nil, "the player's own not known")
+    end)
+    M.UnitFactionGroup = real
+    if not ok then error(err, 0) end
+end))
+
+test("card_talents: the split over a row a tree, each with its points and its share of them", fresh(function()
+    local key = seeDaegun()
+    assertEqual(section(CD.Build(key), "talents"), nil, "no inspect")
+    inspect({ [16] = SWORD })
+    assertEqual(section(CD.Build(key), "talents"), nil, "an inspect with no trees")
+    Store.Person(key).inspect.trees = THREE
+    local s = section(CD.Build(key), "talents")
+    assertEqual(s.headline, T.forever and "31 / 20 / 0" or "Fury · Protection",
+        "Retail's trees are the class, the specialization and the hero tree")
+    assertEqual(ids(CD.Build(key)), "verdict,gear,talents,whereabouts,note,actions")
+
+    NS.MainWindow.ShowCard(key)
+    local sec = cardSection("talents")
+    assertTrue(sec:IsShown())
+    assertEqual(sec.head.text:GetText(), s.headline)
+    local r = sec.rows
+    assertEqual(r[1].name:GetText() .. r[1].points:GetText(), "Arms31")
+    assertEqual(NS.Tip.Read(r[2]), "Fury: 20 of 51 points")
+    assertTrue(r[1].fill:GetWidth() > r[2].fill:GetWidth(), "a bar for its share")
+    assertTrue(r[2].fill:IsShown())
+    assertFalse(r[3].fill:IsShown(), "none for a tree with nothing in it")
+    assertTrue(r[1].icon:IsShown())
+    assertFalse(sec.copy:IsShown(), "no loadout string to copy")
+
+    -- fewer trees, one with no icon, no points at all: the rows follow and nothing divides by zero
+    Store.Person(key).inspect.trees = { { name = "Holy", points = 0 }, { name = "?", points = "x" } }
+    NS.Window.Render()
+    assertTrue(r[1]:IsShown())
+    assertFalse(r[2]:IsShown())
+    assertFalse(r[1].icon:IsShown())
+    assertFalse(r[1].fill:IsShown())
+    Store.Person(key).inspect.trees = {}
+    NS.Window.Render()
+    assertFalse(sec:IsShown(), "no trees, no section")
+end))
+
+test("card_talents_copy: an inspect with only the loadout string still offers its copy, in the section and in More", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD }, nil, { talents = "CEkAAAA" })
+    NS.MainWindow.ShowCard(key)
+    local sec = cardSection("talents")
+    assertTrue(sec:IsShown() and sec.copy:IsShown())
+    assertTrue(NS.Tip.Read(sec.copy) ~= nil)
+    for _, r in ipairs(sec.rows) do assertFalse(r:IsShown()) end
+    local real, ran = NS.Card.Run, nil
+    NS.Card.Run = function(action, who) ran = action .. ":" .. who return true end
+    sec.copy:__fire("OnClick", "LeftButton")
+    NS.Card.Run = real
+    assertEqual(ran, "talents:" .. key)
+end))
+
+test("card_pvp: the honor or the rank, the kills and the ratings there are, on the full card alone", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD })
+    local p = Store.Person(key)
+    p.faction = "Horde"
+    for _, none in ipairs({ {}, { ratings = {} } }) do
+        p.inspect.pvp = none
+        assertEqual(section(CD.Build(key), "pvp"), nil, "nothing known: no section")
+    end
+    p.inspect.pvp = { honor = T.forever and 5 or 45, kills = 1234, ratings = { v2 = 1810, blitz = 2050 } }
+    M.PVP_RANK_9_0 = "Sergeant"
+    local ok, err = pcall(function()
+        NS.MainWindow.ShowCard(key)
+        local sec, out = cardSection("pvp"), {}
+        assertTrue(sec:IsShown())
+        for _, row in ipairs(sec.kv) do
+            if row:IsShown() then out[#out + 1] = row.k:GetText() .. "=" .. row.v:GetText() end
+        end
+        assertEqual(table.concat(out, ","), T.forever and "Rank=5 · Sergeant,Lifetime kills=1234"
+            or "Honor level=45,Lifetime kills=1234,2v2=1810,Blitz=2050")
+    end)
+    M.PVP_RANK_9_0 = nil
+    if not ok then error(err, 0) end
+end))
+
+test("card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO has no score", fresh(function()
+    local key = seeDaegun()
+    know(key, { mplus = { score = 1875.4, t = NOW - 3 * DAY } })
+    local tag = tagOf(CD.Build(key), "mplus")
+    assertEqual(tag.text, "M+ 1875")
+    assertEqual(tag.tip, "Mythic+ rating, from the game, read 3 d ago")
+    know(key, { mplus = { score = 0, t = NOW } })
+    assertEqual(tagOf(CD.Build(key), "mplus"), nil)
+    if T.forever then return end
+    know(key, { mplus = { score = 1875, t = NOW } })
+    raiderIO(RIO_PROFILE)
+    tag = tagOf(CD.Build(key), "mplus")
+    assertEqual(tag.text, "M+ 2640", "Raider.IO's first")
+    assertEqual(tag.tip, "Mythic+ score, from Raider.IO")
+end))
+
+test("card_least_width: at the card's least width the talent rows, the header and the copy button stay inside", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD }, nil, { talents = "CEkAAAA" })
+    know(key, { title = "%s of the Shattered Sun" })
+    Store.Person(key).inspect.trees = THREE
+    NS.MainWindow.ShowCard(key)
+    local card, w = NS.Window.Frame().cardHost.card, NS.Constants.WINDOW.CARD_MIN
+    local sec, m = card.sections.talents, CD.Build(key)
+    local head
+    rawset(sec.head, "SetWidth", function(_, v) head = v end)
+    NS.CardView.PaintTalents(sec, section(m, "talents"), w)
+    rawset(sec.head, "SetWidth", nil)
+    local inner = w - 2 * NS.CardView.PAD
+    assertTrue(head > 120 and head < inner - 40, "the headline leaves the copy button room")
+    for _, r in ipairs(sec.rows) do
+        assertTrue(r.name:GetWidth() > 120 and r.name:GetWidth() + r.points:GetWidth() < inner - 16,
+            "the name leaves the icon and the points room")
+        assertTrue(r.track:GetWidth() <= inner - 16 and r.fill:GetWidth() <= r.track:GetWidth())
+    end
+    measured(8, card.header.name, function()
+        NS.CardView.PaintHeader(card.header, m.verdict, w)
+        assertEqual(card.header.name:GetText(), "Dae'gun")
+        NS.CardView.PaintHeader(card.header, m.verdict, 900)
+        assertEqual(card.header.name:GetText(), "Dae'gun of the Shattered Sun")
+    end)
+end))

@@ -4,9 +4,9 @@ local addonName, NS = ...
 -- look, opened by the hooks (modules/Hooks.lua: a shift-clicked name in chat, the Better Who entry on
 -- the player menus, Retail's applicant look-up button). It is drawn from the full card's own pieces
 -- (modules/CardView.lua over modules/CardData.lua's model, Card.BuildActions): the header, the tags, the
--- four figures, the gear, the whereabouts, the note, edited in place, and Open full card (which shows
--- the full card in the main window and closes the popup), Whisper, Invite and More. What is not known is
--- left out, and the height follows what is there.
+-- four figures, the gear, the talents on one line, the whereabouts, the note, edited in place, and Open
+-- full card (which shows the full card in the main window and closes the popup), Whisper, Invite and More.
+-- What is not known is left out, and the height follows what is there.
 --
 -- A STRANGER (RF1). A key the store has never seen still opens the popup: the name from the key and
 -- the line "No /who result; never seen", the note, and the buttons but Invite. When the shift-click's
@@ -163,7 +163,8 @@ local function buildBody(f)
     body:SetHeight(1)
     f.body = body
     f.header, f.tags, f.stats = CV.BuildHeader(body), CV.BuildTags(body), CV.BuildStats(body)
-    f.gear, f.whereabouts, f.note = CV.BuildGear(body), CV.BuildWhereabouts(body), CV.BuildNote(body)
+    f.gear, f.talents = CV.BuildGear(body), CV.BuildTalentLine(body)
+    f.whereabouts, f.note = CV.BuildWhereabouts(body), CV.BuildNote(body)
     f.actions = NS.Card.BuildActions(body, { "open", "whisper", "invite", "more" },
         function() return shownKey end, openInMain)
 end
@@ -196,10 +197,11 @@ end
 local function paint()
     Popup.__paints = Popup.__paints + 1
     local f, key, m = frame, shownKey, Popup.Model(shownKey)
-    local y = CV.Place(f.header, 0, CV.PaintHeader(f.header, m.verdict))
+    local y = CV.Place(f.header, 0, CV.PaintHeader(f.header, m.verdict, BODY_W))
     y = CV.Place(f.tags, y, CV.PaintTags(f.tags, key, m.verdict.tags, BODY_W))
     y = CV.Place(f.stats, y, CV.PaintStats(f.stats, m.stats, BODY_W))
     y = CV.Place(f.gear, y, CV.PaintGear(f.gear, CD.Section(m, "gear"), BODY_W))
+    y = CV.Place(f.talents, y, CV.PaintTalentLine(f.talents, CD.Section(m, "talents")))
     y = CV.Place(f.whereabouts, y, CV.PaintWhereabouts(f.whereabouts, CD.Section(m, "whereabouts"), BODY_W))
     y = CV.Place(f.note, y, CV.PaintNote(f.note, key, CD.Section(m, "note").text))
     y = CV.Place(f.actions, y, NS.Card.PaintActions(f.actions, m.stranger and SHORT_FORM or nil))

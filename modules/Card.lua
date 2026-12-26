@@ -2,10 +2,11 @@ local addonName, NS = ...
 -- modules/Card.lua — NS.Card, the full character card in the main window's right pane (BW-CARD, spec
 -- §5; the look: docs/superpowers/specs/2026-12-26-ux-redesign-mockups.html). It draws
 -- modules/CardData.lua's model with modules/CardView.lua's pieces, the popup card's own: the header, the
--- tags, the four figures, Gear, Whereabouts, then this card's alone, Raider.IO and With you, then the
--- note and the actions. A section the model leaves out is hidden. Registered into the card host at FILE
--- SCOPE (NS.MainWindow.RegisterCard), which builds it on the first ShowCard and repaints it on every
--- paint while it shows, NS.MSG.PERSON_UPDATED for its person included (modules/MainWindow.lua).
+-- tags, the four figures, Gear, Talents (with the loadout string's Copy), PvP, Whereabouts, Raider.IO and
+-- With you (PvP, Raider.IO and With you are this card's alone), then the note and the actions. A section
+-- the model leaves out is hidden. Registered into the card host at FILE SCOPE (NS.MainWindow.RegisterCard),
+-- which builds it on the first ShowCard and repaints it on every paint while it shows,
+-- NS.MSG.PERSON_UPDATED for its person included (modules/MainWindow.lua).
 --
 -- THE LAYOUT is a run of CardView.Place calls inside a scroll frame (the mouse wheel scrolls a card
 -- taller than the pane): every height is counted, none waits on a font string's measure.
@@ -34,9 +35,9 @@ local L = NS.L
 
 local PAD, GAP = CV.PAD, 6
 local BTN_H, TONE_W = 22, 64
-local KEY_W, DAY_W = 72, 48
+local KEY_W, PVP_W, DAY_W = 72, 112, 48
 
-Card.SECTIONS = { "gear", "whereabouts", "raiderio", "withYou", "note", "actions" }
+Card.SECTIONS = { "gear", "talents", "pvp", "whereabouts", "raiderio", "withYou", "note", "actions" }
 local TONE_TOKEN = CV.TONE_TOKEN
 local TONE_LABEL = { good = L["Good"], caution = L["Caution"], bad = L["Bad"] }
 local NEXT_TONE = { good = "caution", caution = "bad", bad = "good" }
@@ -270,7 +271,9 @@ end
 
 -- ── the section painters: each fills its part from the model's section and answers its height ──
 
-local PAINT = { gear = CV.PaintGear, whereabouts = CV.PaintWhereabouts }
+local PAINT = { gear = CV.PaintGear, talents = CV.PaintTalents, whereabouts = CV.PaintWhereabouts }
+
+function PAINT.pvp(sec, s, width) return CV.PaintLines(sec, s.rows, PVP_W, width) end
 
 function PAINT.raiderio(sec, s, width)
     sec.aside:SetText(L["from Raider.IO"])
@@ -366,6 +369,8 @@ function Card.Build(host)
     card.stats = CV.BuildStats(content)
     card.sections = {
         gear        = CV.BuildGear(content),
+        talents     = CV.BuildTalents(content, function() if card.key then Card.Run("talents", card.key) end end),
+        pvp         = CV.BuildSection(content, L["PvP"]),
         whereabouts = CV.BuildWhereabouts(content),
         raiderio    = CV.BuildSection(content, L["Raider.IO"]),
         withYou     = CV.BuildSection(content, L["With you"]),
@@ -395,7 +400,7 @@ function Card.Show(host, key)
     card.scroll:Show()
     local width, model = bodyWidth(card), CD.Build(key)
     card.model = model
-    local y = CV.Place(card.header, 0, CV.PaintHeader(card.header, model.verdict))
+    local y = CV.Place(card.header, 0, CV.PaintHeader(card.header, model.verdict, width))
     y = CV.Place(card.tags, y, CV.PaintTags(card.tags, key, model.verdict.tags, width))
     y = CV.Place(card.tagLine, y, card.tagLineOpen and CV.BOX_H + 6 or 0)
     y = CV.Place(card.stats, y, CV.PaintStats(card.stats, model.stats, width))

@@ -2,13 +2,17 @@ local _, NS = ...
 -- modules/CardView.lua — NS.CardView, the pieces the full card (modules/Card.lua) and the popup card
 -- (modules/Popup.lua) are both drawn from, so the two read alike and are fixed in one place: the header
 -- (the class-colored band and mark, the name, the identity line, the guild), the tag chips, the four
--- figures, the gear grid, the whereabouts lines and the note. They draw modules/CardData.lua's model.
+-- figures, the gear grid, the talents (the full card's section, the popup's one line), the whereabouts
+-- lines and the note. They draw modules/CardData.lua's model.
 --
 -- THE SHAPE of every piece: `BuildX(parent)` makes its frame once, hidden, and `PaintX(part, data,
 -- width)` fills it for a body `width` wide and answers the height it used, 0 when there is nothing to
 -- show. `CV.Place(part, y, h)` then hangs it `y` under its parent's top (hidden for 0) and answers the
 -- next piece's `y`, so a card is a run of Place calls and its height is the last answer. A line is LINE
 -- high and never wraps; one too long for its row shows whole in the row's tooltip.
+--
+-- THE HEADER'S NAME wears its title while the title, and the realm after it, fit; else it is the plain name, cut
+-- when even that is too long. The header's tooltip has all of it, the guild's rank and the faction with it.
 --
 -- THE GEAR GRID has two rows, every slot of the model drawn: a worn item (its icon under an edge in its
 -- quality's color, the item's own tooltip), an empty slot (dim), one not loaded yet (dim, with dots) and
@@ -40,7 +44,10 @@ local PAD, LINE, TITLE, BOX_H = CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H
 local HEADER_H, MARK, NAME_H = 66, 46, 20
 local CHIP_H, CHIP_GAP, CHIP_MIN = 18, 5, 24
 local STAT_H, STAT_GAP = 40, 1
+local HEAD_H, TREE_H, TREE_ICON, SHARE_H = 20, 22, 16, 3
 local CELL_GAP, CELL_EDGE, CELL_MAX = 4, 2, 44
+local COPY_W, POINTS_W = 50, 28
+local KEY_W = 72   -- the key column of the whereabouts and of the popup's talents
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 CV.STATS = { "seen", "last", "known", "ilvl" }
@@ -89,6 +96,12 @@ function CV.EditBox(parent)
     box:SetTextInsets(4, 4, 0, 0)
     NS.Skin.EditBox(box, { padInput = true })
     return box
+end
+
+-- How wide `fs`'s words are, uncut (0 for a width that cannot be read).
+local function textWidth(fs)
+    local w = fs:GetUnboundedStringWidth()
+    return not NS.Compat.IsSecret(w) and type(w) == "number" and w or 0
 end
 
 -- Fill `tex` with the skin's color `token`; hidden when the skin has none.
@@ -169,11 +182,7 @@ end
 -- A line's words on hover: its own `tip`, else its whole value when the row cuts it short.
 local function lineTip(row)
     if row.tip then return row.tip end
-    local whole = row.v:GetUnboundedStringWidth()
-    if type(whole) == "number" and not NS.Compat.IsSecret(whole) and whole > row.v:GetWidth() then
-        return row.v:GetText()
-    end
-    return nil
+    return textWidth(row.v) > row.v:GetWidth() and row.v:GetText() or nil
 end
 
 local function kvLine(sec, i, keyW, width)
@@ -221,6 +230,21 @@ end
 
 -- ── the header ──────────────────────────────────────────────────────────────────────────────
 
+-- The header's tooltip: every line of it uncut, and the faction when it is not the player's own.
+local function headerTip(h)
+    local vm, out = h.vm or {}, {}
+    if vm.line and vm.line ~= "" then out[1] = vm.line end
+    if vm.guild then out[#out + 1] = vm.guildRank and vm.guild .. " · " .. vm.guildRank or vm.guild end
+    if vm.faction then out[#out + 1] = L["Faction: %s"]:format(vm.faction) end
+    return table.concat(out, "\n")
+end
+
+local function headerTipTitle(h)
+    local vm = h.vm or {}
+    local name = vm.titled or vm.name or ""
+    return vm.realm and name .. " - " .. vm.realm or name
+end
+
 --- The header: `name`, `realm`, `line`, `guild`, the `band` behind them and the class mark (`icon`, or
 --- the class's `initial`).
 --- @param parent table
@@ -246,6 +270,7 @@ function CV.BuildHeader(parent)
     h.realm:SetPoint("LEFT", h.name, "RIGHT", 4, 0)
     h.realm:SetPoint("RIGHT", h, "RIGHT", -PAD, 0)
     h.line, h.guild = CV.Text(h), CV.Text(h, nil, "text.heading")
+    NS.Tip.Attach(h, headerTip, headerTipTitle)
     return h
 end
 
@@ -278,11 +303,24 @@ local function paintMark(h, token, r, g, b)
     if r then h.initial:SetTextColor(r, g, b) else NS.Skin.Text(h.initial, "text.muted") end
 end
 
---- Paint the header from the model's `verdict`.
+-- The name and the realm in `room`: the titled name where it fits with the realm, else the plain one.
+local function paintName(h, vm, room)
+    h.realm:SetText(vm.realm and ("- " .. vm.realm) or "")
+    h.name:SetText(vm.titled or vm.name or "")
+    local realm = vm.realm and textWidth(h.realm) + 4 or 0
+    if vm.titled and textWidth(h.name) + realm > room then h.name:SetText(vm.name or "") end
+    local cut = textWidth(h.name) > room
+    h.name:SetWidth(cut and room or 0)   -- 0: as wide as its words
+    h.realm:SetShown(not cut)
+end
+
+--- Paint the header from the model's `verdict`, for a body `width` wide.
 --- @param h table
 --- @param vm table
+--- @param width number
 --- @return number
-function CV.PaintHeader(h, vm)
+function CV.PaintHeader(h, vm, width)
+    h.vm = vm
     local r, g, b = NS.Compat.ClassColor(vm.classToken)
     if r then
         paintBand(h.band, 0.22, true, r, g, b)
@@ -292,13 +330,12 @@ function CV.PaintHeader(h, vm)
         NS.Skin.Text(h.name, "text.heading")
     end
     paintMark(h, vm.classToken, r, g, b)
-    h.name:SetText(vm.name or "")
-    h.realm:SetText(vm.realm and ("- " .. vm.realm) or "")
     h.line:SetText(vm.line or "")
     NS.Skin.Text(h.line, vm.classToken and "text.body" or "text.muted")
-    h.guild:SetText(vm.guild and ("<" .. vm.guild .. ">") or "")
+    h.guild:SetText(vm.guild and ("<" .. vm.guild .. ">" .. (vm.guildRank and " · " .. vm.guildRank or "")) or "")
     -- the lines there are, centered on the mark
     local x = PAD + 2 + MARK + 12
+    paintName(h, vm, math.max(1, width - x - PAD))
     local y = -(HEADER_H - NAME_H - LINE - (vm.guild and LINE or 0)) / 2
     h.name:ClearAllPoints()
     h.name:SetPoint("TOPLEFT", h, "TOPLEFT", x, y)
@@ -495,6 +532,116 @@ function CV.PaintGear(sec, s, width)
     return TITLE + 2 + 2 * (size + CELL_GAP) + 4
 end
 
+-- ── the talents ─────────────────────────────────────────────────────────────────────────────
+
+--- The talents section: the headline in `head`, a row a tree in `rows`, and `copy`, the loadout string's button.
+--- @param parent table
+--- @param onCopy function called at a click on Copy
+--- @return table
+function CV.BuildTalents(parent, onCopy)
+    local sec = CV.BuildSection(parent, L["Talents"])
+    sec.rows = {}
+    sec.head = CreateFrame("Frame", nil, sec)
+    sec.head:SetHeight(HEAD_H)
+    sec.head:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE)
+    sec.head.text = CV.Text(sec.head, "GameFontNormal", "text.heading")
+    sec.head.text:SetPoint("LEFT", sec.head, "LEFT", 0, 0)
+    sec.head.text:SetPoint("RIGHT", sec.head, "RIGHT", 0, 0)
+    NS.Tip.Attach(sec.head, function(self) return self.tip end)
+    sec.copy = NS.UI.Button(sec, COPY_W, L["Copy"], onCopy,
+        { height = HEAD_H - 2, tip = L["Copy the talent loadout string, to import it in the talent window"] })
+    sec.copy:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -TITLE - 1)
+    return sec
+end
+
+local function newTreeRow(sec, i)
+    local r = CreateFrame("Frame", nil, sec)
+    r:SetHeight(TREE_H)
+    r:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -(TITLE + HEAD_H + (i - 1) * TREE_H))
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(TREE_ICON, TREE_ICON)
+    r.icon:SetPoint("LEFT", r, "LEFT", 0, 0)
+    r.name, r.points = CV.Text(r), CV.Text(r, nil, "text.heading")
+    r.points:SetPoint("TOPRIGHT", r, "TOPRIGHT", 0, -2)
+    r.points:SetJustifyH("RIGHT")
+    r.points:SetWidth(POINTS_W)
+    r.track, r.fill = r:CreateTexture(nil, "BACKGROUND"), r:CreateTexture(nil, "ARTWORK")
+    r.track:SetHeight(SHARE_H)
+    r.fill:SetHeight(SHARE_H)
+    r.fill:SetPoint("TOPLEFT", r.track, "TOPLEFT", 0, 0)
+    NS.Tip.Attach(r, function(self) return self.tip end)
+    return r
+end
+
+-- One tree's row, `width` wide, its words `x` in (past the icons, when any tree has one).
+local function paintTree(r, t, x, width)
+    r.tip = t.tip
+    r:SetWidth(width)
+    r.icon:SetShown(t.icon ~= nil)
+    if t.icon then NS.SetIcon(r.icon, t.icon) end
+    r.name:ClearAllPoints()
+    r.name:SetPoint("TOPLEFT", r, "TOPLEFT", x, -2)
+    r.name:SetWidth(math.max(1, width - x - POINTS_W - 4))
+    r.name:SetText(t.name)
+    r.points:SetText(tostring(t.points))
+    r.track:ClearAllPoints()
+    r.track:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", x, 1)
+    r.track:SetWidth(width - x)
+    fill(r.track, "divider")
+    fill(r.fill, "text.accent")
+    if t.share > 0 then r.fill:SetWidth(math.max(1, (width - x) * t.share)) else r.fill:Hide() end
+    r:Show()
+end
+
+--- Paint the model's talents section `s`: the headline and the trees, or for a loadout string with no trees its
+--- name and its button alone.
+--- @param sec table
+--- @param s table|nil
+--- @param width number
+--- @return number
+function CV.PaintTalents(sec, s, width)
+    if not s then return 0 end
+    local inner, x = width - 2 * PAD, 0
+    sec.copy:SetShown(s.loadout)
+    sec.head:SetWidth(inner - (s.loadout and COPY_W + 4 or 0))
+    sec.head.tip = s.tip
+    sec.head.text:SetText(s.headline or L["Talent loadout"])
+    NS.Skin.Text(sec.head.text, s.headline and "text.heading" or "text.muted")
+    for _, t in ipairs(s.trees) do if t.icon then x = TREE_ICON + 6 end end
+    for i, t in ipairs(s.trees) do
+        sec.rows[i] = sec.rows[i] or newTreeRow(sec, i)
+        paintTree(sec.rows[i], t, x, inner)
+    end
+    for i = #s.trees + 1, #sec.rows do sec.rows[i]:Hide() end
+    return TITLE + HEAD_H + #s.trees * TREE_H + 6
+end
+
+--- The popup's one line of talents: the headline in `value`, every tree in its tooltip.
+--- @param parent table
+--- @return table
+function CV.BuildTalentLine(parent)
+    local part = newPart(parent)
+    part.label, part.value = CV.Text(part, nil, "text.muted"), CV.Text(part)
+    part.label:SetPoint("LEFT", part, "LEFT", PAD, 0)
+    part.label:SetWidth(KEY_W)
+    part.label:SetText(L["Talents"])
+    part.value:SetPoint("LEFT", part, "LEFT", PAD + KEY_W + 4, 0)
+    part.value:SetPoint("RIGHT", part, "RIGHT", -PAD, 0)
+    NS.Tip.Attach(part, function(self) return self.tip end)
+    return part
+end
+
+--- Paint the model's talents section `s` on the line; nothing without trees.
+--- @param part table
+--- @param s table|nil
+--- @return number
+function CV.PaintTalentLine(part, s)
+    if not (s and s.headline) then return 0 end
+    part.value:SetText(s.headline)
+    part.tip = s.tip
+    return LINE + 6
+end
+
 -- ── the whereabouts ─────────────────────────────────────────────────────────────────────────
 
 --- @param parent table
@@ -511,7 +658,7 @@ function CV.PaintWhereabouts(sec, s, width)
     return CV.PaintLines(sec, {
         { L["Last in"], s.last }, { L["Often in"], s.zones }, { L["Leveling"], s.pace },
         { L["Guilds"], s.guilds, tip = s.guildsTip },
-    }, 72, width)
+    }, KEY_W, width)
 end
 
 -- ── the note ────────────────────────────────────────────────────────────────────────────────
