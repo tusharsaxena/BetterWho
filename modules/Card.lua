@@ -316,7 +316,7 @@ function Card.Build(host)
     card.scroller = CV.Scroller(host)
     card.scroll, card.content = card.scroller.scroll, card.scroller.content
     card.content:SetWidth(NS.Constants.WINDOW.CARD_W)
-    CS.Build(card, card.content, { actions = { "whisper", "invite", "friend", "more" },
+    CS.Build(card, card.content, { owner = NS.Window, actions = { "whisper", "invite", "friend", "more" },
         key = function() return card.key end, onPopOut = function(key) NS.Popup.Show(key) end })
     buildAddTag(card)
     host.card = card

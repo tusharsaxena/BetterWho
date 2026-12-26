@@ -42,8 +42,9 @@
 ## Add a window over the cards
 
 - `NS.Modal.New{ name, title, width, height, build, paint }` from a file of its own that loads after
-  `modules/Modal.lua`; its header has the contract. Open it from a control on a card, never by itself: that keeps
-  it a companion window (standalone-windows), with the close mark alone.
+  `modules/Modal.lua`; its header has the contract. Open it from a control on a card, never by itself, and pass
+  `Open` the card's `opts.owner`, so it closes with that window: that keeps it a companion window
+  (standalone-windows), with the close mark alone.
 
 ## Add a statistic
 

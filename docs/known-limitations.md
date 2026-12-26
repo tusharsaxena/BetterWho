@@ -165,7 +165,8 @@ spill rule).
   for the next inspect. An inspect stored before the slots were kept shows a question mark on each slot it
   has no item for, until that player is inspected again.
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
-  search* window too. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
+  search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
+  Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
   first popup card of a session closes one that is open, and so does the first opening of the Better Who window. A window taller than the screen is scaled down to it.
 - The popup card (builder's calls, BW-POPUP, spec §5, and the UX redesign): one popup, reused, so a
   second look takes over the open one where it stands. It opens at the screen's center until it is

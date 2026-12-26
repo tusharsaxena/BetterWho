@@ -363,6 +363,7 @@ end
 local function onFold(f, down)
     local was = f._folded == true
     f._folded = down
+    if down then NS.Modal.OwnerGone(W) end   -- the card it was opened from is out of sight
     local mark = f.minimizeButton
     if was ~= down and mark and type(mark.SetMinimized) == "function" then mark:SetMinimized(down) end
     if not down and was then
@@ -429,6 +430,7 @@ local function build()
     -- A window closed while docked beside Blizzard's Who list opens next time where it was saved.
     f:SetScript("OnHide", function()
         NS.CloseMenu()
+        if not f:IsShown() then NS.Modal.OwnerGone(W) end   -- hidden with the whole interface it is still open
         if f._docked then applyPoint() end
     end)
     f.fader = NS.Fader(f, opacity)
@@ -498,7 +500,9 @@ function W.Show()
 end
 
 function W.Hide()
-    if frame then NS.FadeHide(frame) end
+    if not frame then return end
+    NS.Modal.OwnerGone(W)
+    NS.FadeHide(frame)
 end
 
 --- Open the window docked beside `anchor` (Blizzard's Who list, opened by hand: modules/WhoHook.lua),

@@ -164,7 +164,8 @@ local function buildBody(f)
     body:SetHeight(1)
     f.body, f.scroller = body, CV.Scroller(body)
     f.scroller.content:SetWidth(BODY_W)
-    CS.Build(f, f.scroller.content, { actions = { "open", "whisper", "invite", "more" }, shortForm = SHORT_FORM,
+    CS.Build(f, f.scroller.content, { owner = Popup,
+        actions = { "open", "whisper", "invite", "more" }, shortForm = SHORT_FORM,
         key = function() return shownKey end, onOpen = openInMain })
     f.note, f.actions = f.sections.note, f.sections.actions
 end
@@ -189,6 +190,7 @@ local function build()
     f:SetScript("OnHide", function()
         CV.LeaveNote(f.note)
         NS.CloseMenu()
+        if not f:IsShown() then NS.Modal.OwnerGone(Popup) end   -- hidden with the whole interface it is still open
     end)
     f.fader = NS.Fader(f, function() return NS.GetSetting("alpha") or 1 end)
     return f
@@ -255,6 +257,7 @@ end
 function Popup.Hide()
     if not frame then return end
     CV.LeaveNote(frame.note)
+    NS.Modal.OwnerGone(Popup)
     NS.FadeHide(frame)
 end
 

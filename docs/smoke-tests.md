@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..15 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..26 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the game's own talent window |
+| CARD-1..27 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the game's own talent window |
 | HIST-1..18 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row |
 | INS-1..12 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
@@ -586,6 +586,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** `/reload`. Without opening the Better Who window, shift-click a name in chat, press **See all** on the popup, then open the window with the minimap button. Press **See all** on the popup again, then Escape.
 - **Expect:** Opening the window for the first time closes the See all window. The Escape closes the See all window alone; the popup and the Better Who window stay.
+- **Result:**
+
+### CARD-27
+
+- **Client:** Both
+- **Do:** With the Better Who window showing a card and a popup open beside it: press **See all** on the window's card and close the popup, then close the window. Open both again, press **See all** on the popup and close the window, then close the popup. Last, press **See talents** on the window's card and fold the window.
+- **Expect:** Each window over the cards closes with the window its card is in, and stays when the other one closes. Folding the Better Who window closes the talents.
 - **Result:**
 
 ## History tab

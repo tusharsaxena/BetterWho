@@ -3,11 +3,15 @@ local addonName, NS = ...
 -- (modules/Interactions.lua), the talents (modules/TalentWindow.lua), the statistics (modules/StatsWindow.lua).
 --
 -- `Modal.New{ name, title = fn(key), width, height, build = fn(frame, body), paint = fn(frame, body, key) }`
--- answers a handle `{ Open(key), Close(), IsShown(), Key(), Frame() }`. The frame is built on the first Open,
+-- answers a handle `{ Open(key, owner), Close(), IsShown(), Key(), Frame() }`. The frame is built on the first Open,
 -- `build` once, `paint` at each Open and each change to the person; a `paint` that answers false has nothing
 -- to show, and the window does not open or closes. `body` is the room under the title bar, inside the padding.
 --
 -- ONE AT A TIME. Opening one closes another, and the search builder.
+--
+-- ITS OWNER is what the card it was opened from stands in, NS.Window or NS.Popup, and it goes with it: the
+-- owner calls `Modal.OwnerGone(itself)` as it closes, and the window as it folds. The other one closing
+-- leaves it. An Open that names no owner (a window's own filter) keeps the one it has.
 --
 -- THE LAYER (frame-layering-§1, C.LAYERS): the modal tier, over the Better Who window and the popup card,
 -- toplevel and clamped, dragged by its title bar; where it is dropped holds for the session. No shade: the
@@ -152,7 +156,7 @@ end
 
 -- ── the handle ──────────────────────────────────────────────────────────────────────────────
 
-local function open(m, key)
+local function open(m, key, owner)
     if type(key) ~= "string" or key == "" then return false end
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
@@ -162,6 +166,7 @@ local function open(m, key)
         m.Close()
         return false
     end
+    if owner or current ~= m then m.owner = owner end
     if current ~= m then
         if current then current.Close() end
         NS.SearchBuilder.Close()   -- its name holds the window's place for Escape
@@ -176,10 +181,11 @@ end
 
 --- A window over the cards for one person (see the header).
 --- @param spec table { name, title, width, height, build, paint }
---- @return table { Open(key) -> boolean, Close(), IsShown() -> boolean, Key() -> string|nil, Frame() -> table|nil }
+--- @return table { Open(key, owner) -> boolean, Close(), IsShown() -> boolean, Key() -> string|nil,
+---   Frame() -> table|nil }
 function Modal.New(spec)
     local m = { spec = spec }
-    function m.Open(key) return open(m, key) end
+    function m.Open(key, owner) return open(m, key, owner) end
     function m.Close()
         if not m.IsShown() then return end
         gone(m)
@@ -193,6 +199,12 @@ end
 
 --- Close the open window, if any.
 function Modal.Close() if current then current.Close() end end
+
+--- `owner` closed or folded: the window opened from its card goes with it (see ITS OWNER).
+--- @param owner table NS.Window or NS.Popup
+function Modal.OwnerGone(owner)
+    if current and current.owner == owner then current.Close() end
+end
 
 local function repaint()
     if current and not paint(current) then current.Close() end

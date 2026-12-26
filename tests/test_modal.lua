@@ -143,6 +143,57 @@ test("modal_first_window: the main window built while one is open closes it, so 
     assertEqual(table.concat(m.UISpecialFrames, ","):find("BetterWhoInteractions", 1, true), nil)
 end)
 
+-- Press the link of the card part `id` on the full card, or on the popup.
+local function pressLink(id, onPopup)
+    local card = onPopup and NS.Popup.Frame() or NS.Window.Frame().cardHost.card
+    card.sections[id].link:__fire("OnClick", "LeftButton")
+end
+
+test("modal_owner: each goes with the card it was opened from, and stays when the other one closes", fresh(function(w)
+    for id, win in pairs({ interactions = I, talents = TW, statistics = SW }) do
+        NS.MainWindow.ShowCard(w.key)
+        NS.Popup.Show(w.key)
+        pressLink(id)
+        assertTrue(win.IsShown(), id)
+        NS.Popup.Hide()
+        assertTrue(win.IsShown(), id .. " is the window's, not the popup's")
+        NS.Window.Hide()
+        assertFalse(win.IsShown(), id .. " closes with the window")
+
+        NS.MainWindow.ShowCard(w.key)
+        NS.Popup.Show(w.key)
+        pressLink(id, true)
+        NS.Window.ToggleFold()
+        NS.Window.ToggleFold()
+        NS.Window.Hide()
+        assertTrue(win.IsShown(), id .. " is the popup's, not the window's")
+        NS.Popup.Hide()
+        assertFalse(win.IsShown(), id .. " closes with the popup")
+    end
+end))
+
+test("modal_owner_fold: folding the window closes the one its card opened; its filters keep the owner, another card's link moves it", fresh(function(w)
+    NS.MainWindow.ShowCard(w.key)
+    pressLink("interactions")
+    I.Frame().filters.loot:__fire("OnClick", "LeftButton")
+    NS.Window.ToggleFold()
+    -- red under: a repaint from its own buttons that forgets who opened it
+    assertFalse(I.IsShown())
+    NS.Window.ToggleFold()
+    pressLink("interactions")
+    NS.Popup.Show(w.key)
+    pressLink("interactions", true)
+    I.Frame().filters.all:__fire("OnClick", "LeftButton")
+    NS.Window.Hide()
+    assertTrue(I.IsShown(), "opened again from the popup, it is the popup's")
+    -- hidden with the whole interface, the popup is still open
+    NS.Popup.Frame():__fire("OnHide")
+    assertTrue(I.IsShown())
+    NS.Popup.Frame():Hide()
+    NS.Popup.Frame():__fire("OnHide")
+    assertFalse(I.IsShown(), "hidden by anything but its own close")
+end))
+
 test("modal_follows: a change to its person repaints it, nobody else's does, and a forgotten person closes it", fresh(function(w)
     I.Open(w.key)
     local real, reads = CD.Interactions, 0

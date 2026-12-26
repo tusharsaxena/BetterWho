@@ -7,7 +7,8 @@ local _, NS = ...
 -- measure. The header, the tags and the figures stand first, then CS.ORDER.
 --
 -- WHAT OPENS MORE. Talents, Statistics and Interactions each have a link on their heading line that opens a
--- window over the card (modules/TalentWindow.lua, StatsWindow.lua, Interactions.lua) for the same person.
+-- window over the card (modules/TalentWindow.lua, StatsWindow.lua, Interactions.lua) for the same person,
+-- which closes with the card's own window (`opts.owner`, modules/Modal.lua).
 --
 -- LOAD ORDER. After modules/CardView.lua and modules/CardData.lua, its file-scope upvalues;
 -- modules/Card.lua and modules/Popup.lua call it at CALL time.
@@ -88,7 +89,8 @@ end
 --- Build every part of a card into `parent`, kept on `card`: `header`, `tags`, `stats` and `sections` by id.
 --- `opts.key()` answers the person a click is for; `opts.actions` are the buttons' ids (Card.BuildActions) and
 --- `opts.onOpen` Open full card's; `opts.onPopOut`, when there is one, gives the header its Pop out button;
---- `opts.shortForm` are the actions left out for a stranger.
+--- `opts.shortForm` are the actions left out for a stranger; `opts.owner` is the card's window, NS.Window or
+--- NS.Popup.
 --- @param card table
 --- @param parent table
 --- @param opts table
@@ -105,13 +107,13 @@ function CS.Build(card, parent, opts)
     card.sections = {
         gear         = CV.BuildGear(parent),
         talents      = CV.BuildTalents(parent, on(function(key) NS.Card.Run("talents", key) end),
-            on(function(key) NS.TalentWindow.Open(key) end)),
+            on(function(key) NS.TalentWindow.Open(key, opts.owner) end)),
         statistics   = linked(parent, L["Statistics"], L["See all"],
-            L["Every statistic read, boss kills included"], on(function(key) NS.StatsWindow.Open(key) end)),
+            L["Every statistic read, boss kills included"], on(function(key) NS.StatsWindow.Open(key, opts.owner) end)),
         pvp          = CV.BuildSection(parent, L["PvP"]),
         whereabouts  = CV.BuildWhereabouts(parent),
         raiderio     = CV.BuildSection(parent, L["Raider.IO"]),
-        interactions = buildInteractions(parent, on(function(key) NS.Interactions.Open(key) end)),
+        interactions = buildInteractions(parent, on(function(key) NS.Interactions.Open(key, opts.owner) end)),
         note         = CV.BuildNote(parent),
         actions      = NS.Card.BuildActions(parent, opts.actions, opts.key, opts.onOpen),
     }
