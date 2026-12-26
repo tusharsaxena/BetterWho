@@ -209,7 +209,7 @@ Total.
 - nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
 - nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
 
-### test_inspect_stats.lua (17)
+### test_inspect_stats.lua (18)
 
 - inspect_stats: asked for once the inspect is over, read when the client names the player, let go
 - inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
@@ -226,10 +226,11 @@ Total.
 - inspect_stats: a nearby player with fresh gear and none stored takes the nearby turn for them alone
 - inspect_stats: the boss kills are listed once, and list and read are a few a frame
 - inspect_stats: a takeover in the middle of the read stores none of it
+- inspect_stats: Forget and Purge hold against an answer still on its way
 - inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
 - inspect_stats: the stand-down lets the comparison go and forgets who waited
 
-### test_statistics.lua (13)
+### test_statistics.lua (15)
 
 - statistics_parse: counts, with any language's separators
 - statistics_parse: blanks and what is no count answer nothing
@@ -237,6 +238,8 @@ Total.
 - statistics_store: packed on the person by id, base 36, and read back
 - statistics_store: a poorer read keeps what it has no answer for, an empty one stores nothing
 - statistics_store: they go with the person: Forget, and Purge even where a note keeps someone
+- statistics_store: nobody without an inspect gets any, so a read still waiting brings nobody back
+- statistics_store: another character of the same name starts from nothing
 - statistics_store: the prune keeps a recent person and drops them with a capped nearby inspect
 - statistics_store: the size estimate counts them
 - statistics_for: sections in order, pairs on one row, blanks left out
@@ -245,14 +248,19 @@ Total.
 - statistics_for: nobody, nothing read, and nothing to show
 - statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it
 
-### test_talents.lua (8)
+### test_talents.lua (13)
 
 - talents_read: every rank is packed on the inspect, the layout kept once on its own grid
 - talents_read: the next of the class costs only the layout's nodes, a new build all of them again
 - talents_read: a frame's share at a time, and another's inspect in between ends it
+- talents_read: the PvP figures that come in between two frames of the ranks are kept
+- talents_read: someone forgotten while the ranks are read is not stored again
 - talents_read: a secret or a missing piece keeps the split and no node
 - talents_store: ranks outlive a read without them only while the split is the same
+- talents_store: another loadout drops the ranks kept, and ranks nobody read again keep their own date
+- talents_store: another character of the same name takes over nothing
 - talents_for: the headline, the split and every talent of each tree
+- talents_for: ranks a later layout does not hold are not known, never a talent at 0
 - talents_retail: a hero tree is the one the player uses, a free node goes where it stands, other specializations' are left out
 - talents_open: the game's own window by the talentbuild link, never in combat, never without a build
 
@@ -413,10 +421,11 @@ Total.
 - search_continue_test_mode: Search still continues a split search, and Save keeps its filters, after test mode
 - start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
 
-### test_searchtab.lua (14)
+### test_searchtab.lua (15)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
+- searchtab_old_sort: a sort kept on a column that is gone opens by name, A to Z
 - searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it
 - searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply
 - searchtab_seen_info: Seen is the lifetime count or new, Info an eye, and both filter
@@ -487,11 +496,14 @@ Total.
 - popup_same_sections: both cards show the same sections in the same order
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
 
-### test_modal.lua (12)
+### test_modal.lua (15)
 
 - modal_open_close: the three open for one person, one at a time, over both cards
 - modal_escape: Escape closes the window over the cards alone, and the next one what is under it
 - modal_first_popup: a popup built while one is open closes it, so Escape never takes both
+- modal_first_window: the main window built while one is open closes it, so Escape never takes both
+- modal_owner: each goes with the card it was opened from, and stays when the other one closes
+- modal_owner_fold: folding the window closes the one its card opened; its filters keep the owner, another card's link moves it
 - modal_follows: a change to its person repaints it, nobody else's does, and a forgotten person closes it
 - modal_stand_down: it comes down with the addon, and does not open while it is down
 - interactions_rows: newest first with date, place and details, an older entry with a dash
@@ -673,7 +685,7 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (17)
+### test_sim.lua (18)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -691,9 +703,10 @@ Total.
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
 - testsim_draft: a note being typed as a session starts or stops never crosses into the other history
 - testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
+- testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (26)
+### test_testdata.lua (29)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -702,6 +715,7 @@ Total.
 - testsim_purge_refused: Purge history refuses in test mode and empties nothing
 - testsim_no_invented_id: every sample item link names one of the real items
 - testsim_talents: every rank is one of the client's own nodes, spends the split and leaves no real layout
+- testsim_talents: the layouts are made once a session, and test mode's second start draws the same
 - testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one
 - testsim_interactions: one person's groups and loot fill more than the window, with places and an entry without
 - testsim_seen_by: "seen by" names the library's sample you, never the real character
@@ -720,6 +734,8 @@ Total.
 - testsim_draft_combat: a note being typed on a sample player goes with the sample
 - testsim_draft_standDown: a note being typed on a sample player goes with the sample
 - testsim_draft_kept: a real player's note being typed is saved before the sample world covers it
+- testsim_popup_strip: the popup says test mode under its title bar, makes room for it, and ends the mode
+- testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it
 - testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
 
 ### test_launcher.lua (4)
@@ -911,9 +927,9 @@ Total.
 | test_groups.lua | 12 |
 | test_inspect.lua | 27 |
 | test_inspect_nearby.lua | 17 |
-| test_inspect_stats.lua | 17 |
-| test_statistics.lua | 13 |
-| test_talents.lua | 8 |
+| test_inspect_stats.lua | 18 |
+| test_statistics.lua | 15 |
+| test_talents.lua | 13 |
 | test_who.lua | 14 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 9 |
@@ -923,10 +939,10 @@ Total.
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 18 |
 | test_searchstart.lua | 23 |
-| test_searchtab.lua | 14 |
+| test_searchtab.lua | 15 |
 | test_card.lua | 34 |
 | test_popup.lua | 17 |
-| test_modal.lua | 12 |
+| test_modal.lua | 15 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 5 |
@@ -937,8 +953,8 @@ Total.
 | test_tips.lua | 7 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 17 |
-| test_testdata.lua | 26 |
+| test_sim.lua | 18 |
+| test_testdata.lua | 29 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -959,4 +975,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **705** |
+| **Total** | **721** |
