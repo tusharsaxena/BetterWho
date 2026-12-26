@@ -1,5 +1,5 @@
 -- tests/test_history.lua — modules/HistoryView.lua and modules/HistoryTab.lua (BW-HIST, spec §7): the
--- History tab's filters (each dimension), its group heads, Save / Reset / Clear with Loot History's
+-- History tab's one row a player, its filters (each dimension), its group heads, Save / Reset / Clear with Loot History's
 -- semantics, the export, the level-up mark, the row menu, the footer and the stale re-read.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
@@ -76,12 +76,13 @@ end
 
 -- ── the cases ───────────────────────────────────────────────────────────────────────────────────
 
-test("history_filter_each_dimension: every filter narrows the sightings, newest first", fresh(function()
+test("history_filter_each_dimension: every filter keeps players at their newest match, last seen first", fresh(function()
     local all, res = gather(HV.Stock())
-    assertEqual(names(all), "Stabbz@60,Adeline@60,Stabbz@60,Stabbz@60,Stabbz@59,Adeline@58,Pom@20",
-        "the stock view: every sighting, newest first")
+    assertEqual(names(all), "Stabbz@60,Adeline@60,Pom@20", "the stock view: everyone once, last seen first")
     assertEqual(res.total, 7)
     assertEqual(res.people, 3)
+    assertEqual(res.players, 3)
+    assertEqual(res.sightings, 7)
 
     -- today is the calendar day (just after midnight it can hold no sighting at all)
     local today = {}
@@ -89,18 +90,22 @@ test("history_filter_each_dimension: every filter narrows the sightings, newest 
         if os.date("%Y-%m-%d", r.t) == os.date("%Y-%m-%d", NOW) then today[#today + 1] = r end
     end
     assertEqual(names(gather(with{ date = "today" })), names(today), "date: today")
-    assertEqual(#gather(with{ date = "7d" }), 5, "date: last 7 days")
-    assertEqual(#gather(with{ date = "30d" }), 6, "date: last 30 days drops Pom")
-    assertEqual(names(gather(with{ source = "target" })), "Stabbz@59,Pom@20", "source")
-    assertEqual(names(gather(with{ zone = "Burning Steppes" })), "Stabbz@60,Stabbz@59", "zone")
-    assertEqual(names(gather(with{ class = "DRUID" })), "Adeline@60,Adeline@58", "class")
+    local function kept(over) return select(2, gather(with(over))).sightings end
+    assertEqual(kept{ date = "7d" }, 5, "date: last 7 days")
+    assertEqual(kept{ date = "30d" }, 6, "date: last 30 days")
+    assertEqual(names(gather(with{ date = "30d" })), "Stabbz@60,Adeline@60", "which drops Pom")
+    assertEqual(names(gather(with{ source = "target" })), "Stabbz@59,Pom@20", "source: at the match, not the newest")
+    assertEqual(names(gather(with{ zone = "Burning Steppes" })), "Stabbz@60", "zone")
+    assertEqual(kept{ zone = "Burning Steppes" }, 2, "both his sightings there counted")
+    assertEqual(names(gather(with{ class = "DRUID" })), "Adeline@60", "class")
     assertEqual(names(gather(with{ level = { 50, 59 } })), "Stabbz@59,Adeline@58", "level band")
-    assertEqual(#gather(with{ guild = "RUNT" }), 5, "guild")
+    assertEqual(names(gather(with{ guild = "RUNT" })), "Stabbz@60,Adeline@60", "guild")
+    assertEqual(kept{ guild = "RUNT" }, 5, "guild")
     assertEqual(names(gather(with{ noGuild = true })), "Adeline@58,Pom@20", "no guild")
     assertEqual(names(gather(with{ by = BANK })), "Stabbz@60,Adeline@60", "seen by")
     assertEqual(names(gather(with{ search = "everl" })), "Adeline@58", "search: a sub-zone, case folded")
     assertEqual(names(gather(with{ search = "pom" })), "Pom@20", "search: a name")
-    assertEqual(#gather(with{ search = "runt" }), 5, "search: a guild")
+    assertEqual(#gather(with{ search = "runt" }), 2, "search: a guild")
     assertEqual(names(gather(with{ class = "ROGUE", source = "nameplate" })), "Stabbz@60", "filters stack")
 
     -- every menu offers what the store holds, whatever the other filters keep
@@ -118,39 +123,117 @@ test("history_filter_each_dimension: every filter narrows the sightings, newest 
     -- through the tab: a filter set there is a new gather
     HT.Set("class", "DRUID")
     NS.MainWindow.Open("history")
-    assertEqual(#HT.Result().rows, 2, "the tab gathered for its filter")
-    assertEqual(NS.Window.Frame().foot.left:GetText(), "Showing 2 of 7 sightings · 1 players")
+    assertEqual(#HT.Result().rows, 1, "the tab gathered for its filter")
+    assertEqual(NS.Window.Frame().foot.left:GetText(), "Showing 1 of 3 players · 2 sightings")
 end))
+
+test("history_one_row_a_player: at the newest sighting that matches, under every grouping and a stepped walk",
+    fresh(function()
+        -- red under: a row a sighting; or a person's row taken from their newest sighting and then filtered
+        local job = HV.NewGather(with{ search = "dreadmaul" }, NOW)
+        job.Step(nil)
+        local rows = job.Result().rows
+        assertEqual(#rows, 1)
+        assertEqual(rows[1].t, NOW - 3 * D - 600, "the older sighting is the match")
+        assertEqual(rows[1].subzone, "Dreadmaul Rock")
+        assertEqual(rows[1].seen, 4, "Seen stays the lifetime count")
+
+        local realPeople = Store.CHUNK_PEOPLE
+        Store.CHUNK_PEOPLE = 1   -- the walk reuses its rows: a kept row must be its own
+        job = HV.NewGather(HV.Stock(), NOW)
+        local steps = 0
+        repeat steps = steps + 1 until job.Step(1000) or steps > 100
+        Store.CHUNK_PEOPLE = realPeople
+        assertTrue(steps >= 3, "steps: " .. steps)
+        rows = HV.Order(job.Result().rows, HV.Stock())
+        assertEqual(names(rows), "Stabbz@60,Adeline@60,Pom@20")
+        assertEqual(rows[1].n .. rows[2].n .. rows[3].n, "421", "each player's matching sightings")
+        for _, g in ipairs(HV.GROUPS) do
+            local met = {}
+            for _, it in ipairs(HV.Items(rows, with{ groupBy = g })) do
+                if it.kind == "row" then
+                    assertEqual(met[it.row.key], nil, g .. ": " .. it.row.name .. " twice")
+                    met[it.row.key] = true
+                end
+            end
+            assertEqual((met[rows[1].key] and met[rows[2].key] and met[rows[3].key]) == true, true, g)
+        end
+    end))
+
+local function inspectOf(name, t, over)
+    local data = { t = t, ilvl = 61.6, items = { [1] = "|cffa335ee|Hitem:16866::::::::60:::::|h[Helm]|h|r" } }
+    for k, v in pairs(over or {}) do data[k] = v end
+    assert(Store.SetInspect({ name = name, realm = "Realm" }, data), "inspected " .. name)
+end
+
+test("history_seen_and_info: both filter and sort, and an old saved view opens without them", fresh(function()
+    inspectOf("Adeline", NOW - D)
+    inspectOf("Pom", NOW - 2 * D)
+    assertEqual(names(gather(with{ seen = "once" })), "Pom@20")
+    assertEqual(names(gather(with{ seen = 2 })), "Stabbz@60,Adeline@60")
+    assertEqual(names(gather(with{ seen = 5 })), "", "nobody five times")
+    assertEqual(names(gather(with{ info = "yes" })), "Adeline@60,Pom@20")
+    assertEqual(names(gather(with{ info = "no" })), "Stabbz@60")
+    -- the lifetime count, not the sightings still kept or matched
+    assertEqual(names(gather(with{ seen = 2, source = "target" })), "Stabbz@59", "one match, seen four times")
+
+    assertTrue(HT.Set("sort", "seen"))
+    assertTrue(HV.View("history").desc, "the first click puts the most seen first")
+    assertEqual(names(gather(HV.View("history"))), "Stabbz@60,Adeline@60,Pom@20")
+    HT.Set("sort", "seen")
+    assertEqual(names(gather(HV.View("history"))), "Pom@20,Adeline@60,Stabbz@60", "turned round")
+    HT.Set("sort", "info")
+    assertEqual(names(gather(HV.View("history"))), "Adeline@60,Pom@20,Stabbz@60", "the newest inspect first")
+
+    assertFalse(HV.Set("history", "seen", 3), "not a count the filter takes")
+    assertFalse(HV.Set("history", "info", true))
+    assertFalse(HV.Filtered("history"))
+    assertTrue(HV.Set("history", "seen", 5))
+    assertTrue(HV.Set("history", "info", "no"))
+    assertTrue(HV.Filtered("history"))
+    assertTrue(HT.Save())
+    HT.Set("seen", nil)
+    HT.Clear()
+    assertEqual(HV.View("history").seen, 5, "saved and back")
+    assertEqual(HV.View("history").info, "no")
+
+    NS.db.profile.savedViews = { history = { groupBy = "zone", sort = "level", desc = true, date = "7d", search = "" } }
+    HV.ForgetLive()
+    assertEqual(HV.View("history").seen, nil, "a view saved before the two filters")
+    assertEqual(HV.View("history").groupBy, "zone")
+    NS.db.profile.savedViews = { history = { seen = "often", info = 7 } }
+    HV.ForgetLive()
+    assertEqual(HV.View("history").seen, nil, "a damaged one")
+    assertEqual(HV.View("history").info, nil)
+end))
+
+test("history_insights_every_sighting: Insights still counts every sighting, its seen and info filters too",
+    fresh(function()
+        inspectOf("Stabbz", NOW - D)
+        local all = NS.Insights.Compute(HV.Stock(), NOW)
+        assertEqual(all.shown, 7)
+        assertEqual(all.players, 3)
+        assertEqual(NS.Insights.Compute(with{ info = "yes" }, NOW).shown, 4, "all of the inspected player's")
+        assertEqual(NS.Insights.Compute(with{ seen = "once" }, NOW).shown, 1)
+    end))
 
 test("history_group_headers: each grouping heads its groups with a summary, folded groups hide rows", fresh(function()
     local rows = gather(HV.Stock())
-    local items = HV.Items(rows, with{ groupBy = "player" }, nil, NOW)
-    assertEqual(items[1].kind, "group")
-    assertEqual(items[1].label:match("^[^·]+"), "Adeline ", "groups in name order")
-    local stabbz
-    for _, it in ipairs(items) do
-        if it.kind == "group" and it.label:find("^Stabbz") then stabbz = it.label end
-    end
-    assertTrue(stabbz ~= nil, "a Stabbz head")
-    assertTrue(stabbz:find("4 sightings", 1, true) ~= nil, stabbz)
-    assertTrue(stabbz:find("first 3 d ago", 1, true) ~= nil, stabbz)
-    assertTrue(stabbz:find("59 to 60", 1, true) ~= nil, "the level span: " .. stabbz)
-    assertTrue(items[2].kind == "row" and items[2].row.name == "Adeline", "rows under their head")
-
-    items = HV.Items(rows, with{ groupBy = "guild" }, nil, NOW)
-    assertEqual(items[1].label, "RUNT · 5 sightings · 2 players")
+    local items = HV.Items(rows, with{ groupBy = "guild" })
+    assertEqual(items[1].label, "RUNT · 2 players · 6 sightings", "players first, then their sightings")
+    assertTrue(items[2].kind == "row" and items[2].row.name == "Stabbz", "rows under their head")
     local last
     for _, it in ipairs(items) do if it.kind == "group" then last = it.label end end
-    assertEqual(last, "No guild · 2 sightings · 2 players", "the blank group last")
+    assertEqual(last, "No guild · 1 player · 1 sighting", "the blank group last")
 
-    items = HV.Items(rows, with{ groupBy = "day" }, nil, NOW)
+    items = HV.Items(rows, with{ groupBy = "day" })
     assertEqual(items[1].label:match("^[^ ]+"), os.date("%d-%b-%Y", NOW - H), "days newest first")
-    items = HV.Items(rows, with{ groupBy = "source" }, nil, NOW)
-    assertEqual(items[1].label, "/who · 2 sightings · 2 players")
-    items = HV.Items(rows, with{ groupBy = "zone" }, nil, NOW)
-    assertEqual(items[1].label, "Blackrock Mountain · 2 sightings · 2 players")
+    items = HV.Items(rows, with{ groupBy = "source" })
+    assertEqual(items[1].label, "/who · 2 players · 6 sightings")
+    items = HV.Items(rows, with{ groupBy = "zone" })
+    assertEqual(items[1].label, "Blackrock Mountain · 2 players · 6 sightings")
 
-    local shut = HV.Items(rows, with{ groupBy = "guild" }, { RUNT = true }, NOW)
+    local shut = HV.Items(rows, with{ groupBy = "guild" }, { RUNT = true })
     assertEqual(shut[1].collapsed, true)
     assertEqual(shut[2].kind, "group", "a folded group shows its head alone")
 
@@ -159,7 +242,7 @@ test("history_group_headers: each grouping heads its groups with a summary, fold
     NS.MainWindow.Open("history")
     local n = #HT.Items()
     HT.ToggleGroup("RUNT")
-    assertEqual(#HT.Items(), n - 5, "the folded group's rows left out")
+    assertEqual(#HT.Items(), n - 2, "the folded group's rows left out")
     HT.ToggleGroup("RUNT")
     assertEqual(#HT.Items(), n)
 end))
@@ -167,11 +250,11 @@ end))
 test("history_save_reset_clear: Loot History's semantics, only a saved view survives", fresh(function()
     local p = NS.db.profile
     HT.Set("class", "ROGUE")
-    HT.Set("groupBy", "player")
+    HT.Set("groupBy", "zone")
     HT.Set("sort", "player")
     assertTrue(HT.Save(), "saved")
     assertEqual(p.savedViews.history.class, "ROGUE")
-    assertEqual(p.savedViews.history.groupBy, "player")
+    assertEqual(p.savedViews.history.groupBy, "zone")
     assertEqual(p.savedViews.insights, nil, "another tab's slot untouched")
 
     HT.Set("class", "MAGE")
@@ -212,6 +295,7 @@ end))
 test("history_export_csv: Current view and All data, the History columns", fresh(function()
     local X = M.LibStub("LibKa0s-Export-1.0")
     HT.Set("class", "DRUID")
+    Store.SetInspect({ name = "Adeline", realm = "Realm" }, { t = NOW - 2 * D, ilvl = 60 })
     HT.Reload()
     local view = HT.ExportView()
     assertEqual(view.title, "Export History")
@@ -223,17 +307,17 @@ test("history_export_csv: Current view and All data, the History columns", fresh
     local header
     for i, line in ipairs(lines) do if line:find("^Date,") then header = i end end
     assertTrue(header ~= nil, "a header line: " .. text)
-    assertEqual(lines[header], "Date,Time,Player,Level,Level up,Race,Class,Guild,Zone,Sub-zone,Source,Seen by")
-    assertEqual(#lines - header, 2, "the two rows on show")
+    assertEqual(lines[header], "Date,Time,Player,Level,Level up,Race,Class,Guild,Zone,Sub-zone,Source,Seen by,Seen,Inspected")
+    assertEqual(#lines - header, 1, "the row on show")
     assertEqual(lines[header + 1], os.date("%Y-%m-%d", NOW - H - 60) .. "," .. os.date("%H:%M", NOW - H - 60)
-        .. ",Adeline,60,yes,Night Elf," .. NS.Compat.ClassName("DRUID") .. ",RUNT,Blackrock Mountain,,/who,Ka0sbank")
+        .. ",Adeline,60,yes,Night Elf," .. NS.Compat.ClassName("DRUID") .. ",RUNT,Blackrock Mountain,,/who,Ka0sbank,2," .. os.date("%Y-%m-%d", NOW - 2 * D))
 
     local done, all = view.datasets[1].prepare(nil, {})
     assertTrue(done, "All data runs to its end without a budget")
-    assertEqual(#all.rows, 7, "All data ignores the filters")
+    assertEqual(#all.rows, 3, "All data: every player once, whatever the filters")
     local up
     for _, r in ipairs(all.rows) do if r.up then up = r end end
-    assertTrue(up ~= nil and up.level == 60 and up.source == "nameplate", "the level-up row")
+    assertTrue(up ~= nil and up.level == 60 and up.name == "Adeline", "the level-up row")
     assertTrue(X.Serialize(all, "csv"):find(",60,yes,", 1, true) ~= nil, "Level up says yes")
 
     -- the modal itself, through the window
@@ -250,9 +334,8 @@ test("history: the level-up mark is read before the filters", fresh(function()
     assertEqual(#rows, 1)
     assertTrue(rows[1].up == true, "the 59 to 60 step is marked though the 59 sighting is filtered out")
     local all = gather(HV.Stock())
-    local ups = 0
-    for _, r in ipairs(all) do if r.up then ups = ups + 1 end end
-    assertEqual(ups, 2, "Stabbz's 60 and Adeline's 60 after 58")
+    assertEqual(all[1].up, nil, "Stabbz's newest is no step: he was 60 before")
+    assertEqual(all[2].up, true, "Adeline's 60 after 58")
 end))
 
 test("history: the sort turns round and keeps blanks last", fresh(function()
@@ -283,28 +366,127 @@ test("history_old_sort_opens: a saved view sorted by a column that is gone opens
             assertEqual(v.sort, want, old)
             assertEqual(v.desc, old == "nonsense", old .. " keeps its direction")
             assertEqual(v.class, "ROGUE", "and its filters")
+            assertEqual(v.groupBy, "none", "grouped by player opens ungrouped: a player is one row")
             assertTrue(#HT.Items() > 0, "the rows show")
             assertTrue(NS.Window.Frame().panes.history.columns[want].arrow:IsShown(), "the column wears the arrow")
         end
     end))
 
-test("history_columns: When is one column, the sub-zone is in Zone, every head says what it is", fresh(function()
+-- Give the list pane `w` pixels and lay it again; the list draws `rows` rows.
+local function sized(pane, w, rows)
+    pane.header:__setGeom(w, HT.HEADER_H)
+    pane.layoutW = nil
+    pane.list.frame:__setGeom(w, (rows or 9) * HT.ROW_H)
+    pane.list:Resize()
+    NS.Window.Render()
+end
+
+test("history_columns: one time column, the sub-zone is in Zone, every head says what it is", fresh(function()
     NS.MainWindow.Open("history")
     local pane, heads = NS.Window.Frame().panes.history, {}
     for i, c in ipairs(HT.COLUMNS) do
         heads[i] = c.label
         assertTrue(NS.Tip.Read(pane.columns[c.key]) ~= nil, c.key .. " has a tooltip")
     end
-    assertEqual(table.concat(heads, ","), "When,Player,Lvl,Race,Class,Guild,Zone,Source,Seen by")
+    assertEqual(table.concat(heads, ","), "Last seen,Player,Lvl,Race,Class,Guild,Zone,Seen,Info,Source,Seen by")
     assertEqual(HT.ROW_H, 22)
     pane.columns.when:__fire("OnClick", "LeftButton")
-    assertEqual(HT.Items()[1].row.name, "Pom", "When turned round: the oldest first")
+    assertEqual(HT.Items()[1].row.name, "Pom", "Last seen turned round: the longest ago first")
 end))
 
-test("history_widths: in a window 1280 wide nothing common is cut", function()
-    -- the list pane at 1280 wide, less the scroll bar
+test("history_wide_columns: Source and Seen by join when there is room, and are said in the tooltip until then",
+    fresh(function()
+        HT.Set("source", "nameplate")
+        NS.MainWindow.Open("history")
+        local pane = NS.Window.Frame().panes.history
+        sized(pane, 818)
+        local row = pane.list.rows[1]
+        assertFalse(pane.columns.source:IsShown())
+        assertFalse(pane.columns.by:IsShown())
+        assertFalse(row.cells.source:IsShown())
+        assertTrue(row.cells.seen:IsShown())
+        assertEqual(row.cells.seen:GetText(), "4×")
+        local text = NS.Tip.Read(row)
+        assertTrue(text:find("Source: Nameplate\nSeen by: Ka0smage", 1, true) ~= nil, text)
+        sized(pane, 1300)
+        assertTrue(pane.columns.source:IsShown())
+        assertTrue(row.cells.source:IsShown() and row.cells.by:IsShown())
+        assertEqual(row.cells.source:GetText(), "Nameplate")
+        assertEqual(NS.Tip.Read(row):find("Source: ", 1, true), nil)
+    end))
+
+test("history_column_layout: the columns fill any width with no gap larger than another", function()
+    for _, w in ipairs({ 340, 500, 818, 1000, 1300, 2200 }) do
+        local at = HT.ColumnLayout(w)
+        local x, n = 4, 0
+        for _, c in ipairs(HT.COLUMNS) do
+            local a = at[c.key]
+            if a then
+                assertEqual(a.x, x, c.key .. " at " .. w)
+                x, n = a.x + a.w + 4, n + 1
+            end
+        end
+        assertTrue(x <= w and x > w - n - 1, ("%d px of %d used"):format(x, w))
+    end
+    local wide, wider = HT.ColumnLayout(1300), HT.ColumnLayout(2600)
+    assertTrue(wide.by ~= nil and HT.ColumnLayout(818).by == nil)
+    local r1, r2 = wide.zone.w / wide.race.w, wider.zone.w / wider.race.w
+    assertTrue(math.abs(r1 - r2) < 0.1, "every column stretches alike")
+end)
+
+test("history_info: an eye for an inspected player, what is known in the tooltip, and none left on a pooled row",
+    fresh(function()
+        inspectOf("Pom", NOW - 2 * D, { trees = { { name = "Fire", points = 11 } }, pvp = { honor = 3 } })
+        HT.Reload()
+        NS.MainWindow.Open("history")
+        local pane = NS.Window.Frame().panes.history
+        sized(pane, 900)
+        local rows = pane.list.rows
+        assertEqual(rows[3].item.row.name, "Pom")
+        assertTrue(rows[3].eye:IsShown(), "Pom was inspected")
+        assertFalse(rows[1].eye:IsShown(), "Stabbz was not inspected")
+        local want = "Inspected " .. os.date("%d-%b-%Y", NOW - 2 * D) .. ": gear, item level 62, talents, PvP"
+        local text = NS.Tip.Read(rows[3])
+        assertTrue(text:find(want .. "\n", 1, true) ~= nil, text)
+        assertEqual(NS.Tip.Read(rows[1]):find("Inspected", 1, true), nil)
+        Store.Person(Store.Key("Pom", "Realm")).stats = { t = NOW, p = "" }
+        text = NS.Tip.Read(rows[3])
+        assertTrue(text:find("PvP, statistics", 1, true) ~= nil, text)
+        HT.Set("sort", "info")   -- Pom first: every row shows someone else
+        assertTrue(rows[1].eye:IsShown(), "the eye went with Pom")
+        assertFalse(rows[3].eye:IsShown())
+        HT.Set("groupBy", "guild")
+        assertEqual(rows[1].item.kind, "group")
+        assertFalse(rows[1].eye:IsShown(), "a group head has none")
+        assertFalse(rows[1].cells.seen:IsShown())
+    end))
+
+test("history_picked_row: the picked player's row is marked, a group head on the same pooled row is not", fresh(function()
+    NS.MainWindow.Open("history")
+    local pane = NS.Window.Frame().panes.history
+    sized(pane, 900)
+    local rows = pane.list.rows
+    rows[1]:__fire("OnClick", "LeftButton")
+    assertEqual(NS.MainWindow.CardKey(), Store.Key("Stabbz", "Realm"))
+    NS.Window.Render()
+    assertTrue(rows[1].pickMark ~= nil and rows[1].pickMark:IsShown(), "picked")
+    assertTrue(rows[2].pickMark == nil or not rows[2].pickMark:IsShown())
+    HT.Set("groupBy", "guild")
+    assertEqual(rows[1].item.kind, "group")
+    assertFalse(rows[1].pickMark:IsShown(), "the head")
+    assertFalse(rows[1].pickGround:IsShown())
+    assertTrue(rows[2].item.row.name == "Stabbz" and rows[2].pickMark:IsShown(), "the mark went with the player")
+    rows[2].hot = true
+    HT.Set("sort", "player")   -- Adeline takes that row
+    assertEqual(rows[2].item.row.name, "Adeline")
+    assertFalse(rows[2].pickMark:IsShown())
+    NS.MainWindow.ClearCard()
+end))
+
+test("history_widths: at the default window size nothing common is cut", function()
+    -- the list pane at that width (the redesign's opening and least width), less the scroll bar
     local K, V = NS.Constants.WINDOW, NS.Widgets.VIRTUAL_LIST
-    local list = NS.SplitPane.Widths(1280 - 2 * K.INSET)
+    local list = NS.SplitPane.Widths(K.WIDTH - 2 * K.INSET)
     local real = M.RegionalUniqueNamesEnabled
     M.RegionalUniqueNamesEnabled = function() return T.forever end   -- as each client answers
     local at = HT.ColumnLayout(list - V.BAR_W - V.BAR_GAP)
@@ -312,14 +494,15 @@ test("history_widths: in a window 1280 wide nothing common is cut", function()
     -- the longest words each column commonly holds, at 6 px a letter in the 10 px row font
     local common = { when = "26 Dec 03:22", player = "Abcdefghijkl", race = "Dark Iron Dwarf",
         class = "Demon Hunter", guild = "Copper Lanterns Guild", zone = "Redridge Mountains · Lakeshire",
-        source = "Nameplate", by = "Abcdefghijkl" }
+        seen = "123×" }
     if T.forever then   -- "First Surname" (forever-quirks-§4), and the classic races and classes
-        common.player, common.by = "Samplehunter Mockstride", "Rowan Thistlewood"
+        common.player = "Samplehunter Mockstride"
         common.race, common.class = "Night Elf", "Warrior"
     end
     for key, words in pairs(common) do
         local letters = #words:gsub("[\128-\191]", "")   -- the dot is one letter, not two bytes
-        assertTrue(at[key].w >= letters * 6, ("%s: %d px for %d letters"):format(key, at[key].w, letters))
+        local w = at[key].w - (key == "seen" and 12 or 0)   -- a number ends at the sort arrow's room
+        assertTrue(w >= letters * 6, ("%s: %d px for %d letters"):format(key, w, letters))
     end
     for _, p in ipairs(NS.TestData.People()) do
         local name = T.forever and p.fullName or p.name
@@ -335,9 +518,7 @@ test("history_row_paint: names in class colors, the sub-zone muted, a cut cell i
         HT.Set("source", "nameplate")   -- one row: Stabbz at Flame Crest, a level up
         NS.MainWindow.Open("history")
         local pane = NS.Window.Frame().panes.history
-        pane.list.frame:__setGeom(900, 200)   -- the list measures its viewport for its pool of rows
-        pane.list:Resize()
-        NS.Window.Render()
+        sized(pane, 1300)
         local function rgb(r, g, b) return ("%.2f %.2f %.2f"):format(r, g, b) end
         local row = pane.list.rows[1]
         local c = row.cells
@@ -376,7 +557,8 @@ test("history: the row menu opens the card, whispers, deletes a sighting and for
     local menu = HT.RowMenu(row)
     local labels = {}
     for _, m in ipairs(menu) do labels[#labels + 1] = m.label or "-" end
-    assertEqual(table.concat(labels, ","), "Open card,Whisper,-,Delete sighting,Forget player")
+    assertEqual(table.concat(labels, ","), "Open card,Whisper,-,Delete the sighting of "
+        .. os.date("%d %b %H:%M", NOW - H) .. ",Forget player")
 
     menu[1].onClick()
     assertEqual(NS.MainWindow.CardKey(), row.key, "Open card")
@@ -392,6 +574,7 @@ test("history: the row menu opens the card, whispers, deletes a sighting and for
     assertEqual(HT.Result().total, 6, "Delete sighting removes one and reads the rows again")
     assertTrue(Store.Person(row.key) ~= nil, "the person stays")
     assertEqual(row.name, "Stabbz", "the newest row is Stabbz's")
+    assertEqual(HT.Items()[2].row.t, NOW - 2 * D, "still listed, at his next newest")
 
     local before = #M.__popups
     menu[5].onClick()
@@ -402,9 +585,13 @@ end))
 test("history: the footer says shown of total, players, the database size and the retention", fresh(function()
     NS.MainWindow.Open("history")
     local foot = NS.Window.Frame().foot
-    assertEqual(foot.left:GetText(), "Showing 7 of 7 sightings · 3 players")
+    assertEqual(foot.left:GetText(), "3 players · 7 sightings")
     local right = foot.right:GetText()
     assertTrue(right:find("^Database ~%d+ KB · kept 30 days$") ~= nil, right)
+    HT.Set("source", "nameplate")
+    assertEqual(foot.left:GetText(), "Showing 1 of 3 players · 1 sighting", "a filter on")
+    assertEqual(HV.CountText(3683, 4441), "3,683 players · 4,441 sightings")
+    assertEqual(HV.CountText(1, 1), "1 player · 1 sighting")
     assertEqual(HT.Thousands(48210), "48,210")
     assertEqual(HT.Thousands(150000), "150,000")
     assertEqual(HT.Thousands(999), "999")
@@ -543,7 +730,8 @@ local function madeRows()
         rows[i] = { t = NOW - (i * 7919) % 50 * 60, key = ("P%03d-Realm"):format(i % 97), name = ("P%03d"):format(i % 97),
             level = (i % 5 == 0) and nil or (i * 13) % 60 + 1, zone = zones[i % 5 + 1], guild = guilds[i % 4 + 1],
             subzone = (i % 3 == 0) and "Valley" or nil, source = HV.SOURCES[i % 6 + 1], by = (i % 2 == 0) and MAGE or BANK,
-            race = (i % 7 == 0) and "Orc" or "Troll", class = (i % 2 == 0) and "MAGE" or "ROGUE" }
+            race = (i % 7 == 0) and "Orc" or "Troll", class = (i % 2 == 0) and "MAGE" or "ROGUE",
+            seen = i % 23 + 1, info = (i % 4 == 0) and NOW - i % 9 or nil }
     end
     return rows
 end
@@ -583,9 +771,9 @@ test("history: NewItems groups a step at a time, the same items HV.Items answers
         local rows = HV.Order(madeRows(), HV.Stock())
         for _, g in ipairs(HV.GROUPS) do
             local view = { groupBy = g, sort = "when", desc = true }
-            local want = HV.Items(rows, view, { Orgrimmar = true, RUNT = true }, NOW)
+            local want = HV.Items(rows, view, { Orgrimmar = true, RUNT = true })
             HV.STEP_OPS = 40
-            local job, steps = HV.NewItems(rows, view, { Orgrimmar = true, RUNT = true }, NOW), 0
+            local job, steps = HV.NewItems(rows, view, { Orgrimmar = true, RUNT = true }), 0
             repeat steps = steps + 1 until job.Step(1000) or steps > 10000
             HV.STEP_OPS = realOps
             local got = job.Result()
@@ -627,7 +815,7 @@ local function refusingOneFrameReads(fn)
     HV.Order = function() error("HV.Order sorts every row in one frame", 2) end
     HV.Items = function() error("HV.Items groups every row in one frame", 2) end
     Store.Stats = function() error("Store.Stats walks the whole store in one frame", 2) end
-    HV.STEP_OPS, Store.CHUNK_PEOPLE = 8, 1
+    HV.STEP_OPS, Store.CHUNK_PEOPLE = 2, 1
     local ok, err = pcall(fn)
     HV.Order, HV.Items, Store.Stats, HV.STEP_OPS, Store.CHUNK_PEOPLE = realOrder, realItems, realStats, realOps,
         realPeople
@@ -643,7 +831,7 @@ end
 
 test("history: a re-read lands in steps: no frame sorts, groups or sizes the whole store", fresh(function()
     HT.Set("groupBy", "guild")
-    local want = HV.Items(gather(HV.Stock()), with{ groupBy = "guild" }, nil, NOW)
+    local want = HV.Items(gather(HV.Stock()), with{ groupBy = "guild" })
     -- red under: landed() calling HV.Order and Store.Stats in the frame the gather ends
     refusingOneFrameReads(function()
         HT.Reload()
@@ -674,7 +862,7 @@ test("history: a sort or a fold re-orders in steps; the rows on show stay until 
         local n = #HT.Items()
         HT.ToggleGroup("RUNT")
         settle()
-        assertEqual(#HT.Items(), n - 5, "the fold landed")
+        assertEqual(#HT.Items(), n - 2, "the fold landed")
     end)
 end))
 
@@ -688,7 +876,7 @@ test("history: All data's export sorts a step at a time", fresh(function()
         until done or calls > 1000
         assertTrue(done)
         assertTrue(calls > 3, "steps: " .. calls)
-        assertEqual(#all.rows, 7)
+        assertEqual(#all.rows, 3)
         assertEqual(all.rows[1].name, "Stabbz", "newest first")
     end)
 end))
