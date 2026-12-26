@@ -1,8 +1,8 @@
 local _, NS = ...
 -- modules/FilterBar.lua — NS.FilterBar, the filter bar the History and Insights tabs share (spec §7:
 -- "the same filter bar; every figure follows it"). Two rows: Group by (History only), Date, the search
--- box, Save, Reset, Clear and Export; then the six dimension menus (Source, Zone, Class, Level, Guild,
--- Seen by). It draws a view of modules/HistoryView.lua's and changes it only through the tab's own
+-- box, Save, Reset, Clear and Export; then the eight dimension menus (Source, Zone, Class, Level, Guild,
+-- Seen by, Seen, Info). It draws a view of modules/HistoryView.lua's and changes it only through the tab's own
 -- `set`, so each tab keeps its own live and saved view.
 --
 -- A FILTER IN FORCE (a dimension, or a period) shows: its button is outlined and lettered in the skin's
@@ -27,9 +27,9 @@ local L = NS.L
 FB.BAR_H = 22
 FB.GAP = 4
 -- The second row's menus, left to right.
-FB.DIMS = { "source", "zone", "class", "level", "guild", "by" }
+FB.DIMS = { "source", "zone", "class", "level", "guild", "by", "seen", "info" }
 FB.DIM_LABEL = { source = L["Source"], zone = L["Zone"], class = L["Class"], level = L["Level"],
-    guild = L["Guild"], by = L["Seen by"] }
+    guild = L["Guild"], by = L["Seen by"], seen = L["Seen"], info = L["Info"] }
 
 local DIM_TIP = {
     source = L["Only sightings from one source. The outline means this filter is on."],
@@ -38,6 +38,8 @@ local DIM_TIP = {
     level  = L["Only players in one level range. The outline means this filter is on."],
     guild  = L["Only one guild, or players without one. The outline means this filter is on."],
     by     = L["Only what one of your characters saw. The outline means this filter is on."],
+    seen   = L["Only players you have seen this many times in all. The outline means this filter is on."],
+    info   = L["Only players you have inspected, or only the others. The outline means this filter is on."],
 }
 local MENU_W = 124   -- the Group and Date buttons
 -- The look of a filter in force: the plain button with its edge and words in the accent.
@@ -108,7 +110,7 @@ local function sameBand(a, b)
     return a[1] == b[1] and a[2] == b[2]
 end
 
---- A dimension's menu rows (source, zone, class, level, guild, by), from what the store holds.
+--- A dimension's menu rows (source, zone, class, level, guild, by, seen, info), from what the store holds.
 --- @param spec table a bar spec
 --- @param dim string
 --- @return table[]
@@ -186,7 +188,7 @@ local function buildTopRow(pane, spec, bar)
         L["Only sightings from this period. The outline means this filter is on."], ownWords)
     if spec.group then
         pane.groupButton = button(row, MENU_W, "", function(b) NS.ContextMenu(b, groupRows(spec)) end,
-            L["Group the rows by player, guild, zone, day or source."], ownWords)
+            L["Group the players by guild, zone, day or source."], ownWords)
         pane.groupButton:SetPoint("LEFT", row, "LEFT", 0, 0)
         pane.dateButton:SetPoint("LEFT", pane.groupButton, "RIGHT", GAP, 0)
     else
@@ -230,7 +232,7 @@ end
 
 -- ── the paint ───────────────────────────────────────────────────────────────────────────────
 
--- Share the dimension row's width among its six menus.
+-- Share the dimension row's width among its menus.
 local function layDims(pane)
     local w = pane.dimRow:GetWidth()
     if pane.dimW == w then return end
@@ -256,6 +258,8 @@ local function optionLabel(spec, dim, v)
     if dim == "guild" and v.noGuild then return L["No guild"] end
     local x = v[dim]
     if x == nil then return L["Any"] end
+    local fixed = NS.HistoryView.FixedLabel(dim, x)
+    if fixed then return fixed end
     local options = spec.options()
     local label = options and options[dim] and options[dim][x]
     return FB.Tint(type(label) == "string" and label or tostring(x), NS.Compat.ClassColor(FB.ClassOf(dim, x)))
