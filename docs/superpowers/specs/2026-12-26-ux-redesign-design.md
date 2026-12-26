@@ -69,3 +69,46 @@ to fix). Tooltips: a script per control, or one helper every button builder take
 
 Retail and WoW Forever. The Ka0s standard. `libs/` and `tests/_kit/` untouched. A /who is sent only
 straight from a click or a key press. Secret values are never compared or stored.
+
+## More from every sighting and inspect (owner's request, 2026-12-26)
+
+The owner asked for "additional info like titles, talent points etc as well as part of the inspect wherever
+possible (group inspect, nameplates, etc)". What the clients give was read from Blizzard's own inspect and
+talent windows (Gethe/wow-ui-source, branches `live` and `forever`) and the API documentation beside them.
+
+**From any unit in sight, no inspect needed** (nameplate, target, mouseover, group, inspect; both clients):
+
+- Title: `UnitPVPName(unit)`, the name with its title. Stored as a pattern with `%s` for the name, `false`
+  when the client plainly answers the bare name. Secret while the unit's identity is restricted.
+- Guild rank: the second answer of `GetGuildInfo(unit)`. Faction: `UnitFactionGroup(unit)`'s token.
+- Mythic+ rating, Retail: `C_PlayerInfo.GetPlayerMythicPlusRatingSummary(unit).currentSeasonScore`, read for
+  the target, the group and an inspect only (the answer carries a table of runs).
+
+**From an inspect:**
+
+- Talent points by tree. WoW Forever: the inspect config `Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID`, its
+  `GetConfigInfo(...).treeIDs[1]`, `C_Traits.GetGroupDisplayInfoByTreeID` (name, icon, order) and
+  `C_Traits.GetGroupCurrencyInfo` (`spent`), when `C_Traits.HasValidInspectData()`. This is what the client's
+  own talent window does for an inspected player, so probe P-TALENTS' assumption (nothing readable) is
+  reopened. Retail: the class, specialization and hero points of the same config
+  (`GetTreeCurrencyInfo`, `GetSubTreeInfo` with `isActive`), besides the loadout string kept today.
+- PvP: `GetInspectHonorData()` (lifetime kills, honor level; on WoW Forever the level is the PvP rank) and, on
+  Retail, the 2v2, 3v3, rated battleground, solo shuffle and blitz ratings. These take no unit, so they are read
+  only for the flight in progress, after `INSPECT_HONOR_UPDATE`.
+
+**Nearby players.** *Inspect nearby players* (`capture.inspectNearby`, on by default, under *Inspect
+automatically*) inspects players on nameplates and under the mouse when nothing else waits: last in the queue,
+at least 10 seconds apart, never where recording is excluded, and at most 500 such inspects are kept.
+
+**Interfaces.** Compat.UnitPlayer gains `title` (pattern, `false` or nil), `guildRank`, `faction`. The person
+gains `title`, `guildRank`, `faction`, `mplus = { score, t }`. The inspect gains `trees = { { name, icon,
+points } }` in tree order, `pvp = { honor, kills, ratings = { v2, v3, rbg, shuffle, blitz } }` (absent when
+unknown, a zero rating left out) and `nearby = true` for one only a nearby pass asked for.
+
+**On screen.** The header's name wears its title when it fits, the plain name when it does not (the tooltip has
+all of it); the guild line adds the rank. A Talents section: the split ("31 / 20 / 0") and each tree with its
+points and a bar. A PvP section on the full card. The popup shows the talent split on one line. The M+ tag
+uses the client's rating when Raider.IO has none.
+
+**Left out:** achievement points (they need the client's one achievement comparison, which the player's own
+achievement window uses) and the guild's member count.
