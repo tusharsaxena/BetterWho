@@ -214,6 +214,9 @@ test("testsim_talents: the layouts are made once a session, and test mode's seco
 end))
 
 test("testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one", fresh(function(real)
+    local titles = {}
+    for i, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do titles[i] = { id, "Boss " .. i .. " kills (Hall)" } end
+    M.__statistics = { titles }
     NS.ToggleTestMode()
     local known, n = {}, 0
     for _, row in ipairs(NS.Statistics.Config().rows) do
@@ -228,6 +231,7 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
         for id in pairs(s.values) do assertTrue(known[id], "a real statistic: " .. id) end
         local shown = NS.Statistics.For(key)
         assertTrue(#shown.summary > 0, "lines for the card: " .. i)
+        assertTrue(#shown.pve > 0, "and for PvE: " .. i)
         if i <= 5 then
             assertEqual(#shown.summary, 3)
             assertTrue(#shown.skills == 5 and #shown.combat == 5 and #shown.instances == 3)
@@ -241,6 +245,14 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
     end
     assertTrue(sectionOf(TD.SPLIT_ONLY, "statistics").age ~= nil, "one read before the gear")
     assertEqual(sectionOf(1, "statistics").age, nil)
+    assertEqual(sectionOf(TD.PLAIN, "pve"), nil, "a card without PvE")
+    assertEqual(#sectionOf(1, "pve").rows, T.forever and 4 or 5)
+    -- every kind of boss there is, in the client's own ids
+    local kinds, has = NS.Statistics.Bosses(), {}
+    for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do has[kinds[id] or "none"] = true end
+    assertTrue(has.dungeon and has.raid and not has.none)
+    assertEqual(has.raid40 == true, T.forever)
+    M.__statistics = {}
     NS.ToggleTestMode()
     for _, p in pairs(real.people) do assertEqual(p.stats, nil) end
 end))

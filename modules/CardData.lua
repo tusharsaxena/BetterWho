@@ -4,7 +4,7 @@ local _, NS = ...
 -- section by section, and modules/Card.lua draws it. The popup card (BW-POPUP) reads the same model.
 --
 -- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, talents,
--- statistics, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
+-- statistics, pve, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
 -- no data is LEFT OUT of `model.sections`, never handed over empty (spec §5: "each hidden when
 -- it has no data"). The note and the actions stay for everyone, a never-seen player included (builder's
 -- call): the note section is where a note is written, so hiding it while empty would leave no way to write
@@ -32,12 +32,14 @@ local _, NS = ...
 -- string to copy (Retail alone: WoW Forever's opens in the game's window and can be imported nowhere), and `open`, whether the talent window has them. The section stays for the string alone.
 -- The headline and the trees are NS.Talents.For's.
 --
--- STATISTICS are NS.Statistics.For's: the section's `rows` are its summary lines.
+-- STATISTICS are NS.Statistics.For's: the section's `rows` are its summary lines. PVE are its `pve` rows, `rows` =
+-- { { label, value, tip = } }: the dungeons and raids entered and the boss kills. Both have See all, so with PvE there
+-- and no summary line Statistics is left out.
 --
 -- INTERACTIONS: every group with the person and every item they took in one, newest first
 -- (CardData.Interactions, the interactions window's rows too); the section has the first INTERACTION_ROWS.
 --
--- `age`, on the talents, the statistics and PvP: how long ago they were read, only when that was before the
+-- `age`, on the talents, the statistics, PvE and PvP: how long ago they were read, only when that was before the
 -- gear was (an inspect that could not ask for them keeps the last ones); nil when they are as new as the gear.
 --
 -- PVP: `rows` = { { label, value } }, unknown ones left out. The one number the client hands over is the
@@ -391,10 +393,15 @@ function CD.Statistics(key)
     return nil
 end
 
+-- The statistics' and the PvE section, nil for one with nothing to say.
 local function statistics(key, p, now)
     local read = p and CD.Statistics(key)
     if not read then return nil end
-    return { id = "statistics", rows = read.summary or {}, age = p.inspect and olderAge(p.inspect, read.t, now) }
+    local age = p.inspect and olderAge(p.inspect, read.t, now)
+    local summary, rows = read.summary or {}, {}
+    for i, r in ipairs(read.pve or {}) do rows[i] = { r.label, r.text, tip = r.tip } end
+    local pve = #rows > 0 and { id = "pve", rows = rows, age = age } or nil
+    return (#summary > 0 or not pve) and { id = "statistics", rows = summary, age = age } or nil, pve
 end
 
 -- "5 · Sergeant", the number alone without the client's title for it, or the client's word for no rank.
@@ -548,7 +555,9 @@ function CD.Build(key)
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = gear(p, now)
     list[#list + 1] = talents(key, p, now)
-    list[#list + 1] = statistics(key, p, now)
+    local figures, pve = statistics(key, p, now)
+    list[#list + 1] = figures
+    list[#list + 1] = pve
     list[#list + 1] = pvp(p, now)
     list[#list + 1] = whereabouts(key, p, now)
     if rio then

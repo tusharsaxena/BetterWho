@@ -6,8 +6,9 @@ local _, NS = ...
 -- delays or costs the gear, the talents or the PvP figures; it covers every kind of inspect. Not with
 -- `capture.statistics` off, and not again within the inspect's own TTL of the last read, unless the inspect was
 -- asked for by hand. It also hands over a player its automatic rules meet whose inspect is still fresh and who
--- has none stored (Missing), once in RETRY seconds while they get no answer. The next player is asked for
--- SPACING seconds after the last at least.
+-- has none stored (Missing), once in RETRY seconds while they get no answer. Someone read with an older list than
+-- NS.STATISTICS_REV (defaults/Statistics.lua) counts as having none, until they are read once more. The next player
+-- is asked for SPACING seconds after the last at least.
 --
 -- WHOSE FIGURES. The client compares with one player at a time and its answers name nobody. So a comparison is
 -- asked for only out of combat, while Blizzard's achievement window is shut and nobody else's comparison is
@@ -19,8 +20,9 @@ local _, NS = ...
 -- LETTING GO. The comparison is cleared after the read, the timeout and the stand-down, but never when it is
 -- not ours any more, nor while the achievement window is open: that window ends its own.
 --
--- THE READ takes STEP statistics a frame, some 70 on WoW Forever and 130 on Retail; the ids of the boss kills
--- are listed by the client, once a session, in the same steps.
+-- THE READ takes STEP statistics a frame, some 60 on WoW Forever and 130 on Retail. The ids of the boss kills are a
+-- fixed list on WoW Forever; on Retail the client lists them, once a session, in the same steps, and one whose
+-- title names no place is no boss's.
 --
 -- WAITING. In combat, behind the window or behind another's comparison a player waits KEEP seconds at most,
 -- QUEUE_CAP of them, the newest. Then the next inspect of them asks again.
@@ -47,10 +49,11 @@ local tried = {}                 -- [guid] = when those with none stored were la
 local acting = false             -- true inside a call of our own, so the hook knows it
 local bosses, listing            -- the boss statistics' ids once listed, and the listing in progress
 local timers = {}
-local counters = { asked = 0, stored = 0, timeouts = 0, lost = 0 }
+local counters = { asked = 0, stored = 0, timeouts = 0, lost = 0, bosses = 0, listed = 0 }
 
 --- The session's counts for the diagnostics report: { asked, stored, timeouts, lost (taken over, in combat or
---- gone before the read ended), queued }.
+--- gone before the read ended), queued }, and of the last read how many boss kill figures it got (`bosses`) of
+--- those it asked for (`listed`).
 --- @return table
 function IS.Counters()
     local out = { queued = #queue }
@@ -161,36 +164,45 @@ end
 
 -- ── what to read ─────────────────────────────────────────────────────────────────────────────
 
--- List the next boss statistics; answers how many entries it looked at. A category the client answers empty
--- (not loaded yet) is not kept, so the next read lists it again.
+-- The id of statistic `i` of `category` when it counts a boss's kills, or nil: a title with no place is none's
+-- ("Has Died"). One with no title yet stays, and is not drawn while it has none.
+local function bossAt(category, i)
+    local id, title = NS.Compat.StatisticAt(category, i)
+    if title and not select(2, NS.Statistics.BossTitle(title)) then return nil end
+    return id
+end
+
+-- List the next boss statistics; answers how many entries it looked at, and the ids once they are all there. A
+-- category the client answers empty (not loaded yet) is not kept, so the next read lists it again.
 local function listBosses(budget)
-    listing = listing or { category = 1, i = 1, out = {} }
-    local st, looked = listing, 0
-    local categories = NS.Statistics.Config().bosses
-    while looked < budget and categories[st.category] do
-        local category = categories[st.category]
-        if st.i > NS.Compat.StatisticCount(category) then
-            st.category, st.i = st.category + 1, 1
-        else
-            st.out[#st.out + 1] = NS.Compat.StatisticAt(category, st.i)
-            st.i, looked = st.i + 1, looked + 1
-        end
+    local fixed = NS.Statistics.FixedBosses()
+    if fixed then
+        bosses = fixed
+        return 0, fixed
     end
-    if categories[st.category] then return looked end
+    listing = listing or { i = 1, out = {} }
+    local st, category = listing, NS.Statistics.Config().bosses.category
+    local count, looked = NS.Compat.StatisticCount(category), 0
+    while looked < budget and st.i <= count do
+        st.out[#st.out + 1] = bossAt(category, st.i)
+        st.i, looked = st.i + 1, looked + 1
+    end
+    if st.i <= count then return looked end
     listing = nil
     if #st.out > 0 then bosses = st.out end
     return looked, st.out
 end
 
--- The ids of one read: the rows' and the bosses'.
+-- The ids of one read, the rows' and then the bosses', and how many are the rows'.
 local function idsOf(bossIDs)
     local out = {}
     for _, row in ipairs(NS.Statistics.Config().rows) do
         out[#out + 1] = row.id
         out[#out + 1] = row.played or row.lost
     end
+    local rows = #out
     for _, id in ipairs(bossIDs) do out[#out + 1] = id end
-    return out
+    return out, rows
 end
 
 -- ── the flight ───────────────────────────────────────────────────────────────────────────────
@@ -220,9 +232,11 @@ end
 
 local function store(f, unit)
     local who = NS.Compat.UnitPlayer(unit)
-    local key = who and NS.Store.SetStatistics(who, { t = NS.Inspect.stamp(), values = f.values })
+    local key = who and NS.Store.SetStatistics(who, { t = NS.Inspect.stamp(), values = f.values, rev = NS.STATISTICS_REV })
     if key then counters.stored, tried[f.job.guid] = counters.stored + 1, nil end
-    NS.Debug(TAG, "statistics of %s: %s", tostring(key or f.job.guid), key and "stored" or "nothing to store")
+    counters.bosses, counters.listed = f.bosses, #f.ids - f.rows
+    NS.Debug(TAG, "statistics of %s: %s, %d of %d boss kills", tostring(key or f.job.guid),
+        key and "stored" or "nothing to store", counters.bosses, counters.listed)
 end
 
 -- One frame's share of the read.
@@ -240,11 +254,14 @@ local function step()
         local looked, listed = 0, bosses
         if not listed then looked, listed = listBosses(left) end
         left = left - looked
-        f.ids, f.at = listed and idsOf(listed), 1
+        f.at, f.bosses = 1, 0
+        if listed then f.ids, f.rows = idsOf(listed) end
     end
     while f.ids and f.ids[f.at] and left > 0 do
         local id = f.ids[f.at]
-        f.values[id] = IS.Parse(NS.Compat.ComparisonStatistic(id))
+        local n = IS.Parse(NS.Compat.ComparisonStatistic(id))
+        f.values[id] = n
+        if n and f.at > f.rows then f.bosses = f.bosses + 1 end
         f.at, left = f.at + 1, left - 1
     end
     if not f.ids or f.ids[f.at] then return after("step", 0, step) end
@@ -292,12 +309,18 @@ pump = function()
     if not asked and flight and flight.job == job then endFlight(true) end
 end
 
---- Whether the player with `guid` has no statistics stored and they are worth asking for now, their inspect
---- being fresh (WHEN). O(1): a crowd's events ask it.
+-- When the player with `guid` was last read with the list of now, or nil.
+local function readAt(guid)
+    local t, rev = NS.Store.StatisticsAt(guid)
+    return t and (rev or 0) >= NS.STATISTICS_REV and t or nil
+end
+
+--- Whether the player with `guid` has no statistics stored, or only an older list's, and they are worth asking for
+--- now, their inspect being fresh (WHEN). O(1): a crowd's events ask it.
 --- @param guid string
 --- @return boolean
 function IS.Missing(guid)
-    if not isOn() or NS.Store.StatisticsAt(guid) or not NS.Compat.HasStatistics() then return false end
+    if not isOn() or readAt(guid) or not NS.Compat.HasStatistics() then return false end
     return not (tried[guid] and now() - tried[guid] < IS.RETRY)
 end
 
@@ -308,7 +331,7 @@ end
 --- @param byHand boolean|nil the inspect was asked for by hand: read them however new the stored ones are
 function IS.After(guid, unit, byHand)
     if NS.IsStoodDown() or not isOn() or not NS.Compat.HasStatistics() then return end
-    local last = not byHand and NS.Store.StatisticsAt(guid)
+    local last = not byHand and readAt(guid)
     if last and NS.Inspect.stamp() - last < NS.Inspect.TTL then return end
     if flight and flight.job.guid == guid then return end
     for _, job in ipairs(queue) do

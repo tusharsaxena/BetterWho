@@ -301,7 +301,7 @@ function P.ComparisonStatistic(_, id)
 end
 
 function P.StatisticCount(_, category)
-    return category == NS.Statistics.Config().bosses[1] and #TD.BOSSES[NS.SAMPLE_CLIENT] or 0
+    return category == NS.Statistics.Config().bosses.category and #TD.BOSSES[NS.SAMPLE_CLIENT] or 0
 end
 function P.StatisticAt(_, _, i) return TD.BOSSES[NS.SAMPLE_CLIENT][i] end
 

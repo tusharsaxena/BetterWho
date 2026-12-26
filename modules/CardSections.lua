@@ -6,7 +6,7 @@ local _, NS = ...
 -- THE LAYOUT is a run of CardView.Place calls: every height is counted, none waits on a font string's
 -- measure. The header, the tags and the figures stand first, then CS.ORDER.
 --
--- WHAT OPENS MORE. Talents, Statistics and Interactions each have a link on their heading line that opens a
+-- WHAT OPENS MORE. Talents, Statistics, PvE and Interactions each have a link on their heading line that opens a
 -- window over the card (modules/TalentWindow.lua, StatsWindow.lua, Interactions.lua) for the same person,
 -- which closes with the card's own window (`opts.owner`, modules/Modal.lua).
 --
@@ -18,10 +18,10 @@ local CS = NS.CardSections
 local CD, CV = NS.CardData, NS.CardView
 local L = NS.L
 
-local KEY_W, PVP_W, DAY_W = 72, 112, 48
+local KEY_W, FIGURE_W, DAY_W = 72, 112, 48
 
 --- The sections under the header, the tags and the figures, in order, on both cards.
-CS.ORDER = { "gear", "talents", "statistics", "pvp", "whereabouts", "raiderio", "interactions", "note", "actions" }
+CS.ORDER = { "gear", "talents", "statistics", "pve", "pvp", "whereabouts", "raiderio", "interactions", "note", "actions" }
 
 -- ── the painters: each fills its part from the model's section and answers its height ────────
 
@@ -33,9 +33,15 @@ function PAINT.statistics(sec, s, width)
     return CV.PaintPairs(sec, s.rows, width)
 end
 
+function PAINT.pve(sec, s, width)
+    CV.PaintAge(sec, s)
+    CV.ShowLink(sec, true)
+    return CV.PaintLines(sec, s.rows, FIGURE_W, width)
+end
+
 function PAINT.pvp(sec, s, width)
     CV.PaintAge(sec, s)
-    return CV.PaintLines(sec, s.rows, PVP_W, width)
+    return CV.PaintLines(sec, s.rows, FIGURE_W, width)
 end
 
 function PAINT.raiderio(sec, s, width)
@@ -106,12 +112,15 @@ function CS.Build(card, parent, opts)
         on(function(key) NS.Store.SetRating(key, stars) end)()
     end)
     card.tags, card.stats = CV.BuildTags(parent), CV.BuildStats(parent)
+    local function openStatistics() on(function(key) NS.StatsWindow.Open(key, opts.owner) end)() end
     card.sections = {
         gear         = CV.BuildGear(parent),
         talents      = CV.BuildTalents(parent, on(function(key) NS.Card.Run("talents", key) end),
             on(function(key) NS.TalentWindow.Open(key, opts.owner) end)),
         statistics   = linked(parent, L["Statistics"], L["See all"],
-            L["Every statistic read, boss kills included"], on(function(key) NS.StatsWindow.Open(key, opts.owner) end)),
+            L["Every statistic read, boss kills included"], openStatistics),
+        pve          = linked(parent, L["PvE"], L["See all"],
+            L["Every statistic read, boss kills included"], openStatistics),
         pvp          = CV.BuildSection(parent, L["PvP"]),
         whereabouts  = CV.BuildWhereabouts(parent),
         raiderio     = CV.BuildSection(parent, L["Raider.IO"]),

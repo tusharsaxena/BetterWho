@@ -913,6 +913,37 @@ test("card_statistics: the summary lines between Talents and PvP, and nothing re
     end)
 end))
 
+test("card_pve: its own section between Statistics and PvP on both cards, gone with no figure", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD }, nil, { pvp = { kills = 3 } })
+    local lists = { t = NOW - 40 * DAY, summary = { { label = "Deaths", text = "12" } }, bosses = {}, pve = {} }
+    reading(lists, nil, function()
+        -- red under: a heading with nothing under it, for a player the game has no such figure of
+        assertEqual(section(CD.Build(key), "pve"), nil)
+        lists.pve = { { label = "Dungeons", text = "112 entered · 38 boss kills", tip = "Most killed:\nA: 5" },
+            { label = "20-player raids", text = "6 entered" } }
+        assertEqual(ids(CD.Build(key)), "verdict,gear,statistics,pve,pvp,whereabouts,interactions,note,actions")
+        NS.MainWindow.ShowCard(key)
+        NS.Popup.Show(key)
+        for name, sec in pairs({ card = cardSection("pve"), popup = NS.Popup.Frame().sections.pve }) do
+            assertTrue(sec:IsShown() and sec.link:IsShown(), name)
+            assertEqual(kv(sec), "Dungeons=112 entered · 38 boss kills,20-player raids=6 entered", name)
+            assertEqual(NS.Tip.Read(sec.kv[1]), "Most killed:\nA: 5", name)
+            assertEqual(sec.aside:GetText(), "inspected 40 d ago", name)
+        end
+        cardSection("pve").link:__fire("OnClick", "LeftButton")
+        assertTrue(NS.StatsWindow.IsShown() and NS.StatsWindow.Key() == key)
+        NS.StatsWindow.Close()
+        -- nothing for the summary: PvE's See all is enough
+        lists.summary = {}
+        assertEqual(section(CD.Build(key), "statistics"), nil)
+        lists.pve = {}
+        lists.skills = { { label = "Fishing", text = "300" } }
+        assertTrue(section(CD.Build(key), "statistics") ~= nil, "the only way to the window")
+        NS.Popup.Hide()
+    end)
+end))
+
 test("card_talents_reader: NS.Talents' headline and trees come first, and give See talents", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD }, nil, { trees = THREE })
