@@ -83,7 +83,7 @@ end
 function PR.ZonesTab(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
-    H.TextRow(ctx, L["Nothing is recorded in these zones, from any source. Names match whatever their case. Default: none."],
+    H.TextRow(ctx, L["Nobody is recorded in these zones: no sighting, whisper, invite, trade or duel. If you inspect a stranger there, you see their gear but nothing is kept. Groups with you are still kept, and an inspect still updates a player you already know. Names match whatever their case. Default: none."],
         { gapBelow = true })
     addLine(ctx, scroll)
     local list = NS.GetSetting("capture.zones")

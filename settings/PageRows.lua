@@ -63,7 +63,7 @@ end
 
 --- Re-read every cached setting from the active profile: the runner's reply timeout and the
 --- shift-click's wait on it, the inspect cache's re-inspect delay and whether it inspects nearby players, and the retention values a shorter
---- change is measured against. The unit tooltip re-reads its own.
+--- change is measured against. With the automatic inspects off, nobody waits for one any more. The unit tooltip re-reads its own.
 function PR.ApplyCache()
     local timeout = NS.GetSetting("search.replyTimeout") or P.search.replyTimeout
     if NS.WhoRunner then NS.WhoRunner.TIMEOUT = timeout end
@@ -71,6 +71,7 @@ function PR.ApplyCache()
     if NS.Inspect then
         NS.Inspect.TTL = NS.GetSetting("capture.reinspect") or P.capture.reinspect
         NS.Inspect.NEARBY_ON = not (off("capture.inspectNearby") or off("capture.inspect") or off("capture.world"))
+        if not NS.Inspect.IsAuto() then NS.Inspect.DropAutomatic() end
     end
     for _, path in ipairs(RETENTION) do confirmed[path] = NS.GetSetting(path) end
     applyUnitTip()
@@ -212,7 +213,7 @@ end
 -- ── Purge history… (BETTERWHO_PURGE) ─────────────────────────────────────────────────────────
 
 StaticPopupDialogs.BETTERWHO_PURGE = {
-    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character, and the recent searches? Ratings, notes, tags and saved searches are kept. This cannot be undone."],
+    text         = L["Purge every sighting, group, contact and inspect Better Who has recorded, on every character, and the recent searches? Ratings, notes, tags and saved searches are kept. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -348,7 +349,7 @@ NS.RegisterSchemaRows({
     { path = "capture.zones", page = "capture", group = PR.ZONES_TAB, type = "map", skipRender = true,
       default = C.zones,
       label = L["Never record in these zones"],
-      desc = L["The zones where nothing is recorded, by name. Default: none."] },
+      desc = L["The zones where nobody is recorded, by name. Groups with you are still kept. Default: none."] },
 
     -- Search > General: the typed /who and the search's wait (spec §3.1, §3.6, §4.2).
     { path = "hooks.who", page = "search", group = GENERAL, type = "bool", default = H.who,

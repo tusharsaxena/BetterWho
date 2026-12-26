@@ -15,8 +15,9 @@ local _, NS = ...
 -- THE LOOKS. Someone who is due but too far away, still loading or waiting in the queue is looked for again: LOOK_EVERY
 -- seconds later, then twice as long each time nobody could be asked, LOOK_MAX at most. It is one timer, it asks only
 -- who is in range, and it stops once each is read or gone, when the settings are off and in combat (the fight's end
--- starts over). Two things keep it from going on for nothing: a target who never comes near is given up after
--- TARGET_LOOKS, and a player whose inspects brought nothing MISSES times running is left to the moments above.
+-- starts over). Three things keep it from going on for nothing: a target who never comes near is given up after
+-- TARGET_LOOKS, a player whose inspects brought nothing or not every item MISSES times running is left to the moments
+-- above, and so are the statistics of one whose inspect is fresh.
 --
 -- COSTS. A handler asks for one player or arms one timer. A pass and a look walk the group, forty units at most.
 --
@@ -31,7 +32,7 @@ When.SOON         = 1    -- seconds: a burst of events becomes one pass
 When.LOOK_EVERY   = 10   -- seconds to the first look for those still due
 When.LOOK_MAX     = 60   -- seconds between two looks at most
 When.TARGET_LOOKS = 10   -- looks for one target
-When.MISSES       = 5    -- inspects of one player that brought nothing, after which the looks leave them
+When.MISSES       = 5    -- inspects of one player that brought nothing or not every item, after which the looks leave them
 
 local passTimer, lookTimer, lookAt
 local wait, targetLooks, looks = When.LOOK_EVERY, 0, 0
@@ -58,7 +59,7 @@ local function ask(unit, again)
         if again and Inspect.Misses(who.guid) >= When.MISSES then return nil end
         if Inspect.IsAsked(who.guid) or not Inspect.InReach(unit) then return "later" end
     end
-    Inspect.Request(unit, false)   -- a fresh one may still be without statistics
+    if refusal == nil or not again then Inspect.Request(unit, false) end   -- a fresh one may still be without statistics
     if refusal == nil then return "asked" end
     return refusal == "unrecorded" and refusal or nil
 end
@@ -128,7 +129,10 @@ addon.OnInspectTarget = function()
     if answer == "asked" or answer == "later" then lookSoon() end
 end
 
-addon.OnInspectRoster = askSoon
+addon.OnInspectRoster = function()
+    if not NS.IsStoodDown() then Inspect.OnRoster() end
+    askSoon()
+end
 addon.OnInspectSoon = askSoon
 addon.OnInspectAfterCombat = askSoon
 
@@ -140,7 +144,7 @@ end
 -- The other side of a trade is the unit "npc" while the window is open (Blizzard's TradeFrame).
 addon.OnInspectTrade = function() Inspect.Request("npc", false) end
 
--- DUEL_REQUESTED: the challenger's name, whom one of the units in sight may hold.
+-- DUEL_REQUESTED, DUEL_TO_THE_DEATH_REQUESTED: the challenger's name, whom one of the units in sight may hold.
 addon.OnInspectDuel = function(_, _, name)
     local unit = not NS.IsStoodDown() and Inspect.UnitNamed(name)
     if unit then Inspect.Request(unit, false) end
@@ -157,3 +161,4 @@ for _, event in ipairs({ "READY_CHECK", "BOSS_KILL", "LFG_COMPLETION_REWARD", "C
 end
 EV[#EV + 1] = { "TRADE_SHOW", "OnInspectTrade" }
 EV[#EV + 1] = { "DUEL_REQUESTED", "OnInspectDuel" }
+EV[#EV + 1] = { "DUEL_TO_THE_DEATH_REQUESTED", "OnInspectDuel" }

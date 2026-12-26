@@ -125,6 +125,20 @@ local function fresh(fn)
     end
 end
 
+-- The raid: `far` of its 39 others out of range, and a crowd of nameplates round it in Stormwind.
+local function raidInCity(far)
+    local units = {}
+    M.__context.zone = "Stormwind City"
+    M.__context.inGroup, M.__context.inRaid, M.__context.groupSize = true, true, 40
+    for i = 1, 39 do
+        units[i] = member(i, { inRange = i > far })
+        M.__units["raid" .. i] = units[i]
+    end
+    M.__units.raid40 = member(40, { guid = M.__playerGUID })
+    for i = 1, 40 do M.__units["nameplate" .. i] = member(100 + i) end
+    return units
+end
+
 -- ── the group, until each is read ───────────────────────────────────────────────────────────────
 
 test("when_missing: a member too far away is looked for again until read, and then nothing is left running", fresh(function()
@@ -192,6 +206,129 @@ test("when_silent: a member whose inspect never answers is given up after a few 
     -- red under: an inspect a minute for as long as the group lasts
     assertEqual(#w.sent, When.MISSES)
     assertEqual(#w.timers, 0)
+end))
+
+test("when_partial: a member with an item that never loads is given up by the looks, though another stays out of reach", fresh(function()
+    party(member(1, { ids = { [5] = 777 } }), member(2, { inRange = false }))
+    local looks = When.State().looks
+    roster()
+    runFor(3600)
+    looks = When.State().looks - looks
+    assertEqual(personOf(member(1)).inspect.partial, true)
+    -- red under: a stored inspect that is never complete taken for a success, and asked for again every minute
+    assertEqual(sentTo(guidOf(1)), When.MISSES)
+    assertTrue(looks <= 3600 / When.LOOK_MAX + 5 * When.MISSES, "looks: " .. looks)
+end))
+
+-- Statistics on, with a client that answers only the members `answers` holds. Runs `fn(count)`, `count(guid)` the
+-- comparisons asked for of one.
+local function withStatistics(answers, fn)
+    local asked, set = {}, M.SetAchievementComparisonUnit
+    M.SetAchievementComparisonUnit = function(unit)
+        local guid = M.UnitGUID(unit)
+        asked[#asked + 1] = guid
+        set(unit)
+        if answers[guid] then
+            addon:ScheduleTimer(function() fire("OnStatisticsReady", "INSPECT_ACHIEVEMENT_READY", guid) end, 0.3)
+        end
+    end
+    NS.db.profile.capture.statistics = true
+    local ok, err = pcall(fn, function(guid)
+        local n = 0
+        for _, g in ipairs(asked) do
+            if g == guid then n = n + 1 end
+        end
+        return n
+    end)
+    M.SetAchievementComparisonUnit = set
+    NS.InspectStats.Reset()
+    if not ok then error(err, 0) end
+end
+
+test("when_statistics: a look asks for no statistics again of someone who did not answer", fresh(function()
+    withStatistics({}, function(count)
+        party(member(1), member(2, { inRange = false }))
+        roster()
+        runFor(3600)
+        assertEqual(sentTo(guidOf(1)), 1)
+        -- red under: a comparison a minute while another member is out of reach
+        assertEqual(count(guidOf(1)), 1)
+    end)
+end))
+
+test("when_forgotten: a forgotten member is not read again by itself while the group lasts, until asked for by hand", fresh(function()
+    local near, far = member(1), member(2, { inRange = false })
+    local key = Store.Key(near.name, near.realm)
+    party(near, far)
+    roster()
+    runFor(30)
+    assertTrue(isRead(near))
+    Store.Forget(key)
+    runFor(300)
+    -- red under: the look for the missing one, which finds the forgotten one unread
+    assertEqual(Store.Person(key), nil)
+    fire("OnInspectSoon", "READY_CHECK")
+    fire("OnInspectReady", "INSPECT_READY", near.guid)   -- another addon's
+    runFor(30)
+    assertEqual(Store.Person(key), nil, "nor by a ready check or another addon")
+    Store.Record{ name = near.name, realm = near.realm, guid = near.guid, zone = "Durotar", source = "target", t = T0 }
+    M.__units.nameplate1 = near
+    fire("OnInspectNameplate", "NAME_PLATE_UNIT_ADDED", "nameplate1")
+    fire("OnInspectSoon", "READY_CHECK")
+    runFor(30)
+    assertTrue(not isRead(near), "seen again, but still not read")
+    assertEqual(Inspect.Request("party1", true), "queued")
+    runFor(10)
+    assertTrue(isRead(near), "by hand")
+    -- the next group knows nothing of it
+    Store.Forget(key)
+    alone()
+    roster()
+    runFor(5)
+    assertEqual(Store.Person(key), nil)
+    party(near)
+    Store.Record{ name = near.name, realm = near.realm, guid = near.guid, zone = "Durotar", source = "group", t = T0 }
+    roster()
+    runFor(10)
+    assertTrue(isRead(near))
+    -- alone: not while they stay the target, but once they were met again
+    alone()
+    roster()
+    M.__units.target, M.__units.nameplate1 = near, nil
+    Store.Forget(key)
+    fire("OnInspectAfterCombat", "PLAYER_REGEN_ENABLED")
+    runFor(10)
+    assertEqual(Store.Person(key), nil)
+    Store.Record{ name = near.name, realm = near.realm, guid = near.guid, zone = "Durotar", source = "target", t = T0 }
+    fire("OnInspectTarget", "PLAYER_TARGET_CHANGED")
+    runFor(10)
+    assertTrue(isRead(near))
+end))
+
+test("when_off_queue: turning the automatic inspects off drops the members still waiting, not the one asked for by hand", fresh(function()
+    raidInCity(39)
+    for _, key in ipairs({ "inspect", "world" }) do
+        Inspect.Reset()
+        Store.Attach({})
+        w.sent = {}
+        roster()
+        runFor(6)
+        M.__units.focus = member(300)
+        Inspect.Request("focus", true)
+        NS.InspectStats.Reset()
+        NS.db.profile.capture.statistics = true
+        NS.InspectStats.After(guidOf(1), "raid1")
+        local sent = #w.sent
+        NS.SetByPath("capture." .. key, false)
+        local waiting = NS.InspectStats.Counters().queued
+        NS.db.profile.capture.statistics = false
+        runFor(300)
+        NS.SetByPath("capture." .. key, true)
+        assertEqual(waiting, 0, "nobody waits for statistics")
+        -- red under: a queue sent to its end with the setting shown as off
+        assertEqual(#w.sent, sent + 1, key)
+        assertEqual(sentTo(guidOf(300)), 1)
+    end
 end))
 
 test("when_target: a target too far away is looked for again, for a while and never for ever", fresh(function()
@@ -348,15 +485,16 @@ test("when_wired: every trigger is registered, and a stood-down addon asks for n
     for _, r in ipairs(m.__registrations()) do
         if r.kind ~= "message" then registered[r.event] = true end
     end
-    for _, event in ipairs({ "READY_CHECK", "TRADE_SHOW", "DUEL_REQUESTED", "ENCOUNTER_END", "BOSS_KILL",
+    for _, event in ipairs({ "READY_CHECK", "TRADE_SHOW", "ENCOUNTER_END", "BOSS_KILL",
         "LFG_COMPLETION_REWARD", "CHALLENGE_MODE_COMPLETED", "PVP_MATCH_COMPLETE" }) do
         assertTrue(registered[event], event)
     end
-    local afterCombat = false   -- an event other modules hear too, so its own row is looked for
-    for _, row in ipairs(iNS.FEATURE_EVENTS) do
-        if row[1] == "PLAYER_REGEN_ENABLED" and row[2] == "OnInspectAfterCombat" then afterCombat = true end
-    end
-    assertTrue(afterCombat, "the end of a fight")
+    local rows = {}   -- events other modules hear too, so their own rows are looked for
+    for _, row in ipairs(iNS.FEATURE_EVENTS) do rows[row[1] .. ">" .. row[2]] = true end
+    assertTrue(rows["PLAYER_REGEN_ENABLED>OnInspectAfterCombat"], "the end of a fight")
+    assertTrue(rows["DUEL_REQUESTED>OnInspectDuel"])
+    -- red under: a duel to the death kept as a contact and never inspected
+    assertTrue(rows["DUEL_TO_THE_DEATH_REQUESTED>OnInspectDuel"])
     m.__units.party1 = member(1, { inRange = false })
     m.__context.inGroup, m.__context.inRaid, m.__context.groupSize = true, false, 2
     m.__fireEvent("READY_CHECK")
@@ -372,20 +510,6 @@ test("when_wired: every trigger is registered, and a stood-down addon asks for n
 end)
 
 -- ── a raid of forty in a city ───────────────────────────────────────────────────────────────────
-
--- The raid: `far` of its 39 others out of range, and a crowd of nameplates round it in Stormwind.
-local function raidInCity(far)
-    local units = {}
-    M.__context.zone = "Stormwind City"
-    M.__context.inGroup, M.__context.inRaid, M.__context.groupSize = true, true, 40
-    for i = 1, 39 do
-        units[i] = member(i, { inRange = i > far })
-        M.__units["raid" .. i] = units[i]
-    end
-    M.__units.raid40 = member(40, { guid = M.__playerGUID })
-    for i = 1, 40 do M.__units["nameplate" .. i] = member(100 + i) end
-    return units
-end
 
 test("when_raid_city: forty in a city are read one at a time, two seconds apart, the crowd not at all", fresh(function()
     local units = raidInCity(9)
@@ -420,6 +544,43 @@ test("when_look_cost: a look at forty members who are still missing is far under
     runFor(When.LOOK_EVERY)
     debug.sethook()
     assertTrue(count > 0 and count < 120000, "instructions: " .. count)
+end))
+
+test("when_raid_statistics: a raid read before gets its statistics one by one, everyone once, a silent one too", fresh(function()
+    local units, answers = raidInCity(39), {}
+    for i, u in ipairs(units) do
+        u.statistics = { [588] = "7" }
+        answers[u.guid] = i % 2 == 0 or nil
+        Store.SetInspect(u, { t = Inspect.stamp(), ilvl = 60 })
+    end
+    withStatistics(answers, function(count)
+        for _ = 1, 5 do
+            fire("OnInspectSoon", "READY_CHECK")
+            runFor(NS.InspectStats.KEEP / 5)
+        end
+        for i, u in ipairs(units) do
+            -- red under: a queue of ten, nobody looking for the rest; and a silent one asked at each ready check
+            assertEqual(count(u.guid), 1, "member " .. i)
+            assertEqual(Store.Statistics(Store.Key(u.name, u.realm)) ~= nil, answers[u.guid] == true, "member " .. i)
+        end
+        assertEqual(#w.sent, 0, "nobody's gear is read again")
+    end)
+end))
+
+test("when_statistics_by_hand: the one asked for by hand is next, whatever a raid's pass puts behind", fresh(function()
+    local units = raidInCity(39)
+    for _, u in ipairs(units) do Store.SetInspect(u, { t = Inspect.stamp(), ilvl = 60 }) end
+    withStatistics({}, function(count)
+        fire("OnInspectSoon", "READY_CHECK")
+        runFor(3)
+        M.__units.focus = member(300)
+        Inspect.Request("focus", true)
+        runFor(1)
+        fire("OnInspectSoon", "READY_CHECK")
+        runFor(3 * NS.InspectStats.READY_TIMEOUT)
+        -- red under: a full queue that drops the oldest, whoever asked
+        assertEqual(count(guidOf(300)), 1)
+    end)
 end))
 
 test("when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it", fresh(function()

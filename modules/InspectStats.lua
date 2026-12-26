@@ -6,7 +6,8 @@ local _, NS = ...
 -- delays or costs the gear, the talents or the PvP figures; it covers every kind of inspect. Not with
 -- `capture.statistics` off, and not again within the inspect's own TTL of the last read, unless the inspect was
 -- asked for by hand. It also hands over a player its automatic rules meet whose inspect is still fresh and who
--- has none stored (Missing), once in RETRY seconds while they get no answer. Someone read with an older list than
+-- has none stored (Missing). Someone who did not answer is not asked again for RETRY seconds, but by hand. The looks
+-- of modules/InspectWhen.lua ask for nobody's statistics. Someone read with an older list than
 -- NS.STATISTICS_REV (defaults/Statistics.lua) counts as having none, until they are read once more. The next player
 -- is asked for SPACING seconds after the last at least.
 --
@@ -24,8 +25,10 @@ local _, NS = ...
 -- fixed list on WoW Forever; on Retail the client lists them, once a session, in the same steps, and one whose
 -- title names no place is no boss's.
 --
--- WAITING. In combat, behind the window or behind another's comparison a player waits KEEP seconds at most,
--- QUEUE_CAP of them, the newest. Then the next inspect of them asks again.
+-- WAITING. One asked for by hand goes before all the others and waits as long as it takes. The others wait KEEP
+-- seconds at most, long enough for a raid's members one after another though none answers, and in a queue of QUEUE_CAP
+-- the oldest of them makes room. Whoever no unit shows any more when their turn comes is dropped; the next inspect of
+-- them asks again.
 
 NS.InspectStats = NS.InspectStats or {}
 local IS = NS.InspectStats
@@ -36,14 +39,14 @@ IS.SPACING       = 1    -- seconds between two comparisons asked for
 IS.READY_TIMEOUT = 5    -- seconds to wait for INSPECT_ACHIEVEMENT_READY
 IS.RECHECK       = 3    -- seconds between looks while the window or another's comparison is up
 IS.FOREIGN_HOLD  = 30   -- seconds another's comparison counts as up when nobody ends it
-IS.KEEP          = 60   -- seconds a player waits for a turn at most
-IS.QUEUE_CAP     = 10
-IS.RETRY         = 60   -- seconds before a player who has none is asked for again without a new inspect
+IS.KEEP          = 300  -- seconds a player nobody asked for by hand waits for a turn at most
+IS.QUEUE_CAP     = 40   -- players waiting: a raid's worth
+IS.RETRY         = 600  -- seconds before a player who did not answer is asked again, but by hand
 IS.STEP          = 40   -- statistics listed or read a frame
 
 local addon = NS.addon
 
-local queue, flight = {}, nil    -- { guid, unit, at }; the one asked for, with its read's progress
+local queue, flight = {}, nil    -- { guid, unit, at, byHand }, those by hand first; the one asked for, with its read's progress
 local lastAsk, foreign           -- when the last one was asked for; when someone else's began
 local tried = {}                 -- [guid] = when those with none stored were last asked for
 local acting = false             -- true inside a call of our own, so the hook knows it
@@ -222,11 +225,28 @@ local function endFlight(keepComparison)
     if #queue > 0 then after("pump", IS.SPACING, pump) end
 end
 
+-- How many of those waiting were asked for by hand; they are the first.
+local function countByHand()
+    local n = 0
+    while queue[n + 1] and queue[n + 1].byHand do n = n + 1 end
+    return n
+end
+
+-- Put `job` behind the others of its rank, or before them when it is `next`. A crowd that fills the queue loses its
+-- oldest; with none of it there, one nobody asked for by hand finds no place.
+local function enqueue(job, next)
+    local hands = countByHand()
+    if #queue >= IS.QUEUE_CAP then
+        if queue[hands + 1] then table.remove(queue, hands + 1) elseif not job.byHand then return end
+    end
+    local from, to = job.byHand and 1 or hands + 1, job.byHand and hands + 1 or #queue + 1
+    table.insert(queue, next and from or to, job)
+end
+
 -- The flight was lost to combat, the window or someone else: its player waits for another turn.
 local function lose(keepComparison)
-    local job = flight.job
     counters.lost = counters.lost + 1
-    table.insert(queue, 1, job)
+    enqueue(flight.job, true)
     endFlight(keepComparison)
 end
 
@@ -269,11 +289,11 @@ local function step()
     endFlight()
 end
 
--- The next player waiting whose unit still holds them; those gone or waiting too long are dropped.
+-- The next player waiting whose unit still holds them; those gone or waiting too long are dropped (WAITING).
 local function pick()
     while queue[1] do
         local job = table.remove(queue, 1)
-        local unit = now() - job.at < IS.KEEP and NS.Inspect.UnitFor(job.guid, job.unit)
+        local unit = (job.byHand or now() - job.at < IS.KEEP) and NS.Inspect.UnitFor(job.guid, job.unit)
         if unit then return job, unit end
     end
     return nil
@@ -315,34 +335,58 @@ local function readAt(guid)
     return t and (rev or 0) >= NS.STATISTICS_REV and t or nil
 end
 
+-- Whether the player with `guid` was asked and gave nothing less than RETRY seconds ago.
+local function isSilent(guid) return tried[guid] ~= nil and now() - tried[guid] < IS.RETRY end
+
 --- Whether the player with `guid` has no statistics stored, or only an older list's, and they are worth asking for
 --- now, their inspect being fresh (WHEN). O(1): a crowd's events ask it.
 --- @param guid string
 --- @return boolean
 function IS.Missing(guid)
     if not isOn() or readAt(guid) or not NS.Compat.HasStatistics() then return false end
-    return not (tried[guid] and now() - tried[guid] < IS.RETRY)
+    return not isSilent(guid)
+end
+
+-- The place in the queue of the player with `guid`, or nil.
+local function placeOf(guid)
+    for i, job in ipairs(queue) do
+        if job.guid == guid then return i end
+    end
+    return nil
+end
+
+-- Whether the player with `guid` was read or asked so short ago that only a request by hand asks again (WHEN).
+local function isRecent(guid)
+    local last = readAt(guid)
+    return isSilent(guid) or (last ~= nil and NS.Inspect.stamp() - last < NS.Inspect.TTL)
 end
 
 --- The inspect of the player with `guid`, last seen as `unit`, is read and over: read their statistics next
 --- (WHEN).
 --- @param guid string
 --- @param unit string
---- @param byHand boolean|nil the inspect was asked for by hand: read them however new the stored ones are
+--- @param byHand boolean|nil the inspect was asked for by hand: read them however new the stored ones are, before all others
 function IS.After(guid, unit, byHand)
     if NS.IsStoodDown() or not isOn() or not NS.Compat.HasStatistics() then return end
-    local last = not byHand and readAt(guid)
-    if last and NS.Inspect.stamp() - last < NS.Inspect.TTL then return end
-    if flight and flight.job.guid == guid then return end
-    for _, job in ipairs(queue) do
-        if job.guid == guid then
-            job.unit, job.at = unit, now()
-            return
-        end
+    if not byHand and isRecent(guid) then return end
+    if flight and flight.job.guid == guid then
+        flight.job.byHand = flight.job.byHand or byHand   -- should this read be lost
+        return
     end
-    if #queue >= IS.QUEUE_CAP then table.remove(queue, 1) end
-    queue[#queue + 1] = { guid = guid, unit = unit, at = now() }
+    local at = placeOf(guid)
+    local job = at and queue[at]
+    if job and (job.byHand or not byHand) then
+        job.unit, job.at = unit, now()
+        return
+    end
+    if job then table.remove(queue, at) end
+    enqueue({ guid = guid, unit = unit, at = now(), byHand = byHand })
     after("pump", 0, pump)
+end
+
+--- Drop everyone waiting whom nobody asked for by hand (Inspect.DropAutomatic).
+function IS.DropAutomatic()
+    for i = #queue, countByHand() + 1, -1 do table.remove(queue, i) end
 end
 
 --- Someone set or cleared the client's comparison (the hook). Our own calls are not news; anyone else's ends

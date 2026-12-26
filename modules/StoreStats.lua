@@ -8,7 +8,8 @@ local _, NS = ...
 -- stored, and a read never takes away a figure it has no answer for: these counts only grow. That holds for one
 -- character: `guid` is whose they are, and a read of another who took the name starts from nothing. They live and
 -- go with the person's inspect (modules/Store.lua's prune), and with the person (Forget, Purge): nobody without
--- an inspect gets any, so an answer that comes after a Forget brings nobody back.
+-- an inspect gets any, so an answer that comes after a Forget brings nobody back. A guest's (modules/StoreInspect.lua)
+-- stay with the guest.
 --
 -- global.talentLayouts[key] = { build, trees = {{ name, icon }}, nodes = {{ id, tree, col, row, max, spell,
 -- icon, entries }} }: where each talent stands in its tree, once per class (WoW Forever) or class and
@@ -17,8 +18,8 @@ local _, NS = ...
 -- WHICH ROOT. Writes, and what the capture engine decides by, go to the real history past test mode's overlay;
 -- what the window reads asks the overlay first (modules/Store.lua, THE OVERLAY).
 --
--- LOAD ORDER. LOAD-BEARING: after modules/Store.lua, whose Store.__parts it reads at FILE SCOPE; the part
--- modules/StoreInspect.lua adds, isAnother, is read at CALL time.
+-- LOAD ORDER. LOAD-BEARING: after modules/Store.lua, whose Store.__parts it reads at FILE SCOPE; the parts
+-- modules/StoreInspect.lua adds, isAnother and guestRoot, are read at CALL time.
 
 local Store = NS.Store
 local parts = Store.__parts
@@ -73,6 +74,7 @@ function Store.SetStatistics(who, data)
     if not (t and fresh) then return nil end
     local r = parts.home()
     local key, name, realm = parts.resolveKey(r, who)
+    r = parts.guestRoot(r, key) or r
     local p = key and r.people[key]
     if not (p and p.inspect) then return nil end
     parts.unitPerson(r, key, name, realm, who, t)

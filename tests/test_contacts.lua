@@ -128,6 +128,36 @@ test("contacts_skipped: secrets, a game master, Battle.net, yourself and a stood
     assertEqual(#w.list(), 1)
 end))
 
+test("contacts_never_zone: nothing is kept in a zone never recorded, and a capital's choice leaves contacts alone", world(function(w)
+    local Store = w.NS.Store
+    local function all()
+        w.whisper(IN, NAME, A)
+        w.whisper(OUT, NAME, A)
+        w.m.__fireEvent("PARTY_INVITE_REQUEST", NAME, false, false, false, false, false, false, A, false)
+        w.m.__fireEvent("CHAT_MSG_SYSTEM", "You have invited " .. NAME .. " to join your group.")
+        w.m.__units.NPC = { name = "Dae'gun", realm = SECOND, guid = A, class = "Warrior", classToken = "WARRIOR" }
+        w.m.__fireEvent("TRADE_SHOW")
+        w.m.__fireEvent("DUEL_REQUESTED", NAME)
+        w.duel(NAME)
+    end
+    w.NS.SetByPath("capture.zones", { "Westfall" })
+    all()
+    -- red under: a stranger who whispers made a person of the history there
+    assertEqual(Store.Stats().people, 0)
+    w.m.__context.zone = "Durotar"
+    w.whisper(IN, NAME, A)
+    assertEqual(#w.list(), 1)
+    w.m.__context.zone = "Westfall"
+    w.tick(3600)
+    all()
+    assertEqual(#w.list(), 1, "nor of someone known")
+    w.NS.SetByPath("capture.zones", {})
+    w.NS.SetByPath("capture.cities", "lookups")
+    w.m.__context.zone = "Orgrimmar"
+    w.whisper(IN, NAME, A)
+    assertEqual(#w.list(), 2)
+end))
+
 test("contacts_invites: one sent once the client says so, one received with who sent it", world(function(w)
     w.m.__fireEvent("CHAT_MSG_SYSTEM", "You have invited " .. NAME .. " to join your group.")
     w.m.__fireEvent("CHAT_MSG_SYSTEM", "Nobody is named " .. NAME .. ".")
@@ -183,6 +213,48 @@ test("contacts_cap: the oldest entries go past the cap, and Purge keeps none", w
     Store.SetNote(w.key, "kept")
     Store.Purge()
     assertEqual(#w.list(), 0)
+end))
+
+test("contacts_typed_duel: a name typed after /duel finds the person and changes nothing of who they are", world(function(w)
+    local Store = w.NS.Store
+    local function stored()
+        local p = Store.Person(w.key)
+        return p.name .. "/" .. tostring(p.realm)
+    end
+    w.m.__units.target = { name = "Dae'gun", realm = SECOND, guid = A, class = "Warrior", classToken = "WARRIOR" }
+    w.NS.Capture.FromUnit("target", "target")
+    local was = stored()
+    w.duel(NAME:lower())
+    -- red under: the name as typed, laid over the client's own
+    assertEqual(stored(), was)
+    w.tick(400)
+    w.duel(NAME:upper())
+    assertEqual(stored(), was)
+    assertEqual(#w.list(), 2, "both kept")
+end))
+
+test("contacts_noted_first: a contact dates someone who was only noted, so the prune does not take them for old", world(function(w)
+    local Store = w.NS.Store
+    local function prune(t) repeat until Store.Prune(t, 1000) end
+    local function noteGone()
+        Store.SetNote(w.key, "")
+        prune(T0 + 60)
+        return Store.Person(w.key)
+    end
+    Store.SetNote(w.key, "x")
+    w.whisper(IN, NAME, A)
+    assertEqual(Store.Person(w.key).firstSeen, T0)
+    -- red under: a minute-old whisper gone with the note
+    assertTrue(noteGone() ~= nil, "noted before the whisper")
+    Store.SetNote(w.key, "x")
+    Store.Purge()
+    w.whisper(IN, NAME, A)
+    assertTrue(noteGone() ~= nil, "what Purge kept")
+    -- a group from before says when they were met
+    Store.Forget(w.key)
+    Store.OpenGroup({ name = T.forever and NAME or "Dae'gun", realm = SECOND, guid = A }, T0 - DAY, {})
+    w.whisper(IN, NAME, A)
+    assertEqual(Store.Person(w.key).firstSeen, T0 - DAY)
 end))
 
 test("contacts_overlay: test mode's sample takes none of what happens meanwhile", world(function(w)

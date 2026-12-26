@@ -84,7 +84,9 @@ spill rule).
   already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
   you, any contact, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
 - Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
-  list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS). So are contacts.
+  list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS). Contacts follow the
+  never-record list alone, by the zone you stand in: a whisper that reaches you there is not kept, wherever the other
+  player is, and in a capital they are kept whatever *In capital cities* says.
   A member's group entry names the first instance the group entered; a second dungeon in the same
   group is not a second entry. An entry names the sub-zone only from feedback 2 on: an older one shows its zone alone.
 - Contacts with you (feedback 3): whispers, group invites, trades and duels, from the update that brought them on, and
@@ -98,9 +100,13 @@ spill rule).
   with *Inspect automatically* (`capture.inspect`, the Card page) and *Record
   in the open world* on, and not again within *Re-inspect delay* (`capture.reinspect`, an hour by default) of the person's last inspect; a job whose
   player has left, cannot be inspected or is out of range leaves the queue. The target and the group members are
-  tried again for a while, everyone else at the next occasion. Someone asked for a duel by you is not inspected for it: the client
+  tried again for a while, everyone else at the next occasion. A member you forget is not inspected by itself again
+  while that group lasts (a `/reload` ends that), though a sighting or the next group makes them known again. Someone asked for a duel by you is not inspected for it: the client
   reports only the requests you receive. An inspect of a player already known is stored whatever the sighting
-  exclusions say; one of a stranger only where a target is recorded, or when made by hand. And
+  exclusions say. One of a stranger is stored where a target is recorded, or when made by hand. In a zone on the
+  never-record list an inspect by hand shows a stranger's gear, talents and statistics on their card and keeps nothing:
+  one player at a time, gone with the next such inspect or a `/reload`. Rating, noting or tagging them makes them known
+  by that alone, so their gear leaves the card until the next inspect. And
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are the
   points in each tree and each talent's rank on both clients, and the loadout string where the client makes one.
 - What a player's unit shows (the UX redesign's X1): the title, the guild rank and the faction come from a
@@ -123,7 +129,8 @@ spill rule).
   window then dates them by their own read.
 - Statistics (feedback 2): only the figures on Better Who's own list (`defaults/Statistics.lua`) are read, one player
   at a time, behind the inspect, never in combat, and never while the achievement window is open or another
-  addon compares. A request that gets no answer is not repeated until the next inspect. Someone inspected
+  addon compares. Someone who gives no answer is not asked again by itself for ten minutes. In a raid the members get
+  their turn one after another, which takes up to four minutes when nobody answers. Someone inspected
   within *Re-inspect delay* before statistics were read gets them at the inspect after it. A figure the client
   writes in words Better Who does not know is left out, never guessed. A boss's name and place are cut from the
   client's own title, and only English's " kills" is taken off it. Retail's boss kills cover this expansion only.

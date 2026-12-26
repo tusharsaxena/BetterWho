@@ -171,6 +171,58 @@ test("capture_cities_nearby: a nameplate in a capital brings no nearby inspect, 
     assertEqual(#m.__notified, 1, "Everyone")
 end)
 
+test("capture_never_stranger: in a zone never recorded an inspect by hand shows a stranger's gear and makes nobody", function()
+    local iNS, m = T.enableAddon()
+    local St, CD = iNS.Store, iNS.CardData
+    local zul, kim, dae = St.Key("Zul", "Argent Dawn"), St.Key("Kim", "Argent Dawn"), St.Key("Dae'gun", "Argent Dawn")
+    local HELM = { [1] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Crown]|h|r" }
+    local seen = iNS.Capture.now() - 7200
+    local people, guids = iNS.db.global.people, iNS.db.global.guids
+    St.Record{ name = "Kim", realm = "Argent Dawn", guid = "Player-1-0K", zone = "Durotar", source = "target", t = seen }
+    iNS.SetByPath("capture.zones", { "Elwynn Forest" })
+    m.__context.zone = "Elwynn Forest"
+    local function answer(guid)
+        iNS.Inspect.Pump()
+        m.__fireEvent("INSPECT_HONOR_UPDATE")
+        m.__fireEvent("INSPECT_READY", guid)
+        for _ = 1, 2 do m.__fireTimers() end
+    end
+    m.__units.target = unitRow{ name = "Zul", guid = "Player-1-0B", ilvl = 600, items = HELM, statistics = { [588] = "7" } }
+    m.__fireEvent("PLAYER_TARGET_CHANGED")
+    iNS.Hooks.LookUpTarget()
+    answer("Player-1-0B")
+    m.__fireEvent("INSPECT_ACHIEVEMENT_READY", "Player-1-0B")
+    for _ = 1, 8 do m.__fireTimers() end   -- read some a frame
+    -- red under: a stranger kept with their gear and no last seen time
+    assertEqual(people[zul], nil, "by the key")
+    assertEqual(guids["Player-1-0B"], nil)
+    assertEqual(St.Stats().people, 1)
+    local model = CD.Build(zul)
+    assertEqual(model.stats.ilvl.text, "600", "on the card all the same")
+    assertTrue(CD.Section(model, "gear") ~= nil)
+    assertEqual(St.Statistics(zul).values[588], 7)
+    assertEqual(model.verdict.name, "Zul")
+    assertTrue(model.verdict.line:find("70", 1, true) ~= nil, "with their level: " .. model.verdict.line)
+    -- the game's own window, and the next one takes the last one's place
+    m.__units.target = unitRow{ ilvl = 610 }
+    m.InspectFrame = { unit = "target", IsShown = function() return true end }
+    answer("Player-1-0A")
+    m.InspectFrame = nil
+    assertEqual(people[dae], nil, "in Blizzard's window")
+    assertEqual(CD.Build(dae).stats.ilvl.text, "610")
+    assertEqual(St.Person(zul), nil)
+    assertTrue(St.Forget(dae))
+    assertEqual(St.Person(dae), nil, "forgotten off the screen")
+    -- someone known is brought up to date
+    m.__units.target = unitRow{ name = "Kim", guid = "Player-1-0K", ilvl = 620 }
+    iNS.Inspect.Request("target", true)
+    iNS.Inspect.now = function() return m.GetTime() + 60 end   -- past the spacing
+    answer("Player-1-0K")
+    assertEqual(people[kim].inspect.ilvl, 620)
+    assertEqual(people[kim].lastSeen, seen, "with no sighting")
+    iNS.Popup.Hide()
+end)
+
 test("capture_zone_list", fresh(function()
     NS.db.profile.capture.zones = { "Elwynn Forest", "  Deadwind Pass " }
     assertTrue(Capture.IsExcludedFor("elwynn forest", "target"))

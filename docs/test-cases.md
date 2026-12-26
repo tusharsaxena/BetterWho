@@ -124,13 +124,14 @@ Total.
 - store_roster_compacts_in_slices_and_loses_nobody
 - store_roster_purge_rebuilds
 
-### test_capture.lua (21)
+### test_capture.lua (22)
 
 - capture_cities_plates: by default a nameplate in a capital is dropped and every other source counts
 - capture_cities_all: Everyone records the nameplates too
 - capture_cities_lookups: only a /who and what the player asked for by hand are recorded in a capital
 - capture_cities_inspect: with lookups only, an inspect made by hand is recorded and an automatic one is not
 - capture_cities_nearby: a nameplate in a capital brings no nearby inspect, also of a known player, unless Everyone
+- capture_never_stranger: in a zone never recorded an inspect by hand shows a stranger's gear and makes nobody
 - capture_zone_list
 - capture_nonplayer_nameplate_ignored
 - capture_secret_name_skipped
@@ -172,16 +173,19 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, world and logout events, and a stood-down addon records nothing
 
-### test_contacts.lua (10)
+### test_contacts.lua (13)
 
 - contacts_whisper: both directions of a talk are one entry with a count, and no word of it is kept
 - contacts_person: someone unknown is made with who they are, and it is no sighting
 - contacts_prune: a contact lengthens nobody's stay, and a person it made goes as one from /who does
 - contacts_skipped: secrets, a game master, Battle.net, yourself and a stood-down addon
+- contacts_never_zone: nothing is kept in a zone never recorded, and a capital's choice leaves contacts alone
 - contacts_invites: one sent once the client says so, one received with who sent it
 - contacts_trade: a trade that opens, whoever asked
 - contacts_duels: asked by the menu or a typed name, and received
 - contacts_cap: the oldest entries go past the cap, and Purge keeps none
+- contacts_typed_duel: a name typed after /duel finds the person and changes nothing of who they are
+- contacts_noted_first: a contact dates someone who was only noted, so the prune does not take them for old
 - contacts_overlay: test mode's sample takes none of what happens meanwhile
 - contacts_other_character: what was said with an earlier one is not the new one's
 
@@ -285,12 +289,16 @@ Total.
 - nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
 - nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
 
-### test_inspect_when.lua (16)
+### test_inspect_when.lua (22)
 
 - when_missing: a member too far away is looked for again until read, and then nothing is left running
 - when_spacing: the looks for a member who never comes near grow apart, one timer at a time, and end with the group
 - when_off: no timer runs with the settings off, nor in combat, and combat's end takes it up again
 - when_silent: a member whose inspect never answers is given up after a few tries
+- when_partial: a member with an item that never loads is given up by the looks, though another stays out of reach
+- when_statistics: a look asks for no statistics again of someone who did not answer
+- when_forgotten: a forgotten member is not read again by itself while the group lasts, until asked for by hand
+- when_off_queue: turning the automatic inspects off drops the members still waiting, not the one asked for by hand
 - when_target: a target too far away is looked for again, for a while and never for ever
 - when_swaps: changing targets does not put off the look for a missing member
 - when_combat: the end of a fight asks for the target and for whoever of the group is missing
@@ -301,10 +309,12 @@ Total.
 - when_wired: every trigger is registered, and a stood-down addon asks for nobody and keeps no timer
 - when_raid_city: forty in a city are read one at a time, two seconds apart, the crowd not at all
 - when_look_cost: a look at forty members who are still missing is far under a frame's work
+- when_raid_statistics: a raid read before gets its statistics one by one, everyone once, a silent one too
+- when_statistics_by_hand: the one asked for by hand is next, whatever a raid's pass puts behind
 - when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it
 - when_lookups_city: with lookups only, the group is still read in a capital and a targeted stranger is not
 
-### test_inspect_stats.lua (19)
+### test_inspect_stats.lua (20)
 
 - inspect_stats: asked for once the inspect is over, read when the client names the player, let go
 - inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
@@ -313,6 +323,7 @@ Total.
 - inspect_stats: our own calls are no takeover, through the hooks the client runs
 - inspect_stats: the achievement window holds everything: no start, no read, no clear
 - inspect_stats: out of combat alone, and after it the player's turn comes
+- inspect_stats: one asked for by hand goes before those who wait, and no crowd pushes them out
 - inspect_stats: no answer in time is given up, and the next player asked for
 - inspect_stats: off with its switch, and not again inside the inspect's TTL
 - inspect_stats: an inspect by hand reads them again however new they are, an automatic one does not
@@ -866,7 +877,7 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (20)
+### test_sim.lua (21)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -887,6 +898,7 @@ Total.
 - testsim_draft: a note being typed as a session starts or stops never crosses into the other history
 - testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
 - testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs
+- testsim_lookup_key: Look up your target ends the simulation before it reads the target
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
 ### test_testdata.lua (31)
@@ -1109,16 +1121,16 @@ Total.
 | test_bus.lua | 3 |
 | test_store.lua | 27 |
 | test_store_roster.lua | 5 |
-| test_capture.lua | 21 |
+| test_capture.lua | 22 |
 | test_storeclean.lua | 8 |
 | test_groups.lua | 10 |
-| test_contacts.lua | 10 |
+| test_contacts.lua | 13 |
 | test_ratings.lua | 6 |
 | test_partyrun.lua | 36 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
-| test_inspect_when.lua | 16 |
-| test_inspect_stats.lua | 19 |
+| test_inspect_when.lua | 22 |
+| test_inspect_stats.lua | 20 |
 | test_statistics.lua | 26 |
 | test_talents.lua | 12 |
 | test_who.lua | 14 |
@@ -1146,7 +1158,7 @@ Total.
 | test_tips.lua | 7 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 20 |
+| test_sim.lua | 21 |
 | test_testdata.lua | 31 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
@@ -1168,4 +1180,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **890** |
+| **Total** | **902** |

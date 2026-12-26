@@ -31,6 +31,9 @@ local _, NS = ...
 -- nothing here is protected, and an inspect asked for in combat waits for its end. It has no setting: without a key
 -- bound it is not there.
 --
+-- A SIMULATION puts its own units in the client's place, so the key ends one before it reads the target, and a menu
+-- opened in one reads its unit again once it is over: the person looked up is the real one.
+--
 -- APPLICANTS (`hooks.applicant`, Retail only: NS.Compat.HookApplicantMember declines on WoW Forever).
 -- A post-hook on Blizzard's applicant row painter gives each member row one look-up button, a child
 -- of the row made once and kept in this module's weak-keyed table (nothing is written on Blizzard's
@@ -74,6 +77,13 @@ end
 
 local function live() return not NS.IsStoodDown() end
 
+-- End a running simulation; answers whether there was one.
+local function endSimulation()
+    if not (NS.Sim and NS.Sim:IsActive()) then return false end
+    NS.Sim:Stop()
+    return true
+end
+
 --- Open the popup card for `key` (NS.Popup.Show, modules/Popup.lua); without it the main window opens
 --- on the person's card instead. Every way in here names a real player, and test mode and a simulation
 --- put a pretend history over the real one (the card read "never seen", owner's report of 2026-12-26), so
@@ -83,7 +93,7 @@ local function live() return not NS.IsStoodDown() end
 function Hooks.Open(key)
     if type(key) ~= "string" then return false end
     if NS.IsTestMode() then NS.ToggleTestMode() end
-    if NS.Sim and NS.Sim:IsActive() then NS.Sim:Stop() end
+    endSimulation()
     local popup = NS.Popup
     if type(popup) == "table" and type(popup.Show) == "function" then
         popup.Show(key)
@@ -158,6 +168,7 @@ end
 function Hooks.LookUpTarget()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return end
+    endSimulation()
     local person, unit = menuPerson({ unit = "target" })
     if not person then NS.Print(NS.L["Target another player first."]) return end
     lookUp(person, unit)
@@ -168,7 +179,10 @@ local function addEntry(root, contextData, key)
     local person, unit = menuPerson(contextData)
     if not person then return end
     root:CreateDivider()
-    root:CreateButton(NS.Constants.BRAND_SHORT, function() lookUp(person, unit) end)
+    root:CreateButton(NS.Constants.BRAND_SHORT, function()
+        if endSimulation() then person, unit = menuPerson(contextData) end
+        if person then lookUp(person, unit) end
+    end)
 end
 
 --- A chat-name menu's callback (Menu.ModifyMenu's (owner, rootDescription, contextData)).
