@@ -9,6 +9,8 @@ local _, NS = ...
 -- level, the spec and the talents such a read had no answer for. The talent trees and the PvP figures
 -- come from calls that name no player, so a read often may not ask (modules/Inspect.lua): one without them
 -- is incomplete there, whatever its slots say, and keeps the last ones. Trees go with a changed spec.
+-- `ranks`, each talent's rank (modules/Talents.lua), comes a few frames after the trees: a read without them
+-- keeps the last ones only while the split is still the same, since they would show another build.
 -- `treesT` and `pvp.t` are when each was read, so the card can say that it is older than the gear.
 --
 -- NEARBY. `nearby = true` marks an inspect only the nearby pass asked for. One made for any other reason
@@ -102,6 +104,23 @@ local function plainPvP(given, t)
     return out
 end
 
+-- Whether two reads' trees hold the same points.
+local function sameSplit(a, b)
+    if not (a and b) or #a ~= #b then return false end
+    for i, tree in ipairs(a) do
+        if tree.points ~= b[i].points then return false end
+    end
+    return true
+end
+
+-- A read's packed ranks, else the ones known before while they are still those of the split in `ins`.
+local function ranksOf(data, ins, old)
+    local ranks = plainText(data.ranks)
+    if ranks then return ranks end
+    if ins.spec ~= old.spec or not sameSplit(ins.trees, old.trees) then return nil end
+    return old.ranks
+end
+
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
 -- when this read has no answer and either read was incomplete (the client had not sent it all yet); its
 -- trees and PvP figures, each kept whenever this read has none (A PARTIAL READ). The old talents and trees
@@ -117,6 +136,7 @@ local function newInspect(data, t, items, old)
         if ins.spec == old.spec then ins.talents = ins.talents or old.talents end
     end
     if not ins.trees and ins.spec == old.spec then ins.trees, ins.treesT = old.trees, old.treesT end
+    ins.ranks = ranksOf(data, ins, old)
     if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
     return ins
 end
@@ -124,7 +144,7 @@ end
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
 --- class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
 --- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
---- icon, points }}, treesT, pvp = { honor, kills, ratings, t }, nearby }, replacing the last one, except that a
+--- icon, points }}, treesT, ranks, pvp = { honor, kills, ratings, t }, nearby }, replacing the last one, except that a
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
 --- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have
@@ -133,7 +153,7 @@ end
 --- dropped; a read with no item and no item level stores nothing. A read without `slots` stores none.
 --- Answers the key, or nil when nothing was stored.
 --- @param who table
---- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents?, trees?, pvp?, nearby? }
+--- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents?, trees?, ranks?, pvp?, nearby? }
 --- @return string|nil
 function Store.SetInspect(who, data)
     if type(who) ~= "table" or type(data) ~= "table" then return nil end

@@ -245,6 +245,63 @@ return function()
         return { ID = id, name = hero and hero.name, isActive = id == 12 and hero ~= nil, traitCurrencyID = id == 12 and 103 or 104,
             iconElementID = "talents-heroclass" }
     end
+    -- The talents one by one: `M.__inspect.nodes`, GetNodeInfo's answers in order, each { ID, posX, posY,
+    -- activeRank, maxRanks, entryIDs, groupIDs, activeEntry, subTreeID, isVisible }, with `cost` its currency.
+    -- An entry's definition and spell are the entry's own id. Nil: the client answers no nodes at all.
+    local function node(id)
+        for _, n in ipairs(M.__inspect.nodes or {}) do
+            if n.ID == id then return n end
+        end
+    end
+    M.C_Traits.GetTreeNodes = function()
+        if not M.__inspect.nodes then return nil end
+        local out = {}
+        for i, n in ipairs(M.__inspect.nodes) do out[i] = n.ID end
+        return out
+    end
+    M.__nodeReads = 0
+    M.C_Traits.GetNodeInfo = function(_, id)
+        M.__nodeReads = M.__nodeReads + 1
+        return node(id)
+    end
+    M.C_Traits.GetNodeCost = function(_, id)
+        local n = node(id)
+        return n and n.cost and { { ID = n.cost, amount = 1 } } or {}
+    end
+    M.C_Traits.GetEntryInfo = function(_, id) return { definitionID = id > 0 and id or nil } end
+    M.C_Traits.GetDefinitionInfo = function(id) return { spellID = id } end
+    M.C_Spell = M.C_Spell or {}
+    M.C_Spell.GetSpellTexture = M.C_Spell.GetSpellTexture or function(id) return 100000 + id end
+    -- The achievement comparison (modules/InspectStats.lua through core/CompatStats.lua): each unit compared with
+    -- in `M.__compared`, the times it was let go in `M.__comparisonCleared`, and the compared unit row's
+    -- `statistics` ({[id] = text}) as its answers. `M.__statistics` lists the statistics there are:
+    -- {[category] = { { id, name, skip } }}.
+    M.__compared, M.__comparisonCleared, M.__statistics = {}, 0, {}
+    local compared
+    M.SetAchievementComparisonUnit = function(unit)
+        compared = unit
+        M.__compared[#M.__compared + 1] = unit
+    end
+    M.ClearAchievementComparisonUnit = function()
+        compared = nil
+        M.__comparisonCleared = M.__comparisonCleared + 1
+    end
+    M.GetComparisonStatistic = function(id)
+        local u = compared and row(compared)
+        return u and u.statistics and u.statistics[id] or "--"
+    end
+    M.GetCategoryNumAchievements = function(category) return #(M.__statistics[category] or {}) end
+    M.GetStatistic = function(category, i)
+        local s = (M.__statistics[category] or {})[i]
+        if s then return "--", s[3] == true, s[1] end
+    end
+    M.GetAchievementInfo = function(id)
+        for _, list in pairs(M.__statistics) do
+            for _, s in ipairs(list) do
+                if s[1] == id then return id, s[2] end
+            end
+        end
+    end
     M.GetInspectHonorData = function()
         local d = M.__inspect
         return 0, 0, 0, 0, d.kills or 0, 0, d.honor or 0, 0, 0
