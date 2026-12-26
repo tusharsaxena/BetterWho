@@ -20,9 +20,11 @@
 | `recruit.message` | `"Hi {name}! My guild is recruiting. Would you like an invite?"` | Recruit > Message's *Recruit message*; read by `modules/Guilds.lua`: what the recruiting view's Whisper types into the chat box, `{name}` standing for the player's name; never sent by itself |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
 | `capture.who`, `capture.world`, `capture.capitals` | `true`, `true`, `true` | Capture > General's three Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source, sightings in capital cities (`defaults/Capitals.lua`) |
+| `capture.skipCapitalPlates` | `true` | Capture > General's *Ignore nameplates in capital cities*, under *Record in capital cities*; read by `NS.Capture.IsExcludedFor`: a nameplate in a capital records nobody, while a target, a group member, the player under the mouse, an inspect and a `/who` row there still count. With `capture.capitals` off nothing at all is recorded there, whatever this says |
 | `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
 | `capture.inspect` | `true` | Card > Gear's *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
 | `capture.inspectNearby` | `true` | Card > Gear's *Inspect nearby players*, under *Inspect automatically*: the players on nameplates and under the mouse too, when no other inspect waits; with `capture.inspect` and `capture.world` cached as one flag, `NS.Inspect.NEARBY_ON`, by `NS.PageRows.ApplyCache` (each row's onChange), which `NS.Inspect.Nearby` reads |
+| `capture.statistics` | `true` | Card > Gear's *Read statistics when inspecting*, under *Inspect automatically*: after each inspect, the player's statistics through the game's achievement comparison; read by `modules/InspectStats.lua` |
 | `capture.reinspect` | `3600` | Card > Gear's *Re-inspect delay (seconds)* (300 to 86400); cached on `NS.Inspect.TTL` by `NS.PageRows.ApplyCache`: an automatic inspect inside this many seconds of the person's last one is not sent |
 | `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | Hooks > Popup card's four rows (the applicant row on Retail only), each calling `NS.Hooks.Sync`; read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the popup card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
 | `hooks.who`, `hooks.whoFrame` | `true`, `true` | Search > General's two switches, each calling `NS.WhoHook.Sync`; read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
@@ -30,17 +32,22 @@
 ## Named non-setting state
 
 - `profile.window.point` and `profile.window.size`: the drop point and size, no default (the window
-  opens centered at `C.WINDOW`'s size; either size is cut to the screen when it opens, and to the room right of Blizzard's
-  Who list when it opens docked beside it, never in storage). Owner and only writer: `modules/Window.lua`
+  opens centered at `C.WINDOW`'s size, 1200 x 660, which is also its least; a stored size under that opens at the least and is
+  left as it is in storage; either size is cut to the screen when it opens, and the width to the room right of
+  Blizzard's Who list when it opens docked beside it, never in storage; with less than 1200 of room there it
+  opens at its own place). Owner and only writer: `modules/Window.lua`
   (a title-bar drag's end, a resize's end, which stores only the axis it moved, Reset position).
 - `profile.popup.point`: the popup card's place, `{ "TOPLEFT", "BOTTOMLEFT", x, y }` in its own scale, no
   default (no `popup` table: it opens at the screen's center). A place off the screen is moved onto it as
   the popup opens, never in storage. Owner and only writer: `modules/Popup.lua` (a title-bar drag's end,
   Reset position).
 - `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
-  `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, search }`, no
-  default (a tab without one opens on the stock view: every sighting, newest first); `sort` is one of
-  `NS.HistoryView.SORTS` (a stored `date` or `time` opens as `when`, `subzone` as `zone`); the table goes
+  `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, seen, info,
+  search }`, no default (a tab without one opens on the stock view: every sighting, newest first); `seen` is
+  Times seen (`"once"`, or 2, 5, 10 or 20 for that many and more) and `info` Inspected (`"yes"` or `"no"`), a
+  damaged value of either dropped; `sort` is one of `NS.HistoryView.SORTS` (a stored `date` or `time` opens as
+  `when`, `subzone` as `zone`); `groupBy` is `none`, `guild`, `zone`, `day` or `source` (a stored `player`, from
+  before the list had one row a player, opens as `none`); the table goes
   when its last slot does. Owner and only writer: `modules/HistoryView.lua` (Save and Reset; test mode
   writes nothing). The live views are session-only.
 - `NS.State.debug` and `NS.State.testMode`: session-only, never saved (`core/State.lua`).
@@ -52,7 +59,8 @@
 | `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (4) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
-| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with `modules/StoreInspect.lua`, its second file |
+| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics) and `modules/StoreClean.lua` (the capital clean-up's removals) |
+| `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
 | `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
 
@@ -62,13 +70,13 @@
 
 | Table | Shape |
 |---|---|
-| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone}}, contacted, inspect, groups, title, guildRank, faction, mplus = {score, t}` |
+| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone}}, contacted, inspect, stats, groups, title, guildRank, faction, mplus = {score, t}` |
 | `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
 | `groupsOpen[key]` | `true` for each person whose newest group entry is still open, so a new session closes the stale ones without walking everyone |
-| `saved` | the saved searches (BW-SAVED): `nextId`, and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild }|nil, remind, pin, created, lastRun, found, queries, partial, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }}, counts = { [list] = n }|nil } }` (each of the delta's lists holds at most `NS.Saved.DELTA_CAP`, 50, people; `counts` has the whole number of a list that was cut; the run fields absent before the first run; `delta` absent after a first run; `partial = true` only after a run that hit the planner's floor, which keeps the last full run's `last` and has no `delta`). Written by `modules/Saved.lua` alone; prune and purge never touch it |
-| `recentSearches` | the recent searches, newest first, each `{ text, t }`: the search's text (its terms joined by `" + "`) and when it started, each text once, at most `NS.Saved.RECENT_CAP` (10). Absent until the first search. Every search that really starts is noted, a typed `/who` included; a search started over test mode's sample world is not. Written by `modules/Saved.lua` alone (`NoteRecent`); prune never touches it, and *Purge all history* empties it (`NS.Store.Purge`), since a search can hold a player's name |
+| `saved` | the saved searches (BW-SAVED): `nextId`, and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild, seen, info }|nil, remind, pin, created, lastRun, found, queries, partial, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }}, counts = { [list] = n }|nil } }` (each of the delta's lists holds at most `NS.Saved.DELTA_CAP`, 50, people; `counts` has the whole number of a list that was cut; the run fields absent before the first run; `delta` absent after a first run; `partial = true` only after a run that hit the planner's floor, which keeps the last full run's `last` and has no `delta`). Written by `modules/Saved.lua` alone; prune and purge never touch it |
+| `recentSearches` | the recent searches, newest first, each `{ text, t, found|nil, partial|nil }`: the search's text (its terms joined by `" + "`), when it started, how many people it found, and `partial = true` when it was stopped or ended at the planner's floor (the last two stamped when it is done; an older entry has neither), each text once, at most `NS.Saved.RECENT_CAP` (10). Absent until the first search. Every search that really starts is noted, a typed `/who` included; a search started over test mode's sample world is not. Written by `modules/Saved.lua` alone (`NoteRecent`, `StampRecent`, `RemoveRecent`, `ClearRecent`); prune never touches it, and *Purge all history* empties it (`NS.Store.Purge`), since a search can hold a player's name |
 
 **Times seen**, `seen`, is a lifetime count (`NS.Store.SeenCount`): one more each time a new sighting is
 stored, none for a report inside the cooldown. The per-person cap, the prune and a deleted sighting
@@ -94,14 +102,14 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, treesT, pvp, nearby }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, treesT, pvp, nearby }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
 the client had not loaded. An inspect stored before the states were kept has no `slots`. `partial` is
 `true` when a slot was still pending as it was read, a kept link or not: such an inspect is asked for
 again after a minute, and keeps the last `ilvl`, `spec` and `talents` it had no answer for. `spec` is the
-specialization id and `talents` the Retail loadout string (nil on WoW Forever). `modules/Inspect.lua`
+specialization id and `talents` the loadout string (on WoW Forever only where the client makes one). `modules/Inspect.lua`
 decides when to inspect; `NS.Store.SetInspect` writes. Each read replaces the last, except that a pending
 slot keeps the link already known for the same item (and is then `item`); a slot whose item changed or
 went takes the new state. A secret field is dropped; a read with neither an item nor an item level stores
@@ -116,14 +124,32 @@ and `pvp.t` are when each was read, so the card dates one older than `t`.
 group or by hand clears it for good. All of these are absent from an older inspect. At most
 `NS.Store.NEARBY_CAP` (500) nearby inspects are kept: see **Retention**.
 
-**Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, instance,
-difficulty, loot = {{t, link}}}}`, oldest first. `modules/Groups.lua` decides when an entry opens
+`ranks` is the rank of each talent with a point in it, `"node:rank"` or `"node:rank:entry"` for a choice, in
+decimal and joined by commas. An inspect that could not read them keeps the last ones only while the
+specialization and the split are the same. An inspect from before the ranks were read has none.
+
+**`talentLayouts[key]`** (`key` the class token on WoW Forever, `class:specID` on Retail) is
+`{ build, trees = {{name, icon}}, nodes = {{id, tree, col, row, max, spell, icon, entries}} }`: where each talent
+stands and what it is, the same for everyone, so a person stores only ranks. It is read again when the game's
+build changes.
+
+**Statistics** live on the person: `stats = { t, p }`, `t` when they were last read and `p` the figures,
+`"id:value"` in base 36 joined by commas and sorted by id, money in copper. `modules/InspectStats.lua` reads
+them after an inspect, `NS.Store.SetStatistics` writes and `NS.Store.Statistics` reads. A figure the client gave
+as none, or in words the reader does not know, is not stored, and a read never removes a figure already
+known. They go with an inspect the prune's nearby cap drops, and with *Forget player* and *Purge all history*.
+Optional, so there is no migration.
+
+**Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, sub, instance,
+difficulty, loot = {{t, link, zone, sub}}}}`, oldest first. `modules/Groups.lua` decides when an entry opens
 and closes; the store writes it (`OpenGroup`, `CloseGroup`, `GroupPlace`, `GroupLoot`,
 `StampGroups`). `stop` is nil while the entry is open, and at most one entry per person is open (the
 newest). `seen` is the logout's or stand-down's stamp on an open entry: the next session closes the
 entry there when the member is gone. `zone` is where the group was formed; `instance` and
-`difficulty` the first instance the group went into. `loot` holds the item links the member
-received while grouped. Caps (builder's call): the newest `NS.Store.GROUPS_CAP` (50) entries per
+`difficulty` the first instance the group went into. `sub` is the sub-zone the group was formed in, or, once
+an instance names the entry, the sub-zone there. `loot` holds the item links the member
+received while grouped, each with the zone and sub-zone it dropped in. An entry from before the places were
+kept has none of them; there is no migration. Caps (builder's call): the newest `NS.Store.GROUPS_CAP` (50) entries per
 person and the first `NS.Store.LOOT_CAP` (30) items per entry. A group counts as activity for
 *Keep people for*: a member grouped out of sight has no sighting, and the group alone keeps them.
 
@@ -155,7 +181,7 @@ known "no guild" and does.
 **Retention.** `NS.Store.Prune(now, budgetMs)` runs in slices: sightings older than
 `retention.sightingsDays`, then the per-person cap, then people not seen for `retention.peopleDays`
 (never one with a note or a tag), the oldest inspects only the nearby pass made past
-`NS.Store.NEARBY_CAP` (500; the person stays, and a note, a tag or a group with you keeps the inspect), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
+`NS.Store.NEARBY_CAP` (500; the person stays, their statistics go with the inspect, and a note, a tag or a group with you keeps both), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
 recently met first, whole days, never one with a note or a tag; BetterWho#3) and the global cap
 (`NS.Store.GLOBAL_CAP`, 150,000 sightings, kept at that by BW-PERF's scenarios,
 [performance.md](performance.md)), dropping whole hours, oldest first, until the total fits (with both
@@ -169,6 +195,13 @@ you included), and leaves the saved searches; a person with a note or
 a tag keeps the note, the tags and their identity. The interned lists only grow between purges
 (zone names are bounded; guild names grow slowly).
 
+**The capital clean-up** (`NS.StoreClean`, Data > History's *Clean up capital nameplates*, run by hand only)
+removes the sightings made from a nameplate in a capital city (`defaults/Capitals.lua`, by zone name). It steps
+through the roster a slice a frame and waits while the player is in combat. A person's `seen` drops by the number
+removed, never under what is left or under 1. `firstSeen` moves only when the first meeting was one of those
+removed, `lastSeen` and `lastZone` only while `lastZone` is a capital. A person left with no sighting goes, unless
+they have a note, a tag, a group with you, an inspect or a contacted mark.
+
 ## Migrations
 
 `core/Database.lua` runs every step above the stored version, in order, once. Version 1 is a no-op
@@ -177,6 +210,6 @@ Version 3 moves the retention from every profile to `global.retention`: each val
 stored profile held (a profile with no stored value counts at the default), so the move deletes nothing,
 and the profile copies are removed. Version 4 starts each person's `seen` from the sightings still kept (at
 least 1 for a person with a `firstSeen` or a `lastSeen`; a count already there is never lowered), raises a
-stored `window.size` under 1280 x 740 to it in every profile (each dimension on its own, a larger one
-stays, and only once, so a window made smaller afterwards stays smaller), and turns a stored `window.tab`
+stored `window.size` under 1280 x 740, the first size of that version, to it in every profile (each dimension
+on its own, a larger one stays, and only once, so a window made smaller afterwards stays smaller), and turns a stored `window.tab`
 of `"saved"` into `"search"`.

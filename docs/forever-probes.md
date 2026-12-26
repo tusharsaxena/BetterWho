@@ -133,7 +133,7 @@ level, and whether the two item links come back. Assumed: the same as Retail (`C
 inspect cache, BW-INSPECT, reads the rest). If `INSPECT_READY` never fires, the card's gear section
 stays hidden on Forever. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
 
-**P-TALENTS. Another player's talents (reopened 2026-12-26).** On Forever, right-click a player of level 10
+**P-TALENTS. Another player's talents (reopened 2026-12-26; answered for reading, below).** On Forever, right-click a player of level 10
 or more > Inspect, keep the game's inspect window open, and paste
 `/dump (function(T,c,r) for i,g in ipairs(T.GetGroupDisplayInfoByTreeID(T.GetConfigInfo(c).treeIDs[1])) do r[i]=T.GetGroupCurrencyInfo(c,{g.groupID})[1].currencyInfos[1].spent end return r end)(C_Traits,Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID,{})`.
 Read three numbers and compare them with the talents the inspect window shows for that player. An error
@@ -143,7 +143,43 @@ are the points in each tree in the window's order (`Compat.InspectTrees`), and t
 If they are not readable, the card has no Talents section on Forever and nothing else changes. The probe
 first asked for a class-wide spec id and no readable trees, and passed that way on 2026-12-25 (Forever
 16001, owner ruling); Blizzard's source, read on 2026-12-26, says the trees are there, so that answer no
-longer covers it. Result:
+longer covers it. Answered for reading from the owner's stored data, 2026-12-26: 13 inspected players had their
+split stored, none of them with an empty tree, and 28 had none, so the trees are readable and a tree with no
+points is left out of the answer. `Compat.InspectTrees` counts such a tree as 0
+([forever-quirks.md](forever-quirks.md)). Still the owner's to confirm by typing the line: the three numbers
+against the window. Result:
+
+**P-NODES. Each talent's rank and place.** On Forever, with the game's inspect window open on a player of level
+10 or more, paste
+`/run local T,c=C_Traits,Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID for _,n in pairs(T.GetTreeNodes(T.GetConfigInfo(c).treeIDs[1])) do local i=T.GetNodeInfo(c,n) if i.activeRank>0 then print(n,i.activeRank,i.maxRanks,i.posX,i.posY,i.groupIDs[1]) end end`.
+Read one line for each talent with a point: the talent's id, its rank, its most ranks, two places and a group, and compare the ranks with
+the talents the window shows. Assumed: all six are plain numbers, the ranks are that player's, and the group is one of the three trees
+(`Compat.InspectNode`, `modules/Talents.lua`). If a value is missing or secret, the card keeps the split and
+the talent window says the talents are read at the next inspect. Result:
+
+**P-LOADOUT. A loadout string, and the talent window it opens.** On Forever, with the inspect window open on
+your target, type `/dump C_Traits.HasValidInspectData(), C_Traits.GenerateInspectImportString("target")`. Then open the
+player's talents from their Better Who card and press **Show in game window**, when it is there. Read whether a
+string comes back and whether the game's own talent window opens on that player's talents. Assumed: the string
+is there while the client holds inspect data (`Compat.InspectTalents`), and a `talentbuild` link opens the window
+read only (`Compat.OpenTalentBuild`). With no string there is no button and no **Copy**, never an error. Result:
+
+## Statistics
+
+**P-STATS. Another player's statistics.** On Forever and on Retail, out of combat, with the achievement window
+shut and another player in range as your target, type
+`/run local f,G=CreateFrame("Frame"),GetComparisonStatistic f:RegisterEvent("INSPECT_ACHIEVEMENT_READY") f:SetScript("OnEvent",function(_,e,g) print(e,g==UnitGUID("target"),G(588),G(1197),G(98)) end) SetAchievementComparisonUnit("target")`.
+Read how long the line takes, whether its second value is true, and compare honorable kills, total kills and quests
+with the game's own comparison of statistics with that player. Assumed: the answer comes within 5 seconds, names the
+player, and each figure is the client's own text ("31,770", or "--" for none) (`Compat.StartComparison`,
+`Compat.ComparisonStatistic`, `IS.READY_TIMEOUT`). If it never comes, the cards have no Statistics section and
+nothing else changes. Result:
+
+**P-GOLD. How the client writes gold.** Right after P-STATS, on the same target, type
+`/run print((GetComparisonStatistic(328):gsub("|","||")))`. Read the raw text of *Total gold acquired*: how the
+gold, silver and copper are marked (a picture, an atlas or a letter) and how thousands are grouped. Assumed: one of
+those three, with any grouping (`IS.Parse` in `modules/InspectStats.lua`). Another spelling leaves gold
+off the card, never a wrong amount. Result:
 
 **P-PVP. Another player's PvP figures.** On Forever and on Retail, type
 `/run local f=CreateFrame("Frame") f:RegisterEvent("INSPECT_READY") f:RegisterEvent("INSPECT_HONOR_UPDATE") f:SetScript("OnEvent",function(_,e) print(e,GetTime(),(select(5,GetInspectHonorData()))) end)`,

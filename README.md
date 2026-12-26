@@ -47,16 +47,17 @@ zone and levels, with guilds and zones you've seen suggested as you type. **My l
 levels either side of yours.
 
 When a search comes back with 50 people, Better Who splits it by level, then class, then race. The
-game only allows a search on a click, so a green **Continue** button waits for you before each part.
-The red **Stop** keeps what you've found so far. **Filter** narrows the results without searching
-again, **Group** sorts them into guilds, zones or classes, and the column headers sort. A check mark
-under Known means you've met that person before.
+game only allows a search on a click, so a **Continue** button with a green edge waits for you before each part.
+**Stop** keeps what you've found so far. **Filter** narrows the results without searching
+again, **Group** sorts them into guilds, zones or classes, and the column headers sort. Seen
+says how often you've met someone, or *new*, and an eye under Info means Better Who has inspected them.
+**Clear** empties the tab for the next search.
 
 ### Saved searches
 
 Press **Save** to keep a search. With nothing in the search box, the Search tab lists your saved
-searches and the last ten you ran, each with its own **Run** button. Clear the box and press Enter to
-get back to that list.
+searches and the last ten you ran, each with its own **Run** button. You can edit or delete a saved
+search from its row, and save or remove a recent one. **Clear** brings you back to that list.
 
 Click a saved search and the right side shows how many players are new since you last ran it, how many
 aren't online and how many leveled, with the new names listed so you can open their cards. **Edit**
@@ -67,31 +68,33 @@ Filter menu. It never runs on its own.
 
 Click any player to see their card on the right. It starts with who they are, title and guild rank
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
-many times you've grouped. Below that come the gear, item level, talent points and PvP figures from your
-last inspect, where they've been, and the dungeons and loot you shared. Talents or PvP figures kept from
-an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
+many times you've grouped. Below that come the gear, item level, talents, statistics and PvP figures
+from your last inspect, where they've been, and the groups and loot you shared. **See talents** opens their
+talent trees, and **See all** every statistic (gold, kills, boss kills and more) or every group and
+item. Figures kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
 score if you run that addon. Click the note line to write a note, and use **+ tag** to mark someone good,
 caution or bad. Whisper, Invite and Add friend are at the bottom, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
-Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for a smaller
-card in the middle of the screen. Drag it once and it opens there from then on. You can write your
+Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for the same
+card in a small window in the middle of the screen. The mark in the big card's corner opens it too. Drag it once and it opens there from then on. You can write your
 note right on it, and **Open full card** takes you to the big one.
 
 ### Guilds
 
-The Guilds tab lists every guild you've seen, with its size and activity. Click one for its class mix,
+The Guilds tab lists every guild you've seen, with its size, its activity, how many
+of its members you've grouped with and where they usually are. Click one for its class mix,
 usual zones, busiest hours and the members you've met, or to search for everyone in it who is online.
 **No guild** at the top of the list finds unguilded players for recruiting. Its Whisper button types
 your recruit message into the chat box for you to send.
 
 ### History and Insights
 
-**History** lists every sighting. Filter it by date, source, zone, class, level, guild or which of your
-characters saw them; a filter that's on gets an outline. You can group the rows, save the view you
+**History** lists everyone you've seen, with when and where you last did. Filter it by date, source, zone,
+class, level, guild, how often you've seen them or which of your characters did; a filter that's on gets an outline. You can group the rows, save the view you
 like, or export it as CSV.
 
-**Insights** turns the same filters into charts: who you see most, the busiest zones and guilds, and a
-weekday-by-hour grid that gets brighter the busier the hour.
+**Insights** turns the same filters into charts: who you see and group with most, the busiest zones and guilds, and a
+weekday-by-hour grid that runs from green to red the busier the hour.
 
 ### Skins and test mode
 
@@ -110,7 +113,8 @@ Better Who only learns from what your own game client shows you. It never talks 
 addons and never sends anything over the addon channel.
 
 - Sightings come from `/who` results, nameplates, your target, the player under your mouse and your
-  group. You can leave out capital cities, or list zones to skip.
+  group. Nameplates in capital cities don't count unless you want them to, so the crowd you walk past stays
+  out of your history. You can leave capitals out altogether, or list zones to skip.
 - Each one holds the name, level, race, class, guild, zone and subzone, the time, and which of your
   characters saw them. Never a map position.
 - The same player in the same zone within an hour counts once, unless they leveled or changed guild in
@@ -122,7 +126,7 @@ addons and never sends anything over the addon channel.
 - Titles and guild ranks come from players you can see, so someone you only know from `/who` won't have
   one yet.
 - When you group with someone, Better Who notes the dungeon and the loot they got. Out of combat it
-  inspects your target and group members from time to time to keep their gear and talents current, then
+  inspects your target and group members from time to time to keep their gear, talents and statistics current, then
   players nearby when it has nothing else to do, one every ten seconds at most. Untick **Inspect nearby
   players** on the Card page if you'd rather it didn't.
 - History, notes, tags and saved searches belong to your account, so every character sees them.
@@ -146,7 +150,7 @@ addons and never sends anything over the addon channel.
 | The window is off screen | Open the settings and press **Reset position** under Master controls. It puts the small card back in the middle too. |
 | Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player and pick **Inspect** in the card's More menu. |
 | A search says no reply came | The server throttles fast searches. Wait a moment and press **Continue**. |
-| Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. Capital cities can be switched off there too. |
+| Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. Nameplates in capital cities are ignored unless you untick that there. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
 
 ## Reporting a bug

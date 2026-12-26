@@ -10,11 +10,11 @@ Better Who is a better `/who`. Three questions, one window:
   those who do not know it, and the tab's start page keeps the searches to run again, with what changed
   since the last run (BW-SAVED), and the recent ones.
 - **Have I met this player before?** An account-wide history of every sighting, from `/who` and from
-  the open world (nameplates, target, mouseover, the group), one row per player per zone per hour
-  (BW-STORE, BW-CAPTURE), with the groups you shared (BW-GROUPS) and the last inspect (BW-INSPECT). A unit in
-  sight also gives its title, guild rank and faction; an inspect the gear, the points in each talent tree and
-  the PvP figures, of the target, the group and, when nothing else waits, the players nearby. The
-  History tab lists it (BW-HIST).
+  the open world (nameplates, target, mouseover, the group), one sighting per player per zone per hour
+  (BW-STORE, BW-CAPTURE; in a capital city a nameplate counts nobody unless the player asks for it), with the groups you shared (BW-GROUPS) and the last inspect (BW-INSPECT). A unit in
+  sight also gives its title, guild rank and faction; an inspect the gear, each talent's rank, the PvP figures
+  and the statistics the game lets players compare (gold, kills, battlegrounds, boss kills), of the target, the group and, when nothing else waits, the players nearby. The
+  History tab lists it, one row a player (BW-HIST).
 - **What do I know about them?** The character card (BW-CARD) and the popup card opened from a
   shift-clicked name, a player menu or a Group Finder applicant (BW-POPUP, BW-HOOKS), with notes and
   tags; the Guilds tab reads the history by guild, with a recruiting view (BW-GUILDS); the Insights tab
@@ -27,9 +27,11 @@ Better Who is a better `/who`. Three questions, one window:
 - **No addon-channel traffic.** Better Who learns only from what the client shows the player; it never
   sends or reads addon messages.
 - **No secret values.** A 12.0 secret is skipped, never stored or compared (`NS.Compat`).
-- **No achievement points.** The client compares achievements with one player at a time, and the player's own
-  achievement window uses that one comparison; Better Who does not take it. Nor does it show a guild's
-  member count.
+- **No achievements and no achievement points.** Better Who reads another player's *statistics* through the
+  game's achievement comparison, after an inspect. This takes back the earlier ruling against it (the owner,
+  2026-12-26). The client compares with one player at a time, so Better Who stands aside while the player's own
+  achievement or statistics window is open, or another addon is comparing. It reads the statistics on its own
+  list alone (`defaults/Statistics.lua`). Nor does it show a guild's member count.
 - **No replacement of Blizzard's own Who list.** The list still works when opened by hand, and Better
   Who docks beside it. *Replace /who output* (on by default) only routes a typed `/who` into Better Who
   and keeps the list shut on Better Who's own replies; off, the game's `/who` is untouched (BW-WHOHOOK).
