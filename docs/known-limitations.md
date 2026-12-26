@@ -135,8 +135,8 @@ spill rule).
   match on the same map within a minute, on a client that sends no event for a finished one, counts as the first.
 - A group left before *Shortest group to ask about* (2 minutes by default), and a kind of group whose switch is off,
   is never asked about later, and `/bwho party` does not know it. The last summary is kept for the session, not saved.
-- Opening by itself waits for combat to end, and for you to stop typing in a summary that is open. `/bwho party` does
-  not. Only the newest summary waits; one it replaces is gone.
+- Opening by itself waits for combat to end, and for the summary or notice that is up to be closed or
+  gone. `/bwho party` does not. Only the newest summary waits; one it replaces is gone.
 - After a logout of more than ten minutes the group is not asked about. Each character has its own.
 - On a client that sends no event for a finished run, the summary opens a minute after leaving the instance with a
   boss dead, or when the group ends (probes P-RUNDONE and P-BOSS).

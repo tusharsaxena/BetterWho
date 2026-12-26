@@ -3,15 +3,16 @@ local addonName, NS = ...
 -- docs/superpowers/specs/2026-12-26-party-summary-mockups.html): a window to rate, tag and note the people of
 -- the group that just ended. modules/PartyRun.lua decides when and calls Ask; `/bwho party` opens the last one
 -- again. What a click, Enter or leaving a note says is stored at once; a tag still being typed is added as the
--- window goes (Close, Escape, another summary, test mode or a simulation), so nothing typed is lost.
+-- window goes (Close, Escape, another summary, test mode or a simulation) and at a logout, so nothing typed is
+-- lost.
 --
 -- WINDOW OR NOTICE. profile.party.show: "window" opens it, "notice" shows a small notice (LibKa0s-Toast-1.0) for
 -- NOTICE_SECS that opens it at a click. With no library to show one, the window opens. The notice goes when test
 -- mode or a simulation starts or stops: its people are not in the history that comes.
 --
--- WHILE THE PLAYER TYPES in an open summary, one that would open by itself waits (`waiting`, the newest alone):
--- twice a second it looks whether the box has let go of the keys, the window closed, and no combat or death is
--- on. One whose people another history hides (test mode, a simulation) waits for that to end.
+-- ONE AT A TIME. While a summary or a notice is up, one that would come by itself waits (`waiting`, the newest
+-- alone): twice a second it looks whether the player has closed the window, the notice is gone, and no combat or
+-- death is on. One whose people another history hides (test mode, a simulation) waits for that to end.
 --
 -- THE ROWS. One per member, those with no rating first, then by name. The order, and what stands under the
 -- stars, are read when the window opens and stay: a row never moves as it gets its stars. Someone forgotten
@@ -34,7 +35,7 @@ local addonName, NS = ...
 -- itself would end test mode or the simulation, and the people listed with it.
 --
 -- LOAD ORDER. After modules/CardView.lua, modules/CardData.lua and modules/Card.lua, its file-scope upvalues, core/Bus.lua (NS.MSG,
--- NS.NewBusTarget), which it makes its bus target from, and core/BetterWho.lua (NS.STAND_DOWN), all at FILE
+-- NS.NewBusTarget), which it makes its bus target from, and core/BetterWho.lua (NS.STAND_DOWN, NS.FEATURE_EVENTS), all at FILE
 -- SCOPE.
 
 NS.PartySummary = NS.PartySummary or {}
@@ -60,7 +61,7 @@ local frame, spot
 local shownRun
 local items = {}      -- the people listed, in order: { key, past, adding, words, tone }
 local shownHeight = 0
-local waiting, look   -- the run that opens once the player stops typing, and the timer that looks, or nil
+local waiting, look   -- the run that comes once nothing is up, and the timer that looks, or nil
 local paint
 
 local function eachRow(fn)
@@ -136,13 +137,6 @@ local function release(it)
         keepTag(row)
         row.item = nil
     end)
-end
-
--- Whether a box of the summary has the keys.
-local function typing()
-    local on = false
-    eachRow(function(row) on = on or row.tagLine.box:HasFocus() or row.note.box:HasFocus() end)
-    return on
 end
 
 -- Save what is being typed, each to its person: the notes, then the tags of everyone listed, in view or not.
@@ -432,31 +426,36 @@ function PS.LeaveWorld()
     if toast then toast:Clear() end
 end
 
--- Open the run that waits, or look again a little later (WHILE THE PLAYER TYPES).
+local function busy() return PS.IsShown() or toast ~= nil and #toast:Visible() > 0 end
+
+-- The window or the notice for `run`; false when nobody of it is known in the history in view.
+local function show(run)
+    local shell = NS.db.profile.party.show == "notice" and notice()
+    if not shell then return PS.Open(run) end
+    if #listed(run) == 0 then return false end
+    shell:Show(run)
+    return true
+end
+
+-- Show the run that waits, or look again a little later (ONE AT A TIME).
 local function openWaiting()
     look = nil
     if not waiting then return end
     local Compat = NS.Compat
-    local held = Compat.InCombatLockdown() or Compat.PlayerDead() or PS.IsShown() and typing()
-    if not held and (PS.Open(waiting) or not (NS.IsTestMode() or NS.Sim:IsActive())) then
+    local held = Compat.InCombatLockdown() or Compat.PlayerDead() or busy()
+    if not held and (show(waiting) or not (NS.IsTestMode() or NS.Sim:IsActive())) then
         waiting = nil
         return
     end
     look = NS.addon:ScheduleTimer(openWaiting, WAIT)
 end
 
---- A group is done (modules/PartyRun.lua): the window or the notice, as profile.party.show has it. The window
---- waits while the player types in an open one.
+--- A group is done (modules/PartyRun.lua): the window or the notice, as profile.party.show has it. It waits
+--- while another one is up.
 --- @param run table
 function PS.Ask(run)
-    local shell = NS.db.profile.party.show == "notice" and notice()
-    if not shell then
-        if not (PS.IsShown() and typing()) then return PS.Open(run) end
-        waiting, look = run, look or NS.addon:ScheduleTimer(openWaiting, WAIT)
-        return
-    end
-    shell:Clear()
-    shell:Show(run)
+    if not busy() then return show(run) end
+    waiting, look = run, look or NS.addon:ScheduleTimer(openWaiting, WAIT)
 end
 
 --- `/bwho party`: the last summary of this session again, test mode's sample one while it is on.
@@ -497,6 +496,11 @@ if PS.__ev then PS.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, changed) end
 if NS.Skin and NS.Skin.OnLooksChanged then
     NS.Skin.OnLooksChanged(function() if PS.IsShown() then paint() end end)
 end
+
+NS.addon.OnSummaryLogout = function()
+    if not NS.IsStoodDown() then NS.CardView.SettleDrafts() end
+end
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_LOGOUT", "OnSummaryLogout" }
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     waiting, look = nil, nil   -- the stand-down cancels every timer

@@ -263,6 +263,7 @@ view("the party summary: its rows, a tag being added, and its notice", function(
     w.look("party summary, adding a tag", f)
     local run = NS.TestData.PartyRun()
     NS.db.profile.party.show = "notice"
+    NS.PartySummary.Hide()   -- one at a time
     NS.PartySummary.Ask(run)
     w.notice = NS.PartySummary.Notice():Frame()
     w.look("party notice", w.notice)

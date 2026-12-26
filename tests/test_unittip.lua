@@ -179,6 +179,29 @@ test("unittip_stand_together: a stranger stays one while they keep being seen, l
     assertTrue(point(tip, 58 * MIN):find("Last seen|Durotar, 13 min ago", 1, true) ~= nil, hover(tip))
 end))
 
+test("unittip_plate_reload: a nameplate up for long before a /reload is still the same encounter", fresh(function(tip)
+    sighting(T0, "Durotar", { source = "nameplate" })
+    Store.PlateUp("nameplate1", GUID, T0)
+    Store.PlatesNear(T0 + 10 * MIN)
+    Store.PlateDown("nameplate1", T0 + 10 * MIN)
+    reload()
+    -- red under: last seen when the plate appeared, so a stranger known after the /reload
+    assertEqual(point(tip, 10 * MIN + 5), "")
+end))
+
+test("unittip_purged_name: after a purge the new bearer of a noted name is a stranger again", fresh(function(tip)
+    local NEW = { guid = "Player-1-0B", class = "PRIEST" }
+    sighting(T0 - 90 * DAY, "Westfall")
+    Store.SetNote(KEY, "Left mid-boss")
+    sighting(T0 - 60 * DAY, "Durotar", NEW)
+    Store.Purge()
+    assertEqual(point(tip, 0, NEW), "")
+    Store.SetInspect({ name = "Sefa", realm = "Argent Dawn", guid = NEW.guid, class = "PRIEST" },
+        { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
+    -- red under: the day the name passed read as a first sighting
+    assertEqual(hover(tip, NEW), "")
+end))
+
 test("unittip_who_row: a /who row is no meeting, and does not start or stretch one", fresh(function(tip)
     sighting(T0 - 3 * DAY, "Westfall")
     for at = 0, 10 * MIN, 2 * MIN do sighting(T0 + at, "Orgrimmar", { source = "who", guid = false }) end

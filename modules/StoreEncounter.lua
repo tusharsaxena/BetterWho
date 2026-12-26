@@ -8,7 +8,7 @@ local _, NS = ...
 -- reports once as it appears and once as it goes (PlateUp, PlateDown). It is kept for the session alone, per
 -- root and person, with when it began and when the person was last seen before that. After a /reload the first
 -- sighting picks a running one up from the sightings kept, which lie up to the cooldown apart while someone
--- stands by. A sighting costs two lookups here, a new encounter one small table.
+-- stands by; the logout moves the last time of everyone whose nameplate is up (PlatesNear). A sighting costs two lookups here, a new encounter one small table.
 --
 -- ANOTHER CHARACTER. A name can pass to someone else, and only the GUID tells. The inspect and the statistics go
 -- then. The note, the rating, the tags and the groups are the player's own record and stay, with
@@ -114,6 +114,19 @@ function Store.PlateDown(unit, t)
     plates[unit], upSince[guid] = nil, nil
 end
 
+--- The session ends at `t`: whoever has a nameplate up was near until now, and the next session's first
+--- sighting goes by the stored last time.
+--- @param t number
+function Store.PlatesNear(t)
+    local r = parts.home()
+    local state = live[r]
+    for guid, up in pairs(upSince) do
+        local key = r.guids[guid]
+        local e, p = state and state.by[key], r.people[key]
+        if e and p and up - e[LAST] < Store.ENCOUNTER and t > (p.lastSeen or t) then p.lastSeen = t end
+    end
+end
+
 -- ── another character of the name ────────────────────────────────────────────────────────────
 
 --- The name of `p` is found on the character `guid` at `t`, and was another's (see the header).
@@ -137,7 +150,7 @@ function Store.Bearer(p)
     local out = {}
     for k, v in pairs(p) do out[k] = v end
     out.note, out.rating, out.tags, out.groups = nil, nil, nil, {}
-    out.firstSeen = f.t
+    out.firstSeen = math.max(f.t, p.firstSeen or f.t)   -- a purge forgets the sightings, not the mark
     out.seen = math.max(1, (p.seen or 0) - (f.seen or 0))
     for _, g in ipairs(p.groups or {}) do
         if g.start >= f.t then out.groups[#out.groups + 1] = g end

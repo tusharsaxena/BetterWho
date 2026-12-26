@@ -695,6 +695,60 @@ test("partyrun_premade: a party goes on through a battleground, whoever loads in
     assertEqual(w.root.partyRun, nil)
 end))
 
+test("partyrun_two_ends: a match and the party that end in one look are both asked about, in order", fresh(function(w, cfg)
+    local function both()
+        party({ "Sefa" })
+        w.tick(300)
+        ctx.inInstance, ctx.instanceType, ctx.instanceName, ctx.instanceMapID = true, "pvp", "Sample Gulch", 489
+        party({ "Bram", "Lena" })
+        fire("OnPartyWorld")
+        w.tick(900)
+        go(nil)
+        party({ "Sefa" })
+        w.tick(57)
+        party({})
+        w.tick(5)
+        later()
+    end
+    both()
+    -- red under: the party's ask written over the match's
+    assertEqual(#w.asks, 2)
+    assertEqual(w.asks[1].kind, "battleground")
+    assertEqual(w.asks[2].kind, "world")
+    -- red under: an ask the settings refuse written over one that waits for combat to end
+    cfg.world = false
+    M.InCombatLockdown = function() return true end
+    both()
+    M.InCombatLockdown = function() return false end
+    fire("OnPartyFree")
+    assertEqual(#w.asks, 3)
+    assertEqual(w.asks[3].kind, "battleground")
+end))
+
+test("partyrun_same_place: a loading screen from one copy of a dungeon into the next, never outside, is seen", fresh(function(w)
+    party({ "Sefa", "Bram" })
+    go("Blackmaw Hold", "party", 36)
+    w.tick(1200)
+    kill(5)
+    fire("OnPartyComplete")
+    assertEqual(#w.asks, 1)
+    NS.addon.OnPartyWorld(NS.addon, "PLAYER_ENTERING_WORLD", false, true)
+    fire("OnPartyComplete")
+    kill(5)
+    fire("OnPartyComplete")
+    assertEqual(#w.asks, 1, "a /reload is no other copy")
+    party({ "Sefa", "Odo" })
+    local second = w.clock
+    go("Blackmaw Hold", "party", 36)
+    w.tick(1200)
+    kill(5)
+    fire("OnPartyComplete")
+    -- red under: the second complete taken for the first one said twice
+    assertEqual(#w.asks, 2)
+    assertEqual(w.asks[2].start, second)
+    assertEqual(names(w.asks[2]), "Odo,Sefa")
+end))
+
 test("partyrun_solo_match: a battleground with no party of one's own is asked about, and leaves nothing behind", fresh(function(w)
     go("Sample Gulch", "pvp", 489)
     party({ "Bram", "Lena" })

@@ -176,7 +176,7 @@ Total.
 - compat_group: a role, a spec's role and the sort of instance, plain values only
 - groups_synced: a full pass tells who is in the group, one still loading does not
 
-### test_partyrun.lua (34)
+### test_partyrun.lua (36)
 
 - partyrun_complete: the client's word that the run is complete asks at once, and only once
 - partyrun_left: out of the instance for a minute after a won boss asks; a lost one or a quick return does not
@@ -201,6 +201,8 @@ Total.
 - partyrun_alt: another character has a run of its own, and neither ends nor goes on with the first one's
 - partyrun_saved_bound: every character's old entry goes at a login, and so does one with no stamp
 - partyrun_premade: a party goes on through a battleground, whoever loads in first, and each is asked about once
+- partyrun_two_ends: a match and the party that end in one look are both asked about, in order
+- partyrun_same_place: a loading screen from one copy of a dungeon into the next, never outside, is seen
 - partyrun_solo_match: a battleground with no party of one's own is asked about, and leaves nothing behind
 - partyrun_match_after_dungeon: the dungeon left for a battleground is asked about once, and is still the party's after it
 - partyrun_repairs: the only complete, after a break for repairs, is no second run
@@ -573,13 +575,15 @@ Total.
 - talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
 - statswindow_sections: two columns of the sections there are, bosses with their place and count
 
-### test_unittip.lua (24)
+### test_unittip.lua (26)
 
 - unittip_known: every line in the mockup's order, under a spacer
 - unittip_now: someone seen only in this encounter gets no block, a rating or a note makes one
 - unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out
 - unittip_inspect_new: an inspect made in this encounter makes nobody known, an earlier one does
 - unittip_stand_together: a stranger stays one while they keep being seen, last seen is the time before
+- unittip_plate_reload: a nameplate up for long before a /reload is still the same encounter
+- unittip_purged_name: after a purge the new bearer of a noted name is a stranger again
 - unittip_who_row: a /who row is no meeting, and does not start or stretch one
 - unittip_plate: a nameplate that stays up is standing together, unhovered
 - unittip_forgotten: forgetting someone forgets the encounter too
@@ -600,7 +604,7 @@ Total.
 - unittip_perf: the block's fill is noted while a capture is on
 - unittip_sim: the group scenario ends on a sample tooltip with the block, gone with the session
 
-### test_partysummary.lua (24)
+### test_partysummary.lua (25)
 
 - summary_rows: the header's figures, and one row a member, unrated first and then by name
 - summary_ordinals: the count of groups reads as English does
@@ -622,8 +626,9 @@ Total.
 - summary_tag_close: a typed tag is added when the window closes, Escape hides it or another summary opens
 - summary_tag_scrolled: a tag typed on a row scrolled away is added at Close too
 - summary_tag_world: a tag typed as test mode starts goes to the real person
-- summary_ask_waits: an automatic summary waits while the player types in the open one
+- summary_ask_waits: an automatic summary waits until the open one is closed
 - summary_ask_waits_world: one that waits is kept through test mode and dropped with nobody left
+- summary_logout: what is typed is saved at a logout or a /reload
 - summary_modal_stays: the first automatic summary leaves a window over the cards open
 - summary_notice_world: the notice goes when test mode or a simulation starts or stops
 
@@ -1045,7 +1050,7 @@ Total.
 | test_storeclean.lua | 8 |
 | test_groups.lua | 12 |
 | test_ratings.lua | 6 |
-| test_partyrun.lua | 34 |
+| test_partyrun.lua | 36 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_stats.lua | 18 |
@@ -1064,8 +1069,8 @@ Total.
 | test_card.lua | 38 |
 | test_popup.lua | 18 |
 | test_modal.lua | 14 |
-| test_unittip.lua | 24 |
-| test_partysummary.lua | 24 |
+| test_unittip.lua | 26 |
+| test_partysummary.lua | 25 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
@@ -1098,4 +1103,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **828** |
+| **Total** | **833** |

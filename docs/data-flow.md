@@ -40,6 +40,7 @@
 | `PLAYER_ENTERING_WORLD` | `addon:OnPartyWorld` | Into or out of an instance; after the groups' row for the same event |
 | `PLAYER_ROLES_ASSIGNED` | `addon:OnPartyRoles` | The roles are read again while the units are there |
 | `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `addon:OnPartyFree` | A summary that waited for combat or death to end; back to life, the minute outside starts again |
+| `PLAYER_LOGOUT` | `addon:OnSummaryLogout`, `addon:OnCaptureLogout` | Saves a note or a tag being typed (`CardView.SettleDrafts`); moves the last time seen of everyone whose nameplate is up (`Store.PlatesNear`) |
 | `PLAYER_LOGOUT` | `addon:OnPartyLogout` | Stamps the saved group, so the next session can tell an old one |
 | `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`); otherwise one comparison |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
@@ -132,12 +133,12 @@ one again, in combat too, or test mode's sample.
 
 **What is being typed** is never lost. A tag's words stay with their person as the list scrolls or a row goes. The
 note is saved and a tag that is not blank is added when the window closes (Close or Escape), when another summary opens
-in it, and before test mode or a simulation swaps the history (`CardView.SettleDrafts`, `PartySummary.LeaveWorld`).
+in it, at a logout, and before test mode or a simulation swaps the history (`CardView.SettleDrafts`, `PartySummary.LeaveWorld`).
 Escape pressed in the tag's own box drops that tag, as its tooltip says.
 
 **It opens by itself**, so it takes nothing from the player. A window open over the cards stays, and Escape closes that
-one first (`NS.Modal.AddUnder`). While the player types in an open summary the next one waits, the newest alone, until
-the box lets go of the keys or the window closes, out of combat and alive. The notice goes when test mode or a
+one first (`NS.Modal.AddUnder`). While a summary or a notice is up the next one waits, the newest alone, until
+the window is closed or the notice gone, out of combat and alive. The notice goes when test mode or a
 simulation starts or stops.
 
 ## The unit tooltip

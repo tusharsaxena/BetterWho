@@ -29,10 +29,13 @@ local _, NS = ...
 --   * enter another instance;
 --   * go back into the same one and something proves it was reset: a boss killed on an earlier visit dies
 --     again, or the client says complete and had said so on an earlier visit. With no proof it is the same run.
+--     A loading screen inside it (not a login or a /reload) is a visit too: the group finder can bring the
+--     player from one copy straight into the next.
 -- It takes over who is here, and who left since it began. Someone not asked about yet keeps their time.
 --
 -- WHAT HOLDS AN ASK: combat, the player dead or a ghost, test mode. The ask waits in `pending` (the newest
--- one alone; more of the same run are added to it) and Deliver tries again as each ends. The minute outside
+-- one alone; more of the same run are added to it) and Deliver tries again as each ends. One that nothing
+-- holds is let through before the next is made, and one the settings refuse never takes a waiting one's place. The minute outside
 -- does not run for the dead: it starts again as they are back to life. A simulation cannot start in a group or
 -- in combat, and has its own root (below), so a real ask waits behind it by itself.
 --
@@ -104,6 +107,21 @@ local function newRun(t, kind, map, place)
         done = kind == "battleground" or nil }
 end
 
+local function switchedOn(kind)
+    local cfg = NS.db.profile.party
+    return cfg.enabled and cfg[kind]
+end
+
+-- Have `new` wait to be let through.
+local function queue(s, new)
+    if s.pending then PR.Deliver() end
+    if s.pending and not switchedOn(new.kind) then
+        counters.skipped = counters.skipped + 1
+        return
+    end
+    s.pending = new
+end
+
 -- Ask about those of `run` not asked about yet who were there for `minMinutes` as of `t`. Deliver shows it.
 local function ask(s, run, t)
     local least = (tonumber(NS.db.profile.party.minMinutes) or 0) * 60
@@ -122,7 +140,7 @@ local function ask(s, run, t)
         waits.stop = t
         for _, m in ipairs(list) do waits.members[#waits.members + 1] = m end
     else
-        s.pending = { start = again and since or run.start, stop = t, kind = run.kind, place = run.place, members = list }
+        queue(s, { start = again and since or run.start, stop = t, kind = run.kind, place = run.place, members = list })
     end
 end
 
@@ -380,8 +398,7 @@ end
 -- The run to show for the ask `p`: its members who are still known. Nil when the settings do not want it, or
 -- nobody is left.
 local function wanted(p)
-    local cfg = NS.db.profile.party
-    if not (cfg.enabled and cfg[p.kind]) then return nil end
+    if not switchedOn(p.kind) then return nil end
     local members, people = {}, home().people
     for _, m in ipairs(p.members) do
         if people[m.key] then members[#members + 1] = m end
@@ -511,9 +528,23 @@ end
 -- BOSS_KILL: encounterID, name.
 addon.OnPartyBossKill = function(_, _, id) bossDied(id) end
 
-addon.OnPartyWorld = function()
-    local s = not NS.IsStoodDown() and saved()
-    if s and (inMatch(s) or not (s.run and s.run.alone)) then look(s, PR.now()) end
+-- The party's run in the instance the player is in now, or nil.
+local function inside(s)
+    local run = s.run
+    return run and run.kind ~= "world" and not run.out and not inMatch(s) and run or nil
+end
+
+-- PLAYER_ENTERING_WORLD: isInitialLogin, isReloadingUi.
+addon.OnPartyWorld = function(_, _, isLogin, isReload)
+    local s, t = not NS.IsStoodDown() and saved(), PR.now()
+    if s and (inMatch(s) or not (s.run and s.run.alone)) then
+        local run = inside(s)
+        local visit = run and run.visit
+        look(s, t)
+        if run and not (isLogin or isReload) and inside(s) == run and run.visit == visit then
+            run.visit, run.entered = visit + 1, t
+        end
+    end
     PR.Deliver()
 end
 

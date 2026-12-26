@@ -59,6 +59,6 @@ checkout is the live game folder: never touch it. No merge to `master` without t
 | L3 | Unit tooltip block | done |
 | L4 | Stars on both cards, History column and filter | done |
 | L5 | Settings pages, test mode and simulator samples, diagnostics counts | done |
-| M1 | Docs, probes, smoke rows, perf scenarios on both clients | doing |
-| R1 | Adversarial review by workflow, fixes | doing |
+| M1 | Docs, probes, smoke rows, perf scenarios on both clients | done |
+| R1 | Adversarial review by workflow, fixes | done |
 | G1 | Owner's go-ahead, merge, clean-up, close #5 and #6 | todo |

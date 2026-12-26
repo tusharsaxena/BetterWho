@@ -1732,8 +1732,8 @@ theme, and a retired number is never reused.
 ### PARTY-26
 
 - **Client:** Both
-- **Do:** With *Show as* on Small notice, end a group and turn test mode on while the notice is up. Then set Window, keep a note box of an open summary active and end another group.
-- **Expect:** The notice goes with the start of test mode. The second summary opens only once the note box is left or the window is closed, and the note is saved.
+- **Do:** With *Show as* on Small notice, end a group and turn test mode on while the notice is up. Then set Window, leave a summary open with a word in a note box and end another group.
+- **Expect:** The notice goes with the start of test mode. The second summary opens only once the first is closed, and the note is saved.
 - **Result:**
 
 ## Inspect

@@ -222,6 +222,7 @@ addon.OnCapturePlateGone = function(_, _, unit)
     if NS.IsStoodDown() or type(unit) ~= "string" or NS.Compat.IsSecret(unit) then return end
     NS.Store.PlateDown(unit, Capture.now())
 end
+addon.OnCaptureLogout = function() NS.Store.PlatesNear(Capture.now()) end
 addon.OnCaptureTarget = function() Capture.FromUnit("target", "target") end
 addon.OnCaptureMouseover = function() Capture.FromUnit("mouseover", "mouseover") end
 
@@ -258,6 +259,7 @@ end
 local EV = NS.FEATURE_EVENTS
 EV[#EV + 1] = { "NAME_PLATE_UNIT_ADDED", "OnCaptureNameplate" }
 EV[#EV + 1] = { "NAME_PLATE_UNIT_REMOVED", "OnCapturePlateGone" }
+EV[#EV + 1] = { "PLAYER_LOGOUT", "OnCaptureLogout" }
 EV[#EV + 1] = { "PLAYER_TARGET_CHANGED", "OnCaptureTarget" }
 EV[#EV + 1] = { "UPDATE_MOUSEOVER_UNIT", "OnCaptureMouseover" }
 EV[#EV + 1] = { "GROUP_ROSTER_UPDATE", "OnCaptureRoster" }

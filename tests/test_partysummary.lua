@@ -283,7 +283,12 @@ test("summary_ask: the window by default, or a notice whose click opens it", fre
     PS.Hide()
     PS.Ask(run("Anna"))
     PS.Ask(run("Bram"))
-    assertEqual(#toast:Visible(), 1, "the newest one alone")
+    assertEqual(#toast:Visible(), 1, "one at a time")
+    assertEqual(b.line:GetText(), "Blackmaw Hold · 1 player, 1 not rated yet")
+    toast:Clear()
+    M.__fireTimers()
+    -- red under: the first of two notices taken away at once, or the second one lost
+    assertEqual(#toast:Visible(), 1)
     assertEqual(b.line:GetText(), "Blackmaw Hold · 1 player")
     for _, step in ipairs(NS.STAND_DOWN) do step() end
     assertEqual(#toast:Visible(), 0)
@@ -483,7 +488,7 @@ test("summary_tag_world: a tag typed as test mode starts goes to the real person
     assertEqual(tagWords("Anna"), "kept/good")
 end))
 
-test("summary_ask_waits: an automatic summary waits while the player types in the open one", fresh(function()
+test("summary_ask_waits: an automatic summary waits until the open one is closed", fresh(function()
     person("Anna")
     person("Bram")
     person("Odo")
@@ -497,11 +502,15 @@ test("summary_ask_waits: an automatic summary waits while the player types in th
     assertEqual(names(), "Anna")
     PS.Ask(c)
     row(1).tagLine.box:ClearFocus()
+    M.__fireTimers()
+    -- red under: one opened and not closed yet taken away, the first of two that end together among them
+    assertEqual(names(), "Anna")
     local realCombat = M.InCombatLockdown
     M.InCombatLockdown = function() return true end
+    PS.Hide()
     M.__fireTimers()
     M.InCombatLockdown = realCombat
-    assertEqual(names(), "Anna", "never in combat")
+    assertFalse(PS.IsShown(), "never in combat")
     M.__fireTimers()
     assertEqual(names(), "Odo", "the newest alone")
     assertEqual(tagWords("Anna"), "slow typist/good")
@@ -551,6 +560,19 @@ test("summary_ask_waits_world: one that waits is kept through test mode and drop
     person("Anna")
     M.__fireTimers()
     assertFalse(PS.IsShown())
+end))
+
+test("summary_logout: what is typed is saved at a logout or a /reload", fresh(function()
+    person("Anna")
+    PS.Open(run("Anna"))
+    typeTag(1, "typed at logout")
+    row(1).tagLine.box:ClearFocus()
+    typeIn(row(1).note.box, "noted at logout")
+    local _, by = NS.FeatureEvents()
+    for _, method in ipairs(by.PLAYER_LOGOUT) do NS.addon[method](NS.addon, "PLAYER_LOGOUT") end
+    -- red under: no logout step for what is still in a box
+    assertEqual(tagWords("Anna"), "typed at logout/good")
+    assertEqual(Store.Person(K("Anna")).note, "noted at logout")
 end))
 
 test("summary_modal_stays: the first automatic summary leaves a window over the cards open", function()
