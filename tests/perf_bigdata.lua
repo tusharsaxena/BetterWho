@@ -49,10 +49,14 @@ local P = {}
 -- four times on each profile (bytes 24.17 MB, calls 53 to 79, steps 31 to 50) and pinned with a read's room.
 -- prune and pruneCap re-pinned for the people cap (BetterWho#3, 2026-12-25): the day histogram (45,032 bytes)
 -- and, with both caps over, the fresh second pass's key snapshot (86,760 bytes, 97 to 102 slices).
+-- burstNew, burstDeduped and burstOne re-pinned 2026-12-26 (the UX redesign's X1): each nameplate now reads
+-- the title and the faction too (two calls), and those fields carry a person, and the table a unit is read
+-- into, past sixteen (640 bytes each). burstNearby, new with it, is the inspect's row for the same event.
 P.CEILINGS = {
-    burstNew       = { bytes = 1268000, api = 5400 },
-    burstDeduped   = { bytes = 900000, api = 5400 },
-    burstOne       = { bytes = 2900, api = 18 },
+    burstNew       = { bytes = 1445000, api = 5820 },
+    burstDeduped   = { bytes = 1013000, api = 5820 },
+    burstOne       = { bytes = 3520, api = 20 },
+    burstNearby    = { bytes = 77500, api = 615 },
     walker         = { bytes = 800, api = 0 },
     peopleWalker   = { bytes = 400, api = 0 },
     stats          = { bytes = 1000, api = 0 },
@@ -189,6 +193,14 @@ local function nameplateBurst(ctx, full)
     units("burst")
     B:frame("nameplate_burst_capital_new", burst, { setup = P.Settle, ceilings = ctx.C.burstNew })
     B:frame("nameplate_burst_capital_deduped", burst, { iters = 5, setup = P.Settle, ceilings = ctx.C.burstDeduped })
+    -- the inspect's row for the same 300 plates: each noted, the oldest note pushed out
+    B:frame("nameplate_burst_nearby", function()
+        for n = 1, 300 do NS.addon:OnInspectNameplate("NAME_PLATE_UNIT_ADDED", "nameplate" .. n) end
+    end, { iters = 5, setup = function()
+        NS.Inspect.Reset()
+        P.Settle()
+    end, ceilings = ctx.C.burstNearby })
+    NS.Inspect.Reset()
     -- the event budget (5 ms): one nameplate alone, deduped
     B:check("step", "nameplate_event", function()
         NS.addon:OnCaptureNameplate("NAME_PLATE_UNIT_ADDED", "nameplate1")

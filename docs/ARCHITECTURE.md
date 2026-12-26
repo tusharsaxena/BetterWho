@@ -77,13 +77,14 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Thirteen events in nineteen `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
+Fourteen events in twenty-two `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
 dispatcher): `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test mode); the sighting
 sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `PLAYER_TARGET_CHANGED`,
 `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`); groups with you in
 `modules/Groups.lua` (`GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`, `CHAT_MSG_LOOT`,
-`PLAYER_LOGOUT`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `PLAYER_TARGET_CHANGED`,
-`GROUP_ROSTER_UPDATE`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE`; `ADDON_LOADED`
+`PLAYER_LOGOUT`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
+`PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`,
+`PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE`; `ADDON_LOADED`
 for Blizzard's Who list (`modules/WhoHook.lua`) and the Group Finder's applicant painter
 (`modules/Hooks.lua`); and `CHAT_MSG_SYSTEM`, the shift-click's `/who` line read for a few seconds
 (`modules/Hooks.lua`). The stand-down drops them and the stand-up re-registers them
@@ -120,7 +121,7 @@ someone else can still be merged; a lost reply waits for *Reply timeout*; a quer
 one level, class and race ends the search on the floor ("50+ (could not split further)"). With
 *Replace /who output* off, Blizzard's Who list opens on a Better Who search as on a typed `/who`. Zone
 names are compared as the client reports them (enUS capitals only). Groups with you and inspects are
-stored whatever the sighting exclusions say; WoW Forever stores no talents and its applicant rows get
+stored whatever the sighting exclusions say; WoW Forever stores the points in each talent tree and no loadout string, and its applicant rows get
 no button. A saved search of several terms is edited as text. The History, Insights and Guilds reads run a step a frame
 and land in O(1). Test mode
 and the simulator never write the real history; the capture engine still records under test mode. `/bw`
@@ -150,7 +151,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 on 2026-12-24) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (69 on 2026-12-26) |
+| `compat-layer.md` | Present | `core/Compat.lua` and `core/CompatInspect.lua` hold more than three function members (76 on 2026-12-26) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Five messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |

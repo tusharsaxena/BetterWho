@@ -83,7 +83,9 @@ spill rule).
   player has left, cannot be inspected or is out of range is dropped rather than retried (the next
   target change or roster pass asks again). It is stored whatever the sighting exclusions say, and
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are a Retail loadout
-  string; WoW Forever stores none (probe P-TALENTS).
+  string and the points in each tree; WoW Forever stores the points alone (probe P-TALENTS).
+- Nearby inspects (the UX redesign's X1) are kept for 500 players at most, the newest; the PvP figures come
+  only from an inspect this addon sent, and are left out when another addon inspects over it.
 
 ## The window, the card and the popup
 

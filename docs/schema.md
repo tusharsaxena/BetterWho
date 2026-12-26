@@ -22,6 +22,7 @@
 | `capture.who`, `capture.world`, `capture.capitals` | `true`, `true`, `true` | Capture > General's three Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source, sightings in capital cities (`defaults/Capitals.lua`) |
 | `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
 | `capture.inspect` | `true` | Card > Gear's *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
+| `capture.inspectNearby` | `true` | Card > Gear's *Inspect nearby players*, under *Inspect automatically*: the players on nameplates and under the mouse too, when no other inspect waits; read by `modules/Inspect.lua` (`NS.Inspect.Nearby`) |
 | `capture.reinspect` | `3600` | Card > Gear's *Re-inspect delay (seconds)* (300 to 86400); cached on `NS.Inspect.TTL` by `NS.PageRows.ApplyCache`: an automatic inspect inside this many seconds of the person's last one is not sent |
 | `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | Hooks > Popup card's four rows (the applicant row on Retail only), each calling `NS.Hooks.Sync`; read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the popup card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
 | `hooks.who`, `hooks.whoFrame` | `true`, `true` | Search > General's two switches, each calling `NS.WhoHook.Sync`; read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
@@ -61,7 +62,7 @@
 
 | Table | Shape |
 |---|---|
-| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone}}, contacted, inspect, groups` |
+| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone}}, contacted, inspect, groups, title, guildRank, faction, mplus = {score, t}` |
 | `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
@@ -76,8 +77,24 @@ inspect or a group, or bare with a note) has none.
 
 **`tags`** is nil until the first tag.
 
+**What a unit shows** (the UX redesign's X1): `title`, `guildRank`, `faction` and `mplus` come from units
+the client shows (a target, a nameplate, the mouse, a group member, an inspect); a `/who` row knows none
+of them and leaves them alone. All four are optional, so an older person simply has none and there is no
+migration. An answer the client does not give, or a secret one, never clears what is known.
+- `title` is a pattern with one `%s` where the name stands (`"Sergeant %s"`), nil for none or unknown; a
+  unit known to wear no title clears it. Only `NS.Store.Titled(person[, name])` fills it in: it takes the
+  stored text for data, so a damaged pattern gives the bare name.
+- `guildRank` is stored only with the guild it belongs to, and goes when the guild changes or is known to
+  be none.
+- `faction` is the client's token (`"Alliance"`, `"Horde"`).
+- `mplus` is the season's Mythic+ rating and when it was read, from a target, a group member or an inspect
+  only (Retail); 0 is taken for unknown.
+
+They are refreshed by a sighting inside the cooldown too, which then says `PERSON_UPDATED` only when one of
+them, the level, the guild or the last seen changed.
+
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, pvp, nearby }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
@@ -89,6 +106,14 @@ decides when to inspect; `NS.Store.SetInspect` writes. Each read replaces the la
 slot keeps the link already known for the same item (and is then `item`); a slot whose item changed or
 went takes the new state. A secret field is dropped; a read with neither an item nor an item level stores
 nothing. An inspect counts as meeting the person for *Keep people for*.
+`trees` is the points spent in each talent tree, `{{name, icon, points}}` in tree order: WoW Forever's
+class trees; Retail's class, specialization and active hero trees (`icon` nil for the class and the hero
+tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, shuffle, blitz} }`: the
+honor level, the honorable kills and Retail's ratings, a zero rating left out and `ratings` nil with none.
+A read that could not ask for them keeps the last ones; the trees go when the specialization changes.
+`nearby` is `true` while only the nearby pass has inspected the person; an inspect of the target, the
+group or by hand clears it for good. All three are absent from an older inspect. At most
+`NS.Store.NEARBY_CAP` (500) nearby inspects are kept: see **Retention**.
 
 **Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, instance,
 difficulty, loot = {{t, link}}}}`, oldest first. `modules/Groups.lua` decides when an entry opens
@@ -128,7 +153,8 @@ known "no guild" and does.
 
 **Retention.** `NS.Store.Prune(now, budgetMs)` runs in slices: sightings older than
 `retention.sightingsDays`, then the per-person cap, then people not seen for `retention.peopleDays`
-(never one with a note or a tag), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
+(never one with a note or a tag), the oldest inspects only the nearby pass made past
+`NS.Store.NEARBY_CAP` (500; the person stays, and a note, a tag or a group with you keeps the inspect), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
 recently met first, whole days, never one with a note or a tag; BetterWho#3) and the global cap
 (`NS.Store.GLOBAL_CAP`, 150,000 sightings, kept at that by BW-PERF's scenarios,
 [performance.md](performance.md)), dropping whole hours, oldest first, until the total fits (with both

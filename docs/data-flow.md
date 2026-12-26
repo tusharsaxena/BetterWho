@@ -25,6 +25,9 @@
 | `CHAT_MSG_LOOT` | `addon:OnGroupsLoot` | While grouped, another member's loot goes on their open entry |
 | `PLAYER_LOGOUT` | `addon:OnGroupsLogout` | Stamps the open entries, so the next session can close the stale ones where they were last seen |
 | `INSPECT_READY` | `addon:OnInspectReady` | The inspect in flight (or anyone's, for a player in sight) is read a moment later and stored (`modules/Inspect.lua`) |
+| `INSPECT_HONOR_UPDATE` | `addon:OnInspectHonor` | The last inspect's PvP figures are in; a flight held for them reads and ends |
+| `NAME_PLATE_UNIT_ADDED` | `addon:OnInspectNameplate` | A player's nameplate is noted for a nearby inspect; after the capture row for the same event |
+| `UPDATE_MOUSEOVER_UNIT` | `addon:OnInspectMouseover` | The same for the player under the mouse |
 | `PLAYER_TARGET_CHANGED` | `addon:OnInspectTarget` | An automatic inspect of the target, when another player |
 | `GROUP_ROSTER_UPDATE` | `addon:OnInspectRoster` | An automatic inspect of each member, a second after a burst settles |
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
@@ -79,6 +82,19 @@ whose item has an id but no link yet is `pending`: the client is asked to load t
 the last read the client's inspect is
 released. No reply within `Inspect.READY_TIMEOUT` (4 s) ends the flight. The stand-down releases an
 inspect in flight and forgets the queue.
+
+**Whose figures.** The talent trees and PvP figures come from calls that name no player: they answer for
+the client's last inspect. The trees are read only while the last `INSPECT_READY` was this player's and
+nobody has asked since. The PvP figures are read only for a flight of our own that nobody took over, once
+`INSPECT_HONOR_UPDATE` has come since it was sent; the flight waits for that event `Inspect.HONOR_WAIT`
+(1.5 s) at most. The first update after an earlier inspect that never got its own is not used.
+
+**Nearby players** (`capture.inspectNearby`). A nameplate or the mouse notes a recorded player, the newest
+`Inspect.NEARBY_QUEUE` (8), and one is inspected when nothing is queued, `Inspect.NEARBY_SPACING` (10 s)
+after the last inspect, out of combat, inside the same TTL and never where `NS.Capture.IsExcluded` says no.
+One who has gone is dropped. The inspect is stored with `nearby = true`; a target, group or manual request
+takes it over. The prune keeps the newest `NS.Store.NEARBY_CAP` (500), and a session runs one after every
+`Inspect.NEARBY_PRUNE` (250) stored.
 
 ## The /who search
 

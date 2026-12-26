@@ -35,7 +35,8 @@
     timeout (seconds) (`search.replyTimeout`, 2 to 30). The two switches call `NS.WhoHook.Sync`.
 - **Card**
   - *Gear*: Inspect automatically (`capture.inspect`, grayed while Record in the open world is off),
-    Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
+    Inspect nearby players (`capture.inspectNearby`, grayed while Inspect automatically or Record in the
+    open world is off), Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
     automatically is off).
 - **Hooks**
   - *Popup card*: Shift-click a name in chat (`hooks.shiftClick`), Show Better Who on chat name menus
@@ -81,6 +82,8 @@
 | The prune's pace | `modules/Capture.lua` `PRUNE_DELAY`, `PRUNE_MS`, `PRUNE_STEP` | 10 seconds after login, 4 ms a slice, a slice a frame | A frame-budget value with no player meaning | The perf budgets change | 2026-12-25, BW-SETTINGS |
 | The server's rows per `/who` reply | `modules/WhoRunner.lua` `Runner.CAP` | 50 | A client limit (P-WHO3) | The server changes its cap | 2026-12-25, BW-SETTINGS |
 | The chat's quiet time after a reply | `modules/WhoHook.lua` `Hook.GRACE` | 2 seconds | A value with no player meaning: it only covers a chat line that trails the reply | A player sees a stray `/who` line | 2026-12-25, BW-SETTINGS |
+| The nearby pass's pacing | `modules/Inspect.lua` `NEARBY_SPACING`, `NEARBY_QUEUE`, `HONOR_WAIT` | 10 seconds, 8 players, 1.5 seconds | Client limits on inspect traffic shared with every addon; the pass must never be felt | The client relaxes its inspect throttle | 2026-12-26, UX redesign X1 |
+| The nearby inspects kept | `modules/Store.lua` `Store.NEARBY_CAP` | 500 inspects | Keeps the saved file and its load small in a crowded city; anyone with a note, a tag, a group with you or a fuller inspect is not counted | Players ask for more | 2026-12-26, UX redesign X1 |
 | The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
 | Group entries and loot per person | `modules/Store.lua` `GROUPS_CAP`, `LOOT_CAP` | 50 groups, 30 items a group | A storage bound with no player meaning | A player asks for a longer With you timeline | 2026-12-25, BW-SETTINGS |
 | Names listed in a saved search's change line | `modules/Saved.lua` `S.NAMES_SHOWN` | 8 | Complex window geometry (options-ui-§25): the tooltips of a saved search's three figures | A player asks for more names | 2026-12-25, BW-SETTINGS |

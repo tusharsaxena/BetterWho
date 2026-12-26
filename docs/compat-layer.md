@@ -9,6 +9,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 - A value that may be a 12.0 secret is checked with the library's `IsSecret` (else one
   `issecretvalue` rung) and never answered, stored or joined.
 - A missing API answers its documented absent value and never raises.
+- `core/CompatInspect.lua` is the seam's second file, for what a unit and an inspect say past the gear; it
+  loads straight after `core/Compat.lua`, before `core/SimSetup.lua` wraps the members.
 - `core/Compat.lua` is the one file that reads a `WOW_PROJECT_*` constant or
   `RegionalUniqueNamesEnabled`; every other file asks `NS.Compat` (clients-§3).
 
@@ -46,7 +48,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InInspectRange(unit)` | whether `unit` is in inspect range (true with no API, false for a secret) | `CheckInteractDistance` |
 | `NotifyInspect(unit)` | asks the client to inspect `unit`; answers whether it was called | `NotifyInspect` |
 | `ClearInspectPlayer()` | releases the client's inspect target | `ClearInspectPlayer` |
-| `IsInspectFrameShown()` | whether Blizzard's inspect window is open | `InspectFrame` |
+| `IsInspectFrameShown()` | whether Blizzard's inspect window, or its talent window over an inspected player, is open | `InspectFrame`, `PlayerSpellsFrame` |
 | `HookNotifyInspect(fn)` | runs `fn` after anyone's `NotifyInspect` (installed once) | `hooksecurefunc` |
 | `InventoryItemLink(unit, slot)` | the inspected unit's item link in `slot`, or nil (empty, secret) | `GetInventoryItemLink` |
 | `InventoryItemID(unit, slot)` | the id of the item in `slot`, known before its link; nil for an empty slot, and nil with a second value of true for a secret id | `GetInventoryItemID` |
@@ -54,6 +56,13 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InspectItemLevel(unit)` | the inspected unit's equipped item level, nil for 0 or a secret | `C_PaperDollInfo.GetInspectItemLevel` |
 | `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
 | `InspectTalents(unit)` | the inspected unit's loadout import string; Retail only (declared), nil on WoW Forever | `C_Traits.GenerateInspectImportString` |
+| `InspectTrees(specID, classToken)` | the inspected player's points by talent tree, `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
+| `HasInspectPvP()` | whether the client has inspect PvP figures at all | `GetInspectHonorData` |
+| `InspectPvP()` | the inspected player's `{ honor, kills, ratings }`; takes no unit; the ratings on Retail only | `GetInspectHonorData`, `GetInspectArenaData`, `C_PaperDollInfo` |
+| `UnitTitle(unit, name)` | the unit's title as a pattern with `%s` for the name, `false` for plainly none, nil for unknown or secret | `UnitPVPName` |
+| `UnitGuild(unit)` | the unit's guild and rank, each nil when unknown or secret | `GetGuildInfo` |
+| `UnitFaction(unit)` | the unit's faction token, or nil | `UnitFactionGroup` |
+| `MythicPlusRating(unit)` | the unit's Mythic+ rating this season, nil for 0; Retail only (declared) | `C_PlayerInfo.GetPlayerMythicPlusRatingSummary` |
 | `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
 | `HookSetItemRef(fn)` | runs `fn(link, text, button, frame)` after every chat hyperlink click (installed once) | `hooksecurefunc`, `SetItemRef` |
 | `IsChatLinkClick()` | whether the click in progress is the chat-link modified click (shift) | `IsModifiedClick("CHATLINK")` |
@@ -84,7 +93,7 @@ The client and name members and `PlayerClass` are pure: the simulator never wrap
 `IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
 `HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
-through `InspectTalents`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
+through `InspectTalents`, and `core/CompatInspect.lua`'s seven), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 
 ## The probed seams
