@@ -58,6 +58,26 @@ function Compat.IsAchievementWindowShown()
   return frameIs(_G.AchievementFrame, "IsShown") or frameIs(_G.StatisticsFrame, "IsVisible")
 end
 
+-- Blizzard's comparison panel hears INSPECT_ACHIEVEMENT_READY from the moment Blizzard_AchievementUI loads, open or
+-- not, whoever asked. Outside a comparison its category is "summary", which GetCategoryNumAchievements refuses with
+-- an error (Blizzard_AchievementUI.lua:882 and :3006, both clients). So it does not hear the answers to ours.
+local READY = "INSPECT_ACHIEVEMENT_READY"
+local quieted   -- the panel, while we keep it from listening
+
+--- Keep Blizzard's comparison panel, if it is loaded and listens, from hearing INSPECT_ACHIEVEMENT_READY.
+function Compat.QuietComparisonPanel()
+  local f = _G.AchievementFrameComparison
+  if type(f) ~= "table" or type(f.IsEventRegistered) ~= "function" or not f:IsEventRegistered(READY) then return end
+  f:UnregisterEvent(READY)
+  quieted = f
+end
+
+--- Let the panel hear it again, if it was QuietComparisonPanel that stopped it.
+function Compat.RestoreComparisonPanel()
+  if quieted then quieted:RegisterEvent(READY) end
+  quieted = nil
+end
+
 --- Ask the server to compare with `unit`; INSPECT_ACHIEVEMENT_READY names them when the answer is in.
 --- @param unit string
 --- @return boolean asked

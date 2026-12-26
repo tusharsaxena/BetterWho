@@ -42,6 +42,7 @@
 | `DUEL_REQUESTED`, `DUEL_TO_THE_DEATH_REQUESTED` | `addon:OnInspectDuel` | An automatic inspect of the challenger, when a unit in sight has the name |
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 | `INSPECT_ACHIEVEMENT_READY` | `addon:OnStatisticsReady` | The achievement comparison we asked for has its answer: the figures are read, some a frame (`modules/InspectStats.lua`) |
+| `ADDON_LOADED` | `addon:OnStatisticsAddonLoaded` | Blizzard's achievement window loaded while its panel is to hear none of our answers |
 | `PLAYER_REGEN_ENABLED` | `addon:OnStatisticsRegen` | Combat's end moves the statistics queue on; shares the event with the inspect cache's row through the dispatcher |
 | `LFG_COMPLETION_REWARD`, `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE` | `addon:OnPartyComplete` | The client says the run is complete, so the party summary is asked for (`modules/PartyRun.lua`) |
 | `ENCOUNTER_END` | `addon:OnPartyEncounter` | A won encounter: leaving the instance is now the end of the run |

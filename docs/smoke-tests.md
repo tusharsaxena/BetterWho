@@ -34,7 +34,7 @@ theme, and a retired number is never reused.
 | CAPTURE-1..9 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction |
 | GROUPS-1..7 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..30 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
+| INSPECT-1..31 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
@@ -2045,6 +2045,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Join a raid and, while its members are still being inspected, untick Card > *Inspect automatically*. Read `/bwho diagnostics` twice, a minute apart. Tick it again.
 - **Expect:** `sent` does not grow between the two.
+- **Result:**
+
+### INSPECT-31
+
+- **Client:** Both
+- **Do:** With Lua errors on, open your achievement window and close it. Then inspect several players and wait a few seconds after each. Afterwards right-click a player and choose Compare Achievements.
+- **Expect:** No Lua error naming Blizzard_AchievementUI, and the players' statistics are on their cards. The comparison window fills with that player's points and achievements as always.
 - **Result:**
 
 ## /who hooks

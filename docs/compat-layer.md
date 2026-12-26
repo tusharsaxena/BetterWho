@@ -101,6 +101,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `HasStatistics()` | whether this client can compare statistics with another player | the comparison's functions |
 | `IsAchievementWindowShown()` | whether the achievement window, or WoW Forever's statistics window, is open | `AchievementFrame`, `StatisticsFrame` |
 | `StartComparison(unit)` | clears the last comparison and asks for `unit`'s; answers whether it asked | `ClearAchievementComparisonUnit`, `SetAchievementComparisonUnit` |
+| `QuietComparisonPanel()` | keeps Blizzard's comparison panel, if loaded, from hearing `INSPECT_ACHIEVEMENT_READY` | `AchievementFrameComparison` |
+| `RestoreComparisonPanel()` | lets it hear again, if we stopped it | `AchievementFrameComparison` |
 | `ClearComparison()` | lets the client's comparison go | `ClearAchievementComparisonUnit` |
 | `HookComparison(fn)` | runs `fn("set")` or `fn("clear")` after anyone's comparison call (installed once) | `hooksecurefunc` on the two |
 | `ComparisonStatistic(id)` | the compared player's figure for statistic `id`, as the client's own text, or nil | `GetComparisonStatistic` |

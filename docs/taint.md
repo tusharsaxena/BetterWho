@@ -32,7 +32,10 @@ Another player's statistics come through the client's achievement comparison:
 reads and `ClearAchievementComparisonUnit()` lets go. All four are client functions; none runs Blizzard Lua.
 Blizzard's achievement window uses the same one comparison, so Better Who asks for none, reads none and
 clears none while that window (`AchievementFrame`, or WoW Forever's `StatisticsFrame`) is open. The two frames
-are only asked whether they are shown. Two `hooksecurefunc` post-hooks, on the ask and on the
+are only asked whether they are shown. Blizzard's hidden comparison panel (`AchievementFrameComparison`) hears every
+answer once its addon is loaded and raises an error at one it did not ask for, so from our first question on it is
+unregistered from `INSPECT_ACHIEVEMENT_READY`, and registered again when anyone else compares or Better Who stands
+down. That is a frame method on an unprotected frame: no field of it is written and none of its functions is called. Two `hooksecurefunc` post-hooks, on the ask and on the
 clear (`NS.Compat.HookComparison`), tell when someone else took the comparison; they read nothing and write
 only Better Who's own flag. Nothing is asked for in combat.
 
