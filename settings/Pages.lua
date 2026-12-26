@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- settings/Pages.lua — the six feature pages (BW-SETTINGS, spec §9), between General
+-- settings/Pages.lua — the eight feature pages (BW-SETTINGS, spec §9), between General
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
 --   Capture   General (the three Record switches, Ignore nameplates in capital cities, Sighting cooldown) and Never record, a host tab
@@ -8,6 +8,9 @@ local addonName, NS = ...
 --   Card      Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
 --             Re-inspect delay.
 --   Hooks     Popup card: shift-click, the two menu entries, the applicant button (Retail).
+--   Party Summary  General: the switch and Window or Small notice, the groups it asks about and the shortest
+--             one, Tag Tank, Healer and DPS.
+--   Tooltip   General: the switch, Show in combat and the key it waits for, then a switch per line (Raider.IO score on Retail).
 --   Recruit   Message: the recruit message.
 --   Data      History: the three retention rows, then the storage readout, Clean up capital nameplates and Purge history… last
 --             (options-ui-§21's data-lifetime family).
@@ -196,6 +199,10 @@ local PAGES = {
       tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
     { key = "hooks", title = L["Hooks"],
       tip = L["Restore every Hooks setting on this profile to its default: the popup card's ways in."] },
+    { key = "party", title = L["Party Summary"],
+      tip = L["Restore every Party Summary setting on this profile to its default: how the summary shows, the groups it asks about and the role tags."] },
+    { key = "tooltip", title = L["Tooltip"],
+      tip = L["Restore every Tooltip setting on this profile to its default: when the lines show, and which ones."] },
     { key = "recruit", title = L["Recruit"],
       tip = L["Restore every Recruit setting on this profile to its default: the recruit message."] },
     { key = "data", title = L["Data"],

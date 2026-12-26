@@ -27,9 +27,9 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (22)
+### test_settings.lua (29)
 
-- settings: the pages register General, the six feature pages, then Profiles
+- settings: the pages register General, the eight feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
 - settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
 - settings: a /bwho set past a number row's range is held inside it (options-ui-§28)
@@ -51,6 +51,13 @@ Total.
 - settings: Clean up capital nameplates counts, asks with both numbers, removes and says so
 - settings: the recruit message reaches the recruiting view's Whisper
 - settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
+- settings: the Party Summary and Tooltip pages lay their rows out as the mockup does
+- settings: every party and tooltip row grays while its page's first switch is off, and says so
+- settings: the two dropdowns offer their values in order, and the slash takes those and no other
+- settings: the shortest group runs from 0 to 30 minutes, one at a time, and the slash stays inside
+- settings: the Raider.IO score line is Retail's alone, on the page too
+- settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, and does without it
+- settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
 
 ### test_locale.lua (5)
 
@@ -925,7 +932,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 22 |
+| test_settings.lua | 29 |
 | test_locale.lua | 5 |
 | test_database.lua | 7 |
 | test_bus.lua | 3 |
@@ -985,4 +992,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **727** |
+| **Total** | **734** |

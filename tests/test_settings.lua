@@ -1,5 +1,6 @@
--- tests/test_settings.lua — the six feature pages (BW-SETTINGS; settings/PageRows.lua and
--- settings/Pages.lua): Capture, Search, Card, Hooks, Recruit and Data, between General and Profiles.
+-- tests/test_settings.lua — the eight feature pages (BW-SETTINGS; settings/PageRows.lua and
+-- settings/Pages.lua): Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data, between
+-- General and Profiles.
 --
 -- Each new setting is pinned the way options-ui-§28 asks: its default reproduces what the addon did
 -- before the row existed (§26), a `/bwho set` past its range is held inside it, and the value
@@ -11,12 +12,13 @@
 local T = _G.BW_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
-local FEATURE_PAGES = { "capture", "search", "card", "hooks", "recruit", "data" }
+local FEATURE_PAGES = { "capture", "search", "card", "hooks", "party", "tooltip", "recruit", "data" }
 
 -- Every feature row's path and the value the addon used before the row existed (§26): the literal
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
 -- its feature, on by default as the UX redesign's spec sets it (2026-12-26); Read
--- statistics when inspecting and Ignore nameplates in capital cities as the second feedback round does.
+-- statistics when inspecting and Ignore nameplates in capital cities as the second feedback round does. The party
+-- summary's and the unit tooltip's came with their features too, on as the owner ruled (2026-12-26).
 local TODAY = {
     ["capture.who"] = true, ["capture.world"] = true, ["capture.capitals"] = true,
     ["capture.cooldown"] = 3600, ["capture.inspect"] = true, ["capture.reinspect"] = 3600,
@@ -27,6 +29,11 @@ local TODAY = {
     ["recruit.message"] = "Hi {name}! My guild is recruiting. Would you like an invite?",
     ["global.retention.sightingsDays"] = 30, ["global.retention.peopleDays"] = 365,
     ["global.retention.perPerson"] = 50,
+    ["party.enabled"] = true, ["party.show"] = "window", ["party.dungeon"] = true, ["party.raid"] = true,
+    ["party.world"] = true, ["party.battleground"] = true, ["party.minMinutes"] = 2, ["party.roleTags"] = true,
+    ["tooltip.enabled"] = true, ["tooltip.combat"] = true, ["tooltip.modifier"] = "none",
+    ["tooltip.rating"] = true, ["tooltip.tags"] = true, ["tooltip.note"] = true, ["tooltip.groups"] = true,
+    ["tooltip.seen"] = true, ["tooltip.gear"] = true, ["tooltip.raiderio"] = true,
 }
 
 local function rowsOn(NS, page)
@@ -60,12 +67,12 @@ local function clickTab(ctx, key)
     error("no tab " .. tostring(key))
 end
 
-test("settings: the pages register General, the six feature pages, then Profiles", function()
+test("settings: the pages register General, the eight feature pages, then Profiles", function()
     local NS = T.enableAddon()
     local keys = {}
     for _, page in ipairs(NS.Helpers.__pages()) do keys[#keys + 1] = page.key end
     -- red under: the feature pages registered after Profiles, or one of them missing
-    assertEqual(table.concat(keys, ","), "general,capture,search,card,hooks,recruit,data,profiles")
+    assertEqual(table.concat(keys, ","), "general,capture,search,card,hooks,party,tooltip,recruit,data,profiles")
 end)
 
 test("settings: every feature row defaults to what the addon did before the row (options-ui-§26)", function()
@@ -83,7 +90,7 @@ test("settings: every feature row defaults to what the addon did before the row 
     end
     local zones = NS.FindSchemaRow("capture.zones")
     assertTrue(zones ~= nil and type(zones.default) == "table" and #zones.default == 0, "the zone list starts empty")
-    assertEqual(seen, 20)
+    assertEqual(seen, 38)
 end)
 
 test("settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number", function()
@@ -444,7 +451,7 @@ test("settings: every feature page draws each of its tabs; Data ends with the re
     local NS = T.enableAddon()
     local tabs = {
         capture = "General|Never record", search = "General", card = "Gear", hooks = "Popup card",
-        recruit = "Message", data = "History",
+        party = "General", tooltip = "General", recruit = "Message", data = "History",
     }
     for _, page in ipairs(FEATURE_PAGES) do
         local ctx = showPage(NS, page)
@@ -460,4 +467,165 @@ test("settings: every feature page draws each of its tabs; Data ends with the re
     assertTrue(text:find("people", 1, true) ~= nil and text:find("sightings", 1, true) ~= nil, text)
     local ctx = showPage(NS, "capture")
     clickTab(ctx, "Never record")
+end)
+
+-- ── the Party Summary and Tooltip pages (#5, #6) ─────────────────────────────────────────────
+
+-- Each page's rows as "subsection: label, label", in order, as the approved mockup lays them out.
+local function outline(NS, page)
+    local out, last = {}, nil
+    for _, row in ipairs(rowsOn(NS, page)) do
+        if row.subgroup ~= last then
+            out[#out + 1] = tostring(row.subgroup) .. ": " .. row.label
+            last = row.subgroup
+        else
+            out[#out] = out[#out] .. ", " .. row.label
+        end
+    end
+    return out
+end
+
+test("settings: the Party Summary and Tooltip pages lay their rows out as the mockup does", function()
+    local NS = T.NS
+    -- red under: a row out of its place, or under another heading
+    assertEqual(table.concat(outline(NS, "party"), " | "),
+        "When a group ends: Show the party summary, Show as"
+        .. " | For these groups: Dungeons, Raids, Open-world parties, Battlegrounds, Shortest group to ask about (minutes)"
+        .. " | Tags: Tag Tank, Healer and DPS")
+    assertEqual(table.concat(outline(NS, "tooltip"), " | "),
+        "Players you know: Show in unit tooltips, Show in combat, Only while holding"
+        .. " | Lines: Rating, Tags, Note, Groups together, Last seen, Gear and talents, Raider.IO score")
+end)
+
+test("settings: every party and tooltip row grays while its page's first switch is off, and says so", function()
+    local NS = T.enableAddon()
+    for page, needs in pairs({ party = "Needs Show the party summary.", tooltip = "Needs Show in unit tooltips." }) do
+        local rows = rowsOn(NS, page)
+        assertEqual(rows[1].path, page .. ".enabled")
+        assertEqual(rows[1].disabledIf, nil, "the switch itself never grays")
+        for i = 2, #rows do
+            local row = rows[i]
+            assertTrue(type(row.disabledIf) == "function", row.path .. " depends on the switch")
+            assertFalse(row.disabledIf(row), row.path .. " is live while it is on")
+            NS.SetByPath(page .. ".enabled", false)
+            -- red under: a row that ignores the switch, the tag row included
+            assertTrue(row.disabledIf(row), row.path .. " grays while it is off")
+            NS.SetByPath(page .. ".enabled", true)
+            assertEqual(tipOf(row):sub(-#needs), needs, row.path .. "'s last sentence")
+        end
+    end
+end)
+
+test("settings: the two dropdowns offer their values in order, and the slash takes those and no other", function()
+    local NS = T.enableAddon()
+    local want = {
+        ["party.show"] = { "window=Window|notice=Small notice", "notice" },
+        ["tooltip.modifier"] = { "none=No key|shift=Shift|ctrl=Ctrl|alt=Alt", "alt" },
+    }
+    for path, w in pairs(want) do
+        local row, seen = NS.FindSchemaRow(path), {}
+        for i, v in ipairs(row.values) do seen[i] = v.value .. "=" .. v.text end
+        assertEqual(row.widget, "Dropdown")
+        assertEqual(table.concat(seen, "|"), w[1], path .. "'s choices")
+        NS.Slash:OnSlash("set " .. path .. " " .. w[2])
+        assertEqual(NS.GetSetting(path), w[2], path .. " from the slash")
+        NS.Slash:OnSlash("set " .. path .. " sideways")
+        -- red under: a string row with no values (the slash stores anything)
+        assertEqual(NS.GetSetting(path), w[2], path .. " refuses a value it does not offer")
+    end
+end)
+
+test("settings: the shortest group runs from 0 to 30 minutes, one at a time, and the slash stays inside", function()
+    local NS = T.enableAddon()
+    local row = NS.FindSchemaRow("party.minMinutes")
+    assertEqual(row.min .. "," .. row.max .. "," .. row.step, "0,30,1")
+    NS.Slash:OnSlash("set party.minMinutes 99")
+    -- red under: a row with no max
+    assertTrue(NS.GetSetting("party.minMinutes") <= 30)
+    NS.Slash:OnSlash("set party.minMinutes 0")
+    assertEqual(NS.GetSetting("party.minMinutes"), 0, "0 asks about every group")
+end)
+
+test("settings: the Raider.IO score line is Retail's alone, on the page too", function()
+    local NS = T.enableAddon()
+    assertEqual(table.concat(NS.FindSchemaRow("tooltip.raiderio").clients or {}, ","), "retail")
+    local ctx, drawn = showPage(NS, "tooltip"), {}
+    local function walk(w)
+        local label = w.labelText or w.__label or w.label
+        if type(label) == "string" then drawn[label] = true end
+        for _, c in ipairs(w.children or {}) do walk(c) end
+    end
+    walk(ctx.scroll)
+    assertTrue(drawn["Gear and talents"], "the page's rows are drawn")
+    -- red under: the row without its clients gate
+    assertEqual(drawn["Raider.IO score"] == true, not T.forever)
+end)
+
+test("settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, and does without it", function()
+    local NS = T.enableAddon()
+    local real, calls = NS.UnitTip, 0
+    NS.UnitTip = nil
+    assertTrue(NS.SetByPath("tooltip.note", false), "no unit tooltip module: the row still saves")
+    NS.UnitTip = {}
+    assertTrue(NS.SetByPath("tooltip.note", true), "nor one with nothing to call")
+    local seen
+    NS.UnitTip = { ApplySettings = function() calls, seen = calls + 1, NS.db.profile.tooltip.combat end }
+    for _, row in ipairs(rowsOn(NS, "tooltip")) do
+        calls = 0
+        if row.type == "bool" then NS.SetByPath(row.path, false) else NS.SetByPath(row.path, "shift") end
+        -- red under: a tooltip row with no onChange
+        assertEqual(calls, 1, row.path .. " applies")
+    end
+    assertEqual(seen, false, "it reads the new value")
+    calls = 0
+    NS.Helpers.RestoreDefaults("tooltip")
+    assertTrue(calls > 0 and seen == true, "the page's Defaults")
+    local own = NS.db:GetCurrentProfile()
+    for name, act in pairs({
+        switch = function() NS.db:SetProfile("Other") end,
+        reset = function() NS.ResetProfileCounted(NS.db) end,
+        copy = function() NS.db:CopyProfile(own) end,
+    }) do
+        calls = 0
+        act()
+        -- red under: PR.ApplyCache leaving the unit tooltip out
+        assertTrue(calls > 0, "a profile " .. name)
+    end
+    NS.UnitTip = real
+end)
+
+test("settings: each page's Defaults, Reset all settings and a profile switch cover the new rows", function()
+    local NS = T.enableAddon()
+    local function change(page)
+        for _, row in ipairs(rowsOn(NS, page)) do
+            local other = { ["party.show"] = "notice", ["party.minMinutes"] = 7, ["tooltip.modifier"] = "ctrl" }
+            local v = other[row.path]
+            if v == nil then v = false end
+            assertTrue(NS.SetByPath(row.path, v), row.path)
+            assertEqual(NS.GetSetting(row.path), v)
+        end
+    end
+    -- a page's Defaults leaves a row this client does not draw alone (the library's rule)
+    local function atDefaults(page, why, drawnOnly)
+        for _, row in ipairs(rowsOn(NS, page)) do
+            local skip = drawnOnly and row.clients and T.forever
+            assertEqual(skip and row.default or NS.GetSetting(row.path), row.default, row.path .. " after " .. why)
+        end
+    end
+    for _, page in ipairs({ "party", "tooltip" }) do
+        change(page)
+        -- red under: a row kept on another page, or out of the profile
+        showPage(NS, page).panel.defaultsOnClick()
+        atDefaults(page, "the page's Defaults", true)
+        change(page)
+        NS.ResetProfileCounted(NS.db)
+        atDefaults(page, "Reset all settings")
+        change(page)
+        local own = NS.db:GetCurrentProfile()
+        NS.db:SetProfile("Fresh " .. page)
+        atDefaults(page, "a switch to a new profile")
+        NS.db:SetProfile(own)
+        assertEqual(NS.GetSetting(page .. ".enabled"), false, "and back")
+        NS.ResetProfileCounted(NS.db)
+    end
 end)
