@@ -59,9 +59,10 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InspectTrees(specID, classToken)` | the inspected player's points by talent tree, `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
 | `HasInspectPvP()` | whether the client has inspect PvP figures at all | `GetInspectHonorData` |
 | `InspectPvP()` | the inspected player's `{ honor, kills, ratings }`; takes no unit; the ratings on Retail only | `GetInspectHonorData`, `GetInspectArenaData`, `C_PaperDollInfo` |
+| `PvPRankTitle(rank, faction, sex)` | WoW Forever's title for a PvP rank (the full card's PvP section), nil for a side not known or a client without the strings | the `PVP_RANK_*` GlobalStrings |
 | `UnitTitle(unit, name)` | the unit's title as a pattern with `%s` for the name, `false` for plainly none, nil for unknown or secret | `UnitPVPName` |
 | `UnitGuild(unit)` | the unit's guild and rank, each nil when unknown or secret | `GetGuildInfo` |
-| `UnitFaction(unit)` | the unit's faction token, or nil | `UnitFactionGroup` |
+| `UnitFaction(unit)` | the unit's faction token, or nil; `"player"` is the player's own, and the cards name a faction only when it differs | `UnitFactionGroup` |
 | `MythicPlusRating(unit)` | the unit's Mythic+ rating this season, nil for 0; Retail only (declared) | `C_PlayerInfo.GetPlayerMythicPlusRatingSummary` |
 | `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
 | `HookSetItemRef(fn)` | runs `fn(link, text, button, frame)` after every chat hyperlink click (installed once) | `hooksecurefunc`, `SetItemRef` |
@@ -93,7 +94,7 @@ The client and name members and `PlayerClass` are pure: the simulator never wrap
 `IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
 `HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
-through `InspectTalents`, and `core/CompatInspect.lua`'s seven), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
+through `InspectTalents`, and `core/CompatInspect.lua`'s eight), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 
 ## The probed seams

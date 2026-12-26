@@ -3,17 +3,20 @@ local _, NS = ...
 -- inputs/mockups/card.html), pure over the store: CardData.Build(key) answers what the card shows,
 -- section by section, and modules/Card.lua draws it. The popup card (BW-POPUP) reads the same model.
 --
--- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, whereabouts, raiderio, withYou, note
--- (always), actions (always). A section with no data is LEFT OUT of `model.sections`, never handed over empty
--- (spec §5: "each hidden when it has no data"). The note and the actions stay for everyone, a
--- never-seen player included (builder's call): the note section is where a note is written, so
--- hiding it while empty would leave no way to write the first one, and the actions need no history.
+-- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, talents,
+-- pvp (the full card alone), whereabouts, raiderio, withYou, note (always), actions (always). A section with
+-- no data is LEFT OUT of `model.sections`, never handed over empty (spec §5: "each hidden when
+-- it has no data"). The note and the actions stay for everyone, a never-seen player included (builder's
+-- call): the note section is where a note is written, so hiding it while empty would leave no way to write
+-- the first one, and the actions need no history.
 --
--- THE HEADER AND THE TAGS (`verdict`): name, realm, "Level 60 Orc Warrior (Arms)" (no specialization when its name is
--- the class's, as WoW Forever's class-wide one is), the guild, and the tags in this order: Grouped N×
--- (Better Who's own group record, spec §6.6), M+ <score> (Retail with Raider.IO), New to you (no history
--- before today: modules/SearchTab.lua's Known, the same day line as the Search tab's Known column), then
--- the player's own tags with their tone (good, caution, bad). Each tag has its tooltip, `tip`.
+-- THE HEADER AND THE TAGS (`verdict`): name, `titled` (the name in its title's stored pattern, nil without
+-- one), realm, "Level 60 Orc Warrior (Arms)" (no specialization when its name is the class's, as WoW
+-- Forever's class-wide one is), the guild and the rank in it, `faction` (its name, only when it is not the
+-- player's own), and the tags in this order: Grouped N× (Better Who's own group record, spec §6.6), M+
+-- <score> (Raider.IO's, else the client's own rating), New to you (no history before today:
+-- modules/SearchTab.lua's Known, the same day line as the Search tab's Known column), then the player's own
+-- tags with their tone (good, caution, bad). Each tag has its tooltip, `tip`.
 --
 -- THE FIGURES, `stats` = { seen, last, known, ilvl }, each { text, tip } and nil while not known: how
 -- often the person was seen (NS.Store.SeenCount), how long since, how long they have been known, and the
@@ -22,6 +25,14 @@ local _, NS = ...
 -- GEAR has every slot of NS.Inspect.GEAR_SLOTS in `slots`, in that order, each { slot, state, link }:
 -- "item", "empty", "pending" (not loaded yet), or "unknown", a slot an inspect stored before the states
 -- were kept has no link for. `loaded` counts the slots not pending.
+--
+-- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order, `headline`
+-- (the split, "31 / 20 / 0"; on Retail, whose trees are the class, the specialization and the hero tree, the
+-- last two's names), `tip` (every tree in full) and `loadout`, whether there is a string to copy. The
+-- section stays for the string alone.
+--
+-- PVP: `rows` = { { label, value } }, unknown ones left out. The one number the client hands over is the
+-- honor level on Retail and the PvP rank on WoW Forever; the ratings are Retail's.
 --
 -- RAIDER.IO (Retail, optional). NS.Compat.RaiderIOProfile hands over Raider.IO's own profile table;
 -- this file reads it DEFENSIVELY (builder's call): every field is checked for type before it is used,
@@ -49,6 +60,9 @@ CD.USUAL_ZONES = 3
 CD.TONES = { "good", "caution", "bad" }
 local TONE_SET = { good = true, caution = true, bad = true }
 local ROLE_LABEL = { tank = L["Tank"], healer = L["Healer"], dps = L["DPS"] }
+-- The PvP ratings an inspect can hold, in the card's order.
+local RATINGS = { { "v2", L["2v2"] }, { "v3", L["3v3"] }, { "rbg", L["Rated battleground"] },
+    { "shuffle", L["Solo shuffle"] }, { "blitz", L["Blitz"] } }
 local DIFFICULTY_LETTER = { "N", "H", "M" }
 
 --- The clock (seconds, time()). A field so the suites can hold it still.
@@ -87,6 +101,11 @@ end
 
 local function blank(v) return v == nil or v == "" end
 
+-- A stored field as the type it should be, else nil (Raider.IO's tables too).
+local function num(v) return type(v) == "number" and v or nil end
+local function tbl(v) return type(v) == "table" and v or nil end
+local function str(v) return type(v) == "string" and v ~= "" and v or nil end
+
 local function day(t) return date("%d %b", t) end
 
 -- ── the header and the tags ─────────────────────────────────────────────────────────────────
@@ -120,6 +139,32 @@ local function groupedTag(key, now)
             or L["You were in a group together %d times. Last: %s."]:format(n, when) }
 end
 
+-- `name` wearing `p`'s title (NS.Store.Titled, the one reader of a stored title), or nil with none.
+local function titled(p, name)
+    local whole = NS.Store.Titled(p, name)
+    return whole ~= name and whole or nil
+end
+
+-- The faction's name as the client writes it, for someone not on the player's own side; else nil.
+local function otherFaction(token)
+    local own = NS.Compat.UnitFaction("player")
+    if not (str(token) and own) or token == own then return nil end
+    return str(NS.Compat.GlobalString("FACTION_" .. token:upper())) or token
+end
+
+-- The M+ tag: Raider.IO's score, else the rating the client gave when it was last read.
+local function mplusTag(p, rio)
+    local mine = tbl(p.mplus)
+    local score, tip = rio and rio.score, L["Mythic+ score, from Raider.IO"]
+    if not score then
+        score = mine and num(mine.score)
+        local age = mine and CD.Age(mine.t)
+        tip = age and L["Mythic+ rating, from the game, read %s"]:format(age) or L["Mythic+ rating, from the game"]
+    end
+    if not score or score <= 0 then return nil end
+    return { kind = "mplus", tone = "info", text = L["M+ %d"]:format(math.floor(score + 0.5)), tip = tip }
+end
+
 local function verdict(key, p, rio, now)
     local v = { tags = {} }
     if not p then
@@ -131,11 +176,11 @@ local function verdict(key, p, rio, now)
     v.line = identityLine(p)
     -- a bare record made by a note is still someone never seen
     if v.line == "" and NS.Store.SeenCount(key) == 0 then v.line, v.stranger = L["Never seen"], true end
-    if not blank(p.guild) then v.guild = p.guild end
+    if not blank(p.guild) then v.guild, v.guildRank = p.guild, str(p.guildRank) end
+    v.titled, v.faction = titled(p, v.name), otherFaction(p.faction)
     local tags = v.tags
     tags[#tags + 1] = groupedTag(key, now)
-    if rio and rio.score then tags[#tags + 1] = { kind = "mplus", tone = "info", text = L["M+ %d"]:format(rio.score),
-        tip = L["Mythic+ score, from Raider.IO"] } end
+    tags[#tags + 1] = mplusTag(p, rio)
     if not NS.SearchTab.Known(key, now) then tags[#tags + 1] = { kind = "new", tone = "info", text = L["New to you"],
         tip = L["You have no record of this player from before today"] } end
     for i, t in ipairs(p.tags or {}) do
@@ -146,10 +191,6 @@ local function verdict(key, p, rio, now)
 end
 
 -- ── Raider.IO (read defensively, see the header) ────────────────────────────────────────────
-
-local function num(v) return type(v) == "number" and v or nil end
-local function tbl(v) return type(v) == "table" and v or nil end
-local function str(v) return type(v) == "string" and v ~= "" and v or nil end
 
 local function rioRole(mk)
     local cur = tbl(mk.mplusCurrent)
@@ -245,13 +286,13 @@ local function stats(key, p, now)
     return out
 end
 
--- ── gear, with you, whereabouts ─────────────────────────────────────────────────────────────
+-- ── gear, talents, pvp, with you, whereabouts ───────────────────────────────────────────────
 
 local function gear(p, now)
     local ins = p and p.inspect
     if not (ins and (ins.slots or next(ins.items or {}))) then return nil end
     local items, states = ins.items or {}, ins.slots or {}
-    local g = { id = "gear", slots = {}, pending = 0, talents = ins.talents, age = CD.Age(ins.t, now) }
+    local g = { id = "gear", slots = {}, pending = 0, age = CD.Age(ins.t, now) }
     for i, slot in ipairs(NS.Inspect.GEAR_SLOTS) do
         local link = items[slot]
         local state = link and "item" or states[slot] or "unknown"
@@ -260,6 +301,75 @@ local function gear(p, now)
     end
     g.loaded = #g.slots - g.pending
     return g
+end
+
+-- The trees with a name and a number of points, each with its place in the client's order (`at`) and its
+-- share of all the points spent.
+local function readTrees(ins)
+    local out, total = {}, 0
+    for at, t in ipairs(tbl(ins.trees) or {}) do
+        local name, points = str(t.name), num(t.points)
+        if name and points then
+            out[#out + 1] = { name = name, icon = t.icon, points = points, at = at }
+            total = total + points
+        end
+    end
+    for _, t in ipairs(out) do
+        t.share = total > 0 and t.points / total or 0
+        t.tip = L["%s: %d of %d points"]:format(t.name, t.points, total)
+    end
+    return out
+end
+
+-- The split, or on Retail the trees' names without the class's, which is the first the client gives.
+local function headline(trees)
+    local parts, retail = {}, NS.Compat.ForClient({ "retail" })
+    for i, t in ipairs(trees) do
+        if not retail then
+            parts[i] = tostring(t.points)
+        elseif t.at > 1 or #trees == 1 then
+            parts[#parts + 1] = t.name
+        end
+    end
+    return table.concat(parts, retail and " · " or " / ")
+end
+
+local function talents(p)
+    local ins = p and p.inspect
+    if not ins then return nil end
+    local s = { id = "talents", trees = readTrees(ins), loadout = str(ins.talents) ~= nil }
+    if #s.trees == 0 then return s.loadout and s or nil end
+    local tips = {}
+    for i, t in ipairs(s.trees) do tips[i] = t.tip end
+    s.headline, s.tip = headline(s.trees), table.concat(tips, "\n")
+    return s
+end
+
+-- "5 · Sergeant", the number alone without the client's title for it, or the client's word for no rank.
+local function rankText(p, rank)
+    local title = NS.Compat.PvPRankTitle(rank, p.faction, p.sex)
+    if rank <= 0 then return title end
+    return title and ("%d · %s"):format(rank, title) or tostring(rank)
+end
+
+local function pvp(p)
+    local got = p and p.inspect and tbl(p.inspect.pvp)
+    if not got then return nil end
+    local rows, honor, kills = {}, num(got.honor), num(got.kills)
+    local retail = NS.Compat.ForClient({ "retail" })
+    local function add(label, value) if value then rows[#rows + 1] = { label, value } end end
+    if retail then
+        add(L["Honor level"], honor and tostring(honor))
+    else
+        add(L["Rank"], honor and rankText(p, honor))
+    end
+    add(L["Lifetime kills"], kills and tostring(kills))
+    local ratings = retail and tbl(got.ratings) or {}
+    for _, r in ipairs(RATINGS) do
+        local v = num(ratings[r[1]])
+        add(r[2], v and v > 0 and tostring(v))
+    end
+    return #rows > 0 and { id = "pvp", rows = rows } or nil
 end
 
 local function groupText(g)
@@ -347,7 +457,7 @@ end
 -- ── the model ───────────────────────────────────────────────────────────────────────────────
 
 --- The card for `key` (see the header): { key, known, stranger, verdict = { name, realm, classToken,
---- line, guild, tags = {{ kind, tone, text, tip, index }} }, stats = { seen, last, known, ilvl },
+--- titled, line, guild, guildRank, faction, tags = {{ kind, tone, text, tip, index }} }, stats = { seen, last, known, ilvl },
 --- sections = {{ id, ... }} }. Every section in `sections` has data; `verdict`, `note` and `actions` are
 --- always there. `known`: the store has a record; `stranger`: nothing on it but a note, or no record.
 --- @param key string
@@ -362,6 +472,8 @@ function CD.Build(key)
     local list = m.sections
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = gear(p, now)
+    list[#list + 1] = talents(p)
+    list[#list + 1] = pvp(p)
     list[#list + 1] = whereabouts(key, p, now)
     if rio then
         rio.id = "raiderio"

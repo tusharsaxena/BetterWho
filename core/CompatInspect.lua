@@ -1,7 +1,7 @@
 local _, NS = ...
 -- core/CompatInspect.lua — the compat family's second file (compat): what a player's unit shows beyond
 -- its identity (the title, the guild and its rank, the faction, the Mythic+ rating), and what an inspect
--- answers beyond the gear (the points spent in each talent tree, the PvP figures). The gear, the spec and
+-- answers beyond the gear (the points spent in each talent tree, the PvP figures and a rank's title). The gear, the spec and
 -- the inspect request itself are core/Compat.lua's.
 --
 -- WHERE EACH READ COMES FROM. Blizzard's own inspect and talent windows on both clients
@@ -118,7 +118,8 @@ function Compat.UnitGuild(unit)
   return guild, guild and plainText(rank) or nil
 end
 
---- `unit`'s faction token ("Alliance", "Horde", "Neutral"), or nil (no API, a secret, none).
+--- `unit`'s faction token ("Alliance", "Horde", "Neutral"), the player's own for "player", or nil (no API,
+--- a secret, none).
 --- @param unit string
 --- @return string|nil
 function Compat.UnitFaction(unit)
@@ -302,6 +303,24 @@ local function ratings()
     blitz = of("GetInspectRatedBGBlitzData"),
   }
   return next(out) and out or nil
+end
+
+--- WoW Forever's own title for the PvP rank `rank` ("Sergeant"), or nil: a side not known, or a client
+--- without the PVP_RANK_* strings. Read as Blizzard's inspect window reads it: the strings count from
+--- Enum.PvPRanks.Rank_1 (5), end in _1 for the Alliance and _0 for the Horde, and a woman's title, where
+--- there is one, ends in _FEMALE.
+--- @param rank number the rank's number, 0 for none
+--- @param faction string|nil "Alliance" or "Horde"
+--- @param sex number|nil UnitSex's numbering (3 is female)
+--- @return string|nil
+function Compat.PvPRankTitle(rank, faction, sex)
+  rank = plainNumber(rank)
+  if not rank then return nil end
+  if rank <= 0 then return plainText(_G.PVP_RANK_0_NAME) end
+  local side = faction == "Alliance" and 1 or faction == "Horde" and 0
+  if not side then return nil end
+  local key = ("PVP_RANK_%d_%d"):format(rank + 4, side)
+  return sex == 3 and plainText(_G[key .. "_FEMALE"]) or plainText(_G[key])
 end
 
 --- The PvP figures of the player the client inspected LAST, once INSPECT_HONOR_UPDATE has come:

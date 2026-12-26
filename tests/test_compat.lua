@@ -306,3 +306,27 @@ test("compat: the worn item's id tells a hidden one from none, and the item load
     M.__units.target = nil
     restore()
 end)
+
+test("compat: a PvP rank's own title by side and sex, and the player's side", function()
+    local C = NS.Compat
+    M.PVP_RANK_0_NAME, M.PVP_RANK_5_0, M.PVP_RANK_5_1, M.PVP_RANK_5_1_FEMALE = "None", "Scout", "Private", "Privatess"
+    assertEqual(C.PvPRankTitle(1, "Horde", 2), "Scout", "rank 1 is the client's fifth")
+    assertEqual(C.PvPRankTitle(1, "Alliance", 2), "Private")
+    assertEqual(C.PvPRankTitle(1, "Alliance", 3), "Privatess")
+    assertEqual(C.PvPRankTitle(1, "Horde", 3), "Scout", "no title of her own")
+    assertEqual(C.PvPRankTitle(0), "None")
+    assertEqual(C.PvPRankTitle(1), nil, "no side known, no guess")
+    assertEqual(C.PvPRankTitle(99, "Horde"), nil, "a title the client lacks")
+    assertEqual(C.PvPRankTitle(nil, "Horde"), nil)
+    M.PVP_RANK_0_NAME, M.PVP_RANK_5_0, M.PVP_RANK_5_1, M.PVP_RANK_5_1_FEMALE = nil, nil, nil, nil
+    local restore, real = T.kit.installSecretValue(M), M.UnitFactionGroup
+    assertEqual(C.PvPRankTitle(T.secret(1), "Horde"), nil, "a secret rank")
+    M.UnitFactionGroup = function() return "Horde", "Horde" end
+    assertEqual(C.UnitFaction("player"), "Horde")
+    M.UnitFactionGroup = function() return T.secret("Horde") end
+    assertEqual(C.UnitFaction("player"), nil)
+    M.UnitFactionGroup = nil
+    assertEqual(C.UnitFaction("player"), nil)
+    M.UnitFactionGroup = real
+    restore()
+end)

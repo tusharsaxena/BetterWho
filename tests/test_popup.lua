@@ -381,3 +381,24 @@ test("popup_open_full: Open full card shows the card over a folded window and an
     open()
     assertFalse(NS.SearchBuilder.IsShown(), "no shade over it")
 end))
+
+test("popup_talents: the split on one line under the gear, the trees in its tooltip, and the height follows", fresh(function()
+    local key = seeDaegun()
+    Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW, ilvl = 61, items = { [16] =
+        "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" } })
+    Popup.Show(key)
+    local f, h = Popup.Frame(), nil
+    assertFalse(f.talents:IsShown(), "no trees read")
+    with(f, { SetHeight = function(_, v) h = v end }, function()
+        Popup.Show(key)
+        local short = h
+        Store.Person(key).inspect.pvp = { kills = 12 }
+        Store.Person(key).inspect.trees = { { name = "Arms", points = 31 }, { name = "Fury", points = 20 },
+            { name = "Protection", points = 0 } }
+        Popup.Show(key)
+        assertTrue(f.talents:IsShown())
+        assertEqual(f.talents.value:GetText(), T.forever and "31 / 20 / 0" or "Fury · Protection")
+        assertEqual(NS.Tip.Read(f.talents), "Arms: 31 of 51 points\nFury: 20 of 51 points\nProtection: 0 of 51 points")
+        assertEqual(h, short + NS.CardView.LINE + 6, "one line taller, and no PvP lines")
+    end)
+end))

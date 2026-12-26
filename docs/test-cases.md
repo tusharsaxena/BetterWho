@@ -347,7 +347,7 @@ Total.
 - searchtab: an empty box searches nothing and shows the start page
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 
-### test_card.lua (21)
+### test_card.lua (28)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -370,8 +370,15 @@ Total.
 - card_goes: a detail or a wide tab in its place saves the note draft and shuts the tag line
 - card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole
 - card_forget_test_mode: the Forget question goes when test mode comes or goes, and its Yes never reaches the other world
+- card_title: the name wears its title where it fits, the plain name where not, and the tooltip has all of it
+- card_faction: the header's tooltip names the faction only when it is not the player's own
+- card_talents: the split over a row a tree, each with its points and its share of them
+- card_talents_copy: an inspect with only the loadout string still offers its copy, in the section and in More
+- card_pvp: the honor or the rank, the kills and the ratings there are, on the full card alone
+- card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO has no score
+- card_least_width: at the card's least width the talent rows, the header and the copy button stay inside
 
-### test_popup.lua (15)
+### test_popup.lua (16)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -388,6 +395,7 @@ Total.
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 - popup_reset_position: Master controls' Reset position puts the popup back at the screen's center
 - popup_open_full: Open full card shows the card over a folded window and an open search builder
+- popup_talents: the split on one line under the gear, the trees in its tooltip, and the height follows
 
 ### test_lettermenu.lua (6)
 
@@ -497,7 +505,7 @@ Total.
 - tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
 - tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do
 
-### test_compat.lua (13)
+### test_compat.lua (14)
 
 - compat: the client key matches the kit profile this run loads
 - compat: every world read answers a plain value, and the API's absence answers no
@@ -512,6 +520,7 @@ Total.
 - compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
 - compat: the worn item's id tells a hidden one from none, and the item load request is guarded
+- compat: a PvP rank's own title by side and sex, and the player's side
 
 ### test_compat_inspect.lua (15)
 
@@ -772,8 +781,8 @@ Total.
 | test_searchbuilder.lua | 17 |
 | test_searchstart.lua | 19 |
 | test_searchtab.lua | 11 |
-| test_card.lua | 21 |
-| test_popup.lua | 15 |
+| test_card.lua | 28 |
+| test_popup.lua | 16 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 4 |
 | test_history.lua | 22 |
@@ -781,7 +790,7 @@ Total.
 | test_guilds.lua | 21 |
 | test_saved.lua | 12 |
 | test_tips.lua | 7 |
-| test_compat.lua | 13 |
+| test_compat.lua | 14 |
 | test_compat_inspect.lua | 15 |
 | test_sim.lua | 16 |
 | test_testdata.lua | 21 |
@@ -805,4 +814,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **575** |
+| **Total** | **584** |
