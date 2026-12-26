@@ -7,11 +7,12 @@ local _, NS = ...
 -- follow the same filter bar, reads the same views and the same matcher.
 --
 -- A VIEW is { groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by,
--- seen, info, search }. `groupBy` is none, guild, zone, day or source; `sort` one of HV.SORTS; `date` all,
+-- seen, info, rating, search }. `groupBy` is none, guild, zone, day or source; `sort` one of HV.SORTS; `date` all,
 -- today, 7d or 30d; `source` a store source name; `class` a class token; `by` a "seen by" character
 -- key; `search` free text matched (case folded, plain) against the player's name, the guild, the
 -- zone and the sub-zone; `seen` how often the player was seen over their whole life in the store: a
--- least count (2, 5, 10, 20) or "once"; `info` "yes" for a player with an inspect, "no" for one without.
+-- least count (2, 5, 10, 20) or "once"; `info` "yes" for a player with an inspect, "no" for one without;
+-- `rating` the least number of stars the player gave them (5 to 1) or "none" for someone not rated.
 -- A nil filter is Any. The stock view is everyone, the last seen first.
 -- A view saved while the tab still had Date, Time and Sub-zone columns opens on the column that took
 -- each in (OLD_SORT), in the same direction; one grouped by player, which heads every row now that a
@@ -26,7 +27,7 @@ local _, NS = ...
 --
 -- THE GATHER (HV.NewGather) walks every sighting through NS.Store.Walker, a step at a time, and keeps
 -- ONE ROW A PLAYER: their newest sighting the view's filters pass, { t, key, zone, subzone, level, guild,
--- source, by, name, race, class, seen, info, up, n }. `seen` is NS.Store.SeenCount's figure, `info` when
+-- source, by, name, race, class, seen, info, rating, up, n }. `seen` is NS.Store.SeenCount's figure, `info` when
 -- the player was inspected (nil: never), `n` how many of their sightings the filters pass. `up` is the
 -- level-up mark: a known level above the person's previous sighting with a known level (read before the
 -- filters, so a filter never hides the step that makes it). The gather also counts every sighting and
@@ -82,7 +83,7 @@ HV.DATE_LABEL = { all = L["Any time"], today = L["Today"], ["7d"] = L["Last 7 da
 HV.SOURCES = { "who", "nameplate", "target", "mouseover", "group", "inspect" }
 HV.SOURCE_LABEL = { who = L["/who"], nameplate = L["Nameplate"], target = L["Target"], mouseover = L["Mouseover"],
     group = L["Group"], inspect = L["Inspect"] }
--- What the seen and info filters take, in menu order, and each value's words.
+-- What the seen, info and rating filters take, in menu order, and each value's words.
 HV.SEEN = { "once", 2, 5, 10, 20 }
 HV.SEEN_LABEL = { once = L["Once"] }
 for _, n in ipairs(HV.SEEN) do
@@ -90,14 +91,18 @@ for _, n in ipairs(HV.SEEN) do
 end
 HV.INFO = { "yes", "no" }
 HV.INFO_LABEL = { yes = L["Inspected"], no = L["Not inspected"] }
+HV.RATING = { 5, 4, 3, 2, 1, "none" }
+HV.RATING_LABEL = { [5] = L["%d stars"]:format(5), none = L["Not rated"] }
+for n = 1, 4 do HV.RATING_LABEL[n] = L["%d and up"]:format(n) end
 -- The sortable columns; `when` is the sighting's time, `info` the inspect's.
-HV.SORTS = { "when", "player", "level", "race", "class", "guild", "zone", "seen", "info", "source", "by" }
--- The columns whose first click puts the largest first: the most seen, the newest inspect.
-local DESC_FIRST = { seen = true, info = true }
+HV.SORTS = { "when", "player", "level", "race", "class", "guild", "zone", "rating", "seen", "info",
+    "source", "by" }
+-- The columns whose first click puts the largest first: the most seen, the newest inspect, the most stars.
+local DESC_FIRST = { seen = true, info = true, rating = true }
 -- A saved sort whose column is gone, and the one that holds it now.
 local OLD_SORT = { date = "when", time = "when", subzone = "zone" }
 HV.FILTERS = { "date", "source", "zone", "class", "level", "guild", "noGuild", "by", "seen", "info",
-    "search" }
+    "rating", "search" }
 
 local SORT_SET, FILTER_SET, DATE_SET = {}, {}, {}
 for _, k in ipairs(HV.SORTS) do SORT_SET[k] = true end
@@ -136,6 +141,7 @@ local function sane(v)
     end
     if not HV.SEEN_LABEL[out.seen] then out.seen = nil end
     if not HV.INFO_LABEL[out.info] then out.info = nil end
+    if not HV.RATING_LABEL[out.rating] then out.rating = nil end
     return out
 end
 
@@ -229,13 +235,15 @@ local function filterValue(v, field, value)
         return value, HV.SEEN_LABEL[value] ~= nil
     elseif field == "info" then
         return value, HV.INFO_LABEL[value] ~= nil
+    elseif field == "rating" then
+        return value, HV.RATING_LABEL[value] ~= nil
     end
     return value, true
 end
 
 --- Set one field of the tab's live view: a filter (HV.FILTERS, nil for Any), `groupBy`, `sort` (a
---- new column ascending, seen and info descending, the same column turned round; `desc` given wins) or `desc`. A guild and "no
---- guild" replace each other. An unknown field or value changes nothing.
+--- new column ascending, seen, info and rating descending, the same column turned round; `desc` given wins) or
+--- `desc`. A guild and "no guild" replace each other. An unknown field or value changes nothing.
 --- @param tab string
 --- @param field string
 --- @param value any
@@ -362,6 +370,13 @@ local function knownOk(row, view)
     return view.info == nil or (view.info == "yes") == (row.info ~= nil)
 end
 
+-- The stars: at least `want`, or "none".
+local function ratingOk(row, want)
+    if not want then return true end
+    if want == "none" then return row.rating == nil end
+    return row.rating ~= nil and row.rating >= want
+end
+
 local function searchOk(row, needle)
     if needle == "" then return true end
     return contains(row.name, needle) or contains(row.guild, needle) or contains(row.zone, needle)
@@ -382,7 +397,8 @@ function HV.Matcher(view, now)
         if view.zone and row.zone ~= view.zone then return false end
         if view.class and row.class ~= view.class then return false end
         if view.by and row.by ~= view.by then return false end
-        if not levelOk(row, view.level) or not guildOk(row, view) or not knownOk(row, view) then
+        if not levelOk(row, view.level) or not guildOk(row, view) or not knownOk(row, view)
+            or not ratingOk(row, view.rating) then
             return false
         end
         return searchOk(row, needle)
@@ -433,9 +449,10 @@ local function personFields(s, p)
     -- `seen` is Store.SeenCount's figure, read off the person already in hand
     s.seen = p and p.seen or 0
     s.info = p and p.inspect and (p.inspect.t or 0) or nil
+    s.rating = p and p.rating and NS.Store.RatingOf(p) or nil
 end
 
---- Fill a walked sighting's person fields (name, race, class, seen, info) and note what each filter can offer
+--- Fill a walked sighting's person fields (name, race, class, seen, info, rating) and note what each filter can offer
 --- into `opts` (HV.NewOptions). The Insights tab's tally enriches its sightings the same way.
 --- @param s table
 --- @param opts table
@@ -460,7 +477,7 @@ end
 local function keepRow(s)
     return { t = s.t, key = s.key, zone = s.zone, subzone = s.subzone, level = s.level, guild = s.guild,
         source = s.source, by = s.by, name = s.name, race = s.race, class = s.class, seen = s.seen,
-        info = s.info, up = s.up, n = 1 }
+        info = s.info, rating = s.rating, up = s.up, n = 1 }
 end
 
 --- A gather of the players `view` keeps at `now`, one row each (THE GATHER): `job.Step(budgetMs)` walks
@@ -514,9 +531,10 @@ function HV.NewGather(view, now)
 end
 
 -- The filters whose menu is fixed: the values in menu order, and their words.
-local FIXED = { seen = { HV.SEEN, HV.SEEN_LABEL }, info = { HV.INFO, HV.INFO_LABEL } }
+local FIXED = { seen = { HV.SEEN, HV.SEEN_LABEL }, info = { HV.INFO, HV.INFO_LABEL },
+    rating = { HV.RATING, HV.RATING_LABEL } }
 
---- The words of a value of a fixed filter (seen, info), or nil for any other.
+--- The words of a value of a fixed filter (seen, info, rating), or nil for any other.
 --- @param dim string
 --- @param value any
 --- @return string|nil
@@ -525,9 +543,9 @@ function HV.FixedLabel(dim, value)
 end
 
 --- What a filter's menu offers from a gather's `options`: { value, label } in label order (level
---- bands in level order). The seen and info filters offer the same whatever is stored.
+--- bands in level order). The seen, info and rating filters offer the same whatever is stored.
 --- @param options table a gather result's `options`
---- @param dim string zone, class, guild, by, source, level, seen or info
+--- @param dim string zone, class, guild, by, source, level, seen, info or rating
 --- @return table[]
 function HV.Options(options, dim)
     local out = {}
@@ -922,6 +940,9 @@ end
 
 local function className(row) return row.class and (NS.Compat.ClassName(row.class) or row.class) or "" end
 
+--- The height of a list row's stars.
+HV.STAR = 12
+
 --- The row cells by column key, plain text: the export's, and the tab's (`when` is the tab's alone, the
 --- export keeping date and time apart).
 HV.CELL = {
@@ -937,6 +958,7 @@ HV.CELL = {
     subzone = function(r) return r.subzone or "" end,
     source  = function(r) return r.source and HV.SOURCE_LABEL[r.source] or "" end,
     by      = function(r) return HV.CharName(r.by) end,
+    rating  = function(r) return NS.Stars.Text(r.rating, HV.STAR) end,
     seen    = function(r) return L["%d×"]:format(r.seen or 0) end,
 }
 
@@ -944,22 +966,23 @@ local EXPORT_COLUMNS = {
     { "date", L["Date"] }, { "time", L["Time"] }, { "player", L["Player"] }, { "level", L["Level"] },
     { "up", L["Level up"] }, { "race", L["Race"] }, { "class", L["Class"] }, { "guild", L["Guild"] },
     { "zone", L["Zone"] }, { "subzone", L["Sub-zone"] }, { "source", L["Source"] }, { "by", L["Seen by"] },
-    { "seen", L["Seen"] }, { "info", L["Inspected"] },
+    { "rating", L["Rating"] }, { "seen", L["Seen"] }, { "info", L["Inspected"] },
 }
 
 local function isoDay(t) return date("%Y-%m-%d", t) end
 
--- The export's own way with a column: a date as year-month-day, so a spreadsheet sorts it, and a count as
--- a bare number.
+-- The export's own way with a column: a date as year-month-day, so a spreadsheet sorts it, and a count or a
+-- rating as a bare number.
 local EXPORT_CELL = {
     date = function(r) return isoDay(r.t) end,
     up   = function(r) return r.up and L["yes"] or "" end,
+    rating = function(r) return r.rating and tostring(r.rating) or "" end,
     seen = function(r) return tostring(r.seen or 0) end,
     info = function(r) return r.info and isoDay(r.info) or "" end,
 }
 
 --- An Export table (LibKa0s-Export-1.0's shape) over `rows`, as the list has them: one row a
---- player, at the sighting it shows, how often they were seen and the day of their inspect.
+--- player, at the sighting it shows, their stars, how often they were seen and the day of their inspect.
 --- @param rows table
 --- @param title string
 --- @return table { title, columns, rows }

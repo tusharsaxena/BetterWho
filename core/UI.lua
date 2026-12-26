@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- core/UI.lua — NS.UI, the small controls every tab, the card and the popup build: a push button, a
 -- checkbox row and the empty right pane's line. One builder each, so a control looks and answers a
 -- hover the same wherever it is drawn. Each takes its tooltip where it is made (NS.Tip).
@@ -15,6 +15,9 @@ local _, NS = ...
 --
 -- THE CHECKBOX is a row: a box and its label, no backdrop and no edge round them, the whole row
 -- taking the click. It paints the state it is handed (`:SetChecked(on)`); the click does not turn it.
+--
+-- THE TITLE BAR of a small window (the popup card, the windows over the cards, the party summary) is made here
+-- too: the bar it is dragged by, its title, its marks and the mode strips under it.
 --
 -- Without the skin library the builders make the same controls unpainted (core/SkinSetup.lua's inert
 -- facade).
@@ -187,6 +190,52 @@ function UI.ListRow(row, state)
         row.pickMark:SetShown(on)
         row.pickGround:SetShown(on)
     end
+end
+
+local function titleMarks(f, bar, opts)
+    local hb = NS.Widgets.HeaderButtons(bar, {
+        owner = addonName, frame = f, point = "RIGHT", y = 0, companion = opts.companion,
+        makeClose = NS.MakeCloseButton, close = opts.close,
+        settingsTip = not opts.companion and NS.L["Open the settings panel"] or nil,
+    })
+    if not hb then
+        local close = NS.MakeCloseButton(bar, opts.close)
+        if close then close:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
+        hb = { close = close, right = {} }
+    end
+    f.headerButtons, f.closeButton, f.settingsButton = hb, hb.close, hb.settings
+    local level = f:GetFrameLevel() + NS.Constants.LAYERS.LEVEL.CHROME
+    for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
+end
+
+--- The height of a title bar: the skin's, else the published 30.
+--- @return number
+function UI.TitleHeight() return tonumber(NS.Skin.Token("title.height")) or 30 end
+
+--- Give the window `f` its title bar: `f.titleBar`, `f.title`, the marks (settings and close, the close alone
+--- for a `companion`) and the mode strips with `f.top`, where its body starts (NS.Window.AddStrips).
+--- @param f table
+--- @param opts table { close = fn(), repaint = fn() (the mode changed), dropped = fn()|nil (after a drag),
+---   companion = boolean|nil }
+function UI.TitleBar(f, opts)
+    local bar = CreateFrame("Frame", nil, f)
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    bar:SetHeight(UI.TitleHeight())
+    bar:EnableMouse(true)
+    bar:RegisterForDrag("LeftButton")
+    bar:SetScript("OnDragStart", function() f:StartMoving() end)
+    bar:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+        if opts.dropped then opts.dropped() end
+    end)
+    f.titleBar = bar
+    f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    f.title:SetWordWrap(false)
+    NS.Skin.TitleBar(bar, { text = f.title })
+    titleMarks(f, bar, opts)
+    NS.Window.AddStrips(f, bar, opts.repaint)
 end
 
 --- The one centered, muted line of an empty pane ("Pick a player to see their card.").

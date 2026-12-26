@@ -27,9 +27,9 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (22)
+### test_settings.lua (30)
 
-- settings: the pages register General, the six feature pages, then Profiles
+- settings: the pages register General, the eight feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
 - settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
 - settings: a /bwho set past a number row's range is held inside it (options-ui-§28)
@@ -51,6 +51,14 @@ Total.
 - settings: Clean up capital nameplates counts, asks with both numbers, removes and says so
 - settings: the recruit message reaches the recruiting view's Whisper
 - settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
+- settings: the Party Summary and Tooltip pages lay their rows out as the mockup does
+- settings: every party and tooltip row grays while its page's first switch is off, and says so
+- settings: the two dropdowns offer their values in order, and the slash takes those and no other
+- settings: the shortest group runs from 0 to 30 minutes, one at a time, and the slash stays inside
+- settings: the Raider.IO score line is Retail's alone, on the page too
+- settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, and does without it
+- settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
+- retention texts: what keeps a player is a rating, a note or a tag the player added
 
 ### test_locale.lua (5)
 
@@ -158,6 +166,54 @@ Total.
 - groups: a member's secret name is skipped, and a group-only person survives the prune
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
+
+### test_ratings.lua (6)
+
+- ratings_set: one to five whole stars, cleared with none, anything else refused
+- ratings_kept: a rating survives Purge and the prune, a role tag alone does neither
+- role_tags: once per role, never beside the same word, never again once removed
+- stars_row: a click rates, a click on the last star clears, a hover previews
+- compat_group: a role, a spec's role and the sort of instance, plain values only
+- groups_synced: a full pass tells who is in the group, one still loading does not
+
+### test_partyrun.lua (36)
+
+- partyrun_complete: the client's word that the run is complete asks at once, and only once
+- partyrun_left: out of the instance for a minute after a won boss asks; a lost one or a quick return does not
+- partyrun_boss_kill: BOSS_KILL counts too, a secret answer does not, nor a boss out in the world
+- partyrun_ghost: nothing is asked of the dead, and a long corpse run is no way out
+- partyrun_group_ends: the player alone asks, once nobody is back a moment later
+- partyrun_held: combat and test mode hold the ask, their end lets it through
+- partyrun_next: another dungeon is a run of its own, the same one again only once a boss dies twice
+- partyrun_unfinished: a dungeon left with no boss dead gives its name to the group, and the next takes it over
+- partyrun_battleground: its end asks, or leaving it where the client says nothing; each match is its own
+- partyrun_settings: the switches, the kinds, the least time together, read when it asks
+- partyrun_reload: a reload keeps the start and the boss kill, and never asks again
+- partyrun_reload_over: a group that ended meanwhile is asked about after a reload, never hours later
+- partyrun_reload_held: an ask held by a fight outlives a reload in it
+- partyrun_reload_waiting: a reload on the way out, or as the group ends, loses neither ask
+- partyrun_overlay: the run is kept in the player's own root, never the sample's
+- partyrun_roles: the assigned role, else the talents when they settle it, else nothing; tagged only when asked
+- partyrun_unsettled: Feral, an even split and a hybrid's damage trees settle no role
+- partyrun_forgotten: someone forgotten meanwhile is not listed, and a group of nobody is not asked about
+- partyrun_stand_down: the addon off forgets the session, and what comes after is read afresh
+- partyrun_events: every signal is a feature event, so a client that lacks one is tolerated
+- partyrun_alt: another character has a run of its own, and neither ends nor goes on with the first one's
+- partyrun_saved_bound: every character's old entry goes at a login, and so does one with no stamp
+- partyrun_premade: a party goes on through a battleground, whoever loads in first, and each is asked about once
+- partyrun_two_ends: a match and the party that end in one look are both asked about, in order
+- partyrun_same_place: a loading screen from one copy of a dungeon into the next, never outside, is seen
+- partyrun_solo_match: a battleground with no party of one's own is asked about, and leaves nothing behind
+- partyrun_match_after_dungeon: the dungeon left for a battleground is asked about once, and is still the party's after it
+- partyrun_repairs: the only complete, after a break for repairs, is no second run
+- partyrun_turnover: whoever joined after the ask is asked about at the group's end, and nobody twice
+- partyrun_joined_between: one who joined between two dungeons is asked about with the second, or as it begins when gone
+- partyrun_held_joiners: those who joined while the ask waited are added to it, and a short group never takes its place
+- partyrun_minute_alive: the minute outside starts again when the player is back to life, not when a fight ends
+- partyrun_early_leaver: one who left during the visit that proves the reset is in the new run's list
+- partyrun_sim_logout: a logout in a simulation leaves the real run stamped, so it is never asked about days later
+- partyrun_former_member: a new group with someone who had left the old one is another run
+- partyrun_logout_loading: a logout before the first roster pass does not make an old run new
 
 ### test_inspect.lua (29)
 
@@ -440,7 +496,7 @@ Total.
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 - searchtab_paint_state: one paint builds the runner's state once, on the start page and over results
 
-### test_card.lua (34)
+### test_card.lua (38)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -476,8 +532,12 @@ Total.
 - card_talents_reader: NS.Talents' headline and trees come first, and give See talents
 - card_header_top: the class mark's top is level with the top of the name's capitals
 - card_pop_out: the header's button opens the popup for the same person
+- card_stars: a click in the header rates at once and repaints, on the last star it clears
+- card_stars_note: rating someone leaves the note being typed alone
+- card_stars_height: the header holds the stars under the guild, or in its place with none, and never cuts the mark
+- card_role_tag: an automatic tag says where it came from and that it stays off, a typed one keeps its words
 
-### test_popup.lua (17)
+### test_popup.lua (18)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -496,6 +556,7 @@ Total.
 - popup_open_full: Open full card shows the card over a folded window and an open search builder
 - popup_same_sections: both cards show the same sections in the same order
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
+- popup_stars: the popup's header rates too, a stranger and all, and both cards follow
 
 ### test_modal.lua (14)
 
@@ -513,6 +574,63 @@ Total.
 - talentwindow_fit: Retail's wide trees keep a readable cell and every talent inside its tree
 - talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
 - statswindow_sections: two columns of the sections there are, bosses with their place and count
+
+### test_unittip.lua (26)
+
+- unittip_known: every line in the mockup's order, under a spacer
+- unittip_now: someone seen only in this encounter gets no block, a rating or a note makes one
+- unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out
+- unittip_inspect_new: an inspect made in this encounter makes nobody known, an earlier one does
+- unittip_stand_together: a stranger stays one while they keep being seen, last seen is the time before
+- unittip_plate_reload: a nameplate up for long before a /reload is still the same encounter
+- unittip_purged_name: after a purge the new bearer of a noted name is a stranger again
+- unittip_who_row: a /who row is no meeting, and does not start or stretch one
+- unittip_plate: a nameplate that stays up is standing together, unhovered
+- unittip_forgotten: forgetting someone forgets the encounter too
+- unittip_name_taken: another character of the name never wears the earlier one's words
+- unittip_name_back: a note or a tag speaks for the new one, the earlier one coming back is known at once
+- unittip_switches: each line has its switch, and with nothing left there is no header
+- unittip_note_cut: a long note is cut by letters, never inside one
+- unittip_combat: combat shows it unless its switch is off
+- unittip_who: secrets, creatures, the player and another character of the name get no block
+- unittip_secret: an unreadable name and GUID is no block and no error, a name that may be read is enough
+- unittip_name: someone known from /who alone is found by name
+- unittip_kept: a repeat hover reads no history; a change, the settings and a minute make the lines again
+- unittip_once: a second fill call without a clear adds nothing, and nothing is written
+- unittip_modifier: the key it waits for, and a press or release fills the tooltip again
+- unittip_hook: a post call where the client has them, else the script, never both, only GameTooltip
+- unittip_no_library: without LibKa0s-TooltipBlock-1.0 there is no block and no error
+- unittip_raiderio: Raider.IO's score on Retail, where that addon answers
+- unittip_perf: the block's fill is noted while a capture is on
+- unittip_sim: the group scenario ends on a sample tooltip with the block, gone with the session
+
+### test_partysummary.lua (25)
+
+- summary_rows: the header's figures, and one row a member, unrated first and then by name
+- summary_ordinals: the count of groups reads as English does
+- summary_stars: a star rates at once and the row stays where it is
+- summary_tags: a tag is added on the row and removed by its chip, a role's tag says where it is from
+- summary_tags_cut: more tags than the line holds end in a chip that counts the rest
+- summary_note: Enter, leaving the box and closing the window each save it
+- summary_forty: a raid opens in four rows, scrolls, and no draft crosses to the next person
+- summary_forgotten: someone forgotten drops out, the last one closes the window
+- summary_card: a name opens the popup card, above the summary
+- summary_ask: the window by default, or a notice whose click opens it
+- summary_verb: /bwho party opens the last one again, or says there is none
+- summary_test_mode: test mode shows a sample group, and what is given there goes with it
+- summary_place: the center until it is dragged, then the drop, until Reset position
+- summary_escape: Escape closes it, and a window over the cards takes its place there
+- summary_stand_down: the addon off closes it and refuses another
+- summary_scroll_one: a tag being typed survives a scroll by one row, down and up
+- summary_forgotten_above: a tag being typed survives when someone listed above is forgotten
+- summary_tag_close: a typed tag is added when the window closes, Escape hides it or another summary opens
+- summary_tag_scrolled: a tag typed on a row scrolled away is added at Close too
+- summary_tag_world: a tag typed as test mode starts goes to the real person
+- summary_ask_waits: an automatic summary waits until the open one is closed
+- summary_ask_waits_world: one that waits is kept through test mode and dropped with nobody left
+- summary_logout: what is typed is saved at a logout or a /reload
+- summary_modal_stays: the first automatic summary leaves a window over the cards open
+- summary_notice_world: the notice goes when test mode or a simulation starts or stops
 
 ### test_endtoend.lua (8)
 
@@ -534,19 +652,22 @@ Total.
 - lettermenu_split: a letter that outruns the screen splits by its next letters
 - lettermenu_split_deep: shared beginnings, one alphabet, thousands of names and twins all fit
 
-### test_filterbar.lua (5)
+### test_filterbar.lua (6)
 
 - filterbar_letters: guild and zone open by letter once long; Any and No guild stay on top
 - filterbar_class_colors: class rows, and Seen by rows where the character's class is known
 - filterbar_in_force: a dimension or date in force is outlined in the accent, its value in class color
 - filterbar_seen_info: fixed menus, whatever is stored; outlined in force and gone with Clear
 - filterbar_tips: every control says what it does, a filter with its whole value as the title
+- filterbar_rating: any, five stars, four to one and up, not rated; the words on the button
 
-### test_history.lua (29)
+### test_history.lua (31)
 
 - history_filter_each_dimension: every filter keeps players at their newest match, last seen first
 - history_one_row_a_player: at the newest sighting that matches, under every grouping and a stepped walk
 - history_seen_and_info: both filter and sort, and an old saved view opens without them
+- history_rating: filters by that many stars or more, sorts the most first and the unrated last either way
+- history_rating_cell: the stars in their own column at the least window size, none left on a pooled row
 - history_insights_every_sighting: Insights still counts every sighting, its seen and info filters too
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
 - history_save_reset_clear: Loot History's semantics, only a saved view survives
@@ -685,18 +806,20 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (18)
+### test_sim.lua (20)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
 - sim: each refusal answers its own line, and none answers nil
 - sim: the sample people are the library's, per client
 - sim: the stand-down stops a session and closes the panel
-- testsim_scenarios: who, world and group are listed, each with a timeline
+- testsim_scenarios: who, world, group and party are listed, each with a timeline
 - testsim_guarded: nothing outward reaches the client while a session runs
 - testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
 - testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
 - testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear
+- testsim_party: a dungeon run ends in the party summary, through the real engine
+- testsim_party_waits: a real group's summary held as a session starts is shown once it stops
 - testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
 - testsim_purge_refused: Purge history refuses while a session runs
@@ -706,7 +829,7 @@ Total.
 - testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (29)
+### test_testdata.lua (30)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -737,6 +860,7 @@ Total.
 - testsim_popup_strip: the popup says test mode under its title bar, makes room for it, and ends the mode
 - testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it
 - testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
+- testsim_ratings: sample people show every state of the stars, and a group wears its automatic role tags
 
 ### test_launcher.lua (4)
 
@@ -916,7 +1040,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 22 |
+| test_settings.lua | 30 |
 | test_locale.lua | 5 |
 | test_database.lua | 7 |
 | test_bus.lua | 3 |
@@ -925,6 +1049,8 @@ Total.
 | test_capture.lua | 16 |
 | test_storeclean.lua | 8 |
 | test_groups.lua | 12 |
+| test_ratings.lua | 6 |
+| test_partyrun.lua | 36 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_stats.lua | 18 |
@@ -940,21 +1066,23 @@ Total.
 | test_searchbuilder.lua | 18 |
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 15 |
-| test_card.lua | 34 |
-| test_popup.lua | 17 |
+| test_card.lua | 38 |
+| test_popup.lua | 18 |
 | test_modal.lua | 14 |
+| test_unittip.lua | 26 |
+| test_partysummary.lua | 25 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
-| test_filterbar.lua | 5 |
-| test_history.lua | 29 |
+| test_filterbar.lua | 6 |
+| test_history.lua | 31 |
 | test_insights.lua | 21 |
 | test_guilds.lua | 23 |
 | test_saved.lua | 12 |
 | test_tips.lua | 7 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 18 |
-| test_testdata.lua | 29 |
+| test_sim.lua | 20 |
+| test_testdata.lua | 30 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -975,4 +1103,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **721** |
+| **Total** | **833** |

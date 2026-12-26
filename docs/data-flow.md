@@ -16,6 +16,7 @@
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat stops a simulation, then ends test mode |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnCaptureNameplate` | A player's nameplate is a sighting (`modules/Capture.lua`) |
+| `NAME_PLATE_UNIT_REMOVED` | `addon:OnCapturePlateGone` | The player of that nameplate was near until now: their encounter lasts to here (`modules/StoreEncounter.lua`) |
 | `PLAYER_TARGET_CHANGED` | `addon:OnCaptureTarget` | The player's target, when another player |
 | `UPDATE_MOUSEOVER_UNIT` | `addon:OnCaptureMouseover` | The player under the mouse |
 | `GROUP_ROSTER_UPDATE` | `addon:OnCaptureRoster` | One pass over the group's members, a second after a burst settles |
@@ -33,12 +34,22 @@
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 | `INSPECT_ACHIEVEMENT_READY` | `addon:OnStatisticsReady` | The achievement comparison we asked for has its answer: the figures are read, some a frame (`modules/InspectStats.lua`) |
 | `PLAYER_REGEN_ENABLED` | `addon:OnStatisticsRegen` | Combat's end moves the statistics queue on; shares the event with the inspect cache's row through the dispatcher |
+| `LFG_COMPLETION_REWARD`, `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE` | `addon:OnPartyComplete` | The client says the run is complete, so the party summary is asked for (`modules/PartyRun.lua`) |
+| `ENCOUNTER_END` | `addon:OnPartyEncounter` | A won encounter: leaving the instance is now the end of the run |
+| `BOSS_KILL` | `addon:OnPartyBossKill` | The same; the client may send both for one boss |
+| `PLAYER_ENTERING_WORLD` | `addon:OnPartyWorld` | Into or out of an instance; after the groups' row for the same event |
+| `PLAYER_ROLES_ASSIGNED` | `addon:OnPartyRoles` | The roles are read again while the units are there |
+| `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `addon:OnPartyFree` | A summary that waited for combat or death to end; back to life, the minute outside starts again |
+| `PLAYER_LOGOUT` | `addon:OnSummaryLogout`, `addon:OnCaptureLogout` | Saves a note or a tag being typed (`CardView.SettleDrafts`); moves the last time seen of everyone whose nameplate is up (`Store.PlatesNear`) |
+| `PLAYER_LOGOUT` | `addon:OnPartyLogout` | Stamps the saved group, so the next session can tell an old one |
+| `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`); otherwise one comparison |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
 | `ADDON_LOADED` | `addon:OnWhoHookAddonLoaded` | Blizzard's Who list loaded after login is hooked once it is there (`modules/WhoHook.lua`) |
 | `ADDON_LOADED` | `addon:OnHooksAddonLoaded` | The Group Finder's applicant painter loaded after login is hooked once it is there (`modules/Hooks.lua`, Retail); shares the event with the row above through the dispatcher |
 | `CHAT_MSG_SYSTEM` | `addon:OnHooksSystemMessage` | For a few seconds after a shift-click, the clicked name's `/who` result line printed in chat is read (`NS.WhoHook.ParseLine`) and recorded (`modules/Hooks.lua`); otherwise one comparison |
 
-Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
+Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down. One this client
+does not know is refused and listed under `rejected` in `/bwho diagnostics`.
 
 ## Capture
 
@@ -74,6 +85,89 @@ line is read with the client's own `LOOT_ITEM*` patterns (the player's own lines
 recorded), the looter keyed through `NS.Store.Key` or the event's GUID, and an open member's item
 stored with `NS.Store.GroupLoot`, with the player's zone and sub-zone then. The cards read `NS.Groups.For(key)` and `NS.Groups.Count(key)`: the newest three
 of the groups and items, and every one in their See all window (`modules/Interactions.lua`).
+Each full pass ends with `NS.MSG.GROUP_SYNCED`, which the party summary follows.
+
+## The party summary
+
+`modules/PartyRun.lua` follows the group from one `GROUP_SYNCED` to the next (`NS.Groups.Open`) and keeps one
+**run**: when it began, what sort of group it is, where, and who was in it from when to when. It is a group in the
+open world until it goes into an instance, and then it is named after that. A battleground is a run of its own,
+with the people on its roster (`match`). The player's own party stands still meanwhile and goes on after it, so a
+first roster of strangers does not end it. The summary is asked for at the first of these:
+
+- the client says the run is complete;
+- the player has been out of the instance for a minute (`PartyRun.RETURN`) after a boss died in it, or enters another
+  one. The minute does not run for a dead player or a ghost, and starts again as they are back to life, so a corpse
+  run is no way out. A battleground needs no boss;
+- the group ends: the player is still alone three seconds later (`PartyRun.SETTLE`), or nobody who was in the run at
+  the last pass is left in the group. Someone who had left it before does not hold it together.
+
+A person is asked about once in a run. After the ask only the run's end asks again, about those who joined since and
+stayed for *Shortest group to ask about*, if any; its time is theirs. The same people are a new run when they enter
+another instance, or a battleground again after its end or a minute outside. Going back into the same instance is the
+same run until a boss killed on an earlier visit dies again, or the client says complete and had said so on an earlier
+visit. One complete after a pause for repairs proves nothing. The new run begins as they went in, and lists who left
+since then too.
+
+**What holds it.** Combat, the player dead or a ghost, and test mode. The newest summary alone waits (people of the
+same run are added to it), and opens as the last of them ends. A simulation has its own root, so a real one waits behind it too.
+
+**The settings.** *Shortest group to ask about* is read as the summary is asked for: with nobody there that long,
+none is. *Show the party summary* and the switch for that kind of group are read as it is let through, and one they
+refuse is dropped, not kept for later. The list is everyone who was there for that shortest time and is still in the
+history. With *Tag Tank, Healer and DPS* on, each of them is tagged then
+(`NS.Store.AddRoleTag`). The role is the one the group assigned; else the inspected specialization's (Retail); else
+DPS for a class that only deals damage (Mage, Warlock, Hunter, Rogue); else, on WoW Forever, Tank or Healer when more
+than half of the inspected talent points are in trees of that role; else none.
+
+**A reload.** The run is saved as it goes, for each of the player's characters (`partyRun`, [schema.md](schema.md)),
+so another character neither ends it nor goes on with it. The logout, the stand-down and a simulation's start stamp
+it. Back within ten minutes (`PartyRun.STALE`) it goes on. A session's first pass drops every character's older than
+that, or with no stamp, unasked.
+
+`modules/PartySummary.lua` opens the window, or with *Show as* on *Small notice* a LibKa0s toast for 15 seconds
+whose click opens it. It lists those with no stars first, then by name, and that order stays while it is open. Stars,
+tags and the note are saved at once through the store (`SetRating`, `AddTag`, `RemoveTag`, `SetNote`), so **Close**
+only closes. A click on a name opens the popup card. `/bwho party` (`PartySummary.Reopen`) opens the session's last
+one again, in combat too, or test mode's sample.
+
+**What is being typed** is never lost. A tag's words stay with their person as the list scrolls or a row goes. The
+note is saved and a tag that is not blank is added when the window closes (Close or Escape), when another summary opens
+in it, at a logout, and before test mode or a simulation swaps the history (`CardView.SettleDrafts`, `PartySummary.LeaveWorld`).
+Escape pressed in the tag's own box drops that tag, as its tooltip says.
+
+**It opens by itself**, so it takes nothing from the player. A window open over the cards stays, and Escape closes that
+one first (`NS.Modal.AddUnder`). While a summary or a notice is up the next one waits, the newest alone, until
+the window is closed or the notice gone, out of combat and alive. The notice goes when test mode or a
+simulation starts or stops.
+
+## The unit tooltip
+
+`modules/UnitTip.lua` adds its lines when the client has filled a unit tooltip: from a tooltip data post call
+(LibKa0s-TooltipBlock-1.0's `HookType`), or on a client without one from `GameTooltip`'s `OnTooltipSetUnit`, never
+both. Only `GameTooltip` gets them. The player is looked up by the GUID in the tooltip's data, else by the unit's GUID,
+else by the unit's name; a creature, the player's own character and an unreadable name with an unreadable GUID get
+nothing, and neither does a name whose stored GUID is another character's.
+
+**Whom you know.** Someone grouped with, rated, noted, tagged by hand, or first seen or first inspected before this
+encounter. The inspect that pointing at a stranger brings about makes nobody known.
+
+**An encounter** (`modules/StoreEncounter.lua`) lasts while they keep being seen near you: a sighting from a unit less
+than five minutes after the one before (`Store.ENCOUNTER`), or a nameplate that stays up. A `/who` row is no meeting.
+`NS.Store.Record` keeps it per person for the session, with when they were last seen before it, so a stranger stays one
+for as long as you stand together, and *Last seen* names the last time before that. After a `/reload` a running
+encounter is picked up from the kept sightings. In a group it goes back to where the group began. *Grouped* counts every
+group and names the last one that ended, or the open one when it is the first.
+
+**Another character of the name.** A unit whose GUID is not the stored one took the name over. The store marks whose the
+note, the stars, the tags and the groups are (`person.former`, [schema.md](schema.md)) and deletes none of them. The
+tooltip shows the new character only what came after (`NS.Store.Bearer`), until the player rates, notes or tags under
+that name again.
+
+**The lines kept.** The client fills a tooltip several times a second, so a person's lines are kept and only added
+again. They are dropped when that person changes (`PERSON_UPDATED`; everyone's on nil), a Tooltip setting, the
+profile or the skin does, after 60 seconds (`UnitTip.CACHE_S`), at 200 people (`UnitTip.CACHE_MAX`), and at the
+stand-down and the stand-up. Nothing here writes to the history.
 
 ## The inspect cache
 
@@ -147,7 +241,7 @@ list shows, in chat otherwise; BetterWho#1). The runner sends `WHO_PROGRESS(i, n
 `WHO_DONE(floorHit)`; the Search tab (`modules/SearchTab.lua`) hears all three and repaints its progress
 line, its Continue and Stop buttons and its list, read from `NS.WhoRunner.State` and
 `NS.WhoRunner.Results` (filtered, sorted and grouped there, never sent again). Seen and Info come from the
-store: *new* is someone with no note, tag or group first seen after the search began. **Clear** drops the search,
+store: *new* is someone with no note, stars, tag of your own or group first seen after the search began. **Clear** drops the search,
 even one waiting for a reply, its results and its filters, and shows the start page. A reply that cannot be the waiting query's (a row outside its levels, or of
 another class when it names one) counts as one no search asked for. A reply no search asked for (Blizzard's Who list, another addon) is recorded
 as sightings and never merged. The stand-down drops the search and keeps its results.
@@ -200,7 +294,8 @@ stand-down drops it where it is; running it again does the rest.
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: every event, timer and bus
 registration dropped, the sim stopped and its panel closed, test mode ended, the window hidden, and
-the open group entries stamped (`NS.Store.StampGroups`) and the session's open set forgotten, and
+the open group entries stamped (`NS.Store.StampGroups`) and the session's open set forgotten, the party
+summary closed and the group it followed stamped, the unit tooltip's post call taken out and its kept lines dropped, and
 Blizzard's Who list given its `WHO_LIST_UPDATE` back (the typed `/who` passes straight to Blizzard). The
 stand-up replays the bus record and re-registers from current state (slash-commands-§7).
 
@@ -215,13 +310,16 @@ real root underneath. Combat, the stand-down, a second `/bwho test` or a real
 player opened from chat or a menu ends it: `NS.TestData.Exit` takes
 both layers away and the window it opened closes. Test mode refuses to start while a simulation runs.
 
-`/bwho sim` opens the simulator's panel; `/bwho sim start who|world|group` (or the panel) starts a
+`/bwho sim` opens the simulator's panel; `/bwho sim start who|world|group|party` (or the panel) starts a
 scenario, which refuses while stood down, in test mode, in combat, in an instance or in a group. The
 start attaches a fresh scratch root (`NS.Store.Attach`) and builds the session's world; each step
 changes the world and fires the client's events through `NS.Sim:Fire`, which `NS.SimHost.Deliver`
 hands to the `NS.FEATURE_EVENTS` handlers, so the real capture, runner, planner, groups and inspect
 code records into the scratch. The stop attaches the real root again and clears the runner, the open
-group set and the inspect queue. While one runs the sim strip docks under the title bar of the same windows.
+group set and the inspect queue. While one runs the sim strip docks under the title bar of the same windows. `party` moves the groups' clock on by 72
+minutes (`NS.Groups.now`), and the stop puts the real one back and lets through a real group's summary that waited.
+`group` ends on a tooltip of Better Who's own (`BetterWhoSampleTip`) with the tooltip's lines about the tank, since
+the panel's buttons use the game's.
 
 ## The character card
 
@@ -229,7 +327,8 @@ group set and the inspect queue. While one runs the sim strip docks under the ti
 figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (Interactions, *Grouped N×*), `NS.Statistics.For` (Statistics), `NS.Talents.For` (Talents), `NS.SearchTab.Known`
 (*New to you*: not seen before today) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing. The header's name wears
 the stored title through `NS.Store.Titled`, the only reader of one, and falls back to the plain name where the
-two do not fit. Talents and PvP come from the last inspect's `trees`, `ranks`, `talents` and `pvp`, each with its own date when it was
+two do not fit. Under the guild stand five stars (`NS.Stars`, `core/Stars.lua`): a click saves that many through
+`NS.Store.SetRating`, and a click on the last one lit clears them. Talents and PvP come from the last inspect's `trees`, `ranks`, `talents` and `pvp`, each with its own date when it was
 kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
@@ -237,7 +336,7 @@ whereabouts, the note) and `modules/CardSections.lua` stacks them in one order f
 talents, the statistics, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open full card among the actions. Both write only through the store's setters
-(`SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
+(`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
 `NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note still being typed is
 saved to the person it was typed for when the card shows someone else or goes away, and before test mode
 or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, Invite, Add
@@ -251,14 +350,15 @@ its card is in closes or folds (`NS.Modal.OwnerGone`).
 ## The History tab
 
 `modules/HistoryTab.lua` lists one row per player, their newest sighting that passes the filters: Last seen,
-Player, Lvl, Race, Class, Guild, Zone (the sub-zone after it), Seen (the lifetime count), Info (an eye once
+Player, Lvl, Race, Class, Guild, Zone (the sub-zone after it), Rating (your stars), Seen (the lifetime count), Info (an eye once
 inspected) and, in a window wide enough for both, Source and Seen by, the last in the class color `NS.Store.CharClass` has for that
 character. It reads every sighting through `NS.HistoryView.NewGather`, which steps
 `NS.Store.Walker` one slice a frame (`NS.Store.CHUNK_MS`, `C_Timer.After` between slices), marks each
 level-up before the filters, keeps each player's newest sighting the live view's filters pass, counts the rest, and collects what each filter
 menu can offer (the Guild and Zone menus open by letter past twenty names, `NS.LetterMenu.Rows`); then the rows are sorted (`NewOrder`), grouped (`NewItems`) and the store sized
 (`NS.Store.StatsWalker`) in steps of their own, and only then does the read land. A filter change starts
-a new read; a sort, grouping or fold re-orders the rows in hand, a step a frame as well. Each
+a new read; a sort, grouping or fold re-orders the rows in hand, a step a frame as well. The Rating filter takes that many stars
+or more, or not rated, and the export has the stars as a number. Each
 `NS.MSG.PERSON_UPDATED` marks the rows stale and, while the tab is on show, times one re-read two seconds
 on. The row menu writes only through the store (`NS.Store.DeleteSighting`, then a new gather; Forget
 player through the card's `BETTERWHO_FORGET` confirm) and `NS.Compat.SendTell`; Save and Reset write
@@ -269,7 +369,7 @@ players on show, or a stepped gather of everyone; nothing leaves the player's ow
 
 `modules/InsightsTab.lua` tallies the figures through `NS.Insights.Run`, which walks the store with
 `NS.Store.AllSightings` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
-person fields as the History gather reads them (`NS.HistoryView.Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`) keeps. The
+person fields as the History gather reads them (`NS.HistoryView.Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`, the Rating filter included) keeps. The
 tally keeps no rows. Sightings are counted one by one; what belongs to a person (their groups with you,
 their trees or spec, the day first seen) counts once each. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
 the figures land, the tab, which spans the window with no right pane, lays the tiles, the heatmap

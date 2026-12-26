@@ -24,6 +24,10 @@ local _, NS = ...
 -- the group, an inspect and /who count there as anywhere. An excluded sighting stores nothing, not even last seen.
 -- The zone tested is the sighting's: the player's for a unit, the row's for /who.
 --
+-- A NAMEPLATE THAT STAYS UP is reported once, as it appears. When it came and went goes to the store too
+-- (Store.PlateUp, Store.PlateDown), so someone standing by all along is one encounter (modules/StoreEncounter.lua),
+-- also where a nameplate is no sighting.
+--
 -- O(1) PER EVENT (spec §1 anti-goal "Costing frames"): a handler reads one unit, the zone, two hash
 -- lookups for the exclusions and makes one Store.Record call; nothing walks the store. The counters
 -- (Capture.Counters) are for the diagnostics report and tests/test_capture.lua's capture_handler_o1.
@@ -180,13 +184,15 @@ function Capture.FromUnit(unit, source)
     if NS.IsStoodDown() or setting("world") == false then return outcome("off") end
     local u = NS.Compat.UnitPlayer(unit)
     if not (u and u.visible) then return outcome("skipped") end
+    local t = Capture.now()
+    if source == "nameplate" then NS.Store.PlateUp(unit, u.guid, t) end
     local zone, subzone = NS.Compat.ZoneText()
     if Capture.IsExcludedFor(zone, source) then return outcome("excluded") end
     return outcome(NS.Store.Record{
         name = u.name, realm = u.realm, guid = u.guid, level = u.level, guild = u.guild, race = u.race,
         class = u.class, sex = u.sex, title = u.title, guildRank = u.guildRank, faction = u.faction,
         mplus = RATED[source] and NS.Compat.MythicPlusRating(unit) or nil,
-        zone = zone, subzone = subzone, source = source, t = Capture.now(), by = NS.Compat.CharacterKey(),
+        zone = zone, subzone = subzone, source = source, t = t, by = NS.Compat.CharacterKey(),
     })
 end
 
@@ -212,6 +218,11 @@ local addon = NS.addon
 local groupTimer, pruneTimer
 
 addon.OnCaptureNameplate = function(_, _, unit) Capture.FromUnit(unit, "nameplate") end
+addon.OnCapturePlateGone = function(_, _, unit)
+    if NS.IsStoodDown() or type(unit) ~= "string" or NS.Compat.IsSecret(unit) then return end
+    NS.Store.PlateDown(unit, Capture.now())
+end
+addon.OnCaptureLogout = function() NS.Store.PlatesNear(Capture.now()) end
 addon.OnCaptureTarget = function() Capture.FromUnit("target", "target") end
 addon.OnCaptureMouseover = function() Capture.FromUnit("mouseover", "mouseover") end
 
@@ -247,6 +258,8 @@ end
 
 local EV = NS.FEATURE_EVENTS
 EV[#EV + 1] = { "NAME_PLATE_UNIT_ADDED", "OnCaptureNameplate" }
+EV[#EV + 1] = { "NAME_PLATE_UNIT_REMOVED", "OnCapturePlateGone" }
+EV[#EV + 1] = { "PLAYER_LOGOUT", "OnCaptureLogout" }
 EV[#EV + 1] = { "PLAYER_TARGET_CHANGED", "OnCaptureTarget" }
 EV[#EV + 1] = { "UPDATE_MOUSEOVER_UNIT", "OnCaptureMouseover" }
 EV[#EV + 1] = { "GROUP_ROSTER_UPDATE", "OnCaptureRoster" }

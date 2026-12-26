@@ -1,6 +1,6 @@
 local _, NS = ...
--- settings/PageRows.lua — the schema rows of the six feature pages (BW-SETTINGS, spec §9): Capture,
--- Search, Card, Hooks, Recruit and Data, and the acts behind them: the zone list's writer, the
+-- settings/PageRows.lua — the schema rows of the eight feature pages (BW-SETTINGS, spec §9): Capture,
+-- Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data, and the acts behind them: the zone list's writer, the
 -- retention's confirm, Clean up capital nameplates, Purge history… and the settings caches. settings/Pages.lua draws the pages.
 --
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
@@ -8,13 +8,16 @@ local _, NS = ...
 -- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s). Inspect nearby players
 -- is a new feature's switch, on by default as the UX redesign's spec sets it (2026-12-26), and so are Read
 -- statistics when inspecting and Ignore nameplates in capital cities, as the owner's second feedback round
--- sets them (2026-12-26).
+-- sets them (2026-12-26). The party summary's and the unit tooltip's rows are new features' too (#6, #5):
+-- everything on, the summary as a window, as the owner ruled (2026-12-26).
 --
 -- THE CACHES (options-ui-§29). Reply timeout and Re-inspect delay are read on timers and events, so
 -- they are cached on the modules' own fields (NS.WhoRunner.TIMEOUT, NS.Hooks.REPLY_WINDOW,
 -- NS.Inspect.TTL), and the three switches of a nearby inspect, which every nameplate asks, as one flag
 -- (NS.Inspect.NEARBY_ON), by PR.ApplyCache: the rows' onChange, OnInitialize and every profile event (a
--- switch, a copy, a reset, so Reset all settings too) call it.
+-- switch, a copy, a reset, so Reset all settings too) call it. It also has the unit tooltip re-read its
+-- settings (NS.UnitTip.ApplySettings), which a Tooltip row's change does by itself. The party summary's rows
+-- are read when a group ends, so nothing is called for them.
 --
 -- A SHORTER RETENTION ASKS (BETTERWHO_SHORTEN). Lowering Keep sightings for, Keep people for or
 -- Maximum sightings per person deletes history at the next prune, so a row change that lowers one
@@ -34,7 +37,7 @@ NS.PageRows = NS.PageRows or {}
 local PR = NS.PageRows
 
 -- The page keys, in sidebar order (registration order, settings/Pages.lua).
-PR.PAGES = { "capture", "search", "card", "hooks", "recruit", "data" }
+PR.PAGES = { "capture", "search", "card", "hooks", "party", "tooltip", "recruit", "data" }
 -- The Capture page's second tab: the zone list's map row's group and its host tab's key.
 PR.ZONES_TAB = L["Never record"]
 PR.HISTORY_TAB = L["History"]
@@ -53,9 +56,14 @@ local function off(path) return NS.GetSetting(path) == false end
 local RETENTION = { "global.retention.sightingsDays", "global.retention.peopleDays", "global.retention.perPerson" }
 local confirmed = {}   -- path -> the retention value last confirmed (account-wide, re-read on every profile event)
 
+-- The unit tooltip re-reads its settings (modules/UnitTip.lua).
+local function applyUnitTip()
+    if NS.UnitTip and NS.UnitTip.ApplySettings then NS.UnitTip.ApplySettings() end
+end
+
 --- Re-read every cached setting from the active profile: the runner's reply timeout and the
 --- shift-click's wait on it, the inspect cache's re-inspect delay and whether it inspects nearby players, and the retention values a shorter
---- change is measured against.
+--- change is measured against. The unit tooltip re-reads its own.
 function PR.ApplyCache()
     local timeout = NS.GetSetting("search.replyTimeout") or P.search.replyTimeout
     if NS.WhoRunner then NS.WhoRunner.TIMEOUT = timeout end
@@ -65,6 +73,7 @@ function PR.ApplyCache()
         NS.Inspect.NEARBY_ON = not (off("capture.inspectNearby") or off("capture.inspect") or off("capture.world"))
     end
     for _, path in ipairs(RETENTION) do confirmed[path] = NS.GetSetting(path) end
+    applyUnitTip()
 end
 
 -- ── the zone list (Capture > Never record) ───────────────────────────────────────────────────
@@ -203,7 +212,7 @@ end
 -- ── Purge history… (BETTERWHO_PURGE) ─────────────────────────────────────────────────────────
 
 StaticPopupDialogs.BETTERWHO_PURGE = {
-    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character, and the recent searches? Notes, tags and saved searches are kept. This cannot be undone."],
+    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character, and the recent searches? Ratings, notes, tags and saved searches are kept. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -252,7 +261,7 @@ local function thousands(n)
 end
 
 StaticPopupDialogs.BETTERWHO_CLEAN_PLATES = {
-    text         = L["Remove %s nameplate sightings in capital cities, and %s players seen nowhere else? Players with a note, a tag, a group, an inspect, or a whisper or invite from you stay. This cannot be undone."],
+    text         = L["Remove %s nameplate sightings in capital cities, and %s players seen nowhere else? Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you stay. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -306,6 +315,12 @@ local function applyCache() PR.ApplyCache() end
 
 local GENERAL, GEAR, POPUP, MESSAGE = L["General"], L["Gear"], L["Popup card"], L["Message"]
 local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
+-- The Party Summary and Tooltip pages: one General tab each, its headings, and the first switch every other row needs.
+local PS, UT = P.party, P.tooltip
+local WHEN, WHICH, TAGS = L["When a group ends"], L["For these groups"], L["Tags"]
+local KNOWN, LINES = L["Players you know"], L["Lines"]
+local function partyOff() return off("party.enabled") end
+local function tooltipOff() return off("tooltip.enabled") end
 
 NS.RegisterSchemaRows({
     -- Capture > General: where sightings are recorded (spec §6.3, §6.4).
@@ -390,6 +405,88 @@ NS.RegisterSchemaRows({
       desc = L["Show a look-up button on each Group Finder applicant, which opens their popup card. Default: on."],
       onChange = syncHooks },
 
+    -- Party Summary > General: when it asks, and about which groups (#6; modules/PartyRun.lua reads them).
+    { path = "party.enabled", page = "party", group = GENERAL, subgroup = WHEN, type = "bool", default = PS.enabled,
+      label = L["Show the party summary"],
+      desc = L["Show the players you grouped with when the run or the group ends, so you can rate, tag and note them. It opens once per group, and waits until you are out of combat. Default: on."] },
+    { path = "party.show", page = "party", group = GENERAL, subgroup = WHEN, type = "string", widget = "Dropdown",
+      values = { { value = "window", text = L["Window"] }, { value = "notice", text = L["Small notice"] } },
+      default = PS.show,
+      label = L["Show as"],
+      desc = L["Window opens the summary by itself. Small notice shows a short message that you click to open it. Default: Window. Needs Show the party summary."],
+      disabledIf = partyOff },
+    { path = "party.dungeon", page = "party", group = GENERAL, subgroup = WHICH, type = "bool", default = PS.dungeon,
+      label = L["Dungeons"],
+      desc = L["Show the summary after a dungeon. Default: on. Needs Show the party summary."],
+      disabledIf = partyOff },
+    { path = "party.raid", page = "party", group = GENERAL, subgroup = WHICH, type = "bool", default = PS.raid,
+      label = L["Raids"],
+      desc = L["Show the summary after a raid. Default: on. Needs Show the party summary."],
+      disabledIf = partyOff },
+    { path = "party.world", page = "party", group = GENERAL, subgroup = WHICH, type = "bool", default = PS.world,
+      label = L["Open-world parties"],
+      desc = L["Show the summary after a group that stayed in the open world. Default: on. Needs Show the party summary."],
+      disabledIf = partyOff },
+    { path = "party.battleground", page = "party", group = GENERAL, subgroup = WHICH, type = "bool", default = PS.battleground,
+      label = L["Battlegrounds"],
+      desc = L["Show the summary after a battleground. Default: on. Needs Show the party summary."],
+      disabledIf = partyOff },
+    { path = "party.minMinutes", page = "party", group = GENERAL, subgroup = WHICH, type = "number",
+      default = PS.minMinutes, min = 0, max = 30, step = 1,
+      label = L["Shortest group to ask about (minutes)"],
+      desc = L["Groups that lasted less than this show no summary, and players who were with you for less are left off the list. 0 asks about every group. Default: 2 minutes. Needs Show the party summary."],
+      disabledIf = partyOff },
+    { path = "party.roleTags", page = "party", group = GENERAL, subgroup = TAGS, type = "bool", default = PS.roleTags,
+      label = L["Tag Tank, Healer and DPS"],
+      desc = L["Tag each player with the role they had in the group. Only groups the summary asks about are tagged, and a tag you remove is not added again. Default: on. Needs Show the party summary."],
+      disabledIf = partyOff },
+
+    -- Tooltip > General: the unit tooltip's block about a known player (#5; modules/UnitTip.lua reads them).
+    { path = "tooltip.enabled", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "bool", default = UT.enabled,
+      label = L["Show in unit tooltips"],
+      desc = L["Show what you know about a player in the game's tooltip when you point at them. Players who are new to you get no extra lines. Default: on."],
+      onChange = applyUnitTip },
+    { path = "tooltip.combat", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "bool", default = UT.combat,
+      label = L["Show in combat"],
+      desc = L["Show these lines while you are in combat too. Default: on. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+    { path = "tooltip.modifier", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "string", widget = "Dropdown",
+      values = { { value = "none", text = L["No key"] }, { value = "shift", text = L["Shift"] },
+          { value = "ctrl", text = L["Ctrl"] }, { value = "alt", text = L["Alt"] } },
+      default = UT.modifier,
+      label = L["Only while holding"],
+      desc = L["Show these lines only while you hold this key. No key shows them without holding anything. Default: No key. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+    { path = "tooltip.rating", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.rating,
+      label = L["Rating"],
+      desc = L["Show the stars you gave them. Default: on. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+    { path = "tooltip.tags", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.tags,
+      label = L["Tags"],
+      desc = L["Show their tags. Default: on. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+    { path = "tooltip.note", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.note,
+      label = L["Note"],
+      desc = L["Show your note on them. Default: on. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+    { path = "tooltip.groups", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.groups,
+      label = L["Groups together"],
+      desc = L["Show how often you grouped with them, and where and when you last did. Default: on. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+    { path = "tooltip.seen", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.seen,
+      label = L["Last seen"],
+      desc = L["Show where and when you last saw them, and how many times you have. Default: on. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+    { path = "tooltip.gear", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.gear,
+      label = L["Gear and talents"],
+      desc = L["Show their item level and talents from the last time you inspected them. Default: on. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+    { path = "tooltip.raiderio", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.raiderio,
+      clients = { "retail" },
+      label = L["Raider.IO score"],
+      desc = L["Show their Mythic+ score, if you have the Raider.IO addon. Default: on. Needs Show in unit tooltips."],
+      disabledIf = tooltipOff, onChange = applyUnitTip },
+
     -- Recruit > Message: what the recruiting view's Whisper types (spec §8).
     { path = "recruit.message", page = "recruit", group = MESSAGE, type = "string", dialogControl = "EditBox",
       wide = true, default = P.recruit.message,
@@ -400,12 +497,12 @@ NS.RegisterSchemaRows({
     { path = "global.retention.sightingsDays", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.sightingsDays, min = 1, max = 365, step = 1,
       label = L["Keep sightings for (days)"],
-      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Notes and tags are never deleted. Shared by every character. Default: 30 days."],
+      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Shared by every character. Default: 30 days."],
       onChange = retentionChanged("global.retention.sightingsDays") },
     { path = "global.retention.peopleDays", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.peopleDays, min = 30, max = 1825, step = 5,
       label = L["Keep people for (days)"],
-      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a note or a tag is always kept; a shorter value asks first. Shared by every character. Default: 365 days."],
+      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a rating, a note or a tag you added is always kept; a shorter value asks first. Shared by every character. Default: 365 days."],
       onChange = retentionChanged("global.retention.peopleDays") },
     { path = "global.retention.perPerson", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.perPerson, min = 5, max = 500, step = 5,

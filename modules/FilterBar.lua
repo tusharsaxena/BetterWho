@@ -1,8 +1,8 @@
 local _, NS = ...
 -- modules/FilterBar.lua — NS.FilterBar, the filter bar the History and Insights tabs share (spec §7:
 -- "the same filter bar; every figure follows it"). Two rows: Group by (History only), Date, the search
--- box, Save, Reset, Clear and Export; then the eight dimension menus (Source, Zone, Class, Level, Guild,
--- Seen by, Seen, Info). It draws a view of modules/HistoryView.lua's and changes it only through the tab's own
+-- box, Save, Reset, Clear and Export; then the nine dimension menus (Source, Zone, Class, Level, Guild,
+-- Seen by, Seen, Info, Rating). It draws a view of modules/HistoryView.lua's and changes it only through the tab's own
 -- `set`, so each tab keeps its own live and saved view.
 --
 -- A FILTER IN FORCE (a dimension, or a period) shows: its button is outlined and lettered in the skin's
@@ -27,9 +27,9 @@ local L = NS.L
 FB.BAR_H = 22
 FB.GAP = 4
 -- The second row's menus, left to right.
-FB.DIMS = { "source", "zone", "class", "level", "guild", "by", "seen", "info" }
+FB.DIMS = { "source", "zone", "class", "level", "guild", "by", "seen", "info", "rating" }
 FB.DIM_LABEL = { source = L["Source"], zone = L["Zone"], class = L["Class"], level = L["Level"],
-    guild = L["Guild"], by = L["Seen by"], seen = L["Seen"], info = L["Info"] }
+    guild = L["Guild"], by = L["Seen by"], seen = L["Seen"], info = L["Info"], rating = L["Rating"] }
 
 local DIM_TIP = {
     source = L["Only sightings from one source. The outline means this filter is on."],
@@ -40,6 +40,7 @@ local DIM_TIP = {
     by     = L["Only what one of your characters saw. The outline means this filter is on."],
     seen   = L["Only players you have seen this many times in all. The outline means this filter is on."],
     info   = L["Only players you have inspected, or only the others. The outline means this filter is on."],
+    rating = L["Only players you gave this many stars or more, or the ones you have not rated. The outline means this filter is on."],
 }
 local MENU_W = 124   -- the Group and Date buttons
 -- The look of a filter in force: the plain button with its edge and words in the accent.
@@ -110,7 +111,7 @@ local function sameBand(a, b)
     return a[1] == b[1] and a[2] == b[2]
 end
 
---- A dimension's menu rows (source, zone, class, level, guild, by, seen, info), from what the store holds.
+--- A dimension's menu rows (source, zone, class, level, guild, by, seen, info, rating), from what the store holds.
 --- @param spec table a bar spec
 --- @param dim string
 --- @return table[]

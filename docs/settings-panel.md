@@ -8,6 +8,8 @@
 | Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
 | Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
 | Hooks | The popup card's ways in: shift-click, the two menu entries, Retail's applicant button |
+| Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
+| Tooltip | What the game's unit tooltip adds about a player you know: when it shows, and which lines |
 | Recruit | The recruit message the Guilds tab's Whisper types |
 | Data | The retention, the storage readout, *Clean up capital nameplates* and *Purge history…* |
 | Profiles | AceDB profiles |
@@ -17,7 +19,7 @@
 - **Ka0s Better Who**: the landing page (options-ui-§5).
 - **General**
   - *Master controls*: Enable Ka0s Better Who, Scale, Opacity, Lock frame, Minimap button, Test mode,
-    Sim mode, Debug console; then Reset position (the window and the popup card) and Reset all settings.
+    Sim mode, Debug console; then Reset position (the window, the popup card and the party summary) and Reset all settings.
   - *Window*: Fade windows, Fade in, Fade out (options-ui-§24).
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
   - *Keybindings*: Toggle Better Who window.
@@ -44,6 +46,24 @@
     (`hooks.chatMenu`), Show Better Who on unit menus (`hooks.unitMenu`), Show the applicant look-up
     button (`hooks.applicant`, Retail only: the row carries `clients = { "retail" }`). Each calls
     `NS.Hooks.Sync`.
+- **Party Summary** (`party.*`; read when a group ends, so no row calls anything). Every row but the first is
+  grayed while *Show the party summary* is off.
+  - *General*
+    - *When a group ends*: Show the party summary (`party.enabled`), Show as (`party.show`, a dropdown: Window
+      `window`, Small notice `notice`).
+    - *For these groups*: Dungeons (`party.dungeon`), Raids (`party.raid`), Open-world parties
+      (`party.world`), Battlegrounds (`party.battleground`), Shortest group to ask about (minutes)
+      (`party.minMinutes`, 0 to 30, step 1; 0 asks about every group).
+    - *Tags*: Tag Tank, Healer and DPS (`party.roleTags`). The tags are written when a summary is asked for, so
+      it grays with the rest.
+- **Tooltip** (`tooltip.*`). Every row but the first is grayed while *Show in unit tooltips* is off, and each
+  calls `NS.UnitTip.ApplySettings`.
+  - *General*
+    - *Players you know*: Show in unit tooltips (`tooltip.enabled`), Show in combat (`tooltip.combat`), Only
+      while holding (`tooltip.modifier`, a dropdown: No key `none`, Shift `shift`, Ctrl `ctrl`, Alt `alt`).
+    - *Lines*: Rating (`tooltip.rating`), Tags (`tooltip.tags`), Note (`tooltip.note`), Groups together
+      (`tooltip.groups`), Last seen (`tooltip.seen`), Gear and talents (`tooltip.gear`), Raider.IO score
+      (`tooltip.raiderio`, Retail only: the row carries `clients = { "retail" }`).
 - **Recruit**
   - *Message*: Recruit message (`recruit.message`, an edit box at full width).
 - **Data**
@@ -58,12 +78,12 @@
     last confirmed value back. The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
     would lower a retention, and refuses in combat on the press and the accept; one that only raises
     or keeps them resets at once. Reset all settings asks its own confirmation. Either bulk write then
-    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`), takes the recent searches too, keeps notes, tags and saved searches, and refuses in combat on the press and the accept.
+    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`), takes the recent searches too, keeps ratings, notes, tags and saved searches, and refuses in combat on the press and the accept.
 - **Profiles**: AceDBOptions.
 
 ## Builder's calls (BW-SETTINGS)
 
-- The spec's six pages are sidebar pages, each with its own tab strip, so a player finds a subject by
+- The spec's six pages, and the two the party summary and the unit tooltip added (#6, #5), are sidebar pages, each with its own tab strip, so a player finds a subject by
   its page name.
 - *Replace /who output* and *Open beside the Who list* sit on the Search page, beside the search's own
   reply timeout: both change what a typed `/who` does. The Hooks page holds the popup card's four ways in.
@@ -72,7 +92,11 @@
   stays the timeout plus 2) and *Re-inspect delay* (`NS.Inspect.TTL`, 3600 seconds). Both are cached
   on those fields by `NS.PageRows.ApplyCache` (options-ui-§29): the rows' onChange, `OnInitialize`
   and every profile event call it. The three switches a nearby inspect needs are cached beside them as one
-  flag, `NS.Inspect.NEARBY_ON`, since every nameplate asks it.
+  flag, `NS.Inspect.NEARBY_ON`, since every nameplate asks it. `ApplyCache` also calls
+  `NS.UnitTip.ApplySettings`, so a profile event reaches the unit tooltip as a Tooltip row does.
+- The two added pages' headings and rows follow the approved mockup
+  (`docs/superpowers/specs/2026-12-26-party-summary-mockups.html`). Their sidebar name is *Party Summary*, with
+  the capital options-ui-§21 asks of a page name.
 - The retention is account-wide, like the history it prunes (the owner's ruling of 2026-12-25; it began in the
   profile, where the profile with the shortest value decided every prune). Its rows write `global.retention`,
   a profile reset or copy leaves them alone, and schema step 3 lifted the old profile values (the longest wins).
@@ -82,13 +106,13 @@
 
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
-| The history's people cap | `modules/Store.lua` `Store.PEOPLE_CAP` | 30,000 people | The person-summary count the perf scenarios measure (BetterWho#3), so the roster, the people walk and the Guilds tally stay inside the budgets; a note or a tag still keeps anyone | A perf scenario measures a larger safe count, or a player asks for a smaller one | 2026-12-25, BetterWho#3 (builder's call) |
+| The history's people cap | `modules/Store.lua` `Store.PEOPLE_CAP` | 30,000 people | The person-summary count the perf scenarios measure (BetterWho#3), so the roster, the people walk and the Guilds tally stay inside the budgets; a rating, a note or a tag of your own still keeps anyone | A perf scenario measures a larger safe count, or a player asks for a smaller one | 2026-12-25, BetterWho#3 (builder's call) |
 | The history's global cap | `modules/Store.lua` `Store.GLOBAL_CAP` | 150,000 sightings | Set from the perf scenarios (spec §6.5, BW-PERF), so the database loads, prunes and renders inside the budgets; a higher player value would break them | BW-PERF measures a different safe cap, or a player asks for a smaller one | 2026-12-25, BW-SETTINGS (builder's call); kept by BW-PERF from the 150k scenarios, 2026-12-25 |
 | The prune's pace | `modules/Capture.lua` `PRUNE_DELAY`, `PRUNE_MS`, `PRUNE_STEP` | 10 seconds after login, 4 ms a slice, a slice a frame | A frame-budget value with no player meaning | The perf budgets change | 2026-12-25, BW-SETTINGS |
 | The server's rows per `/who` reply | `modules/WhoRunner.lua` `Runner.CAP` | 50 | A client limit (P-WHO3) | The server changes its cap | 2026-12-25, BW-SETTINGS |
 | The chat's quiet time after a reply | `modules/WhoHook.lua` `Hook.GRACE` | 2 seconds | A value with no player meaning: it only covers a chat line that trails the reply | A player sees a stray `/who` line | 2026-12-25, BW-SETTINGS |
 | The nearby pass's pacing | `modules/Inspect.lua` `NEARBY_SPACING`, `NEARBY_QUEUE`, `HONOR_WAIT` | 10 seconds, 8 players, 1.5 seconds | Client limits on inspect traffic shared with every addon; the pass must never be felt | The client relaxes its inspect throttle | 2026-12-26, UX redesign X1 |
-| The nearby inspects kept | `modules/Store.lua` `Store.NEARBY_CAP` | 500 inspects | Keeps the saved file and its load small in a crowded city; anyone with a note, a tag, a group with you or a fuller inspect is not counted | Players ask for more | 2026-12-26, UX redesign X1 |
+| The nearby inspects kept | `modules/Store.lua` `Store.NEARBY_CAP` | 500 inspects | Keeps the saved file and its load small in a crowded city; anyone with a rating, a note, a tag of your own, a group with you or a fuller inspect is not counted | Players ask for more | 2026-12-26, UX redesign X1 |
 | The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
 | The statistics read's pacing | `modules/InspectStats.lua` `SPACING`, `READY_TIMEOUT`, `QUEUE_CAP`, `STEP` | 1 second, 5 seconds, 10 players, 40 figures a frame | The client has one comparison, shared with its own window and every addon; the read must never be felt | The client relaxes it | 2026-12-26, feedback 2 (builder's call) |
 | The talents read a frame | `modules/Talents.lua` | 40 nodes | A frame-budget value with no player meaning | The perf budgets change | 2026-12-26, feedback 2 (builder's call) |
@@ -100,6 +124,11 @@
 | Recent searches kept | `modules/Saved.lua` `S.RECENT_CAP` | 10 | A short list beside the saved ones; what matters is saved | A player asks for more | 2026-12-26, UX redesign |
 | *My level*'s span in the Build window | `modules/SearchBuilder.lua` `B.MY_LEVEL` | 5 levels either side | A starting point; both level boxes can be typed over | A player asks for another span | 2026-12-26, UX redesign (builder's call) |
 | When a filter menu opens by letter | `modules/LetterMenu.lua` `FLAT`, `SHARE`, `MAX_ROWS` | past 20 names, 12 sharing a group, 30 rows a level | Complex window geometry (options-ui-§25): the popup menu does not scroll | The library's menu scrolls | 2026-12-26, UX redesign |
+| When a group counts as done | `modules/PartyRun.lua` `RETURN`, `SETTLE`, `STALE` | a minute outside the instance, 3 seconds alone, 10 minutes since a logout | They tell a corpse run, an empty roster between two real ones and a reconnect from the end; no player meaning | A summary opens too early, or not at all | 2026-12-26, BetterWho#6 (builder's call) |
+| How long the notice stays | `modules/PartySummary.lua` `NOTICE_SECS` | 15 seconds, held while the pointer is on it | `/bwho party` opens the summary later | A player asks for longer | 2026-12-26, BetterWho#6 (builder's call) |
+| The party summary's size | `core/Constants.lua` `C.SUMMARY` | 780 wide, 4 rows in view | Complex window geometry (options-ui-§25); the rest scrolls | Players ask for more rows at once | 2026-12-26, BetterWho#6 |
+| What counts as this encounter in the unit tooltip | `modules/StoreEncounter.lua` `Store.ENCOUNTER` | 5 minutes without a sighting end it | Keeps *Last seen* from saying "now" about the player under the mouse | A player finds the line missing or wrong | 2026-12-26, BetterWho#5 (builder's call) |
+| The tooltip's lines kept, and the note's length | `modules/UnitTip.lua` `CACHE_S`, `CACHE_MAX`, `NOTE_MAX` | 60 seconds, 200 people, 60 letters | Frame-budget values; a longer note is on the card | The perf budgets change, or a player asks for more of the note | 2026-12-26, BetterWho#5 (builder's call) |
 | The window's internal geometry | `modules/SplitPane.lua`, the tab files' column widths and row heights | as drawn | Complex window geometry (options-ui-§25) | The window gains a compact mode | 2026-12-25, BW-SETTINGS |
 
 No settings coverage pass (`docs/settings-coverage/`) has run yet, so this register is the builder's

@@ -69,7 +69,8 @@ local DAY = 86400
 Store.GLOBAL_CAP = 150000
 -- The people cap (BetterWho#3, builder's call): the person summaries the perf scenarios measure. Keep
 -- people for bounds them by time; in a people-heavy year (most players seen once) this bounds them by
--- count too, the people last with the player longest ago going first, never one with a note or a tag.
+-- count too, the people last with the player longest ago going first, never one the player rated,
+-- noted or tagged.
 Store.PEOPLE_CAP = 30000
 -- AllSightings walks this many people per step at most, inside the step's time budget.
 Store.CHUNK_PEOPLE = 400
@@ -516,13 +517,13 @@ local function putTitle(p, title)
 end
 
 -- The person's identity and the facts that live on the person (race, class, sex, title, faction).
--- Answers the GUID given, and whether anything changed.
-local function updateIdentity(p, name, realm, s)
+-- `t` is when it was read. Answers the GUID given, and whether anything changed.
+local function updateIdentity(p, name, realm, s, t)
     local news = put(p, "name", name)
     if not NS.Compat.RegionalNames() then news = put(p, "realm", realm or p.realm or ownRealm()) or news end
     local guid = plainText(s.guid)
-    -- another character of this name: the old one's gear, talents and statistics are not theirs
-    if guid and p.guid and p.guid ~= guid then p.inspect, p.stats = nil, nil end
+    -- another character of this name: what was the old one's is not theirs (modules/StoreEncounter.lua)
+    if guid and p.guid and p.guid ~= guid then Store.__parts.passed(p, guid, t) end
     news = put(p, "guid", guid) or news
     news = put(p, "class", plainText(s.class)) or news
     news = put(p, "race", plainText(s.race)) or news
@@ -642,8 +643,9 @@ function Store.Record(s)
         r.people[key] = p
         track(r, key)
     end
-    local guid, news = updateIdentity(p, name, realm, s)
+    local guid, news = updateIdentity(p, name, realm, s, t)
     if guid then r.guids[guid] = key end
+    Store.__parts.near(r, key, p, t, guid, source)
     local zone, level, guild = plainText(s.zone), plainNumber(s.level), plainString(s.guild)
     local learned, broke = updateFacts(p, s, t, zone, level, guild)
     local stored = addSighting(r, key, broke, {
@@ -896,9 +898,8 @@ function Store.CharClass(name)
     return p and p.class or nil
 end
 
--- ── notes, tags, contact ─────────────────────────────────────────────────────────────────────
-
--- The person for `key`, created bare when a note or tag lands on someone never seen.
+-- The person for `key`, created bare when a note, a tag or a rating lands on someone never seen
+-- (modules/StoreNotes.lua).
 local function personFor(key)
     if type(key) ~= "string" or key == "" then return nil end
     local r = root()
@@ -912,61 +913,27 @@ local function personFor(key)
     return p
 end
 
---- Set (or with nil / "" clear) the note on `key`. Notes are never pruned.
-function Store.SetNote(key, text)
-    local p = personFor(key)
-    if not p then return end
-    text = plainString(text)
-    p.note = (text and text ~= "") and text or nil
-    changed(key)
-end
-
---- Add a tag { text, tone } to `key`. Tags are never pruned.
-function Store.AddTag(key, text, tone)
-    text = plainText(text)
-    local p = text and personFor(key)
-    if not p then return end
-    p.tags = p.tags or {}
-    p.tags[#p.tags + 1] = { text = text, tone = plainText(tone) }
-    changed(key)
-end
-
---- Remove `key`'s tag number `i`.
-function Store.RemoveTag(key, i)
-    local p = Store.Person(key)
-    if not (p and p.tags and p.tags[i]) then return end
-    table.remove(p.tags, i)
-    changed(key)
-end
-
---- Mark `key` as contacted at time `t`.
-function Store.MarkContacted(key, t)
-    local p = personFor(key)
-    if not p then return end
-    p.contacted = plainNumber(t)
-    changed(key)
-end
-
 -- ── groups with you (spec §6.6; modules/Groups.lua decides, these write) ──────────────────────
 
 -- The person at `key` in `r`, created when never seen, their identity brought up to `who`'s
--- (Compat.UnitPlayer's shape): a group entry's and an inspect's writer.
-local function unitPerson(r, key, name, realm, who)
+-- (Compat.UnitPlayer's shape), read at `t`: a group entry's and an inspect's writer.
+local function unitPerson(r, key, name, realm, who, t)
     local p = r.people[key]
     if not p then
         p = newPerson(key, nil)
         r.people[key] = p
         track(r, key)
     end
-    local guid = updateIdentity(p, name, realm, who)
+    local guid = updateIdentity(p, name, realm, who, t)
     if guid then r.guids[guid] = key end
     putRank(p, plainText(who.guild), who.guildRank)
     return p
 end
 
---- What modules/StoreInspect.lua, StoreStats.lua and StoreClean.lua, this store's other files, write through. Nothing else may use it.
+--- What modules/StoreInspect.lua, StoreStats.lua, StoreNotes.lua, StoreEncounter.lua and StoreClean.lua, this store's other files, write through. Nothing else may use it.
 Store.__parts = { home = home, root = root, b36 = b36, resolveKey = resolveKey, unitPerson = unitPerson, putRating = putRating,
-    changed = changed, plainNumber = plainNumber, plainText = plainText }
+    personFor = personFor, changed = changed, plainNumber = plainNumber, plainText = plainText,
+    cooldown = function() return (config()) end }
 
 -- `key`'s open group entry (always the newest), or nil.
 local function openEntry(r, key)
@@ -997,7 +964,7 @@ function Store.OpenGroup(who, t, place)
         r.groupsOpen[key] = true
         return key, false
     end
-    local p = unitPerson(r, key, name, realm, who)
+    local p = unitPerson(r, key, name, realm, who, t)
     place = type(place) == "table" and place or {}
     p.groups = p.groups or {}
     p.groups[#p.groups + 1] = { start = t, zone = plainText(place.zone), instance = plainText(place.instance),
@@ -1088,12 +1055,20 @@ end
 
 -- ── retention ────────────────────────────────────────────────────────────────────────────────
 
+-- Whether the player's own words keep `p` from the prune and Purge: a note, a rating or a tag they typed. An
+-- automatic tag (modules/StoreNotes.lua) keeps nobody.
 local function keeps(p)
-    return p ~= nil and ((p.note ~= nil and p.note ~= "") or (p.tags ~= nil and #p.tags > 0))
+    if p == nil then return false end
+    if (p.note ~= nil and p.note ~= "") or p.rating ~= nil then return true end
+    if not p.tags then return false end   -- the prune asks this of everyone: no table made to walk (BW-PERF)
+    for _, tag in ipairs(p.tags) do
+        if not tag.auto then return true end
+    end
+    return false
 end
 
 -- Whether `p`'s inspect is one only the nearby pass asked for and nothing else keeps: the cap on those
--- drops the oldest. A note, a tag or a group with the player keeps it.
+-- drops the oldest. A note, a rating, a typed tag or a group with the player keeps it.
 local function nearbyOnly(p)
     return p ~= nil and p.inspect ~= nil and p.inspect.nearby == true and not keeps(p)
         and not (p.groups and #p.groups > 0)
@@ -1130,6 +1105,7 @@ local function dropPerson(r, key)
     local p = r.people[key]
     if p and p.guid and r.guids[p.guid] == key then r.guids[p.guid] = nil end
     r.groupsOpen[key] = nil
+    Store.__parts.dropNear(r, key)
     r.people[key] = nil
     r.sightings[key] = nil
 end
@@ -1360,7 +1336,7 @@ end
 
 --- Purge all history (spec §6.5): every sighting and every person summary, groups with you
 --- included, and the recent searches, whose text can hold a player's name (the saved ones stay). A
---- person with a note or tag keeps the note, the tags and who they are (name, realm, GUID, race,
+--- person the player rated, noted or tagged keeps that and who they are (name, realm, GUID, race,
 --- class, sex); their history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
 function Store.Purge()
     local r = root()
@@ -1369,7 +1345,9 @@ function Store.Purge()
     for key, p in pairs(r.people) do
         if keeps(p) then
             kept[key] = { key = key, guid = p.guid, name = p.name, realm = p.realm, class = p.class,
-                race = p.race, sex = p.sex, note = p.note, tags = p.tags, levels = {}, guilds = {} }
+                race = p.race, sex = p.sex, note = p.note, tags = p.tags,
+                rating = p.rating, noAuto = p.noAuto, former = p.former, levels = {}, guilds = {} }
+            if p.former then p.former.seen = nil end
         end
     end
     r.people, r.sightings, r.guids, r.groupsOpen = kept, {}, {}, {}
@@ -1380,6 +1358,7 @@ function Store.Purge()
     ensure(r)
     rosters[r] = nil   -- rebuilt from the kept people on its next need
     pruneState = nil
+    Store.__parts.dropNear(r, nil)
     changed(nil)
 end
 

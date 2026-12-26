@@ -54,6 +54,8 @@ end
 
 -- <Event> is PascalCase and names what happened (naming-cheatsheet). Senders and payloads:
 NS.MSG = Bus.Catalog(addonName, {
+    -- modules/Groups.lua after a roster pass that knew who is in the group. Payload: none; Groups.Open() lists them.
+    GROUP_SYNCED = "Ka0s_BetterWho_GroupSynced",
     -- core/BetterWho.lua NS.ToggleTestMode and the combat end of test mode. Payload: on (boolean).
     TEST_MODE_CHANGED = "Ka0s_BetterWho_TestModeChanged",
     -- modules/Store.lua on any change to a person (a sighting, a dedupe's lastSeen, a note, a tag,

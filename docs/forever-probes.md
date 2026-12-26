@@ -229,6 +229,48 @@ whole name), and whether the last value is the member's GUID. On Retail, also in
 another realm's player), and the GUID is the looter's; a secret line is skipped
 (`modules/Groups.lua`). Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
 
+**P-ROLE. The role each member was given.** On Forever and on Retail, in a party, type
+`/run for i=1,4 do local u="party"..i if UnitExists(u) then print(u,UnitGroupRolesAssigned(u)) end end`. Do it once in
+a party made by inviting, and once in one made through the group finder. Read one role a member: `TANK`, `HEALER`,
+`DAMAGER` or `NONE`. Assumed: the function is there on both clients, and may say `NONE` on Forever
+(`Compat.UnitRole`). With `NONE`, or without the function, the role tag comes from the inspect, else from a class that
+only deals damage, else there is none (`modules/PartyRun.lua`). Result:
+
+**P-RUNDONE. The client says a run is complete.** On Forever and on Retail, before a dungeon, type
+`/run local f=CreateFrame("Frame") for _,e in ipairs{"LFG_COMPLETION_REWARD","CHALLENGE_MODE_COMPLETED","PVP_MATCH_COMPLETE"} do print(e,pcall(f.RegisterEvent,f,e)) end f:SetScript("OnEvent",function(_,e) print(GetTime(),e) end)`.
+Read which of the three names print `true`. Then finish the dungeon, without a `/reload`, and read whether one of them
+prints at the last boss. Do it again with a battleground, and on Retail with a group finder dungeon and a keystone.
+Assumed: Retail sends each of the three, and Forever may know none of them. An event that never comes costs nothing
+but time: the party summary then opens a minute after leaving, or when the group ends (`modules/PartyRun.lua`).
+Result:
+
+**P-BOSS. The client says a boss died.** On Forever and on Retail, before a dungeon, type
+`/run local f=CreateFrame("Frame") for _,e in ipairs{"ENCOUNTER_END","BOSS_KILL"} do print(e,pcall(f.RegisterEvent,f,e)) end f:SetScript("OnEvent",function(_,...) print(...) end)`.
+Read whether both names print `true`. Then fight a boss, once losing if it happens, and read what prints. Assumed:
+`ENCOUNTER_END` gives the boss's number, its name, two more numbers and 1 for a win or 0 for a loss, `BOSS_KILL` the
+number and the name, and at least one of them comes for every dungeon boss. If neither does, leaving a dungeon does not
+open the party summary and the group's end still does (`modules/PartyRun.lua`). Result:
+
+**P-TREES. The order of the talent trees.** On Forever, with the game's inspect window open on a player of level 10
+or more, type
+`/run local T,c=C_Traits,Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID for i,g in ipairs(T.GetGroupDisplayInfoByTreeID(T.GetConfigInfo(c).treeIDs[1])) do print(i,g.orderIndex,g.displayName) end`.
+Read the three names in the order of the second number. Do it once each for a Warrior, a Paladin, a Priest, a Shaman
+and a Druid. Assumed: Warrior Arms, Fury, Protection; Paladin Holy, Protection, Retribution; Priest Discipline, Holy,
+Shadow; Shaman Elemental, Enhancement, Restoration; Druid Balance, Feral Combat, Restoration (`TREE_ROLES` in
+`modules/PartyRun.lua`). Another order gives wrong Tank and Healer tags to players the group gave no role. Result:
+
+## The unit tooltip
+
+**P-TIP. The game's unit tooltip.** On Forever and on Retail, type
+`/dump TooltipDataProcessor ~= nil, Enum.TooltipDataType and Enum.TooltipDataType.Unit, GameTooltip:HasScript("OnTooltipSetUnit"), GameTooltip.RefreshData ~= nil`.
+Read the four values, and the `unit tooltip` line of `/bwho diagnostics`. Then type
+`/run TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit,function(t,d) if t==GameTooltip then print(issecretvalue(d.guid)) end end)`
+and point at another player in the open world, in a dungeon, and in combat there. An error is an answer too; `/reload`
+stops the printing. Assumed: Retail has the first two and `RefreshData`, and prints `false` at least in the open world;
+Forever has either the first two or the third (`Compat.TooltipPlayer`, `Compat.RefreshUnitTooltip`,
+`modules/UnitTip.lua`). `hook=postcall` or `hook=script` means the lines can show. With `hook=none` there are none on
+that client, and nothing else changes. Where the GUID is secret the player is looked up by the unit instead. Result:
+
 ## Guilds
 
 **P-GUILD. Guild invite and the recruit whisper.** On Forever and on Retail, as a guild member whose

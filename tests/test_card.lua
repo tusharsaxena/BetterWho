@@ -181,6 +181,11 @@ test("card_new_to_you_tag: New to you marks a person with no history before toda
     Store.SetNote(key, nil)
     Store.AddTag(key, "healer", "good")
     assertTrue(tagOf(CD.Build(key), "new") == nil, "so is a tag")
+    Store.RemoveTag(key, 1)
+    assertTrue(tagOf(CD.Build(key), "new") ~= nil)
+    Store.SetRating(key, 1)
+    -- red under: a rating not read as the player's own words
+    assertTrue(tagOf(CD.Build(key), "new") == nil, "and a rating")
 
     -- a never-seen player is not "new to you" either: there is nobody to be new
     assertTrue(tagOf(CD.Build(Store.Key("Nobody", "Argent Dawn")), "new") == nil)
@@ -962,4 +967,96 @@ test("card_pop_out: the header's button opens the popup for the same person", fr
     assertEqual(NS.Popup.Key(), key)
     assertEqual(NS.Popup.Frame().header.popOut, nil, "not on the popup itself")
     NS.Popup.Hide()
+end))
+
+-- ── the stars ───────────────────────────────────────────────────────────────────────────────────
+
+test("card_stars: a click in the header rates at once and repaints, on the last star it clears", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local stars = NS.Window.Frame().cardHost.card.header.stars
+    assertEqual(stars.value, 0, "not rated yet")
+    stars.stars[4]:__fire("OnClick", "LeftButton")
+    assertEqual(Store.Rating(key), 4)
+    -- red under: a card that waits for the next paint
+    assertEqual(stars.value, 4)
+    stars.stars[4]:__fire("OnClick", "LeftButton")
+    assertEqual(Store.Rating(key), nil)
+    assertEqual(stars.value, 0)
+
+    -- the next person's card has their own
+    Store.SetRating(key, 2)
+    local new = Store.Key("Nobody", "Argent Dawn")
+    NS.MainWindow.ShowCard(new)
+    assertEqual(stars.value, 0)
+    stars.stars[1]:__fire("OnClick", "LeftButton")
+    -- red under: a rating given to the person shown before
+    assertEqual(Store.Rating(new), 1, "someone never seen can be rated, as they can be given a note")
+    assertEqual(Store.Rating(key), 2)
+    assertEqual(CD.Build(new).verdict.line, "Never seen", "which does not make them someone seen")
+end))
+
+test("card_stars_note: rating someone leaves the note being typed alone", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local box = noteBox()
+    box:SetFocus()
+    box:SetText("half a thou")
+    NS.Window.Frame().cardHost.card.header.stars.stars[3]:__fire("OnClick", "LeftButton")
+    assertEqual(box:GetText(), "half a thou")
+    assertEqual(Store.Rating(key), 3)
+end))
+
+test("card_stars_height: the header holds the stars under the guild, or in its place with none, and never cuts the mark",
+    fresh(function()
+        local key = seeDaegun()
+        know(key, { title = "%s of the Shattered Sun", guildRank = "Officer" })
+        NS.MainWindow.ShowCard(key)
+        local h = NS.Window.Frame().cardHost.card.header
+        -- the header's height and the stars' top, in a name font `size` high and a body `w` wide
+        local function at(vm, size, w)
+            local top, left
+            rawset(h.name, "GetFont", function() return "face", size end)
+            rawset(h.stars, "SetPoint", function(_, _, _, _, x, y) left, top = x, -y end)
+            local height = NS.CardView.PaintHeader(h, vm, w)
+            rawset(h.name, "GetFont", nil)
+            rawset(h.stars, "SetPoint", nil)
+            return height, top, left
+        end
+        local full = CD.Build(key).verdict
+        local bare = CD.Build(Store.Key("Nobody", "Argent Dawn")).verdict
+        for _, size in ipairs({ 12, 16, 24 }) do
+            for _, w in ipairs({ NS.Constants.WINDOW.CARD_MIN, NS.Constants.WINDOW.CARD_W }) do
+                local h1, top1, x = at(full, size, w)
+                local h2, top2 = at(bare, size, w)
+                -- red under: a header as high as its class mark, the stars over the tags
+                assertTrue(top1 + 16 < h1 and top2 + 16 < h2, "the stars inside, at " .. size)
+                assertEqual(top1 - top2, NS.CardView.LINE, "the guild's line closed up")
+                assertTrue(h2 >= 10 + 46, "the mark inside: " .. h2)
+                assertTrue(x + h.stars:GetWidth() < w)
+            end
+        end
+        measured(40, h.name, function()
+            local h1 = at(full, 16, 260)
+            assertEqual(h.name:GetText(), "Dae'gun", "the title dropped")
+            assertEqual(h1, (at(full, 16, 900)), "the same height as with it")
+        end)
+    end))
+
+test("card_role_tag: an automatic tag says where it came from and that it stays off, a typed one keeps its words", fresh(function()
+    local key = seeDaegun(NOW - 60)
+    assertTrue(Store.AddRoleTag(key, "TANK"))
+    -- red under: an automatic tag read as the player's own words
+    assertTrue(tagOf(CD.Build(key), "new") ~= nil, "a role alone does not make them known")
+    Store.AddTag(key, "good healer", "good")
+    NS.MainWindow.ShowCard(key)
+    local chips = NS.Window.Frame().cardHost.card.tags.chips
+    assertEqual(chips[1].text:GetText(), "Tank")
+    assertEqual(NS.Tip.Read(chips[1]), "Added from the role they had. Click to remove it, and it stays off.")
+    assertEqual(NS.Tip.Read(chips[2]), "A tag you added. Click to remove it.")
+    -- red under: a role in the color of praise
+    assertEqual(CD.Build(key).verdict.tags[1].tone, "info")
+    chips[1]:__fire("OnClick", "LeftButton")
+    assertEqual(#Store.Person(key).tags, 1)
+    assertFalse(Store.AddRoleTag(key, "TANK"), "and it stays off")
 end))

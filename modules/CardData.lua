@@ -13,10 +13,11 @@ local _, NS = ...
 -- THE HEADER AND THE TAGS (`verdict`): name, `titled` (the name in its title's stored pattern, nil without
 -- one), realm, "Level 60 Orc Warrior (Arms)" (no specialization when its name is the class's, as WoW
 -- Forever's class-wide one is), the guild and the rank in it, `faction` (its name, only when it is not the
--- player's own), and the tags in this order: Grouped N× (Better Who's own group record, spec §6.6), M+
+-- player's own), `rating` (their stars, nil for none), and the tags in this order: Grouped N× (Better Who's own group record, spec §6.6), M+
 -- <score> (Raider.IO's, else the client's own rating), New to you (no history before today:
 -- modules/SearchTab.lua's Known), then the player's own
--- tags with their tone (good, caution, bad). Each tag has its tooltip, `tip`.
+-- tags with their tone (good, caution, bad), among them the ones Better Who added from a role (info). Each
+-- tag has its tooltip, `tip`.
 --
 -- THE FIGURES, `stats` = { seen, last, known, ilvl }, each { text, tip } and nil while not known: how
 -- often the person was seen (NS.Store.SeenCount), how long since, how long they have been known, and the
@@ -182,8 +183,22 @@ local function mplusTag(p, rio)
     return { kind = "mplus", tone = "info", text = L["M+ %d"]:format(math.floor(score + 0.5)), tip = tip }
 end
 
+--- The tags on the person `p` as chips: the ones the player added and the roles Better Who did. Each has the
+--- `index` that removes it.
+--- @param p table
+--- @return table[]
+function CD.OwnTags(p)
+    local out = {}
+    for i, t in ipairs(p.tags or {}) do
+        out[i] = { kind = "own", index = i, tone = t.auto and "info" or TONE_SET[t.tone] and t.tone or "good", text = t.text,
+            tip = t.auto and L["Added from the role they had. Click to remove it, and it stays off."]
+                or L["A tag you added. Click to remove it."] }
+    end
+    return out
+end
+
 local function verdict(key, p, rio, now)
-    local v = { tags = {} }
+    local v = { tags = {}, rating = NS.Store.RatingOf(p) }
     if not p then
         v.name, v.line, v.stranger = nameFromKey(key), L["Never seen"], true
         return v
@@ -200,10 +215,7 @@ local function verdict(key, p, rio, now)
     tags[#tags + 1] = mplusTag(p, rio)
     if not NS.SearchTab.Known(key, now) then tags[#tags + 1] = { kind = "new", tone = "info", text = L["New to you"],
         tip = L["You have no record of this player from before today"] } end
-    for i, t in ipairs(p.tags or {}) do
-        tags[#tags + 1] = { kind = "own", index = i, tone = TONE_SET[t.tone] and t.tone or "good", text = t.text,
-            tip = L["A tag you added. Click to remove it."] }
-    end
+    for _, t in ipairs(CD.OwnTags(p)) do tags[#tags + 1] = t end
     return v
 end
 

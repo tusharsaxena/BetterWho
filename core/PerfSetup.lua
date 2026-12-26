@@ -37,6 +37,7 @@ NS.Perf = lib:New({
     -- Declared in report order. Each is reached by a real bracket (tests/test_perf.lua):
     buckets = {
         { key = "windowRender" },   -- modules/Window.lua Refresh, one repaint of the window
+        { key = "unitTip" },        -- modules/UnitTip.lua's block (its Guard), one fill of a unit tooltip
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

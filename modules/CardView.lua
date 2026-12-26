@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/CardView.lua — NS.CardView, the pieces the full card (modules/Card.lua) and the popup card
 -- (modules/Popup.lua) are both drawn from, through modules/CardSections.lua: the header (the class-colored
--- band and mark, the name, the identity line, the guild), the tag chips, the four figures, the gear grid,
+-- band and mark, the name, the identity line, the guild, the stars), the tag chips, the four figures, the gear grid,
 -- the talents, the whereabouts lines and the note. They draw modules/CardData.lua's model. The windows
 -- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, Interactions.lua) use the small ones: Text,
 -- BuildSection, PaintPairs, ItemTip, Scroller.
@@ -17,6 +17,9 @@ local _, NS = ...
 --
 -- THE HEADER'S NAME wears its title while the title, and the realm after it, fit; else it is the plain name, cut
 -- when even that is too long. The header's tooltip has all of it, the guild's rank and the faction with it.
+--
+-- THE STARS (NS.Stars) stand under the guild's line, or in its place for someone with none, and the header is
+-- as high as they need. A click hands the new rating to the card (`onRate`); the paint shows the stored one.
 --
 -- THE GEAR GRID has two rows, every slot of the model drawn: a worn item (its icon under an edge in its
 -- quality's color, the item's own tooltip), an empty slot (dim), one not loaded yet (dim, with dots) and
@@ -45,9 +48,11 @@ if TipLib and type(TipLib.PlaceOr) ~= "function" then TipLib = nil end   -- a co
 
 CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H = 8, 15, 22, 20
 local PAD, LINE, TITLE, BOX_H = CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H
-local HEADER_H, MARK, NAME_H = 66, 46, 20
+local HEADER_H, MARK, NAME_H = 66, 46, 20   -- HEADER_H: the least
+local STAR, STAR_GAP = 16, 4
 local MARK_TOP, CAP_INSET, POP_W = 10, 0.2, 18
 local CHIP_H, CHIP_GAP, CHIP_MIN = 18, 5, 24
+local MORE_W = CHIP_MIN + 2 * CHIP_GAP   -- kept free for the chip that counts the tags left out
 local STAT_H, STAT_GAP = 40, 1
 local HEAD_H, TREE_H, TREE_ICON, SHARE_H = 20, 22, 16, 3
 local CELL_GAP, CELL_EDGE, CELL_MAX = 4, 2, 44
@@ -425,11 +430,12 @@ local function buildPopOut(h, onPopOut)
 end
 
 --- The header: `name`, `realm`, `line`, `guild`, the `band` behind them, the class mark (`icon`, or
---- the class's `initial`) and, with `onPopOut`, the Pop out button (`popOut`).
+--- the class's `initial`), the row of `stars` and, with `onPopOut`, the Pop out button (`popOut`).
 --- @param parent table
 --- @param onPopOut function|nil
+--- @param onRate function onRate(stars) at a click on a star, 0 to clear
 --- @return table
-function CV.BuildHeader(parent, onPopOut)
+function CV.BuildHeader(parent, onPopOut, onRate)
     local h = newPart(parent)
     h.band = h:CreateTexture(nil, "BACKGROUND")
     h.band:SetAllPoints(h)
@@ -456,6 +462,7 @@ function CV.BuildHeader(parent, onPopOut)
     end
     h.realm:SetPoint("RIGHT", h, "RIGHT", -h.inset, 0)
     h.line, h.guild = CV.Text(h), CV.Text(h, nil, "text.heading")
+    h.stars = NS.Stars.New(h, STAR, onRate)
     NS.Tip.Attach(h, headerTip, headerTipTitle)
     return h
 end
@@ -500,7 +507,26 @@ local function paintName(h, vm, room)
     h.realm:SetShown(not cut)
 end
 
---- Paint the header from the model's `verdict`, for a body `width` wide.
+-- Hang the name, the lines and the stars `x` in. Answers the header's height.
+local function layHeader(h, guild, x)
+    -- the capitals' top level with the mark's (THE CLASS MARK)
+    local _, size = h.name:GetFont()
+    local y = -MARK_TOP + math.floor((tonumber(size) or 16) * CAP_INSET + 0.5)
+    h.name:ClearAllPoints()
+    h.name:SetPoint("TOPLEFT", h, "TOPLEFT", x, y)
+    y = y - NAME_H
+    for i, fs in ipairs({ h.line, h.guild }) do
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", h, "TOPLEFT", x, y - (i - 1) * LINE)
+        fs:SetPoint("RIGHT", h, "RIGHT", -PAD, 0)
+    end
+    y = y - (guild and 2 or 1) * LINE - STAR_GAP
+    h.stars:ClearAllPoints()
+    h.stars:SetPoint("TOPLEFT", h, "TOPLEFT", x, y)
+    return math.max(HEADER_H, STAR + PAD - y)
+end
+
+--- Paint the header from the model's `verdict`, for a body `width` wide. Answers its height.
 --- @param h table
 --- @param vm table
 --- @param width number
@@ -521,17 +547,8 @@ function CV.PaintHeader(h, vm, width)
     h.guild:SetText(vm.guild and ("<" .. vm.guild .. ">" .. (vm.guildRank and " · " .. vm.guildRank or "")) or "")
     local x = PAD + 2 + MARK + 12
     paintName(h, vm, math.max(1, width - x - h.inset))
-    -- the capitals' top level with the mark's (THE CLASS MARK)
-    local _, size = h.name:GetFont()
-    local y = -MARK_TOP + math.floor((tonumber(size) or 16) * CAP_INSET + 0.5)
-    h.name:ClearAllPoints()
-    h.name:SetPoint("TOPLEFT", h, "TOPLEFT", x, y)
-    for i, fs in ipairs({ h.line, h.guild }) do
-        fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", h, "TOPLEFT", x, y - NAME_H - (i - 1) * LINE)
-        fs:SetPoint("RIGHT", h, "RIGHT", -PAD, 0)
-    end
-    return HEADER_H
+    h.stars:Set(vm.rating)
+    return layHeader(h, vm.guild, x)
 end
 
 -- ── the tag chips ───────────────────────────────────────────────────────────────────────────
@@ -558,15 +575,42 @@ local function newChip(part)
     return c
 end
 
---- Paint `key`'s tags (the model's `verdict.tags`), wrapped at the width. A click on one of the player's
---- own removes it.
+local function chipWidth(fs) return math.max(CHIP_MIN, math.floor(fs:GetStringWidth() + 14)) end
+
+-- The first of `tags` that fit on one line `width` wide before the tail, and a chip for the rest that names
+-- them. They are measured in the first chip's own text.
+local function cutToLine(part, tags, width)
+    part.chips[1] = part.chips[1] or newChip(part)
+    local fs = part.chips[1].text
+    local room = width - 2 * PAD - (part.tail and part.tail:GetWidth() + CHIP_GAP or 0)
+    local all, n, used = 0, 0, MORE_W
+    for _, t in ipairs(tags) do
+        fs:SetText(t.text)
+        local w = chipWidth(fs) + CHIP_GAP
+        all, used = all + w, used + w
+        if used <= room + CHIP_GAP then n = n + 1 end
+    end
+    if all <= room + CHIP_GAP then return tags end
+    local out, rest = {}, {}
+    for i, t in ipairs(tags) do
+        if i <= n then out[i] = t else rest[#rest + 1] = t.text end
+    end
+    out[#out + 1] = { kind = "more", text = ("+%d"):format(#rest), tone = "info",
+        tip = L["More tags, all on their card: %s"]:format(table.concat(rest, ", ")) }
+    return out
+end
+
+--- Paint `key`'s tags (the model's `verdict.tags`), wrapped at the width, or cut to one line. A click on one of
+--- the player's own removes it.
 --- @param part table
 --- @param key string
 --- @param tags table[]
 --- @param width number
+--- @param oneLine boolean|nil
 --- @return number
-function CV.PaintTags(part, key, tags, width)
+function CV.PaintTags(part, key, tags, width, oneLine)
     part.key = key
+    if oneLine and #tags > 0 then tags = cutToLine(part, tags, width) end
     local x, y = PAD, 0
     local function lay(b)
         local w = b:GetWidth()
@@ -580,7 +624,7 @@ function CV.PaintTags(part, key, tags, width)
         part.chips[i], c.tag = c, t
         c.text:SetText(t.text)
         NS.Skin.Text(c.text, CV.TONE_TOKEN[t.tone] or "text.body")
-        c:SetWidth(math.max(CHIP_MIN, math.floor(c.text:GetStringWidth() + 14)))
+        c:SetWidth(chipWidth(c.text))
         lay(c)
         c:Show()
     end
@@ -836,7 +880,7 @@ end
 
 -- ── the note ────────────────────────────────────────────────────────────────────────────────
 
-local notes = setmetatable({}, { __mode = "k" })   -- every note part built (the full card's, the popup's)
+local notes = setmetatable({}, { __mode = "k" })   -- every note part built (the full card's, the popup's, the party summary's rows')
 
 -- The hint shows while the box is empty and has no keys.
 local function syncHint(part)
@@ -858,9 +902,17 @@ end
 --- @return table
 function CV.BuildNote(parent)
     local sec = CV.BuildSection(parent, L["Your note"])
+    CV.AddNoteBox(sec, TITLE + 2)
+    return sec
+end
+
+--- Give `sec` the note's text box (`sec.box`), `y` under its top, that PaintNote fills and LeaveNote leaves.
+--- @param sec table
+--- @param y number
+function CV.AddNoteBox(sec, y)
     local box = CV.EditBox(sec)
-    box:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE - 2)
-    box:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -TITLE - 2)
+    box:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -y)
+    box:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -y)
     box:SetMaxLetters(200)
     sec.box = box
     sec.hint = CV.Text(box, nil, "text.muted")
@@ -876,7 +928,6 @@ function CV.BuildNote(parent)
     box:HookScript("OnTextChanged", function() syncHint(sec) end)
     NS.Tip.Attach(box, L["Your own note on this player. Enter or leaving the box saves it, Escape puts the last one back."])
     notes[sec] = true
-    return sec
 end
 
 --- The note is being left (another person is painted, the card or the popup closes): a draft is saved
@@ -889,9 +940,10 @@ function CV.LeaveNote(sec)
 end
 
 --- Save every draft now and let go of the keys: the store is about to read another history (test mode
---- and the simulator, starting and ending).
+--- and the simulator, starting and ending). The party summary has tags being typed and a notice of its own.
 function CV.SettleDrafts()
     for sec in pairs(notes) do CV.LeaveNote(sec) end
+    NS.PartySummary.LeaveWorld()
 end
 
 --- Forget the drafts typed for `key`, unsaved (Forget player).

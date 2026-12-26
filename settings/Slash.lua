@@ -37,6 +37,7 @@ NS.COMMANDS = {
     {"hide",        L["Hide the Better Who window"],              function() NS.Window.Hide() end},
     -- The one toggle handler the launcher's Show window entry and the key binding share (launcher-§6).
     {"toggle",      L["Show or hide the Better Who window"],      function() NS.MainWindow.Toggle() end},
+    {"party",       L["Reopen the last party summary"],           function() NS.PartySummary.Reopen() end},
     {"lock",        L["Lock the window in place"],                function() setAndEcho("locked", true) end},
     {"unlock",      L["Unlock the window so it can be dragged"],  function() setAndEcho("locked", false) end},
     {"test",        L["Turn test mode on or off"],                function() NS.ToggleTestMode() end},

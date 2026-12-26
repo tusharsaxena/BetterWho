@@ -7,9 +7,10 @@ Documentation map lists; this file keeps a summary and one link per topic.
 
 Ka0s Better Who is a better `/who` for Retail and WoW Forever: a search window over the game's `/who`,
 a history of every player sighting (from `/who` and the open world, one per player per zone per hour,
-pruned after 30 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a popup card on the game's player names and menus, and four tabs: Search (which also keeps the saved
-and recent searches), Guilds, History and Insights. Around them: the settings (General and six feature
-pages), the slash commands, the launcher, test mode with its sample world, the simulator's three
+pruned after 30 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a popup card on the game's player names and menus, a summary of each finished group to rate its players in,
+a few lines about a known player under the game's unit tooltip, and four tabs: Search (which also keeps the saved
+and recent searches), Guilds, History and Insights. Around them: the settings (General and eight feature
+pages), the slash commands, the launcher, test mode with its sample world, the simulator's four
 scenarios and the diagnostics report.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.142.0, vendored
@@ -28,11 +29,15 @@ screen is built from (`core/Tip.lua`, a control's tooltip; `core/UI.lua`, its bu
 `modules/` holds, by subject:
 
 - **The history:** the store (`modules/Store.lua`, with its writes of an inspect, `modules/StoreInspect.lua`,
-  of statistics and talent layouts, `modules/StoreStats.lua`, and the capital clean-up,
-  `modules/StoreClean.lua`), the sighting sources (`modules/Capture.lua`), groups with you
+  of statistics and talent layouts, `modules/StoreStats.lua`, of stars, notes and tags, `modules/StoreNotes.lua`,
+  who is near now and whose a name is, `modules/StoreEncounter.lua`,
+  and the capital clean-up, `modules/StoreClean.lua`), the sighting sources (`modules/Capture.lua`), groups with you
   (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), and what it reads next: the talents
   one by one (`modules/Talents.lua`) and the statistics (`modules/InspectStats.lua`, read back by
   `modules/Statistics.lua`).
+- **A finished group:** which group it is and when to ask (`modules/PartyRun.lua`), and the party summary, a
+  window or a notice (`modules/PartySummary.lua`).
+- **The unit tooltip:** the lines under the game's own (`modules/UnitTip.lua`).
 - **`/who`:** the query and the split planner (`modules/WhoQuery.lua`), the runner
   (`modules/WhoRunner.lua`) and the hooks on the game's own `/who` (`modules/WhoHook.lua`).
 - **The window:** the shell (`modules/Window.lua`), its tabs and two panes (`modules/MainWindow.lua`,
@@ -59,35 +64,38 @@ the per-client capital cities and statistics; `locales/` the enUS strings. Load 
 ## Settings Schema
 
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
-the skin, the capture switches (*Inspect automatically*, *Read statistics when inspecting* and *Ignore nameplates in capital cities* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message and the hook switches (*Replace /who output*, *Open beside the Who list*); the six feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
+the skin, the capture switches (*Inspect automatically*, *Read statistics when inspecting* and *Ignore nameplates in capital cities* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message, the hook switches (*Replace /who output*, *Open beside the Who list*), the party summary's rules (`party`) and the unit tooltip's (`tooltip`); the eight feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
 minimap table, the account-wide retention rules and the account-wide history store `modules/Store.lua` owns: people, packed
-sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you, their last inspect and their statistics; the talent layouts all players share, `talentLayouts`; each of the player's own characters' class, `charClass`; and the saved and recent searches, `saved` and `recentSearches`, written by `modules/Saved.lua` alone). Every write goes through
+sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you, their last inspect and their statistics; the talent layouts all players share, `talentLayouts`; each of the player's own characters' class, `charClass`; the group being followed for the party summary by character, `partyRun`, written by `modules/PartyRun.lua` alone; and the saved and recent searches, `saved` and `recentSearches`, written by `modules/Saved.lua` alone). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
-`modules/Window.lua` alone, its active tab (`window.tab`) by `modules/MainWindow.lua` alone, and the popup card's drop point (`popup.point`) by `modules/Popup.lua` alone; the Search tab's sort and grouping (`search.sort`, `search.desc`, `search.groupBy`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).
+`modules/Window.lua` alone, its active tab (`window.tab`) by `modules/MainWindow.lua` alone, and the popup card's drop point (`popup.point`) by `modules/Popup.lua` alone, the party summary's (`party.point`) by `modules/PartySummary.lua` alone; the Search tab's sort and grouping (`search.sort`, `search.desc`, `search.groupBy`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).
 
 ## Message Bus
 
-Five AceEvent messages in `NS.MSG` (`core/Bus.lua`, strict, so a misspelled constant raises), each
+Six AceEvent messages in `NS.MSG` (`core/Bus.lua`, strict, so a misspelled constant raises), each
 `Ka0s_BetterWho_<Event>` on the wire (architecture-§4): `TEST_MODE_CHANGED` (test mode on or off),
 `PERSON_UPDATED` (a person changed in the store, or many at once after a prune, a purge or a scratch
-root swap), and the `/who` runner's `WHO_PROGRESS`, `WHO_RESULTS` and `WHO_DONE`. One publisher target
+root swap), `GROUP_SYNCED` (a roster pass that knew who is in the group), and the `/who` runner's `WHO_PROGRESS`, `WHO_RESULTS` and `WHO_DONE`. One publisher target
 (`NS.bus`); every receiver registers on its own target (`NS.NewBusTarget`), and the stand-down holds
 them. Senders, payloads and receivers: [message-bus.md](message-bus.md).
 
 ## Slash Commands
 
 `/bwho` and `/betterwho` on every install, and `/bw` when nothing else holds it at login
-(`NS.ClaimBW`, `settings/Slash.lua`). Twenty-one verbs over one LibKa0s-Slash-1.0 dispatcher; every
+(`NS.ClaimBW`, `settings/Slash.lua`). Twenty-two verbs over one LibKa0s-Slash-1.0 dispatcher; every
 printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-dispatch.md).
 
 ## Event Subscriptions
 
-Fifteen events in twenty-four `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
+Twenty-five events in thirty-eight `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
 dispatcher): `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test mode); the sighting
-sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `PLAYER_TARGET_CHANGED`,
-`UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`); groups with you in
+sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMOVED`, `PLAYER_TARGET_CHANGED`,
+`UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`, `PLAYER_LOGOUT`); groups with you in
 `modules/Groups.lua` (`GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`, `CHAT_MSG_LOOT`,
-`PLAYER_LOGOUT`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
+`PLAYER_LOGOUT`); the party summary's in `modules/PartyRun.lua` (the run is complete: `LFG_COMPLETION_REWARD`,
+`CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE`; a boss died: `ENCOUNTER_END`, `BOSS_KILL`; and
+`PLAYER_ENTERING_WORLD`, `PLAYER_ROLES_ASSIGNED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST`,
+`PLAYER_LOGOUT`, which `modules/PartySummary.lua` hears too); the unit tooltip's modifier key, `MODIFIER_STATE_CHANGED` (`modules/UnitTip.lua`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
 `PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`,
 `PLAYER_REGEN_ENABLED`); the statistics read in `modules/InspectStats.lua`
 (`INSPECT_ACHIEVEMENT_READY`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE`; `ADDON_LOADED`
@@ -100,7 +108,7 @@ the lifecycle, capture and the prune: [data-flow.md](data-flow.md).
 ## Taint Notes
 
 Nothing secure: the window, the key binding's button and the settings pages are insecure frames. Each
-touch of Blizzard's interface but one, named under the list, is a post-hook or a registration, never a
+touch of Blizzard's interface but two, named under the list, is a post-hook or a registration, never a
 call into Blizzard code that writes Blizzard state (events-frames-taint-§10):
 
 - the inspect cache's `hooksecurefunc("NotifyInspect")` (its spacing);
@@ -117,7 +125,13 @@ call into Blizzard code that writes Blizzard state (events-frames-taint-§10):
   with one Better Who button made as a child of each applicant row (nothing written on Blizzard's
   frame).
 
-Each hook does nothing while stood down. The card's and the recruiting view's actions call the game's
+- the unit tooltip's block (`modules/UnitTip.lua`): a tooltip data post call, or where the client has none a
+  `HookScript` on `OnTooltipSetUnit`; it adds lines and one thin rule to `GameTooltip`, and LibKa0s hooks the
+  tooltip's show, hide and clear to put the rule away.
+
+Each hook does nothing while stood down. With *Only while holding* set, pressing or releasing the key has the
+client fill the tooltip again (`GameTooltip:RefreshData`, else `SetUnit`), called from Better Who; whether that is
+safe in combat is still to be seen in game (smoke UNITTIP-5). The card's and the recruiting view's actions call the game's
 social functions from Better Who's own buttons; whether `ChatFrameUtil.SendTell` (Whisper) leaves the
 chat edit box tainted is still to be read in source. The reasoning, with the Blizzard source each step
 was checked against: [taint.md](taint.md).
@@ -132,7 +146,9 @@ names are compared as the client reports them (enUS capitals only); a nameplate 
 nobody by default. Groups with you and inspects are
 stored whatever the sighting exclusions say. Titles and guild ranks come from units in sight, never `/who`;
 talents, PvP figures and statistics only from an inspect known to be that player's; achievement points are
-not read. WoW Forever's applicant rows get no button. A saved search of several terms is edited as text. The History, Insights and Guilds reads run a step a frame
+not read. WoW Forever's applicant rows get no button. A player whose name and GUID the client hides gets no lines in
+the tooltip. A group left before *Shortest group to ask about* is never asked about, and `/bwho party` knows this
+session's summaries only. A saved search of several terms is edited as text. The History, Insights and Guilds reads run a step a frame
 and land in O(1). Test mode
 and the simulator never write the real history; the capture engine still records under test mode. `/bw`
 is claimed at login only. Every limitation, with the builder's call behind it:
@@ -159,12 +175,12 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `debug.md` | Present | The diagnostics dump is a debug surface (debug-logging-§14) |
 | `midnight-quirks.md` | Present | Clients includes Retail; holds the vendored Retail catalog |
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
-| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 on 2026-12-24) |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 on 2026-12-26) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua` and `core/CompatStats.lua` hold more than three function members (88 on 2026-12-26) |
+| `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua` and `core/CompatTooltip.lua` hold more than three function members |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics and each talent's rank are unanswered (BW-PROBES) |
-| `message-bus.md` | Present | Five messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
+| `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics, each talent's rank, the unit tooltip, group roles, a finished run, a boss kill and the order of the talent trees are unanswered (BW-PROBES) |
+| `message-bus.md` | Present | Six messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (BW-DOCS spilled it); the hub keeps the summary |
 | `taint.md` | Present | The `/who` hooks' reasoning and Blizzard source citations (the execution plan names this file, BW-WHOHOOK); the hub's Taint Notes is the summary |
 
@@ -194,11 +210,12 @@ Frozen and generated material is out of the map and named once per directory (do
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
 | slash-commands-§1 (2-3 lowercase characters as the primary verb) | When another addon holds `/bw` at login (BigWigs, on most raiders' installs), the primary is `/bwho`, four characters. `/bw` is claimed only when free (`NS.ClaimBW`, `settings/Slash.lua`; `tests/test_slash.lua` `slash_bw_claim_free` and `slash_bw_claim_taken`) | The owner's ruling of 2026-12-24 ("/bw /bwho and /betterwho"), with `/bw` known to clash with BigWigs: taking `/bw` over another addon would break that addon, and no free 2-3 character verb was chosen | 2026-12-24 | The standard adds a clash rule for a taken short verb, or the owner picks another short verb |
+| options-ui-§7 (a heading over more than one row, a SHOULD) | The Party Summary page's *Tags* heading holds one row, the automatic role tags | The owner's ruling of 2026-12-26: it reads clearly there, and no other section is about tags | 2026-12-26 | A second setting about tags, or a rework of the page |
 
 ### Files over the 1500-line cap
 
 Nothing is over the cap today. Four files are on notice, between 1000 and 1500 lines: `modules/Store.lua`
-(at 1482; its writes of inspects and statistics and its clean-up already live in `modules/StoreInspect.lua`,
-`modules/StoreStats.lua` and `modules/StoreClean.lua`), `modules/GuildsTab.lua`,
+(at 1472; its writes of inspects, statistics and the player's own words and its clean-up already live in `modules/StoreInspect.lua`,
+`modules/StoreStats.lua`, `modules/StoreNotes.lua`, `modules/StoreEncounter.lua` and `modules/StoreClean.lua`), `modules/GuildsTab.lua`,
 `modules/SearchTab.lua` (its start page is `modules/SearchStart.lua`) and `core/Compat.lua`. The counts are
 the automated-test record's ([automated-tests/RESULTS.md](automated-tests/RESULTS.md)).

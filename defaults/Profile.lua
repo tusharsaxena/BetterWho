@@ -48,6 +48,15 @@ NS.defaults = {
         -- The Guilds tab's recruiting view (modules/Guilds.lua, spec §8): `message` is what Whisper types
         -- into the chat box, `{name}` standing for the player's name; it is never sent by itself.
         recruit = { message = "Hi {name}! My guild is recruiting. Would you like an invite?" },
+        -- The party summary (modules/PartyRun.lua decides when, modules/PartySummary.lua draws it): `show` is
+        -- "window" or "notice"; `dungeon`, `raid`, `world` and `battleground` the groups it asks about;
+        -- `minMinutes` the shortest one; `roleTags` tags each member with the role they had.
+        party = { enabled = true, show = "window", dungeon = true, raid = true, world = true, battleground = true,
+            minMinutes = 2, roleTags = true },
+        -- The unit tooltip's block about a known player (modules/UnitTip.lua): `combat` shows it in combat too,
+        -- `modifier` is the key it waits for ("none", "shift", "ctrl", "alt"), and the rest are its lines.
+        tooltip = { enabled = true, combat = true, modifier = "none", rating = true, tags = true, note = true,
+            groups = true, seen = true, gear = true, raiderio = true },
         hooks = { who = true, whoFrame = true, shiftClick = true, chatMenu = true, unitMenu = true, applicant = true },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI

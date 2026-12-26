@@ -31,7 +31,7 @@ spill rule).
   each dimension offering only the values the results hold (level bands of ten and the level cap on
   its own, the classes, races, zones and guilds found, and "No guild"); the filters are session-only,
   the sort and grouping remembered (`search.*`). Seen is the lifetime count, or *new* for someone first
-  seen after this search began who has no note, tag or group with you: every result is recorded the moment it
+  seen after this search began who has no note, stars, tag of your own or group with you: every result is recorded the moment it
   arrives, so "has history" cannot mean "is in the store". The card's *New to you* has another line, not
   seen before today, so a player can be *new* in no search and still *New to you* on the card. Info's eye says
   only that some inspect is stored. **Clear** works at any time, even while a reply is awaited; that reply, when
@@ -80,7 +80,7 @@ spill rule).
   players are in no list until something else meets them (a target, the mouse, a group, a `/who`). A nearby
   inspect there is made only of players already in the history.
 - The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
-  already dropped, and who has only capital nameplates left, goes with them unless a note, a tag, a group with
+  already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
   you, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
 - Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
   list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS).
@@ -126,6 +126,45 @@ spill rule).
   crowd most people pass without one. A player further than inspect range is skipped until they come closer.
 - Not read at all: achievements and achievement points, and a guild's member count.
 
+## The party summary and the unit tooltip
+
+- The party summary (builder's calls, BetterWho#6): one a run, not one a group. The same people in a second dungeon
+  get a second summary, and so does whoever joined after the first and stayed. Going back into the same instance after
+  a reset is only known by a boss that dies twice or the client saying complete twice; until then it is one long run.
+- A battleground is asked about by itself, and the party that went in is asked about again when it ends. A second
+  match on the same map within a minute, on a client that sends no event for a finished one, counts as the first.
+- A group left before *Shortest group to ask about* (2 minutes by default), and a kind of group whose switch is off,
+  is never asked about later, and `/bwho party` does not know it. The last summary is kept for the session, not saved.
+- Opening by itself waits for combat to end, and for the summary or notice that is up to be closed or
+  gone. `/bwho party` does not. Only the newest summary waits; one it replaces is gone.
+- After a logout of more than ten minutes the group is not asked about. Each character has its own.
+- On a client that sends no event for a finished run, the summary opens a minute after leaving the instance with a
+  boss dead, or when the group ends (probes P-RUNDONE and P-BOSS).
+- A role comes from the group, else the inspect, else the class when it can only deal damage. A Warrior, Paladin,
+  Priest, Shaman or Druid with no assigned role gets no tag when never inspected, nor on WoW Forever with most points
+  in a damage tree or in none. There the trees are read by their place, first to third (probe P-TREES).
+- Only people in the history are listed. A tag line on a row shows your own tags and the role, cut to one line with a
+  "+2" for the rest.
+- The unit tooltip (builder's calls, BetterWho#5): no lines when the client hides both the name and the GUID, which
+  Retail may do in an instance, and none at all on a client with neither hook (probe P-TIP; `/bwho diagnostics` then
+  says `hook=none`).
+- A first-time group member has a *Grouped* line. Neither a role tag nor an inspect made in this encounter makes
+  anyone known.
+- An encounter (builder's calls) ends after five minutes without a sighting. A nameplate that stays up counts as being
+  seen. With nameplates off, someone who stands by unnoticed for longer than that reads as last seen when the mouse,
+  the target or the group last found them. A `/reload` picks the encounter up from the kept sightings, so then someone
+  met twice within the capture cooldown can count as there all along.
+- *Last seen* after a `/reload` goes by the sightings still kept. Someone whose older ones were pruned and who is in
+  sight again has no such line then.
+- Another character can take a name you know, and a character can get another GUID and stay the same player (a realm
+  transfer). Better Who cannot tell the two apart, so the tooltip shows none of the earlier note, stars, tags (a role's
+  included) and groups for the new GUID. Nothing is lost: the card, the History tab and the party summary still show
+  everything. Rate, note or tag them again and the tooltip shows it all. Someone whose GUID was not known before (a
+  `/who` row alone) is taken for the same player.
+- The Raider.IO line is that addon's score alone, never the client's own Mythic+ rating.
+- In test mode the history in view is the sample one, so real players get no lines. The simulator's `group` shows a
+  sample tooltip at its last step, with only what the session recorded.
+
 ## The window, the card and the popup
 
 - The window has four tabs (Search · Guilds · History · Insights) and two panes (BW-WIN); Insights spans
@@ -153,7 +192,9 @@ spill rule).
   sightings for good, one per zone and hour; for someone stored before the count was kept it starts from
   the sightings still in the history, so it can read low. The note is one line edited in place: Enter or
   leaving the box saves it, Escape puts the stored note back. "+ tag" opens a text box with a tone button
-  (Good, Caution, Bad, painted `sem.good`, `sem.warn`, `sem.bad`); a click on a tag offers Remove.
+  (Good, Caution, Bad, painted `sem.good`, `sem.warn`, `sem.bad`); a click on a tag removes it. The stars under the
+  guild save at a click, for someone never seen too. Taking the only stars off such a player leaves an empty
+  person behind, as clearing a note does.
   Raider.IO is read defensively from its public profile table (`mythicKeystoneProfile`, `raidProfile`), so
   a shape it changes hides the section rather than raising; the owner's smoke confirms the fields on a
   live install. Raider.IO names a main only by score, so *Main* shows the main's M+ score. The
@@ -201,7 +242,9 @@ spill rule).
   sighting that passes the filters, so a zone filter shows when they were last seen *there*, at the level they had.
   Older sightings are not listed anywhere one by one; the row menu's *Delete the sighting of …* deletes the one
   shown, and the next newest takes its place. A view saved while the list could be grouped by player opens
-  ungrouped. Source and Seen by have columns only when all of them fit. The model is its own file, `modules/HistoryView.lua`, so
+  ungrouped. Source and Seen by have columns only when all of them fit. At the least window size the Zone column holds a zone's
+  name and the sub-zone is cut; the row's tooltip has it, and a wider window gives Zone its room first. Stars given
+  while the list is open show in it at the next re-read, about two seconds later. The model is its own file, `modules/HistoryView.lua`, so
   the Insights tab reads the same views and matcher. Save / Reset / Clear are Loot History's: Save keeps
   the live view (grouping, sort, the filters and the search) in `savedViews.history`, Reset deletes it and
   puts the stock view (everyone, last seen first) live, Clear goes back to the saved view or the stock
@@ -221,7 +264,7 @@ spill rule).
   ("Showing X of N players · M sightings" under a filter) and
   "Database ~size · kept D days" (`NS.Store.StatsWalker`, read once per gather). Export is LibKa0s-Export-1.0's
   modal (`NS.ExportWindow`): All data (everyone, a row each, gathered and sorted a step a frame) or Current view, CSV or
-  TSV, with Level up, Seen and Inspected columns, the date as year-month-day, and the time and the sub-zone in columns of their
+  TSV, with Level up, Rating, Seen and Inspected columns, the date as year-month-day, and the time and the sub-zone in columns of their
   own. Delete sighting has no confirm (it drops
   one row; the summary stays); Forget player asks first. Every stage of a read runs in steps
   (BW-VFY-M5): the gather, the order (`NS.HistoryView.NewOrder`, a stable merge sort over sort values
@@ -297,27 +340,28 @@ spill rule).
   two dungeon runs with loot, gear from an inspect (one slot still loading, one inspect from before the
   slots were kept) with this client's talent split and PvP figures, titles, guild ranks and on Retail a
   Mythic+ rating (one inspected person has none of it, and nobody has a loadout string, since a made-up one
-  would not import), notes, tags, a contacted recruit, the guilds *Sample Company*, *Mock Brigade* and
+  would not import), stars (5, 4 and 1; the rest have none), notes, tags, role tags on the last group, a contacted recruit, the guilds *Sample Company*, *Mock Brigade* and
   *Sample Wardens* and two dozen small ones, three saved searches (one pinned, one reminded, two with
   what changed) and recent ones. The sample search's last row is a stranger, whose card is the short
   one. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
   gear and loot are ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
-  item tooltip; their item levels are sample numbers. The overlay takes the player's writes (a note,
+  item tooltip; their item levels are sample numbers. The overlay takes the player's writes (stars, a note,
   a tag, Forget, a saved search) and drops them with the sample; the capture engine writes past it,
-  so what Better Who sees while test mode is on is still recorded. Whisper, Invite, Add friend,
+  so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample group of four then. Whisper, Invite, Add friend,
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
 - In test mode and a simulation the popup card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.
-- The simulator (builder's calls, BW-TESTSIM): three scenarios in `modules/SimScenario.lua`. `who`
+- The simulator (builder's calls, BW-TESTSIM): four scenarios in `modules/SimScenario.lua`. `who`
   runs a search for every level over sixty sample people, so the first reply is at the cap and the
   real planner splits it; each step sends the runner's next query and fires the reply the server would
   send for the query actually sent. `world` is a nameplate burst in a town outside the capitals (twelve
   new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone). `group` is a
   Deadmines run (a group forms, enters, the tank is inspected, two members receive loot, the group
-  breaks up). A session records into a scratch root attached at its start (`NS.Store.Attach`); the
+  breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72
+  minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches
   the real root again. The runner's search, the open group set and the inspect queue are cleared at
   the start and the stop. The seam answers every world read from the session's world (a real unit

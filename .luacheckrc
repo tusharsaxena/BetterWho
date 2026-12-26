@@ -40,6 +40,8 @@ read_globals = {
   -- the character card's reads and actions (core/Compat.lua, BW-CARD)
   "GetSpecializationInfoByID", "C_Texture", "CreateColor", "RaiderIO", "C_Item", "GetItemIcon", "ITEM_QUALITY_COLORS", "ChatFrameUtil",
   "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit",
+  -- the unit tooltip's keys (core/CompatTooltip.lua)
+  "IsControlKeyDown", "IsAltKeyDown",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }
 

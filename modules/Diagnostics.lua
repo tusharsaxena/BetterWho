@@ -29,6 +29,8 @@ local function state(out)
         c.skipped, c.excluded, c.off)
     local g = NS.Groups.Counters()
     out:add(TAG, "groups open=%s lootLines=%s loot=%s", g.open, g.lines, g.loot)
+    local r = NS.PartyRun.Counters()
+    out:add(TAG, "party run=%s members=%s asked=%s skipped=%s held=%s", r.kind, r.members, r.asked, r.skipped, r.held)
     local i, q = NS.Inspect.Counters(), NS.Inspect.QueueState()
     out:add(TAG, "inspect requested=%s sent=%s stored=%s timeouts=%s queued=%s inFlight=%s", i.requested, i.sent,
         i.stored, i.timeouts, q.queued, q.inFlight ~= nil)
@@ -38,6 +40,8 @@ local function state(out)
     out:add(TAG, "statistics asked=%s stored=%s timeouts=%s lost=%s queued=%s people=%s", s.asked, s.stored, s.timeouts,
         s.lost, s.queued, people)
     out:add(TAG, "talents ranks=%s layouts=%s", i.ranks, layouts)
+    local tip = NS.UnitTip.Counters()
+    out:add(TAG, "unit tooltip hook=%s drawn=%s secret=%s", tip.hook, tip.drawn, tip.refused)
 end
 
 local function skin(out)

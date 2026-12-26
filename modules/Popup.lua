@@ -1,4 +1,4 @@
-local addonName, NS = ...
+local _, NS = ...
 -- modules/Popup.lua — NS.Popup, the popup card (BW-POPUP, spec §5; the look:
 -- docs/superpowers/specs/2026-12-26-ux-redesign-mockups.html): a small standalone window for a quick
 -- look, opened by the hooks (modules/Hooks.lua: a shift-clicked name in chat, the Better Who entry on
@@ -9,7 +9,7 @@ local addonName, NS = ...
 -- screen's: a taller card scrolls with the mouse wheel.
 --
 -- A STRANGER (RF1). A key the store has never seen still opens the popup: the name from the key and
--- the line "No /who result; never seen", the note, and the buttons but Invite. When the shift-click's
+-- the line "No /who result; never seen", the stars, the note, and the buttons but Invite. When the shift-click's
 -- /who reply lands, the store's PERSON_UPDATED repaints the popup with what it recorded.
 --
 -- ONE popup, reused: a second Show paints the next person into the same frame where it stands.
@@ -18,9 +18,7 @@ local addonName, NS = ...
 -- where it was last dropped, across sessions: `profile.popup.point` = { "TOPLEFT", "BOTTOMLEFT", x, y },
 -- in the popup's own scale. This file is its named owner and only writer (architecture-§5), as
 -- modules/Window.lua is of the window's; it has no default, and Master controls' Reset position clears
--- it with the window's (Popup.ResetPosition). It hangs from its top, so a taller person
--- grows it downward. A place off a now smaller screen is moved onto the screen as it opens, never in
--- storage.
+-- it with the window's (Popup.ResetPosition). NS.Place (core/Place.lua) reads and applies it.
 --
 -- THE INSPECT. Each opening (a closed popup shown, or another person in an open one) asks once for a
 -- manual inspect when the person is a unit the client can inspect now (Card.UnitFor), so the gear is
@@ -38,7 +36,7 @@ local addonName, NS = ...
 -- TEST MODE AND A SIMULATION. The same strips the Better Who window has stand under the title bar
 -- (NS.Window.AddStrips): the people shown then are made up, and a real one reads as never seen.
 --
--- LOAD ORDER. After modules/CardSections.lua, modules/CardView.lua and modules/CardData.lua, its file-scope
+-- LOAD ORDER. After core/UI.lua, modules/CardSections.lua, modules/CardView.lua and modules/CardData.lua, its file-scope
 -- upvalues, and core/Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus
 -- target from at FILE SCOPE.
 
@@ -67,94 +65,19 @@ end
 
 -- ── its place (see the header) ──────────────────────────────────────────────────────────────
 
--- `v` as a coordinate: a finite number that is not a secret, else nil.
-local function coord(v)
-    if NS.Compat.IsSecret(v) or type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then
-        return nil
-    end
-    return v
-end
-
-local function savedPlace()
-    local p = NS.db and NS.db.profile.popup
-    local pt = type(p) == "table" and p.point
-    if type(pt) ~= "table" then return nil end
-    local x, y = coord(pt[3]), coord(pt[4])
-    if x and y then return x, y end
-    return nil
-end
-
--- The drop: kept from the popup's top left, and the popup hung from there.
-local function savePlace()
-    local x, y = coord(frame:GetLeft()), coord(frame:GetTop())
-    if not (x and y and NS.db) then return end
-    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", x, y } }
-    frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
-end
-
--- UIParent's size in the popup's own units (a SetPoint offset counts in those), or nil when unreadable.
-local function screen()
-    local w, h, s = coord(UIParent:GetWidth()), coord(UIParent:GetHeight()), coord(frame:GetScale())
-    if not (w and h and s) or w <= 0 or h <= 0 or s <= 0 then return nil end
-    return w / s, h / s
-end
-
--- Place a closed popup, `height` tall.
-local function place(height)
-    frame:ClearAllPoints()
-    local x, y = savedPlace()
-    if not x then
-        frame:SetPoint("TOP", UIParent, "CENTER", 0, height / 2)
-        return
-    end
-    local w, h = screen()
-    if w then
-        x = math.max(0, math.min(x, w - P.WIDTH))
-        y = math.min(h, math.max(y, height))   -- one taller than the screen keeps its title bar on it
-    end
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
-end
+local spot   -- NS.Place's, made with the frame
 
 -- ── the frame ───────────────────────────────────────────────────────────────────────────────
 
-local function titleHeight() return tonumber(NS.Skin.Token("title.height")) or 30 end
-
-local function buildMarks(f, bar)
-    local hb = NS.Widgets.HeaderButtons(bar, {
-        owner = addonName, frame = f, point = "RIGHT", y = 0,
-        makeClose = NS.MakeCloseButton, close = function() Popup.Hide() end,
-        settingsTip = L["Open the settings panel"],
-    })
-    if not hb then
-        local close = NS.MakeCloseButton(bar, function() Popup.Hide() end)
-        if close then close:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
-        hb = { close = close, right = {} }
-    end
-    f.headerButtons, f.closeButton, f.settingsButton = hb, hb.close, hb.settings
-    local level = f:GetFrameLevel() + C.LAYERS.LEVEL.CHROME
-    for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
-end
+local titleHeight = NS.UI.TitleHeight
 
 local function buildTitle(f)
-    local bar = CreateFrame("Frame", nil, f)
-    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
-    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
-    bar:SetHeight(titleHeight())
-    bar:EnableMouse(true)
-    bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function() f:StartMoving() end)
-    bar:SetScript("OnDragStop", function()
-        f:StopMovingOrSizing()
-        savePlace()
-    end)
-    f.titleBar = bar
-    f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    spot = NS.Place.New(f, P.WIDTH, function()
+        local p = NS.db and NS.db.profile.popup
+        return type(p) == "table" and p.point or nil
+    end, function(point) NS.db.profile.popup = { point = point } end)
+    NS.UI.TitleBar(f, { close = function() Popup.Hide() end, repaint = function() paint() end, dropped = spot.Save })
     f.title:SetText(C.BRAND_SHORT)
-    NS.Skin.TitleBar(bar, { text = f.title })
-    buildMarks(f, bar)
-    NS.Window.AddStrips(f, bar, function() paint() end)
 end
 
 local function openInMain(key)
@@ -203,7 +126,7 @@ end
 
 -- The tallest the body may be on this screen, under `chrome` of title bar, strip and edges.
 local function maxBody(chrome)
-    local _, h = screen()
+    local _, h = spot.Screen()
     return h and math.max(BODY_MIN, h - 2 * MARGIN - chrome) or math.huge
 end
 
@@ -252,7 +175,7 @@ function Popup.Show(key)
     f:SetScale(NS.GetSetting("scale") or 1)
     paint()
     if not open then
-        place(shownHeight)
+        spot.Apply(shownHeight)
         NS.FadeShow(f)
     end
     if another or not open then NS.Card.Run("inspect", key) end
@@ -271,7 +194,7 @@ end
 function Popup.ResetPosition()
     if not NS.db then return end
     NS.db.profile.popup = nil
-    if Popup.IsShown() then place(shownHeight) end
+    if Popup.IsShown() then spot.Apply(shownHeight) end
 end
 
 -- A skin switch repaints an open popup.

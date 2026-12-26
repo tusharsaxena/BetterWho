@@ -429,6 +429,8 @@ test("nearby_cap: the prune keeps the newest inspects only the nearby pass made,
     at(2).tags = { { text = "healer" } }
     at(3).groups = { { start = T0, stop = T0 + 1 } }
     at(4).inspect.nearby = nil
+    at(5).rating = 1
+    at(6).tags = { { text = "Tank", tone = "info", auto = "TANK" } }   -- added by itself: protects nobody
     Store.Attach({ people = people })
     for _ = 1, 1000 do
         if Store.Prune(T0 + 86400, 1000) then break end
@@ -437,13 +439,13 @@ test("nearby_cap: the prune keeps the newest inspects only the nearby pass made,
     for i = 1, Store.NEARBY_CAP + over do
         assertTrue(at(i) ~= nil, "the person stays")
         all = all + 1
-        if at(i).inspect and i > 4 then left = left + 1 end
+        if at(i).inspect and i > 5 then left = left + 1 end
     end
     assertEqual(all, Store.NEARBY_CAP + over)
-    for i = 1, 4 do assertTrue(at(i).inspect ~= nil, "protected " .. i) end
+    for i = 1, 5 do assertTrue(at(i).inspect ~= nil, "protected " .. i) end
     assertEqual(left, Store.NEARBY_CAP)
     -- red under: a cap that drops the newest
-    assertEqual(at(5).inspect, nil, "the oldest go")
+    assertEqual(at(6).inspect, nil, "the oldest go")
     assertEqual(at(10).inspect, nil)
     assertTrue(at(11).inspect ~= nil)
 end))

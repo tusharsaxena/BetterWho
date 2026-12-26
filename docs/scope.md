@@ -16,9 +16,24 @@ Better Who is a better `/who`. Three questions, one window:
   and the statistics the game lets players compare (gold, kills, battlegrounds, boss kills), of the target, the group and, when nothing else waits, the players nearby. The
   History tab lists it, one row a player (BW-HIST).
 - **What do I know about them?** The character card (BW-CARD) and the popup card opened from a
-  shift-clicked name, a player menu or a Group Finder applicant (BW-POPUP, BW-HOOKS), with notes and
+  shift-clicked name, a player menu or a Group Finder applicant (BW-POPUP, BW-HOOKS), with one to five stars, notes and
   tags; the Guilds tab reads the history by guild, with a recruiting view (BW-GUILDS); the Insights tab
-  draws it as tiles, bars and a weekday-by-hour heatmap (BW-INS).
+  draws it as tiles, bars and a weekday-by-hour heatmap (BW-INS). History has the stars in a column, and both
+  tabs can be filtered by them.
+
+Two more features bring those answers to the player:
+
+- **The party summary** (BetterWho#6). When a dungeon, a raid, a battleground or a group in the open world is
+  done, a window (or a small notice that opens it) lists who was there, to give stars, a tag and a note. Each
+  kind of group has its switch, and a group shorter than two minutes (a setting) is not asked about. It also tags
+  each player Tank, Healer or DPS after the role they had, when that is known. `/bwho party` opens the last one of
+  the session again.
+- **The unit tooltip** (BetterWho#5). Pointing at a player you know adds what Better Who has on them under the
+  game's own lines: stars, tags, note, groups together, last seen, gear and talents, and on Retail the Raider.IO
+  score. It only reads the history. Someone new to you gets no lines.
+
+Stars count as the player's own words, as a note does: nobody rated is pruned or purged, and they are not *New to
+you*. A role tag Better Who added by itself keeps nobody and makes nobody known.
 
 ## What it deliberately does not do
 

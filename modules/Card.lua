@@ -9,11 +9,12 @@ local addonName, NS = ...
 --
 -- A card taller than the pane scrolls with the mouse wheel (CardView.Scroller).
 --
--- THE NOTE is modules/CardView.lua's (its header says when a draft is saved).
+-- THE NOTE is modules/CardView.lua's (its header says when a draft is saved). A click on one of the header's
+-- stars rates the player at once (NS.Store.SetRating, through modules/CardSections.lua).
 --
 -- THE TAGS. "+ tag" behind the chips opens a line under them with a text box and a tone button (a click
 -- turns it Good, Caution, Bad); Enter adds the tag, Escape closes the line. A click on one of the
--- player's own tags removes it, as its tooltip says.
+-- player's own tags, or on a role's, removes it, as its tooltip says.
 --
 -- THE ACTIONS, built for both cards by Card.BuildActions. Whisper opens the chat box with the whisper
 -- ready (never sends), Invite and Add friend act at once, and More opens Ignore, Inspect (only when the
@@ -104,7 +105,7 @@ end
 local askedRoot   -- that table, nil once the question is answered
 
 StaticPopupDialogs.BETTERWHO_FORGET = {
-    text         = L["Forget %s? Their sightings, groups, note and tags are deleted."],
+    text         = L["Forget %s? Their sightings, groups, rating, note and tags are deleted."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -264,6 +265,48 @@ end
 
 -- ── the line that adds a tag ────────────────────────────────────────────────────────────────
 
+--- The line that adds a tag to the person `keyOf()` answers: its words in `line.box`, its tone in `line.tone`,
+--- which `line.toneButton` turns. Enter adds the tag; Enter and Escape call `onClose`, which hides the line.
+--- @param parent table
+--- @param keyOf function
+--- @param onClose function
+--- @return table
+function Card.BuildTagLine(parent, keyOf, onClose)
+    local line = CreateFrame("Frame", nil, parent)
+    line.host = parent
+    line:Hide()
+    line.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function() line:SetTone(NEXT_TONE[line.tone]) end,
+        { height = CV.BOX_H, tip = L["What the tag means: good, caution or bad. Click to change it."] })
+    line.toneButton:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
+    function line:SetTone(tone)
+        self.tone = tone
+        self.toneButton.text:SetText(TONE_LABEL[tone])
+        NS.Skin.Text(self.toneButton.text, TONE_TOKEN[tone])
+    end
+    line:SetTone("good")
+    local box = CV.EditBox(line)
+    box:SetPoint("TOPLEFT", line, "TOPLEFT", PAD, -4)
+    box:SetPoint("RIGHT", line.toneButton, "LEFT", -4, 0)
+    box:SetMaxLetters(32)
+    box:SetScript("OnEnterPressed", function(self)
+        if Card.AddTag(keyOf(), self:GetText(), line.tone) then onClose() end
+    end)
+    box:SetScript("OnEscapePressed", function() onClose() end)
+    NS.Tip.Attach(box, L["The tag's words. Enter adds it, Escape closes this line."])
+    line.box = box
+    return line
+end
+
+--- The "+ tag" button behind the chips of `tags` (CardView.BuildTags).
+--- @param tags table
+--- @param onClick function
+--- @return table
+function Card.AddTagButton(tags, onClick)
+    tags.tail = NS.UI.Button(tags, 46, L["+ tag"], onClick,
+        { height = 18, tip = L["Add a tag of your own: good, caution or bad"] })
+    return tags.tail
+end
+
 local function resetTagLine(card)
     card.tagLineOpen = false
     card.tagBox:SetText("")
@@ -276,34 +319,13 @@ local function closeTagLine(card)
 end
 
 local function buildAddTag(card)
-    local add = NS.UI.Button(card.tags, 46, L["+ tag"], function()
+    card.addTag = Card.AddTagButton(card.tags, function()
         card.tagLineOpen = true
         NS.Window.Render()
         card.tagBox:SetFocus()
-    end, { height = 18, tip = L["Add a tag of your own: good, caution or bad"] })
-    card.addTag, card.tags.tail = add, add
-
-    local line = CreateFrame("Frame", nil, card.content)
-    line.host = card.content
-    line:Hide()
-    card.tone = "good"
-    card.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function(b)
-        card.tone = NEXT_TONE[card.tone]
-        b.text:SetText(TONE_LABEL[card.tone])
-        NS.Skin.Text(b.text, TONE_TOKEN[card.tone])
-    end, { height = CV.BOX_H, tip = L["What the tag means: good, caution or bad. Click to change it."] })
-    NS.Skin.Text(card.toneButton.text, TONE_TOKEN.good)
-    card.toneButton:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
-    local box = CV.EditBox(line)
-    box:SetPoint("TOPLEFT", line, "TOPLEFT", PAD, -4)
-    box:SetPoint("RIGHT", card.toneButton, "LEFT", -4, 0)
-    box:SetMaxLetters(32)
-    box:SetScript("OnEnterPressed", function(self)
-        if Card.AddTag(card.key, self:GetText(), card.tone) then closeTagLine(card) end
     end)
-    box:SetScript("OnEscapePressed", function() closeTagLine(card) end)
-    NS.Tip.Attach(box, L["The tag's words. Enter adds it, Escape closes this line."])
-    card.tagLine, card.tagBox = line, box
+    local line = Card.BuildTagLine(card.content, function() return card.key end, function() closeTagLine(card) end)
+    card.tagLine, card.tagBox, card.toneButton = line, line.box, line.toneButton
 end
 
 -- ── build and show ──────────────────────────────────────────────────────────────────────────
