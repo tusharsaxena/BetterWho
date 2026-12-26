@@ -402,6 +402,49 @@ test("testsim_sim_strip: the popup and the windows over the cards say sim mode w
     if not ok then error(err, 0) end
 end))
 
+test("testsim_lookup_key: Look up your target ends the simulation before it reads the target", session(function()
+    local asked, request = {}, NS.Inspect.Request
+    local kim, sample = Store.Key("Kim"), nil
+    local ok, err = pcall(function()
+        NS.Inspect.Request = function(unit, manual) asked[#asked + 1] = unit .. ":" .. tostring(manual) return "queued" end
+        M.__units.target = { name = "Kim", guid = "Player-1-0K", level = 60, class = "Warrior", classToken = "WARRIOR",
+            race = "Orc", sex = 2 }
+        assertTrue(NS.Sim:Start({ scenario = "world" }), "started")
+        assertEqual(NS.Compat.UnitPlayer("target"), nil, "the scenario has no target yet")
+        M.__resetPrinted()
+        NS.Hooks.LookUpTarget()
+        -- red under: a target asked of the scenario
+        assertFalse(NS.Sim:IsActive(), "the simulation ends")
+        assertTrue(NS.Popup.IsShown())
+        assertEqual(NS.Popup.Key(), kim)
+        NS.Popup.Hide()
+        -- the scenario has a target of its own
+        assertTrue(NS.Sim:Start({ scenario = "world" }), "started again")
+        playAll()
+        local who = NS.Compat.UnitPlayer("target")
+        assertTrue(who ~= nil, "a sample person is targeted")
+        sample = Store.Key(who.name, who.realm)
+        local fromMenu
+        NS.Hooks.OnUnitMenu(nil, { CreateDivider = function() end,
+            CreateButton = function(_, _, fn) fromMenu = fn end }, { unit = "target" })
+        NS.Hooks.LookUpTarget()
+        assertFalse(NS.Sim:IsActive())
+        assertEqual(NS.Popup.Key(), kim, "never the sample person's card")
+        assertTrue(sample ~= kim)
+        -- the menu's entry, opened over the same unit
+        NS.Popup.Hide()
+        assertTrue(NS.Sim:Start({ scenario = "world" }))
+        fromMenu()
+        assertFalse(NS.Sim:IsActive())
+        assertEqual(NS.Popup.Key(), kim, "from the menu too")
+        assertEqual(asked[#asked], "target:true")
+    end)
+    if NS.Sim:IsActive() then NS.Sim:Stop() end
+    NS.Inspect.Request, M.__units.target = request, nil
+    NS.Popup.Hide()
+    if not ok then error(err, 0) end
+end))
+
 test("testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note", session(function()
     local stranger = Store.Key("Stranger", "Argent Dawn")
     local ok, err = pcall(function()
