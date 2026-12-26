@@ -56,7 +56,7 @@ B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50,
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 71200, api = 6 } })
 -- unitTipHover: one fill of the unit tooltip of a known player whose lines are kept (modules/UnitTip.lua), which the
 -- client asks for several times a second. No line is made again: a figure that grows is a table or a text made at
--- every fill. The tooltip stands in for the client's and allocates nothing. Measured 2026-12-26: 640 bytes and 14 calls on
+-- every fill. The tooltip stands in for the client's and allocates nothing. Measured 2026-12-26: 640 bytes and 13 calls on
 -- both clients, the library's reads of each line's color, plus a little.
 do
     local tip = { NumLines = function() return 3 end, GetName = function() return nil end }

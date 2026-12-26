@@ -7,15 +7,19 @@ local addonName, NS = ...
 -- and it only adds lines: the drawing is LibKa0s-TooltipBlock-1.0's, which replaces no script. Without that
 -- library there is no block.
 --
--- WHOM YOU KNOW: someone you grouped with, inspected, rated, noted or tagged by hand, or saw before this
--- encounter. A role tag Better Who added by itself is shown, but makes nobody known.
+-- WHOM YOU KNOW: someone you grouped with, rated, noted or tagged by hand, or inspected or saw before this
+-- encounter. A role tag Better Who added by itself is shown, but makes nobody known, and neither does the inspect
+-- the pointer itself brings about.
 --
--- THIS ENCOUNTER. Pointing at someone records them at about the same moment, so "now" is no news. An encounter
--- starts UnitTip.ENCOUNTER seconds ago, or that long before the open group with them began. *Last seen* is the
--- person's last sighting before it: the stored last seen when that is older, else the newest kept sighting that
--- is (at most the sightings kept per person are read, and only when the lines are made). Someone whose older
+-- THIS ENCOUNTER lasts while they keep being seen near you (Store.Encounter), and in a group from before it began.
+-- A sighting within Store.ENCOUNTER seconds before it (a /who row, the way to the group) counts as part of it.
+-- *Last seen* is the last time before that: the one the encounter remembers, else the newest kept sighting old
+-- enough (at most the sightings kept per person are read, and only when the lines are made). Someone whose older
 -- sightings were all pruned has none, and the line is left out. *Grouped* counts as the card does and names the
 -- last group that ended, the open one only when it is the first.
+--
+-- ANOTHER CHARACTER OF THE NAME shows only what is theirs (Store.Bearer), until the player rates, notes or tags
+-- under that name again. The card still shows everything.
 --
 -- THE HOT PATH. The client fills a hovered tooltip several times a second. A person's lines are kept until they
 -- change (PERSON_UPDATED), the settings or the skin do, or UnitTip.CACHE_S passes; a repeat hover is a lookup
@@ -33,7 +37,6 @@ NS.UnitTip = NS.UnitTip or {}
 local UnitTip = NS.UnitTip
 local L = NS.L
 
-UnitTip.ENCOUNTER = 300   -- seconds: a sighting younger than this is the present one
 UnitTip.CACHE_S = 60      -- seconds a person's lines are kept
 UnitTip.CACHE_MAX = 200   -- people whose lines are kept at once
 UnitTip.NOTE_MAX = 60     -- letters of the note shown
@@ -78,7 +81,9 @@ local function toned(tag)
     return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), tag.text)
 end
 
-local LINES = {}   -- each: fn(key, person, cutoff, now) -> left, right, left token, wrap
+-- Each: fn(key, person, now, before) -> left, right, left token, wrap. `before` = { cutoff, t, zone }: what came up
+-- to `cutoff` is before this encounter, and `t` and `zone` are the last time it remembers.
+local LINES = {}
 
 function LINES.tags(_, p)
     local words = {}
@@ -98,7 +103,7 @@ local function placed(where, t, now)
     return where and where ~= "" and where .. ", " .. age or age
 end
 
-function LINES.groups(_, p, _, now)
+function LINES.groups(_, p, now)
     local list = p.groups or {}
     local g = list[#list]
     if not g then return nil end
@@ -106,19 +111,19 @@ function LINES.groups(_, p, _, now)
     return L["Grouped %d×"]:format(#list), placed(g.instance or g.zone, g.stop or now, now)
 end
 
--- When and where the person was last seen before `cutoff`, or nil.
-local function seenBefore(key, p, cutoff)
-    if p.lastSeen and p.lastSeen < cutoff then return p.lastSeen, p.lastZone end
+-- When and where the person was last seen before this encounter, or nil.
+local function seenBefore(key, before)
+    if before.t and before.t <= before.cutoff then return before.t, before.zone end
     for s in NS.Store.Sightings(key) do
-        if s.t < cutoff then return s.t, s.zone end
+        if s.t <= before.cutoff then return s.t, s.zone end
     end
     return nil
 end
 
-function LINES.seen(key, p, cutoff, now)
-    local t, zone = seenBefore(key, p, cutoff)
-    if not t then return nil end
-    return L["Last seen"], placed(zone, t, now) .. " · " .. L["%d×"]:format(NS.Store.SeenCount(key))
+function LINES.seen(key, p, now, before)
+    local t, zone = seenBefore(key, before)
+    if not t or (p.former and t < p.former.t) then return nil end
+    return L["Last seen"], placed(zone, t, now) .. " · " .. L["%d×"]:format(p.seen or 0)
 end
 
 -- "Warrior 5/5/41", "Fury Warrior", or the specialization alone from an inspect that read no talents.
@@ -129,7 +134,7 @@ local function buildText(key, p)
     return spec ~= NS.Compat.ClassName(p.class) and spec or nil
 end
 
-function LINES.gear(key, p, _, now)
+function LINES.gear(key, p, now)
     local ins = p.inspect
     if not ins then return nil end
     local ilvl, build = ins.ilvl, buildText(key, p)
@@ -157,21 +162,27 @@ local function taggedByHand(p)
     return false
 end
 
-local function known(key, p, cutoff)
-    if p.inspect or p.note or p.groups and p.groups[1] then return true end
-    return (p.firstSeen or cutoff) < cutoff or NS.Store.Rating(key) ~= nil or taggedByHand(p)
+local function known(p, cutoff)
+    if p.note or p.groups and p.groups[1] then return true end
+    local ins = p.inspect
+    if ins and (ins.first or ins.t or 0) <= cutoff then return true end
+    return (p.firstSeen or math.huge) <= cutoff or NS.Store.RatingOf(p) ~= nil or taggedByHand(p)
 end
 
 -- The block's rows (LibKa0s-TooltipBlock-1.0's AppendRows), or false for none.
 local function build(key, p, cfg, now)
+    local Store = NS.Store
+    local start, t, zone = Store.Encounter(key, now)
+    p = Store.Bearer(p)
     local open = p.groups and p.groups[#p.groups]
-    local cutoff = (open and not open.stop and open.start or now) - UnitTip.ENCOUNTER
-    if not known(key, p, cutoff) then return false end
-    local stars = cfg.rating and NS.Stars.Text(NS.Store.Rating(key), STAR_SIZE) or ""
+    if open and not open.stop then start = math.min(start, open.start) end
+    local before = { cutoff = start - Store.ENCOUNTER, t = t, zone = zone }
+    if not known(p, before.cutoff) then return false end
+    local stars = cfg.rating and NS.Stars.Text(Store.RatingOf(p), STAR_SIZE) or ""
     local rows = { { left = " " }, { left = NS.Constants.BRAND_SHORT, right = stars ~= "" and stars or nil, lt = "gtip.title" } }
     for _, id in ipairs(ORDER) do
         if cfg[id] then
-            local left, right, token, wrap = LINES[id](key, p, cutoff, now)
+            local left, right, token, wrap = LINES[id](key, p, now, before)
             if left then rows[#rows + 1] = { left = left, right = right, lt = token or "gtip.muted", wrap = wrap } end
         end
     end

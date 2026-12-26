@@ -74,7 +74,7 @@ function Store.SetStatistics(who, data)
     local key, name, realm = parts.resolveKey(r, who)
     local p = key and r.people[key]
     if not (p and p.inspect) then return nil end
-    parts.unitPerson(r, key, name, realm, who)
+    parts.unitPerson(r, key, name, realm, who, t)
     if not p.inspect then return nil end   -- `who` is another character than the one inspected
     local guid, old = plainText(who.guid), p.stats or {}
     if parts.isAnother(old, guid) then old = {} end

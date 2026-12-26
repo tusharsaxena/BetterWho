@@ -15,7 +15,8 @@ local _, NS = ...
 -- `treesT` and `pvp.t` are when each was read, so the card can say that it is older than the gear.
 --
 -- ANOTHER CHARACTER. A name can pass to someone else. An inspect keeps the GUID it was read from (`guid`), and a
--- read of another one starts from nothing: neither the last inspect nor the statistics are theirs.
+-- read of another one starts from nothing: neither the last inspect nor the statistics are theirs. `first` is when
+-- the first of them all was read, kept from the second on: whom you had inspected before (modules/UnitTip.lua).
 --
 -- NEARBY. `nearby = true` marks an inspect only the nearby pass asked for. One made for any other reason
 -- clears it for good: a later nearby read refreshes that inspect and does not mark it again.
@@ -163,7 +164,7 @@ end
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
 --- class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
 --- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
---- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid }, replacing the last one, except that a
+--- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid, first }, replacing the last one, except that a
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
 --- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have
@@ -183,13 +184,13 @@ function Store.SetInspect(who, data)
     local r = parts.home()
     local key, name, realm = parts.resolveKey(r, who)
     if not key then return nil end
-    local p = parts.unitPerson(r, key, name, realm, who)
+    local p = parts.unitPerson(r, key, name, realm, who, t)
     parts.putRating(p, who.mplus, t)
     local guid, old = plainText(who.guid), p.inspect or {}
     if parts.isAnother(old, guid) then old = {} end
     if parts.isAnother(p.stats, guid) then p.stats = nil end
     p.inspect = newInspect(data, t, items, old)
-    p.inspect.guid = guid or old.guid
+    p.inspect.guid, p.inspect.first = guid or old.guid, old.first or old.t
     parts.changed(key)
     return key
 end

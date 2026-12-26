@@ -13,6 +13,9 @@ local _, NS = ...
 -- (modules/Store.lua's keeps). An automatic tag keeps nobody: with it everyone the player ever grouped with
 -- would stay for good. It goes with the person, and stays with one kept for another reason.
 --
+-- WHOSE WORDS. When a name has passed to another character (`person.former`, modules/StoreEncounter.lua), a rating,
+-- a note or a tag given under it again takes the person for the player's own once more. Taking one away does not.
+--
 -- WHICH ROOT. What the player does goes to test mode's sample while one is laid over (modules/Store.lua, THE
 -- OVERLAY); AddRoleTag is the group engine's and writes the real history.
 --
@@ -33,6 +36,7 @@ function Store.SetNote(key, text)
     local p = personFor(key)
     if not p then return end
     p.note = plainText(text)
+    if p.note then p.former = nil end
     changed(key)
 end
 
@@ -48,6 +52,7 @@ function Store.SetRating(key, stars)
     local p = personFor(key)
     if not p then return false end
     p.rating = n > 0 and n or nil
+    if p.rating then p.former = nil end
     changed(key)
     return true
 end
@@ -78,6 +83,7 @@ function Store.AddTag(key, text, tone)
     if not p then return end
     p.tags = p.tags or {}
     p.tags[#p.tags + 1] = { text = text, tone = plainText(tone) }
+    p.former = nil
     changed(key)
 end
 
