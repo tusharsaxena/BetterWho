@@ -239,8 +239,11 @@ test("testsim_interactions: one person's groups and loot fill more than the wind
         and places["Westfall · Sentinel Hill"], "zones and sub-zones")
     assertTrue(none > 0, "an item from before places were kept")
     NS.Interactions.Open(key)
+    -- the list's room in the 420 px window: less the title, the padding, the filters and the headings
     local list = NS.Interactions.Frame().list
-    assertTrue(#list.rows < #all.rows, "the window scrolls")
+    list.frame:__setGeom(690, 315)
+    list:Resize()
+    assertTrue(#list.rows > 10 and #list.rows < #all.rows, "the window scrolls")
     NS.ToggleTestMode()
     assertFalse(NS.Interactions.IsShown(), "closed with the sample")
 end))

@@ -209,7 +209,7 @@ Total.
 - nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
 - nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
 
-### test_inspect_stats.lua (13)
+### test_inspect_stats.lua (17)
 
 - inspect_stats: asked for once the inspect is over, read when the client names the player, let go
 - inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
@@ -220,6 +220,10 @@ Total.
 - inspect_stats: out of combat alone, and after it the player's turn comes
 - inspect_stats: no answer in time is given up, and the next player asked for
 - inspect_stats: off with its switch, and not again inside the inspect's TTL
+- inspect_stats: an inspect by hand reads them again however new they are, an automatic one does not
+- inspect_stats: a target whose gear is fresh has them read when none are stored, without another inspect
+- inspect_stats: neither the switches off nor combat ask for a fresh target's
+- inspect_stats: a nearby player with fresh gear and none stored takes the nearby turn for them alone
 - inspect_stats: the boss kills are listed once, and list and read are a few a frame
 - inspect_stats: a takeover in the middle of the read stores none of it
 - inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
@@ -361,12 +365,13 @@ Total.
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
-### test_searchbuilder.lua (17)
+### test_searchbuilder.lua (18)
 
 - whoquery_words: a query reads in words, and terms that differ in one field read as one
 - builder_fields: every field writes its part of the live line, and the levels go in order
 - builder_opens_filled: from the Search tab's box, and Search sends from the press and closes
 - builder_keys: Enter searches, Tab walks the boxes, Escape closes this window alone
+- builder_over_modal: opening it closes a window over the cards, so Escape still closes it alone
 - builder_my_level: five levels either side, within 1 and the cap
 - builder_suggestions: guilds and zones the store knows, by start then by how many, and Enter picks without searching
 - builder_tab_keeps_text: Tab leaves a part of a name as typed, and takes only a suggestion marked with the arrows
@@ -449,7 +454,7 @@ Total.
 - card_title: the name wears its title where it fits, the plain name where not, and the tooltip has all of it
 - card_faction: the header's tooltip names the faction only when it is not the player's own
 - card_talents: the split over a row a tree, each with its points and its share of them
-- card_talents_copy: an inspect with only the loadout string still offers its copy, in the section and in More
+- card_talents_copy: an inspect with only the loadout string still offers its copy where the game can import one
 - card_pvp: the honor or the rank, the kills and the ratings there are
 - card_older_figures: talents and PvP figures kept from an older inspect say when they were read
 - card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO has no score
@@ -495,13 +500,16 @@ Total.
 - talentwindow_in_game: Show in game window only when it can, and never in combat
 - statswindow_sections: two columns of the sections there are, bosses with their place and count
 
-### test_endtoend.lua (5)
+### test_endtoend.lua (8)
 
 - endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
 - endtoend_target: a target is inspected and both cards show the talents, and the PvP figures
 - endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect
 - endtoend_nearby: a player only ever seen on a nameplate gets a full card from the nearby pass
 - endtoend_two_inspects: two inspects one after the other keep each player's figures their own
+- endtoend_everywhere: one inspect reaches both cards, the three windows and History's tooltip
+- endtoend_loot_place: an item a member loots is a line of the Interactions window with its place
+- endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates
 
 ### test_lettermenu.lua (6)
 
@@ -663,7 +671,7 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (16)
+### test_sim.lua (17)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -675,6 +683,7 @@ Total.
 - testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
 - testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
 - testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear
+- testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
@@ -682,7 +691,7 @@ Total.
 - testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (22)
+### test_testdata.lua (25)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -690,6 +699,9 @@ Total.
 - testsim_combat_ends: combat ends test mode and takes the sample world away
 - testsim_purge_refused: Purge history refuses in test mode and empties nothing
 - testsim_no_invented_id: every sample item link names one of the real items
+- testsim_talents: every rank is one of the client's own nodes, spends the split and leaves no real layout
+- testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one
+- testsim_interactions: one person's groups and loot fill more than the window, with places and an entry without
 - testsim_seen_by: "seen by" names the library's sample you, never the real character
 - testsim_refuse_during_sim: test mode refuses to start while a simulation runs
 - testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
@@ -896,7 +908,7 @@ Total.
 | test_groups.lua | 12 |
 | test_inspect.lua | 27 |
 | test_inspect_nearby.lua | 17 |
-| test_inspect_stats.lua | 13 |
+| test_inspect_stats.lua | 17 |
 | test_statistics.lua | 13 |
 | test_talents.lua | 8 |
 | test_who.lua | 13 |
@@ -906,13 +918,13 @@ Total.
 | test_ui.lua | 9 |
 | test_window.lua | 20 |
 | test_mainwindow.lua | 21 |
-| test_searchbuilder.lua | 17 |
+| test_searchbuilder.lua | 18 |
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 13 |
 | test_card.lua | 34 |
 | test_popup.lua | 17 |
 | test_modal.lua | 12 |
-| test_endtoend.lua | 5 |
+| test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 5 |
 | test_history.lua | 29 |
@@ -922,8 +934,8 @@ Total.
 | test_tips.lua | 7 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 16 |
-| test_testdata.lua | 22 |
+| test_sim.lua | 17 |
+| test_testdata.lua | 25 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -944,4 +956,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **690** |
+| **Total** | **702** |

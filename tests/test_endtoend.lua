@@ -207,3 +207,172 @@ test("endtoend_two_inspects: two inspects one after the other keep each player's
     assertTrue(two.pvp:find("Lifetime kills=7", 1, true) ~= nil, two.pvp)
     assertFalse(one.talents == two.talents, "and the talents too")
 end))
+
+-- ── a player's inspect, a group's loot and the clean-up, to every place that shows them ──────────
+
+local BLADE = "|cff0070dd|Hitem:11815::::::::60:::::|h[Hand of Justice]|h|r"
+
+-- The warrior's talents as the client answers them one by one, the first two trees' first talents.
+local function talentNode(id, tree, x, y, rank, max)
+    return { ID = id, posX = x, posY = y, activeRank = rank, maxRanks = max, entryIDs = { id }, groupIDs = { tree },
+        cost = 100 + tree, isVisible = true }
+end
+
+local function withNodes(figures)
+    local out = { nodes = { talentNode(11, 1, 600, 600, 5, 5), talentNode(12, 1, 1200, 600, 0, 3),
+        talentNode(21, 2, 6000, 600, 2, 5) } }
+    for k, v in pairs(figures) do out[k] = v end
+    return out
+end
+
+-- A player whose statistics the client's comparison answers.
+local function known(over)
+    local u = daegun({ statistics = { [328] = "4,812g 73s 12c", [588] = "289", [840] = "41", [839] = "77", [1524] = "300" } })
+    for k, v in pairs(over or {}) do u[k] = v end
+    return u
+end
+
+-- Inspect `guid`, whose unit is in place, and let the client answer both requests.
+local function inspected(w, guid, figures)
+    answer(w, guid, figures)
+    for _ = 1, 4 do
+        if #w.m.__compared > 0 then break end
+        w.m.__fireTimers()
+    end
+    w.fire("INSPECT_ACHIEVEMENT_READY", guid)
+end
+
+local function statLines(sections)
+    local out = {}
+    for _, r in ipairs(sections.statistics:IsShown() and sections.statistics.pairs or {}) do
+        if r:IsShown() then out[#out + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
+    end
+    return table.concat(out, ",")
+end
+
+-- A window or a pane with its list measured: the list draws rows only for a height it knows.
+local function sized(f)
+    f.list.frame:__setGeom(690, 200)
+    f.list:Resize()
+    return f
+end
+
+-- The History tab on show with its rows read.
+local function history(w)
+    w.NS.MainWindow.Open("history")
+    for _ = 1, 3 do w.m.__fireTimers() end
+    return sized(w.NS.Window.Frame().panes.history)
+end
+
+local GOLD = "Total gold acquired=4,812g,Honorable kills=289,Battlegrounds won / played=41 / 77 · 53%"
+
+test("endtoend_everywhere: one inspect reaches both cards, the three windows and History's tooltip", world(function(w)
+    w.units.target = known()
+    w.fire("PLAYER_TARGET_CHANGED")
+    w.settle()
+    inspected(w, A, withNodes(WARRIOR))
+    local NS, k = w.NS, key(w, daegun())
+    local p = NS.Store.Person(k)
+    assertEqual(p.inspect.ranks, "11:5,21:2")
+    assertEqual(NS.Store.Statistics(k).values[328], 48127312)
+    -- both cards
+    NS.Popup.Show(k)
+    fullCard(w, daegun())
+    for name, sections in pairs({ card = NS.Window.Frame().cardHost.card.sections, popup = NS.Popup.Frame().sections }) do
+        assertEqual(statLines(sections), GOLD, name)
+        assertEqual(sections.statistics.aside:GetText() or "", "", name .. ": as new as the gear")
+        assertTrue(sections.talents.link:IsShown() and sections.statistics.link:IsShown(), name)
+        assertFalse(sections.interactions.link:IsShown(), name .. ": never grouped with")
+    end
+    -- the windows, by the cards' own links
+    local sections = NS.Popup.Frame().sections
+    sections.talents.link:__fire("OnClick", "LeftButton")
+    assertTrue(NS.TalentWindow.IsShown())
+    local ranks = {}
+    for _, c in ipairs(NS.TalentWindow.Frame().cells) do
+        if c:IsShown() then ranks[#ranks + 1] = c.rank:GetText() end
+    end
+    assertEqual(table.concat(ranks, " "), "5/5 0/3 2/5")
+    sections.statistics.link:__fire("OnClick", "LeftButton")
+    assertTrue(NS.StatsWindow.IsShown() and not NS.TalentWindow.IsShown())
+    local st = NS.StatsWindow.Frame().sections
+    assertTrue(st.character:IsShown() and st.combat:IsShown() and st.skills:IsShown())
+    assertFalse(st.bosses:IsShown(), "no kill was answered")
+    assertTrue(NS.Interactions.Open(k))
+    assertEqual(NS.Interactions.Frame().empty:GetText(), "No groups with this player yet")
+    -- History
+    local row = history(w).list.rows[1]
+    assertEqual(row.item.row.key, k)
+    assertTrue(row.eye:IsShown())
+    local tip = NS.Tip.Read(row)
+    assertTrue(tip:find("gear, item level 61, talents, PvP, statistics", 1, true) ~= nil, tip)
+end))
+
+test("endtoend_loot_place: an item a member loots is a line of the Interactions window with its place", world(function(w)
+    local ctx, NS = w.m.__context, w.NS
+    NS.SetByPath("capture.inspect", false)
+    w.units.party1 = daegun()
+    ctx.inGroup, ctx.inRaid, ctx.groupSize = true, false, 2
+    ctx.zone, ctx.subZone = "Westfall", "Sentinel Hill"
+    w.fire("GROUP_ROSTER_UPDATE")
+    w.settle()
+    w.tick(60)
+    ctx.subZone = "Moonbrook"
+    local name = T.forever and "Dae'gun Sunforge" or "Dae'gun-ArgentDawn"
+    w.fire("CHAT_MSG_LOOT", ("%s receives loot: %s."):format(name, BLADE), "", "", "", "", "", 0, 0, "", 0, 1, A)
+    fullCard(w, daegun())
+    local sec = NS.Window.Frame().cardHost.card.sections.interactions
+    assertEqual(sec.kv[1].v:GetText(), "Received " .. BLADE .. " · Westfall")
+    sec.link:__fire("OnClick", "LeftButton")
+    local rows = sized(NS.Interactions.Frame()).list.rows
+    assertEqual(rows[1].cells[2]:GetText() .. "|" .. rows[1].cells[3]:GetText() .. "|" .. rows[1].cells[4]:GetText(),
+        "Loot|" .. BLADE .. "|Westfall · Moonbrook")
+    assertEqual(rows[2].cells[2]:GetText() .. "|" .. rows[2].cells[4]:GetText(), "Grouped|Westfall · Sentinel Hill")
+    -- the next one while the window is open
+    w.tick(60)
+    w.fire("CHAT_MSG_LOOT", ("%s receives loot: %s."):format(name, HELM), "", "", "", "", "", 0, 0, "", 0, 1, A)
+    assertEqual(rows[1].cells[3]:GetText(), HELM)
+end))
+
+test("endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates", world(function(w)
+    local NS, ctx = w.NS, w.m.__context
+    NS.SetByPath("capture.inspect", false)
+    NS.SetByPath("capture.skipCapitalPlates", false)
+    w.m.time = NS.Capture.now
+    w.units.nameplate1, w.units.nameplate2 = daegun(), zul()
+    ctx.zone, ctx.subZone = "Durotar", "Razor Hill"
+    w.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    w.tick(7200)
+    ctx.zone, ctx.subZone = "Orgrimmar", "Valley of Strength"
+    w.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    w.fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    local one, two = key(w, daegun()), key(w, zul())
+    NS.MainWindow.Open("insights")
+    for _ = 1, 3 do w.m.__fireTimers() end
+    assertEqual((NS.InsightsTab.FooterText()), "Showing 3 of 3 sightings · 2 players")
+    assertEqual(#history(w).items, 2)
+    NS.MainWindow.ShowCard(one)
+    NS.Popup.Show(two)
+    local card = NS.Window.Frame().cardHost.card
+    assertEqual(card.model.stats.seen.text, "2×")
+    assertFalse(NS.Popup.Frame().model.stranger)
+    local got
+    assertTrue(NS.StoreClean.Run(function(n) got = n end))
+    for _ = 1, 20 do
+        if got then break end
+        w.m.__fireTimers()
+    end
+    assertEqual(got.sightings .. "/" .. got.players, "2/1")
+    -- red under: a clean-up that tells nobody
+    assertEqual(card.model.stats.seen.text, "1×")
+    assertEqual(NS.CardData.Section(card.model, "whereabouts").last, "Durotar · Razor Hill")
+    assertTrue(NS.Popup.Frame().model.stranger, "the other one is nobody known now")
+    w.tick(600)
+    local pane = history(w)
+    assertEqual(#pane.items, 1)
+    assertEqual(pane.items[1].row.key .. pane.items[1].row.zone, one .. "Durotar")
+    NS.MainWindow.Open("insights")
+    for _ = 1, 3 do w.m.__fireTimers() end
+    NS.Window.Render()
+    assertEqual((NS.InsightsTab.FooterText()), "Showing 1 of 1 sightings · 1 players")
+end))
