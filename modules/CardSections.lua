@@ -18,31 +18,31 @@ local CS = NS.CardSections
 local CD, CV = NS.CardData, NS.CardView
 local L = NS.L
 
-local KEY_W, FIGURE_W, DAY_W = 72, 112, 48
+local KEY_W, DAY_W = 72, 48
 
 --- The sections under the header, the tags and the figures, in order, on both cards.
-CS.ORDER = { "gear", "talents", "statistics", "pve", "pvp", "whereabouts", "raiderio", "interactions", "note", "actions" }
+CS.ORDER = { "gear", "talents", "professions", "statistics", "pve", "pvp", "whereabouts", "raiderio", "interactions", "note",
+    "actions" }
 
 -- ── the painters: each fills its part from the model's section and answers its height ────────
 
 local PAINT = { gear = CV.PaintGear, talents = CV.PaintTalents, whereabouts = CV.PaintWhereabouts }
 
-function PAINT.statistics(sec, s, width)
+function PAINT.professions(sec, s, width)
     CV.PaintAge(sec, s)
-    CV.ShowLink(sec, true)
-    return CV.PaintPairs(sec, s.rows, width)
-end
-
-function PAINT.pve(sec, s, width)
-    CV.PaintAge(sec, s)
-    CV.ShowLink(sec, true)
-    return CV.PaintLines(sec, s.rows, FIGURE_W, width)
+    return CV.PaintLines(sec, s.rows, KEY_W, width)
 end
 
 function PAINT.pvp(sec, s, width)
     CV.PaintAge(sec, s)
-    return CV.PaintLines(sec, s.rows, FIGURE_W, width)
+    return CV.PaintPairs(sec, s.rows, width)
 end
+
+function PAINT.statistics(sec, s, width)
+    CV.ShowLink(sec, true)
+    return PAINT.pvp(sec, s, width)
+end
+PAINT.pve = PAINT.statistics
 
 function PAINT.raiderio(sec, s, width)
     sec.aside:SetText(L["from Raider.IO"])
@@ -123,6 +123,7 @@ function CS.Build(card, parent, opts)
         gear         = CV.BuildGear(parent),
         talents      = CV.BuildTalents(parent, on(function(key) NS.Card.Run("talents", key) end),
             on(function(key) NS.TalentWindow.Open(key, opts.owner) end)),
+        professions  = CV.BuildSection(parent, L["Professions"]),
         statistics   = linked(parent, L["Statistics"], L["See all"],
             L["Every statistic read, boss kills included"], openStatistics),
         pve          = linked(parent, L["PvE"], L["See all"],

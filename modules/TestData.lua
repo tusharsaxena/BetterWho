@@ -152,7 +152,7 @@ TD.POINTS = { class = 34, spec = 34, hero = 13, heroFrom = 71 }   -- Retail's at
 TD.BOSSES = {
     retail = { 41293, 41294, 41295, 61215, 61273, 61277, 61281, 61285, 61289, 61293, 61297, 61301, 61475, 61650, 61656 },
     forever = { 1092, 1093, 1094, 1095, 1096, 1097, 1098, 6137, 6140, 6142, 6143, 6144, 6786, 15028, 15030, 15031, 63570,
-        63580 },
+        63580, 63581 },
 }
 -- A sample figure of each statistic at the cap, by its id (defaults/Statistics.lua; money in copper). A pair's
 -- first is the won ones.

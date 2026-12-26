@@ -80,20 +80,27 @@ end
 
 local function key(w, u) return w.NS.Store.Key(u.name .. (T.forever and " " .. u.realm or ""), u.realm) end
 
+-- The lines a card's section shows, "label=figure" each.
+local function lines(sec)
+    local out = {}
+    for _, r in ipairs(sec:IsShown() and (sec.pairs or sec.kv) or {}) do
+        if r:IsShown() then out[#out + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
+    end
+    return table.concat(out, ",")
+end
+
 -- The full card and the popup on `u`, as { name, guild, line, trees, pvp } each.
 local function fullCard(w, u)
     w.NS.MainWindow.ShowCard(key(w, u))
     local card = w.NS.Window.Frame().cardHost.card
-    local out = { name = card.header.name:GetText(), guild = card.header.guild:GetText(), pvp = {}, trees = {} }
-    local talents, pvp = card.sections.talents, card.sections.pvp
+    local out = { name = card.header.name:GetText(), guild = card.header.guild:GetText(), trees = {},
+        pvp = lines(card.sections.pvp) }
+    local talents = card.sections.talents
     out.line = card.header.line:GetText()
     for _, r in ipairs(talents:IsShown() and talents.rows or {}) do
         if r:IsShown() then out.trees[#out.trees + 1] = r.name:GetText() .. " " .. r.points:GetText() end
     end
-    for _, r in ipairs(pvp:IsShown() and pvp.kv or {}) do
-        if r:IsShown() then out.pvp[#out.pvp + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
-    end
-    out.trees, out.pvp = table.concat(out.trees, ","), table.concat(out.pvp, ",")
+    out.trees = table.concat(out.trees, ",")
     return out
 end
 
@@ -147,8 +154,8 @@ test("endtoend_target: a target is inspected and both cards show the talents, an
     assertTrue(full.line:find(words, 1, true) ~= nil, full.line)
     assertEqual(popup.line, full.line)
     assertEqual(full.trees, T.forever and "Arms 31,Fury 20,Protection 0" or "Warrior 34,Arms 33,Colossus 13")
-    assertEqual(full.pvp, T.forever and "Rank=5 · Sergeant,Lifetime kills=1234"
-        or "Honor level=45,Lifetime kills=1234,2v2=1810,Solo shuffle=2050")
+    assertEqual(full.pvp, T.forever and "Rank=5 · Sergeant,Lifetime kills=1,234"
+        or "Honor level=45,Lifetime kills=1,234,2v2=1810,Solo shuffle=2050")
     assertEqual(tag(w, daegun(), "mplus"), (not T.forever) and "M+ 2314" or nil)
     -- a look at another zone's sighting loses none of it
     w.tick(7200)
@@ -181,7 +188,7 @@ test("endtoend_nearby: a player only ever seen on a nameplate gets a full card f
     answer(w, A, WARRIOR)
     local full = fullCard(w, daegun())
     assertTrue(full.line:find(T.forever and "Warrior (31/20/0)" or "Warrior (Arms)", 1, true) ~= nil)
-    assertTrue(full.pvp:find("Lifetime kills=1234", 1, true) ~= nil, full.pvp)
+    assertTrue(full.pvp:find("Lifetime kills=1,234", 1, true) ~= nil, full.pvp)
     assertEqual(w.NS.Store.Person(key(w, daegun())).inspect.nearby, true)
 end))
 
@@ -203,7 +210,7 @@ test("endtoend_two_inspects: two inspects one after the other keep each player's
     w.m.__inspect = MAGE
     w.fire("INSPECT_HONOR_UPDATE")
     local one, two = fullCard(w, daegun()), fullCard(w, zul())
-    assertTrue(one.pvp:find("Lifetime kills=1234", 1, true) ~= nil, one.pvp)
+    assertTrue(one.pvp:find("Lifetime kills=1,234", 1, true) ~= nil, one.pvp)
     assertTrue(two.pvp:find("Lifetime kills=7", 1, true) ~= nil, two.pvp)
     assertFalse(one.trees == two.trees, "and the talents too")
 end))
@@ -241,14 +248,6 @@ local function inspected(w, guid, figures)
     for _ = 1, 4 do w.m.__fireTimers() end   -- the read takes a few frames
 end
 
-local function statLines(sections)
-    local out = {}
-    for _, r in ipairs(sections.statistics:IsShown() and sections.statistics.pairs or {}) do
-        if r:IsShown() then out[#out + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
-    end
-    return table.concat(out, ",")
-end
-
 -- A window or a pane with its list measured: the list draws rows only for a height it knows.
 local function sized(f)
     f.list.frame:__setGeom(690, 200)
@@ -263,15 +262,7 @@ local function history(w)
     return sized(w.NS.Window.Frame().panes.history)
 end
 
-local GOLD = "Total gold acquired=4,812g,Battlegrounds won / played=41 / 77 · 53%"
-
-local function pveLines(sections)
-    local out = {}
-    for _, r in ipairs(sections.pve:IsShown() and sections.pve.kv or {}) do
-        if r:IsShown() then out[#out + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
-    end
-    return table.concat(out, ",")
-end
+local GOLD = "Total gold acquired=4,812g"
 
 test("endtoend_everywhere: one inspect reaches both cards, their windows and History's tooltip", world(function(w)
     local boss = T.forever and 1095 or 41293
@@ -289,9 +280,11 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
     NS.Popup.Show(k)
     fullCard(w, daegun())
     for name, sections in pairs({ card = NS.Window.Frame().cardHost.card.sections, popup = NS.Popup.Frame().sections }) do
-        assertEqual(statLines(sections), GOLD, name)
-        assertEqual(pveLines(sections), T.forever and "Dungeons=112 entered · 9 boss kills"
-            or "Dungeons=112 entered,Dungeon bosses=9 boss kills", name)
+        assertEqual(lines(sections.statistics), GOLD, name)
+        assertEqual(lines(sections.pve), T.forever and "5-player boss kills=9,20-player raid boss kills=0,40-player raid boss kills=0"
+            or "5-player dungeons entered=112,Dungeon boss kills=9", name)
+        assertTrue(lines(sections.pvp):find("Lifetime kills=1,234,Battlegrounds won / played=41 / 77 · 53%", 1, true) ~= nil, name .. ": " .. lines(sections.pvp))
+        assertEqual(lines(sections.professions), "Secondary=Cooking 300", name)
         assertEqual(sections.statistics.aside:GetText() or "", "", name .. ": as new as the gear")
         assertTrue(sections.talents.link:IsShown() and sections.statistics.link:IsShown(), name)
         assertFalse(sections.interactions.link:IsShown(), name .. ": never grouped with")
@@ -308,9 +301,9 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
     sections.statistics.link:__fire("OnClick", "LeftButton")
     assertTrue(NS.StatsWindow.IsShown() and not NS.TalentWindow.IsShown())
     local st = NS.StatsWindow.Frame().sections
-    assertTrue(st.character:IsShown() and st.combat:IsShown() and st.skills:IsShown())
-    assertEqual(st.dungeonBosses.pairs[1].v:GetText(), "9")
-    assertFalse(st.raidBosses:IsShown(), "no kill was answered")
+    assertTrue(st.character:IsShown() and st.pvp:IsShown() and st.professions:IsShown())
+    assertEqual(st.dungeon.pairs[1].v:GetText(), "9")
+    assertEqual(st.raid40 ~= nil and st.raid40:IsShown(), T.forever, "said on WoW Forever, though no kill was answered")
     assertTrue(NS.Interactions.Open(k))
     assertEqual(NS.Interactions.Frame().empty:GetText(), "No groups or contact with this player yet")
     -- History

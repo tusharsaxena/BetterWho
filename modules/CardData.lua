@@ -4,7 +4,7 @@ local _, NS = ...
 -- section by section, and modules/Card.lua draws it. The popup card (BW-POPUP) reads the same model.
 --
 -- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, talents,
--- statistics, pve, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
+-- professions, statistics, pve, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
 -- no data is LEFT OUT of `model.sections`, never handed over empty (spec §5: "each hidden when
 -- it has no data"). The note and the actions stay for everyone, a never-seen player included (builder's
 -- call): the note section is where a note is written, so hiding it while empty would leave no way to write
@@ -33,19 +33,22 @@ local _, NS = ...
 -- The trees are NS.Talents.For's, and so is WoW Forever's split (31/0/20), which ends the header's line as the
 -- specialization does on Retail.
 --
--- STATISTICS are NS.Statistics.For's: the section's `rows` are its summary lines. PVE are its `pve` rows, `rows` =
--- { { label, value, tip = } }: the dungeons and raids entered and the boss kills. Both have See all, so with PvE there
--- and no summary line Statistics is left out.
+-- STATISTICS, PVE AND PROFESSIONS are NS.Statistics.For's. The `rows` of the first two are its `summary` and `pve`,
+-- { { label, text, tip } }; both have See all, so with PvE there and no summary line Statistics is left out.
+-- Professions' are { { key, value, tip = } }, Primary and Secondary, each on one line ("Mining 300 · Blacksmithing 285")
+-- and only where there is one; the tip has a profession on each line.
 --
 -- INTERACTIONS: every group and contact with the person, newest first (CardData.Interactions, the interactions
 -- window's rows too); the section has the first INTERACTION_ROWS. A sighting is none: CardData.Seen lists them, for
 -- the window's Seen and for the whereabouts window. `seen`, on the whereabouts: whether there is one.
 --
--- `age`, on the talents, the statistics, PvE and PvP: how long ago they were read, only when that was before the
+-- `age`, on the talents, the professions, the statistics, PvE and PvP: how long ago they were read, only when that was before the
 -- gear was (an inspect that could not ask for them keeps the last ones); nil when they are as new as the gear.
 --
--- PVP: `rows` = { { label, value } }, unknown ones left out. The one number the client hands over is the
--- honor level on Retail and the PvP rank on WoW Forever; the ratings are Retail's.
+-- PVP: `rows` = { { label, text, tip } }, unknown ones left out, from the inspect and from the statistics: the section
+-- is there when either has something, and dated by the older of those it shows. The one number the inspect hands over is
+-- the honor level on Retail and the PvP rank on WoW Forever; the ratings are Retail's. The honorable kills are one row,
+-- Lifetime kills: the inspect's, or the statistic where that has none. The battlegrounds are the statistics'.
 --
 -- RAIDER.IO (Retail, optional). NS.Compat.RaiderIOProfile hands over Raider.IO's own profile table;
 -- this file reads it DEFENSIVELY (builder's call): every field is checked for type before it is used,
@@ -321,7 +324,7 @@ local function stats(key, p, now)
     return out
 end
 
--- ── gear, talents, statistics, pvp, interactions, whereabouts ───────────────────────────────
+-- ── gear, talents, professions, statistics, pvp, interactions, whereabouts ───────────────────────────────
 
 -- How long ago a part of the inspect `ins` read at `t` was read, when an older inspect brought it; else nil.
 local function olderAge(ins, t, now)
@@ -391,21 +394,34 @@ end
 function CD.Statistics(key)
     local read = NS.Statistics.For(key)
     if not read then return nil end
-    for _, id in ipairs({ "summary", "character", "combat", "instances", "skills", "bosses" }) do
+    for _, id in ipairs({ "summary", "character", "combat", "pvp", "instances", "primary", "secondary", "bosses" }) do
         if read[id] and #read[id] > 0 then return read end
     end
     return nil
 end
 
 -- The statistics' and the PvE section, nil for one with nothing to say.
-local function statistics(key, p, now)
-    local read = p and CD.Statistics(key)
+local function statistics(read, age)
     if not read then return nil end
-    local age = p.inspect and olderAge(p.inspect, read.t, now)
-    local summary, rows = read.summary or {}, {}
-    for i, r in ipairs(read.pve or {}) do rows[i] = { r.label, r.text, tip = r.tip } end
+    local summary, rows = read.summary or {}, read.pve or {}
     local pve = #rows > 0 and { id = "pve", rows = rows, age = age } or nil
     return (#summary > 0 or not pve) and { id = "statistics", rows = summary, age = age } or nil, pve
+end
+
+local function professions(read, age)
+    local rows = {}
+    local function line(label, list)
+        if not (list and list[1]) then return end
+        local names = {}
+        for i, r in ipairs(list) do names[i] = ("%s %s"):format(r.label, r.text) end
+        rows[#rows + 1] = { label, table.concat(names, " · "),
+            tip = table.concat(names, "\n") .. (list[1].tip and "\n" .. list[1].tip or "") }
+    end
+    if read then
+        line(L["Primary"], read.primary)
+        line(L["Secondary"], read.secondary)
+    end
+    return #rows > 0 and { id = "professions", rows = rows, age = age } or nil
 end
 
 -- "5 · Sergeant", the number alone without the client's title for it, or the client's word for no rank.
@@ -415,24 +431,37 @@ local function rankText(p, rank)
     return title and ("%d · %s"):format(rank, title) or tostring(rank)
 end
 
-local function pvp(p, now)
-    local got = p and p.inspect and tbl(p.inspect.pvp)
-    if not got then return nil end
-    local rows, honor, kills = {}, num(got.honor), num(got.kills)
-    local retail = NS.Compat.ForClient({ "retail" })
-    local function add(label, value) if value then rows[#rows + 1] = { label, value } end end
-    if retail then
-        add(L["Honor level"], honor and tostring(honor))
-    else
-        add(L["Rank"], honor and rankText(p, honor))
+-- The inspect's part of the PvP section: the honor level or the rank, the kills and Retail's ratings, as text.
+local function inspectedPvP(p)
+    local got, retail = tbl(p.inspect.pvp) or {}, NS.Compat.ForClient({ "retail" })
+    local honor, ratings = num(got.honor), {}
+    for _, r in ipairs(retail and RATINGS or {}) do
+        local v = num((tbl(got.ratings) or {})[r[1]])
+        if v and v > 0 then ratings[#ratings + 1] = { label = r[2], text = tostring(v) } end
     end
-    add(L["Lifetime kills"], kills and tostring(kills))
-    local ratings = retail and tbl(got.ratings) or {}
-    for _, r in ipairs(RATINGS) do
-        local v = num(ratings[r[1]])
-        add(r[2], v and v > 0 and tostring(v))
+    local text = honor and (retail and tostring(honor) or rankText(p, honor))
+    return { t = got.t, kills = num(got.kills), ratings = ratings,
+        standing = text and { label = retail and L["Honor level"] or L["Rank"], text = text } }
+end
+
+local function pvp(p, read, now)
+    if not (p and p.inspect) then return nil end
+    local got, rows, oldest = inspectedPvP(p), {}, nil
+    -- `t`: when the figure was read
+    local function add(t, row)
+        rows[#rows + 1] = row
+        if row and num(t) then oldest = math.min(oldest or t, t) end
     end
-    return #rows > 0 and { id = "pvp", rows = rows, age = olderAge(p.inspect, got.t, now) } or nil
+    add(got.t, got.standing)
+    local counted = read and read.honorable
+    if counted and (got.kills or 0) <= 0 then
+        add(read.t, { label = L["Lifetime kills"], text = counted.text })
+    elseif got.kills then
+        add(got.t, { label = L["Lifetime kills"], text = NS.Statistics.Number(got.kills) })
+    end
+    if read then add(read.t, read.battlegrounds) end
+    for _, r in ipairs(got.ratings) do add(got.t, r) end
+    return #rows > 0 and { id = "pvp", rows = rows, age = olderAge(p.inspect, oldest, now) } or nil
 end
 
 local function groupText(g, span)
@@ -592,10 +621,13 @@ function CD.Build(key)
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = gear(p, now)
     list[#list + 1] = talents(key, p, now)
-    local figures, pve = statistics(key, p, now)
+    local read = p and CD.Statistics(key)
+    local age = read and p.inspect and olderAge(p.inspect, read.t, now) or nil
+    list[#list + 1] = professions(read, age)
+    local figures, pve = statistics(read, age)
     list[#list + 1] = figures
     list[#list + 1] = pve
-    list[#list + 1] = pvp(p, now)
+    list[#list + 1] = pvp(p, read, now)
     list[#list + 1] = whereabouts(key, p, now)
     if rio then
         rio.id = "raiderio"

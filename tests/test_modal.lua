@@ -13,10 +13,15 @@ local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
 
 local STATS = { t = NOW - 900, character = { { label = "Deaths", text = "12" } }, combat = {},
     instances = { { label = "Dungeons entered", text = "40", tip = "all of them" } },
-    skills = { { label = "Fishing", text = "150/300" } },
+    pvp = { { label = "Honorable kills", text = "289" } },
+    primary = { { label = "Mining", text = "300", tip = "highest" } }, secondary = { { label = "Fishing", text = "150" } },
     bosses = { { name = "Sample boss", place = "Sample hall", n = 1203 }, { name = "Other boss", n = 1 } },
-    dungeonBosses = { { name = "Sample boss", place = "Sample hall", n = 1203 }, { name = "Other boss", n = 1 } },
-    raidBosses = { { name = "Raid boss", place = "Sample lair", n = 2 } }, otherBosses = {},
+    bossSections = {
+        { kind = "dungeon", label = "Dungeon bosses", bosses = { { name = "Sample boss", place = "Sample hall", n = 1203 },
+            { name = "Other boss", n = 1 } } },
+        { kind = "raid20", label = "Raid bosses", bosses = { { name = "Raid boss", place = "Sample lair", n = 2 } } },
+        { kind = "raid40", label = "Bigger raid bosses", bosses = {} },
+    },
     summary = { { label = "Deaths", text = "12" } } }
 
 local function node(col, row, rank, max) return { col = col, row = row, rank = rank, max = max, spell = 100 + col, icon = 5 } end
@@ -39,7 +44,7 @@ local function fresh(fn)
         Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
-        NS.Statistics = { For = function() return w.stats end, Number = realS.Number }
+        NS.Statistics = { For = function() return w.stats end, Number = realS.Number, NONE_TIP = realS.NONE_TIP }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
         if w.undo then w.undo() end
@@ -409,37 +414,46 @@ test("statswindow_sections: two columns of the sections there are, dungeon and r
     SW.Open(w.key)
     local f = SW.Frame()
     local s = f.sections
-    assertTrue(s.character:IsShown() and s.instances:IsShown() and s.skills:IsShown() and s.dungeonBosses:IsShown())
-    assertEqual(s.dungeonBosses.title:GetText() .. "/" .. s.raidBosses.title:GetText(), "Dungeon bosses/Raid bosses")
-    assertFalse(s.otherBosses:IsShown())
-    assertFalse(s.combat:IsShown(), "nothing in it")
-    assertEqual(s.dungeonBosses.aside:GetText(), "2 bosses")
-    assertEqual(s.raidBosses.aside:GetText(), "1 boss")
-    local row = s.dungeonBosses.pairs[1]
+    assertTrue(s.character:IsShown() and s.pvp:IsShown() and s.instances:IsShown() and s.professions:IsShown())
+    assertEqual(s.dungeon.title:GetText() .. "/" .. s.raid20.title:GetText(), "Dungeon bosses/Raid bosses")
+    assertTrue(s.combat == nil, "nothing in it")
+    assertEqual(s.dungeon.aside:GetText(), "2 bosses")
+    assertEqual(s.raid20.aside:GetText(), "1 boss")
+    -- red under: a heading over nothing
+    assertTrue(s.raid40:IsShown())
+    assertEqual(s.raid40.pairs[1].k:GetText(), "No kills known")
+    assertEqual(NS.Tip.Read(s.raid40.pairs[1]), NS.Statistics.NONE_TIP)
+    assertEqual(s.raid40.aside:GetText() or "", "")
+    local row = s.dungeon.pairs[1]
     assertTrue(row.k:GetText():find("Sample boss", 1, true) ~= nil and row.k:GetText():find("· Sample hall", 1, true) ~= nil)
     assertEqual(row.v:GetText(), "1,203")
     assertEqual(NS.Tip.Read(row), "Sample boss · Sample hall")
+    -- the professions under their two headings
+    local lines = {}
+    for i, r in ipairs(s.professions.pairs) do lines[i] = r.k:GetText():gsub("|c%x%x%x%x%x%x%x%x(.-)|r", "%1") .. "=" .. r.v:GetText() end
+    assertEqual(table.concat(lines, ","), "Primary=,Mining=300,Secondary=,Fishing=150")
+    assertEqual(NS.Tip.Read(s.professions.pairs[2]), "highest")
     placed(s, function() SW.Open(w.key) end)
-    assertTrue(s.skills.at[1] > s.character.at[1])
-    assertTrue(s.raidBosses.at[2] < s.dungeonBosses.at[2], "one under the other")
-    assertTrue(s.instances.at[2] < s.character.at[2])
+    assertTrue(s.professions.at[1] > s.character.at[1])
+    assertTrue(s.dungeon.at[2] < s.professions.at[2] and s.raid20.at[2] < s.dungeon.at[2], "one under the other")
+    assertTrue(s.pvp.at[2] < s.character.at[2] and s.instances.at[2] < s.pvp.at[2])
     assertEqual(f.age:GetText(), "inspected 15 min ago")
     -- one side empty: the other takes the width
     local half = s.character.size[1]
     w.stats = { t = NOW, character = STATS.character }
     placed(s, function() NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key) end)
     assertTrue(s.character.size[1] > 1.5 * half)
-    assertFalse(s.dungeonBosses:IsShown())
+    assertFalse(s.dungeon:IsShown())
     -- a long list scrolls, by the wheel, to its end
     local skills = {}
     for i = 1, 60 do skills[i] = { label = "Skill " .. i, text = tostring(i) } end
-    w.stats = { t = NOW, skills = skills }
+    w.stats = { t = NOW, secondary = skills }
     f.scroller.scroll:__setGeom(716, 380)
     SW.Open(w.key)
     for _ = 1, 40 do f.scroller.scroll:__fire("OnMouseWheel", -1) end
     assertEqual(f.scroller.scroll:GetVerticalScroll(), f.scroller.contentH - 380)
     assertTrue(f.scroller.thumb:IsShown())
-    w.stats = { character = {}, skills = {} }
+    w.stats = { character = {}, secondary = {} }
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
     assertFalse(SW.IsShown(), "not one line")
 end))

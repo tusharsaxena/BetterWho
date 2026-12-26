@@ -230,8 +230,9 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
         assertTrue(#shown.summary > 0, "lines for the card: " .. i)
         assertTrue(#shown.pve > 0, "and for PvE: " .. i)
         if i <= 5 then
-            assertEqual(#shown.summary, 3)
-            assertTrue(#shown.skills == 5 and #shown.combat == 5 and #shown.instances == 3)
+            assertEqual(#shown.summary, 4)
+            assertTrue(#shown.primary == 2 and #shown.secondary == 3 and #shown.instances == 3)
+            assertTrue(#shown.combat == 2 and #shown.pvp == 3 and shown.battlegrounds ~= nil)
         end
         assertTrue(s.values[840] == nil or s.values[840] <= s.values[839], "no more won than played")
     end)
@@ -243,12 +244,17 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
     assertTrue(sectionOf(TD.SPLIT_ONLY, "statistics").age ~= nil, "one read before the gear")
     assertEqual(sectionOf(1, "statistics").age, nil)
     assertEqual(sectionOf(TD.PLAIN, "pve"), nil, "a card without PvE")
-    assertEqual(#sectionOf(1, "pve").rows, T.forever and 4 or 5)
+    assertEqual(#sectionOf(1, "pve").rows, T.forever and 3 or 5)
+    assertEqual(#sectionOf(1, "professions").rows, 2)
+    if T.forever then
+        -- red under: a sample world where every raid line reads 0
+        for _, r in ipairs(sectionOf(1, "pve").rows) do assertTrue(r.text ~= "0", r.label) end
+    end
     -- every kind of boss there is, in the client's own ids
     local kinds, has = NS.Statistics.Bosses(), {}
     for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do has[kinds[id] or "none"] = true end
-    assertTrue(has.dungeon and has.raid and not has.none)
-    assertEqual(has.raid40 == true, T.forever)
+    assertTrue(has.dungeon and not has.none)
+    for _, kind in ipairs(T.forever and { "raid10", "raid20", "raid40" } or { "raid" }) do assertTrue(has[kind], kind) end
     M.__statistics = {}
     NS.ToggleTestMode()
     for _, p in pairs(real.people) do assertEqual(p.stats, nil) end

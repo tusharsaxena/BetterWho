@@ -749,11 +749,11 @@ test("card_pvp: the honor or the rank, the kills and the ratings there are", fre
         NS.MainWindow.ShowCard(key)
         local sec, out = cardSection("pvp"), {}
         assertTrue(sec:IsShown())
-        for _, row in ipairs(sec.kv) do
+        for _, row in ipairs(sec.pairs) do
             if row:IsShown() then out[#out + 1] = row.k:GetText() .. "=" .. row.v:GetText() end
         end
-        assertEqual(table.concat(out, ","), T.forever and "Rank=5 · Sergeant,Lifetime kills=1234"
-            or "Honor level=45,Lifetime kills=1234,2v2=1810,Blitz=2050")
+        assertEqual(table.concat(out, ","), T.forever and "Rank=5 · Sergeant,Lifetime kills=1,234"
+            or "Honor level=45,Lifetime kills=1,234,2v2=1810,Blitz=2050")
     end)
     M.PVP_RANK_9_0 = nil
     if not ok then error(err, 0) end
@@ -834,7 +834,7 @@ end))
 -- NS.Statistics and NS.Talents answering `stats` and `talents` while `fn` runs.
 local function reading(stats, talents, fn)
     local s, t = NS.Statistics, NS.Talents
-    NS.Statistics = { For = function() return stats end }
+    NS.Statistics = { For = function() return stats end, Number = s.Number }
     NS.Talents = talents and { For = function() return talents end } or t
     local ok, err = pcall(fn)
     NS.Statistics, NS.Talents = s, t
@@ -843,7 +843,7 @@ end
 
 local function kv(sec)
     local out = {}
-    for _, row in ipairs(sec.kv or {}) do
+    for _, row in ipairs(sec.pairs or sec.kv or {}) do
         if row:IsShown() then out[#out + 1] = row.k:GetText() .. "=" .. row.v:GetText() end
     end
     return table.concat(out, ",")
@@ -899,7 +899,7 @@ end))
 test("card_statistics: the summary lines between Talents and PvP, and nothing read hides the section", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD }, nil, { trees = THREE, pvp = { kills = 3 } })
-    local lists = { character = {}, combat = {}, instances = {}, skills = {}, bosses = {}, summary = {} }
+    local lists = { character = {}, combat = {}, pvp = {}, instances = {}, primary = {}, secondary = {}, bosses = {}, summary = {} }
     reading(lists, nil, function() assertEqual(section(CD.Build(key), "statistics"), nil, "empty lists") end)
     lists.t, lists.summary = NOW - 40 * DAY, { { label = "Deaths", text = "12" }, { label = "Boss kills", text = "9", tip = "all" } }
     reading(lists, nil, function()
@@ -923,15 +923,15 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
     reading(lists, nil, function()
         -- red under: a heading with nothing under it, for a player the game has no such figure of
         assertEqual(section(CD.Build(key), "pve"), nil)
-        lists.pve = { { label = "Dungeons", text = "112 entered · 38 boss kills", tip = "Most killed:\nA: 5" },
-            { label = "20-player raids", text = "6 entered" } }
+        lists.pve = { { label = "5-player boss kills", text = "38", tip = "Most killed:\nA: 5" },
+            { label = "20-player raid boss kills", text = "0" } }
         assertEqual(ids(CD.Build(key)), "verdict,gear,statistics,pve,pvp,whereabouts,interactions,note,actions")
         NS.MainWindow.ShowCard(key)
         NS.Popup.Show(key)
         for name, sec in pairs({ card = cardSection("pve"), popup = NS.Popup.Frame().sections.pve }) do
             assertTrue(sec:IsShown() and sec.link:IsShown(), name)
-            assertEqual(kv(sec), "Dungeons=112 entered · 38 boss kills,20-player raids=6 entered", name)
-            assertEqual(NS.Tip.Read(sec.kv[1]), "Most killed:\nA: 5", name)
+            assertEqual(kv(sec), "5-player boss kills=38,20-player raid boss kills=0", name)
+            assertEqual(NS.Tip.Read(sec.pairs[1]), "Most killed:\nA: 5", name)
             assertEqual(sec.aside:GetText(), "inspected 40 d ago", name)
         end
         cardSection("pve").link:__fire("OnClick", "LeftButton")
@@ -941,9 +941,64 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
         lists.summary = {}
         assertEqual(section(CD.Build(key), "statistics"), nil)
         lists.pve = {}
-        lists.skills = { { label = "Fishing", text = "300" } }
+        lists.secondary = { { label = "Fishing", text = "300" } }
         assertTrue(section(CD.Build(key), "statistics") ~= nil, "the only way to the window")
         NS.Popup.Hide()
+    end)
+end))
+
+test("card_professions: two lines over Statistics on both cards, each only with something to say", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD })
+    local lists = { t = NOW - 40 * DAY, summary = { { label = "Total kills", text = "12" } }, pve = {}, secondary = {},
+        primary = { { label = "Mining", text = "300", tip = "Highest" }, { label = "Blacksmithing", text = "285", tip = "Highest" } } }
+    reading(lists, nil, function()
+        assertEqual(ids(CD.Build(key)), "verdict,gear,professions,statistics,whereabouts,interactions,note,actions")
+        NS.MainWindow.ShowCard(key)
+        NS.Popup.Show(key)
+        for name, sec in pairs({ card = cardSection("professions"), popup = NS.Popup.Frame().sections.professions }) do
+            assertTrue(sec:IsShown(), name)
+            assertEqual(sec.title:GetText(), "Professions")
+            -- red under: a line for the kind they have none of
+            assertEqual(kv(sec), "Primary=Mining 300 · Blacksmithing 285", name)
+            -- red under: a hover that repeats the cut line, without the old professions' caveat
+            assertEqual(NS.Tip.Read(sec.kv[1]), "Mining 300\nBlacksmithing 285\nHighest", name)
+            assertEqual(sec.aside:GetText(), "inspected 40 d ago", name)
+        end
+        lists.primary, lists.secondary = {}, { { label = "Fishing", text = "225" }, { label = "Cooking", text = "150" } }
+        NS.Window.Render()
+        assertEqual(kv(cardSection("professions")), "Secondary=Fishing 225 · Cooking 150")
+        assertEqual(NS.Tip.Read(cardSection("professions").kv[1]), "Fishing 225\nCooking 150")
+        lists.secondary = {}
+        assertEqual(section(CD.Build(key), "professions"), nil)
+        NS.Popup.Hide()
+    end)
+end))
+
+test("card_pvp_statistics: battlegrounds in PvP, and the honorable kills once, the inspect's first", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD })
+    local lists = { t = NOW - 40 * DAY, summary = {}, pve = {}, honorable = { label = "Honorable kills", text = "289" },
+        battlegrounds = { label = "Battlegrounds won / played", text = "41 / 77 · 53%", tip = "36 lost" } }
+    lists.pvp = { lists.honorable, lists.battlegrounds }
+    reading(lists, nil, function()
+        NS.MainWindow.ShowCard(key)
+        local sec = cardSection("pvp")
+        -- red under: no section for someone whose inspect brought no PvP figure
+        assertEqual(kv(sec), "Lifetime kills=289,Battlegrounds won / played=41 / 77 · 53%")
+        assertEqual(NS.Tip.Read(sec.pairs[2]), "36 lost")
+        assertEqual(sec.aside:GetText(), "inspected 40 d ago")
+        inspect({ [16] = SWORD }, nil, { pvp = { kills = 300, honor = T.forever and 0 or 12 } })
+        NS.Window.Render()
+        -- red under: both sources' kills
+        assertTrue(kv(sec):find("Lifetime kills=300,Battlegrounds won / played=41 / 77 · 53%%$") ~= nil, kv(sec))
+        inspect({ [16] = SWORD }, nil, { pvp = { kills = 0, honor = 1 } })
+        NS.Window.Render()
+        assertTrue(kv(sec):find("Lifetime kills=289", 1, true) ~= nil, "a 0 gives way to the figure there is")
+        lists.honorable, lists.battlegrounds = nil, nil
+        NS.Window.Render()
+        assertTrue(kv(sec):find("Lifetime kills=0", 1, true) ~= nil and not sec.pairs[3]:IsShown())
+        assertEqual(sec.aside:GetText(), "", "the statistics' age is not the inspect's")
     end)
 end))
 
