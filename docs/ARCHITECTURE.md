@@ -30,6 +30,7 @@ screen is built from (`core/Tip.lua`, a control's tooltip; `core/UI.lua`, its bu
 
 - **The history:** the store (`modules/Store.lua`, with its writes of an inspect, `modules/StoreInspect.lua`,
   of statistics and talent layouts, `modules/StoreStats.lua`, of stars, notes and tags, `modules/StoreNotes.lua`,
+  who is near now and whose a name is, `modules/StoreEncounter.lua`,
   and the capital clean-up, `modules/StoreClean.lua`), the sighting sources (`modules/Capture.lua`), groups with you
   (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), and what it reads next: the talents
   one by one (`modules/Talents.lua`) and the statistics (`modules/InspectStats.lua`, read back by
@@ -86,9 +87,9 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Twenty-four events in thirty-five `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
+Twenty-five events in thirty-six `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
 dispatcher): `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test mode); the sighting
-sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `PLAYER_TARGET_CHANGED`,
+sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMOVED`, `PLAYER_TARGET_CHANGED`,
 `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`); groups with you in
 `modules/Groups.lua` (`GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`, `CHAT_MSG_LOOT`,
 `PLAYER_LOGOUT`); the party summary's in `modules/PartyRun.lua` (the run is complete: `LFG_COMPLETION_REWARD`,
@@ -213,7 +214,7 @@ Frozen and generated material is out of the map and named once per directory (do
 ### Files over the 1500-line cap
 
 Nothing is over the cap today. Four files are on notice, between 1000 and 1500 lines: `modules/Store.lua`
-(at 1467; its writes of inspects, statistics and the player's own words and its clean-up already live in `modules/StoreInspect.lua`,
-`modules/StoreStats.lua`, `modules/StoreNotes.lua` and `modules/StoreClean.lua`), `modules/GuildsTab.lua`,
+(at 1472; its writes of inspects, statistics and the player's own words and its clean-up already live in `modules/StoreInspect.lua`,
+`modules/StoreStats.lua`, `modules/StoreNotes.lua`, `modules/StoreEncounter.lua` and `modules/StoreClean.lua`), `modules/GuildsTab.lua`,
 `modules/SearchTab.lua` (its start page is `modules/SearchStart.lua`) and `core/Compat.lua`. The counts are
 the automated-test record's ([automated-tests/RESULTS.md](automated-tests/RESULTS.md)).

@@ -33,13 +33,13 @@ theme, and a retired number is never reused.
 | PROFILE-1..1 | Profile | Both | A profile switch |
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
 | GROUPS-1..3 | Groups | Both | Groups with you: entries opened and closed, loot other members receive, where each happened |
-| PARTY-1..17 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
+| PARTY-1..21 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
 | HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
-| UNITTIP-1..11 | Unit tooltip | Both | What the game's tooltip adds about a known player, who gets no lines, the key, combat, each line's switch, the hook on each client |
+| UNITTIP-1..13 | Unit tooltip | Both | What the game's tooltip adds about a known player, who gets no lines, the key, combat, each line's switch, the hook on each client |
 | DIAG-1..2 | Diagnostics | Both | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
 
@@ -1673,6 +1673,34 @@ theme, and a retired number is never reused.
 - **Expect:** Nothing overlaps or runs over an edge. Tags that do not fit become a chip like "+2" whose tooltip names them.
 - **Result:**
 
+### PARTY-18
+
+- **Client:** Both
+- **Do:** In a summary of more than four people press **+ tag** on the second row and type a word. Turn the wheel one notch down, one more, then back up. Press **Close** without pressing Enter and open that player's card.
+- **Expect:** The word is on their row each time it is in view. After Close it is a tag on their card.
+- **Result:**
+
+### PARTY-19
+
+- **Client:** Both
+- **Do:** Type a tag in a summary of two people, click the other row's note box and press Escape until the window closes. Then open the summary again with `/bwho party`, press **+ tag**, type and press Escape in the box.
+- **Expect:** The first tag is added as the window closes. The second one is dropped and the window stays.
+- **Result:**
+
+### PARTY-20
+
+- **Client:** Both
+- **Do:** Log in, group up for more than two minutes and open someone's interactions window from their card. Leave the group and wait for the summary. Press Escape twice.
+- **Expect:** The interactions window stays open as the summary opens. The first Escape closes it, the second the summary.
+- **Result:**
+
+### PARTY-21
+
+- **Client:** Both
+- **Do:** With *Show as* on Small notice, end a group and turn test mode on while the notice is up. Then set Window, keep a note box of an open summary active and end another group.
+- **Expect:** The notice goes with the start of test mode. The second summary opens only once the note box is left or the window is closed, and the note is saved.
+- **Result:**
+
 ## Inspect
 
 ### INSPECT-1
@@ -2010,8 +2038,8 @@ theme, and a retired number is never reused.
 ### UNITTIP-2
 
 - **Client:** Both
-- **Do:** With Card > *Inspect automatically* off, point at a player you have never met.
-- **Expect:** No Better Who lines, and never "Last seen" with the present moment.
+- **Do:** With the default settings, point at a player you have never met and keep the mouse there for ten seconds.
+- **Expect:** No Better Who lines, not even after the nearby inspect, and never "Last seen" with the present moment.
 - **Result:**
 
 ### UNITTIP-3
@@ -2075,6 +2103,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** `/bwho diagnostics`, on each client.
 - **Expect:** The `unit tooltip` line says `hook=postcall` or `hook=script`. Write down which one WoW Forever says (probe P-TIP).
+- **Result:**
+
+### UNITTIP-12
+
+- **Client:** Both
+- **Do:** Stand beside a stranger for ten minutes and point at them now and then, with nameplates on. `/reload` and point again. Then lose sight of them for more than five minutes, come back and point.
+- **Expect:** No Better Who lines while you stand together, nor after the reload. After the break *Last seen* gives how long they were out of sight.
+- **Result:**
+
+### UNITTIP-13
+
+- **Client:** Both
+- **Do:** Rate and note a character of your own from another account or a friend's, have them delete it and make a new one with the same name, and point at it.
+- **Expect:** No stars and no note in the tooltip. The card still shows both. After a new rating the tooltip shows them.
 - **Result:**
 
 ## Diagnostics

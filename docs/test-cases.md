@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (29)
+### test_settings.lua (30)
 
 - settings: the pages register General, the eight feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -58,6 +58,7 @@ Total.
 - settings: the Raider.IO score line is Retail's alone, on the page too
 - settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, and does without it
 - settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
+- retention texts: what keeps a player is a rating, a note or a tag the player added
 
 ### test_locale.lua (5)
 
@@ -558,11 +559,18 @@ Total.
 - talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
 - statswindow_sections: two columns of the sections there are, bosses with their place and count
 
-### test_unittip.lua (17)
+### test_unittip.lua (24)
 
 - unittip_known: every line in the mockup's order, under a spacer
 - unittip_now: someone seen only in this encounter gets no block, a rating or a note makes one
 - unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out
+- unittip_inspect_new: an inspect made in this encounter makes nobody known, an earlier one does
+- unittip_stand_together: a stranger stays one while they keep being seen, last seen is the time before
+- unittip_who_row: a /who row is no meeting, and does not start or stretch one
+- unittip_plate: a nameplate that stays up is standing together, unhovered
+- unittip_forgotten: forgetting someone forgets the encounter too
+- unittip_name_taken: another character of the name never wears the earlier one's words
+- unittip_name_back: a note or a tag speaks for the new one, the earlier one coming back is known at once
 - unittip_switches: each line has its switch, and with nothing left there is no header
 - unittip_note_cut: a long note is cut by letters, never inside one
 - unittip_combat: combat shows it unless its switch is off
@@ -578,7 +586,7 @@ Total.
 - unittip_perf: the block's fill is noted while a capture is on
 - unittip_sim: the group scenario ends on a sample tooltip with the block, gone with the session
 
-### test_partysummary.lua (15)
+### test_partysummary.lua (24)
 
 - summary_rows: the header's figures, and one row a member, unrated first and then by name
 - summary_ordinals: the count of groups reads as English does
@@ -595,6 +603,15 @@ Total.
 - summary_place: the center until it is dragged, then the drop, until Reset position
 - summary_escape: Escape closes it, and a window over the cards takes its place there
 - summary_stand_down: the addon off closes it and refuses another
+- summary_scroll_one: a tag being typed survives a scroll by one row, down and up
+- summary_forgotten_above: a tag being typed survives when someone listed above is forgotten
+- summary_tag_close: a typed tag is added when the window closes, Escape hides it or another summary opens
+- summary_tag_scrolled: a tag typed on a row scrolled away is added at Close too
+- summary_tag_world: a tag typed as test mode starts goes to the real person
+- summary_ask_waits: an automatic summary waits while the player types in the open one
+- summary_ask_waits_world: one that waits is kept through test mode and dropped with nobody left
+- summary_modal_stays: the first automatic summary leaves a window over the cards open
+- summary_notice_world: the notice goes when test mode or a simulation starts or stops
 
 ### test_endtoend.lua (8)
 
@@ -1004,7 +1021,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 29 |
+| test_settings.lua | 30 |
 | test_locale.lua | 5 |
 | test_database.lua | 7 |
 | test_bus.lua | 3 |
@@ -1033,8 +1050,8 @@ Total.
 | test_card.lua | 38 |
 | test_popup.lua | 18 |
 | test_modal.lua | 14 |
-| test_unittip.lua | 17 |
-| test_partysummary.lua | 15 |
+| test_unittip.lua | 24 |
+| test_partysummary.lua | 24 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
@@ -1067,4 +1084,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **797** |
+| **Total** | **814** |
