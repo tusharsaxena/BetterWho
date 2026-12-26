@@ -1,8 +1,8 @@
 local addonName, NS = ...
 -- modules/GuildsTab.lua — NS.GuildsTab, the window's Guilds tab (BW-GUILDS, spec §8; approved in
 -- inputs/mockups/guilds-saved.html). The left pane has two views. THE GUILD LIST: a name filter, the Seen
--- window, and every guild seen (Guild, Seen, the level-cap count, Active 7 d, Last seen; a header click
--- sorts), with No guild on top. THE RECRUITING VIEW (No guild's row opens it, "‹ Guilds" goes back):
+-- window, and every guild seen (Guild, Seen, the level-cap count, Active 7 d, Grouped, Usual zone, Last
+-- seen; a header click sorts), with No guild on top. THE RECRUITING VIEW (No guild's row opens it, "‹ Guilds" goes back):
 -- Level, Class (several at once), Seen and Contacted menus and a name search over the unguilded players
 -- (Name, Lvl, Class, Seen ×, Last seen, Where, Last guild, Your note), each row with Whisper and, when
 -- the player's rank may invite, Guild invite. The right pane is the selected guild's detail (members
@@ -51,7 +51,7 @@ local WINDOW_LABEL = { [0] = L["Any time"], [1] = L["Today"], [7] = L["Last 7 da
     [90] = L["Last 90 days"] }
 
 local LIST_COLUMNS = {
-    { key = "name",   label = L["Guild"], flex = 1,
+    { key = "name",   label = L["Guild"], flex = 6, max = 230,
       tip = L["The guild's name. No guild holds the players you saw without one."] },
     { key = "seen",   label = L["Seen"], width = 44, justify = "RIGHT",
       tip = L["How many of its members you saw in the period the Seen button names."] },
@@ -59,6 +59,10 @@ local LIST_COLUMNS = {
       tip = L["How many of them are at the level cap."] },
     { key = "active", label = L["Active 7 d"], width = 66, justify = "RIGHT",
       tip = L["How many of them you saw in the last 7 days."] },
+    { key = "grouped", label = L["Grouped"], width = 58, justify = "RIGHT",
+      tip = L["How many of them you have grouped with."] },
+    { key = "zone",   label = L["Usual zone"], flex = 5, max = 230,
+      tip = L["The zone most of them were last seen in."] },
     { key = "last",   label = L["Last seen"], width = 66, justify = "RIGHT",
       tip = L["When you last saw any of them."] },
 }
@@ -216,7 +220,7 @@ end
 function GT.SetListFilter(field, value)
     local f = state.list
     if field == "sort" then
-        if f.sort == value then f.desc = not f.desc else f.sort, f.desc = value, value ~= "name" end
+        if f.sort == value then f.desc = not f.desc else f.sort, f.desc = value, value ~= "name" and value ~= "zone" end
     else
         f[field] = value
     end
@@ -372,20 +376,47 @@ local function barInset()
     return V and (V.BAR_W + V.BAR_GAP) or 0
 end
 
---- The widths of `columns` inside `total` pixels: { [key] = { x, w } }.
+-- The flexible columns' widths inside `room` pixels, by their shares: one that reaches its `max` stops
+-- there and the rest share what it leaves. Answers the widths by key and the pixels nobody took.
+local function flexWidths(columns, room)
+    local widths, open = {}, true
+    while open do
+        local shares, left = 0, room
+        for _, c in ipairs(columns) do
+            if widths[c.key] then left = left - widths[c.key] elseif c.flex then shares = shares + c.flex end
+        end
+        open = false
+        if shares == 0 then return widths, left end
+        for _, c in ipairs(columns) do
+            if c.max and not widths[c.key] and left * c.flex / shares >= c.max then widths[c.key], open = c.max, true end
+        end
+        if not open then
+            for _, c in ipairs(columns) do
+                if c.flex and not widths[c.key] then widths[c.key] = math.floor(left * c.flex / shares) end
+            end
+            return widths, 0
+        end
+    end
+end
+
+--- The widths of `columns` inside `total` pixels: { [key] = { x, w } }. A column has a `width`, or a `flex`
+--- share of the room left, up to its `max`. Once every flexible column is at its max, the columns with a
+--- width share the rest evenly.
 --- @param columns table
 --- @param total number
 --- @return table
 function GT.ColumnLayout(columns, total)
     total = type(total) == "number" and total or 0
-    local fixed, shares = 0, 0
+    local fixed, count = 0, 0
     for _, c in ipairs(columns) do
-        if c.width then fixed = fixed + c.width else shares = shares + c.flex end
+        if c.width then fixed, count = fixed + c.width, count + 1 end
         fixed = fixed + GAP
     end
-    local room, out, x = math.max(0, total - fixed), {}, GAP
+    local flex, left = flexWidths(columns, math.max(0, total - fixed))
+    local extra = count > 0 and math.floor(left / count) or 0
+    local out, x = {}, GAP
     for _, c in ipairs(columns) do
-        local w = c.width or math.floor(room * c.flex / shares)
+        local w = c.width and c.width + extra or flex[c.key]
         out[c.key] = { x = x, w = w }
         x = x + w + GAP
     end
@@ -564,15 +595,25 @@ local function createGuildRow(row)
     end)
 end
 
+local COUNTS = { "seen", "max", "active", "grouped" }
+
+-- A guild row's cells for `it`, or blank cells for none; nobody grouped with is a muted 0.
+local function fillGuildCells(c, it)
+    if not it then
+        for _, fs in pairs(c) do fs:SetText("") end
+        return
+    end
+    c.name:SetText(it.noGuild and L["%s (recruit)"]:format(it.name) or it.name)
+    for _, key in ipairs(COUNTS) do c[key]:SetText(tostring(it[key])) end
+    c.grouped:SetTextColor(NS.SkinColor(it.grouped > 0 and "text.body" or "text.muted"))
+    c.zone:SetText(it.zone or "")
+    c.last:SetText(age(it.last))
+end
+
 local function bindGuildRow(view)
     return function(row, it)
         layCells(row, view.layout)
-        local c = row.cells
-        c.name:SetText(it and (it.noGuild and L["%s (recruit)"]:format(it.name) or it.name) or "")
-        c.seen:SetText(it and tostring(it.seen) or "")
-        c.max:SetText(it and tostring(it.max) or "")
-        c.active:SetText(it and tostring(it.active) or "")
-        c.last:SetText(it and age(it.last) or "")
+        fillGuildCells(row.cells, it)
         NS.UI.ListRow(row, rowState(row, guildSelected(row)))
     end
 end
