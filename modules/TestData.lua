@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/TestData.lua — NS.TestData, test mode's sample world (preview-mode; BW-TESTSIM): sample
 -- people with their sightings, level-ups and guild moves, groups with you and the loot they took,
--- gear from an inspect, notes and tags, a recruit already contacted, guilds, saved searches with what
+-- gear from an inspect, notes, tags and a rating, a recruit already contacted, guilds, saved searches with what
 -- changed since their last run and recent searches, and a sample /who search on the Search tab.
 --
 -- WHAT IT SHOWS OFF. More guilds and zones than one menu lists, so the Guild and Zone filters open by
@@ -93,6 +93,7 @@ TD.DUNGEON = "The Deadmines"
 TD.DUNGEON_SUB = "Ironclad Cove"
 TD.OTHER_DUNGEON = "Stratholme"
 TD.DIFFICULTY = "Normal"
+TD.PARTY_SECS = 72 * 60   -- how long the party summary's sample group was together
 
 -- The hours (local) people are seen at: mostly evenings, a few by day, none in the small hours.
 TD.HOURS = { 20, 21, 20, 19, 13, 20, 21, 22, 18, 20, 9, 19, 21, 16, 20, 23, 12, 21, 19 }
@@ -479,6 +480,8 @@ local function notes(Store, people, now)
     Store.AddTag(key(tank), L["Friend"], "good")
     Store.AddTag(key(healer), L["Great healer"], "good")
     Store.AddTag(key(people[3]), L["Stood in fire"], "caution")
+    for i = 2, 5 do Store.AddRoleTag(key(people[i]), people[i].role) end   -- the last group's
+    Store.SetRating(key(tank), 4)
     if recruit then
         Store.SetNote(key(recruit), L["Asked about joining. Whispered back."])
         Store.MarkContacted(key(recruit), now - DAY * 3)
@@ -588,6 +591,20 @@ function TD.Refused(key)
     if not (shown and type(key) == "string" and sampleKeys[key]) then return false end
     NS.Print(L["Test mode: a sample player is not real, so nothing was sent."])
     return true
+end
+
+--- The sample group the party summary shows in test mode (NS.PartyRun.Last's shape): the four of the last
+--- dungeon, just done. Nil without the sample world.
+--- @return table|nil
+function TD.PartyRun()
+    if not shown then return nil end
+    local now, members = NS.PartyRun.now(), {}
+    local start = now - TD.PARTY_SECS
+    for i = 2, 5 do
+        local w = who(TD.__people[i])
+        members[#members + 1] = { key = NS.Store.Key(w.name, w.realm), joined = start, role = TD.__people[i].role }
+    end
+    return { start = start, stop = now, kind = "dungeon", place = TD.DUNGEON, members = members }
 end
 
 --- Lay the sample world over the store and the sample search over the runner (test mode turning on).

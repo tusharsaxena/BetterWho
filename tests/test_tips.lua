@@ -12,7 +12,9 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 local EXEMPT = {
     { name = "a window's title bar", why = "dragged as every window's is; a tooltip would follow the pointer over the whole bar",
       is = function(f, w) return f == w.window.titleBar or w.popup and f == w.popup.titleBar
-          or w.modal and f == w.modal.titleBar end },
+          or w.modal and f == w.modal.titleBar or w.summary and f == w.summary.titleBar end },
+    { name = "the party notice's edge", why = "LibKa0s-Toast's own frame: the button over it carries the tooltip, and a right-click closes it",
+      is = function(f, w) return w.notice ~= nil and f == w.notice end },
     { name = "a list's scroll bar", why = "LibKa0s-Widgets' own slider; it looks and drags like every scroll bar in the game",
       is = function(f) return f.__frameType == "Slider" end },
     { name = "a group's head in the search results", why = "a line of text in a pooled row: a click on it does nothing",
@@ -250,6 +252,23 @@ view("the popup: someone known, and a stranger", function(w)
     NS.Popup.Show("Nobody-nowhere")
     w.look("stranger's popup", NS.Popup.Frame())
     NS.Popup.Hide()
+end)
+view("the party summary: its rows, a tag being added, and its notice", function(w)
+    local NS = w.NS
+    NS.PartySummary.Reopen()
+    local f = NS.PartySummary.Frame()
+    w.summary = f
+    w.look("party summary", f)
+    f.list.rows[1].addTag:__fire("OnClick", "LeftButton")
+    w.look("party summary, adding a tag", f)
+    local run = NS.TestData.PartyRun()
+    NS.db.profile.party.show = "notice"
+    NS.PartySummary.Ask(run)
+    w.notice = NS.PartySummary.Notice():Frame()
+    w.look("party notice", w.notice)
+    NS.PartySummary.Notice():Clear()
+    NS.db.profile.party.show = "window"
+    NS.PartySummary.Hide()
 end)
 view("the windows over the cards: interactions, talents and statistics", function(w)
     local NS = w.NS

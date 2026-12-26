@@ -43,10 +43,11 @@ local function confirmResetAll()
 end
 NS.ConfirmResetAll = confirmResetAll   -- the Reset all settings button's press (tests/test_schema.lua)
 
---- The Reset position button's press: the window and the popup card, each by the file that owns its place.
+--- The Reset position button's press: the window, the popup card and the party summary, each by the file that owns its place.
 function NS.ResetPosition()
     NS.Window.ResetPosition()
     NS.Popup.ResetPosition()
+    NS.PartySummary.ResetPosition()
 end
 
 -- ---------------------------------------------------------------------------------------------

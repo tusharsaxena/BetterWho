@@ -96,9 +96,9 @@ local function session(fn)
     end
 end
 
-test("testsim_scenarios: who, world and group are listed, each with a timeline", function()
+test("testsim_scenarios: who, world, group and party are listed, each with a timeline", function()
     local SC = NS.SimHost.SCENARIOS
-    assertEqual(table.concat(SC.names, ","), "who,world,group")
+    assertEqual(table.concat(SC.names, ","), "who,world,group,party")
     for _, name in ipairs(SC.names) do
         local steps = SC.defs[name].timeline(SC.defs[name], {})
         assertTrue(#steps >= 3, name .. " has steps")
@@ -189,6 +189,37 @@ test("testsim_group: a dungeon run opens entries, names the dungeon, records loo
     assertEqual(#person(3).groups[1].loot, 1, "the mage's loot")
     local tank = person(5)
     assertTrue(tank.inspect and next(tank.inspect.items) ~= nil, "the tank's gear from the inspect")
+end))
+
+test("testsim_party: a dungeon run ends in the party summary, through the real engine", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "party" }), "started")
+    local realNow = NS.Groups.now
+    playAll()
+    assertFalse(NS.PartySummary.IsShown(), "not before it is sure that the group is gone")
+    NS.SimHost.World().ahead = NS.SimHost.World().ahead + 5
+    NS.PartyRun.Settle()
+    -- red under: a scenario too short to be asked about
+    assertTrue(NS.PartySummary.IsShown())
+    local run = NS.PartyRun.Last()
+    assertEqual(run.place, NS.TestData.DUNGEON)
+    assertEqual(run.kind, "dungeon")
+    assertTrue(run.stop - run.start >= 72 * 60, "over an hour")
+    assertEqual(#NS.PartySummary.Keys(), 4)
+    for _, m in ipairs(run.members) do
+        assertEqual(Store.Person(m.key).tags[1].auto, m.role)
+    end
+    local f = NS.PartySummary.Frame()
+    f.listHost:__setGeom(754, 266)
+    f.list:Resize()
+    local box = f.list.rows[1].note.box
+    box:SetFocus()
+    box:SetText("a pretend note")
+    local key = NS.PartySummary.Keys()[1]
+    NS.Sim:Stop()
+    assertFalse(NS.PartySummary.IsShown(), "it goes with the session")
+    assertEqual(Store.Person(key), nil, "and makes nobody real")
+    assertEqual(NS.PartyRun.Last(), nil)
+    assertTrue(NS.Groups.now ~= realNow, "the clock is the real one again")
 end))
 
 test("testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads", session(function()

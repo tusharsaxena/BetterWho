@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/SimScenario.lua — the simulator's three scenarios and the world they play in (preview-mode,
+-- modules/SimScenario.lua — the simulator's four scenarios and the world they play in (preview-mode,
 -- *The in-game simulator*; BW-TESTSIM). modules/Sim.lua binds the session; this file fills
 -- NS.SimHost.SCENARIOS in place (the library reads it at call time) and registers the seam's providers.
 --
@@ -20,6 +20,9 @@ local _, NS = ...
 --          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another city.
 --   group  a dungeon run with loot: a group forms, enters the dungeon (the entry takes its name),
 --          the tank is inspected (gear, talents, PvP figures, then statistics), two members receive loot, the group breaks up.
+--   party  a dungeon run that ends in the party summary: a group forms with its roles, enters the dungeon,
+--          an hour passes (the world's `ahead`, on NS.Groups.now while the session runs), the last boss dies,
+--          the group breaks up. NS.PartyRun does the rest, a moment later, as in play.
 --
 -- THE TIMELINE IS PURE. Each `timeline(def, opts)` reads only the def, the sample people and the client's
 -- fixed facts (the level cap, the class names) and builds fresh step tables: the who scenario plans its
@@ -57,7 +60,7 @@ end
 function Host.NewWorld(people)
     local z = TD.ZONES[1]
     return { people = people or {}, units = {}, group = {}, gear = {}, zone = z[1], subzone = z[2],
-        instance = nil, difficulty = nil, reply = { rows = {}, total = 0 }, lastQuery = nil }
+        instance = nil, difficulty = nil, ahead = 0, reply = { rows = {}, total = 0 }, lastQuery = nil }
 end
 
 -- A person in sight as a unit (Compat.UnitPlayer's shape).
@@ -108,6 +111,19 @@ function P.IsInInstance()
     if w and w.instance then return true, "party" end
     return false, "none"
 end
+
+function P.InstanceKind()
+    local w = Host.World()
+    if w and w.instance then return "dungeon", nil end
+    return nil
+end
+
+function P.UnitRole(_, unit)
+    local w = Host.World()
+    return w and w.roles and w.roles[unit] or nil
+end
+
+function P.PlayerDead() return false end
 
 function P.GroupUnits()
     local w, out = Host.World(), {}
@@ -411,11 +427,11 @@ end
 
 -- The group: party1.. hold `step.members`; the roster event the client sends.
 function OPS.join(step, w)
-    w.group = {}
+    w.group, w.roles = {}, {}
     for n, i in ipairs(step.members) do
         local unit = "party" .. n
         w.units[unit] = unitOf(w.people[i])
-        w.group[n] = unit
+        w.group[n], w.roles[unit] = unit, step.roles and w.people[i].role or nil
     end
     NS.Sim:Fire("GROUP_ROSTER_UPDATE")
     return L["%d in the group"]:format(#w.group)
@@ -425,6 +441,16 @@ function OPS.enter(step, w)
     w.zone, w.subzone, w.instance, w.difficulty = step.instance, step.sub, step.instance, TD.DIFFICULTY
     NS.Sim:Fire("PLAYER_ENTERING_WORLD", false, false)
     return step.instance
+end
+
+function OPS.wait(step, w)
+    w.ahead = w.ahead + step.minutes * 60
+    return L["%d min"]:format(step.minutes)
+end
+
+function OPS.boss()
+    NS.Sim:Fire("ENCOUNTER_END", 1, "", 1, 5, 1)   -- any encounter: the summary asks only whether one was won
+    return L["Won"]
 end
 
 function OPS.inspect(step, w)
@@ -545,4 +571,22 @@ SC.defs.group = {
     end,
 }
 
-SC.names = { "who", "world", "group" }
+SC.defs.party = {
+    label = L["A group ends and is rated"],
+    people = function() return TD.People(Host.WORLD_CROWD) end,
+    timeline = function()
+        return {
+            step("join", L["A group forms"], L["Four players join you, each with the role the group gave them."],
+                { members = { 2, 3, 4, 5 }, roles = true }),
+            step("enter", L["Enter the dungeon"], L["The group entries take the dungeon's name."],
+                { instance = TD.DUNGEON, sub = TD.DUNGEON_SUB }),
+            step("wait", L["An hour passes"], L["The clock of the group moves on: the summary shows how long you were together."],
+                { minutes = 72 }),
+            step("boss", L["The last boss dies"], L["A boss was killed, so leaving the dungeon is the end of the run."]),
+            step("leave", L["The group breaks up"], L["A few seconds later the party summary opens."],
+                { zone = TD.ZONES[1] }),
+        }
+    end,
+}
+
+SC.names = { "who", "world", "group", "party" }

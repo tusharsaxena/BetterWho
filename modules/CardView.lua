@@ -48,6 +48,7 @@ local PAD, LINE, TITLE, BOX_H = CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H
 local HEADER_H, MARK, NAME_H = 66, 46, 20
 local MARK_TOP, CAP_INSET, POP_W = 10, 0.2, 18
 local CHIP_H, CHIP_GAP, CHIP_MIN = 18, 5, 24
+local MORE_W = CHIP_MIN + 2 * CHIP_GAP   -- kept free for the chip that counts the tags left out
 local STAT_H, STAT_GAP = 40, 1
 local HEAD_H, TREE_H, TREE_ICON, SHARE_H = 20, 22, 16, 3
 local CELL_GAP, CELL_EDGE, CELL_MAX = 4, 2, 44
@@ -558,15 +559,42 @@ local function newChip(part)
     return c
 end
 
---- Paint `key`'s tags (the model's `verdict.tags`), wrapped at the width. A click on one of the player's
---- own removes it.
+local function chipWidth(fs) return math.max(CHIP_MIN, math.floor(fs:GetStringWidth() + 14)) end
+
+-- The first of `tags` that fit on one line `width` wide before the tail, and a chip for the rest that names
+-- them. They are measured in the first chip's own text.
+local function cutToLine(part, tags, width)
+    part.chips[1] = part.chips[1] or newChip(part)
+    local fs = part.chips[1].text
+    local room = width - 2 * PAD - (part.tail and part.tail:GetWidth() + CHIP_GAP or 0)
+    local all, n, used = 0, 0, MORE_W
+    for _, t in ipairs(tags) do
+        fs:SetText(t.text)
+        local w = chipWidth(fs) + CHIP_GAP
+        all, used = all + w, used + w
+        if used <= room + CHIP_GAP then n = n + 1 end
+    end
+    if all <= room + CHIP_GAP then return tags end
+    local out, rest = {}, {}
+    for i, t in ipairs(tags) do
+        if i <= n then out[i] = t else rest[#rest + 1] = t.text end
+    end
+    out[#out + 1] = { kind = "more", text = ("+%d"):format(#rest), tone = "info",
+        tip = L["More tags, all on their card: %s"]:format(table.concat(rest, ", ")) }
+    return out
+end
+
+--- Paint `key`'s tags (the model's `verdict.tags`), wrapped at the width, or cut to one line. A click on one of
+--- the player's own removes it.
 --- @param part table
 --- @param key string
 --- @param tags table[]
 --- @param width number
+--- @param oneLine boolean|nil
 --- @return number
-function CV.PaintTags(part, key, tags, width)
+function CV.PaintTags(part, key, tags, width, oneLine)
     part.key = key
+    if oneLine and #tags > 0 then tags = cutToLine(part, tags, width) end
     local x, y = PAD, 0
     local function lay(b)
         local w = b:GetWidth()
@@ -580,7 +608,7 @@ function CV.PaintTags(part, key, tags, width)
         part.chips[i], c.tag = c, t
         c.text:SetText(t.text)
         NS.Skin.Text(c.text, CV.TONE_TOKEN[t.tone] or "text.body")
-        c:SetWidth(math.max(CHIP_MIN, math.floor(c.text:GetStringWidth() + 14)))
+        c:SetWidth(chipWidth(c.text))
         lay(c)
         c:Show()
     end
@@ -836,7 +864,7 @@ end
 
 -- ── the note ────────────────────────────────────────────────────────────────────────────────
 
-local notes = setmetatable({}, { __mode = "k" })   -- every note part built (the full card's, the popup's)
+local notes = setmetatable({}, { __mode = "k" })   -- every note part built (the full card's, the popup's, the party summary's rows')
 
 -- The hint shows while the box is empty and has no keys.
 local function syncHint(part)
@@ -858,9 +886,17 @@ end
 --- @return table
 function CV.BuildNote(parent)
     local sec = CV.BuildSection(parent, L["Your note"])
+    CV.AddNoteBox(sec, TITLE + 2)
+    return sec
+end
+
+--- Give `sec` the note's text box (`sec.box`), `y` under its top, that PaintNote fills and LeaveNote leaves.
+--- @param sec table
+--- @param y number
+function CV.AddNoteBox(sec, y)
     local box = CV.EditBox(sec)
-    box:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE - 2)
-    box:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -TITLE - 2)
+    box:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -y)
+    box:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -y)
     box:SetMaxLetters(200)
     sec.box = box
     sec.hint = CV.Text(box, nil, "text.muted")
@@ -876,7 +912,6 @@ function CV.BuildNote(parent)
     box:HookScript("OnTextChanged", function() syncHint(sec) end)
     NS.Tip.Attach(box, L["Your own note on this player. Enter or leaving the box saves it, Escape puts the last one back."])
     notes[sec] = true
-    return sec
 end
 
 --- The note is being left (another person is painted, the card or the popup closes): a draft is saved

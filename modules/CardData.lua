@@ -182,6 +182,20 @@ local function mplusTag(p, rio)
     return { kind = "mplus", tone = "info", text = L["M+ %d"]:format(math.floor(score + 0.5)), tip = tip }
 end
 
+--- The tags on the person `p` as chips: the ones the player added and the roles Better Who did. Each has the
+--- `index` that removes it.
+--- @param p table
+--- @return table[]
+function CD.OwnTags(p)
+    local out = {}
+    for i, t in ipairs(p.tags or {}) do
+        out[i] = { kind = "own", index = i, tone = t.auto and "info" or TONE_SET[t.tone] and t.tone or "good", text = t.text,
+            tip = t.auto and L["Added from the role they had. Click to remove it."]
+                or L["A tag you added. Click to remove it."] }
+    end
+    return out
+end
+
 local function verdict(key, p, rio, now)
     local v = { tags = {} }
     if not p then
@@ -200,10 +214,7 @@ local function verdict(key, p, rio, now)
     tags[#tags + 1] = mplusTag(p, rio)
     if not NS.SearchTab.Known(key, now) then tags[#tags + 1] = { kind = "new", tone = "info", text = L["New to you"],
         tip = L["You have no record of this player from before today"] } end
-    for i, t in ipairs(p.tags or {}) do
-        tags[#tags + 1] = { kind = "own", index = i, tone = TONE_SET[t.tone] and t.tone or "good", text = t.text,
-            tip = L["A tag you added. Click to remove it."] }
-    end
+    for _, t in ipairs(CD.OwnTags(p)) do tags[#tags + 1] = t end
     return v
 end
 

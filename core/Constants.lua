@@ -34,12 +34,15 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              marks + CHROME and its test strip + OVERLAY over the window's own level
 --   T4 window  the popup card (modules/Popup.lua), on demand: HIGH, toplevel, clamped; its title-bar
 --              marks + CHROME
+--   T4 window  the party summary (modules/PartySummary.lua), when a group ends: MEDIUM, toplevel, clamped,
+--              under the popup card its names open; its title-bar marks + CHROME
 --   T5 modal   the search builder (modules/SearchBuilder.lua), on demand from the Search tab: DIALOG, a
 --              child of the Better Who window, toplevel, clamped, its dimming shade under it by OVERLAY;
 --              its close mark + CHROME
 --   T5 modal   the export window (LibKa0s-Export-1.0's, core/WidgetsSetup.lua NS.ExportWindow), on
 --              demand from the History tab: DIALOG, above the window that opens it
--- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console,
+-- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the party summary's notice
+-- (LibKa0s-Toast-1.0) HIGH; the debug console,
 -- the perf panel and the sim panel DIALOG, toplevel; the skin picker and menus FULLSCREEN_DIALOG;
 -- the Settings panel HIGH; GameTooltip TOOLTIP.
 C.LAYERS = {
@@ -68,6 +71,10 @@ C.WINDOW = {
 -- The popup card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed
 -- width. Its height follows its content.
 C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 400 }
+
+-- The party summary's metrics (modules/PartySummary.lua): its global name (the UISpecialFrames entry), its fixed
+-- width, and the most players it shows before it scrolls.
+C.SUMMARY = { NAME = "BetterWhoPartySummary", WIDTH = 780, ROWS = 4 }
 
 -- The search builder's metrics (modules/SearchBuilder.lua): its global name (the UISpecialFrames entry
 -- while it is open) and its fixed width; its height follows the rows it shows.
