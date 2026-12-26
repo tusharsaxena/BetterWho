@@ -124,7 +124,7 @@ Total.
 - store_roster_compacts_in_slices_and_loses_nobody
 - store_roster_purge_rebuilds
 
-### test_capture.lua (20)
+### test_capture.lua (21)
 
 - capture_cities_plates: by default a nameplate in a capital is dropped and every other source counts
 - capture_cities_all: Everyone records the nameplates too
@@ -146,6 +146,7 @@ Total.
 - capture_prune_after_login: the stand-up runs the prune in slices
 - capture_faction: a player of the other faction is recorded from no source, unless they are in your group
 - capture_faction_neutral: a player with no side of their own yet leaves nobody out
+- capture_faction_secret: a group's answer the client hides drops no member
 
 ### test_storeclean.lua (8)
 
@@ -325,7 +326,7 @@ Total.
 - inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
 - inspect_stats: the stand-down lets the comparison go and forgets who waited
 
-### test_statistics.lua (25)
+### test_statistics.lua (26)
 
 - statistics_parse: counts, with any language's separators
 - statistics_parse: blanks and what is no count answer nothing
@@ -352,6 +353,7 @@ Total.
 - statistics_for: nobody, nothing read, and nothing to show
 - statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it
 - statistics_ids: WoW Forever's bosses are the fixed list, and Retail's the client's own
+- statistics_pve_rev: kills never asked for are not drawn as 0
 
 ### test_talents.lua (12)
 
@@ -1107,7 +1109,7 @@ Total.
 | test_bus.lua | 3 |
 | test_store.lua | 27 |
 | test_store_roster.lua | 5 |
-| test_capture.lua | 20 |
+| test_capture.lua | 21 |
 | test_storeclean.lua | 8 |
 | test_groups.lua | 10 |
 | test_contacts.lua | 10 |
@@ -1117,7 +1119,7 @@ Total.
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 16 |
 | test_inspect_stats.lua | 19 |
-| test_statistics.lua | 25 |
+| test_statistics.lua | 26 |
 | test_talents.lua | 12 |
 | test_who.lua | 14 |
 | test_whohook.lua | 7 |
@@ -1166,4 +1168,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **888** |
+| **Total** | **890** |

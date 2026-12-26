@@ -333,7 +333,7 @@ NS.RegisterSchemaRows({
       desc = L["Record every player a /who search lists, typed or from the Search tab. Default: on."] },
     { path = "capture.world", page = "capture", group = GENERAL, type = "bool", default = C.world,
       label = L["Record in the open world"],
-      desc = L["Record the players of your faction around you: nameplates, your target, your mouseover and your group. Off also stops the automatic inspects. Default: on."],
+      desc = L["Record the players around you: nameplates, your target and your mouseover, of your own faction only, and everyone in your group. Off also stops the automatic inspects. Default: on."],
       onChange = applyCache },
     { path = "capture.cities", page = "capture", group = GENERAL, type = "string", widget = "Dropdown",
       values = CITIES, default = C.cities,

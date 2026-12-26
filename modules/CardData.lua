@@ -462,7 +462,8 @@ local function pvp(p, read, now)
     end
     add(got.t, got.standing)
     local counted = read and read.honorable
-    if counted and (got.kills or 0) <= 0 then
+    -- the count only grows, so the higher one is the later one
+    if counted and (got.kills or 0) < (counted.n or 0) then
         add(read.t, { label = L["Lifetime kills"], text = counted.text })
     elseif got.kills then
         add(got.t, { label = L["Lifetime kills"], text = NS.Statistics.Number(got.kills) })

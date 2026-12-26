@@ -23,7 +23,7 @@ end
 -- Statistics follow an inspect, so there is one first.
 local function put(values, t, who)
     Store.SetInspect(who or WHO, { t = t or T0, ilvl = 60 })
-    return Store.SetStatistics(who or WHO, { t = t or T0, values = values })
+    return Store.SetStatistics(who or WHO, { t = t or T0, values = values, rev = NS.STATISTICS_REV })
 end
 
 local function texts(list)
@@ -401,3 +401,12 @@ test("statistics_ids: WoW Forever's bosses are the fixed list, and Retail's the 
     assertEqual(Statistics.FixedBosses(NS.STATISTICS.retail), nil)
     assertEqual(Statistics.Bosses(NS.STATISTICS.retail)[61307], "raid")
 end)
+
+test("statistics_pve_rev: kills never asked for are not drawn as 0", fresh(function()
+    if not T.forever then return end   -- Retail draws a PvE line only with a figure
+    local key = put({ [98] = 10 })
+    assertEqual(#Statistics.For(key).pve, 3, "asked for: a 0 each")
+    Store.SetStatistics(WHO, { t = T0 + 1, values = { [98] = 10 } })
+    -- red under: a 0 for someone read with a list that had no bosses
+    assertEqual(#Statistics.For(key).pve, 0)
+end))

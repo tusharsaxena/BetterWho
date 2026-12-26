@@ -75,6 +75,8 @@ spill rule).
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
   another language *In capital cities* leaves nobody out until the list carries that
   language's names, and the capital clean-up, which goes by the same list, finds nothing.
+- Only the player's own faction is recorded, except a member of their group. Someone whose side the client does not
+  say is recorded all the same, and so are players of the other faction saved before 2026-12-27.
 - *In capital cities* leaves out nameplates by default: the crowd you walk past is in no list until something else
   meets them (a target, the mouse, a group, a look-up), and no nearby inspect comes from a nameplate there. With
   *Only players you look up* a target and the mouse add nobody either; groups with you are recorded all the same.

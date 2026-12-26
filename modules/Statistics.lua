@@ -212,15 +212,16 @@ local function killsOf(bosses, kind)
     return n, n > 0 and table.concat(lines, "\n") or nil
 end
 
--- `drawnRows`: the rows of the list that were drawn, by id.
-local function pveRows(config, drawnRows, bosses)
+-- `drawnRows`: the rows of the list that were drawn, by id. `asked`: whether the bosses were asked for, so that no
+-- kills are a 0 and not merely unknown.
+local function pveRows(config, drawnRows, bosses, asked)
     local out = {}
     for _, row in ipairs(config.pve) do
         local entered = drawnRows[row.entered or 0]
         local kills, top = killsOf(bosses, row.kills)
         if not row.kills then
             out[#out + 1] = entered
-        elseif kills > 0 or row.always then
+        elseif kills > 0 or (row.always and asked) then
             local tips = { entered and L["%s: %s"]:format(entered.label, entered.text) }
             tips[#tips + 1] = row.note
             tips[#tips + 1] = top or Statistics.NONE_TIP
@@ -265,7 +266,7 @@ function Statistics.For(key)
     for _, r in ipairs(out.primary) do r.tip = L["The highest skill reached. A profession they gave up may still be listed."] end
     out.bosses = bossRows(config, stored.values)
     out.bossSections = bossSections(config, out.bosses)
-    out.pve = pveRows(config, byID, out.bosses)
+    out.pve = pveRows(config, byID, out.bosses, (stored.rev or 0) >= NS.STATISTICS_REV)
     if next(byID) == nil and #out.bosses == 0 then return nil end
     return out
 end

@@ -489,7 +489,8 @@ local function gear(Store, people, now)
             Store.SetInspect(who(p, { mplus = p.mplus }), { t = t, ilvl = base + worn, items = items, slots = slots,
                 spec = p.specID, trees = got.trees, ranks = got.ranks, pvp = got.pvp })
             if got.stats then
-                Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = got.stats })
+                Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = got.stats,
+                    rev = NS.STATISTICS_REV })
             end
         end
     end

@@ -484,7 +484,7 @@ L["Record every player a /who search lists, typed or from the Search tab. Defaul
 L["Record from /who"] = true
 L["Record in the open world"] = true
 L["Record in this zone again."] = true
-L["Record the players of your faction around you: nameplates, your target, your mouseover and your group. Off also stops the automatic inspects. Default: on."] = true
+L["Record the players around you: nameplates, your target and your mouseover, of your own faction only, and everyone in your group. Off also stops the automatic inspects. Default: on."] = true
 L["Recruit message"] = true
 L["Recruit"] = true
 L["Recruits"] = true

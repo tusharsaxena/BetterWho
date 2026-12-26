@@ -145,14 +145,26 @@ function Compat.UnitFaction(unit)
   return plainText((UnitFactionGroup(unit)))
 end
 
---- Whether `unit` is in the player's party or raid; false when the client does not say (no API, a secret).
+--- Whether `unit` is in the player's party or raid. A group's own token is, and where the client hides its answer
+--- the unit's GUID is looked for among the members' (a secret is never tested, not even for truth).
 --- @param unit string
 --- @return boolean
 function Compat.UnitInGroup(unit)
   if not plainText(unit) then return false end
+  if unit:find("^party%d") or unit:find("^raid%d") then return true end
+  local hidden = false
   for _, inGroup in ipairs({ UnitInParty or false, UnitInRaid or false }) do
     local answer = inGroup and inGroup(unit)
-    if answer and not Compat.IsSecret(answer) then return true end
+    if Compat.IsSecret(answer) then
+      hidden = true
+    elseif answer then
+      return true
+    end
+  end
+  local guid = hidden and Compat.UnitGUID(unit)
+  if not guid then return false end
+  for _, token in ipairs(Compat.GroupUnits()) do
+    if Compat.UnitGUID(token) == guid then return true end
   end
   return false
 end

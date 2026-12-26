@@ -466,3 +466,21 @@ test("capture_faction_neutral: a player with no side of their own yet leaves nob
     assertTrue(ok, tostring(got))
     assertEqual(got, "new")
 end))
+
+test("capture_faction_secret: a group's answer the client hides drops no member", fresh(function()
+    local own = NS.Compat.UnitFaction("player")
+    local other = own == "Horde" and "Alliance" or "Horde"
+    local party, raid, ctx = M.UnitInParty, M.UnitInRaid, M.__context
+    local restore = T.kit.installSecretValue(M)
+    M.UnitInParty = function() return T.secret(true) end
+    M.UnitInRaid = M.UnitInParty
+    ctx.inGroup, ctx.groupSize = true, 2
+    M.__units.party1 = unitRow{ faction = other }
+    M.__units.target = M.__units.party1
+    M.__units.mouseover = unitRow{ name = "Kim", guid = "Player-1-0C", faction = other }
+    local got = { Capture.FromUnit("party1", "group"), Capture.FromUnit("target", "target"), Capture.FromUnit("mouseover", "mouseover") }
+    M.UnitInParty, M.UnitInRaid = party, raid
+    restore()
+    -- red under: a hidden answer read as "not in the group"
+    assertEqual(table.concat(got, ","), "new,deduped,otherside")
+end))

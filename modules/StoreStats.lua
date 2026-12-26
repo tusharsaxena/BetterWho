@@ -86,13 +86,13 @@ function Store.SetStatistics(who, data)
     return key
 end
 
---- `key`'s stored statistics as { t, values = {[id] = n} } (a fresh table), or nil with none.
+--- `key`'s stored statistics as { t, rev, values = {[id] = n} } (a fresh table), or nil with none.
 --- @param key string
 --- @return table|nil
 function Store.Statistics(key)
     local p = Store.Person(key)
     if not (p and p.stats) then return nil end
-    return { t = p.stats.t, values = decode(p.stats.p) }
+    return { t = p.stats.t, rev = p.stats.rev, values = decode(p.stats.p) }
 end
 
 --- When the capture engine last stored statistics of the player with `guid`, and with which list; or nil.

@@ -998,7 +998,7 @@ end))
 test("card_pvp_statistics: battlegrounds in PvP, and the honorable kills once, the inspect's first", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD })
-    local lists = { t = NOW - 40 * DAY, summary = {}, pve = {}, honorable = { label = "Honorable kills", text = "289" },
+    local lists = { t = NOW - 40 * DAY, summary = {}, pve = {}, honorable = { label = "Honorable kills", text = "289", n = 289 },
         battlegrounds = { label = "Battlegrounds won / played", text = "41 / 77 · 53%", tip = "36 lost" } }
     lists.pvp = { lists.honorable, lists.battlegrounds }
     reading(lists, nil, function()
@@ -1012,6 +1012,10 @@ test("card_pvp_statistics: battlegrounds in PvP, and the honorable kills once, t
         NS.Window.Render()
         -- red under: both sources' kills
         assertTrue(kv(sec):find("Lifetime kills=300,Battlegrounds won / played=41 / 77 · 53%%$") ~= nil, kv(sec))
+        inspect({ [16] = SWORD }, nil, { pvp = { kills = 100, honor = 1 } })
+        NS.Window.Render()
+        -- red under: an older inspect's lower count over the one read since (the count only grows)
+        assertTrue(kv(sec):find("Lifetime kills=289", 1, true) ~= nil, kv(sec))
         inspect({ [16] = SWORD }, nil, { pvp = { kills = 0, honor = 1 } })
         NS.Window.Render()
         assertTrue(kv(sec):find("Lifetime kills=289", 1, true) ~= nil, "a 0 gives way to the figure there is")
