@@ -37,6 +37,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_capture` | the sighting sources, the exclusions, the secret skips, the O(1) handler, the after-login prune |
 | `test_groups` | groups with you: entries opened, continued and closed, the instance, other members' loot, the counts |
 | `test_inspect` | the inspect cache: the throttled queue, combat, the TTL, what lands on the person, items that load late and the slot states, foreign inspects, the timeout, the events |
+| `test_inspect_nearby` | whose talents and PvP figures a read may take, the wait for the honor event, the nearby pass behind the queue and its cap, its O(1) handler |
 | `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner and its reply timeout |
 | `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |
 | `test_hooks` | the popup card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
@@ -47,8 +48,9 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_searchbuilder` | the Build a search window: the form's text, the menus and suggestions, the keys, Save and Edit, its title and layer, every way it closes; a query in words |
 | `test_searchstart` | the Search tab's start page: the saved and recent tables, what a click runs or shows, the ways back to it, the recent searches' rules, which button is the next step |
 | `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, the footer, the filters put back after test mode |
-| `test_card` | the card's model and the full card: the sections in order, the four figures, the gear's slot states, the tags, Raider.IO on Retail, the note, the actions, the Forget question across test mode, and the pieces both cards share |
-| `test_popup` | the popup card: what it shows, its place (the center, the drop, a smaller screen, Reset position), the note typed in it, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
+| `test_card` | the card's model and the full card: the sections in order, the header's title, rank and faction, the four figures, the gear's slot states, the talents, the PvP lines, the tags, Raider.IO on Retail, the note, the actions, the Forget question across test mode, and the pieces both cards share |
+| `test_popup` | the popup card: what it shows, the talents on one line, its place (the center, the drop, a smaller screen, Reset position), the note typed in it, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
+| `test_endtoend` | a nameplate, a target, a group member and a nearby player from the client's event through the capture, the store and the inspect to both cards, on each client's own answers, nothing written by hand; two inspects in a row |
 | `test_lettermenu` | a long menu cut by first letter: the groups and their sharing, accents, digits and other alphabets, a long letter split again, the tick on the way to the picked row |
 | `test_filterbar` | the filter bar History and Insights share: a filter in force outlined, class colors in its menus and buttons |
 | `test_history` | the History tab: each filter, the columns and their widths, class colors, a cut cell's tooltip, the group heads, Save / Reset / Clear, a view saved with the old columns, export, the level-up mark, the row menu, the footer, the stale re-read |
@@ -57,8 +59,9 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_saved` | the saved searches: create, edit, rename, delete, several terms merged, what changed since the last run and its cap, the login reminder, the pin, one search's detail in the right pane |
 | `test_tips` | every control has a tooltip: each view of the window, both cards and the search builder walked in a recording client, every control on show hovered, a bare one named; what is off says why; column heads placed beside the window |
 | `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
+| `test_compat_inspect` | the title pattern, the guild rank, the rating, the talent trees and the PvP figures as each client answers them, missing and secret answers |
 | `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the three scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
-| `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear with every slot state, guilds and zones past a flat menu, the week's quiet and busy hours, saved and recent searches, the stranger, the real history untouched, a note being typed as it starts or ends, capture underneath, combat, the refusals, real item ids only, no sample-name literal in shipped code |
+| `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear with every slot state, titles, ranks, talents and PvP figures for this client, guilds and zones past a flat menu, the week's quiet and busy hours, saved and recent searches, the stranger, the real history untouched, a note being typed as it starts or ends, capture underneath, combat, the refusals, real item ids only, no sample-name literal in shipped code |
 | `test_launcher` | the broker object and its five-entry menu |
 | `test_keybinds` | Bindings.xml and the toggle button |
 | `test_skinsetup` | the skin owner, the picker's preview, `/bwho skin` |

@@ -65,10 +65,11 @@ Filter menu. It never runs on its own.
 
 ### Player cards
 
-Click any player to see their card on the right. It starts with who they are, how often you've seen
-them, when you last did, how long you've known them, and tags like how many times you've grouped. Below
-that come the gear and item level from your last inspect, where they've been, and the dungeons and loot
-you shared. On Retail you also get their Raider.IO score if you run that addon. Click the note line to
+Click any player to see their card on the right. It starts with who they are, title and guild rank
+included, how often you've seen them, when you last did, how long you've known them, and tags like how
+many times you've grouped. Below that come the gear, item level, talent points and PvP figures from your
+last inspect, where they've been, and the dungeons and loot you shared. On Retail you also get their
+Mythic+ rating, or their Raider.IO score if you run that addon. Click the note line to
 write a note, and use **+ tag** to mark someone good, caution or bad. Whisper, Invite and Add friend are
 at the bottom, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
@@ -118,8 +119,12 @@ addons and never sends anything over the addon channel.
   30,000 players (past that, the ones you met longest ago go first). You can change both times on the
   Data page, and the change applies to every character. Anyone you gave a note or a tag stays for good.
   Old entries are cleared a little at a time after you log in, so you won't feel it.
+- Titles and guild ranks come from players you can see, so someone you only know from `/who` won't have
+  one yet.
 - When you group with someone, Better Who notes the dungeon and the loot they got. Out of combat it
-  inspects your target and group members from time to time to keep their gear current.
+  inspects your target and group members from time to time to keep their gear and talents current, then
+  players nearby when it has nothing else to do, one every ten seconds at most. Untick **Inspect nearby
+  players** on the Card page if you'd rather it didn't.
 - History, notes, tags and saved searches belong to your account, so every character sees them.
   Settings follow your profile.
 
@@ -131,7 +136,7 @@ addons and never sends anything over the addon channel.
 | Can I get the old `/who` back? | Untick **Replace /who output** on the Search page and `/who` behaves as it did without Better Who. Everything it finds is still recorded. |
 | Does it share my history with anyone? | No. Nothing leaves your client, and no other player's addon is asked about anyone. |
 | Why does a search keep asking me to click Continue? | The game only sends a `/who` when you click or press a key, so each part of a split search waits for you. |
-| Does it work on WoW Forever? | Yes, the same download runs on Retail and WoW Forever. Raider.IO, talents and the Group Finder applicant button are Retail only. |
+| Does it work on WoW Forever? | Yes, the same download runs on Retail and WoW Forever. Mythic+ ratings, Raider.IO, rated PvP and the Group Finder applicant button are Retail only. |
 
 ## Troubleshooting
 

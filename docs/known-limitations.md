@@ -84,8 +84,21 @@ spill rule).
   target change or roster pass asks again). It is stored whatever the sighting exclusions say, and
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are a Retail loadout
   string and the points in each tree; WoW Forever stores the points alone (probe P-TALENTS).
-- Nearby inspects (the UX redesign's X1) are kept for 500 players at most, the newest; the PvP figures come
-  only from an inspect this addon sent, and are left out when another addon inspects over it.
+- What a player's unit shows (the UX redesign's X1): the title, the guild rank and the faction come from a
+  unit in sight only, never from `/who`, so someone met in searches alone has none. In an instance Retail may
+  hide a player's identity; what is hidden is left as it was. The Mythic+ rating is asked for the target, the
+  group and an inspect, not for nameplates, because the client builds a list of every run for each question.
+- An inspect's figures (X1): the client's talent and PvP answers name no player, they are whoever was
+  inspected last. Better Who takes the talents only while that is known to be the right player, and the PvP
+  figures only from an inspect it sent itself that no other addon inspected over. So a card can have gear and
+  no talents or no PvP figures, and gets them at a later inspect; a player you inspect in the game's own window gives
+  talents and no PvP figures. The hero tree and the class tree have no icon file on Retail, only the
+  specialization has one. On WoW Forever a PvP rank shows as a number while the player's faction is not known.
+- Nearby inspects (X1) are kept for 500 players at most, the newest, one every ten seconds at most, so in a
+  crowd most people pass without one. A player further than inspect range is skipped until they come closer.
+- Not read at all: achievement points (the client compares achievements with one player at a time, and the
+  player's own achievement window uses that comparison), a guild's member count, and which talents were
+  picked inside a tree (the loadout string has them on Retail; WoW Forever has no such string).
 
 ## The window, the card and the popup
 
@@ -114,8 +127,8 @@ spill rule).
   (Good, Caution, Bad, painted `sem.good`, `sem.warn`, `sem.bad`); a click on a tag offers Remove.
   Raider.IO is read defensively from its public profile table (`mythicKeystoneProfile`, `raidProfile`), so
   a shape it changes hides the section rather than raising; the owner's smoke confirms the fields on a
-  live install. Raider.IO names a main only by score, so *Main* shows the main's M+ score. Talents show no
-  line (Retail's loadout string is not readable text); the More menu copies it. Inspect is offered only
+  live install. Raider.IO names a main only by score, so *Main* shows the main's M+ score. Retail's
+  loadout string is not readable text, so the Talents section offers to copy it, and the More menu too. Inspect is offered only
   while the person is the target, focus, mouseover or a group member the client can inspect. Forget
   player asks first (`BETTERWHO_FORGET`) and closes the card. With you lists at most
   `NS.CardData.WITH_YOU_ROWS` (8) lines, then "and N more".
@@ -240,7 +253,9 @@ spill rule).
   sample data through their real paths. The world: the library's five sample characters and sixty of
   its seed-1 crowd, up to six sightings each over 30 days, mostly in the evening (level-ups, a guild left),
   two dungeon runs with loot, gear from an inspect (one slot still loading, one inspect from before the
-  slots were kept), notes, tags, a contacted recruit, the guilds *Sample Company*, *Mock Brigade* and
+  slots were kept) with this client's talent split and PvP figures, titles, guild ranks and on Retail a
+  Mythic+ rating (one inspected person has none of it, and nobody has a loadout string, since a made-up one
+  would not import), notes, tags, a contacted recruit, the guilds *Sample Company*, *Mock Brigade* and
   *Sample Wardens* and two dozen small ones, three saved searches (one pinned, one reminded, two with
   what changed) and recent ones. The sample search's last row is a stranger, whose card is the short
   one. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The

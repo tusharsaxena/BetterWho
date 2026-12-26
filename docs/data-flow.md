@@ -51,6 +51,11 @@ and `capture.world` switch the two families off; a stood-down addon records noth
 O(1): nothing walks the store (`tests/test_capture.lua` `capture_handler_o1` counts the VM
 instructions at 10 and at 20,000 people).
 
+A unit's title, guild rank and faction (`core/CompatInspect.lua`) go with its sighting, and on Retail the
+Mythic+ rating of a target, a group member or an inspected player. They land on the person, not on the
+sighting, and a sighting inside the cooldown still refreshes them. A `/who` row has none of them and
+changes none. `tests/test_endtoend.lua` follows each from the client's event to both cards.
+
 ## Groups with you
 
 `NS.Groups.Sync` walks the group's units (`NS.Compat.GroupUnits`, each through
@@ -183,10 +188,13 @@ group set and the inspect queue. While one runs the sim strip docks under the ti
 
 `modules/CardData.lua` reads one person through `NS.Store.Person`, `NS.Store.SeenCount` (the *seen*
 figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (With you, *Grouped N×*), `NS.SearchTab.Known` (*New to
-you*) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing.
-`modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the
-whereabouts, the note) for both cards: `modules/Card.lua` in the right pane, with Raider.IO, With you and
-the line that adds a tag; `modules/Popup.lua` in the popup. Both write only through the store's setters
+you*) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing. The header's name wears
+the stored title through `NS.Store.Titled`, the only reader of one, and falls back to the plain name where the
+two do not fit. Talents and PvP come from the last inspect's `trees`, `talents` and `pvp`; the M+ tag from
+Raider.IO, else the person's own `mplus`.
+`modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
+whereabouts, the note) for both cards: `modules/Card.lua` in the right pane, with PvP, Raider.IO, With you and
+the line that adds a tag; `modules/Popup.lua` in the popup, its talents on one line. Both write only through the store's setters
 (`SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
 `NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note still being typed is
 saved to the person it was typed for when the card shows someone else or goes away, and before test mode

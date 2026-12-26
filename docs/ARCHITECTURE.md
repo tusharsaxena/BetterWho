@@ -7,7 +7,7 @@ Documentation map lists; this file keeps a summary and one link per topic.
 
 Ka0s Better Who is a better `/who` for Retail and WoW Forever: a search window over the game's `/who`,
 a history of every player sighting (from `/who` and the open world, one per player per zone per hour,
-pruned after 30 days by default), a character card, a popup card on the game's player names and menus, and four tabs: Search (which also keeps the saved
+pruned after 30 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures), a character card, a popup card on the game's player names and menus, and four tabs: Search (which also keeps the saved
 and recent searches), Guilds, History and Insights. Around them: the settings (General and six feature
 pages), the slash commands, the launcher, test mode with its sample world, the simulator's three
 scenarios and the diagnostics report.
@@ -121,8 +121,9 @@ someone else can still be merged; a lost reply waits for *Reply timeout*; a quer
 one level, class and race ends the search on the floor ("50+ (could not split further)"). With
 *Replace /who output* off, Blizzard's Who list opens on a Better Who search as on a typed `/who`. Zone
 names are compared as the client reports them (enUS capitals only). Groups with you and inspects are
-stored whatever the sighting exclusions say; WoW Forever stores the points in each talent tree and no loadout string, and its applicant rows get
-no button. A saved search of several terms is edited as text. The History, Insights and Guilds reads run a step a frame
+stored whatever the sighting exclusions say. Titles and guild ranks come from units in sight, never `/who`;
+talents and PvP figures only from an inspect known to be that player's; achievement points are not read.
+WoW Forever stores the points in each talent tree and no loadout string, and its applicant rows get no button. A saved search of several terms is edited as text. The History, Insights and Guilds reads run a step a frame
 and land in O(1). Test mode
 and the simulator never write the real history; the capture engine still records under test mode. `/bw`
 is claimed at login only. Every limitation, with the builder's call behind it:
@@ -153,7 +154,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `compat-layer.md` | Present | `core/Compat.lua` and `core/CompatInspect.lua` hold more than three function members (78 on 2026-12-26) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes are unanswered (BW-PROBES) |
+| `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes: talents, PvP figures and titles are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Five messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (BW-DOCS spilled it); the hub keeps the summary |
 | `taint.md` | Present | The `/who` hooks' reasoning and Blizzard source citations (the execution plan names this file, BW-WHOHOOK); the hub's Taint Notes is the summary |

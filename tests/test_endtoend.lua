@@ -115,7 +115,7 @@ local PLAIN = T.forever and "Dae'gun Sunforge" or "Dae'gun"
 
 test("endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards", world(function(w)
     w.NS.SetByPath("capture.inspectNearby", false)
-    w.units.nameplate1 = daegun()
+    w.units.nameplate1 = daegun({ mplus = 2314 })
     w.fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
     w.settle()
     assertEqual(#w.m.__notified, 0, "nobody was inspected")

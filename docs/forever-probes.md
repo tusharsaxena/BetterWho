@@ -133,10 +133,27 @@ level, and whether the two item links come back. Assumed: the same as Retail (`C
 inspect cache, BW-INSPECT, reads the rest). If `INSPECT_READY` never fires, the card's gear section
 stays hidden on Forever. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
 
-**P-TALENTS. Another player's talents.** On Forever, after P-INSPECT:
-`/dump C_SpecializationInfo.GetInspectSpecialization("target"), C_Traits.GetConfigInfo(Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID)`.
-Read whether a spec id and a trait config come back. Assumed: a class-wide spec id (forever-quirks-§6)
-and no readable talent trees, so the card shows the class and no talent split on Forever. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
+**P-TALENTS. Another player's talents (reopened 2026-12-26).** On Forever, right-click a player of level 10
+or more > Inspect, keep the game's inspect window open, and paste
+`/dump (function(T,c,r) for i,g in ipairs(T.GetGroupDisplayInfoByTreeID(T.GetConfigInfo(c).treeIDs[1])) do r[i]=T.GetGroupCurrencyInfo(c,{g.groupID})[1].currencyInfos[1].spent end return r end)(C_Traits,Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID,{})`.
+Read three numbers and compare them with the talents the inspect window shows for that player. An error
+or `nil` is an answer too: record it, and what `/dump C_Traits.HasValidInspectData()` says. Assumed: the
+inspected player's trait config is readable, as Blizzard's own talent window reads it, so the three numbers
+are the points in each tree in the window's order (`Compat.InspectTrees`), and the card shows the split.
+If they are not readable, the card has no Talents section on Forever and nothing else changes. The probe
+first asked for a class-wide spec id and no readable trees, and passed that way on 2026-12-25 (Forever
+16001, owner ruling); Blizzard's source, read on 2026-12-26, says the trees are there, so that answer no
+longer covers it. Result:
+
+**P-PVP. Another player's PvP figures.** On Forever and on Retail, type
+`/run local f=CreateFrame("Frame") f:RegisterEvent("INSPECT_READY") f:RegisterEvent("INSPECT_HONOR_UPDATE") f:SetScript("OnEvent",function(_,e) print(e,GetTime(),(select(5,GetInspectHonorData()))) end)`,
+right-click a player > Inspect, open the inspect window's PvP tab, and then
+`/dump GetInspectHonorData()`. Read whether `INSPECT_HONOR_UPDATE` comes by itself, before or after
+`INSPECT_READY` and how long after, and compare the fifth value (lifetime honorable kills) and the seventh
+(Retail: the honor level; Forever: the PvP rank, 0 for none) with the PvP tab. Assumed: the event comes
+within 1.5 seconds of `INSPECT_READY`, on either side of it, and the figures are that player's from then on
+(`Compat.InspectPvP`, `Inspect.HONOR_WAIT`). If it never comes, every inspect is held 1.5 seconds longer and
+the card has no PvP section. Result:
 
 ## Sightings
 
@@ -152,6 +169,13 @@ instance, and a secret name or GUID skips the sighting (BW-CAPTURE). Result: 202
 battleground: `/dump GetRealZoneText(), GetSubZoneText()`. Read whether both answer, and whether the
 sub-zone is blank anywhere. Assumed: the zone always answers and the sub-zone may be blank (a sighting
 stores a blank sub-zone, as a `/who` sighting does). Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
+
+**P-TITLE. A player's title.** On Forever, target a player who wears a title, out of combat:
+`/dump UnitPVPName("target"), UnitName("target")`. Do it again on one without a title. Read whether the
+first value holds the title, and whether the name in it is the whole "First Surname" or the first name
+alone (`UnitName` gives the two parts apart). Assumed: either spelling, and the bare name for no title;
+`Compat.UnitTitle` looks for the whole name first and the first name after it. A title that holds neither
+is not stored, and the card shows the plain name. Result:
 
 ## Groups
 

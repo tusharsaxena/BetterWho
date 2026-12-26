@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..10 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches, the narrow bar, a drag on the start page |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..9 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode |
+| CARD-1..13 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header |
 | HIST-1..12 | History tab | Both | Every sighting, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view |
 | INS-1..7 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the shading, the tile captions |
 | GLD-1..8 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix |
@@ -31,9 +31,9 @@ theme, and a retired number is never reused.
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
-| CAPTURE-1..3 | Capture | Both | Sightings from units and the group, secret values in an instance |
+| CAPTURE-1..5 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect |
 | GROUPS-1..2 | Groups | Both | Groups with you: entries opened and closed, loot other members receive |
-| INSPECT-1..6 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot |
+| INSPECT-1..11 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..8 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for |
 | HOOKS-1..4 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log |
@@ -363,7 +363,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have grouped with and inspected. On Retail do it with Raider.IO loaded.
-- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild; tags; four figures (seen, last seen, known for, item level); Gear; Whereabouts; Raider.IO (Retail only); With you; Your note; the buttons. A part with nothing to show is left out.
+- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank; tags; four figures (seen, last seen, known for, item level); Gear; Talents; PvP; Whereabouts; Raider.IO (Retail only); With you; Your note; the buttons. A part with nothing to show is left out.
 - **Result:**
 
 ### CARD-2
@@ -397,8 +397,8 @@ theme, and a retired number is never reused.
 ### CARD-6
 
 - **Client:** Retail
-- **Do:** With talents stored from an inspect, open that player's card, **More** > Copy talent loadout.
-- **Expect:** A box opens with the loadout string selected.
+- **Do:** With talents stored from an inspect, open that player's card and press **Copy** beside Talents, then **More** > Copy talent loadout. Import the string in your own talent window.
+- **Expect:** Each opens a box with the same loadout string selected, and the game accepts it as that class's build.
 - **Result:**
 
 ### CARD-7
@@ -420,6 +420,34 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** In test mode open a sample player's card, **More** > Forget player, and end test mode with the question still up. Then ask it for a real player and turn test mode on.
 - **Expect:** The question goes away each time, and no one is forgotten.
+- **Result:**
+
+### CARD-10
+
+- **Client:** Retail
+- **Do:** Target a max-level player in range out of combat, wait five seconds and open their full card, then their popup. Hover each talent row and the popup's Talents line. If you can, inspect the same player in the game's window and compare.
+- **Expect:** Talents is headed by the specialization and the hero tree. Under it are the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of 80 points". The popup has the same heading on one line, with every tree in its tooltip. The points match the game's talent window.
+- **Result:**
+
+### CARD-11
+
+- **Client:** WoW Forever
+- **Do:** Target a player of level 10 or more in range out of combat, wait five seconds and open their full card, then their popup. Inspect the same player in the game's window and compare.
+- **Expect:** Talents is headed by the split, like "31 / 20 / 0". Under it are the class's three trees with icon, points and bar. The popup has the split on one line. The numbers match the game's window, in its order (probe P-TALENTS). There is no Copy button.
+- **Result:**
+
+### CARD-12
+
+- **Client:** Both
+- **Do:** Open the full card of a player you have targeted in range out of combat, someone who plays PvP. Compare the PvP section with the PvP tab of the game's inspect window.
+- **Expect:** Retail: honor level, lifetime kills and each rating they have, none at 0. WoW Forever: the rank with its title, like "5 · Sergeant", and lifetime kills. The figures match the game's window (probe P-PVP). The popup has no PvP lines.
+- **Result:**
+
+### CARD-13
+
+- **Client:** Both
+- **Do:** In test mode open the cards of *Samplehunter*, *Sampleblade*, *Mockflame*, *Samplemender* and *Mockshield*, at the window's usual width and at its least. Hover each header.
+- **Expect:** Sampleblade and Mockflame wear their titles, one before the name and one after. Samplehunter's is too long, so the plain name shows and nothing runs over the edge. Samplemender has gear but no title, rank, talents, PvP or M+ tag. Each header's tooltip has the whole name with its title and the guild with its rank.
 - **Result:**
 
 ## History tab
@@ -849,7 +877,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Card > Gear: untick *Inspect automatically*, target another player out of combat and open their full card from Search or History; then press **More** > Inspect. Untick Capture > *Record in the open world* and look at the Gear tab again.
-- **Expect:** No automatic inspect while it is off (Gear stays as it was), but Inspect still fills it. *Re-inspect delay* is grayed while Inspect automatically is off, and both are grayed while Record in the open world is off.
+- **Expect:** No automatic inspect while it is off (Gear stays as it was), but Inspect still fills it. *Inspect nearby players* and *Re-inspect delay* are grayed while Inspect automatically is off, and all three while Record in the open world is off.
 - **Result:**
 
 ### SETTINGS-9
@@ -914,7 +942,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Turn test mode on and visit every tab: Search, Guilds (and No guild), History, Insights. Click a few people.
-- **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show gear, a Deadmines run with loot, a note and tags. "Seen by" shows Sampleself, never your character.
+- **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show titles, guild ranks, gear, talents and PvP figures as this client has them (Retail: an M+ tag too), a Deadmines run with loot, a note and tags. "Seen by" shows Sampleself, never your character.
 - **Result:**
 
 ### TEST-4
@@ -1104,6 +1132,20 @@ theme, and a retired number is never reused.
 - **Expect:** No Lua error and no secret-value error at any point; `skipped` may grow (secret names inside the instance are skipped), and the window and the game stay smooth while many plates appear.
 - **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
 
+### CAPTURE-4
+
+- **Client:** Both
+- **Do:** Untick Card > *Inspect nearby players*. With nameplates on, walk past a player who wears a title, without targeting them. Open their card from History. Target one with a title too, then one without.
+- **Expect:** The card's name wears the title as the game writes it, before or after the name, and there is no gear and no talents: nobody was inspected. The one without a title has the plain name (probe P-TITLE on WoW Forever). Tick the setting again.
+- **Result:**
+
+### CAPTURE-5
+
+- **Client:** Both
+- **Do:** Open the card of a guilded player you have just seen on a nameplate, and hover the header. Then `/who` someone you have never seen and open their card.
+- **Expect:** The guild line reads like "<Night Watch> · Officer" and matches the rank in the game's own tooltip or guild list. A player of the other faction has the faction named in the header's tooltip. The one from `/who` has the guild and no rank.
+- **Result:**
+
 ## Groups
 
 ### GROUPS-1
@@ -1125,9 +1167,9 @@ theme, and a retired number is never reused.
 ### INSPECT-1
 
 - **Client:** Both
-- **Do:** On each client, out of combat, target another player in range, wait five seconds, `/bwho diagnostics`; target a second player, then the first again at once; `/bwho diagnostics`. Join a group of three or more, wait ten seconds, `/bwho diagnostics`.
-- **Expect:** No Lua error. The `inspect` line's `sent` and `stored` grow by one for the first target (probe P-INSPECT), by one more for the second, and not for the first again (an hour has not passed). In the group, `sent` grows by one per member in range, at least two seconds apart, and `queued` reads 0 once they are done. Retail: the inspect stores talents; WoW Forever stores none (probe P-TALENTS).
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** Untick Card > *Inspect nearby players*. On each client, out of combat, target another player in range, wait five seconds, `/bwho diagnostics`; target a second player, then the first again at once; `/bwho diagnostics`. Join a group of three or more, wait ten seconds, `/bwho diagnostics`.
+- **Expect:** No Lua error. The `inspect` line's `sent` and `stored` grow by one for the first target (probe P-INSPECT), by one more for the second, and not for the first again (an hour has not passed). In the group, `sent` grows by one per member in range, at least two seconds apart, and `queued` reads 0 once they are done. Tick the setting again.
+- **Result:**
 
 ### INSPECT-2
 
@@ -1162,6 +1204,41 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Target a player and open their popup from the unit menu, then lose them at once (run out of range, or have them log off) while slots are still dim with dots.
 - **Expect:** No Lua error. What was read stays on the card.
+- **Result:**
+
+### INSPECT-7
+
+- **Client:** Both
+- **Do:** Out of combat, target one player in range and at once another, of a different honor level or rank. Wait ten seconds and open both cards. Do it again with another addon that inspects (or the game's inspect window) in between.
+- **Expect:** Each card's PvP figures and talents are that player's own, never the other's. With something else inspecting in between a card may lack PvP figures, but it never shows someone else's.
+- **Result:**
+
+### INSPECT-8
+
+- **Client:** Both
+- **Do:** Stand still in a crowded city with nameplates on, out of combat, for three minutes, targeting nobody. `/bwho diagnostics` at the start and the end. Open the cards of a few players near you.
+- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents.
+- **Result:**
+
+### INSPECT-9
+
+- **Client:** Both
+- **Do:** In the same crowd untick Card > *Inspect nearby players*, wait a minute and read `/bwho diagnostics` twice. Target someone. Tick it again.
+- **Expect:** `sent` on the `nearby inspects` line stops growing at once. The target is still inspected. Ticked again, it goes on as more nameplates appear.
+- **Result:**
+
+### INSPECT-10
+
+- **Client:** Both
+- **Do:** With players around, start a fight and read `/bwho diagnostics` in it and after it. Then add the zone you are in to Capture > *Never record*, wait a minute with nameplates appearing, and read it again. Take the zone off the list.
+- **Expect:** No nearby inspect is sent in combat, and they go on after it. None is sent in the listed zone.
+- **Result:**
+
+### INSPECT-11
+
+- **Client:** Both
+- **Do:** In a crowd, inspect a player in the game's window and keep it open for a minute: look at the gear, the PvP tab, and open their talents from it. Close it.
+- **Expect:** The window keeps showing the player you picked, its gear, figures and talents never change to someone else's and never go blank, and nothing is sent while it is open. Nearby inspects go on after you close it.
 - **Result:**
 
 ## /who hooks
@@ -1200,7 +1277,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Shift-click in chat the name of a player you have inspected and given a note.
-- **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the class mark and name, level, race, class, guild, tags, the four figures, gear, whereabouts and the note, then **Open full card**, Whisper, Invite and More. It reads like the full card.
+- **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the class mark and name, level, race, class, guild, tags, the four figures, gear, talents, whereabouts and the note, then **Open full card**, Whisper, Invite and More. It reads like the full card.
 - **Result:**
 
 ### POPUP-2
