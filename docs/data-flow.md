@@ -38,7 +38,7 @@
 | `BOSS_KILL` | `addon:OnPartyBossKill` | The same; the client may send both for one boss |
 | `PLAYER_ENTERING_WORLD` | `addon:OnPartyWorld` | Into or out of an instance; after the groups' row for the same event |
 | `PLAYER_ROLES_ASSIGNED` | `addon:OnPartyRoles` | The roles are read again while the units are there |
-| `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `addon:OnPartyFree` | A summary that waited for combat or death to end |
+| `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `addon:OnPartyFree` | A summary that waited for combat or death to end; back to life, the minute outside starts again |
 | `PLAYER_LOGOUT` | `addon:OnPartyLogout` | Stamps the saved group, so the next session can tell an old one |
 | `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`); otherwise one comparison |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
@@ -89,31 +89,39 @@ Each full pass ends with `NS.MSG.GROUP_SYNCED`, which the party summary follows.
 
 `modules/PartyRun.lua` follows the group from one `GROUP_SYNCED` to the next (`NS.Groups.Open`) and keeps one
 **run**: when it began, what sort of group it is, where, and who was in it from when to when. It is a group in the
-open world until it goes into an instance, and then it is named after that. The summary is asked for at the first
-of these:
+open world until it goes into an instance, and then it is named after that. A battleground is a run of its own,
+with the people on its roster (`match`). The player's own party stands still meanwhile and goes on after it, so a
+first roster of strangers does not end it. The summary is asked for at the first of these:
 
 - the client says the run is complete;
-- the player has been out of the instance for a minute (`PartyRun.RETURN`) after a boss died in it. The minute does
-  not run for a dead player or a ghost, so a corpse run is no way out. A battleground needs no boss;
-- the group ends: the player is still alone three seconds later (`PartyRun.SETTLE`), or nobody of the run is left in
-  the group.
+- the player has been out of the instance for a minute (`PartyRun.RETURN`) after a boss died in it, or enters another
+  one. The minute does not run for a dead player or a ghost, and starts again as they are back to life, so a corpse
+  run is no way out. A battleground needs no boss;
+- the group ends: the player is still alone three seconds later (`PartyRun.SETTLE`), or nobody who was in the run at
+  the last pass is left in the group. Someone who had left it before does not hold it together.
 
-A run is asked about once. The same people are a new run when they enter another instance, or a battleground again
-after a minute outside. Going back into the same instance is the same run until a boss killed on an earlier visit
-dies again or the client says complete again.
+A person is asked about once in a run. After the ask only the run's end asks again, about those who joined since and
+stayed for *Shortest group to ask about*, if any; its time is theirs. The same people are a new run when they enter
+another instance, or a battleground again after its end or a minute outside. Going back into the same instance is the
+same run until a boss killed on an earlier visit dies again, or the client says complete and had said so on an earlier
+visit. One complete after a pause for repairs proves nothing. The new run begins as they went in, and lists who left
+since then too.
 
-**What holds it.** Combat, the player dead or a ghost, and test mode. The newest summary alone waits, and opens as
-the last of them ends. A simulation has its own root, so a real one waits behind it too.
+**What holds it.** Combat, the player dead or a ghost, and test mode. The newest summary alone waits (people of the
+same run are added to it), and opens as the last of them ends. A simulation has its own root, so a real one waits behind it too.
 
-**The settings** are read as it is let through: *Show the party summary*, the switch for that kind of group, and
-*Shortest group to ask about*. One they refuse is dropped, not kept for later. The list is everyone who was there for
-that shortest time and is still in the history. With *Tag Tank, Healer and DPS* on, each of them is tagged then
+**The settings.** *Shortest group to ask about* is read as the summary is asked for: with nobody there that long,
+none is. *Show the party summary* and the switch for that kind of group are read as it is let through, and one they
+refuse is dropped, not kept for later. The list is everyone who was there for that shortest time and is still in the
+history. With *Tag Tank, Healer and DPS* on, each of them is tagged then
 (`NS.Store.AddRoleTag`). The role is the one the group assigned; else the inspected specialization's (Retail); else
 DPS for a class that only deals damage (Mage, Warlock, Hunter, Rogue); else, on WoW Forever, Tank or Healer when more
 than half of the inspected talent points are in trees of that role; else none.
 
-**A reload.** The run is saved as it goes (`partyRun`, [schema.md](schema.md)). The logout and the stand-down stamp
-it. Back within ten minutes (`PartyRun.STALE`) it goes on, and later than that it is dropped unasked.
+**A reload.** The run is saved as it goes, for each of the player's characters (`partyRun`, [schema.md](schema.md)),
+so another character neither ends it nor goes on with it. The logout, the stand-down and a simulation's start stamp
+it. Back within ten minutes (`PartyRun.STALE`) it goes on. A session's first pass drops every character's older than
+that, or with no stamp, unasked.
 
 `modules/PartySummary.lua` opens the window, or with *Show as* on *Small notice* a LibKa0s toast for 15 seconds
 whose click opens it. It lists those with no stars first, then by name, and that order stays while it is open. Stars,

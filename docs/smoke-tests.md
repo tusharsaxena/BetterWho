@@ -33,7 +33,7 @@ theme, and a retired number is never reused.
 | PROFILE-1..1 | Profile | Both | A profile switch |
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
 | GROUPS-1..3 | Groups | Both | Groups with you: entries opened and closed, loot other members receive, where each happened |
-| PARTY-1..17 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
+| PARTY-1..22 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
@@ -1671,6 +1671,41 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Look closely at a summary with long names, long guilds and several tags on one player, in each skin you use.
 - **Expect:** Nothing overlaps or runs over an edge. Tags that do not fit become a chip like "+2" whose tooltip names them.
+- **Result:**
+
+### PARTY-18
+
+- **Client:** Both
+- **Do:** Log out in a dungeon group after a boss kill. Within ten minutes log in on another character, wait ten seconds, then log back in on the first and leave the group.
+- **Expect:** Nothing opens on the other character. On the first the summary opens once, with the start from before the logout.
+- **Result:**
+
+### PARTY-19
+
+- **Client:** Both
+- **Do:** Queue for a battleground with a friend as a party. Play it to the end, stay grouped, and leave the party some minutes later.
+- **Expect:** Nothing opens as you enter. One summary opens for the match, with your side. One opens as the party ends, with the friend alone and the party's own start.
+- **Result:**
+
+### PARTY-20
+
+- **Client:** Both
+- **Do:** In a dungeon kill a boss, step out for more than a minute, go back in and finish it.
+- **Expect:** The summary opens once, a minute after you stepped out.
+- **Result:**
+
+### PARTY-21
+
+- **Client:** Both
+- **Do:** After a dungeon's summary invite someone new, stay grouped for more than two minutes, and leave the group.
+- **Expect:** A second summary opens with the new player alone.
+- **Result:**
+
+### PARTY-22
+
+- **Client:** Both
+- **Do:** In a dungeon kill a boss, die, release, take the spirit healer outside and walk back in within a minute.
+- **Expect:** No summary opens on the way.
 - **Result:**
 
 ## Inspect

@@ -3,44 +3,56 @@ local _, NS = ...
 -- (BetterWho#6). No frames: modules/PartySummary.lua shows what Ask hands it.
 --
 -- A RUN is a stretch with one group: { start, kind ("dungeon", "raid", "battleground", "world"), map, place,
--- members = { [key] = { joined, left, role } } }. It starts when the group forms. Entering an instance names
--- the run after it, as modules/Groups.lua names its entries; one left with no boss dead gives the name up to
--- the next one entered.
+-- members = { [key] = { joined, left, role, asked } } }. There are two at most:
+--   * `run`, the player's own party or raid. It starts when the group forms. Entering an instance names it
+--     after that, as modules/Groups.lua names its entries; one left with no boss dead gives the name up to the
+--     next one entered.
+--   * `match`, the battleground, with the people on the roster in there. The party's run stands still
+--     meanwhile and goes on after it, so a roster of strangers in a battleground ends nothing. Going back in
+--     within RETURN seconds, with nothing asked yet, is the same match.
 --
 -- WHEN IT ASKS, whichever comes first:
 --   * the client says the run is complete (LFG_COMPLETION_REWARD, CHALLENGE_MODE_COMPLETED,
 --     PVP_MATCH_COMPLETE), at once. A client without one of these events rejects its registration, and the
 --     other two ways stand in.
 --   * the player has been out of the instance for RETURN seconds after a boss died in it (a won
---     ENCOUNTER_END, or BOSS_KILL). Back sooner is no way out: a corpse run, a reconnect. A battleground
---     needs no boss: leaving it is its end.
+--     ENCOUNTER_END, or BOSS_KILL), or enters another instance. Back sooner is no way out: a corpse run, a
+--     reconnect. A battleground needs no boss: leaving it is its end.
 --   * the group ends: the player is alone, still so SETTLE seconds later (the client can hand over an empty
---     roster between two real ones, as a battleground's raid gives the party back), or it holds nobody of
---     the run.
+--     roster between two real ones), or it holds nobody who was in the run at the last pass.
 --
--- ONE ASK A RUN. A run asked about stays asked, whatever comes after: its other bosses, the way out, the
--- group's end. The same people are a NEW run, from the moment they went in, when they
---   * enter another instance, or a battleground again (each match is one);
---   * go back into the same instance and something proves it was reset: a boss killed on an earlier visit dies
---     again, or the client says complete again. With no proof it is the same run (a pause for repairs).
+-- NOBODY IS ASKED ABOUT TWICE IN A RUN (`asked` on the member). A run asked about stays asked, whatever comes
+-- after: its other bosses, a complete after a pause for repairs, the way out. Its end alone asks once more,
+-- about those who were not in the ask and have been there for `minMinutes`, if any.
+--
+-- THE NEXT RUN has the same people, from the moment they went in, when they
+--   * enter another instance;
+--   * go back into the same one and something proves it was reset: a boss killed on an earlier visit dies
+--     again, or the client says complete and had said so on an earlier visit. With no proof it is the same run.
+-- It takes over who is here, and who left since it began. Someone not asked about yet keeps their time.
 --
 -- WHAT HOLDS AN ASK: combat, the player dead or a ghost, test mode. The ask waits in `pending` (the newest
--- one alone) and Deliver tries again as each ends. The minute outside does not run for the dead. A simulation
--- cannot start in a group or in combat, and has its own root (below), so a real ask waits behind it by itself.
+-- one alone; more of the same run are added to it) and Deliver tries again as each ends. The minute outside
+-- does not run for the dead: it starts again as they are back to life. A simulation cannot start in a group or
+-- in combat, and has its own root (below), so a real ask waits behind it by itself.
 --
--- THE SETTINGS (profile.party) are read as the ask is let through: the switches, the kind, `minMinutes`, which
--- is the shortest group asked about and the least time someone was with the player to be listed. An ask they
--- refuse is spent. Only one they let through tags the members with their roles (`roleTags`).
+-- THE SETTINGS (profile.party). `minMinutes`, the least time someone was with the player to be listed, is
+-- read as the ask is made: with nobody there that long there is none. The switches and the kind are read as it
+-- is let through, and an ask they refuse is spent. Only one they let through tags the members with their roles
+-- (`roleTags`).
 --
 -- THE ROLE: the one the group assigned, kept while the unit is there; else the role of the inspected
 -- specialization (Retail); else what class and talents settle (TreeRole); else none.
 --
--- WHAT IS SAVED: `partyRun` = { run, pending, seen } in the player's own root (Store.__parts.home, never test
--- mode's sample; docs/schema.md), live and written here alone, and gone once the group is over and nothing
--- waits. So a /reload loses neither the start nor a boss, and does not ask twice. The logout and the
--- stand-down stamp `seen`; the first roster pass after them drops all of it when that is over STALE seconds
--- old, so an old group is never asked about, and else goes on with whom NS.Groups' own stamped entries still
--- hold. A simulation's scratch root has a run of its own, which goes with it. `last` is the session's.
+-- WHAT IS SAVED: `partyRun[character]` = { run, match, pending, seen } in the player's own root
+-- (Store.__parts.home, never test mode's sample; docs/schema.md), live and written here alone, and gone once the
+-- group is over and nothing waits. The character is NS.Compat.CharacterKey, so an alt neither ends nor goes on
+-- with another's run. So a /reload loses neither the start nor a boss, and does not ask twice. The logout, the
+-- stand-down and a simulation's start stamp `seen`. The session's first roster pass (`meet`) drops every
+-- character's entry with no stamp or one over STALE seconds old, so an old group is never asked about and the
+-- table cannot grow, and else goes on with whom NS.Groups' own stamped entries still hold. Before that pass
+-- nothing is read or written. A simulation's scratch root has a run of its own, which goes with it. `last` is
+-- the session's.
 --
 -- LOAD ORDER. LOAD-BEARING: after modules/Store.lua (Store.__parts), core/Bus.lua (NS.NewBusTarget),
 -- core/BetterWho.lua (NS.FEATURE_EVENTS, NS.STAND_DOWN) and modules/Groups.lua, whose event rows must run
@@ -56,7 +68,7 @@ PR.SETTLE = 3     -- seconds alone that are the group's end
 PR.STALE  = 600   -- seconds since the last stamp after which a saved run is an old one
 
 local function weak() return setmetatable({}, { __mode = "k" }) end
-local met = weak()    -- root -> true: this session's first pass has read what was saved there
+local met = weak()    -- root -> the character whose first pass this session has read what was saved there
 local last = weak()   -- root -> the run asked about last
 local counters = { asked = 0, skipped = 0 }
 
@@ -64,15 +76,22 @@ local counters = { asked = 0, skipped = 0 }
 --- @return number
 function PR.now() return NS.Groups.now() end
 
+-- This character's saved state, or nil: none, or not met yet.
 local function saved(make)
     local r = home()
-    if make and not r.partyRun then r.partyRun = {} end
-    return r.partyRun
+    local me = met[r]
+    if not me then return nil end
+    if make then
+        r.partyRun = r.partyRun or {}
+        r.partyRun[me] = r.partyRun[me] or {}
+    end
+    return r.partyRun and r.partyRun[me]
 end
 
 local function tidy()
-    local r = home()
-    if r.partyRun and not (r.partyRun.run or r.partyRun.pending) then r.partyRun = nil end
+    local r, s = home(), saved()
+    if s and not (s.run or s.match or s.pending) then r.partyRun[met[r]] = nil end
+    if r.partyRun and next(r.partyRun) == nil then r.partyRun = nil end
 end
 
 -- A second over, so the clock has surely moved by `secs` when the timer fires.
@@ -85,35 +104,58 @@ local function newRun(t, kind, map, place)
         done = kind == "battleground" or nil }
 end
 
--- The run after `run` with the people still in the group.
-local function nextRun(run, t, kind, map, place)
-    local new = newRun(t, kind, map, place)
+-- Ask about those of `run` not asked about yet who were there for `minMinutes` as of `t`. Deliver shows it.
+local function ask(s, run, t)
+    local least = (tonumber(NS.db.profile.party.minMinutes) or 0) * 60
+    local list, since = {}, t
     for key, m in pairs(run.members) do
-        if not m.left then new.members[key] = { joined = math.max(t, m.joined), role = m.role } end
+        if not m.asked and (m.left or t) - m.joined >= least then
+            m.asked, since = true, math.min(since, m.joined)
+            list[#list + 1] = { key = key, joined = m.joined, left = m.left, role = m.role }
+        end
     end
-    return new
+    local again, waits = run.asked, s.pending
+    run.asked = true
+    if #list == 0 then
+        if not again then counters.skipped = counters.skipped + 1 end
+    elseif again and waits and waits.start == run.start and waits.kind == run.kind then
+        waits.stop = t
+        for _, m in ipairs(list) do waits.members[#waits.members + 1] = m end
+    else
+        s.pending = { start = again and since or run.start, stop = t, kind = run.kind, place = run.place, members = list }
+    end
+end
+
+-- `s`'s run is over, and one with the same people began at `t`: whoever is here goes on to it, and whoever left
+-- since; those who had left before are asked about now.
+local function nextRun(s, t, kind, map, place)
+    local run, new = s.run, newRun(t, kind, map, place)
+    if not run.asked then ask(s, run, run.out or t) end
+    for key, m in pairs(run.members) do
+        if not m.left or m.left > t then
+            new.members[key] = { joined = m.asked and math.max(t, m.joined) or m.joined, left = m.left, role = m.role }
+            m.asked = true
+        end
+    end
+    ask(s, run, t)
+    s.run = new
 end
 
 -- The same people in the same place, reset: a run from when they went in.
 local function again(s)
     local run = s.run
-    s.run = nextRun(run, run.entered, run.kind, run.map, run.place)
-end
-
--- Note that `s`'s run is to be asked about as of `t` (`asked` is the visit it was asked on). Deliver asks.
-local function ask(s, t)
-    local run = s.run
-    run.asked = run.visit
-    local p = { start = run.start, stop = t, kind = run.kind, place = run.place, members = {} }
-    for key, m in pairs(run.members) do
-        p.members[#p.members + 1] = { key = key, joined = m.joined, left = m.left, role = m.role }
-    end
-    s.pending = p
+    nextRun(s, run.entered, run.kind, run.map, run.place)
 end
 
 local function finish(s, t)
-    if not s.run.asked then ask(s, t) end
+    ask(s, s.run, t)
     s.run = nil
+end
+
+local function endMatch(s, t)
+    local m = s.match
+    if m and not m.asked then ask(s, m, m.out or t) end
+    s.match = nil
 end
 
 local function sameInstance(run, kind, map, place)
@@ -122,46 +164,92 @@ local function sameInstance(run, kind, map, place)
     return run.place == place
 end
 
--- The player is in an instance at `t`.
-local function enter(s, t, kind, map, place)
-    local run = s.run
-    local out = run.out
-    local rematch = kind == "battleground" and out ~= nil and t - out >= PR.RETURN
-    if sameInstance(run, kind, map, place) and not rematch then
-        if out then run.out, run.visit, run.entered = nil, run.visit + 1, t end
-        return
-    end
-    if run.done and not run.asked then ask(s, out or t) end
-    if run.asked then
-        s.run = nextRun(run, t, kind, map, place)
-        return
-    end
-    run.kind, run.map, run.place, run.out = kind, map, place, nil
-    run.entered, run.visit, run.bosses, run.done = t, 1, {}, kind == "battleground" or nil
+-- The player is out of `run`'s instance at `t`. `since` is what the minute outside is told by.
+local function leave(run, t)
+    if run.out then return end
+    run.out, run.since = t, t
+    if run.done then arm(PR.RETURN) end
 end
 
--- Read where the player is into the run. An instance of a sort the summary does not know says nothing.
+-- The player's party is in an instance at `t`.
+local function enter(s, t, kind, map, place)
+    local run = s.run
+    if sameInstance(run, kind, map, place) then
+        if run.out then run.out, run.visit, run.entered = nil, run.visit + 1, t end
+    elseif run.done or run.asked then
+        nextRun(s, t, kind, map, place)
+    else
+        run.kind, run.map, run.place, run.out = kind, map, place, nil
+        run.entered, run.visit, run.bosses = t, 1, {}
+    end
+end
+
+-- The player is in a battleground at `t`. The party's run stands still: only the instance it was in is left.
+local function enterMatch(s, t, map, place)
+    local run, m = s.run, s.match
+    if run then
+        run.alone = nil
+        if run.kind ~= "world" then leave(run, t) end
+        if run.done and not run.asked then ask(s, run, run.out) end
+    end
+    local over = m and m.out and (m.asked or t - m.out >= PR.RETURN)
+    if m and not over and sameInstance(m, "battleground", map, place) then
+        m.out = nil
+        return
+    end
+    endMatch(s, t)
+    s.match = newRun(t, "battleground", map, place)
+end
+
+-- Whether the player is in a battleground. An instance whose sort the client does not say is the one before.
+local function inMatch(s)
+    local kind = NS.Compat.InstanceKind()
+    if kind then return kind == "battleground" end
+    return s.match ~= nil and not s.match.out and (NS.Compat.IsInInstance())
+end
+
+-- The run the player is in the middle of.
+local function current(s)
+    local m = s.match
+    return m and not m.out and m or s.run
+end
+
+-- Read where the player is into the runs. An instance of a sort the summary does not know says nothing.
 local function look(s, t)
     local C = NS.Compat
     local kind, map = C.InstanceKind()
-    if kind then
-        local place = C.InstanceInfo()
-        return enter(s, t, kind, map, place)
-    end
-    local run = s.run
-    if C.IsInInstance() or run.kind == "world" or run.out then return end
-    run.out = t
-    if run.done and not run.asked then arm(PR.RETURN) end
+    local place = kind and C.InstanceInfo()
+    if kind == "battleground" then return enterMatch(s, t, map, place) end
+    if not kind and C.IsInInstance() then return end
+    if s.match then leave(s.match, t) end
+    if kind then endMatch(s, t) end
+    if not s.run then return end
+    if kind then return enter(s, t, kind, map, place) end
+    if s.run.kind ~= "world" then leave(s.run, t) end
 end
 
 -- ── who is in it ────────────────────────────────────────────────────────────────────────────
 
--- Whether anyone of the group `open` was in `run` at any time.
+-- Whether anyone of the group `open` was in `run` at the last pass; alone(), the last word on an empty one,
+-- marks them as gone at `stop`.
 local function overlaps(run, open)
     for key in pairs(open) do
-        if run.members[key] then return true end
+        local m = run.members[key]
+        if m and (not m.left or m.left == run.stop) then return true end
     end
     return false
+end
+
+-- Keep the role each member has now: the units are gone when the group is.
+local function readRoles(run)
+    local C = NS.Compat
+    for _, unit in ipairs(C.GroupUnits()) do
+        local role = C.UnitRole(unit)
+        local guid = role and C.UnitGUID(unit)
+        local key = guid and Store.KeyForGUID(guid)
+        local m = key and run.members[key]
+        if m then m.role = role end
+    end
 end
 
 -- Bring the run's members to the roster `open`. One who left and was forgotten since goes.
@@ -177,60 +265,55 @@ local function follow(run, open, t)
             if not people[key] then run.members[key] = nil end
         end
     end
+    readRoles(run)
 end
 
--- Keep the role each member has now: the units are gone when the group is.
-local function readRoles(run)
-    local C = NS.Compat
-    for _, unit in ipairs(C.GroupUnits()) do
-        local role = C.UnitRole(unit)
-        local guid = role and C.UnitGUID(unit)
-        local key = guid and Store.KeyForGUID(guid)
-        local m = key and run.members[key]
-        if m then m.role = role end
-    end
-end
-
--- The session's first pass over this root: drop what was saved too long ago. Answers the last stamp when
--- there was one worth going on from.
+-- The session's first pass over this root: drop what was saved too long ago, whoever's it is. Answers this
+-- character's last stamp when there is something worth going on from.
 local function meet(t)
     local r = home()
     if met[r] then return nil end
-    met[r] = true
-    local s = r.partyRun
-    local seen = s and s.seen
-    if not seen then return nil end
-    if t - seen > PR.STALE then
-        r.partyRun = nil
-        return nil
+    met[r] = NS.Compat.CharacterKey()
+    for who, s in pairs(r.partyRun or {}) do
+        local seen = type(s) == "table" and s.seen
+        if not seen or t - seen > PR.STALE then r.partyRun[who] = nil end
     end
+    local s = saved()
+    if not s then return nil end
+    local seen = s.seen
     s.seen = nil
-    if s.run then   -- the timers went with the session
-        s.run.alone = nil
-        arm(PR.RETURN)
-    end
+    if s.run then s.run.alone = nil end
+    arm(PR.RETURN)   -- the timers went with the session
     return seen
 end
 
 -- Nobody is with the player: the run is over unless someone is back SETTLE seconds from now.
 local function alone(s, t, seen)
     local run = s.run
-    if run and not run.alone then
-        run.alone, run.stop = t, run.stop or seen or t
-        for _, m in pairs(run.members) do m.left = m.left or run.stop end
-        arm(PR.SETTLE)
-    end
-    PR.Deliver()
+    if not run or run.alone then return end
+    run.alone, run.stop = t, run.stop or seen or t
+    for _, m in pairs(run.members) do m.left = m.left or run.stop end
+    arm(PR.SETTLE)
 end
 
-local function onSynced()
-    if NS.IsStoodDown() then return end
-    local t, open = PR.now(), NS.Groups.Open()
-    local seen = meet(t)
-    local nobody = next(open) == nil
-    local s = saved(not nobody)
-    if not s then return end
-    if nobody then return alone(s, t, seen) end
+local onSynced
+
+-- One roster pass: `open` is who is with the player at `t`, `seen` the last session's stamp on its first.
+local function pass(s, t, open, seen)
+    if inMatch(s) then
+        look(s, t)
+        return follow(s.match, open, t)
+    end
+    local m = s.match
+    if m then
+        leave(m, t)
+        -- just out, the client may still name the match's people: ask it again in a moment
+        if t - m.out < PR.SETTLE and overlaps(m, open) then
+            addon:ScheduleTimer(onSynced, PR.SETTLE + 1)
+            return
+        end
+    end
+    if next(open) == nil then return alone(s, t, seen) end
     if s.run and not overlaps(s.run, open) then finish(s, s.run.stop or seen or t) end
     if not s.run then
         local zone = NS.Compat.ZoneText()
@@ -239,7 +322,14 @@ local function onSynced()
     s.run.alone, s.run.stop = nil, nil
     look(s, t)
     follow(s.run, open, t)
-    readRoles(s.run)
+end
+
+function onSynced()
+    if NS.IsStoodDown() then return end
+    local t, open = PR.now(), NS.Groups.Open()
+    local seen = meet(t)
+    local s = saved(next(open) ~= nil)
+    if s then pass(s, t, open, seen) end
     PR.Deliver()
 end
 
@@ -287,15 +377,14 @@ local function held()
     return NS.IsStoodDown() or NS.IsTestMode() or C.InCombatLockdown() or C.PlayerDead()
 end
 
--- The run to show for the ask `p`: its members who were there long enough and are still known. Nil when the
--- settings do not want it, or nobody is left.
+-- The run to show for the ask `p`: its members who are still known. Nil when the settings do not want it, or
+-- nobody is left.
 local function wanted(p)
     local cfg = NS.db.profile.party
-    local least = (tonumber(cfg.minMinutes) or 0) * 60
-    if not (cfg.enabled and cfg[p.kind]) or p.stop - p.start < least then return nil end
+    if not (cfg.enabled and cfg[p.kind]) then return nil end
     local members, people = {}, home().people
     for _, m in ipairs(p.members) do
-        if people[m.key] and (m.left or p.stop) - m.joined >= least then members[#members + 1] = m end
+        if people[m.key] then members[#members + 1] = m end
     end
     if #members == 0 then return nil end
     p.members = members
@@ -315,7 +404,7 @@ end
 function PR.Deliver()
     tidy()
     local s = saved()
-    if not (s and s.pending and met[home()]) or held() then return false end
+    if not (s and s.pending) or held() then return false end
     local run = wanted(s.pending)
     s.pending = nil
     tidy()
@@ -330,21 +419,26 @@ function PR.Deliver()
     return true
 end
 
+-- Whether `run` was left and the minute outside is over. The dead are not out: theirs starts again.
+local function isOut(run, t)
+    if not run.out or t - run.since < PR.RETURN then return false end
+    if not NS.Compat.PlayerDead() then return true end
+    run.since = t
+    arm(PR.RETURN)
+    return false
+end
+
 --- Read the clocks: the group's end once it is sure, the way out once the minute is over; then let through what
 --- waits. Safe to call at any time.
 function PR.Settle()
     if NS.IsStoodDown() then return end
     local s, t = saved(), PR.now()
+    if s and s.match and isOut(s.match, t) then endMatch(s, t) end
     local run = s and s.run
     if run and run.alone then
         if t - run.alone >= PR.SETTLE then finish(s, run.stop) end
-    elseif run and run.done and not run.asked and run.out and t - run.out >= PR.RETURN then
-        if NS.Compat.PlayerDead() then
-            run.out = t   -- a ghost on the way back is not out
-            arm(PR.RETURN)
-        else
-            ask(s, run.out)
-        end
+    elseif run and run.done and not run.asked and isOut(run, t) then
+        ask(s, run, run.out)
     end
     PR.Deliver()
 end
@@ -355,12 +449,14 @@ end
 function PR.Last() return last[home()] end
 
 --- The session's counts for the diagnostics report: { kind (of the run followed now, or "none"), members (it
---- has had), asked, skipped (asks the settings refused), held (whether an ask waits) }.
+--- has had), asked, skipped (the settings refused it, or nobody was there long enough), held (whether an ask
+--- waits) }.
 --- @return table
 function PR.Counters()
     local s, n = saved() or {}, 0
-    for _ in pairs(s.run and s.run.members or {}) do n = n + 1 end
-    return { kind = s.run and s.run.kind or "none", members = n, asked = counters.asked, skipped = counters.skipped,
+    local run = current(s)
+    for _ in pairs(run and run.members or {}) do n = n + 1 end
+    return { kind = run and run.kind or "none", members = n, asked = counters.asked, skipped = counters.skipped,
         held = s.pending ~= nil }
 end
 
@@ -370,31 +466,40 @@ function PR.Reset() met, last = weak(), weak() end
 
 -- ── the events (NS.FEATURE_EVENTS rows; methods of NS.addon) ─────────────────────────────────
 
--- The saved state while there is a run to follow, else nil.
+-- The saved state and the run the player is in the middle of, or nil.
 local function following()
     if NS.IsStoodDown() then return nil end
     local s = saved()
-    return s and s.run and s or nil
+    local run = s and current(s)
+    if run then return s, run end
 end
 
 addon.OnPartyComplete = function()
-    local s = following()
-    if not s or s.run.kind == "world" or s.run.asked == s.run.visit then return end
-    if s.run.asked then again(s) end
-    readRoles(s.run)
-    ask(s, PR.now())
+    local s, run = following()
+    if not run or run.kind == "world" or run.completed == run.visit then return end
+    if run.completed then
+        again(s)
+        run = s.run
+    end
+    run.completed = run.visit
+    if run.asked then return end
+    readRoles(run)
+    ask(s, run, PR.now())
     PR.Deliver()
 end
 
 -- A boss died, `id` nil when it cannot be read. The client can say the same kill twice (both events).
 local function bossDied(id)
-    local s = following()
-    if not s or s.run.kind == "world" or s.run.out then return end
+    local s, run = following()
+    if not run or run.kind == "world" or run.out then return end
     if NS.Compat.IsSecret(id) or type(id) ~= "number" then id = nil end
-    local before = id and s.run.bosses[id]
-    if s.run.asked and before and before < s.run.visit then again(s) end
-    s.run.done = true
-    if id then s.run.bosses[id] = s.run.visit end
+    local before = id and run.bosses[id]
+    if run.asked and before and before < run.visit then
+        again(s)
+        run = s.run
+    end
+    run.done = true
+    if id then run.bosses[id] = run.visit end
 end
 
 -- ENCOUNTER_END: encounterID, name, difficultyID, groupSize, success.
@@ -407,24 +512,37 @@ end
 addon.OnPartyBossKill = function(_, _, id) bossDied(id) end
 
 addon.OnPartyWorld = function()
-    local s = following()
-    if s and not s.run.alone then look(s, PR.now()) end
+    local s = not NS.IsStoodDown() and saved()
+    if s and (inMatch(s) or not (s.run and s.run.alone)) then look(s, PR.now()) end
     PR.Deliver()
 end
 
 addon.OnPartyRoles = function()
-    local s = following()
-    if s then readRoles(s.run) end
+    local _, run = following()
+    if run then readRoles(run) end
 end
 
-addon.OnPartyFree = function() PR.Settle() end
+-- Combat is over, or the player is back to life; a ghost's PLAYER_ALIVE says neither.
+addon.OnPartyFree = function(_, event)
+    local s = not NS.IsStoodDown() and saved()
+    if s and event ~= "PLAYER_REGEN_ENABLED" and not NS.Compat.PlayerDead() then
+        for _, run in pairs({ s.run, s.match }) do
+            if run.out then
+                run.since = PR.now()
+                if run.done then arm(PR.RETURN) end
+            end
+        end
+    end
+    PR.Settle()
+end
 
--- When Better Who last saw the group: what a saved run's age is told by.
-local function stamp()
+--- Stamp when Better Who last saw the group: what a saved run's age is told by. The logout's, the stand-down's
+--- and, for the real run it sets aside, a simulation's start (modules/Sim.lua).
+function PR.Stamp()
     local s = saved()
     if s then s.seen = PR.now() end
 end
-addon.OnPartyLogout = stamp
+addon.OnPartyLogout = PR.Stamp
 
 local EV = NS.FEATURE_EVENTS
 for _, event in ipairs({ "LFG_COMPLETION_REWARD", "CHALLENGE_MODE_COMPLETED", "PVP_MATCH_COMPLETE" }) do
@@ -448,6 +566,6 @@ if PR.__ev then
 end
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    stamp()
+    PR.Stamp()
     PR.Reset()
 end

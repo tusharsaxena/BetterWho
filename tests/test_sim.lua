@@ -227,8 +227,9 @@ test("testsim_party_waits: a real group's summary held as a session starts is sh
     NS.PartySummary.Ask = function(run) asks[#asks + 1] = run end
     M.UnitIsDeadOrGhost = function() return dead end
     local root, now = Store.__parts.home(), NS.PartyRun.now()
-    root.partyRun = { pending = { start = now - 3600, stop = now, kind = "dungeon", place = "Blackmaw Hold",
-        members = { { key = Store.Key("Realperson", "Argent Dawn"), joined = now - 3600 } } } }
+    NS.PartyRun.Reset()   -- as a login finds it
+    root.partyRun = { [NS.Compat.CharacterKey()] = { seen = now, pending = { start = now - 3600, stop = now, kind = "dungeon", place = "Blackmaw Hold",
+        members = { { key = Store.Key("Realperson", "Argent Dawn"), joined = now - 3600 } } } } }
     local ok, err = pcall(function()
         NS.bus:SendMessage(NS.MSG.GROUP_SYNCED)
         assertEqual(#asks, 0, "the player is dead")
