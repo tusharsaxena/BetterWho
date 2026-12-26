@@ -194,6 +194,54 @@ test("when_silent: a member whose inspect never answers is given up after a few 
     assertEqual(#w.timers, 0)
 end))
 
+test("when_partial: a member with an item that never loads is given up by the looks, though another stays out of reach", fresh(function()
+    party(member(1, { ids = { [5] = 777 } }), member(2, { inRange = false }))
+    local looks = When.State().looks
+    roster()
+    runFor(3600)
+    looks = When.State().looks - looks
+    assertEqual(personOf(member(1)).inspect.partial, true)
+    -- red under: a stored inspect that is never complete taken for a success, and asked for again every minute
+    assertEqual(sentTo(guidOf(1)), When.MISSES)
+    assertTrue(looks <= 3600 / When.LOOK_MAX + 5 * When.MISSES, "looks: " .. looks)
+end))
+
+-- Statistics on, with a client that answers only the members `answers` holds. Runs `fn(count)`, `count(guid)` the
+-- comparisons asked for of one.
+local function withStatistics(answers, fn)
+    local asked, set = {}, M.SetAchievementComparisonUnit
+    M.SetAchievementComparisonUnit = function(unit)
+        local guid = M.UnitGUID(unit)
+        asked[#asked + 1] = guid
+        set(unit)
+        if answers[guid] then
+            addon:ScheduleTimer(function() fire("OnStatisticsReady", "INSPECT_ACHIEVEMENT_READY", guid) end, 0.3)
+        end
+    end
+    NS.db.profile.capture.statistics = true
+    local ok, err = pcall(fn, function(guid)
+        local n = 0
+        for _, g in ipairs(asked) do
+            if g == guid then n = n + 1 end
+        end
+        return n
+    end)
+    M.SetAchievementComparisonUnit = set
+    NS.InspectStats.Reset()
+    if not ok then error(err, 0) end
+end
+
+test("when_statistics: a look asks for no statistics again of someone who did not answer", fresh(function()
+    withStatistics({}, function(count)
+        party(member(1), member(2, { inRange = false }))
+        roster()
+        runFor(3600)
+        assertEqual(sentTo(guidOf(1)), 1)
+        -- red under: a comparison a minute while another member is out of reach
+        assertEqual(count(guidOf(1)), 1)
+    end)
+end))
+
 test("when_target: a target too far away is looked for again, for a while and never for ever", fresh(function()
     local u = member(1, { inRange = false })
     M.__units.target = u
@@ -348,15 +396,16 @@ test("when_wired: every trigger is registered, and a stood-down addon asks for n
     for _, r in ipairs(m.__registrations()) do
         if r.kind ~= "message" then registered[r.event] = true end
     end
-    for _, event in ipairs({ "READY_CHECK", "TRADE_SHOW", "DUEL_REQUESTED", "ENCOUNTER_END", "BOSS_KILL",
+    for _, event in ipairs({ "READY_CHECK", "TRADE_SHOW", "ENCOUNTER_END", "BOSS_KILL",
         "LFG_COMPLETION_REWARD", "CHALLENGE_MODE_COMPLETED", "PVP_MATCH_COMPLETE" }) do
         assertTrue(registered[event], event)
     end
-    local afterCombat = false   -- an event other modules hear too, so its own row is looked for
-    for _, row in ipairs(iNS.FEATURE_EVENTS) do
-        if row[1] == "PLAYER_REGEN_ENABLED" and row[2] == "OnInspectAfterCombat" then afterCombat = true end
-    end
-    assertTrue(afterCombat, "the end of a fight")
+    local rows = {}   -- events other modules hear too, so their own rows are looked for
+    for _, row in ipairs(iNS.FEATURE_EVENTS) do rows[row[1] .. ">" .. row[2]] = true end
+    assertTrue(rows["PLAYER_REGEN_ENABLED>OnInspectAfterCombat"], "the end of a fight")
+    assertTrue(rows["DUEL_REQUESTED>OnInspectDuel"])
+    -- red under: a duel to the death kept as a contact and never inspected
+    assertTrue(rows["DUEL_TO_THE_DEATH_REQUESTED>OnInspectDuel"])
     m.__units.party1 = member(1, { inRange = false })
     m.__context.inGroup, m.__context.inRaid, m.__context.groupSize = true, false, 2
     m.__fireEvent("READY_CHECK")
@@ -420,6 +469,43 @@ test("when_look_cost: a look at forty members who are still missing is far under
     runFor(When.LOOK_EVERY)
     debug.sethook()
     assertTrue(count > 0 and count < 120000, "instructions: " .. count)
+end))
+
+test("when_raid_statistics: a raid read before gets its statistics one by one, everyone once, a silent one too", fresh(function()
+    local units, answers = raidInCity(39), {}
+    for i, u in ipairs(units) do
+        u.statistics = { [588] = "7" }
+        answers[u.guid] = i % 2 == 0 or nil
+        Store.SetInspect(u, { t = Inspect.stamp(), ilvl = 60 })
+    end
+    withStatistics(answers, function(count)
+        for _ = 1, 5 do
+            fire("OnInspectSoon", "READY_CHECK")
+            runFor(NS.InspectStats.KEEP / 5)
+        end
+        for i, u in ipairs(units) do
+            -- red under: a queue of ten, nobody looking for the rest; and a silent one asked at each ready check
+            assertEqual(count(u.guid), 1, "member " .. i)
+            assertEqual(Store.Statistics(Store.Key(u.name, u.realm)) ~= nil, answers[u.guid] == true, "member " .. i)
+        end
+        assertEqual(#w.sent, 0, "nobody's gear is read again")
+    end)
+end))
+
+test("when_statistics_by_hand: the one asked for by hand is next, whatever a raid's pass puts behind", fresh(function()
+    local units = raidInCity(39)
+    for _, u in ipairs(units) do Store.SetInspect(u, { t = Inspect.stamp(), ilvl = 60 }) end
+    withStatistics({}, function(count)
+        fire("OnInspectSoon", "READY_CHECK")
+        runFor(3)
+        M.__units.focus = member(300)
+        Inspect.Request("focus", true)
+        runFor(1)
+        fire("OnInspectSoon", "READY_CHECK")
+        runFor(3 * NS.InspectStats.READY_TIMEOUT)
+        -- red under: a full queue that drops the oldest, whoever asked
+        assertEqual(count(guidOf(300)), 1)
+    end)
 end))
 
 test("when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it", fresh(function()

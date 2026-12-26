@@ -121,7 +121,8 @@ spill rule).
   window then dates them by their own read.
 - Statistics (feedback 2): only the figures on Better Who's own list (`defaults/Statistics.lua`) are read, one player
   at a time, behind the inspect, never in combat, and never while the achievement window is open or another
-  addon compares. A request that gets no answer is not repeated until the next inspect. Someone inspected
+  addon compares. Someone who gives no answer is not asked again by itself for ten minutes. In a raid the members get
+  their turn one after another, which takes up to four minutes when nobody answers. Someone inspected
   within *Re-inspect delay* before statistics were read gets them at the inspect after it. A figure the client
   writes in words Better Who does not know is left out, never guessed. A boss's name and place are cut from the
   client's own title, and only English's " kills" is taken off it. Retail's boss kills cover this expansion only.

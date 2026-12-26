@@ -195,12 +195,33 @@ test("inspect_stats: out of combat alone, and after it the player's turn comes",
     inCombat(true)
     answer(A)
     assertEqual(statsOf(), nil)
+    M.__units.party1 = inspectedOnce(other())
+    IS.After(B, "party1")
     inCombat(false)
     tick(IS.KEEP)
     addon.OnStatisticsRegen(addon, "PLAYER_REGEN_ENABLED")
     M.__fireTimers()
     M.__fireTimers()
-    assertEqual(#M.__compared, 1, "one who waited too long is dropped")
+    -- red under: one asked for by hand dropped for a long fight
+    assertEqual(table.concat(M.__compared, " "), "target target", "the one asked for by hand still gets their turn")
+    answer(A)
+    for _ = 1, 3 do M.__fireTimers() end
+    assertEqual(#M.__compared, 2, "one asked for by nobody waited too long and is dropped")
+end))
+
+test("inspect_stats: one asked for by hand goes before those who wait, and no crowd pushes them out", fresh(function()
+    inCombat(true)
+    for i = 1, IS.QUEUE_CAP + 5 do
+        IS.After("Player-1-1" .. i, "raid" .. i)
+        if i == 3 then IS.After(A, "target", true) end
+    end
+    assertEqual(IS.Counters().queued, IS.QUEUE_CAP)
+    M.__units.target = unitRow()
+    inCombat(false)
+    addon.OnStatisticsRegen(addon, "PLAYER_REGEN_ENABLED")
+    M.__fireTimers()
+    -- red under: the oldest dropped from a full queue, whoever asked
+    assertEqual(M.__compared[1], "target")
 end))
 
 test("inspect_stats: no answer in time is given up, and the next player asked for", fresh(function()

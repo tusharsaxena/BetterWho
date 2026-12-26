@@ -137,7 +137,7 @@ local queue, seq = {}, 0
 local nearby, nearbyStored = {}, 0   -- the players noted, oldest first; the inspects stored since a prune
 local inFlight, lastNotifyAt
 local current, owed = nil, {}     -- WHOSE FIGURES
-local misses = {}                 -- [guid] = the target's, group's and manual inspects in a row that stored nothing
+local misses = {}                 -- [guid] = the target's, group's and manual inspects in a row that missed (Inspect.Misses)
 local timers = {}
 local notifying = false   -- true while this module calls NotifyInspect, so the hook knows its own
 local counters = { requested = 0, sent = 0, stored = 0, timeouts = 0, nearby = 0, ranks = 0 }
@@ -184,7 +184,7 @@ end
 local function endFlight()
     local f = inFlight
     if f and not (f.nearby or f.dropped) then
-        misses[f.guid] = not f.stored and (misses[f.guid] or 0) + 1 or nil
+        misses[f.guid] = (f.partial or not f.stored) and (misses[f.guid] or 0) + 1 or nil
     end
     inFlight = nil
     cancel("ready")
@@ -630,7 +630,8 @@ end
 --- @return boolean
 function Inspect.InReach(unit) return NS.Compat.CanInspect(unit) and NS.Compat.InInspectRange(unit) end
 
---- How many inspects of the player `guid` in a row stored nothing (no answer, or an empty one).
+--- How many inspects of the player `guid` in a row stored nothing (no answer, or an empty one) or ended with an item
+--- still loading.
 --- @param guid string
 --- @return number
 function Inspect.Misses(guid) return misses[guid] or 0 end
@@ -773,6 +774,7 @@ step = function(rd)
         if holdForHonor(rd) then return end
     end
     if rd.flight and inFlight == rd.flight then
+        rd.flight.partial = countSlots(rd.slots, "pending") > 0
         endFlight()
         schedulePump(0)
     end

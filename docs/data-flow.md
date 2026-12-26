@@ -39,7 +39,7 @@
 | `READY_CHECK`, `BOSS_KILL`, `LFG_COMPLETION_REWARD`, `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE` | `addon:OnInspectSoon` | The same pass; one made in combat does nothing, and the fight's end makes the next |
 | `ENCOUNTER_END` | `addon:OnInspectEncounter` | The same pass after a won encounter |
 | `TRADE_SHOW` | `addon:OnInspectTrade` | An automatic inspect of the other side of the trade (the unit `npc`) |
-| `DUEL_REQUESTED` | `addon:OnInspectDuel` | An automatic inspect of the challenger, when a unit in sight has the name |
+| `DUEL_REQUESTED`, `DUEL_TO_THE_DEATH_REQUESTED` | `addon:OnInspectDuel` | An automatic inspect of the challenger, when a unit in sight has the name |
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 | `INSPECT_ACHIEVEMENT_READY` | `addon:OnStatisticsReady` | The achievement comparison we asked for has its answer: the figures are read, some a frame (`modules/InspectStats.lua`) |
 | `PLAYER_REGEN_ENABLED` | `addon:OnStatisticsRegen` | Combat's end moves the statistics queue on; shares the event with the inspect cache's row through the dispatcher |
@@ -222,8 +222,9 @@ a ready check, the end of a fight, a won boss or a finished run; the other playe
 target or member who is due but too far away, loading or queued is looked for again: ten seconds later
 (`When.LOOK_EVERY`), then after twice as long each time nobody could be asked, a minute at most (`When.LOOK_MAX`).
 It is one timer, and it stops once each is read or gone, in combat, with the switches off and at the stand-down. A
-target is given up after `When.TARGET_LOOKS` (10), and a player whose inspects stored nothing `When.MISSES` (5) times
-running is left to the next of those moments. A target the store does not know is not inspected by itself where a
+target is given up after `When.TARGET_LOOKS` (10), and a player whose inspects stored nothing or ended with an item still
+loading `When.MISSES` (5) times running is left to the next of those moments. A look asks for inspects alone, never for
+the statistics of someone whose inspect is fresh. A target the store does not know is not inspected by itself where a
 target is not recorded, since the inspect would make them known.
 
 **Whose figures.** The talent trees and PvP figures come from calls that name no player: they answer for
@@ -249,7 +250,9 @@ PvP figures that come in between two of those frames are read at the next one. A
 runs is not stored again by it.
 
 **The statistics** (`capture.statistics`). When an inspect's flight ends, `NS.InspectStats.After(guid, unit)`
-queues the player, ten at most, unless their figures were read within *Re-inspect delay*. One comparison
+queues the player, a raid's worth at most (`IS.QUEUE_CAP`, 40), unless their figures were read within *Re-inspect
+delay*. One asked for by hand goes before the others, is never pushed out and has no limit on the wait; the others wait
+five minutes at most (`IS.KEEP`). One comparison
 runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then `INSPECT_ACHIEVEMENT_READY`
 naming that GUID, while the unit still holds it. The figures are then read 40 a frame, each text turned into a number
 (`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
@@ -259,7 +262,8 @@ own category once a session, as its comparison window lists them, less the title
 older list (`NS.STATISTICS_REV`) counts as not read, so they are asked for once more at the next chance, at the same pace
 as anyone. Nothing is asked for in combat, with the achievement or statistics window open, or while
 someone else's comparison is up (the comparison hook tells); a read those interrupt goes back into the
-queue, and an answer that does not come in 5 seconds is given up until the next inspect. Afterwards the
+queue. An answer that does not come in 5 seconds is given up, and nothing but a request by hand asks that player again
+for ten minutes (`IS.RETRY`). Afterwards the
 comparison is let go, unless it is no longer ours. The stand-down drops the queue.
 
 ## The /who search

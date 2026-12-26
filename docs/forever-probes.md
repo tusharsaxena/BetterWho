@@ -273,10 +273,10 @@ Shadow; Shaman Elemental, Enhancement, Restoration; Druid Balance, Feral Combat,
 `modules/PartyRun.lua`). Another order gives wrong Tank and Healer tags to players the group gave no role. Result:
 
 **P-WHEN. What sets off an inspect.** On Forever and on Retail type
-`/run local f=CreateFrame("Frame") for _,e in ipairs{"READY_CHECK","TRADE_SHOW","DUEL_REQUESTED"} do print(e,pcall(f.RegisterEvent,f,e)) end f:SetScript("OnEvent",function(_,e,a) print(e,a,UnitName("npc")) end)`.
-Read whether the three names print `true`. Then have another player start a ready check, trade with you and ask you
-for a duel, one from another realm too on Retail. Assumed: `TRADE_SHOW` prints the other player's name as the unit
-`npc`, and `DUEL_REQUESTED` the challenger's name, with `-Realm` for another realm and with the surname on Forever
+`/run local f=CreateFrame("Frame") for _,e in ipairs{"READY_CHECK","TRADE_SHOW","DUEL_REQUESTED","DUEL_TO_THE_DEATH_REQUESTED"} do print(e,pcall(f.RegisterEvent,f,e)) end f:SetScript("OnEvent",function(_,e,a) print(e,a,UnitName("npc")) end)`.
+Read whether the four names print `true`. Then have another player start a ready check, trade with you and ask you
+for a duel, and for one to the death where the game has it, one from another realm too on Retail. Assumed: `TRADE_SHOW` prints the other player's name as the unit
+`npc`, and either duel event the challenger's name, with `-Realm` for another realm and with the surname on Forever
 (`modules/InspectWhen.lua`). An event or a name that differs costs that one inspect, nothing else. Result:
 
 **P-INSPECTWINDOW. Whom Blizzard's inspect window shows.** On Forever and on Retail, open the game's inspect window on

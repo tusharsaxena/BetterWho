@@ -34,7 +34,7 @@ theme, and a retired number is never reused.
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
 | GROUPS-1..6 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..26 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
+| INSPECT-1..28 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
 | HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
@@ -1967,6 +1967,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** With a history from before this version, target someone whose statistics were read less than *Re-inspect delay* ago. Wait ten seconds, look at their card, then target them again and read `/bwho diagnostics`.
 - **Expect:** Their boss kills arrive without waiting the delay out. The second time `asked` does not grow.
+- **Result:**
+
+### INSPECT-27
+
+- **Client:** Both
+- **Do:** In a raid most of whose members were inspected within the hour and never had their statistics read (tick *Read statistics when inspecting* once they are inspected), have a ready check called. Straight after it press Inspect on the card of a player outside the raid. Wait five minutes and read `/bwho diagnostics`.
+- **Expect:** The player from outside gets their Statistics within seconds. Within the five minutes every member near you has theirs, or gave no answer. `asked` then stops growing until the next ready check or fight.
+- **Result:**
+
+### INSPECT-28
+
+- **Client:** Both
+- **Do:** Group with one player near you and one who is offline or in another zone, and stand still for ten minutes. Read `/bwho diagnostics` at the start and at the end.
+- **Expect:** `requested` and the statistics' `asked` grow by a handful at most, also when an item of the near one never loads.
 - **Result:**
 
 ## /who hooks
