@@ -89,8 +89,10 @@ local function section(model, id)
     return nil
 end
 
--- WoW Forever's headline: the class, then the points of each tree.
-local function split(points) return NS.Compat.ClassName("WARRIOR") .. " " .. points end
+-- The header's line for Dae'gun with an inspect: WoW Forever's has the points of each tree.
+local function identity(points)
+    return "Level 60 Orc " .. NS.Compat.ClassName("WARRIOR") .. (T.forever and " (" .. points .. ")" or "")
+end
 
 local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
 
@@ -673,15 +675,16 @@ test("card_talents: the split over a row a tree, each with its points and its sh
     assertEqual(section(CD.Build(key), "talents"), nil, "an inspect with no trees")
     Store.Person(key).inspect.trees = THREE
     local s = section(CD.Build(key), "talents")
-    assertEqual(s.headline, T.forever and split("31/20/0") or "Fury " .. NS.Compat.ClassName("WARRIOR"),
-        "Retail's trees are the class, the specialization and the hero tree")
+    -- red under: the split on a line of its own over the trees, and none in the header
+    assertEqual(CD.Build(key).verdict.line, identity("31/20/0"))
     assertEqual(ids(CD.Build(key)), "verdict,gear,talents,whereabouts,interactions,note,actions")
 
     NS.MainWindow.ShowCard(key)
     local sec = cardSection("talents")
     assertTrue(sec:IsShown())
-    assertEqual(sec.head.text:GetText(), s.headline)
+    assertFalse(sec.head:IsShown())
     local r = sec.rows
+    assertEqual(#s.trees, 3)
     assertEqual(r[1].name:GetText() .. r[1].points:GetText(), "Arms31")
     assertEqual(NS.Tip.Read(r[2]), "Fury: 20 of the 51 points spent")
     assertTrue(r[1].fill:GetWidth() > r[2].fill:GetWidth(), "a bar for its share")
@@ -692,7 +695,7 @@ test("card_talents: the split over a row a tree, each with its points and its sh
 
     -- red under: the class's tree told by its row, when it had no name to make a row with
     Store.Person(key).inspect.trees = { { points = 31 }, THREE[2], THREE[3] }
-    assertEqual(section(CD.Build(key), "talents").headline, T.forever and split("31/20/0") or "Fury " .. NS.Compat.ClassName("WARRIOR"))
+    assertEqual(CD.Build(key).verdict.line, identity("31/20/0"))
 
     -- fewer trees, one with no icon, no points at all: the rows follow and nothing divides by zero
     Store.Person(key).inspect.trees = { { name = "Holy", points = 0 }, { name = "?", points = "x" } }
@@ -722,6 +725,7 @@ test("card_talents_copy: an inspect with only the loadout string still offers it
         return
     end
     assertTrue(sec:IsShown() and sec.copy:IsShown())
+    assertTrue(sec.head:IsShown(), "the line the button stands on")
     assertTrue(NS.Tip.Read(sec.copy) ~= nil)
     for _, r in ipairs(sec.rows) do assertFalse(r:IsShown()) end
     local real, ran = NS.Card.Run, nil
@@ -812,7 +816,7 @@ test("card_least_width: at the card's least width the talent rows, the header an
     rawset(sec.head, "SetWidth", nil)
     local inner = w - 2 * NS.CardView.PAD
     -- WoW Forever has no copy button
-    assertTrue(head > 120 and (T.forever and head == inner or head < inner - 40), "the headline leaves the copy button room")
+    assertTrue(head > 120 and (T.forever and head == inner or head < inner - 40), "the words beside it leave the copy button room")
     for _, r in ipairs(sec.rows) do
         assertTrue(r.name:GetWidth() > 120 and r.name:GetWidth() + r.points:GetWidth() < inner - 16,
             "the name leaves the icon and the points room")
@@ -913,14 +917,14 @@ test("card_statistics: the summary lines between Talents and PvP, and nothing re
     end)
 end))
 
-test("card_talents_reader: NS.Talents' headline and trees come first, and give See talents", fresh(function()
+test("card_talents_reader: NS.Talents' split and trees come first, and give See talents", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD }, nil, { trees = THREE })
     NS.MainWindow.ShowCard(key)
-    reading(nil, { headline = "Hunter 31/0/20", t = NOW, trees = { { name = "Beast Mastery", points = 31, nodes = {} } } }, function()
+    reading(nil, { headline = "Hunter 31/0/20", split = "31/0/20", t = NOW, trees = { { name = "Beast Mastery", points = 31, nodes = {} } } }, function()
         NS.Window.Render()
         local sec = cardSection("talents")
-        assertEqual(sec.head.text:GetText(), "Hunter 31/0/20")
+        assertEqual(CD.Build(key).verdict.line, "Level 60 Orc " .. NS.Compat.ClassName("WARRIOR") .. " (31/0/20)")
         assertEqual(sec.rows[1].name:GetText(), "Beast Mastery")
         assertFalse(sec.rows[2]:IsShown())
         assertTrue(sec.link:IsShown())

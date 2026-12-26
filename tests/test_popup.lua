@@ -408,8 +408,7 @@ test("popup_same_sections: both cards show the same sections in the same order",
     local f = Popup.Frame()
     assertEqual(order(f), "gear,talents,pvp,whereabouts,interactions,note,actions")
     assertEqual(order(NS.Window.Frame().cardHost.card), order(f))
-    assertEqual(f.sections.talents.head.text:GetText(),
-        T.forever and NS.Compat.ClassName("WARRIOR") .. " 31/20/0" or "Fury " .. NS.Compat.ClassName("WARRIOR"))
+    assertEqual(f.header.line:GetText():find("(31/20/0)", 1, true) ~= nil, T.forever == true)
     assertEqual(f.sections.talents.rows[1].name:GetText(), "Arms")
 end))
 

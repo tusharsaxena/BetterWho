@@ -772,8 +772,8 @@ end
 
 -- ── the talents ─────────────────────────────────────────────────────────────────────────────
 
---- The talents section: the headline in `head`, a row a tree in `rows`, `copy`, the loadout string's button,
---- and See talents.
+--- The talents section: a row a tree in `rows`, `head`, the line over them with `copy`, the loadout string's
+--- button, only where there is one to copy, and See talents.
 --- @param parent table
 --- @param onCopy function called at a click on Copy
 --- @param onOpen function called at a click on See talents
@@ -785,9 +785,10 @@ function CV.BuildTalents(parent, onCopy, onOpen)
     sec.head = CreateFrame("Frame", nil, sec)
     sec.head:SetHeight(HEAD_H)
     sec.head:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE)
-    sec.head.text = CV.Text(sec.head, "GameFontNormal", "text.heading")
+    sec.head.text = CV.Text(sec.head, "GameFontNormal", "text.muted")
     sec.head.text:SetPoint("LEFT", sec.head, "LEFT", 0, 0)
     sec.head.text:SetPoint("RIGHT", sec.head, "RIGHT", 0, 0)
+    sec.head.text:SetText(L["Talent loadout"])
     NS.Tip.Attach(sec.head, function(self) return self.tip end)
     sec.copy = NS.UI.Button(sec, COPY_W, L["Copy"], onCopy,
         { height = HEAD_H - 2, tip = L["Copy the talent loadout string, to import it in the talent window"] })
@@ -795,10 +796,9 @@ function CV.BuildTalents(parent, onCopy, onOpen)
     return sec
 end
 
-local function newTreeRow(sec, i)
+local function newTreeRow(sec)
     local r = CreateFrame("Frame", nil, sec)
     r:SetHeight(TREE_H)
-    r:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -(TITLE + HEAD_H + (i - 1) * TREE_H))
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(TREE_ICON, TREE_ICON)
     r.icon:SetPoint("LEFT", r, "LEFT", 0, 0)
@@ -814,9 +814,11 @@ local function newTreeRow(sec, i)
     return r
 end
 
--- One tree's row, `width` wide, its words `x` in (past the icons, when any tree has one).
-local function paintTree(r, t, x, width)
+-- One tree's row, `y` down its section and `width` wide, its words `x` in (past the icons, when any tree has one).
+local function paintTree(r, t, x, y, width)
     r.tip = t.tip
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", r:GetParent(), "TOPLEFT", PAD, -y)
     r:SetWidth(width)
     r.icon:SetShown(t.icon ~= nil)
     if t.icon then NS.SetIcon(r.icon, t.icon) end
@@ -834,8 +836,7 @@ local function paintTree(r, t, x, width)
     r:Show()
 end
 
---- Paint the model's talents section `s`: the headline and the trees, or for a loadout string with no trees its
---- name and its button alone.
+--- Paint the model's talents section `s`: a row a tree, under the loadout string's Copy where there is one.
 --- @param sec table
 --- @param s table|nil
 --- @param width number
@@ -846,17 +847,17 @@ function CV.PaintTalents(sec, s, width)
     CV.PaintAge(sec, s)
     CV.ShowLink(sec, s.open == true)
     sec.copy:SetShown(s.loadout)
-    sec.head:SetWidth(inner - (s.loadout and COPY_W + 4 or 0))
+    sec.head:SetShown(s.loadout)
+    sec.head:SetWidth(inner - COPY_W - 4)
     sec.head.tip = s.tip
-    sec.head.text:SetText(s.headline or L["Talent loadout"])
-    NS.Skin.Text(sec.head.text, s.headline and "text.heading" or "text.muted")
+    local top = TITLE + (s.loadout and HEAD_H or 0)
     for _, t in ipairs(s.trees) do if t.icon then x = TREE_ICON + 6 end end
     for i, t in ipairs(s.trees) do
-        sec.rows[i] = sec.rows[i] or newTreeRow(sec, i)
-        paintTree(sec.rows[i], t, x, inner)
+        sec.rows[i] = sec.rows[i] or newTreeRow(sec)
+        paintTree(sec.rows[i], t, x, top + (i - 1) * TREE_H, inner)
     end
     for i = #s.trees + 1, #sec.rows do sec.rows[i]:Hide() end
-    return TITLE + HEAD_H + #s.trees * TREE_H + 6
+    return top + #s.trees * TREE_H + 6
 end
 
 -- ── the whereabouts ─────────────────────────────────────────────────────────────────────────

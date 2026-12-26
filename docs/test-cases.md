@@ -529,7 +529,7 @@ Total.
 - card_least_width: at the card's least width the talent rows, the header and the copy button stay inside
 - card_interactions: three at most, the count and See all; none says so with no button
 - card_statistics: the summary lines between Talents and PvP, and nothing read hides the section
-- card_talents_reader: NS.Talents' headline and trees come first, and give See talents
+- card_talents_reader: NS.Talents' split and trees come first, and give See talents
 - card_header_top: the class mark's top is level with the top of the name's capitals
 - card_pop_out: the header's button opens the popup for the same person
 - card_stars: a click in the header rates at once and repaints, on the last star it clears

@@ -482,14 +482,14 @@ theme, and a retired number is never reused.
 
 - **Client:** Retail
 - **Do:** Target a max-level player in range out of combat, wait five seconds and open their full card, then their popup. Hover each talent row. If you can, inspect the same player in the game's window and compare.
-- **Expect:** Talents is headed like "Fury Warrior". Under it are the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of the 80 points spent". The popup has the same section. The points match the game's talent window.
+- **Expect:** The line under the name ends with the specialization, like "(Fury)". Talents has the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of the 80 points spent". The popup has the same section. The points match the game's talent window.
 - **Result:**
 
 ### CARD-11
 
 - **Client:** WoW Forever
 - **Do:** Target a player of level 10 or more in range out of combat, wait five seconds and open their full card, then their popup. Inspect the same player in the game's window and compare.
-- **Expect:** Talents is headed by the class and the split, like "Hunter 31/0/20", a tree with no points as 0. Under it are the class's three trees with icon, points and bar. The popup has the same section. The numbers match the game's window, in its order. **Copy** is there only when the client gave a loadout string (probe P-LOADOUT).
+- **Expect:** The line under the name ends with the split, like "Level 60 Orc Hunter (31/0/20)", a tree with no points as 0. Talents has the class's three trees with icon, points and bar, and no line over them. The popup has the same section. The numbers match the game's window, in its order. **Copy** is there only when the client gave a loadout string (probe P-LOADOUT).
 - **Result:**
 
 ### CARD-12

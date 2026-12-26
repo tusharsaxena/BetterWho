@@ -27,10 +27,11 @@ local _, NS = ...
 -- "item", "empty", "pending" (not loaded yet), or "unknown", a slot an inspect stored before the states
 -- were kept has no link for. `loaded` counts the slots not pending.
 --
--- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order, `headline`
--- ("Hunter 31/0/20", or on Retail "Fury Warrior"), `tip` (every tree in full), `loadout`, whether there is a
+-- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order,
+-- `tip` (every tree in full), `loadout`, whether there is a
 -- string to copy (Retail alone: WoW Forever's opens in the game's window and can be imported nowhere), and `open`, whether the talent window has them. The section stays for the string alone.
--- The headline and the trees are NS.Talents.For's.
+-- The trees are NS.Talents.For's, and so is WoW Forever's split (31/0/20), which ends the header's line as the
+-- specialization does on Retail.
 --
 -- STATISTICS are NS.Statistics.For's: the section's `rows` are its summary lines.
 --
@@ -129,14 +130,16 @@ local function day(t) return date("%d %b", t) end
 -- ── the header and the tags ─────────────────────────────────────────────────────────────────
 
 -- "Level 60 Orc Warrior (Arms)", each part only when known.
-local function identityLine(p)
+local function identityLine(key, p)
     local parts = {}
     if p.level then parts[#parts + 1] = L["Level %d"]:format(p.level) end
     if p.race then parts[#parts + 1] = p.race end
     local class = p.class and NS.Compat.ClassName(p.class)
     if class then parts[#parts + 1] = class end
     local spec = p.inspect and NS.Compat.SpecName(p.inspect.spec)
-    if spec and spec ~= class then parts[#parts + 1] = "(" .. spec .. ")" end
+    local read = NS.Talents.For(key)
+    local build = spec and spec ~= class and spec or read and read.split
+    if build then parts[#parts + 1] = "(" .. build .. ")" end
     return table.concat(parts, " ")
 end
 
@@ -205,7 +208,7 @@ local function verdict(key, p, rio, now)
     end
     v.name, v.classToken = p.name or nameFromKey(key), p.class
     if not NS.Compat.RegionalNames() then v.realm = p.realm end
-    v.line = identityLine(p)
+    v.line = identityLine(key, p)
     -- a bare record made by a note is still someone never seen
     if v.line == "" and NS.Store.SeenCount(key) == 0 then v.line, v.stranger = L["Never seen"], true end
     if not blank(p.guild) then v.guild, v.guildRank = p.guild, str(p.guildRank) end
@@ -375,7 +378,7 @@ local function talents(key, p, now)
     for i, t in ipairs(s.trees) do tips[i] = t.tip end
     s.age = olderAge(ins, ins.treesT, now)
     if s.age then tips[#tips + 1] = L["Inspected %s"]:format(s.age) end
-    s.headline, s.tip = str(read.headline), table.concat(tips, "\n")
+    s.tip = table.concat(tips, "\n")
     return s
 end
 
