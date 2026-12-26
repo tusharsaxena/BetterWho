@@ -268,13 +268,18 @@ end
 
 -- ── an item's or a talent's own tooltip (a gear cell, a loot line, a talent) ────────────────
 
--- `frame.link`'s tooltip, or `frame.spell`'s with its `rankLine`, placed as every body element's is.
+-- `frame.link`'s tooltip with its `placeLine`, or `frame.spell`'s with its `rankLine`, placed as every body
+-- element's is.
 local function showItem(frame)
     local tip = GameTooltip
     if not (tip and (frame.link or frame.spell)) then return end
     tip:SetOwner(frame, TipLib and "ANCHOR_NONE" or "ANCHOR_RIGHT")
     if frame.link then
         tip:SetHyperlink(frame.link)
+        if frame.placeLine then
+            local r, g, b = NS.SkinColor("text.accent")
+            tip:AddLine(frame.placeLine, r, g, b, true)
+        end
     else
         tip:SetSpellByID(frame.spell)
         if frame.rankLine then tip:AddLine(frame.rankLine, NS.SkinColor("text.accent")) end

@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- the window behind both cards' Interactions, See all (modules/Modal.lua). A line each, newest first: when,
 -- what, the details, and the zone and sub-zone, from CardData.Interactions; an entry from before places were
 -- kept has a muted dash. All, Groups and Loot choose what is listed, All again for another person. An item's
--- line shows the item's own tooltip. The list draws through LibKa0s-Widgets-1.0's VirtualList, a fixed pool
+-- line shows the item's own tooltip, its place under it. The list draws through LibKa0s-Widgets-1.0's VirtualList, a fixed pool
 -- of rows, so the fullest record (Store.GROUPS_CAP groups of Store.LOOT_CAP items) costs the rows in view.
 --
 -- LOAD ORDER. After modules/Modal.lua, which it makes its window from, and modules/CardData.lua and
@@ -88,7 +88,7 @@ end
 
 local function bindRow(row, index)
     local r = shown[index]
-    row.item, row.stripe, row.link = r, index % 2 == 0, r and r.link
+    row.item, row.stripe, row.link, row.placeLine = r, index % 2 == 0, r and r.link, r and r.place
     if not r then return end
     row.cells[1]:SetText(whenText(r.t))
     row.cells[2]:SetText(WHAT[r.kind])

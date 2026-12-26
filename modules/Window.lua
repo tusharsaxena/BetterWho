@@ -424,6 +424,7 @@ local function build()
     NS.ApplySkin(f)
     NS.Skin.Shell(f, { noTopBar = true })
     NS.Skin.Header(f, { bars = { f.titleBar } })
+    NS.Modal.Close()   -- its name holds the last place for Escape, which this one takes
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     -- A window closed while docked beside Blizzard's Who list opens next time where it was saved.
     f:SetScript("OnHide", function()

@@ -198,6 +198,17 @@ test("searchtab_sort: every column sorts both ways, ties by name, and Group by h
     assertEqual(ST.GroupBy(), "zone", "an unknown grouping changes nothing")
 end))
 
+test("searchtab_old_sort: a sort kept on a column that is gone opens by name, A to Z", fresh(function()
+    searchFive()
+    local s = NS.db.profile.search
+    s.sort, s.desc = "known", true
+    -- red under: the gone column's direction kept for the names
+    assertFalse(ST.Sort().desc)
+    assertEqual(names(ST.View()), "Ann,Bob,Dae'gun,Kim,Zul")
+    ST.SetSort("name")
+    assertTrue(ST.Sort().desc, "the first click on Name turns it round")
+end))
+
 test("searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it", fresh(function()
     -- the pure line, state by state
     assertEqual(ST.ProgressLine({ running = false }), nil, "no search, no line")

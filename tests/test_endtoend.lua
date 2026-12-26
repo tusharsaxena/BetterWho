@@ -374,5 +374,5 @@ test("endtoend_cleanup: History, Insights and the open cards follow the clean-up
     NS.MainWindow.Open("insights")
     for _ = 1, 3 do w.m.__fireTimers() end
     NS.Window.Render()
-    assertEqual((NS.InsightsTab.FooterText()), "Showing 1 of 1 sightings · 1 players")
+    assertEqual((NS.InsightsTab.FooterText()), "Showing 1 of 1 sightings · 1 player")
 end))

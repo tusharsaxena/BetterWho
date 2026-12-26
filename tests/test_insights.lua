@@ -298,23 +298,28 @@ test("insights_bar_colors: white labels; a level band and a source keep their co
     -- red under: labels in the bar's color; a color picked by rank
     M.RAID_CLASS_COLORS = { ROGUE = { r = 1, g = 0.95, b = 0.4 }, DRUID = { r = 1, g = 0.49, b = 0.04 },
         MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
-    local realClass = Store.CharClass
+    local realClass, realSpec = Store.CharClass, NS.Compat.SpecName
     Store.CharClass = function(by) return by == MAGE and "MAGE" or nil end
+    NS.Compat.SpecName = function() return "Combat" end
+    Store.SetInspect(who("Stabbz"), { t = BASE, ilvl = 60, spec = 261, trees = { { name = "Combat", points = 51 } } })
     local ok, err = pcall(function()
         NS.MainWindow.Open("insights")
         settle()
         spyFills(function(fills)
-            for _, sec in ipairs({ "class", "level", "source", "zone", "guild", "race", "by" }) do bars(sec, fills) end
+            for _, sec in ipairs({ "class", "level", "source", "zone", "guild", "race", "tree", "by" }) do bars(sec, fills) end
             IT.MarkLayout()
             local white = rgb({ NS.SkinColor("text.highlight") })
             assertEqual(white, "1.00,1.00,1.00", "the token is white")
-            for _, sec in ipairs({ "level", "source", "zone", "guild", "race" }) do
+            for _, sec in ipairs({ "class", "level", "source", "zone", "guild", "race", "tree" }) do
                 for label, b in pairs(bars(sec, fills)) do assertEqual(b.text, white, sec .. " " .. label) end
             end
             local rogue = bars("class", fills)[NS.Compat.ClassName("ROGUE")]
             assertEqual(rogue.fill, "1.00,0.95,0.40", "a class bar wears its class")
-            assertEqual(rogue.text, rogue.fill, "and so does its label")
-            assertEqual(bars("by", fills).Ka0smage.fill, "0.25,0.78,0.92", "your character wears its class")
+            local _, tree = next(bars("tree", fills))
+            assertEqual(tree.fill, rogue.fill, "a talent tree's bar wears its class")
+            local mage = bars("by", fills).Ka0smage
+            assertEqual(mage.fill, "0.25,0.78,0.92", "your character wears its class")
+            assertEqual(mage.text, mage.fill, "and so does its name")
             assertEqual(bars("by", fills).Ka0sbank.text, white, "one whose class is not known is white")
             local zone
             for _, b in pairs(bars("zone", fills)) do
@@ -335,7 +340,7 @@ test("insights_bar_colors: white labels; a level band and a source keep their co
             for label, b in pairs(bars("source", fills)) do assertEqual(b.fill, before[label].fill, label) end
         end)
     end)
-    Store.CharClass, M.RAID_CLASS_COLORS = realClass, nil
+    Store.CharClass, NS.Compat.SpecName, M.RAID_CLASS_COLORS = realClass, realSpec, nil
     if not ok then error(err, 0) end
 end))
 

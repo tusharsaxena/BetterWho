@@ -232,7 +232,8 @@ function IT.FooterText()
     local r = state.result
     if not r then return state.handle and L["Reading your sightings..."] or "", "" end
     local th = NS.Insights.Thousands
-    return L["Showing %s of %s sightings · %s players"]:format(th(r.shown), th(r.total), th(r.players)),
+    return L["Showing %s of %s sightings · %s"]:format(th(r.shown), th(r.total),
+            r.players == 1 and L["1 player"] or L["%s players"]:format(th(r.players))),
         L["Database ~%s"]:format(NS.HistoryTab.Size(state.bytes))
 end
 
@@ -393,7 +394,7 @@ local function placeCards(pane, r, w)
     return -(pad + rows * cardH + (rows - 1) * gap + SECTION_GAP)
 end
 
--- The bars' labels and the heatmap's days: white.
+-- The bars' labels (but NAMED's) and the heatmap's days: white.
 local function white(ctx)
     local r, g, b = NS.SkinColor("text.highlight")
     return r and { r, g, b } or ctx.colors.body
@@ -455,6 +456,9 @@ local function placeStrip(pane, rows, y, at)
     return ctx:renderStrip(ctx:Pool("days"), pane.headers.days, pane.strip, buckets, y, at.w + 2 * at.x, at.x)
 end
 
+-- The sections of people: a name takes its class's color, as names do everywhere. Every other label is white.
+local NAMED = { groupPlayers = true, by = true }
+
 local function openRow(bar)
     if bar._openKey then NS.MainWindow.ShowCard(bar._openKey) end
 end
@@ -468,7 +472,7 @@ local function placeSection(pane, sec, y, at)
     local ctx = pane.ctx
     local label = white(ctx)
     for _, row in ipairs(rows) do
-        row.labelColor = row.color or label
+        row.labelColor = NAMED[sec] and row.color or label
         if row.slot then row.color = ctx:paletteColor(row.slot) end
     end
     local pool = ctx:Pool(sec)

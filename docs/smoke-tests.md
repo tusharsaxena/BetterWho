@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..15 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..25 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the game's own talent window |
+| CARD-1..26 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the game's own talent window |
 | HIST-1..18 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row |
 | INS-1..12 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
@@ -529,7 +529,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On the card of someone you have grouped with, press **See all** beside Interactions. Try All, Groups and Loot; hover an item.
-- **Expect:** "Better Who · Interactions with <name>" opens over the card. Newest first, each line has the date and time, what it was, the details and where, with the sub-zone. A line from before this version shows only its zone, or a dash. The filters narrow it and an item shows its own tooltip.
+- **Expect:** "Better Who · Interactions with <name>" opens over the card. Newest first, each line has the date and time, what it was, the details and where, with the sub-zone. A line from before this version shows only its zone, or a dash. The filters narrow it. An item shows its own tooltip with the whole place as its last line.
 - **Result:**
 
 ### CARD-19
@@ -579,6 +579,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Open each of the three windows and switch skins with `/bwho skin`.
 - **Expect:** The open window takes the new skin at once, every line readable.
+- **Result:**
+
+### CARD-26
+
+- **Client:** Both
+- **Do:** `/reload`. Without opening the Better Who window, shift-click a name in chat, press **See all** on the popup, then open the window with the minimap button. Press **See all** on the popup again, then Escape.
+- **Expect:** Opening the window for the first time closes the See all window. The Escape closes the See all window alone; the popup and the Better Who window stay.
 - **Result:**
 
 ## History tab
@@ -784,7 +791,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Look at the bar charts, then change a filter so their order changes. Do it in both skins.
-- **Expect:** The labels are readable. Classes have their class colors, each level band and each source a color of its own that stays with it when the order changes, zones and guilds one color each chart.
+- **Expect:** The labels are readable, and white but for the names of grouped players and of your own characters, which have their class colors. A class's and a talent tree's (or spec's) bar has its class color, each level band and each source a color of its own that stays with it when the order changes, zones and guilds one color each chart.
 - **Result:**
 
 ### INS-10
