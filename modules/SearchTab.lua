@@ -1,8 +1,8 @@
 local addonName, NS = ...
 -- modules/SearchTab.lua — NS.SearchTab, the window's Search tab (BW-SEARCH, spec §4.1 and §4.2; the UX
--- redesign of 2026-12-26): the search box with the full /who syntax and its row (Search, Build…, Save,
--- the Filter and Group menus), the progress line with Continue, Stop and its thin bar, the results list
--- with its sortable columns (Name, Lvl, Race, Class, Guild, Zone, Known) and the footer's count. A row
+-- redesign of 2026-12-26): the search box with the full /who syntax and its row (Search, Clear, Build…,
+-- Save, the Filter and Group menus), the progress line with Continue, Stop and its thin bar, the results list
+-- with its sortable columns (Name, Lvl, Race, Class, Guild, Zone, Seen, Info) and the footer's count. A row
 -- click shows that person's card in the right pane (NS.MainWindow.ShowCard).
 --
 -- THE START PAGE. With no search in hand the list area is modules/SearchStart.lua's: the saved searches
@@ -10,7 +10,8 @@ local addonName, NS = ...
 -- or the box's clear mark goes back to it (ST.ToStart), dropping the results and their filters. Never
 -- while a search is running: it goes on until it is done or Stop ends it. A saved search clicked there
 -- shows in the right pane (modules/SavedDetail.lua, this tab's detail). Test mode's sample search goes back
--- alone: the runner's own under it is left as it was (NS.WhoRunner.HidePreview).
+-- alone: the runner's own under it is left as it was (NS.WhoRunner.HidePreview). The Clear button
+-- (ST.ClearSearch) goes back from anywhere: it stops a running search as Stop does and empties the box first.
 --
 -- THE SEARCH IS THE RUNNER'S (modules/WhoRunner.lua). This file sends nothing itself: the Search
 -- button, Enter in the box and Continue are clicks and key presses (hardware events), and each calls
@@ -26,8 +27,8 @@ local addonName, NS = ...
 -- typed /who is written too, but never into a box being typed in. When that search goes with nothing in its
 -- place (test mode or a simulation over), the box is emptied while it still holds what was written.
 --
--- THE BAR'S ROOM (ST.BarLayout). The box keeps BOX_MIN pixels: a pane too narrow for it beside all five buttons
--- puts Build…, Save, Filter and Group on a second row, the box and Search keeping the first.
+-- THE BAR'S ROOM (ST.BarLayout). The box keeps BOX_MIN pixels: a pane too narrow for it beside all six buttons
+-- puts Build…, Save, Filter and Group on a second row, the box, Search and Clear keeping the first.
 --
 -- THE NEXT STEP. Search is the primary button while nothing is running or the box holds another search;
 -- while one runs it is Continue (green) or Stop (red), each on show only while a press does something.
@@ -39,10 +40,17 @@ local addonName, NS = ...
 -- Guild, Zone or Class heads each group with its name and count, groups in name order and the blank
 -- group (No guild, the unknown zone) last; the rows inside keep the sort.
 --
--- KNOWN (builder's call). A /who result is recorded as a sighting the moment it arrives, so "has
--- history" cannot mean "is in the store". A person is known when they were first seen before today,
--- or carry a note, a tag or a group with you: the same day line as the card's *New to you* tag
--- (spec §5), read through NS.Store.Person.
+-- KNOWN is the card's *New to you* tag (ST.Known, spec §5): first seen before today, or a note, a tag or
+-- a group with you. A /who result is recorded as a sighting the moment it arrives, so "is in the store"
+-- cannot be it.
+--
+-- SEEN is the lifetime count (NS.Store.SeenCount, this search's own sighting in it), or "new" for someone
+-- never met before this search: no note, tag or group, and first seen after it started (`since`), or not in
+-- the store at all (recording off). INFO is the eye of a person with an inspect. Both are read from the store
+-- at each view, and by the filters through the row's key, so a saved search's delta can ask them too.
+--
+-- THE NAME COLUMN is as wide as its widest name (measured once a view, never narrower while one search
+-- shows), within NAME_MIN and NAME_MAX; Guild and Zone share what is left.
 --
 -- STATE. The sort column, its direction and the grouping are `profile.search` (sort, desc, groupBy),
 -- written by this file alone (docs/schema.md). The filters are session-only: they belong to the
@@ -66,11 +74,15 @@ ST.BOX_MIN = 140
 local GAP = 4
 -- The bar's buttons, right to left.
 local BAR_BUTTONS = { { "groupButton", 100 }, { "filterButton", 60 }, { "saveButton", 54 }, { "buildButton", 62 },
-    { "searchButton", 68 } }
+    { "clearButton", 54 }, { "searchButton", 68 } }
+local FIRST_ROW = 2   -- the last so many stay beside the box when the others take a second row
+ST.NAME_MIN, ST.NAME_MAX = 84, 190
+local NAME_SHARE, NAME_PAD = 0.45, 6   -- the name's largest share of the room, and its air
 
--- The columns, left to right: a fixed width, or a share of what the fixed ones leave.
+-- The columns, left to right: a fixed width, the measured one (THE NAME COLUMN), or a share of what those
+-- leave. `desc` sorts the largest first on the first click.
 ST.COLUMNS = {
-    { key = "name",  label = L["Name"],  flex = 4,
+    { key = "name",  label = L["Name"],  measured = true,
         tip = L["The player, in their class's color. Click a header to sort, again to turn it round."] },
     { key = "level", label = L["Lvl"],   width = 34, justify = "RIGHT",
         tip = L["Their level."] },
@@ -82,8 +94,10 @@ ST.COLUMNS = {
         tip = L["Their guild, empty for none."] },
     { key = "zone",  label = L["Zone"],  flex = 3,
         tip = L["Where they are now."] },
-    { key = "known", label = L["Known"], width = 44, justify = "CENTER",
-        tip = L["A mark on players you saw before today, or gave a note or a tag, or grouped with."] },
+    { key = "seen",  label = L["Seen"],  width = 48, justify = "RIGHT", desc = true,
+        tip = L["How many times you have seen them, ever. New means never before this search."] },
+    { key = "info",  label = L["Info"],  width = 42, justify = "CENTER", desc = true,
+        tip = L["An eye marks a player you have inspected: their card has more."] },
 }
 local COLUMN_SET = {}
 for _, c in ipairs(ST.COLUMNS) do COLUMN_SET[c.key] = c end
@@ -94,12 +108,13 @@ local GROUP_LABEL = { none = L["None"], guild = L["Guild"], zone = L["Zone"], cl
 local DIM_LABEL = { class = L["Class"], race = L["Race"], zone = L["Zone"] }
 local GROUP_BLANK = { guild = L["No guild"], zone = L["Unknown zone"], class = L["Unknown class"] }
 
-local filters = {}      -- level = {min, max}, class (token), race, zone, guild, noGuild
+local filters = {}      -- level = {min, max}, class (token), race, zone, guild, noGuild, seen, info
 local version = 0       -- one more for every filter, sort or grouping change (the paint's cache key)
-local storeVersion = 0  -- one more for every PERSON_UPDATED: a note, tag or group changes Known
+local storeVersion = 0  -- one more for every PERSON_UPDATED: a note, tag, group or inspect changes a row
 local menuSources = {}  -- BW-SAVED's pinned rows
 local seenSerial        -- the runner's search the right pane was last cleared for
 local seenRun           -- the runner's own search the filters belong to (State().run)
+local since             -- when that search started (SEEN)
 local aside             -- { run, filters }: that search's filters while test mode's sample lies over it
 
 -- ── state ───────────────────────────────────────────────────────────────────────────────────
@@ -123,15 +138,17 @@ function ST.Sort()
     return { col = COLUMN_SET[s.sort] and s.sort or "name", desc = s.desc == true }
 end
 
---- Sort by `col`: a new column ascending, the same column turned round, or `desc` when given. An
---- unknown column changes nothing.
+--- Sort by `col`: a new column ascending (Seen and Info descending), the same column turned round, or
+--- `desc` when given. An unknown column changes nothing.
 --- @param col string one of ST.COLUMNS' keys
 --- @param desc boolean|nil
 --- @return boolean
 function ST.SetSort(col, desc)
     if not COLUMN_SET[col] then return false end
     local s, cur = store(), ST.Sort()
-    if desc == nil then desc = cur.col == col and not cur.desc or false end
+    if desc == nil then
+        if cur.col == col then desc = not cur.desc else desc = COLUMN_SET[col].desc end
+    end
     s.sort, s.desc = col, desc == true
     changed()
     return true
@@ -154,7 +171,8 @@ function ST.SetGroupBy(g)
     return true
 end
 
---- The filters in force (a copy): level = {min, max}, class (a token), race, zone, guild, noGuild.
+--- The filters in force (a copy): level = {min, max}, class (a token), race, zone, guild, noGuild, seen (a
+--- least count, or "new"), info ("yes" or "no").
 --- @return table
 function ST.Filters()
     local out = {}
@@ -162,10 +180,11 @@ function ST.Filters()
     return out
 end
 
-local FILTER_KEYS = { level = true, class = true, race = true, zone = true, guild = true, noGuild = true }
+local FILTER_KEYS = { level = true, class = true, race = true, zone = true, guild = true, noGuild = true,
+    seen = true, info = true }
 
 --- Set one filter, nil to drop it. A guild and "no guild" replace each other.
---- @param key string level|class|race|zone|guild|noGuild
+--- @param key string level|class|race|zone|guild|noGuild|seen|info
 --- @param value any
 --- @return boolean
 function ST.SetFilter(key, value)
@@ -201,6 +220,11 @@ local function dayStart(now)
     return time(d)
 end
 
+-- Whether person `p` carries a note, a tag or a group with you.
+local function hasRecord(p)
+    return not blank(p.note) or (p.tags and #p.tags > 0) or (p.groups and #p.groups > 0) or false
+end
+
 --- Whether `key` has history (see KNOWN in the header): first seen before today, or a note, a tag or
 --- a group with you.
 --- @param key string
@@ -209,10 +233,47 @@ end
 function ST.Known(key, now)
     local p = NS.Store.Person(key)
     if not p then return false end
-    if not blank(p.note) or (p.tags and #p.tags > 0) or (p.groups and #p.groups > 0) then return true end
+    if hasRecord(p) then return true end
     now = now or time()
     return type(p.firstSeen) == "number" and p.firstSeen < dayStart(now)
 end
+
+--- What Seen says of `key` (see SEEN in the header): the lifetime count, and whether they are new.
+--- @param key string
+--- @return number count, boolean new
+function ST.Seen(key)
+    local p = NS.Store.Person(key)
+    if not p then return 0, true end
+    local n = NS.Store.SeenCount(key)
+    if hasRecord(p) then return n, false end
+    -- over test mode's sample no search of the player's own started
+    local from = not aside and since
+    if from and type(p.firstSeen) == "number" then return n, p.firstSeen >= from end
+    return n, n == 0
+end
+
+--- Whether `key` has an inspect (the Info column).
+--- @param key string
+--- @return boolean
+function ST.Inspected(key)
+    local p = NS.Store.Person(key)
+    return p ~= nil and p.inspect ~= nil
+end
+
+local SEEN_STEPS = { "new", 2, 5, 10, 20 }
+
+--- A Times seen filter's words: "New to you", "5 or more".
+--- @param v string|number
+--- @return string
+function ST.SeenLabel(v)
+    if v == "new" then return L["New to you"] end
+    return L["%d or more"]:format(v)
+end
+
+--- An Inspected filter's words.
+--- @param v string "yes" or "no"
+--- @return string
+function ST.InfoLabel(v) return v == "yes" and L["Inspected"] or L["Not inspected"] end
 
 local function levelOk(r, band)
     if not band then return true end
@@ -225,6 +286,15 @@ local function guildOk(r, f)
     return not f.guild or r.guild == f.guild
 end
 
+local function seenOk(r, want)
+    if not want then return true end
+    local n, new = ST.Seen(r.key)
+    if want == "new" then return new end
+    return not new and n >= want
+end
+
+local function infoOk(r, want) return not want or ST.Inspected(r.key) == (want == "yes") end
+
 --- Whether result `r` passes filter set `f`.
 --- @param r table
 --- @param f table
@@ -233,11 +303,13 @@ function ST.Matches(r, f)
     if not levelOk(r, f.level) or not guildOk(r, f) then return false end
     if f.class and r.classToken ~= f.class then return false end
     if f.race and r.race ~= f.race then return false end
-    return not f.zone or r.zone == f.zone
+    if f.zone and r.zone ~= f.zone then return false end
+    return seenOk(r, f.seen) and infoOk(r, f.info)
 end
 
 local function sortValue(r, col)
-    if col == "known" then return r.known and 1 or 0 end
+    if col == "seen" then return r.new and 0 or r.seen end
+    if col == "info" then return r.info and 1 or 0 end
     local v = r[col]
     if blank(v) then return nil end
     return type(v) == "string" and v:lower() or v
@@ -290,25 +362,26 @@ local function grouped(rows, g)
 end
 
 --- The display items for the results now: `{ kind = "row", row }` and, when grouped, `{ kind =
---- "group", label }` heads. Each row is a copy of the runner's with `known` set. Also answers the
---- rows shown and the results in all.
---- @return table items, number shown, number total
+--- "group", label }` heads. Each row is a copy of the runner's with `seen`, `new` and `info` set (SEEN, INFO). Also
+--- answers the rows shown, the results in all and how many of the shown are new.
+--- @return table items, number shown, number total, number new
 function ST.View()
-    local results, now = NS.WhoRunner.Results(), time()
-    local rows = {}
+    local results, rows, new = NS.WhoRunner.Results(), {}, 0
     for _, r in ipairs(results) do
         if ST.Matches(r, filters) then
-            r.known = ST.Known(r.key, now)
+            r.seen, r.new = ST.Seen(r.key)
+            r.info = ST.Inspected(r.key)
+            if r.new then new = new + 1 end
             rows[#rows + 1] = r
         end
     end
     local s = ST.Sort()
     table.sort(rows, function(a, b) return before(a, b, s.col, s.desc) end)
     local g = ST.GroupBy()
-    if g ~= "none" then return grouped(rows, g), #rows, #results end
+    if g ~= "none" then return grouped(rows, g), #rows, #results, new end
     local items = {}
     for i, r in ipairs(rows) do items[i] = { kind = "row", row = r } end
-    return items, #rows, #results
+    return items, #rows, #results, new
 end
 
 --- The rows the filters leave, and the results in all.
@@ -396,9 +469,9 @@ end
 -- Whether the start page is on show: no search in hand.
 local function atStart(st) return not (st.search or st.running) end
 
---- The footer's status line: on the start page how many searches are saved, else "143 people found", "12 of 143 people shown" while the filters narrow
---- it. `shown` and `total` are the paint's counts; without them the view
---- is counted now.
+--- The footer's status line: on the start page how many searches are saved, else "143 people found",
+--- "12 of 143 people shown" while the filters narrow it. `shown` and `total` are the paint's counts;
+--- without them the view is counted now.
 --- @param shown number|nil
 --- @param total number|nil
 --- @return string
@@ -408,6 +481,14 @@ function ST.FooterText(shown, total)
     if shown < total then return L["%d of %d people shown"]:format(shown, total) end
     if total == 1 then return L["1 person found"] end
     return L["%d people found"]:format(total)
+end
+
+--- The footer's right line: how many of the shown are new, "" for none or on the start page.
+--- @param new number|nil
+--- @return string
+function ST.FooterRight(new)
+    if not new or new == 0 or atStart(NS.WhoRunner.State()) then return "" end
+    return L["%d new to you"]:format(new)
 end
 
 -- What the list says when it shows no row.
@@ -451,6 +532,21 @@ function ST.ToStart()
     NS.SavedDetail.Clear()
     NS.MainWindow.ClearCard()
     return true
+end
+
+--- Whether the Clear button has anything to clear: text in the box, or a search in hand.
+--- @return boolean
+function ST.CanClear() return ST.BoxText() ~= "" or not atStart(NS.WhoRunner.State()) end
+
+--- The Clear button: a running search stopped as Stop does it, the box emptied, and back to the start page.
+function ST.ClearSearch()
+    if NS.WhoRunner.State().running then NS.WhoRunner.Stop() end
+    local pane = thePane()
+    if pane and pane.box then
+        pane.box:ClearFocus()
+        pane.box:SetText("")
+    end
+    ST.ToStart()
 end
 
 -- Whether `text` is the search in hand `st`: its own text, or what was typed for it. The typed text goes by
@@ -527,18 +623,23 @@ end
 
 -- ── construction ────────────────────────────────────────────────────────────────────────────
 
--- The widths of the columns inside `total` pixels: { [key] = { x, w } }.
-function ST.ColumnLayout(total)
+--- The widths of the columns inside `total` pixels, the widest name `nameW` pixels (THE NAME COLUMN):
+--- { [key] = { x, w } }, pure.
+--- @param total number|nil
+--- @param nameW number|nil
+--- @return table
+function ST.ColumnLayout(total, nameW)
     total = type(total) == "number" and total or 0
     local fixed, shares = 0, 0
     for _, c in ipairs(ST.COLUMNS) do
-        if c.width then fixed = fixed + c.width else shares = shares + c.flex end
-        fixed = fixed + GAP
+        fixed, shares = fixed + (c.width or 0) + GAP, shares + (c.flex or 0)
     end
     local room = math.max(0, total - fixed)
+    local name = math.max(ST.NAME_MIN, math.min(ST.NAME_MAX, math.ceil((nameW or 0) + NAME_PAD)))
+    name = math.min(name, math.floor(room * NAME_SHARE))
     local out, x = {}, GAP
     for _, c in ipairs(ST.COLUMNS) do
-        local w = c.width or math.floor(room * c.flex / shares)
+        local w = c.width or c.measured and name or math.floor((room - name) * c.flex / shares)
         out[c.key] = { x = x, w = w }
         x = x + w + GAP
     end
@@ -552,6 +653,13 @@ local function radioRows(dim, options, isSel) return NS.FilterBar.Radio(MENU_SPE
 local function sameBand(a, b)
     if a == nil or b == nil then return a == b end
     return a[1] == b[1] and a[2] == b[2]
+end
+
+-- The rows of a filter with set choices.
+local function choiceRows(key, values, labelOf)
+    local options = {}
+    for i, v in ipairs(values) do options[i] = { value = v, label = labelOf(v) } end
+    return radioRows(key, options, function(v) return filters[key] == v end)
 end
 
 -- The Filter menu: the pinned saved searches, then a submenu per dimension, then Clear filters.
@@ -573,6 +681,8 @@ local function filterRows()
     table.insert(guilds, 2, { label = L["No guild"], radio = true, selected = filters.noGuild == true,
         onClick = function() ST.SetFilter("noGuild", true) end })
     rows[#rows + 1] = { label = L["Guild"], submenu = guilds }
+    rows[#rows + 1] = { label = L["Times seen"], submenu = choiceRows("seen", SEEN_STEPS, ST.SeenLabel) }
+    rows[#rows + 1] = { label = L["Inspected"], submenu = choiceRows("info", { "yes", "no" }, ST.InfoLabel) }
     rows[#rows + 1] = { divider = true }
     rows[#rows + 1] = { label = L["Clear filters"], disabled = next(filters) == nil,
         tooltip = next(filters) == nil and L["No filter is on."] or nil,
@@ -594,23 +704,26 @@ end
 --- @param width number|nil
 --- @return number rows, number box, number second
 function ST.BarLayout(width)
-    local all, first = 0, BAR_BUTTONS[#BAR_BUTTONS][2] + GAP
-    for _, b in ipairs(BAR_BUTTONS) do all = all + b[2] + GAP end
+    local all, first = 0, 0
+    for i, b in ipairs(BAR_BUTTONS) do
+        all = all + b[2] + GAP
+        if i > #BAR_BUTTONS - FIRST_ROW then first = first + b[2] + GAP end
+    end
     if type(width) ~= "number" or width <= 0 then return 1, ST.BOX_MIN, 0 end
     if width - all >= ST.BOX_MIN then return 1, width - all, 0 end
     return 2, math.max(0, width - first), all - first - GAP
 end
 
--- The buttons right to left, and the box in what Search leaves it.
+-- The buttons right to left, and the box in what they leave it.
 local function layBar(pane)
     local bar = pane.bar
     local rows = ST.BarLayout(bar:GetWidth())
     if bar.rows == rows then return end
     bar.rows = rows
     local y, after = rows == 2 and -(ST.BAR_H + GAP) or 0, nil
-    for _, spec in ipairs(BAR_BUTTONS) do
+    for i, spec in ipairs(BAR_BUTTONS) do
         local b = pane[spec[1]]
-        if rows == 2 and b == pane.searchButton then after, y = nil, 0 end   -- the first row again
+        if rows == 2 and i == #BAR_BUTTONS - FIRST_ROW + 1 then after, y = nil, 0 end   -- the first row again
         b:ClearAllPoints()
         if after then b:SetPoint("RIGHT", after, "LEFT", -GAP, 0) else b:SetPoint("TOPRIGHT", bar, "TOPRIGHT", 0, y - 1) end
         after = b
@@ -661,6 +774,8 @@ local function buildBar(pane)
     end)
     barButton(pane, "buildButton", L["Build…"], function() NS.SearchBuilder.Open() end,
         L["Fill in a form instead of typing the syntax."])
+    barButton(pane, "clearButton", L["Clear"], function() ST.ClearSearch() end,
+        L["Empty the box and the results, stop a running search, and go back to your saved and recent searches."])
     barButton(pane, "searchButton", L["Search"], function() ST.Submit(pane.box:GetText(), pane) end,
         L["Send this search. Enter does the same."])
     pane.box = buildBox(pane, bar)
@@ -762,8 +877,8 @@ end
 
 local function layHeader(pane)
     local w = pane.header:GetWidth()
-    if pane.layoutW == w then return end
-    pane.layoutW, pane.layout = w, ST.ColumnLayout(w)
+    if pane.layoutW == w and pane.layoutName == pane.nameW then return end
+    pane.layoutW, pane.layoutName, pane.layout = w, pane.nameW, ST.ColumnLayout(w, pane.nameW)
     for key, b in pairs(pane.columns) do
         local at = pane.layout[key]
         b:ClearAllPoints()
@@ -791,24 +906,34 @@ local function rowState(row)
         selected = key ~= nil and key == NS.MainWindow.CardKey() }
 end
 
+-- A row's tooltip: with an inspect, how old it is too.
+local function rowTip(row)
+    local it = row.item
+    if not (it and it.kind == "row") then return nil end
+    local p = it.row.info and NS.Store.Person(it.row.key)
+    local age = p and p.inspect and NS.CardData.Age(p.inspect.t)
+    if age then return L["Inspected %s"]:format(age) .. "\n" .. L["Click to see their card."] end
+    return L["Click to see their card."]
+end
+
 local function createRow(pane)
     return function(row)
         row.cells = {}
         for _, c in ipairs(ST.COLUMNS) do
-            if c.key ~= "known" then
+            if c.key ~= "info" then
                 local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
                 fs:SetJustifyH(c.justify or "LEFT")
                 fs:SetWordWrap(false)
                 NS.Skin.Font(fs)
-                -- the name and the class wear the class's color, written by the bind
-                if c.key ~= "class" and c.key ~= "name" then NS.Skin.Text(fs, "text.body") end
+                -- the name and the class wear the class's color and Seen its own, written by the bind
+                if c.key ~= "class" and c.key ~= "name" and c.key ~= "seen" then NS.Skin.Text(fs, "text.body") end
                 row.cells[c.key] = fs
             end
         end
-        row.known = row:CreateTexture(nil, "OVERLAY")
-        row.known:SetSize(12, 12)
-        row.known:SetTexture(NS.Icon("confirm"))
-        NS.SkinPaint(row.known, function() row.known:SetVertexColor(NS.SkinColor("text.accent")) end)
+        row.info = row:CreateTexture(nil, "OVERLAY")
+        row.info:SetSize(14, 14)
+        row.info:SetTexture(NS.Icon("eye"))
+        NS.SkinPaint(row.info, function() row.info:SetVertexColor(NS.SkinColor("text.accent")) end)
         row.group = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         row.group:SetPoint("LEFT", row, "LEFT", GAP, 0)
         row.group:SetJustifyH("LEFT")
@@ -820,9 +945,7 @@ local function createRow(pane)
         end)
         row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(self)) end)
         row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self)) end)
-        NS.Tip.Attach(row, function(self)
-            return self.item and self.item.kind == "row" and L["Click to see their card."]
-        end)
+        NS.Tip.Attach(row, rowTip)
         row.pane = pane
     end
 end
@@ -836,9 +959,9 @@ local function layRow(row, layout)
         fs:SetPoint("LEFT", row, "LEFT", at.x, 0)
         fs:SetWidth(at.w)
     end
-    local k = layout.known
-    row.known:ClearAllPoints()
-    row.known:SetPoint("CENTER", row, "LEFT", k.x + k.w / 2, 0)
+    local k = layout.info
+    row.info:ClearAllPoints()
+    row.info:SetPoint("CENTER", row, "LEFT", k.x + k.w / 2, 0)
 end
 
 local function bindPerson(row, r)
@@ -857,7 +980,9 @@ local function bindPerson(row, r)
     end
     c.guild:SetText(r.guild or "")
     c.zone:SetText(r.zone or "")
-    row.known:SetShown(r.known == true)
+    c.seen:SetText(r.new and L["new"] or L["%d×"]:format(r.seen))
+    c.seen:SetTextColor(NS.SkinColor(r.new and "sem.good" or "text.body"))
+    row.info:SetShown(r.info == true)
 end
 
 local function bindRow(pane)
@@ -871,7 +996,7 @@ local function bindRow(pane)
         if isRow then
             bindPerson(row, it.row)
         else
-            row.known:Hide()
+            row.info:Hide()
             row.group:SetText(it and it.label or "")
         end
         NS.UI.ListRow(row, rowState(row))
@@ -939,6 +1064,7 @@ function ST.PaintBar(pane)
     local st, text = NS.WhoRunner.State(), trim(pane.box:GetText())
     NS.UI.SetPrimary(pane.searchButton, not st.running or (text ~= "" and not isInHand(text, st, pane)))
     pane.saveButton:SetEnabled(ST.CanSave())
+    pane.clearButton:SetEnabled(ST.CanClear())
 end
 
 -- The sample is gone; `shows` is what the box held then. True when the text now in the box stands: the search
@@ -983,14 +1109,34 @@ local function syncBox(pane, st)
     pane.syncedText = shows == st.search and shows or nil
 end
 
+-- The widest of the names in hand, kept while the same search shows (THE NAME COLUMN).
+local function measureNames(pane, st)
+    local ruler, widest = pane.ruler, pane.nameSerial == st.serial and pane.nameW or 0
+    if not ruler then
+        ruler = pane.results:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        ruler:Hide()
+        NS.Skin.Font(ruler)
+        pane.ruler = ruler
+    end
+    for _, it in ipairs(pane.items) do
+        if it.kind == "row" then
+            ruler:SetText(it.row.name or "")
+            local w = ruler:GetStringWidth()
+            if type(w) == "number" and w > widest then widest = w end
+        end
+    end
+    pane.nameSerial, pane.nameW = st.serial, widest
+end
+
 local function paintResults(pane, st)
     paintProgress(pane, st)
-    paintHeader(pane)
     local cacheKey = st.serial .. ":" .. st.found .. ":" .. version .. ":" .. storeVersion
     if pane.cacheKey ~= cacheKey then
         pane.cacheKey = cacheKey
-        pane.items, pane.shown, pane.total = ST.View()
+        pane.items, pane.shown, pane.total, pane.fresh = ST.View()
+        measureNames(pane, st)
     end
+    paintHeader(pane)
     local text = emptyText(st, pane.shown, pane.total)
     pane.empty:SetText(text or "")
     pane.empty:SetShown(text ~= nil)
@@ -1011,6 +1157,7 @@ local function followSearch(st)
         elseif st.run ~= seenRun then
             filters = {}
         end
+        if st.run ~= seenRun then since = NS.Capture.now() end
         seenRun, aside = st.run, nil
     end
     version = version + 1
@@ -1042,7 +1189,7 @@ end
 NS.MainWindow.RegisterTab("search", {
     build = ST.Build,
     refresh = ST.Refresh,
-    footer = function(pane) return ST.FooterText(pane.shown, pane.total) end,
+    footer = function(pane) return ST.FooterText(pane.shown, pane.total), ST.FooterRight(pane.fresh) end,
     pick = pickText,
     detail = {
         build = function(host) NS.SavedDetail.Build(host) end,

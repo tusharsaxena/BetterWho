@@ -15,7 +15,9 @@ local addonName, NS = ...
 --
 -- RECENT (`recentSearches`, the same root). Every search that really started, a typed /who included
 -- (NS.WhoRunner.Start calls Saved.NoteRecent): its text and when, newest first, each text once, at most
--- RECENT_CAP. Test mode's sample world has its own list, and a search started over it is not noted.
+-- RECENT_CAP. When it is done the entry also keeps how many players it found (`found`, and `partial` when it
+-- was stopped or hit a floor, so there are more); a search still running, one dropped before any player was
+-- found and an entry from before this was kept have none. Test mode's sample world has its own list, and a search started over it is not noted.
 -- Purge history empties it (NS.Store.Purge): a search can hold a player's name.
 --
 -- A RUN IS A CLICK. Saved.Run starts the terms in NS.WhoRunner (one query sent, the rest each on a
@@ -143,7 +145,7 @@ function S.WordsOf(terms)
     return NS.WhoQuery.Words(specs)
 end
 
-local FILTER_KEYS = { "level", "class", "race", "zone", "guild", "noGuild" }
+local FILTER_KEYS = { "level", "class", "race", "zone", "guild", "noGuild", "seen", "info" }
 
 -- A copy of the Search tab's filter set `f`, nil when it filters nothing.
 local function copyFilters(f)
@@ -176,6 +178,21 @@ local function forgetRun(e)
     e.lastRun, e.found, e.queries, e.last, e.delta, e.partial = nil, nil, nil, nil, nil, nil
 end
 
+local function levelWords(v)
+    if type(v) ~= "table" then return nil end
+    return v[1] == v[2] and L["Lvl %d"]:format(v[1]) or L["Lvl %d-%d"]:format(v[1], v[2])
+end
+
+-- Filter `k`'s value `v` in words; the race, the zone and the guild are their own.
+local function filterWords(k, v)
+    if k == "level" then return levelWords(v) end
+    if k == "class" then return NS.Compat.ClassName(v) or v end
+    if k == "noGuild" then return L["No guild"] end
+    if k == "seen" then return NS.SearchTab.SeenLabel(v) end
+    if k == "info" then return NS.SearchTab.InfoLabel(v) end
+    return tostring(v)
+end
+
 --- Saved filters in words: "Lvl 55-60, Priest, Orgrimmar", or nil with none.
 --- @param f table|nil
 --- @return string|nil
@@ -184,15 +201,7 @@ function S.FiltersText(f)
     local parts = {}
     for _, k in ipairs(FILTER_KEYS) do
         local v = f[k]
-        if k == "level" and type(v) == "table" then
-            parts[#parts + 1] = v[1] == v[2] and L["Lvl %d"]:format(v[1]) or L["Lvl %d-%d"]:format(v[1], v[2])
-        elseif k == "class" and v then
-            parts[#parts + 1] = NS.Compat.ClassName(v) or v
-        elseif k == "noGuild" and v then
-            parts[#parts + 1] = L["No guild"]
-        elseif v and k ~= "level" then
-            parts[#parts + 1] = tostring(v)
-        end
+        if v then parts[#parts + 1] = filterWords(k, v) end
     end
     if #parts == 0 then return nil end
     return table.concat(parts, ", ")
@@ -209,7 +218,8 @@ end
 
 -- ── the recent searches ─────────────────────────────────────────────────────────────────────
 
---- The recent searches, newest first (see RECENT): { { text, t }, ... }, read, never write.
+--- The recent searches, newest first (see RECENT): { { text, t, found|nil, partial|nil }, ... },
+--- read, never write.
 --- @return table[]
 function S.Recent() return NS.Store.RecentSearches() end
 
@@ -224,6 +234,41 @@ function S.NoteRecent(text, t)
     end
     table.insert(list, 1, { text = text, t = t or time() })
     for i = #list, S.RECENT_CAP + 1, -1 do list[i] = nil end
+end
+
+--- WHO_DONE: keep on the search's recent entry how many players it found (see RECENT).
+function S.StampRecent()
+    local st = NS.WhoRunner.State()
+    if st.sample or not st.search or NS.TestData.IsShown() then return end
+    if st.stopped and st.found == 0 then return end
+    for _, r in ipairs(S.Recent()) do
+        if r.text == st.search then
+            r.found, r.partial = st.found, (st.stopped or st.floorHit) and true or nil
+            return
+        end
+    end
+end
+
+--- Drop the recent search `text`. False when it is not listed.
+--- @param text string
+--- @return boolean
+function S.RemoveRecent(text)
+    local list = S.Recent()
+    for i, r in ipairs(list) do
+        if r.text == text then
+            table.remove(list, i)
+            changed()
+            return true
+        end
+    end
+    return false
+end
+
+--- Drop every recent search.
+function S.ClearRecent()
+    local list = S.Recent()
+    for i = #list, 1, -1 do list[i] = nil end
+    changed()
 end
 
 -- ── making and changing ─────────────────────────────────────────────────────────────────────
@@ -456,7 +501,8 @@ function S.DeltaLines(e)
     return out
 end
 
---- How many players the last run found: "143", "50+" for a partial run, "" before the first one.
+--- How many players the last run of a saved or a recent search found: "143", "50+" for a partial run, ""
+--- when it is not known.
 --- @param e table
 --- @return string
 function S.FoundText(e)
@@ -473,16 +519,22 @@ function S.NewText(e)
     return n > 0 and L["+%d new"]:format(n) or nil
 end
 
---- The list's Last run cell: "10 min", "now" or "never".
---- @param e table
+--- How long ago `t` was, for a Last run cell: "10 min", "now" or "never" (nil).
+--- @param t number|nil
 --- @param now number|nil
 --- @return string
-function S.LastRunText(e, now)
-    if not (e and e.lastRun) then return L["never"] end
-    local secs = (now or time()) - e.lastRun
+function S.SinceText(t, now)
+    if not t then return L["never"] end
+    local secs = (now or time()) - t
     if secs < 60 then return L["now"] end
     return NS.CardData.Span(secs)
 end
+
+--- A saved search's Last run cell.
+--- @param e table
+--- @param now number|nil
+--- @return string
+function S.LastRunText(e, now) return S.SinceText(e and e.lastRun, now) end
 
 -- ── running ─────────────────────────────────────────────────────────────────────────────────
 
@@ -594,7 +646,10 @@ end
 -- The runner's WHO_DONE stamps a saved run. On this file's own bus target (architecture-§4), which the
 -- bus record takes down with the addon and replays on the stand-up (core/Bus.lua).
 S.__ev = NS.NewBusTarget()
-if S.__ev then S.__ev:RegisterMessage(NS.MSG.WHO_DONE, function() S.OnDone() end) end
+if S.__ev then S.__ev:RegisterMessage(NS.MSG.WHO_DONE, function()
+    S.OnDone()
+    S.StampRecent()
+end) end
 
 NS.STAND_UP[#NS.STAND_UP + 1] = function() S.Remind() end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() pending = nil end
