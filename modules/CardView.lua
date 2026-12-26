@@ -4,7 +4,7 @@ local _, NS = ...
 -- band and mark, the name, the identity line, the guild, the stars), the tag chips, the four figures, the gear grid,
 -- the talents, the whereabouts lines and the note. They draw modules/CardData.lua's model. The windows
 -- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, ModalList.lua) use the small ones: Text,
--- BuildSection, PaintPairs, ItemTip, Scroller.
+-- BuildSection, PaintPairs, ItemTip, Scroller; modules/SavedDetail.lua uses FigureBox.
 --
 -- THE SHAPE of every piece: `BuildX(parent)` makes its frame once, hidden, and `PaintX(part, data,
 -- width)` fills it for a body `width` wide and answers the height it used, 0 when there is nothing to
@@ -627,21 +627,35 @@ end
 
 -- ── the four figures ────────────────────────────────────────────────────────────────────────
 
---- The figures' row, `cells` by CV.STATS' keys, each a `value` over its label.
+--- A box with one figure (skinning-§12): the skin's Card as it is, `label` first in muted letters, the figure
+--- (`value`) under it in the highlight color, or in `token` for one whose color says something.
+--- @param parent table
+--- @param h number its height
+--- @param inset number the label's gap to the top, and the figure's to the bottom
+--- @param label string
+--- @param template string the figure's font object
+--- @param token string|nil
+--- @return table
+function CV.FigureBox(parent, h, inset, label, template, token)
+    local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    c:SetHeight(h)
+    NS.Skin.Card(c)
+    c.label = CV.Text(c, nil, "text.muted")
+    c.label:SetPoint("TOP", c, "TOP", 0, -inset)
+    c.label:SetText(label)
+    c.value = CV.Text(c, template, token or "text.highlight")
+    c.value:SetPoint("BOTTOM", c, "BOTTOM", 0, inset)
+    return c
+end
+
+--- The figures' row, `cells` by CV.STATS' keys, each a FigureBox.
 --- @param parent table
 --- @return table
 function CV.BuildStats(parent)
     local part = newPart(parent)
     part.cells = {}
     for _, id in ipairs(CV.STATS) do
-        local c = CreateFrame("Frame", nil, part, "BackdropTemplate")
-        c:SetHeight(STAT_H)
-        NS.Skin.Panel(c, { inset = true })
-        c.value = CV.Text(c, "GameFontNormal", "text.heading")
-        c.value:SetPoint("TOP", c, "TOP", 0, -6)
-        c.label = CV.Text(c, nil, "text.muted")
-        c.label:SetPoint("BOTTOM", c, "BOTTOM", 0, 6)
-        c.label:SetText(STAT_LABEL[id])
+        local c = CV.FigureBox(part, STAT_H, 6, STAT_LABEL[id], "GameFontNormal")
         NS.Tip.Attach(c, function(self) return self.tip end)
         part.cells[id] = c
     end
