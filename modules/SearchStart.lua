@@ -106,8 +106,8 @@ local function createRow(t)
             if row.item then t.run(row.item) end
         end, { height = P.ROW_H - 4, primary = t.primary, tip = L["Runs this search now."] })
         row:SetScript("OnClick", function(self) if self.item and t.click then t.click(self.item) end end)
-        row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(t, self)) end)
-        row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(t, self)) end)
+        row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(t, self)) end)
+        row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(t, self)) end)
         NS.Tip.Attach(row, function(self) return self.item and t.tip(self.item) end)
     end
 end
@@ -131,7 +131,7 @@ local function bindRow(t)
         layRow(row, t.head.layout)
         for key, value in pairs(item and t.cells(item) or {}) do row.cells[key]:SetText(value) end
         row.run:SetShown(item ~= nil)
-        NS.Skin.ListRow(row, rowState(t, row))
+        NS.UI.ListRow(row, rowState(t, row))
     end
 end
 

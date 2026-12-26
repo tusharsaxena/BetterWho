@@ -179,31 +179,44 @@ local function groupRows(tree)
   return rows, ids
 end
 
--- The points spent in one group's row: its id and its first currency's `spent`, or nil.
+-- The points spent in one group's row: its id and its first currency's `spent`, 0 for a row that plainly
+-- has no currency or no `spent`; nil when any of it is secret or sealed.
 local function groupSpent(info)
   info = readable(info)
   local id = info and plainNumber(info.traitNodeGroupID)
-  local list = id and readable(info.currencyInfos)
-  local first = list and readable(list[1])
-  local spent = first and plainNumber(first.spent)
+  if not id then return nil end
+  local list = info.currencyInfos
+  if list == nil then return id, 0 end
+  list = readable(list)
+  if not list then return nil end
+  if list[1] == nil then return id, 0 end
+  local first = readable(list[1])
+  if not first then return nil end
+  if first.spent == nil then return id, 0 end
+  local spent = plainNumber(first.spent)
   if not spent then return nil end
   return id, spent
 end
 
+-- WoW Forever leaves a tree nobody put a point in out of its answer (measured 2026-12-26: 13 stored splits,
+-- none with an empty tree, and 28 inspects with no split), so a tree with no row has 0 points. With no point
+-- anywhere there is no split to show.
 local function foreverTrees(config, tree)
   local rows, ids = groupRows(tree)
   if not rows then return nil end
   local infos = readable(ask(member(_G.C_Traits, "GetGroupCurrencyInfo"), config, ids))
-  local spent, out = {}, {}
+  local spent, out, total = {}, {}, 0
   for _, info in ipairs(infos or {}) do
     local id, points = groupSpent(info)
-    if id then spent[id] = points end
+    if not id then return nil end
+    spent[id] = points
   end
   for i, r in ipairs(rows) do
-    if not (r.name and spent[r.id]) then return nil end
-    out[i] = { name = r.name, icon = r.icon, points = spent[r.id] }
+    if not r.name then return nil end
+    out[i] = { name = r.name, icon = r.icon, points = spent[r.id] or 0 }
+    total = total + out[i].points
   end
-  return out
+  return total > 0 and out or nil
 end
 
 -- The tree's currencies as { id, spent } in the client's order (the class's first, then the

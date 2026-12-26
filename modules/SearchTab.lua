@@ -818,8 +818,8 @@ local function createRow(pane)
             local it = self.item
             if it and it.kind == "row" then NS.MainWindow.ShowCard(it.row.key) end
         end)
-        row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(self)) end)
-        row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(self)) end)
+        row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(self)) end)
+        row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self)) end)
         NS.Tip.Attach(row, function(self)
             return self.item and self.item.kind == "row" and L["Click to see their card."]
         end)
@@ -874,7 +874,7 @@ local function bindRow(pane)
             row.known:Hide()
             row.group:SetText(it and it.label or "")
         end
-        NS.Skin.ListRow(row, rowState(row))
+        NS.UI.ListRow(row, rowState(row))
     end
 end
 

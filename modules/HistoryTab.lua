@@ -585,8 +585,8 @@ local function createRow(row)
     NS.Skin.Text(row.group, "text.heading")
     if row.RegisterForClicks then row:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
     row:SetScript("OnClick", onRowClick)
-    row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(self)) end)
-    row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(self)) end)
+    row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(self)) end)
+    row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self)) end)
     NS.Tip.Attach(row, rowTip, rowTipTitle)
 end
 
@@ -642,7 +642,7 @@ local function bindRow(pane)
             row.group:SetText(it and it.label or "")
             row.fold:SetTexture(NS.Icon(it and it.collapsed and "chevron-right" or "chevron-down"))
         end
-        NS.Skin.ListRow(row, rowState(row))
+        NS.UI.ListRow(row, rowState(row))
     end
 end
 

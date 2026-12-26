@@ -206,8 +206,8 @@ local function createRow(row)
     row.more:SetPoint("LEFT", row.name, "RIGHT", 8, 0)
     row.more:SetPoint("RIGHT", row, "RIGHT", -4, 0)
     row:SetScript("OnClick", function(self) if self.key then NS.MainWindow.ShowCard(self.key) end end)
-    row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(self)) end)
-    row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(self)) end)
+    row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(self)) end)
+    row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self)) end)
     NS.Tip.Attach(row, L["Click to see their card."])
 end
 
@@ -223,7 +223,7 @@ local function bindRow(host)
         if p.level then parts[1] = tostring(p.level) end
         if p.lastZone then parts[#parts + 1] = p.lastZone end
         row.more:SetText(table.concat(parts, " · "))
-        NS.Skin.ListRow(row, rowState(row))
+        NS.UI.ListRow(row, rowState(row))
     end
 end
 

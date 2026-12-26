@@ -522,8 +522,8 @@ local function listHost(parent, above)
 end
 
 local function hover(row, selectedFn)
-    row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(self, selectedFn(self))) end)
-    row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(self, selectedFn(self))) end)
+    row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(self, selectedFn(self))) end)
+    row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self, selectedFn(self))) end)
 end
 
 -- Whether `fs`'s text is wider than the `width` it is drawn in.
@@ -573,7 +573,7 @@ local function bindGuildRow(view)
         c.max:SetText(it and tostring(it.max) or "")
         c.active:SetText(it and tostring(it.active) or "")
         c.last:SetText(it and age(it.last) or "")
-        NS.Skin.ListRow(row, rowState(row, guildSelected(row)))
+        NS.UI.ListRow(row, rowState(row, guildSelected(row)))
     end
 end
 
@@ -666,7 +666,7 @@ local function bindRecruitRow(view)
         fillRecruitCells(row.cells, it)
         row.whisper:SetShown(it ~= nil)
         row.invite:SetShown(it ~= nil and view.canInvite == true)
-        NS.Skin.ListRow(row, rowState(row, recruitSelected(row)))
+        NS.UI.ListRow(row, rowState(row, recruitSelected(row)))
     end
 end
 
@@ -859,7 +859,7 @@ local function memberBind(host)
         classCell(c.class, it and it.class)
         c.last:SetText(it and age(it.last) or "")
         c.zone:SetText(it and it.zone or "")
-        NS.Skin.ListRow(row, rowState(row, recruitSelected(row)))
+        NS.UI.ListRow(row, rowState(row, recruitSelected(row)))
     end
 end
 

@@ -125,6 +125,19 @@ test("ui_checkbox: a box and a label with no backdrop, painted by SetChecked and
     assertEqual((NS.Tip.Read(c)), "At login")
 end)
 
+test("ui_list_row: the picked row has a black ground and an accent outline, and a pooled row loses them", function()
+    local row = M.CreateFrame("Frame", nil, M.UIParent)
+    NS.UI.ListRow(row, { stripe = true })
+    assertEqual(row.pickMark, nil, "nothing is built for a row never picked")
+    NS.UI.ListRow(row, { stripe = true, selected = true })
+    -- red under: the skin's own faint selection wash
+    assertTrue(row.pickMark:IsShown() and row.pickGround:IsShown())
+    assertEqual(#row.pickMark.edges, 4)
+    NS.UI.ListRow(row, { stripe = true, hover = true })
+    assertEqual(row.pickMark:IsShown(), false)
+    assertEqual(row.pickGround:IsShown(), false)
+end)
+
 test("ui_picktext: an empty pane's line is centered and muted", function()
     local fs = NS.UI.PickText(M.CreateFrame("Frame", nil, M.UIParent), "Pick a guild")
     assertEqual(fs:GetText(), "Pick a guild")

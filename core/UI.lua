@@ -113,6 +113,49 @@ function UI.Checkbox(parent, words, onClick, opts)
     return b
 end
 
+local MARK_BAR = 4   -- the picked row's left bar
+
+local function buildMark(row)
+    local m = CreateFrame("Frame", nil, row)
+    m:SetAllPoints(row)
+    m:EnableMouse(false)
+    m:SetFrameLevel(math.max(0, row:GetFrameLevel()))
+    row.pickGround = row:CreateTexture(nil, "BACKGROUND", nil, 7)
+    row.pickGround:SetAllPoints(row)
+    local function edge(a, b, w, h)
+        local t = m:CreateTexture(nil, "OVERLAY")
+        t:SetPoint(a, row, a, 0, 0)
+        t:SetPoint(b, row, b, 0, 0)
+        if w then t:SetWidth(w) end
+        if h then t:SetHeight(h) end
+        return t
+    end
+    m.edges = { edge("TOPLEFT", "BOTTOMLEFT", MARK_BAR), edge("TOPRIGHT", "BOTTOMRIGHT", 1),
+        edge("TOPLEFT", "TOPRIGHT", nil, 1), edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1) }
+    row.pickMark = m
+    NS.SkinPaint(row, function()
+        local r, g, b, a = NS.SkinColor("bw.rowSel")
+        if r then row.pickGround:SetColorTexture(r, g, b, a or 1) end
+        r, g, b = NS.SkinColor("text.accent")
+        for _, t in ipairs(m.edges) do if r then t:SetColorTexture(r, g, b, 1) end end
+    end)
+end
+
+--- Paint a list row (NS.Skin.ListRow's stripe and hover), and the picked one apart from every other: a black
+--- ground with an accent outline and a thick left edge, on which every class color still reads. Every list of
+--- the addon paints its rows here.
+--- @param row table
+--- @param state table { stripe, hover, selected }
+function UI.ListRow(row, state)
+    local on = state.selected == true
+    NS.Skin.ListRow(row, { stripe = state.stripe == true and not on, hover = state.hover == true and not on })
+    if on and not row.pickMark then buildMark(row) end
+    if row.pickMark then
+        row.pickMark:SetShown(on)
+        row.pickGround:SetShown(on)
+    end
+end
+
 --- The one centered, muted line of an empty pane ("Pick a player to see their card.").
 --- @param host table
 --- @param words string

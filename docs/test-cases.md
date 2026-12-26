@@ -240,13 +240,14 @@ Total.
 - slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
 - slash: the /bw check reads the client's hash cache and any alias case
 
-### test_ui.lua (7)
+### test_ui.lua (8)
 
 - tip_hover: Attach shows the title and the text on hover, reads a function each time, and hides its own
 - tip_placement: a chrome control's tooltip is asked above it, a body one's beside the window
 - ui_button_tone: Continue's green and Stop's red fill only while they can be pressed, on every skin
 - ui_button_primary: the next step wears the skin's own primary button
 - ui_checkbox: a box and a label with no backdrop, painted by SetChecked and clicked anywhere
+- ui_list_row: the picked row has a black ground and an accent outline, and a pooled row loses them
 - ui_picktext: an empty pane's line is centered and muted
 - ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
 
@@ -534,7 +535,7 @@ Total.
 - compat: the worn item's id tells a hidden one from none, and the item load request is guarded
 - compat: a PvP rank's own title by side and sex, and the player's side
 
-### test_compat_inspect.lua (15)
+### test_compat_inspect.lua (16)
 
 - compat_title: the name's place in UnitPVPName's answer is a %s, wherever it stands
 - compat_title: on WoW Forever the answer may hold only the first name
@@ -542,6 +543,7 @@ Total.
 - compat_unit_player: the title, the rank and the faction come with the unit; a rank never without its guild
 - compat_mplus: Retail's season rating; 0, a secret and a raise are unknown, and WoW Forever is never asked
 - compat_trees: each client's trees in order with the points spent
+- compat_trees: WoW Forever leaves an empty tree out of its answer, which is 0 points
 - compat_trees: one unreadable tree is no split at all, and a sealed table is never indexed
 - compat_pvp: the honor level and kills on both clients, the ratings on Retail, a zero rating left out
 - compat_inspect_window: Blizzard's talent window over an inspected player counts as inspecting
@@ -788,7 +790,7 @@ Total.
 | test_whohook.lua | 7 |
 | test_hooks.lua | 8 |
 | test_slash.lua | 9 |
-| test_ui.lua | 7 |
+| test_ui.lua | 8 |
 | test_window.lua | 17 |
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 17 |
@@ -805,7 +807,7 @@ Total.
 | test_saved.lua | 12 |
 | test_tips.lua | 7 |
 | test_compat.lua | 14 |
-| test_compat_inspect.lua | 15 |
+| test_compat_inspect.lua | 16 |
 | test_sim.lua | 16 |
 | test_testdata.lua | 22 |
 | test_launcher.lua | 4 |
@@ -828,4 +830,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **594** |
+| **Total** | **596** |
