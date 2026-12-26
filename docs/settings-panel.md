@@ -17,7 +17,7 @@
 - **Ka0s Better Who**: the landing page (options-ui-§5).
 - **General**
   - *Master controls*: Enable Ka0s Better Who, Scale, Opacity, Lock frame, Minimap button, Test mode,
-    Sim mode, Debug console; then Reset position and Reset all settings.
+    Sim mode, Debug console; then Reset position (the window and the popup card) and Reset all settings.
   - *Window*: Fade windows, Fade in, Fade out (options-ui-§24).
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
   - *Keybindings*: Toggle Better Who window.
@@ -35,7 +35,8 @@
     timeout (seconds) (`search.replyTimeout`, 2 to 30). The two switches call `NS.WhoHook.Sync`.
 - **Card**
   - *Gear*: Inspect automatically (`capture.inspect`, grayed while Record in the open world is off),
-    Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
+    Inspect nearby players (`capture.inspectNearby`, grayed while Inspect automatically or Record in the
+    open world is off), Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
     automatically is off).
 - **Hooks**
   - *Popup card*: Shift-click a name in chat (`hooks.shiftClick`), Show Better Who on chat name menus
@@ -53,7 +54,7 @@
     last confirmed value back. The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
     would lower a retention, and refuses in combat on the press and the accept; one that only raises
     or keeps them resets at once. Reset all settings asks its own confirmation. Either bulk write then
-    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`) and refuses in combat on the press and the accept.
+    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`), takes the recent searches too, keeps notes, tags and saved searches, and refuses in combat on the press and the accept.
 - **Profiles**: AceDBOptions.
 
 ## Builder's calls (BW-SETTINGS)
@@ -66,7 +67,8 @@
   *Reply timeout* (`NS.WhoRunner.TIMEOUT`, 5 seconds; the shift-click's wait, `NS.Hooks.REPLY_WINDOW`,
   stays the timeout plus 2) and *Re-inspect delay* (`NS.Inspect.TTL`, 3600 seconds). Both are cached
   on those fields by `NS.PageRows.ApplyCache` (options-ui-§29): the rows' onChange, `OnInitialize`
-  and every profile event call it.
+  and every profile event call it. The three switches a nearby inspect needs are cached beside them as one
+  flag, `NS.Inspect.NEARBY_ON`, since every nameplate asks it.
 - The retention is account-wide, like the history it prunes (the owner's ruling of 2026-12-25; it began in the
   profile, where the profile with the shortest value decided every prune). Its rows write `global.retention`,
   a profile reset or copy leaves them alone, and schema step 3 lifted the old profile values (the longest wins).
@@ -81,10 +83,14 @@
 | The prune's pace | `modules/Capture.lua` `PRUNE_DELAY`, `PRUNE_MS`, `PRUNE_STEP` | 10 seconds after login, 4 ms a slice, a slice a frame | A frame-budget value with no player meaning | The perf budgets change | 2026-12-25, BW-SETTINGS |
 | The server's rows per `/who` reply | `modules/WhoRunner.lua` `Runner.CAP` | 50 | A client limit (P-WHO3) | The server changes its cap | 2026-12-25, BW-SETTINGS |
 | The chat's quiet time after a reply | `modules/WhoHook.lua` `Hook.GRACE` | 2 seconds | A value with no player meaning: it only covers a chat line that trails the reply | A player sees a stray `/who` line | 2026-12-25, BW-SETTINGS |
+| The nearby pass's pacing | `modules/Inspect.lua` `NEARBY_SPACING`, `NEARBY_QUEUE`, `HONOR_WAIT` | 10 seconds, 8 players, 1.5 seconds | Client limits on inspect traffic shared with every addon; the pass must never be felt | The client relaxes its inspect throttle | 2026-12-26, UX redesign X1 |
+| The nearby inspects kept | `modules/Store.lua` `Store.NEARBY_CAP` | 500 inspects | Keeps the saved file and its load small in a crowded city; anyone with a note, a tag, a group with you or a fuller inspect is not counted | Players ask for more | 2026-12-26, UX redesign X1 |
 | The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
 | Group entries and loot per person | `modules/Store.lua` `GROUPS_CAP`, `LOOT_CAP` | 50 groups, 30 items a group | A storage bound with no player meaning | A player asks for a longer With you timeline | 2026-12-25, BW-SETTINGS |
-| Names listed in a saved search's change line | `modules/Saved.lua` `S.NAMES_SHOWN` | 8 | Complex window geometry (options-ui-§25): the Saved tab's detail line | A player asks for more names | 2026-12-25, BW-SETTINGS |
-| The popup card's place | `modules/Popup.lua` | beside the cursor, nothing saved | The card opens where the click was (spec §5, builder's call of BW-POPUP) | A player asks for a remembered spot | 2026-12-25, BW-SETTINGS |
+| Names listed in a saved search's change line | `modules/Saved.lua` `S.NAMES_SHOWN` | 8 | Complex window geometry (options-ui-§25): the tooltips of a saved search's three figures | A player asks for more names | 2026-12-25, BW-SETTINGS |
+| Recent searches kept | `modules/Saved.lua` `S.RECENT_CAP` | 10 | A short list beside the saved ones; what matters is saved | A player asks for more | 2026-12-26, UX redesign |
+| *My level*'s span in the Build window | `modules/SearchBuilder.lua` `B.MY_LEVEL` | 5 levels either side | A starting point; both level boxes can be typed over | A player asks for another span | 2026-12-26, UX redesign (builder's call) |
+| When a filter menu opens by letter | `modules/LetterMenu.lua` `FLAT`, `SHARE`, `MAX_ROWS` | past 20 names, 12 sharing a group, 30 rows a level | Complex window geometry (options-ui-§25): the popup menu does not scroll | The library's menu scrolls | 2026-12-26, UX redesign |
 | The window's internal geometry | `modules/SplitPane.lua`, the tab files' column widths and row heights | as drawn | Complex window geometry (options-ui-§25) | The window gains a compact mode | 2026-12-25, BW-SETTINGS |
 
 No settings coverage pass (`docs/settings-coverage/`) has run yet, so this register is the builder's

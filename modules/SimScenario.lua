@@ -154,6 +154,12 @@ function P.InventoryItemLink(_, unit, slot)
     return g and g.items[slot] or nil
 end
 
+-- A sample item's link is always there, so its id is the link's own and no slot is ever pending.
+function P.InventoryItemID(_, unit, slot)
+    local link = P.InventoryItemLink(nil, unit, slot)
+    return link and tonumber(link:match("|Hitem:(%d+)")) or nil
+end
+
 function P.InspectItemLevel(_, unit)
     local w = Host.World()
     local g = w and w.gear[unit]
@@ -167,6 +173,10 @@ function P.InspectSpecID(_, unit)
 end
 
 function P.InspectTalents() return nil end
+-- The client's own answers are about a real player, so a session never asks them.
+function P.InspectTrees() return nil end
+function P.InspectPvP() return nil end
+function P.MythicPlusRating() return nil end
 -- A sample person has no Raider.IO profile; the client's addon is never asked about one.
 function P.RaiderIOProfile() return nil end
 

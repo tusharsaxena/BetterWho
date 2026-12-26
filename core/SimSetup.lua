@@ -2,7 +2,7 @@ local addonName, NS = ...
 -- core/SimSetup.lua — the simulator's answer seam, on LibKa0s-Sim-1.0 (library-stack-§7; the host
 -- contract H1-H10 is in libs/LibKa0s's docs/api/Sim/), the Sim mode pair and the sample characters.
 --
--- THE SEAM. At load, straight after core/Compat.lua and before any other file can read a member
+-- THE SEAM. At load, straight after core/Compat.lua, core/CompatInspect.lua and before any other file can read a member
 -- (the LOAD-BEARING TOC slot, host contract H2), Sim:NewSeam wraps every NS.Compat function member
 -- in place, once, except the PURE ones below. While a simulation session runs, a wrapped member asks
 -- the simulator's provider first; idle, it calls straight through to the live member, so the whole
@@ -11,15 +11,17 @@ local addonName, NS = ...
 -- wrap; the seam's Unwrapped() lists it.
 --
 -- PURE. Which client this is (IsForever, IsRetail, ClientKey, ForClient) and how this client spells
--- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey) are facts of the install, not of
+-- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey), and the player's own class
+-- (PlayerClass), are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
--- (Classes, ClassName, ClassColor, MaxLevel), the card's item and spec reads (SpecName, ItemIcon,
+-- (Classes, ClassName, ClassColor, MaxLevel), the card's item and spec reads (SpecName, SpecIcon, ItemIcon,
 -- QualityColor), the menu registration (ModifyMenus), the client's GlobalStrings
 -- (GlobalString), the hooks' installs (HookNotifyInspect, HookSetItemRef, HookApplicantMember) and Blizzard's /who surfaces
 -- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter). The /who reads (SendWho,
 -- WhoCount, WhoInfo, DefaultWhoQuery), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
--- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InspectItemLevel, InspectSpecID,
--- InspectTalents), Races (which reads the player's faction), the sighting reads (UnitGUID,
+-- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InventoryItemID, RequestItemData,
+-- InspectItemLevel, InspectSpecID, InspectTalents, InspectTrees, HasInspectPvP, InspectPvP), what a unit
+-- shows (UnitTitle, UnitGuild, UnitFaction, MythicPlusRating), Races (which reads the player's faction), the sighting reads (UnitGUID,
 -- UnitPlayer, ZoneText, GroupUnits), the instance read (InstanceInfo) and the card's Raider.IO read
 -- and actions (RaiderIOProfile, SendTell, InviteByName, AddFriend, AddIgnore) and the recruiting view's
 -- (OpenWhisper, CanGuildInvite, GuildInvite) are wrapped, so a simulation can script /who replies, the
@@ -27,8 +29,8 @@ local addonName, NS = ...
 --
 -- GUARDED. Every outward member answers the guard while a session runs, never the client, so a
 -- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*): the /who
--- query and its routing (the scenario's provider records the query instead), the inspect request and
--- its release, and the card's and the recruiting view's actions, which print one line instead.
+-- query and its routing (the scenario's provider records the query instead), the inspect request, its
+-- release and the item load request, and the card's and the recruiting view's actions, which print one line instead.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.
@@ -44,9 +46,9 @@ NS.SimHost = NS.SimHost or {}
 -- The members that answer for nobody. Never wrapped.
 local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
-  RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true,
+  RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true, PlayerClass = true,
   IsSecret = true, Classes = true, ClassName = true, ClassColor = true, MaxLevel = true, ModifyMenus = true,
-  SpecName = true, ItemIcon = true, QualityColor = true,
+  SpecName = true, SpecIcon = true, ItemIcon = true, QualityColor = true,
   GlobalString = true, HookNotifyInspect = true, HookSetItemRef = true, HookApplicantMember = true,
   WhoListFrames = true, SlashWho = true, SetSlashWho = true, WhoListDisabled = true, AddChatFilter = true,
 }
@@ -59,6 +61,7 @@ end
 local function quietly() return true end
 local GUARDED = {
   SendWho = quietly, SetWhoToUi = quietly, NotifyInspect = quietly, ClearInspectPlayer = quietly,
+  RequestItemData = quietly,
   SendTell = simulatedAction, OpenWhisper = simulatedAction, InviteByName = simulatedAction,
   AddFriend = simulatedAction, AddIgnore = simulatedAction, GuildInvite = simulatedAction,
 }

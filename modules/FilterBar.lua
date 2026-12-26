@@ -1,18 +1,24 @@
 local _, NS = ...
 -- modules/FilterBar.lua — NS.FilterBar, the filter bar the History and Insights tabs share (spec §7:
 -- "the same filter bar; every figure follows it"). Two rows: Group by (History only), Date, the search
--- box, Save, Reset and Clear; then the six dimension menus (Source, Zone, Class, Level, Guild, Seen
--- by) and Export. It draws a view of modules/HistoryView.lua's and changes it only through the
--- tab's own `set`, so each tab keeps its own live and saved view.
+-- box, Save, Reset, Clear and Export; then the six dimension menus (Source, Zone, Class, Level, Guild,
+-- Seen by). It draws a view of modules/HistoryView.lua's and changes it only through the tab's own
+-- `set`, so each tab keeps its own live and saved view.
+--
+-- A FILTER IN FORCE (a dimension, or a period) shows: its button is outlined and lettered in the skin's
+-- accent, and a class or a character of the player's own reads in its class color (FB.Tint). The
+-- class colors come from NS.Compat.ClassColor; a character's class from NS.Store.CharClass, nil until
+-- it has logged in once. The Class and Seen by menus color their rows the same way, and the Guild and
+-- Zone menus open by letter once they are long (NS.LetterMenu).
 --
 -- A BAR SPEC is { tab, group = boolean, set = fn(field, value), options = fn() -> the last gather's
--- or tally's `options` (or nil), save, reset, clear, export = fn() }. FilterBar.Build makes the bar
+-- or tally's `options` (or nil), save, reset, clear, export = fn(), exportTip }. FilterBar.Build makes the bar
 -- into a pane (fields `pane.groupButton` when grouped, `dateButton`, `box`, `saveButton`,
 -- `resetButton`, `clearButton`, `dims[dim]`, `exportButton`, `dimRow`) and answers its frame;
 -- FilterBar.Paint writes the buttons' words and keeps the box in step with the view.
 --
 -- LOAD ORDER. Before modules/HistoryTab.lua and modules/InsightsTab.lua, which call it at call time;
--- it reads modules/HistoryView.lua at call time. No file-scope dependency.
+-- it reads modules/HistoryView.lua, modules/LetterMenu.lua and core/UI.lua at call time. No file-scope dependency.
 
 NS.FilterBar = NS.FilterBar or {}
 local FB = NS.FilterBar
@@ -25,33 +31,74 @@ FB.DIMS = { "source", "zone", "class", "level", "guild", "by" }
 FB.DIM_LABEL = { source = L["Source"], zone = L["Zone"], class = L["Class"], level = L["Level"],
     guild = L["Guild"], by = L["Seen by"] }
 
+local DIM_TIP = {
+    source = L["Only sightings from one source. The outline means this filter is on."],
+    zone   = L["Only sightings in one zone. The outline means this filter is on."],
+    class  = L["Only players of one class. The outline means this filter is on."],
+    level  = L["Only players in one level range. The outline means this filter is on."],
+    guild  = L["Only one guild, or players without one. The outline means this filter is on."],
+    by     = L["Only what one of your characters saw. The outline means this filter is on."],
+}
+local MENU_W = 124   -- the Group and Date buttons
+-- The look of a filter in force: the plain button with its edge and words in the accent.
+local ON_LOOK = { tokens = { border = "text.accent", text = "text.accent" } }
+
 local GAP = FB.GAP
 
---- A skinned bar button `width` wide with its label in `b.text`.
---- @return table
-function FB.Button(parent, width, text, onClick)
-    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    b:SetSize(width, FB.BAR_H - 2)
-    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    NS.Skin.Font(fs)
-    fs:SetPoint("LEFT", b, "LEFT", 4, 0)
-    fs:SetPoint("RIGHT", b, "RIGHT", -4, 0)
-    fs:SetWordWrap(false)
-    fs:SetText(text)
-    b.text = fs
-    b:SetScript("OnClick", onClick)
-    NS.Skin.Button(b)
-    return b
+-- A bar button; `tip` its tooltip. The tooltip's title is `tipTitle` (the menus: the button's own words,
+-- which a narrow window cuts).
+local function button(parent, width, text, onClick, tip, tipTitle)
+    return NS.UI.Button(parent, width, text, onClick,
+        { height = FB.BAR_H - 2, tip = tip, tipTitle = tipTitle, tipPlace = "chrome" })
+end
+
+local function ownWords(b) return b.text:GetText() end
+
+--- `text` wrapped in a color, for one part of a line.
+--- @param text string
+--- @param r number|nil nil leaves the text as it is
+--- @return string
+function FB.Tint(text, r, g, b)
+    if not r then return text end
+    local function hex(x) return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5) end
+    return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), text)
+end
+
+--- The class behind a Class or Seen by value: the token itself, or the character's class (nil when not
+--- known, and for every other dimension).
+--- @param dim string
+--- @param value any
+--- @return string|nil
+function FB.ClassOf(dim, value)
+    if dim == "class" then return value end
+    if dim == "by" then return NS.Store.CharClass(value) end
+    return nil
 end
 
 -- ── the menus ───────────────────────────────────────────────────────────────────────────────
 
-local function radio(spec, field, options, isSel)
+-- The dimensions whose menu opens by letter once it is long.
+local BY_LETTER = { guild = true, zone = true }
+
+--- A dimension's radio rows: Any, then `options`, each setting `field` through `spec.set`. The Search
+--- tab's Filter menu draws its own with it.
+--- @param spec table { set = fn(field, value) }
+--- @param field string
+--- @param options table[] { value, label } each
+--- @param isSel function isSel(value) -> boolean, nil for Any
+--- @return table[]
+function FB.Radio(spec, field, options, isSel)
+    local function row(o)
+        local r, g, b = NS.Compat.ClassColor(FB.ClassOf(field, o.value))
+        return { label = o.label, radio = true, selected = isSel(o.value), color = r and { r, g, b } or nil,
+            onClick = function() spec.set(field, o.value) end }
+    end
     local rows = { { label = L["Any"], radio = true, selected = isSel(nil),
         onClick = function() spec.set(field, nil) end } }
-    for _, o in ipairs(options) do
-        rows[#rows + 1] = { label = o.label, radio = true, selected = isSel(o.value),
-            onClick = function() spec.set(field, o.value) end }
+    if BY_LETTER[field] then
+        for _, r in ipairs(NS.LetterMenu.Rows(options, row)) do rows[#rows + 1] = r end
+    else
+        for _, o in ipairs(options) do rows[#rows + 1] = row(o) end
     end
     return rows
 end
@@ -70,15 +117,15 @@ function FB.DimRows(spec, dim)
     local v = HV.View(spec.tab)
     local options = HV.Options(spec.options(), dim)
     if dim == "level" then
-        return radio(spec, "level", options, function(x) return sameBand(v.level, x) end)
+        return FB.Radio(spec, "level", options, function(x) return sameBand(v.level, x) end)
     end
     if dim == "guild" then
-        local rows = radio(spec, "guild", options, function(x) return not v.noGuild and v.guild == x end)
+        local rows = FB.Radio(spec, "guild", options, function(x) return not v.noGuild and v.guild == x end)
         table.insert(rows, 2, { label = L["No guild"], radio = true, selected = v.noGuild == true,
             onClick = function() spec.set("noGuild", true) end })
         return rows
     end
-    return radio(spec, dim, options, function(x) return v[dim] == x end)
+    return FB.Radio(spec, dim, options, function(x) return v[dim] == x end)
 end
 
 local function groupRows(spec)
@@ -113,6 +160,7 @@ local function searchBox(pane, spec, row)
         box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
         box:SetScript("OnEnterPressed", function(self) spec.set("search", self:GetText()) self:ClearFocus() end)
     end
+    NS.Tip.Attach(box, L["Only sightings whose player, guild, zone or sub-zone holds this text."], nil, "chrome")
     box:SetHeight(FB.BAR_H - 2)
     return box
 end
@@ -122,15 +170,23 @@ local function buildTopRow(pane, spec, bar)
     row:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
     row:SetPoint("TOPRIGHT", bar, "TOPRIGHT", 0, 0)
     row:SetHeight(FB.BAR_H)
-    pane.clearButton = FB.Button(row, 46, L["Clear"], function() spec.clear() end)
-    pane.clearButton:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-    pane.resetButton = FB.Button(row, 46, L["Reset"], function() spec.reset() end)
+    pane.exportButton = button(row, 60, L["Export"], function() spec.export() end,
+        spec.exportTip or L["Copy the rows as CSV or TSV."])
+    pane.exportButton:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+    pane.clearButton = button(row, 50, L["Clear"], function() spec.clear() end,
+        L["Go back to your saved view, or to every sighting when none is saved."])
+    pane.clearButton:SetPoint("RIGHT", pane.exportButton, "LEFT", -GAP, 0)
+    pane.resetButton = button(row, 50, L["Reset"], function() spec.reset() end,
+        L["Forget the saved view and show every sighting."])
     pane.resetButton:SetPoint("RIGHT", pane.clearButton, "LEFT", -GAP, 0)
-    pane.saveButton = FB.Button(row, 46, L["Save"], function() spec.save() end)
+    pane.saveButton = button(row, 50, L["Save"], function() spec.save() end,
+        L["Make this view the one the tab opens with."])
     pane.saveButton:SetPoint("RIGHT", pane.resetButton, "LEFT", -GAP, 0)
-    pane.dateButton = FB.Button(row, 104, "", function(b) NS.ContextMenu(b, dateRows(spec)) end)
+    pane.dateButton = button(row, MENU_W, "", function(b) NS.ContextMenu(b, dateRows(spec)) end,
+        L["Only sightings from this period. The outline means this filter is on."], ownWords)
     if spec.group then
-        pane.groupButton = FB.Button(row, 104, "", function(b) NS.ContextMenu(b, groupRows(spec)) end)
+        pane.groupButton = button(row, MENU_W, "", function(b) NS.ContextMenu(b, groupRows(spec)) end,
+            L["Group the rows by player, guild, zone, day or source."], ownWords)
         pane.groupButton:SetPoint("LEFT", row, "LEFT", 0, 0)
         pane.dateButton:SetPoint("LEFT", pane.groupButton, "RIGHT", GAP, 0)
     else
@@ -148,11 +204,10 @@ local function buildDimRow(pane, spec, bar, above)
     row:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2)
     row:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -2)
     row:SetHeight(FB.BAR_H)
-    pane.exportButton = FB.Button(row, 60, L["Export"], function() spec.export() end)
-    pane.exportButton:SetPoint("RIGHT", row, "RIGHT", 0, 0)
     pane.dims = {}
     for _, dim in ipairs(FB.DIMS) do
-        pane.dims[dim] = FB.Button(row, 60, "", function(b) NS.ContextMenu(b, FB.DimRows(spec, dim)) end)
+        pane.dims[dim] = button(row, 60, "", function(b) NS.ContextMenu(b, FB.DimRows(spec, dim)) end,
+            DIM_TIP[dim], ownWords)
     end
     pane.dimRow = row
     return row
@@ -175,12 +230,12 @@ end
 
 -- ── the paint ───────────────────────────────────────────────────────────────────────────────
 
--- Share the dimension row's width among its six menus, left of Export.
+-- Share the dimension row's width among its six menus.
 local function layDims(pane)
     local w = pane.dimRow:GetWidth()
     if pane.dimW == w then return end
     pane.dimW = w
-    local room = math.max(0, (w or 0) - pane.exportButton:GetWidth() - GAP * #FB.DIMS)
+    local room = math.max(0, (w or 0) - GAP * (#FB.DIMS - 1))
     local each = math.floor(room / #FB.DIMS)
     local x = 0
     for _, dim in ipairs(FB.DIMS) do
@@ -203,7 +258,14 @@ local function optionLabel(spec, dim, v)
     if x == nil then return L["Any"] end
     local options = spec.options()
     local label = options and options[dim] and options[dim][x]
-    return type(label) == "string" and label or tostring(x)
+    return FB.Tint(type(label) == "string" and label or tostring(x), NS.Compat.ClassColor(FB.ClassOf(dim, x)))
+end
+
+-- Outline a menu's button while its filter is in force (the skin replays the look on a switch).
+local function paintInForce(b, on)
+    if (b.inForce == true) == on then return end
+    b.inForce = on
+    NS.Skin.Button(b, on and ON_LOOK or nil)
 end
 
 --- Write the bar's words from the tab's live view and keep the search box in step with it (never
@@ -215,8 +277,10 @@ function FB.Paint(pane, spec)
     local v = HV.View(spec.tab)
     if pane.groupButton then pane.groupButton.text:SetText(L["Group: %s"]:format(HV.GROUP_LABEL[v.groupBy])) end
     pane.dateButton.text:SetText(L["Date: %s"]:format(HV.DATE_LABEL[v.date]))
+    paintInForce(pane.dateButton, v.date ~= "all")
     for _, dim in ipairs(FB.DIMS) do
         pane.dims[dim].text:SetText(L["%s: %s"]:format(FB.DIM_LABEL[dim], optionLabel(spec, dim, v)))
+        paintInForce(pane.dims[dim], v[dim] ~= nil or dim == "guild" and v.noGuild == true)
     end
     layDims(pane)
     local box = pane.box

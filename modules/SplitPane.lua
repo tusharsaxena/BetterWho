@@ -8,6 +8,9 @@ local _, NS = ...
 -- past that the list gives way. Nothing is dragged and nothing is saved: the window's size is the one
 -- thing the player sets (modules/Window.lua), and the panes follow it on every size change.
 --
+-- ONE PANE (`sp:SetWide(on)`): the right pane and the rule hide and the left pane spans the host, for a
+-- tab with nothing to show on the right (Insights).
+--
 -- LOAD ORDER. Before modules/MainWindow.lua, which builds one at call time.
 
 NS.SplitPane = NS.SplitPane or {}
@@ -33,8 +36,28 @@ local function layout(sp)
     sp.right:SetWidth(card)
 end
 
+-- The left pane's right edge: the host's while wide, else the gap left of the right pane.
+local function anchorLeft(sp)
+    sp.left:ClearAllPoints()
+    sp.left:SetPoint("TOPLEFT", sp, "TOPLEFT", 0, 0)
+    if sp.wide then
+        sp.left:SetPoint("BOTTOMRIGHT", sp, "BOTTOMRIGHT", 0, 0)
+    else
+        sp.left:SetPoint("BOTTOMRIGHT", sp.right, "BOTTOMLEFT", -K.PANE_GAP, 0)
+    end
+end
+
+local function setWide(sp, on)
+    on = on == true
+    if sp.wide == on then return end
+    sp.wide = on
+    sp.right:SetShown(not on)
+    sp.rule:SetShown(not on)
+    anchorLeft(sp)
+end
+
 --- Two panes in a new frame under `parent`, which the caller anchors (its size drives the widths).
---- Answers the host frame with `left`, `right` and `rule`.
+--- Answers the host frame with `left`, `right`, `rule` and `SetWide(on)` (see the header).
 --- @param parent table
 --- @return table
 function SP.New(parent)
@@ -43,14 +66,14 @@ function SP.New(parent)
     sp.right:SetPoint("TOPRIGHT", sp, "TOPRIGHT", 0, 0)
     sp.right:SetPoint("BOTTOMRIGHT", sp, "BOTTOMRIGHT", 0, 0)
     sp.left = CreateFrame("Frame", nil, sp)
-    sp.left:SetPoint("TOPLEFT", sp, "TOPLEFT", 0, 0)
-    sp.left:SetPoint("BOTTOMRIGHT", sp.right, "BOTTOMLEFT", -K.PANE_GAP, 0)
+    sp.wide = false
+    anchorLeft(sp)
     sp.rule = sp:CreateTexture(nil, "ARTWORK")
     sp.rule:SetWidth(1)
     sp.rule:SetPoint("TOP", sp.right, "TOPLEFT", -math.floor(K.PANE_GAP / 2), 0)
     sp.rule:SetPoint("BOTTOM", sp.right, "BOTTOMLEFT", -math.floor(K.PANE_GAP / 2), 0)
     NS.Skin.Divider(sp.rule)
-    sp.Layout = layout
+    sp.Layout, sp.SetWide = layout, setWide
     sp:SetScript("OnSizeChanged", function(self) layout(self) end)
     layout(sp)
     return sp

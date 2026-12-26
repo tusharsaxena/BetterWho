@@ -5,11 +5,13 @@ local _, NS = ...
 --
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
 -- what the modules read before the rows existed; the two new knobs, Reply timeout and Re-inspect
--- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s).
+-- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s). Inspect nearby players
+-- is a new feature's switch, on by default as the UX redesign's spec sets it (2026-12-26).
 --
 -- THE CACHES (options-ui-§29). Reply timeout and Re-inspect delay are read on timers and events, so
 -- they are cached on the modules' own fields (NS.WhoRunner.TIMEOUT, NS.Hooks.REPLY_WINDOW,
--- NS.Inspect.TTL) by PR.ApplyCache: the rows' onChange, OnInitialize and every profile event (a
+-- NS.Inspect.TTL), and the three switches of a nearby inspect, which every nameplate asks, as one flag
+-- (NS.Inspect.NEARBY_ON), by PR.ApplyCache: the rows' onChange, OnInitialize and every profile event (a
 -- switch, a copy, a reset, so Reset all settings too) call it.
 --
 -- A SHORTER RETENTION ASKS (BETTERWHO_SHORTEN). Lowering Keep sightings for, Keep people for or
@@ -44,17 +46,22 @@ end
 
 -- ── the caches (options-ui-§29) ──────────────────────────────────────────────────────────────
 
+local function off(path) return NS.GetSetting(path) == false end
+
 local RETENTION = { "global.retention.sightingsDays", "global.retention.peopleDays", "global.retention.perPerson" }
 local confirmed = {}   -- path -> the retention value last confirmed (account-wide, re-read on every profile event)
 
 --- Re-read every cached setting from the active profile: the runner's reply timeout and the
---- shift-click's wait on it, the inspect cache's re-inspect delay, and the retention values a shorter
+--- shift-click's wait on it, the inspect cache's re-inspect delay and whether it inspects nearby players, and the retention values a shorter
 --- change is measured against.
 function PR.ApplyCache()
     local timeout = NS.GetSetting("search.replyTimeout") or P.search.replyTimeout
     if NS.WhoRunner then NS.WhoRunner.TIMEOUT = timeout end
     if NS.Hooks then NS.Hooks.REPLY_WINDOW = timeout + PR.REPLY_MARGIN end
-    if NS.Inspect then NS.Inspect.TTL = NS.GetSetting("capture.reinspect") or P.capture.reinspect end
+    if NS.Inspect then
+        NS.Inspect.TTL = NS.GetSetting("capture.reinspect") or P.capture.reinspect
+        NS.Inspect.NEARBY_ON = not (off("capture.inspectNearby") or off("capture.inspect") or off("capture.world"))
+    end
     for _, path in ipairs(RETENTION) do confirmed[path] = NS.GetSetting(path) end
 end
 
@@ -194,7 +201,7 @@ end
 -- ── Purge history… (BETTERWHO_PURGE) ─────────────────────────────────────────────────────────
 
 StaticPopupDialogs.BETTERWHO_PURGE = {
-    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character? Notes and tags are kept. This cannot be undone."],
+    text         = L["Purge every sighting, group and inspect Better Who has recorded, on every character, and the recent searches? Notes, tags and saved searches are kept. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -249,7 +256,7 @@ end
 
 local function syncWhoHook() if NS.WhoHook and NS.WhoHook.Sync then NS.WhoHook.Sync() end end
 local function syncHooks() if NS.Hooks and NS.Hooks.Sync then NS.Hooks.Sync() end end
-local function off(path) return NS.GetSetting(path) == false end
+local function applyCache() PR.ApplyCache() end
 
 local GENERAL, GEAR, POPUP, MESSAGE = L["General"], L["Gear"], L["Popup card"], L["Message"]
 local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
@@ -261,7 +268,8 @@ NS.RegisterSchemaRows({
       desc = L["Record every player a /who search lists, typed or from the Search tab. Default: on."] },
     { path = "capture.world", page = "capture", group = GENERAL, type = "bool", default = C.world,
       label = L["Record in the open world"],
-      desc = L["Record the players around you: nameplates, your target, your mouseover and your group. Off also stops the automatic inspects. Default: on."] },
+      desc = L["Record the players around you: nameplates, your target, your mouseover and your group. Off also stops the automatic inspects. Default: on."],
+      onChange = applyCache },
     { path = "capture.capitals", page = "capture", group = GENERAL, type = "bool", default = C.capitals,
       label = L["Record in capital cities"],
       desc = L["Record sightings in capital cities too. Off keeps the busy cities out of your history. Default: on."] },
@@ -288,19 +296,25 @@ NS.RegisterSchemaRows({
       default = P.search.replyTimeout, min = 2, max = 30, step = 1,
       label = L["Reply timeout (seconds)"],
       desc = L["How long a search waits for the server's reply before it counts as lost and Continue is offered again. Default: 5 seconds."],
-      onChange = function() PR.ApplyCache() end },
+      onChange = applyCache },
 
     -- Card > Gear: the inspect cache behind the card's Gear section (spec §5).
     { path = "capture.inspect", page = "card", group = GEAR, type = "bool", default = C.inspect,
       label = L["Inspect automatically"],
-      desc = L["Inspect your target and your group members by yourself, out of combat, for the card's gear and item level. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
-      disabledIf = function() return off("capture.world") end },
+      desc = L["Inspect your target and your group members by yourself, out of combat, for the card's gear, item level, talents and PvP figures. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
+      disabledIf = function() return off("capture.world") end,
+      onChange = applyCache },
+    { path = "capture.inspectNearby", page = "card", group = GEAR, type = "bool", default = C.inspectNearby,
+      label = L["Inspect nearby players"],
+      desc = L["Inspect the players on nameplates and under your mouse too, when no other inspect is waiting: at most one every 10 seconds, out of combat, and never where sightings are not recorded. Default: on. Needs Inspect automatically."],
+      disabledIf = function() return off("capture.inspect") or off("capture.world") end,
+      onChange = applyCache },
     { path = "capture.reinspect", page = "card", group = GEAR, type = "number", default = C.reinspect,
       min = 300, max = 86400, step = 300,
       label = L["Re-inspect delay (seconds)"],
       desc = L["How long to wait before inspecting the same player again automatically. Default: 3600 seconds. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
-      onChange = function() PR.ApplyCache() end },
+      onChange = applyCache },
 
     -- Hooks > Popup card: the popup card's ways in (spec §3.2 to §3.5).
     { path = "hooks.shiftClick", page = "hooks", group = POPUP, type = "bool", default = H.shiftClick,

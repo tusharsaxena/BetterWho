@@ -1,0 +1,341 @@
+local _, NS = ...
+-- core/CompatInspect.lua — the compat family's second file (compat): what a player's unit shows beyond
+-- its identity (the title, the guild and its rank, the faction, the Mythic+ rating), and what an inspect
+-- answers beyond the gear (the points spent in each talent tree, the PvP figures and a rank's title). The gear, the spec and
+-- the inspect request itself are core/Compat.lua's.
+--
+-- WHERE EACH READ COMES FROM. Blizzard's own inspect and talent windows on both clients
+-- (Gethe/wow-ui-source, branches live and forever): Blizzard_InspectUI's PvP tab, Blizzard_PlayerSpells'
+-- talent frame, and the API documentation beside them. Two of the calls have no documentation file
+-- (GetInspectHonorData, GetInspectArenaData), and a few names are missing from the published global lists
+-- though Blizzard's own code calls them, so each is looked up at call time and may be absent.
+--
+-- NO UNIT. The trait config and every PvP call answer for whoever the client inspected LAST and take no
+-- unit. This file cannot tell whose figures they are: modules/Inspect.lua asks only while it knows.
+--
+-- SECRETS. Each value is plain or nil, and a sealed table is never indexed (sealed). A tree whose points
+-- cannot be read makes the whole answer nil: a split with a missing part would read as another split.
+--
+-- LOAD ORDER. LOAD-BEARING: after core/Compat.lua (NS.Compat) and before core/SimSetup.lua, which wraps
+-- every NS.Compat member at load.
+
+local Compat = NS.Compat
+
+local function plainNumber(v)
+  if Compat.IsSecret(v) or type(v) ~= "number" or v ~= v then return nil end
+  return v
+end
+
+local function plainText(v)
+  if Compat.IsSecret(v) or type(v) ~= "string" or v == "" then return nil end
+  return v
+end
+
+-- A table answer that can be read, or nil: a secret, one the client says this code may not index
+-- (canaccesstable, issecrettable), or no table.
+local function readable(t)
+  if Compat.IsSecret(t) or type(t) ~= "table" then return nil end
+  local can, isSecretTable = _G.canaccesstable, _G.issecrettable
+  if can then return can(t) and t or nil end
+  if isSecretTable and isSecretTable(t) then return nil end
+  return t
+end
+
+-- `fn(...)`'s first answer, or nil for no function or a raise.
+local function ask(fn, ...)
+  if type(fn) ~= "function" then return nil end
+  local ok, v = pcall(fn, ...)
+  if not ok then return nil end
+  return v
+end
+
+-- `ns[name]` of a client namespace, or nil without either.
+local function member(ns, name)
+  return type(ns) == "table" and ns[name] or nil
+end
+
+-- ── what a unit shows (no inspect needed) ─────────────────────────────────────────────────────
+
+-- A byte of a word: a letter, a digit, or part of a UTF-8 letter.
+local function inWord(s, i)
+  local b = s:byte(i)
+  if not b then return false end
+  return b >= 128 or s:find("^%w", i) ~= nil
+end
+
+-- Where `name` stands in `s`: as a word of its own first ("Al" in "Alchemist Al"), else anywhere (a
+-- client whose titles touch the name). Nil when it is not there.
+local function findName(s, name)
+  local a, b = s:find(name, 1, true)
+  local first, last = a, b
+  while a do
+    if not inWord(s, a - 1) and not inWord(s, b + 1) then return a, b end
+    a, b = s:find(name, a + 1, true)
+  end
+  return first, last
+end
+
+-- `full` as a title pattern around `name`: the name's place is %s and any other % is doubled. False
+-- when `full` is the bare name, nil when the name is not in it.
+local function titlePattern(full, name)
+  if full == name then return false end
+  local a, b = findName(full, name)
+  if not a then return nil end
+  local before, after = full:sub(1, a - 1), full:sub(b + 1)
+  if not (before .. after):find("%S") then return false end
+  return (before:gsub("%%", "%%%%")) .. "%s" .. (after:gsub("%%", "%%%%"))
+end
+
+--- The title `unit` wears (UnitPVPName), as a pattern with %s where the name `name` stands ("Private
+--- %s", "%s the Explorer") and every other % doubled; false when the client plainly answers the bare
+--- name; nil when it answers a secret, nothing, or text without the name. On WoW Forever `name` is
+--- "First Surname" and the answer may hold only the first name, so UnitName's own answer is tried after
+--- the whole one. NS.Store.Titled puts a name back into the pattern.
+--- @param unit string
+--- @param name string the whole character name (Compat.UnitCharacterName)
+--- @return string|boolean|nil
+function Compat.UnitTitle(unit, name)
+  unit, name = plainText(unit), plainText(name)
+  local fn = _G.UnitPVPName
+  if not (unit and name and fn) then return nil end
+  local full = plainText(fn(unit))
+  if not full then return nil end
+  local title = titlePattern(full, name)
+  if title ~= nil then return title end
+  local first = UnitName and plainText((UnitName(unit)))
+  if not first or first == name then return nil end
+  return titlePattern(full, first)
+end
+
+--- `unit`'s guild and their rank's name in it (GetGuildInfo), each nil when blank, secret or not known;
+--- never a rank without its guild.
+--- @param unit string
+--- @return string|nil guild, string|nil rank
+function Compat.UnitGuild(unit)
+  if not (GetGuildInfo and plainText(unit)) then return nil, nil end
+  local guild, rank = GetGuildInfo(unit)
+  guild = plainText(guild)
+  return guild, guild and plainText(rank) or nil
+end
+
+--- `unit`'s faction token ("Alliance", "Horde", "Neutral"), the player's own for "player", or nil (no API,
+--- a secret, none).
+--- @param unit string
+--- @return string|nil
+function Compat.UnitFaction(unit)
+  if not (UnitFactionGroup and plainText(unit)) then return nil end
+  return plainText((UnitFactionGroup(unit)))
+end
+
+--- `unit`'s Mythic+ rating this season (C_PlayerInfo.GetPlayerMythicPlusRatingSummary), or nil: 0 (no
+--- rating, or not loaded), a secret, a raise or no API. Retail's alone, a declaration (clients-§4): WoW
+--- Forever has the function and no Mythic+. The client builds a table of every run for each call, so it
+--- is asked for the target, the group and an inspect, never for a nameplate.
+--- @param unit string
+--- @return number|nil
+function Compat.MythicPlusRating(unit)
+  if not (Compat.ForClient({ "retail" }) and plainText(unit)) then return nil end
+  local summary = readable(ask(member(_G.C_PlayerInfo, "GetPlayerMythicPlusRatingSummary"), unit))
+  local score = summary and plainNumber(summary.currentSeasonScore)
+  if not score or score <= 0 then return nil end
+  return score
+end
+
+-- ── the inspected player's talent trees ──────────────────────────────────────────────────────
+
+-- The inspect's trait config and its first tree, or nil: no inspect data, or an answer that cannot be read.
+local function inspectConfig()
+  local traits, consts = _G.C_Traits, _G.Constants
+  local valid = ask(member(traits, "HasValidInspectData"))
+  if Compat.IsSecret(valid) or valid ~= true then return nil end
+  local config = plainNumber(member(member(consts, "TraitConsts"), "INSPECT_TRAIT_CONFIG_ID"))
+  local info = config and readable(ask(member(traits, "GetConfigInfo"), config))
+  local ids = info and readable(info.treeIDs)
+  local tree = ids and plainNumber(ids[1])
+  if not tree then return nil end
+  return config, tree
+end
+
+local function byOrder(a, b)
+  if a.order ~= b.order then return a.order < b.order end
+  return a.id < b.id
+end
+
+-- WoW Forever's trees are the groups of the config's one tree: their rows { id, name, icon, order } in
+-- display order and their ids, or nil when one cannot be read.
+local function groupRows(tree)
+  local displays = readable(ask(member(_G.C_Traits, "GetGroupDisplayInfoByTreeID"), tree))
+  local rows, ids = {}, {}
+  for i, d in ipairs(displays or {}) do
+    d = readable(d)
+    local id = d and plainNumber(d.groupID)
+    if not id then return nil end
+    rows[i] = { id = id, name = plainText(d.displayName), icon = plainNumber(d.icon) or plainText(d.icon),
+      order = plainNumber(d.orderIndex) or i }
+  end
+  if #rows == 0 then return nil end
+  table.sort(rows, byOrder)
+  for i, r in ipairs(rows) do ids[i] = r.id end
+  return rows, ids
+end
+
+-- The points spent in one group's row: its id and its first currency's `spent`, or nil.
+local function groupSpent(info)
+  info = readable(info)
+  local id = info and plainNumber(info.traitNodeGroupID)
+  local list = id and readable(info.currencyInfos)
+  local first = list and readable(list[1])
+  local spent = first and plainNumber(first.spent)
+  if not spent then return nil end
+  return id, spent
+end
+
+local function foreverTrees(config, tree)
+  local rows, ids = groupRows(tree)
+  if not rows then return nil end
+  local infos = readable(ask(member(_G.C_Traits, "GetGroupCurrencyInfo"), config, ids))
+  local spent, out = {}, {}
+  for _, info in ipairs(infos or {}) do
+    local id, points = groupSpent(info)
+    if id then spent[id] = points end
+  end
+  for i, r in ipairs(rows) do
+    if not (r.name and spent[r.id]) then return nil end
+    out[i] = { name = r.name, icon = r.icon, points = spent[r.id] }
+  end
+  return out
+end
+
+-- The tree's currencies as { id, spent } in the client's order (the class's first, then the
+-- specialization's, then the hero trees'), or nil when one cannot be read.
+local function treeCurrencies(config, tree)
+  local infos = readable(ask(member(_G.C_Traits, "GetTreeCurrencyInfo"), config, tree, false))
+  local out = {}
+  for i, info in ipairs(infos or {}) do
+    info = readable(info)
+    local spent = info and plainNumber(info.spent)
+    if not spent then return nil end
+    out[i] = { id = plainNumber(info.traitCurrencyID), spent = spent }
+  end
+  if #out < 2 then return nil end
+  return out
+end
+
+-- The hero tree in use as { name, points }, or nil when the player has none.
+local function heroTree(config, specID, currencies)
+  local ids = readable(ask(member(_G.C_ClassTalents, "GetHeroTalentSpecsForClassSpec"), config, specID))
+  for _, id in ipairs(ids or {}) do
+    id = plainNumber(id)
+    local info = id and readable(ask(member(_G.C_Traits, "GetSubTreeInfo"), config, id))
+    local active = info and info.isActive
+    if info and not Compat.IsSecret(active) and active == true then
+      local currency = plainNumber(info.traitCurrencyID)
+      for _, c in ipairs(currencies) do
+        if currency and c.id == currency then return { name = plainText(info.name), points = c.spent } end
+      end
+      return nil
+    end
+  end
+  return nil
+end
+
+--- A specialization's icon (the spec tree's on the cards), or nil: no such spec, no icon, a raise or no API.
+--- @param specID number|nil
+--- @return number|string|nil
+function Compat.SpecIcon(specID)
+  local fn = _G.GetSpecializationInfoByID
+  if type(fn) ~= "function" then return nil end
+  local ok, _, _, _, icon = pcall(fn, specID)
+  return ok and (plainNumber(icon) or plainText(icon)) or nil
+end
+
+local function retailTrees(config, tree, specID, classToken)
+  if not specID then return nil end
+  local currencies = treeCurrencies(config, tree)
+  if not currencies then return nil end
+  local out = {
+    { name = Compat.ClassName(classToken), points = currencies[1].spent },
+    { name = Compat.SpecName(specID), icon = Compat.SpecIcon(specID), points = currencies[2].spent },
+  }
+  out[3] = heroTree(config, specID, currencies)
+  return out
+end
+
+--- The points the player the client inspected LAST has spent in each talent tree, in tree order,
+--- `{ { name, icon, points } }` (`icon` a file id or path, nil where the client gives only an atlas), or
+--- nil. WoW Forever: the class's trees. Retail: the class's, the specialization's and the hero tree's,
+--- which need the inspected spec's id. It takes no unit: ask only while the inspect is known to be the
+--- player's (modules/Inspect.lua).
+--- @param specID number|nil
+--- @param classToken string|nil
+--- @return table|nil
+function Compat.InspectTrees(specID, classToken)
+  local config, tree = inspectConfig()
+  if not config then return nil end
+  if Compat.ForClient({ "forever" }) then return foreverTrees(config, tree) end
+  return retailTrees(config, tree, plainNumber(specID), classToken)
+end
+
+-- ── the inspected player's PvP figures ───────────────────────────────────────────────────────
+
+--- Whether this client answers an inspected player's PvP figures at all (GetInspectHonorData), so an
+--- inspect is worth holding for INSPECT_HONOR_UPDATE.
+--- @return boolean
+function Compat.HasInspectPvP()
+  return type(_G.GetInspectHonorData) == "function"
+end
+
+-- A rating worth keeping: plain and above 0.
+local function rating(v)
+  v = plainNumber(v)
+  if not v or v <= 0 then return nil end
+  return v
+end
+
+-- Retail's rated brackets, each left out at 0; nil with none.
+local function ratings()
+  if not Compat.ForClient({ "retail" }) then return nil end
+  local pd = _G.C_PaperDollInfo
+  local function of(name)
+    local data = readable(ask(member(pd, name)))
+    return data and rating(data.rating) or nil
+  end
+  local out = {
+    v2 = rating(ask(_G.GetInspectArenaData, 1)), v3 = rating(ask(_G.GetInspectArenaData, 2)),
+    rbg = of("GetInspectRatedBGData"), shuffle = of("GetInspectRatedSoloShuffleData"),
+    blitz = of("GetInspectRatedBGBlitzData"),
+  }
+  return next(out) and out or nil
+end
+
+--- WoW Forever's own title for the PvP rank `rank` ("Sergeant"), or nil: a side not known, or a client
+--- without the PVP_RANK_* strings. Read as Blizzard's inspect window reads it: the strings count from
+--- Enum.PvPRanks.Rank_1 (5), end in _1 for the Alliance and _0 for the Horde, and a woman's title, where
+--- there is one, ends in _FEMALE.
+--- @param rank number the rank's number, 0 for none
+--- @param faction string|nil "Alliance" or "Horde"
+--- @param sex number|nil UnitSex's numbering (3 is female)
+--- @return string|nil
+function Compat.PvPRankTitle(rank, faction, sex)
+  rank = plainNumber(rank)
+  if not rank then return nil end
+  if rank <= 0 then return plainText(_G.PVP_RANK_0_NAME) end
+  local side = faction == "Alliance" and 1 or faction == "Horde" and 0
+  if not side then return nil end
+  local key = ("PVP_RANK_%d_%d"):format(rank + 4, side)
+  return sex == 3 and plainText(_G[key .. "_FEMALE"]) or plainText(_G[key])
+end
+
+--- The PvP figures of the player the client inspected LAST, once INSPECT_HONOR_UPDATE has come:
+--- `{ honor, kills, ratings = { v2, v3, rbg, shuffle, blitz } }`, or nil. `honor` is the honor level (on
+--- WoW Forever the PvP rank, 0 for none), `kills` the lifetime honorable kills; each is nil when secret
+--- or missing, a rating of 0 is left out, and `ratings` is nil with none (always on WoW Forever). It takes
+--- no unit: ask only while the inspect is known to be the player's (modules/Inspect.lua).
+--- @return table|nil
+function Compat.InspectPvP()
+  if not Compat.HasInspectPvP() then return nil end
+  local ok, _, _, _, _, kills, _, honor = pcall(_G.GetInspectHonorData)
+  if not ok then return nil end
+  local out = { honor = plainNumber(honor), kills = plainNumber(kills), ratings = ratings() }
+  return next(out) and out or nil
+end

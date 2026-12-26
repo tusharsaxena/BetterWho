@@ -174,6 +174,218 @@ test("insights_heatmap_buckets: weekday by hour, Monday first, and the shades", 
     assertTrue(tip[2]:find("2 sightings") ~= nil, tostring(tip[2]))
 end))
 
+-- Make a texture behave as the client's does: SetAlpha and SetVertexColor's fourth value are ONE number
+-- (the last write wins), and a color texture's own alpha multiplies it. `__seen()` answers what is drawn.
+local function clientAlpha(tex)
+    if rawget(tex, "__seen") then return end
+    local setTexture, setFlat, setVertex = tex.SetTexture, tex.SetColorTexture, tex.SetVertexColor
+    local shared, flat = 1, 1
+    rawset(tex, "SetTexture", function(self, ...) flat = 1 return setTexture(self, ...) end)
+    rawset(tex, "SetColorTexture", function(self, r, g, b, a) flat = a or 1 return setFlat(self, r, g, b, a) end)
+    rawset(tex, "SetVertexColor", function(self, r, g, b, a) shared = a or 1 return setVertex(self, r, g, b, a) end)
+    rawset(tex, "GetVertexColor", function(self)
+        local v = rawget(self, "__vertex") or { 1, 1, 1, 1 }
+        return v[1], v[2], v[3], shared
+    end)
+    rawset(tex, "SetAlpha", function(_, a) shared = a end)
+    rawset(tex, "GetAlpha", function() return shared end)
+    rawset(tex, "__seen", function() return flat * shared end)
+end
+
+local function settle()
+    for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
+    NS.Window.Render()
+end
+
+test("insights_heatmap_shade_drawn: each cell is as strong as its count, on the first paint and a skin switch",
+    fresh(function()
+        -- red under: SetAlpha before the bar fill, whose SetVertexColor(r, g, b, 1) writes over it, so
+        -- every cell drew at full strength
+        local source, skin = NS.SkinChoice()
+        NS.MainWindow.Open("insights")
+        settle()
+        local function check(when)
+            local r, steps = IT.Result(), {}
+            for i, cell in ipairs(IT.Drawn().heatCells) do
+                local n = r.heat.cells[math.floor((i - 1) / 24) + 1][(i - 1) % 24]
+                local want = HM.Alpha(HM.Shade(n, r.heat.max))
+                local got = cell.fill.__seen()
+                assertTrue(math.abs(got - want) < 0.001,
+                    ("%s: cell %d of %d sightings drawn at %.2f, not %.2f"):format(when, i, n, got, want))
+                steps[want] = true
+            end
+            local kinds = 0
+            for _ in pairs(steps) do kinds = kinds + 1 end
+            assertTrue(kinds >= 3, when .. ": an empty hour, a quiet one and the busiest all differ")
+        end
+        local ok, err = pcall(function()
+            for _, cell in ipairs(IT.Drawn().heatCells) do clientAlpha(cell.fill) end
+            IT.MarkLayout()   -- drawn again on the same pool of cells
+            check("the paint")
+            NS.ApplySkinChoice("ka0s", skin == "obsidian" and "azeroth" or "obsidian")
+            check("a skin switch")
+            for _, cell in ipairs(IT.Drawn().heatCells) do cell._reskin(IT.Drawn().ctx, cell) end
+            check("a reskin")
+            assertTrue(HM.Alpha(0) > 0 and HM.Alpha(0) <= 0.1, "an empty hour is a faint stub")
+        end)
+        NS.ApplySkinChoice(source, skin)
+        if not ok then error(err, 0) end
+    end))
+
+-- The left and top of a frame or a heading laid in the tab's content: its x and y offsets.
+local function at(region)
+    local p = rawget(region, "__pt")
+    if p then return p[4], p[5] end
+    local _, _, _, x, y = region:GetPoint(1)
+    return x, y
+end
+
+-- The kit's frames keep no points and no size: `f` remembers the last it is given.
+local function keepPoint(f)
+    rawset(f, "SetSize", function(self, w, h) rawset(self, "__size", { w, h }) return self end)
+    rawset(f, "SetPoint", function(self, ...) rawset(self, "__pt", { ... }) return self end)
+end
+
+-- `fn(drawn)` with the tab's pane `w` wide.
+local function atWidth(w, fn)
+    NS.MainWindow.Open("insights")
+    settle()
+    local pane = NS.Window.Frame().panes.insights
+    pane:__setGeom(w, 600)
+    for _, card in ipairs(IT.Drawn().cards) do keepPoint(card.frame) end
+    for _, cell in ipairs(IT.Drawn().heatCells) do keepPoint(cell) end
+    IT.MarkLayout()
+    local ok, err = pcall(fn, IT.Drawn())
+    pane.__geomLive = nil
+    if not ok then error(err, 0) end
+end
+
+test("insights_wide: no right pane; tiles in one row, the charts in two columns, the heatmap across", fresh(function()
+    atWidth(1268, function(d)
+        assertFalse(NS.Window.Frame().split.right:IsShown(), "no right pane")
+        local _, top = at(d.cards[1].frame)
+        for i = 2, 8 do
+            local x, y = at(d.cards[i].frame)
+            assertEqual(y, top, "tile " .. i .. " in the one row")
+            assertTrue(x > (at(d.cards[i - 1].frame)), "left to right")
+        end
+        local h = d.headers
+        local cx, cy = at(h.class)
+        local lx, ly = at(h.level)
+        assertEqual(cy, ly, "class and level side by side")
+        assertTrue(lx > 1268 / 2 and cx < 20)
+        local _, zy = at(h.zone)
+        local gx, gy = at(h.guild)
+        assertEqual(zy, gy, "zones and guilds side by side")
+        assertEqual(gx, lx)
+        local hx, hy = at(h.heat)
+        local _, sy = at(h.source)
+        assertEqual(hx, cx)
+        assertTrue(hy < cy and hy > zy and zy > sy, "the heatmap under class and level, over the rest")
+        assertTrue((at(d.heatCells[24])) > 1100, "across the width")
+        for i, card in ipairs(d.cards) do assertTrue(card.frame._tip ~= nil, "tile " .. i .. " has a tooltip") end
+    end)
+end))
+
+test("insights_heatmap_on_screen: with every list full, the heatmap still fits the stock window unscrolled", fresh(function()
+    local WIN, classes = NS.Constants.WINDOW, NS.Compat.Classes()
+    for i = 1, 60 do
+        NS.Store.Record({ name = "Crowd" .. string.char(97 + i % 26, 97 + math.floor(i / 26)), realm = "Argent Dawn", level = i,
+            guild = "Guild " .. i % 20, class = classes[i % #classes + 1], zone = "Zone " .. i % 20, source = "who",
+            t = os.time() - i * 60 })
+    end
+    atWidth(WIN.WIDTH - 2 * WIN.INSET, function(d)
+        local _, y = at(d.heatCells[7 * 24])
+        -- title bar, tabs, the bar's two rows, the footer and the gaps between them: 140 at most
+        assertTrue(NS.Heatmap.CELL_H - y < WIN.HEIGHT - 140, "the last row ends at " .. NS.Heatmap.CELL_H - y)
+    end)
+end))
+
+test("insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it", fresh(function()
+    local realWidth = IT.CaptionWidth
+    IT.CaptionWidth = function(card) return 5.5 * #card.label:GetText() end
+    local ok, err = pcall(function()
+        for _, w in ipairs({ IT.WIDE_W + IT.SCROLL_W, 640 }) do
+            atWidth(w, function(d)
+                local plain = NS.Charts.K.CARD_H
+                local each, dinged = d.cards[1].frame.__size[1], nil
+                for _, card in ipairs(d.cards) do
+                    assertTrue(card.label:CanWordWrap(), "a caption may wrap")
+                    if card.key == "dinged" then dinged = card end
+                end
+                -- red under: one line of a caption about 130 wide in a tile that has 97 for it
+                local wraps = IT.CaptionWidth(dinged) > each - 8
+                assertEqual(wraps, w > IT.WIDE_W, "the tile at " .. w)
+                for _, card in ipairs(d.cards) do
+                    assertEqual(card.frame.__size[2] > plain, wraps, "every tile of the row the same height")
+                    assertTrue(IT.CaptionWidth(card) <= 2 * (each - 8), "two lines are enough: " .. card.key)
+                end
+            end)
+        end
+    end)
+    IT.CaptionWidth = realWidth
+    if not ok then error(err, 0) end
+end))
+
+test("insights_narrow: the tiles wrap to two rows and the charts stack", fresh(function()
+    atWidth(640, function(d)
+        local _, top = at(d.cards[1].frame)
+        assertEqual(select(2, at(d.cards[4].frame)), top)
+        local _, second = at(d.cards[5].frame)
+        assertTrue(second < top)
+        assertEqual(select(2, at(d.cards[8].frame)), second, "two rows of four")
+        local last
+        for _, key in ipairs({ "class", "level", "zone", "guild", "source", "heat" }) do
+            local x, y = at(d.headers[key])
+            assertTrue(x < 20, key .. " in the one column")
+            assertTrue(last == nil or y < last, key .. " under the one before")
+            last = y
+        end
+    end)
+end))
+
+test("insights_scroll_clamp: content that got shorter never leaves the scroll past its end", fresh(function()
+    atWidth(640, function(d)
+        local scroll, content = d.pane.scroll, d.pane.content
+        local height
+        local getHeight = content.GetHeight
+        rawset(content, "SetSize", function(_, _, h) height = h end)   -- the kit's frames keep no size
+        rawset(content, "GetHeight", function() return height end)
+        IT.MarkLayout()
+        -- the client's range lags the layout by a frame: here it always answers the first one
+        local tall = content:GetHeight()
+        rawset(scroll, "GetVerticalScrollRange", function() return tall - 200 end)
+        scroll:__setGeom(640, 200)
+        for _ = 1, 100 do scroll:__fire("OnMouseWheel", -1) end
+        assertEqual(scroll:GetVerticalScroll(), tall - 200, "the wheel stops at the bottom")
+
+        d.pane:__setGeom(1268, 600)
+        IT.MarkLayout()
+        local short = content:GetHeight()
+        assertTrue(short < tall, "two columns are shorter")
+        assertEqual(scroll:GetVerticalScroll(), short - 200, "the offset comes back with the content")
+
+        scroll:__setGeom(1268, short + 50)   -- a window tall enough for all of it
+        scroll:__fire("OnSizeChanged", 1268, short + 50)
+        assertEqual(scroll:GetVerticalScroll(), 0, "nothing left to scroll")
+        content.SetSize, content.GetHeight = nil, getHeight
+        scroll.GetVerticalScrollRange, scroll.__geomLive = nil, nil
+    end)
+end))
+
+test("insights_mostseen_card: the most seen tile says a click opens the card, on the History tab", fresh(function()
+    atWidth(1268, function(d)
+        local tile
+        for _, card in ipairs(d.cards) do if card.key == "mostSeen" then tile = card end end
+        local tip = tile.frame._tip
+        assertTrue(type(tip) == "table" and tip[2]:find("card", 1, true) ~= nil, "it says so")
+        tile.frame:__fire("OnMouseUp", "LeftButton")
+        assertEqual(NS.MainWindow.ActiveTab(), "history", "a tab with room for a card")
+        assertEqual(NS.MainWindow.CardKey(), Store.Key("Stabbz", "Realm"))
+        NS.MainWindow.ClearCard()
+    end)
+end))
+
 test("insights_follows_filter: every figure follows the tab's own filter bar", fresh(function()
     local druid = I.Compute(with{ class = "DRUID" }, BASE)
     assertEqual(druid.tiles.sightings, 2)
@@ -235,8 +447,8 @@ test("insights_reread_interval_scales: a slow tally waits longer before the next
     NS.MainWindow.Open("insights")
     for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
     for i = #M.__timers, 1, -1 do M.__timers[i] = nil end
-    local realTime, offset = M.time, 300
-    M.time = function(t) if t then return realTime(t) end return realTime() + offset end
+    local realTime, started, offset = M.time, M.time(), 300
+    M.time = function(t) if t then return realTime(t) end return started + offset end
     local realPeople = Store.CHUNK_PEOPLE
     Store.CHUNK_PEOPLE = 1
     local ok, err = pcall(function()

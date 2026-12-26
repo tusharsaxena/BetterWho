@@ -46,11 +46,12 @@ test("compat: the simulator wraps every member that is not a fact of the install
     for _, k in ipairs(seam:Keys()) do wrapped[k] = true end
     for _, k in ipairs({ "InCombatLockdown", "IsInInstance", "IsInGroup", "SendWho", "WhoCount", "WhoInfo",
         "CanInspect", "Races", "InstanceInfo", "InInspectRange", "NotifyInspect", "ClearInspectPlayer",
-        "IsInspectFrameShown", "InventoryItemLink", "InspectItemLevel", "InspectSpecID", "InspectTalents",
+        "IsInspectFrameShown", "InventoryItemLink", "InventoryItemID", "RequestItemData", "InspectItemLevel", "InspectSpecID", "InspectTalents",
+        "InspectTrees", "InspectPvP", "HasInspectPvP", "UnitTitle", "UnitGuild", "UnitFaction", "MythicPlusRating",
         "DefaultWhoQuery" }) do
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
-    for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "IsSecret", "Classes", "ClassName",
+    for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "PlayerClass", "IsSecret", "Classes", "ClassName",
         "ClassColor", "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect", "HookSetItemRef", "HookApplicantMember",
         "WhoListFrames", "SlashWho", "SetSlashWho",
         "WhoListDisabled", "AddChatFilter" }) do
@@ -275,5 +276,57 @@ test("compat: the inspect reads skip secrets, zeros and absent APIs; talents are
     assertEqual(NS.Compat.InspectTalents("target"), nil, "a raise is nil")
     M.C_PaperDollInfo, M.C_Traits = realPD, realTraits
     M.__units.target = nil
+    restore()
+end)
+
+test("compat: the worn item's id tells a hidden one from none, and the item load request is guarded", function()
+    local restore = T.kit.installSecretValue(M)
+    M.__units.target = { name = "Dae'gun", guid = "Player-1-0A", items = { [2] = "|Hitem:12|h" },
+        ids = { [1] = T.secret(7), [3] = 19019, [4] = 0 } }
+    local id, hidden = NS.Compat.InventoryItemID("target", 1)
+    assertEqual(id, nil, "a secret id is never answered")
+    assertEqual(hidden, true, "but the slot is not empty")
+    assertEqual(NS.Compat.InventoryItemID("target", 2), 12)
+    id, hidden = NS.Compat.InventoryItemID("target", 3)
+    assertEqual(id, 19019)
+    assertEqual(hidden, nil)
+    assertEqual(NS.Compat.InventoryItemID("target", 4), nil, "0 is no item")
+    assertEqual(NS.Compat.InventoryItemID("target", 5), nil, "an empty slot")
+    assertEqual(NS.Compat.InventoryItemID(nil, 5), nil)
+    M.__itemRequests = {}
+    assertEqual(NS.Compat.RequestItemData(19019), true)
+    assertEqual(NS.Compat.RequestItemData(T.secret(1)), false)
+    assertEqual(NS.Compat.RequestItemData(nil), false)
+    assertEqual(#M.__itemRequests, 1)
+    local realID, realItem = M.GetInventoryItemID, M.C_Item
+    M.GetInventoryItemID, M.C_Item = nil, nil
+    assertEqual(NS.Compat.InventoryItemID("target", 3), nil, "no API")
+    assertEqual(NS.Compat.RequestItemData(19019), false, "no API")
+    M.GetInventoryItemID, M.C_Item = realID, realItem
+    M.__units.target = nil
+    restore()
+end)
+
+test("compat: a PvP rank's own title by side and sex, and the player's side", function()
+    local C = NS.Compat
+    M.PVP_RANK_0_NAME, M.PVP_RANK_5_0, M.PVP_RANK_5_1, M.PVP_RANK_5_1_FEMALE = "None", "Scout", "Private", "Privatess"
+    assertEqual(C.PvPRankTitle(1, "Horde", 2), "Scout", "rank 1 is the client's fifth")
+    assertEqual(C.PvPRankTitle(1, "Alliance", 2), "Private")
+    assertEqual(C.PvPRankTitle(1, "Alliance", 3), "Privatess")
+    assertEqual(C.PvPRankTitle(1, "Horde", 3), "Scout", "no title of her own")
+    assertEqual(C.PvPRankTitle(0), "None")
+    assertEqual(C.PvPRankTitle(1), nil, "no side known, no guess")
+    assertEqual(C.PvPRankTitle(99, "Horde"), nil, "a title the client lacks")
+    assertEqual(C.PvPRankTitle(nil, "Horde"), nil)
+    M.PVP_RANK_0_NAME, M.PVP_RANK_5_0, M.PVP_RANK_5_1, M.PVP_RANK_5_1_FEMALE = nil, nil, nil, nil
+    local restore, real = T.kit.installSecretValue(M), M.UnitFactionGroup
+    assertEqual(C.PvPRankTitle(T.secret(1), "Horde"), nil, "a secret rank")
+    M.UnitFactionGroup = function() return "Horde", "Horde" end
+    assertEqual(C.UnitFaction("player"), "Horde")
+    M.UnitFactionGroup = function() return T.secret("Horde") end
+    assertEqual(C.UnitFaction("player"), nil)
+    M.UnitFactionGroup = nil
+    assertEqual(C.UnitFaction("player"), nil)
+    M.UnitFactionGroup = real
     restore()
 end)

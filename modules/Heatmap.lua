@@ -13,7 +13,10 @@ local _, NS = ...
 -- THE SHADE. A cell's count over the grid's largest count, in STEPS steps: zero alone is step 0 (a
 -- faint stub, so an empty hour still reads as a slot), any count above zero at least step 1, and the
 -- largest the top step. The step sets the cell's alpha over the bar color (`chart.bar` through the
--- context), so the map follows the skin.
+-- context), so the map follows the skin. The alpha goes through `ctx.barFill`'s own argument, on the
+-- first paint and on every reskin (kept on the cell as `_alpha`), and never through SetAlpha: a texture
+-- has ONE alpha in the client, shared by SetAlpha and SetVertexColor, and the fill's SetVertexColor
+-- writes it last.
 --
 -- LOAD ORDER. Conventional: nothing at file scope beyond this table; modules/InsightsTab.lua calls it
 -- at draw time.
@@ -22,8 +25,8 @@ NS.Heatmap = NS.Heatmap or {}
 local HM = NS.Heatmap
 
 HM.STEPS = 5
-HM.CELL_H = 14
-HM.CELL_GAP = 1
+HM.CELL_H = 15
+HM.CELL_GAP = 2
 HM.LABEL_W = 34     -- the row labels' column
 HM.AXIS_H = 14      -- the band under the grid that holds the column labels
 HM.SECTION_GAP = 16
@@ -60,7 +63,7 @@ end
 
 -- ── the widgets ─────────────────────────────────────────────────────────────────────────────
 
-local function paintCell(ctx, f) ctx.barFill(f.fill, ctx.colors.bar) end
+local function paintCell(ctx, f) ctx.barFill(f.fill, ctx.colors.bar, f._alpha) end
 
 local function makeCell(ctx, parent)
     local f = CreateFrame("Frame", nil, parent)
@@ -123,7 +126,7 @@ function HM.Render(ctx, pool, header, grid, y, w, pad)
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", content, "TOPLEFT", x0 + (c - 1) * pitchX, top)
             f:SetSize(cellW, HM.CELL_H)
-            f.fill:SetAlpha(HM.Alpha(HM.Shade(n, grid.max), HM.STEPS))
+            f._alpha = HM.Alpha(HM.Shade(n, grid.max))
             paintCell(ctx, f)
             f._tip = grid.info and grid.info(r, c, n) or tostring(n)
             f:Show()

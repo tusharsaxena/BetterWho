@@ -19,7 +19,7 @@ read_globals = {
   "InCombatLockdown", "IsInInstance", "IsInGroup",
   "C_AddOns",
   "debugprofilestop",            -- the perf bracket's clock (performance-§2)
-  "Settings", "StaticPopup_Show", "YES", "NO",
+  "Settings", "StaticPopup_Show", "StaticPopup_Hide", "YES", "NO",
   "GameTooltip", "Enum", "C_Timer", "GetTime", "STANDARD_TEXT_FONT", "issecretvalue",
   -- the slash claim check (settings/Slash.lua): the client's own slash tables, read; the one write is
   -- the typed /who's entry (core/Compat.lua SetSlashWho, an inline ignore at the line)
@@ -27,6 +27,7 @@ read_globals = {
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT", "RegionalUniqueNamesEnabled",
   "UnitName", "UnitClass",
+  "IsShiftKeyDown",              -- Shift+Tab in the search builder (modules/SearchBuilder.lua)
   -- the probed seams (core/Compat.lua, docs/forever-probes.md)
   "C_FriendList", "CanInspect", "Menu", "UnitFactionGroup", "GetMaxLevelForLatestExpansion",
   "LOCALIZED_CLASS_NAMES_MALE", "C_ClassColor", "RAID_CLASS_COLORS",
@@ -34,10 +35,10 @@ read_globals = {
   "UnitIsPlayer", "UnitGUID", "UnitLevel", "UnitRace", "UnitSex", "UnitIsVisible", "UnitExists", "GetGuildInfo",
   "GetRealZoneText", "GetSubZoneText", "GetNumGroupMembers", "IsInRaid", "GetInstanceInfo",
   -- the inspect cache's reads (core/Compat.lua, probes P-INSPECT and P-TALENTS)
-  "CheckInteractDistance", "NotifyInspect", "ClearInspectPlayer", "hooksecurefunc", "GetInventoryItemLink",
+  "CheckInteractDistance", "NotifyInspect", "ClearInspectPlayer", "hooksecurefunc", "GetInventoryItemLink", "GetInventoryItemID",
   "C_PaperDollInfo", "C_SpecializationInfo", "GetInspectSpecialization", "C_Traits",
   -- the character card's reads and actions (core/Compat.lua, BW-CARD)
-  "GetSpecializationInfoByID", "RaiderIO", "C_Item", "GetItemIcon", "ITEM_QUALITY_COLORS", "ChatFrameUtil",
+  "GetSpecializationInfoByID", "C_Texture", "CreateColor", "RaiderIO", "C_Item", "GetItemIcon", "ITEM_QUALITY_COLORS", "ChatFrameUtil",
   "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit",
   "GetBindingKey", "GetBindingText", "GetBindingAction", "SetBinding", "SaveBindings", "GetCurrentBindingSet",
 }

@@ -35,13 +35,14 @@ NS.addon:OnEnable()
 -- tabs and the card in M3 to M5 (windowOpen 835974 / 904134 bytes and 297 / 282 calls, Retail / WoW
 -- Forever), the repaint and the fold their tab paint (1720, 2991), and test mode now lays the sample
 -- world over the store (960973 / 883603 bytes, 694 calls); the larger plus about 2%.
+-- reportDiagnostics re-pinned 2026-12-26: the report's nearby inspects line (66150).
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 922300, api = 303 } })
 B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 1800, api = 1 } })
 B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 3100, api = 3 } })
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 980200, api = 708 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 66100, api = 6 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 67500, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 if NS.Window.IsFolded() then NS.Window.ToggleFold() end
 

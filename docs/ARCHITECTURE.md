@@ -7,8 +7,8 @@ Documentation map lists; this file keeps a summary and one link per topic.
 
 Ka0s Better Who is a better `/who` for Retail and WoW Forever: a search window over the game's `/who`,
 a history of every player sighting (from `/who` and the open world, one per player per zone per hour,
-pruned after 30 days by default), a character card, a popup card on the game's player names and menus, and the Search, Saved, Guilds,
-History and Insights tabs over that history. Around them: the settings (General and six feature
+pruned after 30 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures), a character card, a popup card on the game's player names and menus, and four tabs: Search (which also keeps the saved
+and recent searches), Guilds, History and Insights. Around them: the settings (General and six feature
 pages), the slash commands, the launcher, test mode with its sample world, the simulator's three
 scenarios and the diagnostics report.
 
@@ -23,9 +23,32 @@ simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 
 ## Module Map
 
-`core/` holds the setup files, the addon object, the AceDB setup and Compat; `modules/` the history
-store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), groups with you (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), the `/who` query, planner and runner (`modules/WhoQuery.lua`, `modules/WhoRunner.lua`), the `/who` hooks (`modules/WhoHook.lua`), the popup card's ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants), the popup card itself (`modules/Popup.lua`), the window (`modules/Window.lua`, the shell; `modules/MainWindow.lua`, its tabs and two panes; `modules/SplitPane.lua`, the panes' widths; `modules/SearchTab.lua`, the Search tab; `modules/HistoryTab.lua`, the History tab, over `modules/HistoryView.lua`, its views, filters and gather; `modules/FilterBar.lua`, the filter bar both History and Insights draw; `modules/InsightsTab.lua`, the Insights tab, over `modules/Insights.lua`, its tally and figures, and `modules/Heatmap.lua`, its weekday by hour grid; `modules/GuildsTab.lua`, the Guilds tab and its recruiting view, over `modules/Guilds.lua`, its tally, list, detail and recruits; `modules/SavedTab.lua`, the Saved tab, over `modules/Saved.lua`, the saved searches, their runs, deltas, login reminder and pin), the simulator and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
-`defaults/` the one defaults tree and the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
+`core/` holds the setup files, the addon object, the AceDB setup, Compat and the two helpers every
+screen is built from (`core/Tip.lua`, a control's tooltip; `core/UI.lua`, its buttons and checkboxes).
+`modules/` holds, by subject:
+
+- **The history:** the store (`modules/Store.lua`, and
+  `modules/StoreInspect.lua`, its write of an inspect), the sighting sources (`modules/Capture.lua`), groups
+  with you (`modules/Groups.lua`) and the inspect cache (`modules/Inspect.lua`).
+- **`/who`:** the query and the split planner (`modules/WhoQuery.lua`), the runner
+  (`modules/WhoRunner.lua`) and the hooks on the game's own `/who` (`modules/WhoHook.lua`).
+- **The window:** the shell (`modules/Window.lua`), its tabs and two panes (`modules/MainWindow.lua`,
+  `modules/SplitPane.lua`).
+- **Search:** the tab (`modules/SearchTab.lua`), its start page (`modules/SearchStart.lua`), the *Build a
+  search* window (`modules/SearchBuilder.lua`), the saved searches (`modules/Saved.lua`) and one of them
+  in the right pane (`modules/SavedDetail.lua`).
+- **The cards:** the model (`modules/CardData.lua`), the pieces both cards are drawn from
+  (`modules/CardView.lua`), the full card (`modules/Card.lua`), the popup card (`modules/Popup.lua`) and
+  its ways in (`modules/Hooks.lua`: shift-click, the player menus, Retail's applicants).
+- **The other tabs:** History (`modules/HistoryTab.lua` over `modules/HistoryView.lua`), Insights
+  (`modules/InsightsTab.lua` over `modules/Insights.lua`, with `modules/Heatmap.lua`), the filter bar both
+  draw (`modules/FilterBar.lua`, its long menus cut by `modules/LetterMenu.lua`), and Guilds
+  (`modules/GuildsTab.lua` over `modules/Guilds.lua`).
+- **Samples and reports:** test mode's world (`modules/TestData.lua`), the simulator (`modules/Sim.lua`,
+  `modules/SimScenario.lua`) and the diagnostics sections (`modules/Diagnostics.lua`).
+
+`settings/` holds the schema, the slash dispatcher and the pages; `defaults/` the one defaults tree and
+the per-client capital cities; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
 ## Settings Schema
@@ -33,9 +56,9 @@ store (`modules/Store.lua`), the sighting sources (`modules/Capture.lua`), group
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
 the skin, the capture switches (*Inspect automatically* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message and the hook switches (*Replace /who output*, *Open beside the Who list*); the six feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
 minimap table, the account-wide retention rules and the account-wide history store `modules/Store.lua` owns: people, packed
-sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect; and the saved searches, `saved`, written by `modules/Saved.lua` alone through `NS.Store.SavedSearches`). Every write goes through
+sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you and their last inspect; each of the player's own characters' class, `charClass`; and the saved and recent searches, `saved` and `recentSearches`, written by `modules/Saved.lua` alone). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
-`modules/Window.lua` alone, and its active tab (`window.tab`) by `modules/MainWindow.lua` alone; the Search tab's sort and grouping (`search.sort`, `search.desc`, `search.groupBy`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).
+`modules/Window.lua` alone, its active tab (`window.tab`) by `modules/MainWindow.lua` alone, and the popup card's drop point (`popup.point`) by `modules/Popup.lua` alone; the Search tab's sort and grouping (`search.sort`, `search.desc`, `search.groupBy`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).
 
 ## Message Bus
 
@@ -54,13 +77,14 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Thirteen events in nineteen `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
+Fourteen events in twenty-two `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
 dispatcher): `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test mode); the sighting
 sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `PLAYER_TARGET_CHANGED`,
 `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`); groups with you in
 `modules/Groups.lua` (`GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`, `CHAT_MSG_LOOT`,
-`PLAYER_LOGOUT`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `PLAYER_TARGET_CHANGED`,
-`GROUP_ROSTER_UPDATE`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE`; `ADDON_LOADED`
+`PLAYER_LOGOUT`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
+`PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`,
+`PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE`; `ADDON_LOADED`
 for Blizzard's Who list (`modules/WhoHook.lua`) and the Group Finder's applicant painter
 (`modules/Hooks.lua`); and `CHAT_MSG_SYSTEM`, the shift-click's `/who` line read for a few seconds
 (`modules/Hooks.lua`). The stand-down drops them and the stand-up re-registers them
@@ -97,8 +121,9 @@ someone else can still be merged; a lost reply waits for *Reply timeout*; a quer
 one level, class and race ends the search on the floor ("50+ (could not split further)"). With
 *Replace /who output* off, Blizzard's Who list opens on a Better Who search as on a typed `/who`. Zone
 names are compared as the client reports them (enUS capitals only). Groups with you and inspects are
-stored whatever the sighting exclusions say; WoW Forever stores no talents and its applicant rows get
-no button. The popup card keeps no place. The History, Insights and Guilds reads run a step a frame
+stored whatever the sighting exclusions say. Titles and guild ranks come from units in sight, never `/who`;
+talents and PvP figures only from an inspect known to be that player's; achievement points are not read.
+WoW Forever stores the points in each talent tree and no loadout string, and its applicant rows get no button. A saved search of several terms is edited as text. The History, Insights and Guilds reads run a step a frame
 and land in O(1). Test mode
 and the simulator never write the real history; the capture engine still records under test mode. `/bw`
 is claimed at login only. Every limitation, with the builder's call behind it:
@@ -127,9 +152,9 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 on 2026-12-24) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua` holds more than three function members (58 on 2026-12-25) |
+| `compat-layer.md` | Present | `core/Compat.lua` and `core/CompatInspect.lua` hold more than three function members (78 on 2026-12-26) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Present | Clients includes Forever and the `/who`, menu, inspect and sighting probes are unanswered (BW-PROBES) |
+| `forever-probes.md` | Present | Clients includes Forever; the probes for talents, PvP figures and titles are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Five messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (BW-DOCS spilled it); the hub keeps the summary |
 | `taint.md` | Present | The `/who` hooks' reasoning and Blizzard source citations (the execution plan names this file, BW-WHOHOOK); the hub's Taint Notes is the summary |
@@ -163,4 +188,7 @@ Frozen and generated material is out of the map and named once per directory (do
 
 ### Files over the 1500-line cap
 
-Nothing is over the cap today.
+Nothing is over the cap today. Four files are on notice, between 1000 and 1500 lines: `modules/Store.lua`
+(its inspect write already moved to `modules/StoreInspect.lua`), `modules/GuildsTab.lua`,
+`modules/SearchTab.lua` (its start page is `modules/SearchStart.lua`) and `core/Compat.lua`. The counts are
+the automated-test record's ([automated-tests/RESULTS.md](automated-tests/RESULTS.md)).

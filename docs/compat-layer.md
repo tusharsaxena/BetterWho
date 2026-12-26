@@ -9,6 +9,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 - A value that may be a 12.0 secret is checked with the library's `IsSecret` (else one
   `issecretvalue` rung) and never answered, stored or joined.
 - A missing API answers its documented absent value and never raises.
+- `core/CompatInspect.lua` is the seam's second file, for what a unit and an inspect say past the gear; it
+  loads straight after `core/Compat.lua`, before `core/SimSetup.lua` wraps the members.
 - `core/Compat.lua` is the one file that reads a `WOW_PROJECT_*` constant or
   `RegionalUniqueNamesEnabled`; every other file asks `NS.Compat` (clients-§3).
 
@@ -20,6 +22,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `RegionalNames` | whether names are unique per region (WoW Forever) | LibKa0s-Compat-1.0, with a stub |
 | `UnitCharacterName(unit)` | the whole character name and its realm | LibKa0s-Compat-1.0, else `UnitName` |
 | `CharacterKey`, `RealmKey` | AceDB's character and realm keys | LibKa0s-Compat-1.0; nil without it |
+| `PlayerLevel()` | the player's own level, nil for a secret | `UnitLevel` |
+| `PlayerClass()` | the player's own class token, nil for a secret | `UnitClass` |
 | `InCombatLockdown` | the combat lockdown | the client |
 | `IsInInstance` | inside, and the instance type | the client |
 | `IsInGroup` | whether the player is in a group | the client |
@@ -44,19 +48,29 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InInspectRange(unit)` | whether `unit` is in inspect range (true with no API, false for a secret) | `CheckInteractDistance` |
 | `NotifyInspect(unit)` | asks the client to inspect `unit`; answers whether it was called | `NotifyInspect` |
 | `ClearInspectPlayer()` | releases the client's inspect target | `ClearInspectPlayer` |
-| `IsInspectFrameShown()` | whether Blizzard's inspect window is open | `InspectFrame` |
+| `IsInspectFrameShown()` | whether Blizzard's inspect window, or its talent window over an inspected player, is open | `InspectFrame`, `PlayerSpellsFrame` |
 | `HookNotifyInspect(fn)` | runs `fn` after anyone's `NotifyInspect` (installed once) | `hooksecurefunc` |
 | `InventoryItemLink(unit, slot)` | the inspected unit's item link in `slot`, or nil (empty, secret) | `GetInventoryItemLink` |
+| `InventoryItemID(unit, slot)` | the id of the item in `slot`, known before its link; nil for an empty slot, and nil with a second value of true for a secret id | `GetInventoryItemID` |
+| `RequestItemData(id)` | asks the client to load an item, so its link can be read; answers whether it asked | `C_Item.RequestLoadItemDataByID` |
 | `InspectItemLevel(unit)` | the inspected unit's equipped item level, nil for 0 or a secret | `C_PaperDollInfo.GetInspectItemLevel` |
 | `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
 | `InspectTalents(unit)` | the inspected unit's loadout import string; Retail only (declared), nil on WoW Forever | `C_Traits.GenerateInspectImportString` |
+| `InspectTrees(specID, classToken)` | the inspected player's points by talent tree, `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
+| `HasInspectPvP()` | whether the client has inspect PvP figures at all | `GetInspectHonorData` |
+| `InspectPvP()` | the inspected player's `{ honor, kills, ratings }`; takes no unit; the ratings on Retail only | `GetInspectHonorData`, `GetInspectArenaData`, `C_PaperDollInfo` |
+| `PvPRankTitle(rank, faction, sex)` | WoW Forever's title for a PvP rank (the full card's PvP section), nil for a side not known or a client without the strings | the `PVP_RANK_*` GlobalStrings |
+| `UnitTitle(unit, name)` | the unit's title as a pattern with `%s` for the name, `false` for plainly none, nil for unknown or secret | `UnitPVPName` |
+| `UnitGuild(unit)` | the unit's guild and rank, each nil when unknown or secret | `GetGuildInfo` |
+| `UnitFaction(unit)` | the unit's faction token, or nil; `"player"` is the player's own, and the cards name a faction only when it differs | `UnitFactionGroup` |
+| `MythicPlusRating(unit)` | the unit's Mythic+ rating this season, nil for 0; Retail only (declared) | `C_PlayerInfo.GetPlayerMythicPlusRatingSummary` |
 | `ModifyMenus(tags, fn)` | adds `fn` to each tagged menu; answers how many took it | `Menu.ModifyMenu` |
 | `HookSetItemRef(fn)` | runs `fn(link, text, button, frame)` after every chat hyperlink click (installed once) | `hooksecurefunc`, `SetItemRef` |
 | `IsChatLinkClick()` | whether the click in progress is the chat-link modified click (shift) | `IsModifiedClick("CHATLINK")` |
 | `ChatEditBoxOpen()` | whether a chat edit box is open | `ChatFrameUtil.GetActiveWindow`, else `ChatEdit_GetActiveWindow` |
 | `NameDialogOpen()` | whether a dialog that takes a shift-clicked name is open (Add friend, Ignore, guild invite, channel invite) | `StaticPopup_Visible` |
 | `HookApplicantMember(fn)` | runs `fn(member, applicantID, memberIdx, ...)` after each Group Finder applicant row is painted; Retail only (declared), false on WoW Forever | `hooksecurefunc`, `LFGListApplicationViewer_UpdateApplicantMember` |
-| `CursorPosition()` | the cursor in UIParent's units, where the popup card opens (never stored), or nil (no API, a secret) | `GetCursorPosition`, `UIParent:GetEffectiveScale` |
+| `ClassIcon(token)` | a class's icon as an atlas name, for the class mark on both cards, or nil (the card then draws the class's initial) | `C_Texture.GetAtlasInfo` |
 | `ApplicantMemberName(id, idx)` | an applicant member's name, plain, or nil (loading, secret, a raise) | `C_LFGList.GetApplicantMemberInfo` |
 | `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
 | `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |
@@ -66,6 +80,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InstanceInfo()` | the instance's name and difficulty name, each nil when blank or secret; nil, nil outside an instance | `IsInInstance`, `GetInstanceInfo` |
 | `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
 | `SpecName(id)` | a specialization id's name (the card's identity line and Gear), or nil | `GetSpecializationInfoByID` |
+| `SpecIcon(id)` | a specialization's icon (Retail's spec tree on the cards), or nil | `GetSpecializationInfoByID` |
 | `RaiderIOProfile(name, realm)` | Raider.IO's raw profile table for the card, or nil (not Retail, the addon not loaded, a raise); Retail only (declared) | `RaiderIO.GetProfile` |
 | `ItemIcon(link)` | an item link's icon (the card's gear slots), or nil | `C_Item.GetItemIconByID`, `GetItemIcon` |
 | `QualityColor(q)` | an item quality's r, g, b, the client's own, or nil | `C_Item.GetItemQualityColor`, `ITEM_QUALITY_COLORS` |
@@ -76,11 +91,11 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `CanGuildInvite()` | whether the player's guild rank may invite (false with no API or a secret answer) | `CanGuildInvite` |
 | `GuildInvite(name)` | invites `name` to the player's guild | `C_GuildInfo.Invite`, else `GuildInvite` |
 
-The client and name members are pure: the simulator never wraps them, and neither does it wrap
-`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
+The client and name members and `PlayerClass` are pure: the simulator never wraps them, and neither does it wrap
+`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
 `HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
-through `InspectTalents`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
+through `InspectTalents`, and `core/CompatInspect.lua`'s seven and `PvPRankTitle`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 
 ## The probed seams

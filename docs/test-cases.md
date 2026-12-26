@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (17)
+### test_settings.lua (19)
 
 - settings: the pages register General, the six feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -37,6 +37,8 @@ Total.
 - settings: the applicant row is Retail's alone
 - settings: Reply timeout reaches the runner and the shift-click's wait, on every route
 - settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
+- settings: Inspect nearby players sits under Inspect automatically and depends on it
+- settings: the three switches of a nearby inspect reach one resolved flag, on every route
 - settings: the capture switches reach the capture
 - settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
 - settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
@@ -53,15 +55,17 @@ Total.
 - locale: every enUS key is written once
 - locale: the scan finds routed literals in the addon's files
 - locale: enUS carries every string routed through NS.L
-- locale: every enUS key is still read by the addon's or the library's files
+- locale: every enUS key is still read by the addon's files
 
-### test_database.lua (5)
+### test_database.lua (7)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - database: v3 lifts the retention to the account, the longest of every profile, and drops the profile copies
+- database: v4 starts Times seen from the sightings still kept, at least 1 for a person seen
+- database: v4 raises a small stored window to 1280 x 740 in every profile, once, a larger dimension kept
 
 ### test_bus.lua (3)
 
@@ -69,7 +73,7 @@ Total.
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 
-### test_store.lua (21)
+### test_store.lua (26)
 
 - store_record_new
 - store_cooldown_same_zone_1h
@@ -92,6 +96,11 @@ Total.
 - store_encode_roundtrip
 - store: a secret name or an unknown source is skipped, a secret field is dropped
 - store: AllSightings walks every person in chunks and reports done
+- store_seen_lifetime: each stored sighting raises Times seen by one, a deduped one does not
+- store_seen_kept: the count outlives the per-person cap and the prune, and goes with Forget and Purge
+- store_seen_overlay: test mode reads the sample root's count while the capture counts on the real one
+- store_stats_inspect: the size estimate counts a stored inspect
+- store_charclass: the player's character is stamped at login with its class
 
 ### test_store_roster.lua (5)
 
@@ -132,7 +141,7 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
 
-### test_inspect.lua (13)
+### test_inspect.lua (27)
 
 - inspect_queue_throttle
 - inspect_skips_in_combat
@@ -147,6 +156,40 @@ Total.
 - inspect: target and roster events request auto inspects, combat's end resumes
 - inspect: a person met only by an inspect is kept by it through the prune
 - inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
+- inspect_slots: every gear slot is an item, empty or pending; WoW Forever's ranged slot is one
+- inspect_retry: a pending slot is read again until its link loads, and only then is the inspect released
+- inspect_retry_bounded: the retries stop after about three seconds, and the partial read is tried again soon
+- inspect_retry_leaves: a target who leaves during the retries keeps what was read
+- inspect_retry_moved: the player is followed to another unit during the retries
+- inspect_retry_standdown: a stood-down addon reads no more
+- inspect_partial_keeps: a later partial read keeps a known link of the same item, and takes a changed one
+- inspect_level_only: an item level with no item anywhere is gear not loaded, never a bare player
+- inspect_link_whole: an item's enchant, gems and suffix stay in the stored link
+- inspect_hidden_item: a slot whose id is a secret holds an item, so the known link stays
+- inspect_retry_quiet: a retry that learns nothing stores nothing and tells nobody
+- inspect_partial_kept_link: a read with a slot not loaded is incomplete, even when a kept link fills it
+- inspect_extra_slots: the shirt and the tabard keep a known link and take one that loads on a retry
+- inspect_partial_carries: an incomplete read keeps the level, spec and talents it has no answer for
+
+### test_inspect_nearby.lua (17)
+
+- inspect_figures: our own flight stores the trees and, once the honor update has come, the PvP figures
+- inspect_figures: an honor update before INSPECT_READY counts, and one that never comes ends the hold
+- inspect_figures: another inspect over ours, or a late update of an earlier one, never lands on the wrong player
+- inspect_figures: two updates still owed are two not taken, one of them settled in an earlier flight
+- inspect_figures: two inspects of another addon owe two updates, and an old one owes none
+- inspect_figures: someone else's inspect gives its player's trees, never PvP figures
+- inspect_figures: a read without them keeps the last, and a changed specialization drops the trees
+- inspect_rating: an inspect brings the Mythic+ rating, from a unit no sighting asked
+- nearby: a nameplate is inspected when nothing waits, marked, and once inside the delay
+- nearby: ten seconds after any inspect, and behind everything queued
+- nearby: gone players are dropped, far ones wait, and the note stays small
+- nearby: never with a switch off, in combat, in an unrecorded zone, or for a creature
+- nearby: a fight parks it, and its end takes it up again
+- nearby: any other inspect clears the mark for good, also one that takes the flight over
+- nearby: Blizzard's inspect window is never taken over, and a stood-down addon notes nobody
+- nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
+- nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
 
 ### test_who.lua (13)
 
@@ -197,7 +240,17 @@ Total.
 - slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
 - slash: the /bw check reads the client's hash cache and any alias case
 
-### test_window.lua (13)
+### test_ui.lua (7)
+
+- tip_hover: Attach shows the title and the text on hover, reads a function each time, and hides its own
+- tip_placement: a chrome control's tooltip is asked above it, a body one's beside the window
+- ui_button_tone: Continue's green and Stop's red fill only while they can be pressed, on every skin
+- ui_button_primary: the next step wears the skin's own primary button
+- ui_checkbox: a box and a label with no backdrop, painted by SetChecked and clicked anywhere
+- ui_picktext: an empty pane's line is centered and muted
+- ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
+
+### test_window.lua (17)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
@@ -212,40 +265,98 @@ Total.
 - window: the sim strip docks under the title bar while a simulation is active, and hides after
 - window: the fold collapses the body and a second toggle restores it
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
+- window: it opens at 1280 x 740, cut to the screen at the window's scale, and the cut is never stored
+- window: docked beside the Who list it opens no wider than the room right of it, and stores nothing
+- window: folded while docked and closed, the next opening away from the list has its full width back
+- window: a resize on a small screen keeps the larger stored size of the axis it did not move
 
-### test_mainwindow.lua (13)
+### test_mainwindow.lua (21)
 
-- mainwindow_tabs_order: the strip is Search, Saved, Guilds, History, Insights, left to right
+- mainwindow_tabs_order: the strip is Search, Guilds, History, Insights, left to right
 - mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
 - mainwindow_open_tab_remembered: Open(tab) selects the tab, stores it and the next open keeps it
 - mainwindow_tab_click: clicking a tab selects it
 - mainwindow_lazy_build: a registered tab body is built once, on its first show, and refreshed on each paint
 - mainwindow_showcard: ShowCard opens the window and hands the key to the card host
 - mainwindow_card_placeholder: with no card picked the right pane says how to pick one
+- mainwindow_tab_clears_card: picking a tab, another or the same, drops the card for the pick text
+- mainwindow_pick: the empty right pane shows the tab's own pick text, centered
+- mainwindow_detail_clear: leaving a tab drops what was selected in it, re-picking it does not
+- mainwindow_detail_has: a detail with nothing to show leaves the right pane to the pick text
+- mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on History
+- splitpane_wide: the left pane spans the host while wide and stops at the right pane otherwise
+- mainwindow_tab_strip: no line under the tabs, and each tab says what it is for
 - mainwindow_card_follows_person_updated: the shown card repaints on its person's message only
 - mainwindow_toggle: Toggle opens a closed window and closes an open one
 - mainwindow_stood_down: Open and ShowCard refuse while the addon is stood down
 - mainwindow_fold: the fold hides the tabs and the panes and the expand brings them back
+- mainwindow_fold_opens: a card, and a search's tab, open a folded window; a plain open leaves it folded
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
 - mainwindow: the typed /who's window opens on the Search tab
 
-### test_searchtab.lua (7)
+### test_searchbuilder.lua (17)
+
+- whoquery_words: a query reads in words, and terms that differ in one field read as one
+- builder_fields: every field writes its part of the live line, and the levels go in order
+- builder_opens_filled: from the Search tab's box, and Search sends from the press and closes
+- builder_keys: Enter searches, Tab walks the boxes, Escape closes this window alone
+- builder_my_level: five levels either side, within 1 and the cap
+- builder_suggestions: guilds and zones the store knows, by start then by how many, and Enter picks without searching
+- builder_tab_keeps_text: Tab leaves a part of a name as typed, and takes only a suggestion marked with the arrows
+- builder_save: Save asks for the name in the same window, then keeps the search
+- builder_edit: a saved search is edited in place; a new name alone keeps its last run
+- builder_test_mode: it closes when test mode comes or goes, and never writes to the other world's searches
+- builder_edit_terms: a search of several terms is edited as text and loses none
+- builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
+- builder_tips: every control says what it does
+- builder_title: the bare name, then what the window is for
+- builder_layer: toplevel and clamped at the modal tier, a question asked before it kept over it, the close mark alone in the shared strip
+- builder_deleted_under_it: the saved search it edits deleted meanwhile closes it; another one's deletion does not
+- builder_pick_stays_shut: a picked suggestion's list does not open again until the player types
+
+### test_searchstart.lua (19)
+
+- start_page: the saved searches in words with what changed, and the recent ones
+- start_page_run: a row's Run sends inside the click, and the results take the page's place
+- start_page_back: Enter on an empty box or its clear mark goes back, never while a search runs
+- search_box_follows: a search started from a row or the builder is the box's text, whatever it held
+- start_page_test_mode: going back from the sample search leaves the runner's own alone
+- start_page_in_flight: a saved search run over one in flight replaces it, and stamps only itself
+- recent_searches: newest first, each text once, ten at most, only for a search that started
+- box_after_test_mode: the sample search's text goes with the sample, and what the player typed stays
+- recent_searches_purged: Purge history empties the table on show; the saved searches stay
+- recent_searches_test_mode: a search over the sample world is noted nowhere
+- search_next_step: Search is primary while idle or with other text; Save needs something to save
+- start_page_room: the recents keep their rows, the saved table takes the rest and never fewer than three
+- search_filters_go: another search, from any way in, starts with no filters, and Save keeps none
+- search_box_typed_twice: the text run before another search is that search's no more
+- search_box_sample: test mode's sample search leaves the box with it, a typed text stays
+- search_over_sample: Search on the sample's own text, the box focused, leaves the text that ran
+- search_draft_test_mode: text typed over a search in hand outlasts test mode, the sample's does not
+- search_continue_test_mode: Search still continues a split search, and Save keeps its filters, after test mode
+- start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
+
+### test_searchtab.lua (11)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
-- searchtab_progress_line: the line follows the runner, Continue enables on the reply, Stop ends it
+- searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it
 - searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply
 - searchtab_known_follows_the_store: a tag added after the search marks the row Known at once
 - searchtab: a row click shows that person's card
-- searchtab: an empty box searches nothing and says how to search
+- searchtab_colors: a name wears its class's color, and every header says what its column is
+- searchtab_filter_menu: guilds and zones open by letter once long, and a class wears its color
+- searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
+- searchtab: an empty box searches nothing and shows the start page
+- searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 
-### test_card.lua (12)
+### test_card.lua (29)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
 - card_new_to_you_tag: New to you marks a person with no history before today
-- card_grouped_tag: Grouped N× with when last, from Better Who's own group record
-- card_with_you_and_seen: the timeline lists groups and their loot; Seen reads the history
+- card_grouped_tag: Grouped N×, its tooltip with when and where last, from Better Who's own group record
+- card_with_you_and_whereabouts: the timeline lists groups and their loot; Whereabouts reads the history
 - card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
 - card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
 - card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm
@@ -253,18 +364,68 @@ Total.
 - card_forget_with_a_focused_note: Forget never brings the person back through the note
 - card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
 - card_age_text: ages read now, minutes, hours, days, months
+- card_stats: seen, last seen, known for and item level, an unknown figure left out
+- card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending
+- card_gear_old_inspect: an inspect stored before the slot states draws its items and calls nothing empty
+- card_header: the class mark, and no specialization in brackets when it is the class's name
+- card_tags_row: a click on the player's own tag removes it, on the others nothing
+- card_controls_tip: every control of the full card has a tooltip, and Whisper is its primary button
+- card_goes: a detail or a wide tab in its place saves the note draft and shuts the tag line
+- card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole
+- card_forget_test_mode: the Forget question goes when test mode comes or goes, and its Yes never reaches the other world
+- card_title: the name wears its title where it fits, the plain name where not, and the tooltip has all of it
+- card_faction: the header's tooltip names the faction only when it is not the player's own
+- card_talents: the split over a row a tree, each with its points and its share of them
+- card_talents_copy: an inspect with only the loadout string still offers its copy, in the section and in More
+- card_pvp: the honor or the rank, the kills and the ratings there are, on the full card alone
+- card_older_figures: talents and PvP figures kept from an older inspect say when they were read
+- card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO has no score
+- card_least_width: at the card's least width the talent rows, the header and the copy button stay inside
 
-### test_popup.lua (7)
+### test_popup.lua (16)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
-- popup_model: the verdict strip, the item level with its age, first seen and the note
+- popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
+- popup_height: the popup's height follows its content
 - popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
-- popup_scaled_at_cursor: the popup's offsets count in its own scale, so it opens at the cursor
-- popup_open_in_main: Open in Better Who shows the full card in the main window and closes the popup
+- popup_note: the note is typed in the popup, saved as the card saves it, and never painted over
+- popup_forget: Forget with a draft in the popup's note never brings the person back
+- popup_place: it opens at the screen's center, then where it was last dropped, across sessions
+- popup_place_offscreen: a place off a now smaller screen opens on screen
+- popup_inspects: opening it asks for an inspect of a unit the client can inspect, once per opening
+- popup_open_in_main: Open full card shows the full card in the main window and closes the popup
+- popup_more: More opens the full card's menu, and a stranger's has only what can be done to a name
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
+- popup_reset_position: Master controls' Reset position puts the popup back at the screen's center
+- popup_open_full: Open full card shows the card over a folded window and an open search builder
+- popup_talents: the split on one line under the gear, the trees in its tooltip, and the height follows
 
-### test_history.lua (18)
+### test_endtoend.lua (5)
+
+- endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
+- endtoend_target: a target is inspected and both cards show the talents, the full one the PvP figures
+- endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect
+- endtoend_nearby: a player only ever seen on a nameplate gets a full card from the nearby pass
+- endtoend_two_inspects: two inspects one after the other keep each player's figures their own
+
+### test_lettermenu.lua (6)
+
+- lettermenu_flat: up to 20 options stay plain rows, in case-insensitive order
+- lettermenu_groups: neighbors share a group up to 12 names, a letter with more stays alone
+- lettermenu_odd_first_letters: digits, symbols, accents and other alphabets are never lost
+- lettermenu_marks_selection: the group on the way to the picked option is ticked, alone
+- lettermenu_split: a letter that outruns the screen splits by its next letters
+- lettermenu_split_deep: shared beginnings, one alphabet, thousands of names and twins all fit
+
+### test_filterbar.lua (4)
+
+- filterbar_letters: guild and zone open by letter once long; Any and No guild stay on top
+- filterbar_class_colors: class rows, and Seen by rows where the character's class is known
+- filterbar_in_force: a dimension or date in force is outlined in the accent, its value in class color
+- filterbar_tips: every control says what it does, a filter with its whole value as the title
+
+### test_history.lua (22)
 
 - history_filter_each_dimension: every filter narrows the sightings, newest first
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
@@ -272,6 +433,10 @@ Total.
 - history_export_csv: Current view and All data, the History columns
 - history: the level-up mark is read before the filters
 - history: the sort turns round and keeps blanks last
+- history_old_sort_opens: a saved view sorted by a column that is gone opens on the one that took it in
+- history_columns: When is one column, the sub-zone is in Zone, every head says what it is
+- history_widths: at the default window size nothing common is cut
+- history_row_paint: names in class colors, the sub-zone muted, a cut cell in full in the tooltip
 - history: the row menu opens the card, whispers, deletes a sighting and forgets
 - history: the footer says shown of total, players, the database size and the retention
 - history: a store change is read again on show, at most once every RELOAD_S
@@ -285,18 +450,25 @@ Total.
 - history: a sort or a fold re-orders in steps; the rows on show stay until it lands
 - history: All data's export sorts a step at a time
 
-### test_insights.lua (8)
+### test_insights.lua (15)
 
 - insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged
 - insights_by_class_level_zone_guild_source: each section's rows, largest first
 - insights_heatmap_buckets: weekday by hour, Monday first, and the shades
+- insights_heatmap_shade_drawn: each cell is as strong as its count, on the first paint and a skin switch
+- insights_wide: no right pane; tiles in one row, the charts in two columns, the heatmap across
+- insights_heatmap_on_screen: with every list full, the heatmap still fits the stock window unscrolled
+- insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it
+- insights_narrow: the tiles wrap to two rows and the charts stack
+- insights_scroll_clamp: content that got shorter never leaves the scroll past its end
+- insights_mostseen_card: the most seen tile says a click opens the card, on the History tab
 - insights_follows_filter: every figure follows the tab's own filter bar
 - insights: the tally runs a step at a time through Store.AllSightings and lands once
 - insights_reread_interval_scales: a slow tally waits longer before the next stale re-read
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (13)
+### test_guilds.lua (21)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_left_rule: last seen in the guild, later seen in another or in none
@@ -311,19 +483,41 @@ Total.
 - guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)
 - guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
+- guilds: with no guild picked the right pane is the pick text alone, every heading and line hidden
+- guilds: left on the recruiting view, the tab is come back to on the guild list
+- guilds: while a picked guild is read, or with no one unguilded, the empty pane says so
+- guilds: the class mix names each class with its count and share, on the bar and in words
+- guilds: names wear their class color, in the recruits and in a guild's members
+- guilds: the Class menu's rows wear their class color
+- recruit_seen_lifetime: a recruit's Seen is the lifetime count their card shows, not the sightings kept
+- guilds: every control says what it does, and a row what its cells had no room for
 
-### test_saved.lua (8)
+### test_saved.lua (12)
 
 - saved_crud: make, list, edit, rename, the options and delete; bad input refused
 - saved_delta: new names, names not online now and level-ups since the last run
 - saved_login_reminder_never_runs: the login line's link runs it on a click, never by itself
 - saved_multiterm_merge: each term run in turn, one click each, merged by person
-- saved: the tab lists the searches, the detail shows what changed, the buttons act
+- saved_delta_cap: a delta keeps its first 50 people per list and says how many there were
+- saved_detail: a saved search in the right pane says what changed, and its buttons act
+- saved_delete_test_mode: the delete question goes when test mode comes or goes, and its Yes never reaches the other world
+- saved_detail_room: the new names take what the pane leaves them, the options always inside it
 - saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
 - saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
 - saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
+- saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after
 
-### test_compat.lua (12)
+### test_tips.lua (7)
+
+- tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip
+- tips_exemptions: every exemption is still met by something on show
+- tips_disabled_say_why: a disabled button says what it is waiting for
+- tips_grip_and_strips: the corner says resize, and each strip what its right-click does
+- tips_menu_rows: a grayed-out menu row says why
+- tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
+- tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do
+
+### test_compat.lua (14)
 
 - compat: the client key matches the kit profile this run loads
 - compat: every world read answers a plain value, and the API's absence answers no
@@ -337,8 +531,28 @@ Total.
 - compat: a /who row's gender reads in UnitSex's numbering, as a unit's sex does (BW-VFY-M2)
 - compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
 - compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
+- compat: the worn item's id tells a hidden one from none, and the item load request is guarded
+- compat: a PvP rank's own title by side and sex, and the player's side
 
-### test_sim.lua (13)
+### test_compat_inspect.lua (15)
+
+- compat_title: the name's place in UnitPVPName's answer is a %s, wherever it stands
+- compat_title: on WoW Forever the answer may hold only the first name
+- compat_title: a secret answer, a missing API and no unit are unknown
+- compat_unit_player: the title, the rank and the faction come with the unit; a rank never without its guild
+- compat_mplus: Retail's season rating; 0, a secret and a raise are unknown, and WoW Forever is never asked
+- compat_trees: each client's trees in order with the points spent
+- compat_trees: one unreadable tree is no split at all, and a sealed table is never indexed
+- compat_pvp: the honor level and kills on both clients, the ratings on Retail, a zero rating left out
+- compat_inspect_window: Blizzard's talent window over an inspected player counts as inspecting
+- capture_unit_facts: every unit source stores the title, the rank and the faction; the rating not from a nameplate
+- store_unit_facts: a deduped sighting refreshes them, nil never clears, false clears a title
+- store_guild_rank: another guild, or none, takes the old rank with it
+- store_quiet_dedupe: PERSON_UPDATED goes out for a deduped sighting only when something changed
+- store_titled: a stored pattern is filled in by hand, and a damaged one is no title
+- store_old_person: a person and an inspect from before these fields still read and take new ones
+
+### test_sim.lua (16)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -353,8 +567,11 @@ Total.
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
+- testsim_draft: a note being typed as a session starts or stops never crosses into the other history
+- testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
+- testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (11)
+### test_testdata.lua (22)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -367,6 +584,17 @@ Total.
 - testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
 - testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
 - testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by
+- testsim_seers_class: test mode's "seen by" characters carry a class, and the real store gets none of them
+- testsim_gear_slots: a sample person's gear says which slots are empty, one is still loading, one is old
+- testsim_shown: sample people wear titles and ranks, with talents, PvP figures and a rating for this client, and one has none of it
+- testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get
+- testsim_heatmap: the sample week has quiet and busy hours, every sighting in the past
+- testsim_stranger: the sample search's last person has no history, and is still a sample
+- testsim_searches: a saved search with new names, and recent ones of several kinds
+- testsim_draft_switch: a note being typed on a sample player goes with the sample
+- testsim_draft_combat: a note being typed on a sample player goes with the sample
+- testsim_draft_standDown: a note being typed on a sample player goes with the sample
+- testsim_draft_kept: a real player's note being typed is saved before the sample world covers it
 
 ### test_launcher.lua (4)
 
@@ -546,31 +774,40 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 17 |
+| test_settings.lua | 19 |
 | test_locale.lua | 5 |
-| test_database.lua | 5 |
+| test_database.lua | 7 |
 | test_bus.lua | 3 |
-| test_store.lua | 21 |
+| test_store.lua | 26 |
 | test_store_roster.lua | 5 |
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
-| test_inspect.lua | 13 |
+| test_inspect.lua | 27 |
+| test_inspect_nearby.lua | 17 |
 | test_who.lua | 13 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 8 |
 | test_slash.lua | 9 |
-| test_window.lua | 13 |
-| test_mainwindow.lua | 13 |
-| test_searchtab.lua | 7 |
-| test_card.lua | 12 |
-| test_popup.lua | 7 |
-| test_history.lua | 18 |
-| test_insights.lua | 8 |
-| test_guilds.lua | 13 |
-| test_saved.lua | 8 |
-| test_compat.lua | 12 |
-| test_sim.lua | 13 |
-| test_testdata.lua | 11 |
+| test_ui.lua | 7 |
+| test_window.lua | 17 |
+| test_mainwindow.lua | 21 |
+| test_searchbuilder.lua | 17 |
+| test_searchstart.lua | 19 |
+| test_searchtab.lua | 11 |
+| test_card.lua | 29 |
+| test_popup.lua | 16 |
+| test_endtoend.lua | 5 |
+| test_lettermenu.lua | 6 |
+| test_filterbar.lua | 4 |
+| test_history.lua | 22 |
+| test_insights.lua | 15 |
+| test_guilds.lua | 21 |
+| test_saved.lua | 12 |
+| test_tips.lua | 7 |
+| test_compat.lua | 14 |
+| test_compat_inspect.lua | 15 |
+| test_sim.lua | 16 |
+| test_testdata.lua | 22 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -591,4 +828,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **393** |
+| **Total** | **594** |

@@ -553,7 +553,7 @@ end
 --- The recruiting view's rows: No guild's members that `f` keeps, most recently seen first, and how
 --- many unguilded players there are in all. `f` = { level = {lo, hi}, classes = {[token] = true},
 --- within (days), showContacted, text }, each optional. A row is { key, name, level, class, seen (the
---- sightings stored), last, zone, lastGuild, leftAt, note, contacted }. G.NewRecruits run to its end.
+--- lifetime count, NS.Store.SeenCount, as the card shows it), last, zone, lastGuild, leftAt, note, contacted }. G.NewRecruits run to its end.
 --- @param result table
 --- @param f table|nil
 --- @param now number|nil
@@ -591,7 +591,7 @@ function G.NewRecruits(result, f, now)
                 total = total + 1
                 if keeps(p, f, cutoff, text) then
                     local row = memberRow({ key = key, p = p })
-                    row.seen = NS.Store.SightingCount(key)
+                    row.seen = NS.Store.SeenCount(key)
                     row.lastGuild, row.leftAt = G.LastGuild(p)
                     row.note, row.contacted = p.note, p.contacted
                     rows[#rows + 1] = row

@@ -5,8 +5,14 @@ local _, NS = ...
 -- guilds, new this week, busiest zone, busiest hour, most seen, dinged while you watched), five bar
 -- sections (players by class, players by level, top zones, top guilds, by source) and the weekday by
 -- hour heatmap of sightings (modules/Heatmap.lua), every figure following the bar. The footer says
--- shown of total, players, and the database's size. The most seen tile opens that person's card in
--- the right pane.
+-- shown of total, players, and the database's size. The most seen tile opens that person's card, which
+-- shows on the History tab: this one is `wide`, the whole window with no right pane.
+--
+-- THE LAYOUT. From IT.WIDE_W up: the tiles in one row, players by class and by level side by side, the
+-- heatmap across the width under them (so it is on screen at the stock size), top zones and top guilds side
+-- by side, then by source under the shorter column. Narrower: the tiles four a row, the sections one under
+-- the other, the heatmap last. A tile's caption wraps rather than being cut, and every tile grows by a line
+-- when one does.
 --
 -- THE MODEL IS modules/Insights.lua's (the tally and the figures); the view is modules/HistoryView.lua's,
 -- on the tab "insights", so this tab keeps its own live and saved view (Save / Reset / Clear as on
@@ -43,8 +49,13 @@ IT.RELOAD_SCALE = 3
 IT.PAD = 8
 IT.CARD_GAP = 6
 IT.SCROLL_W = 16
+IT.WIDE_W = 900     -- the least content width that takes one row of tiles and two columns
+IT.COL_GAP = 26     -- between the two columns
 local SCROLL_STEP = 40
 local SECTION_GAP = 16
+-- A tile's caption, as the library's card lays it: its side margins and the room under it; and its line
+-- height when the font answers none.
+local CAPTION_X, CAPTION_BOTTOM, CAPTION_LINE = 4, 7, 10
 
 local state = {
     handle = nil,       -- the tally in flight (NS.Store.AllSightings' handle)
@@ -236,7 +247,16 @@ local BAR = {
     reset = function() return IT.Reset() end,
     clear = function() return IT.Clear() end,
     export = function() return IT.Export() end,
+    exportTip = L["Copy the figures as CSV or TSV."],
 }
+
+-- Scroll to `offset`, held inside the content. The range is worked out from the two heights: a plain
+-- scroll frame never pulls its own offset back when the content gets shorter, and the client's
+-- GetVerticalScrollRange can lag a layout by a frame.
+local function scrollTo(pane, offset)
+    local max = math.max(0, (pane.content:GetHeight() or 0) - (pane.scroll:GetHeight() or 0))
+    pane.scroll:SetVerticalScroll(math.max(0, math.min(max, offset)))
+end
 
 local function buildScroll(pane, bar)
     local scroll = CreateFrame("ScrollFrame", nil, pane)
@@ -246,12 +266,14 @@ local function buildScroll(pane, bar)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
     scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
-        local max = self:GetVerticalScrollRange() or 0
-        self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - delta * SCROLL_STEP)))
-    end)
-    scroll:SetScript("OnSizeChanged", function() pane.layoutKey = nil end)
     pane.scroll, pane.content = scroll, content
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        scrollTo(pane, (self:GetVerticalScroll() or 0) - delta * SCROLL_STEP)
+    end)
+    scroll:SetScript("OnSizeChanged", function(self)
+        pane.layoutKey = nil
+        scrollTo(pane, self:GetVerticalScroll() or 0)
+    end)
 end
 
 local function buildCharts(pane)
@@ -298,25 +320,59 @@ end
 local function contentWidth(pane)
     local w = pane:GetWidth()
     if type(w) ~= "number" or w <= 0 then
-        w = NS.Constants.WINDOW.WIDTH - NS.Constants.WINDOW.CARD_W
+        w = NS.Constants.WINDOW.WIDTH - 2 * NS.Constants.WINDOW.INSET
     end
     return math.max(200, w - IT.SCROLL_W)
 end
 
--- The tiles in a grid (four a row, two in a narrow pane); answers the cursor under them.
+-- A tile's hover: its own, else the library's "caption: figure"; the one that opens a card says so.
+local function tileTip(tile)
+    if not tile.openKey then return tile.tip end
+    return { L["%s: %s"]:format(tile.caption, tile.value), L["Click to open their card on the History tab."] }
+end
+
+--- How wide a tile's caption is on one line.
+--- @param card table
+--- @return number
+function IT.CaptionWidth(card)
+    local fs = card.label
+    return (fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs) or 0
+end
+
+-- The height every tile takes when each is `each` wide, its captions laid under the figure: a line more
+-- than the library's when a caption needs two.
+local function layCaptions(pane, each)
+    local plain, line, wraps = NS.Charts.K.CARD_H, 0, false
+    for _, card in ipairs(pane.cards) do
+        local _, size = card.label:GetFont()
+        line = math.max(line, math.ceil(tonumber(size) or 0))
+        wraps = wraps or IT.CaptionWidth(card) > each - CAPTION_X * 2
+    end
+    if line == 0 then line = CAPTION_LINE end
+    local top = -(plain - CAPTION_BOTTOM - line)
+    for _, card in ipairs(pane.cards) do
+        card.label:SetWordWrap(true)
+        card.label:ClearAllPoints()
+        card.label:SetPoint("TOPLEFT", card.frame, "TOPLEFT", CAPTION_X, top)
+        card.label:SetPoint("TOPRIGHT", card.frame, "TOPRIGHT", -CAPTION_X, top)
+    end
+    return wraps and plain + line + 2 or plain
+end
+
+-- The tiles in one row, or four a row in a narrow window; answers the cursor under them.
 local function placeCards(pane, r, w)
     local ctx, pad, gap = pane.ctx, IT.PAD, IT.CARD_GAP
-    local cols = w >= 480 and 4 or 2
-    local cardH = NS.Charts.K.CARD_H
+    local cols = w >= IT.WIDE_W and 8 or 4
     local each = math.floor((w - pad * 2 - gap * (cols - 1)) / cols)
+    local cardH = layCaptions(pane, each)
     for i, tile in ipairs(NS.Insights.Tiles(r)) do
         local card = pane.cards[i]
         local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
         card.frame:ClearAllPoints()
         card.frame:SetPoint("TOPLEFT", pane.content, "TOPLEFT", pad + col * (each + gap), -(pad + row * (cardH + gap)))
-        card.frame:SetWidth(each)
+        card.frame:SetSize(each, cardH)
         card.openKey = tile.openKey
-        ctx:setCard(card, tile.value, tile.tip, each - 8)
+        ctx:setCard(card, tile.value, tileTip(tile), each - 8)
         card.frame:Show()
     end
     local rows = math.ceil(#pane.cards / cols)
@@ -341,18 +397,58 @@ local function hideAll(pane)
     for _, h in pairs(pane.headers) do h:Hide() end
 end
 
+-- One bar section at the cursor `y`, `colW` wide from `x` (the library takes a width with the margin on
+-- both sides); answers the cursor under it, `y` itself when the section has no bars.
+local function placeSection(pane, sec, y, x, colW)
+    local rows = NS.Insights.Rows(state.result, sec)
+    if #rows == 0 then return y end
+    local ctx = pane.ctx
+    return ctx:renderBarSection(ctx:Pool(sec), pane.headers[sec], rows, y, colW + 2 * x, x)
+end
+
+-- The heatmap across the width at the cursor `y`; answers the cursor under it.
+local function placeHeat(pane, y, w)
+    y, pane.heatCells = NS.Heatmap.Render(pane.ctx, "heat", pane.headers.heat, heatGrid(state.result), y, w, IT.PAD)
+    return y
+end
+
+-- The bar sections and the heatmap (see THE LAYOUT in the header): sections in pairs whose headings line
+-- up, one left over under the shorter column; answers the cursor under them all.
+local function placeSections(pane, y, w)
+    local secs, pad = NS.Insights.SECTIONS, IT.PAD
+    if w < IT.WIDE_W then
+        for _, sec in ipairs(secs) do y = placeSection(pane, sec, y, pad, w - pad * 2) end
+        return placeHeat(pane, y, w)
+    end
+    local colW = math.floor((w - pad * 2 - IT.COL_GAP) / 2)
+    local right = pad + colW + IT.COL_GAP
+    local ly, ry = y, y
+    for i = 1, #secs, 2 do
+        if secs[i + 1] then
+            y = math.min(ly, ry)
+            ly = placeSection(pane, secs[i], y, pad, colW)
+            ry = placeSection(pane, secs[i + 1], y, right, colW)
+            if i == 1 then
+                ly = placeHeat(pane, math.min(ly, ry), w)
+                ry = ly
+            end
+        elseif ly >= ry then
+            ly = placeSection(pane, secs[i], ly, pad, colW)
+        else
+            ry = placeSection(pane, secs[i], ry, right, colW)
+        end
+    end
+    return math.min(ly, ry)
+end
+
 local function layout(pane, w)
     local ctx, r = pane.ctx, state.result
     ctx:ReleaseAll()
     hideAll(pane)
     pane.heatCells = {}
-    local y = placeCards(pane, r, w)
-    for _, sec in ipairs(NS.Insights.SECTIONS) do
-        local rows = NS.Insights.Rows(r, sec)
-        if #rows > 0 then y = ctx:renderBarSection(ctx:Pool(sec), pane.headers[sec], rows, y, w, IT.PAD) end
-    end
-    y, pane.heatCells = NS.Heatmap.Render(ctx, "heat", pane.headers.heat, heatGrid(r), y, w, IT.PAD)
+    local y = placeSections(pane, placeCards(pane, r, w), w)
     pane.content:SetSize(w, math.max(1, IT.PAD - y))
+    scrollTo(pane, pane.scroll:GetVerticalScroll() or 0)
 end
 
 -- Whether the figures in hand must be tallied again: none yet, a filter changed since, or stale and
@@ -409,6 +505,7 @@ NS.MainWindow.RegisterTab(TAB, {
     build = IT.Build,
     refresh = IT.Refresh,
     footer = function() return IT.FooterText() end,
+    wide = true,
 })
 
 -- The store's changes mark the figures stale; while the tab is on show, one re-read is timed

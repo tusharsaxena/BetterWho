@@ -463,6 +463,9 @@ test("guilds: the tab lists the guilds, opens the recruiting view and runs /who 
 
             -- No guild opens the recruiting view
             NS.MainWindow.Open("guilds")
+            d = GT.Drawn()
+            assertTrue(d.detail.placeholder:IsShown() and not d.detail.body:IsShown(),
+                "come back to, the tab has no guild selected: only its pick text")
             GT.Select("")
             NS.Window.Render()
             d = GT.Drawn()
@@ -497,3 +500,222 @@ test("guilds: the tab lists the guilds, opens the recruiting view and runs /who 
         NS.WhoRunner.Start, NS.Compat.OpenWhisper, NS.Compat.CanGuildInvite = real.start, real.open, real.can
         if not ok then error(err, 0) end
     end))
+
+-- Open the tab with every read landed, both lists measured for a pool of rows. Answers GT.Drawn().
+local function openTab()
+    NS.MainWindow.Open("guilds")
+    for _ = 1, 20 do if not GT.Loading() then break end M.__fireTimers() end
+    local d = GT.Drawn()
+    d.list.frame:__setGeom(600, 200)
+    d.list:Resize()
+    if d.detail and d.detail.list then
+        d.detail.list.frame:__setGeom(330, 200)
+        d.detail.list:Resize()
+    end
+    return GT.Drawn()
+end
+
+-- Run `fn` with class colors on the client (the harness has none).
+local function withClassColors(fn)
+    return fresh(function()
+        local real = M.RAID_CLASS_COLORS
+        M.RAID_CLASS_COLORS = { PRIEST = { r = 0.9, g = 0.8, b = 0.7 }, ROGUE = { r = 1, g = 0.9, b = 0.4 },
+            DRUID = { r = 1, g = 0.5, b = 0.1 }, HUNTER = { r = 0.6, g = 0.8, b = 0.4 } }
+        local ok, err = pcall(fn)
+        M.RAID_CLASS_COLORS = real
+        if not ok then error(err, 0) end
+    end)
+end
+
+local function rgb(r, g, b) return ("%.2f %.2f %.2f"):format(r or -1, g or -1, b or -1) end
+
+test("guilds: with no guild picked the right pane is the pick text alone, every heading and line hidden", fresh(function()
+    -- red under: a heading, a rule or a key label built on the pane itself, outside the part that hides
+    local host, onHost = M.CreateFrame("Frame", nil, M.UIParent), {}
+    for _, make in ipairs({ "CreateFontString", "CreateTexture" }) do
+        local real = host[make]
+        rawset(host, make, function(self, ...)
+            local region = real(self, ...)
+            onHost[#onHost + 1] = region
+            return region
+        end)
+    end
+    local realFrame, frames = M.CreateFrame, {}
+    M.CreateFrame = function(kind, name, parent, ...)
+        local f = realFrame(kind, name, parent, ...)
+        if parent == host then frames[#frames + 1] = f end
+        return f
+    end
+    local ok, err = pcall(GT.BuildDetail, host)
+    M.CreateFrame = realFrame
+    if not ok then error(err, 0) end
+    assertEqual(#onHost, 1, "one region on the pane")
+    assertTrue(onHost[1] == host.placeholder, "the pick text")
+    assertEqual(#frames, 1, "and one frame")
+    assertTrue(frames[1] == host.body, "that holds the rest")
+
+    local d = openTab()
+    assertTrue(d.detail.placeholder:IsShown(), "nothing picked: the pick text")
+    assertEqual(d.detail.placeholder:GetText(), NS.L["Pick a guild to see who you have seen in it."])
+    assertFalse(d.detail.body:IsShown(), "and nothing else")
+    GT.Select("RUNT")
+    d = GT.Drawn()
+    assertTrue(d.detail.body:IsShown() and not d.detail.placeholder:IsShown(), "a guild picked: its detail alone")
+end))
+
+test("guilds: left on the recruiting view, the tab is come back to on the guild list", fresh(function()
+    openTab()
+    GT.SetRecruitFilter("class", "PRIEST")
+    GT.Select("")
+    assertEqual(GT.Drawn().mode, "recruit")
+    NS.MainWindow.SelectTab("guilds")
+    assertEqual(GT.Drawn().mode, "recruit", "its own tab picked again leaves nothing")
+    NS.MainWindow.SelectTab("search")
+    NS.MainWindow.SelectTab("guilds")
+    -- red under: the recruits listed beside "Pick a guild to see who you have seen in it."
+    assertEqual(GT.Drawn().mode, "list")
+    GT.Select("")
+    assertEqual(names(GT.Drawn().items), "Mendsalot,Holypally", "the recruiting filters stood")
+end))
+
+test("guilds: while a picked guild is read, or with no one unguilded, the empty pane says so", fresh(function()
+    NS.MainWindow.Open("guilds")
+    for _ = 1, 20 do if not GT.Loading() then break end M.__fireTimers() end
+    local host = GT.Drawn().detail
+    local realDetail = G.NewDetail
+    G.NewDetail = function() return { Step = function() return false end, Result = function() end } end
+    GT.Select("RUNT")
+    local reading = host.placeholder:GetText()
+    GT.Cancel()
+    G.NewDetail = function() return nil end
+    GT.Select("")
+    local recruit = host.placeholder:GetText()
+    G.NewDetail = realDetail
+    assertEqual(reading, NS.L["Reading your sightings..."], "not the pick text over a guild already picked")
+    assertEqual(recruit, NS.L["Pick a player to see their card."], "beside the recruits, a player is what to pick")
+end))
+
+test("guilds: the class mix names each class with its count and share, on the bar and in words", withClassColors(function()
+    openTab()
+    GT.Select("RUNT")
+    GT.SetListFilter("within", 0)
+    local d = GT.Drawn().detail
+    local druid = NS.Compat.ClassName("DRUID")
+    local text, title = NS.Tip.Read(d.mixBars[1])
+    assertEqual(title, druid)
+    assertEqual(text, "1 of 3 members seen (33%)")
+    local code = "|cffff801a"
+    local words = d.mixText:GetText()
+    assertEqual(words:sub(1, #code + #druid + 4), code .. druid .. " 1|r", "in the class's color")
+    assertEqual(select(2, words:gsub("|r", "")), 3, "every class in it")
+    d.mixBars[1].n, d.mixBars[1].seen = 1, 900
+    assertEqual((NS.Tip.Read(d.mixBars[1])), "1 of 900 members seen (under 1%)", "never 0%")
+end))
+
+test("guilds: names wear their class color, in the recruits and in a guild's members", withClassColors(function()
+    openTab()
+    GT.Select("")
+    local d = openTab()
+    local row = d.rows[1]
+    assertEqual(row.item.name, "Mendsalot")
+    assertEqual(rgb(row.cells.name:GetTextColor()), rgb(NS.Compat.ClassColor("PRIEST")))
+    GT.Back()
+    GT.Select("RUNT")
+    d = openTab()
+    local member = d.detail.list.rows[1]
+    assertEqual(member.item.name, "Stabbz")
+    assertEqual(rgb(member.cells.name:GetTextColor()), rgb(NS.Compat.ClassColor("ROGUE")))
+end))
+
+test("guilds: the Class menu's rows wear their class color", withClassColors(function()
+    local realMenu, rows = NS.ContextMenu, nil
+    NS.ContextMenu = function(_, r) rows = r end
+    local ok, err = pcall(function()
+        openTab()
+        GT.Select("")
+        local button = GT.Drawn().pane.recruitView.class
+        button:__fire("OnClick", "LeftButton")
+    end)
+    NS.ContextMenu = realMenu
+    if not ok then error(err, 0) end
+    assertEqual(rows[1].color, nil, "Any has none")
+    for _, r in ipairs(rows) do
+        if r.label == NS.Compat.ClassName("PRIEST") then
+            assertEqual(rgb(unpack(r.color)), rgb(NS.Compat.ClassColor("PRIEST")))
+            return
+        end
+    end
+    error("no Priest row")
+end))
+
+test("recruit_seen_lifetime: a recruit's Seen is the lifetime count their card shows, not the sightings kept", fresh(function()
+    local key = Store.Key("Mendsalot", "Realm")
+    Store.DeleteSighting(key, NOW - 3 * D)
+    local r = G.Recruits(G.Compute(NOW), {}, NOW)
+    for _, row in ipairs(r) do
+        if row.key == key then
+            local kept = 0
+            for _ in Store.Sightings(key) do kept = kept + 1 end
+            assertEqual(kept, 2, "two kept")
+            assertEqual(row.seen, 3, "seen three times")
+            assertEqual(row.seen, Store.SeenCount(key))
+            return
+        end
+    end
+    error("no Mendsalot")
+end))
+
+test("guilds: every control says what it does, and a row what its cells had no room for", fresh(function()
+    local lib = M.LibStub("LibKa0s-Tooltip-1.0")
+    local realShow, place = lib.ShowLines, nil
+    lib.ShowLines = function(_, _, _, kind) place = kind or "body" end
+    local ok, err = pcall(function()
+        local function tip(frame, what, want)
+            local text = NS.Tip.Read(frame)
+            assertTrue(type(text) == "string", what .. " has a tooltip")
+            frame:__fire("OnEnter")
+            assertEqual(place, want or "body", what .. "'s place")
+            frame:__fire("OnLeave")
+            return text
+        end
+        local function heads(head, what)
+            for _, c in ipairs(head.columns) do
+                if c.key ~= "actions" then tip(head.cols[c.key], what .. " " .. c.key) end
+            end
+        end
+        local d = openTab()
+        local v = d.pane.listView
+        tip(v.box, "the guild filter", "chrome")
+        tip(v.seenButton, "Seen", "chrome")
+        heads(v.header, "the guild list")
+        assertEqual(NS.Tip.Read(d.rows[1]), NS.L["Click to list the players without a guild, to recruit from."])
+        local storm = d.rows[3]
+        local text, title = NS.Tip.Read(storm)
+        assertEqual(title, "Stormchasers", "the name in full")
+        assertEqual(text, NS.L["Click to see who you have seen in it."], "nothing cut, nothing repeated")
+        GT.Select("RUNT")
+        d = openTab()
+        tip(d.detail.who, "/who all of")
+        assertEqual(d.detail.who:GetBackdropColor(), (NS.Skin.Color("btnPrimary.bg")), "the detail's next step")
+        heads(d.detail.header, "the members")
+        for id, line in pairs(d.detail.kvRows) do tip(line, id) end
+        local member = d.detail.list.rows[1]
+        rawset(member.cells.zone, "GetUnboundedStringWidth", function() return 5000 end)
+        assertEqual(tip(member, "a member"), "Where: Blackrock Mountain\n" .. NS.L["Click to open their card."])
+        GT.Select("")
+        d = openTab()
+        v = d.pane.recruitView
+        for _, k in ipairs({ "back", "box", "level", "class", "seen", "contacted" }) do tip(v[k], k, "chrome") end
+        heads(v.header, "the recruits")
+        tip(d.rows[1], "a recruit")
+        tip(d.rows[1].whisper, "Whisper")
+        tip(d.rows[1].invite, "Invite")
+        GT.SetRecruitFilter("class", "PRIEST")
+        GT.SetRecruitFilter("class", "DRUID")
+        GT.SetRecruitFilter("class", "WARRIOR")
+        assertTrue(NS.Tip.Read(v.class):find(NS.Compat.ClassName("WARRIOR"), 1, true) ~= nil,
+            "the classes the label has no room for")
+    end)
+    lib.ShowLines = realShow
+    if not ok then error(err, 0) end
+end))

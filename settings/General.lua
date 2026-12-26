@@ -43,6 +43,12 @@ local function confirmResetAll()
 end
 NS.ConfirmResetAll = confirmResetAll   -- the Reset all settings button's press (tests/test_schema.lua)
 
+--- The Reset position button's press: the window and the popup card, each by the file that owns its place.
+function NS.ResetPosition()
+    NS.Window.ResetPosition()
+    NS.Popup.ResetPosition()
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- Master controls: one declaration, composed by the library (options-ui-§15). No General
 -- visibility row: the window is opened by the player, never shown by a combat state. The Sim mode
@@ -64,13 +70,14 @@ local masterRows, masterTail = H.MasterControls({
         scale   = L["Scales the Better Who window."],
         alpha   = L["Opacity of the Better Who window."],
         locked  = L["Locks the Better Who window in place and hides its resize grip."],
+        resetPosition = L["The popup card goes back to the center of the screen too."],
         simMode = L["The same as /bwho sim: ticked while the sim panel is open or a simulation runs. Ticking opens the panel, where you start a scenario; unticking stops a running one and closes the panel. Combat ends a simulation, and test mode must be off to start one."],
     },
     -- The Sim mode checkbox (compose minor 19): the SAME pair the launcher descriptor takes, so it
     -- runs the `sim` verb's own acts (core/SimSetup.lua).
     isSimMode        = NS.IsSimMode,
     toggleSim        = NS.ToggleSim,
-    onResetPosition  = function() NS.Window.ResetPosition() end,
+    onResetPosition  = NS.ResetPosition,
     onResetAll       = confirmResetAll,
 })
 

@@ -26,6 +26,9 @@ local _, NS = ...
 -- a finding in one place, never a crash. The class and race lists are per-client seed data, two
 -- lists picked once by ClientKey (clients-§5), never one Retail list filtered at run time.
 --
+-- THE SECOND FILE. core/CompatInspect.lua adds what a unit shows beyond its identity and what an inspect
+-- answers beyond the gear, under the same rules.
+--
 -- LOAD-BEARING POSITION: straight after core/Namespace.lua and before core/SimSetup.lua, which wraps
 -- every NS.Compat function member at load (Sim-1.0 host contract H2). Read inside functions only.
 
@@ -255,6 +258,19 @@ function Compat.ClassColor(token)
   local r, g, b = plainNumber(c.r), plainNumber(c.g), plainNumber(c.b)
   if not (r and g and b) then return nil end
   return r, g, b
+end
+
+--- A class token's icon as an atlas name ("classicon-warrior", the class mark on both cards), or nil: no
+--- token, or a client that does not hold the atlas (C_Texture.GetAtlasInfo), which would draw nothing.
+--- @param token string
+--- @return string|nil
+function Compat.ClassIcon(token)
+  token = plainText(token)
+  local tex = C_Texture
+  if not (token and type(tex) == "table" and type(tex.GetAtlasInfo) == "function") then return nil end
+  local atlas = "classicon-" .. token:lower()
+  local ok, info = pcall(tex.GetAtlasInfo, atlas)
+  return ok and type(info) == "table" and atlas or nil
 end
 
 --- This client's race names the player's /who can return: the player's faction's and the neutral
@@ -524,13 +540,27 @@ local function unitClassRace(unit)
   return class, race
 end
 
+--- The player's own class token ("MAGE"), or nil (no API, a secret).
+--- @return string|nil
+function Compat.PlayerClass()
+  return (unitClassRace("player"))
+end
+
+--- The player's own level, or nil (no API, a secret).
+--- @return number|nil
+function Compat.PlayerLevel()
+  return unitLevel("player")
+end
+
 --- Another player's unit as a sighting's facts, or nil: no unit, not a player, the player
 --- themself, a name, GUID or player flag that is missing or secret (a secret one skips the whole
 --- sighting, spec §6.1), or a name the client has not loaded yet (UNKNOWNOBJECT, "Unknown", which a
 --- group member reads as for a moment after login). Every other field is nil when the client hands back a secret or nothing:
 --- { name, realm, guid, level, class (the token, as /who's classToken), race (localized, as /who's),
---- sex, guild, visible }. `level` is nil for a level the client hides (-1, "??"); `guild` is nil when
---- the client gives none, never "" (a unit's missing guild may only be unloaded); `visible` is
+--- sex, guild, guildRank, title, faction, visible }. `level` is nil for a level the client hides (-1,
+--- "??"); `guild` is nil when the client gives none, never "" (a unit's missing guild may only be
+--- unloaded), and `guildRank` is the rank's name in it; `title` is Compat.UnitTitle's (a pattern, or
+--- false for a plainly bare name) and `faction` the token (core/CompatInspect.lua); `visible` is
 --- whether the unit is in sight (a group member far away is not, and is not in the player's zone).
 --- @param unit string
 --- @return table|nil
@@ -541,10 +571,11 @@ function Compat.UnitPlayer(unit)
   local name, realm = Compat.UnitCharacterName(unit)
   if not name or rawequal(name, plainString(_G.UNKNOWNOBJECT)) then return nil end
   local class, race = unitClassRace(unit)
+  local guild, guildRank = Compat.UnitGuild(unit)
   return {
     name = name, realm = realm, guid = guid, level = unitLevel(unit), class = class, race = race,
     sex = UnitSex and plainNumber(UnitSex(unit)) or nil,
-    guild = GetGuildInfo and plainText((GetGuildInfo(unit))) or nil,
+    guild = guild, guildRank = guildRank, title = Compat.UnitTitle(unit, name), faction = Compat.UnitFaction(unit),
     visible = inSight(unit),
   }
 end
@@ -658,14 +689,23 @@ function Compat.ClearInspectPlayer()
   return true
 end
 
---- True when Blizzard's inspect window is open (the player is inspecting someone by hand).
---- @return boolean
-function Compat.IsInspectFrameShown()
-  local frame = _G.InspectFrame
+-- Whether `frame` is there and shown.
+local function isShown(frame)
   if not (type(frame) == "table" and frame.IsShown) then return false end
   local v = frame:IsShown()
   if isSecret(v) then return false end
   return v == true
+end
+
+--- True when the player is inspecting someone by hand: Blizzard's inspect window is open, or its talent
+--- window shows an inspected player's talents (PlayerSpellsFrame:GetInspectUnit, which outlives the
+--- inspect window). Another inspect then would swap the player shown.
+--- @return boolean
+function Compat.IsInspectFrameShown()
+  if isShown(_G.InspectFrame) then return true end
+  local spells = _G.PlayerSpellsFrame
+  if not isShown(spells) or type(spells.GetInspectUnit) ~= "function" then return false end
+  return spells:GetInspectUnit() ~= nil
 end
 
 --- Run `fn()` after every NotifyInspect call, anyone's (hooksecurefunc: the hook can never be
@@ -686,6 +726,33 @@ end
 function Compat.InventoryItemLink(unit, slot)
   if not (GetInventoryItemLink and plainText(unit)) then return nil end
   return plainText(GetInventoryItemLink(unit, slot))
+end
+
+--- The id of the item the inspected `unit` wears in slot `slot`, which the client knows before the
+--- item's link (midnight-quirks §3): nil for an empty slot, no unit or no API. A secret id is never
+--- answered; the second value is then true, so the slot is known to hold something.
+--- @param unit string
+--- @param slot number
+--- @return number|nil id, boolean|nil hidden
+function Compat.InventoryItemID(unit, slot)
+  if not (GetInventoryItemID and plainText(unit)) then return nil end
+  local id = GetInventoryItemID(unit, slot)
+  if isSecret(id) then return nil, true end
+  id = plainNumber(id)
+  if not id or id <= 0 then return nil end
+  return id
+end
+
+--- Ask the client to load item `id`'s data (C_Item.RequestLoadItemDataByID), so its link can be read a
+--- moment later. True when it was asked.
+--- @param id number
+--- @return boolean
+function Compat.RequestItemData(id)
+  id = plainNumber(id)
+  local fn = C_Item and C_Item.RequestLoadItemDataByID
+  if not (id and fn) then return false end
+  fn(id)
+  return true
 end
 
 --- The inspected `unit`'s equipped item level (C_PaperDollInfo.GetInspectItemLevel), or nil: 0 (not
@@ -718,8 +785,8 @@ end
 
 --- The inspected `unit`'s talents as the client's loadout import string
 --- (C_Traits.GenerateInspectImportString), or nil. Retail's alone, a declaration (clients-§4): WoW
---- Forever has no readable talent trees for another player (probe P-TALENTS), so nil there. A raise,
---- a secret or an empty answer is nil.
+--- Forever has no loadouts, so nil there (its points per tree are Compat.InspectTrees'). A raise, a secret
+--- or an empty answer is nil.
 --- @param unit string
 --- @return string|nil
 function Compat.InspectTalents(unit)
@@ -798,20 +865,6 @@ function Compat.NameDialogOpen()
     if fn(which) then return true end
   end
   return false
-end
-
---- The cursor in UIParent's units (GetCursorPosition over UIParent's effective scale), where the popup
---- card opens; never stored. Nil with no API, a secret or anything not a number.
---- @return number|nil x
---- @return number|nil y
-function Compat.CursorPosition()
-  local fn, ui = _G.GetCursorPosition, _G.UIParent
-  if type(fn) ~= "function" or not ui then return nil end
-  local x, y = fn()
-  local s = ui:GetEffectiveScale()
-  if Compat.IsSecret(x) or Compat.IsSecret(y) then return nil end
-  if type(x) ~= "number" or type(y) ~= "number" or type(s) ~= "number" or s <= 0 then return nil end
-  return x / s, y / s
 end
 
 local APPLICANT_PAINTER = "LFGListApplicationViewer_UpdateApplicantMember"

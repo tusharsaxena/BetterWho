@@ -1,8 +1,7 @@
--- tests/test_saved.lua — modules/Saved.lua and modules/SavedTab.lua (BW-SAVED, spec §4.3; approved in
--- inputs/mockups/guilds-saved.html): saved searches made, edited, renamed and deleted; several /who terms
+-- tests/test_saved.lua — modules/Saved.lua and modules/SavedDetail.lua (BW-SAVED, spec §4.3): saved searches made, edited, renamed and deleted; several /who terms
 -- run in turn and merged; what changed since the last run (new, not online now, level-ups); the login
 -- reminder, a chat line whose link runs the search on a click and never by itself; the pin to the Search
--- tab's Filter menu; the tab's drawing.
+-- tab's Filter menu; one search's detail in the right pane.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
@@ -49,14 +48,14 @@ local function fresh(fn)
         Runner.Stop()
         Runner.Clear()
         S.ResetState()
-        NS.SavedTab.ResetState()
+        NS.SavedDetail.Clear()
         local realFL = M.C_FriendList
         local ok, err = pcall(fn)
         Runner.Stop()
         Runner.Clear()
         ST.ClearFilters()
         S.ResetState()
-        NS.SavedTab.ResetState()
+        NS.SavedDetail.Clear()
         NS.Window.Hide()
         M.C_FriendList = realFL
         Store.Attach(before)
@@ -147,16 +146,32 @@ test("saved_crud: make, list, edit, rename, the options and delete; bad input re
     Store.Attach(mine)
     assertEqual(S.Count(), 2)
 
-    -- Save current search: the runner's search and the Search tab's filters
-    assertEqual(S.SaveCurrent(), nil, "no search in hand")
+    -- the Search tab's Save: the search in hand and the filters in force, through the builder
+    NS.MainWindow.Open("search")
+    NS.Window.Frame().panes.search.box:SetText("")
+    assertFalse(ST.CanSave(), "no search in hand")
+    ST.SaveSearch()
+    assertFalse(NS.SearchBuilder.IsShown(), "nothing to save, nothing opens")
     install(function() return { row("Pom") } end)
     assertTrue(Runner.Start({ 'g-"RUNT"', 'g-"Stormchasers"' }), "a search of two terms")
     ST.SetFilter("class", "WARRIOR")
-    local cur = S.SaveCurrent()
+    ST.SaveSearch()
+    assertTrue(NS.SearchBuilder.IsShown() and NS.SearchBuilder.Frame().rows.saveAs:IsShown(), "asks for the name")
+    assertEqual(NS.SearchBuilder.Frame().boxes.saveAs:GetText(), "Guild: RUNT, Stormchasers", "the search in words")
+    local cur = S.Get(NS.SearchBuilder.Save())
+    assertEqual(NS.SavedDetail.Selected(), cur.id, "its detail shows")
     assertEqual(#cur.terms, 2)
     assertEqual(cur.terms[2], 'g-"Stormchasers"')
     assertEqual(cur.filters.class, "WARRIOR", "the filters in force")
-    assertEqual(cur.name, 'g-"RUNT" + g-"Stormchasers"', "named after the search")
+    assertEqual(cur.name, "Guild: RUNT, Stormchasers", "named after the search")
+    assertEqual(S.WhatText(cur), "Guild: RUNT, Stormchasers · filtered: " .. NS.Compat.ClassName("WARRIOR"))
+    assertEqual(S.Create("", { 'g-"RUNT"', "Bob" }).name, 'g-"RUNT" + Bob', "a blank name is the search's text")
+    -- a box holding another search is saved without the filters of the one in hand
+    NS.Window.Frame().panes.search.box:SetText("n-Pom")
+    ST.SaveSearch()
+    cur = S.Get(NS.SearchBuilder.Save())
+    assertEqual(cur.terms[1], "n-Pom")
+    assertEqual(cur.filters, nil)
 end))
 
 test("saved_delta: new names, names not online now and level-ups since the last run", fresh(function()
@@ -205,11 +220,12 @@ test("saved_delta: new names, names not online now and level-ups since the last 
     assertEqual(e.found, 4)
     assertEqual(e.queries, 3, "the run took three queries")
     assertEqual(keys(e.delta.new), key("Alistair") .. "," .. key("Grimtusk"))
-    assertEqual(S.FoundText(e), "4 +2")
+    assertEqual(S.FoundText(e), "4")
+    assertEqual(S.NewText(e), "+2 new")
     local lines = S.DeltaLines(e)
     assertTrue(lines.new:find("Grimtusk", 1, true) ~= nil, lines.new)
     assertTrue(lines.new:find("2 new", 1, true) ~= nil, lines.new)
-    assertTrue(lines.ups:find("Pom 48 → 49", 1, true) ~= nil, lines.ups)
+    assertTrue(lines.ups:find("Pom 48 to 49", 1, true) ~= nil, lines.ups)
     assertEqual(lines.gone, nil, "no one dropped off")
     assertEqual(S.LastRunText(e, 2000 + 600), "10 min")
     assertEqual(S.LastRunText(S.Create("x", "Bob"), 2000), "never")
@@ -347,63 +363,147 @@ test("saved_multiterm_merge: each term run in turn, one click each, merged by pe
     assertTrue(rows[#rows].label ~= nil and rows[#rows].onClick ~= nil, "Save this search")
 end))
 
-test("saved: the tab lists the searches, the detail shows what changed, the buttons act", fresh(function()
-    local a = S.Create("RUNT online", 'g-"RUNT"')
-    S.Create("Rivals", 'g-"Stormchasers" 60')
-    S.Commit(a.id, { { key = key("Pom"), name = "Pom", level = 48 } }, os.time() - 600, 1)
-    S.Commit(a.id, { { key = key("Pom"), name = "Pom", level = 49 }, { key = key("Selwyn"), name = "Selwyn",
-        level = 33 } }, os.time() - 600, 3)
-    NS.MainWindow.Open("saved")
-    local d = NS.SavedTab.Drawn()
-    assertTrue(d ~= nil, "built")
-    d.pane.listHost:__setGeom(400, 200)   -- the mock answers no geometry unarmed: give the list room
+test("saved_delta_cap: a delta keeps its first 50 people per list and says how many there were", fresh(function()
+    local e = S.Create("Everyone", "10-60")
+    local function crowd(n)
+        local out = {}
+        for i = 1, n do out[i] = { key = ("p%03d-r"):format(i), name = "P", level = 20 } end
+        return out
+    end
+    S.Commit(e.id, crowd(1), 1000, 1)
+    S.Commit(e.id, crowd(1 + S.DELTA_CAP + 12), 2000, 1)
+    assertEqual(#e.delta.new, S.DELTA_CAP, "stored names capped")
+    assertEqual(S.DeltaCount(e, "new"), S.DELTA_CAP + 12)
+    assertEqual(S.NewText(e), "+62 new")
+    assertTrue(S.DeltaLines(e).new:find("+62 new", 1, true) ~= nil, "the line has the whole number")
+    assertEqual(S.DeltaCount(e, "gone"), 0)
+    S.Commit(e.id, crowd(63), 3000, 1)
+    assertEqual(e.delta.counts, nil, "no count kept for a list that fits")
+end))
+
+test("saved_detail: a saved search in the right pane says what changed, and its buttons act", fresh(function()
+    local a = S.Create("RUNT online", 'g-"RUNT"', { class = "ROGUE" })
+    Store.Record({ name = "Selwyn", level = 33, zone = "Westfall", classToken = "ROGUE", source = "who", t = 1000 })
+    install(function() return { row("Pom") } end)
+    NS.MainWindow.Open("search")
+    local f = NS.Window.Frame()
+    assertEqual(f.cardHost.placeholder:GetText(), "Pick a saved search to see what changed since its last run.",
+        "nothing selected: only the pick text")
+    assertTrue(f.cardHost:IsShown())
+    NS.SavedDetail.Select(a.id)
+    local d = f.details.search
+    assertTrue(d:IsShown() and not f.cardHost:IsShown())
+    assertEqual(d.title:GetText(), "RUNT online")
+    assertEqual(d.sub:GetText(), "Guild: RUNT · filtered: " .. NS.Compat.ClassName("ROGUE"))
+    assertTrue(d.note:IsShown() and not d.stats[1]:IsShown(), "never run: no figures, the reason")
+
+    S.Commit(a.id, { { key = key("Pom"), level = 48, classToken = "ROGUE" }, { key = key("Zul"), level = 60,
+        classToken = "ROGUE" } }, os.time() - 600, 1)
+    S.Commit(a.id, { { key = key("Pom"), level = 49, classToken = "ROGUE" }, { key = key("Selwyn"), level = 33,
+        classToken = "ROGUE" } }, os.time() - 600, 3)
+    NS.Window.Render()
+    assertEqual(d.stats[1].value:GetText(), "+1", "new")
+    assertEqual(d.stats[2].value:GetText(), "1", "not online")
+    assertEqual(d.stats[3].value:GetText(), "1", "leveled up")
+    assertFalse(d.note:IsShown())
+    local tip = NS.Tip.Read(d.stats[3])
+    assertTrue(tostring(tip):find("Pom 48 to 49", 1, true) ~= nil, "a figure's tooltip names them: " .. tostring(tip))
+    assertTrue(d.sub:GetText():find("3 searches", 1, true) ~= nil, d.sub:GetText())
+
+    -- the new names, each opening its card
+    d.list.frame:__setGeom(300, 60)
     d.list:Resize()
-    d = NS.SavedTab.Drawn()
-    assertEqual(#d.items, 2)
-    assertEqual(#d.rows, 2, "two rows on screen")
-    assertEqual(d.rows[1].cells.name:GetText(), "RUNT online")
-    assertEqual(d.rows[1].cells.found:GetText(), "2 +1")
-    assertEqual(d.rows[2].cells.last:GetText(), "never")
-    assertEqual(NS.SavedTab.FooterText(), "2 saved searches")
+    local first = d.list.rows[1]
+    assertEqual(first.name:GetText(), "Selwyn")
+    assertEqual(first.more:GetText(), "33 · Westfall")
+    first:__fire("OnClick", "LeftButton")
+    assertEqual(NS.MainWindow.CardKey(), key("Selwyn"))
+    NS.SavedDetail.Select(a.id)
+    assertEqual(NS.MainWindow.CardKey(), nil, "a selection takes the card's place")
 
-    -- a row click selects it; the detail shows the delta
-    d.rows[1]:GetScript("OnClick")(d.rows[1])
-    d = NS.SavedTab.Drawn()
-    assertEqual(NS.SavedTab.Selected(), a.id)
-    assertEqual(d.detail.title:GetText(), "RUNT online")
-    assertTrue(d.detail.newLine:GetText():find("Selwyn", 1, true) ~= nil, d.detail.newLine:GetText())
-    assertTrue(d.detail.sub:GetText():find("3 searches", 1, true) ~= nil, d.detail.sub:GetText())
-
-    -- the options' toggles write through
-    d.detail.remind:GetScript("OnClick")(d.detail.remind)
+    -- the options write through
+    d.remind:__fire("OnClick")
     assertTrue(S.Get(a.id).remind)
-    d.detail.pin:GetScript("OnClick")(d.detail.pin)
+    d.pin:__fire("OnClick")
     assertTrue(S.Get(a.id).pin)
 
-    -- Rename through the edit form
-    d.detail.rename:GetScript("OnClick")(d.detail.rename)
-    d = NS.SavedTab.Drawn()
-    assertTrue(d.detail.form:IsShown(), "the edit form")
-    d.detail.nameBox:SetText("RUNT, all")
-    d.detail.save:GetScript("OnClick")(d.detail.save)
-    assertEqual(S.Get(a.id).name, "RUNT, all")
-    assertFalse(NS.SavedTab.Drawn().detail.form:IsShown(), "closed on save")
+    -- Edit opens the builder on it
+    d.edit:__fire("OnClick")
+    assertEqual(NS.SearchBuilder.Frame().boxes.saveAs:GetText(), "RUNT online")
+    NS.SearchBuilder.Close()
 
     -- Delete asks first
     local asked
     local realShow = M.StaticPopup_Show
     M.StaticPopup_Show = function(which, _, _, data) asked = { which, data } end
     local ok, err = pcall(function()
-        d.detail.delete:GetScript("OnClick")(d.detail.delete)
+        d.delete:__fire("OnClick")
         assertEqual(asked[1], "BETTERWHO_SAVED_DELETE")
         assertEqual(asked[2], a.id)
         assertTrue(S.Get(a.id) ~= nil, "not deleted until confirmed")
+        local b = S.Create("Second", "n-Pom")
         M.StaticPopupDialogs.BETTERWHO_SAVED_DELETE.OnAccept(nil, a.id)
         assertEqual(S.Get(a.id), nil)
+        assertTrue(f.cardHost:IsShown() and not d:IsShown(), "the pick text again")
+        -- Run now sends inside the click, and the search clears the right pane
+        NS.SavedDetail.Select(b.id)
+        d.run:__fire("OnClick")
+        assertEqual(server.sent[1], 'n-"Pom"')
+        assertEqual(NS.SavedDetail.Selected(), nil)
+        assertEqual(f.cardHost.placeholder:GetText(), "Pick a player to see their card.")
     end)
     M.StaticPopup_Show = realShow
     if not ok then error(err, 0) end
-    assertEqual(NS.SavedTab.FooterText(), "1 saved search")
+end))
+
+test("saved_delete_test_mode: the delete question goes when test mode comes or goes, and its Yes never reaches the other world", fresh(function()
+    local e = S.Create("REAL ONE", 'g-"RealGuild"')
+    NS.MainWindow.Open("search")
+    NS.ToggleTestMode()
+    NS.SavedDetail.Select(e.id)
+    NS.SavedDetail.AskDelete()
+    M.__popupsHidden = {}
+    NS.ToggleTestMode()
+    assertEqual(M.__popupsHidden[1], "BETTERWHO_SAVED_DELETE", "taken down with the sample world")
+    M.StaticPopupDialogs.BETTERWHO_SAVED_DELETE.OnAccept(nil, e.id)
+    assertTrue(S.Get(e.id) ~= nil, "a Yes asked over the sample world")
+    NS.SavedDetail.Select(e.id)
+    NS.SavedDetail.AskDelete()
+    M.StaticPopupDialogs.BETTERWHO_SAVED_DELETE.OnAccept(nil, e.id)
+    assertEqual(S.Get(e.id), nil, "asked and answered in the same world")
+end))
+
+test("saved_detail_room: the new names take what the pane leaves them, the options always inside it", fresh(function()
+    local D = NS.SavedDetail
+    local H, TEXTS = D.ROW_H, 60
+    local fixed = D.FIXED_H + TEXTS
+    assertEqual(D.NamesHeight(1000, 500, TEXTS), D.ROWS * H, "a tall pane: the most it shows")
+    assertEqual(D.NamesHeight(1000, 3, TEXTS), 3 * H, "few names: their own rows")
+    local h = D.NamesHeight(fixed + 4 * H + 5, 50, TEXTS)
+    assertEqual(h, 4 * H, "a short pane: the whole rows that fit")
+    assertEqual(D.NamesHeight(fixed + 4 * H, 50, TEXTS + 1), 3 * H, "a longer line above takes a row")
+    assertEqual(D.NamesHeight(100, 50, TEXTS), D.MIN_ROWS * H, "never fewer than the least")
+    assertEqual(D.NamesHeight(nil, 50, TEXTS), D.ROWS * H, "a pane not measured yet")
+
+    -- a new height alone lays the list again
+    local e = S.Create("Crowd", "1-60")
+    local rows = {}
+    S.Commit(e.id, rows, 1000, 1)
+    for i = 1, 20 do rows[i] = { key = key("P" .. string.rep("x", i)), level = 10 } end
+    S.Commit(e.id, rows, 2000, 1)
+    NS.MainWindow.Open("search")
+    D.Select(e.id)
+    local d = NS.Window.Frame().details.search
+    local asked
+    local real = d.names.SetHeight
+    d.names.SetHeight = function(self, v) asked = v return real(self, v) end
+    d:__setGeom(300, 310)
+    d:__fire("OnSizeChanged", 300, 310)
+    local short = asked
+    d:__setGeom(300, 700)
+    d:__fire("OnSizeChanged", 300, 700)
+    assertTrue(short >= D.MIN_ROWS * H and short < D.ROWS * H, "at the least window height: " .. tostring(short))
+    assertEqual(asked, D.ROWS * H, "and grown with the pane")
 end))
 
 test("saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up", fresh(function()
@@ -490,4 +590,21 @@ test("saved_run_root_crossing: a run started over test mode's sample root never 
     end)
     Store.Overlay(nil)
     if not ok then error(err, 0) end
+end))
+
+-- red under: a row the menu hides before its onClick (WoW Forever blocks a /who sent from a hidden button)
+test("saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after", fresh(function()
+    install(function() return {} end)
+    local e = S.Create("RUNT online", 'g-"RUNT"')
+    S.SetOption(e.id, "pin", true)
+    NS.MainWindow.Open("search")
+    local pane = NS.Window.Frame().panes.search
+    local menu = NS.ContextMenu(pane.filterButton, S.MenuRows())
+    local real, open = M.C_FriendList.SendWho, nil
+    M.C_FriendList.SendWho = function(...) open = menu:IsShown() return real(...) end
+    menu.buttons[1]:GetScript("OnClick")(menu.buttons[1], "LeftButton")
+    assertEqual(open, true, "open while the /who is sent")
+    assertFalse(menu:IsShown(), "and closed after")
+    menu:__fire("OnHide")   -- the client's, which lets go of the outside-press event
+    NS.Window.Hide()
 end))

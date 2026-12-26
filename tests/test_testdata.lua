@@ -42,7 +42,7 @@ local function tallySample(n, key)
     if p.note then n.noted = n.noted + 1 end
     for _, g in ipairs(p.guilds or {}) do if g[2] and g[2] ~= "" then n.guilds[g[2]] = true end end
     if #(p.levels or {}) > 1 then n.ups = n.ups + 1 end
-    assertTrue(Store.SightingCount(key) >= 1 or hasGroups, "sightings or a group: " .. key)
+    assertTrue(Store.Sightings(key)() ~= nil or hasGroups, "sightings or a group: " .. key)
 end
 
 test("testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches", fresh(function()
@@ -71,6 +71,7 @@ test("testsim_sample_world: test mode shows sample people, sightings, groups, ge
     end
     assertTrue(ups >= 1, "a sample search shows a level-up")
     assertTrue(#NS.WhoRunner.Results() > 0, "the Search tab has a sample search")
+    assertTrue(#NS.Saved.Recent() >= 2, "recent searches")
     assertEqual(Store.Person(REAL()), nil, "the real person is out of view")
 end))
 
@@ -196,4 +197,231 @@ test("testsim_capture_fields_true: a sighting captured in test mode reads back i
     assertEqual(s.guild, "Review Watch", "the guild it was seen in")
     assertEqual(s.by, NS.Compat.CharacterKey(), "seen by the player's own character")
     assertEqual(Store.Person(key).lastZone, "Thousand Needles")
+end))
+
+test("testsim_seers_class: test mode's \"seen by\" characters carry a class, and the real store gets none of them", fresh(function(real)
+    local seers = TD.Seers()
+    NS.ToggleTestMode()
+    -- red under: a sample world with no charClass (the Seen by rows uncolored in test mode)
+    assertEqual(Store.CharClass(seers.you), NS.Compat.PlayerClass())
+    assertEqual(Store.CharClass(seers.alt), seers.altClass)
+    assertTrue(seers.altClass ~= nil, "the alt has a class")
+    NS.ToggleTestMode()
+    assertEqual(Store.CharClass(seers.you), nil, "gone with the sample world")
+    assertEqual((real.charClass or {})[seers.you], nil)
+end))
+
+test("testsim_gear_slots: a sample person's gear says which slots are empty, one is still loading, one is old", fresh(function()
+    NS.ToggleTestMode()
+    local n = { inspected = 0, item = 0, empty = 0, pending = 0, old = 0 }
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local ins = Store.Person(key).inspect
+        if ins then n.inspected = n.inspected + 1 end
+        if ins and not ins.slots then n.old = n.old + 1 end
+        for _, slot in ipairs(ins and ins.slots and NS.Inspect.GEAR_SLOTS or {}) do
+            local state = ins.slots[slot]
+            n[state] = n[state] + 1
+            assertEqual(state == "item", ins.items[slot] ~= nil, key .. " slot " .. slot)
+        end
+    end
+    assertTrue(n.inspected > 5 and n.item > 0 and n.empty > 0, "worn and empty slots")
+    -- red under: a sample world with only whole inspects
+    assertEqual(n.pending, 1, "one slot not loaded yet")
+    assertEqual(n.old, 1, "one inspect from before the slot states")
+    NS.ToggleTestMode()
+end))
+
+-- What one sample person's record and card carry of the newer facts, added into `n`.
+local function tallyShown(n, key)
+    local p, v = Store.Person(key), NS.CardData.Build(key)
+    if p.title and p.title:find("^%%s") then n.suffix = n.suffix + 1 elseif p.title then n.prefix = n.prefix + 1 end
+    if v.verdict.guildRank then n.ranks[v.verdict.guildRank] = true end
+    if p.faction then n.faction = n.faction + 1 end
+    local talents, pvp = NS.CardData.Section(v, "talents"), NS.CardData.Section(v, "pvp")
+    if talents then n.trees[#talents.trees] = (n.trees[#talents.trees] or 0) + 1 end
+    if pvp then n.pvp = n.pvp + 1 end
+    for _, t in ipairs(v.verdict.tags) do if t.kind == "mplus" then n.mplus = n.mplus + 1 end end
+end
+
+test("testsim_shown: sample people wear titles and ranks, with talents, PvP figures and a rating for this client, and one has none of it", fresh(function()
+    NS.ToggleTestMode()
+    local n = { prefix = 0, suffix = 0, ranks = {}, faction = 0, trees = {}, pvp = 0, mplus = 0 }
+    for _, key in ipairs(keysOf(TD.Root())) do tallyShown(n, key) end
+    -- red under: a sample world from before the titles
+    assertTrue(n.prefix > 3 and n.suffix > 3, "titles before and after the name")
+    local ranks = 0
+    for _ in pairs(n.ranks) do ranks = ranks + 1 end
+    assertTrue(ranks > 2 and n.faction > 30, "ranks and factions")
+    assertTrue((n.trees[3] or 0) > 5 and n.pvp > 5, "talents and PvP figures")
+    assertEqual(n.mplus > 3, not T.forever, "an M+ rating on Retail alone")
+
+    local people = TD.People()
+    local function keyOf(i) return Store.Key(TD.Who(people[i]).name, TD.Who(people[i]).realm) end
+    local s = NS.CardData.Section(NS.CardData.Build(keyOf(5)), "talents")
+    if T.forever then
+        assertEqual(s.trees[1].name .. "," .. s.trees[2].name .. "," .. s.trees[3].name, "Arms,Fury,Protection")
+        local spent = s.trees[1].points + s.trees[2].points + s.trees[3].points
+        assertEqual(spent, people[5].level - 9, "a point a level from the tenth")
+        assertTrue(s.trees[3].points > s.trees[1].points, "a tank's")
+    else
+        assertEqual(s.headline, "Protection · Mountain Thane")
+    end
+    local p, m = Store.Person(keyOf(TD.PLAIN)), NS.CardData.Build(keyOf(TD.PLAIN))
+    assertTrue(p.inspect ~= nil and NS.CardData.Section(m, "gear") ~= nil, "inspected all the same")
+    for _, field in ipairs({ "title", "guildRank", "mplus" }) do assertEqual(p[field], nil, field) end
+    assertEqual(NS.CardData.Section(m, "talents"), nil)
+    assertEqual(NS.CardData.Section(m, "pvp"), nil)
+    assertEqual(Store.Person(keyOf(TD.OLD_INSPECT)).inspect.trees, nil, "nor has an inspect from before")
+end))
+
+test("testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get", fresh(function()
+    NS.ToggleTestMode()
+    local guilds, zones, longGuild, longName = {}, {}, 0, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local p = Store.Person(key)
+        for s in Store.Sightings(key) do
+            if s.guild and s.guild ~= "" then guilds[s.guild] = true end
+            zones[s.zone] = true
+        end
+        longGuild = math.max(longGuild, #(p.guild or ""))
+        longName = math.max(longName, #p.name)
+    end
+    for _, set in ipairs({ guilds, zones }) do
+        local options = {}
+        for name in pairs(set) do
+            options[#options + 1] = { value = name, label = name }
+            assertTrue(set ~= guilds or name:find("^Sample ") ~= nil or name:find("^Mock ") ~= nil, "a made-up guild: " .. name)
+        end
+        assertTrue(#options > NS.LetterMenu.FLAT, "more than a flat menu holds: " .. #options)
+        local rows = NS.LetterMenu.Rows(options, function(o) return { label = o.label } end)
+        assertTrue(#rows > 1 and rows[1].submenu ~= nil, "and it splits by letter")
+    end
+    assertEqual(longGuild, 24, "a guild name as long as the game takes")
+    assertTrue(longName >= 12, "a long player name: " .. longName)
+end))
+
+test("testsim_heatmap: the sample week has quiet and busy hours, every sighting in the past", fresh(function()
+    NS.ToggleTestMode()
+    local now, evening, night = (M.time or os.time)(), 0, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        for s in Store.Sightings(key) do
+            assertTrue(s.t <= now, "no sighting in the future")
+            -- the few guildless sightings of two hours ago follow the clock; the rest keep the sample hours
+            if now - s.t > 3 * 3600 then
+                local hour = tonumber(os.date("%H", s.t))
+                if hour >= 18 then evening = evening + 1 elseif hour < 8 then night = night + 1 end
+            end
+        end
+    end
+    assertEqual(night, 0, "quiet at night")
+    assertTrue(evening > 100, "busy in the evening: " .. evening)
+    local r = NS.Insights.Compute(NS.HistoryView.Stock())
+    local shades, n = {}, 0
+    for wd = 1, 7 do
+        for hour = 0, 23 do
+            local shade = NS.Heatmap.Shade(r.heat.cells[wd][hour], r.heat.max)
+            if not shades[shade] then shades[shade], n = true, n + 1 end
+        end
+    end
+    -- red under: sightings spread evenly over the day
+    assertTrue(n >= 4 and shades[0] and shades[NS.Heatmap.STEPS], "the cells take several shades: " .. n)
+end))
+
+test("testsim_stranger: the sample search's last person has no history, and is still a sample", fresh(function(real)
+    NS.ToggleTestMode()
+    local rows = NS.WhoRunner.Results()
+    assertEqual(#rows, TD.SEARCH_ROWS + 1)
+    local key = rows[#rows].key
+    assertEqual(Store.Person(key), nil, "never seen")
+    assertTrue(NS.CardData.Build(key).stranger, "their card is a stranger's")
+    -- red under: sampleKeys taken from the sample store alone
+    assertTrue(TD.Refused(key), "no action reaches them")
+    NS.MainWindow.ShowCard(key)
+    Store.SetNote(key, "met in test mode")
+    NS.ToggleTestMode()
+    assertEqual(NS.MainWindow.CardKey(), nil, "their card closes with the sample")
+    assertEqual(real.people[key], nil, "the note went with it")
+end))
+
+test("testsim_searches: a saved search with new names, and recent ones of several kinds", fresh(function()
+    NS.ToggleTestMode()
+    local most = 0
+    for _, e in ipairs(NS.Saved.List()) do
+        for _, list in ipairs({ e.delta and e.delta.new or {}, e.delta and e.delta.gone or {} }) do
+            for _, key in ipairs(list) do assertTrue(Store.Person(key) ~= nil, "a sample person: " .. key) end
+        end
+        most = math.max(most, NS.Saved.DeltaCount(e, "new"))
+    end
+    assertTrue(most >= 3, "several new names: " .. most)
+    local recent = NS.Saved.Recent()
+    assertTrue(#recent >= 4, "recent searches: " .. #recent)
+    local several = false
+    for i, r in ipairs(recent) do
+        assertTrue(i == 1 or recent[i - 1].t >= r.t, "newest first")
+        several = several or #NS.Saved.Terms(r.text) > 1
+    end
+    assertTrue(several, "one of several terms")
+end))
+
+-- ── a note being typed as test mode starts or ends ──────────────────────────────────────────────
+
+-- Type `text` into a card's note, the keys still in the box.
+local function draft(box, text)
+    box:SetFocus()
+    box:SetText(text)
+end
+local function popupNote() return NS.Popup.Frame().note.box end
+local function cardNote() return NS.Window.Frame().cardHost.card.sections.note.box end
+
+-- What ends test mode, by name.
+local ENDS = {
+    { "switch", function() NS.ToggleTestMode() end },
+    { "combat", function() NS.addon:OnEnterCombat() end },
+    { "standDown", function() NS.SetByPath("enabled", false) end },
+}
+
+for _, row in ipairs(ENDS) do
+    local name, finish = row[1], row[2]
+    -- red under: an Exit that lays the overlay down with the draft still in the box
+    test("testsim_draft_" .. name .. ": a note being typed on a sample player goes with the sample", fresh(function(real)
+        local ok, err = pcall(function()
+            NS.ToggleTestMode()
+            local key = keysOf(TD.Root())[1]
+            NS.Popup.Show(key)
+            NS.MainWindow.ShowCard(key)
+            draft(cardNote(), "draft on the card")
+            draft(popupNote(), "draft on the popup")
+            finish()
+            assertFalse(NS.Popup.IsShown(), "the sample's popup closed")
+            assertEqual(NS.MainWindow.CardKey(), nil, "and the full card")
+            for _, box in ipairs({ popupNote(), cardNote() }) do
+                box:GetScript("OnEditFocusLost")(box)
+            end
+            NS.Popup.Hide()
+            assertEqual(#keysOf(real), 1, "no sample person in the real history")
+        end)
+        NS.SetByPath("enabled", true)
+        NS.Popup.Hide()
+        NS.MainWindow.ClearCard()
+        if not ok then error(err, 0) end
+    end))
+end
+
+test("testsim_draft_kept: a real player's note being typed is saved before the sample world covers it", fresh(function(real)
+    NS.Popup.Show(REAL())
+    draft(popupNote(), "a real draft")
+    NS.ToggleTestMode()
+    -- red under: an Enter that leaves the draft to be saved into the scratch root
+    assertEqual(real.people[REAL()].note, "a real draft")
+    assertEqual(TD.Root().people[REAL()], nil)
+    -- what is typed now is test mode's; the popup is a real player's, so it stays
+    draft(popupNote(), "in test mode")
+    NS.CardView.SettleDrafts()
+    -- red under: a refusal that takes everyone in the scratch root for a sample
+    assertFalse(TD.Refused(REAL()), "a note does not make a real player a sample")
+    NS.ToggleTestMode()
+    assertTrue(NS.Popup.IsShown(), "a real player's popup stays open")
+    assertEqual(popupNote():GetText(), "a real draft", "and reads the real note again")
+    NS.Popup.Hide()
+    assertEqual(real.people[REAL()].note, "a real draft")
 end))

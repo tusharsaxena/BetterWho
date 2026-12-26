@@ -10,6 +10,10 @@ local _, NS = ...
 -- A unit source records the player's zone and sub-zone, so a unit out of sight (a group member in
 -- another zone) is skipped rather than placed where the player stands.
 --
+-- WHAT A UNIT SHOWS goes with its sighting: the title, the guild rank and the faction from every unit
+-- source, the Mythic+ rating from the target, the group and an inspect alone (RATED: the client builds a
+-- table of every run for each question). A /who row has none of them, so it changes none.
+--
 -- SECRETS. core/Compat.lua answers each field plain or nil (UnitPlayer, ZoneText, WhoInfo): a secret
 -- field is skipped and the rest stored; a secret name or GUID skips the whole sighting (spec §6.1).
 --
@@ -140,6 +144,9 @@ function Capture.FromWho(info)
     })
 end
 
+-- The sources whose units are asked for a Mythic+ rating.
+local RATED = { target = true, group = true, inspect = true }
+
 --- Record the player `unit` shows, from `source` (nameplate, target, mouseover, group, inspect), in
 --- the player's zone and sub-zone. Answers the outcome as FromWho does; "skipped" for no unit, a
 --- non-player, the player themself, a secret name or GUID, or a unit out of sight.
@@ -155,8 +162,9 @@ function Capture.FromUnit(unit, source)
     if Capture.IsExcluded(zone) then return outcome("excluded") end
     return outcome(NS.Store.Record{
         name = u.name, realm = u.realm, guid = u.guid, level = u.level, guild = u.guild, race = u.race,
-        class = u.class, sex = u.sex, zone = zone, subzone = subzone, source = source, t = Capture.now(),
-        by = NS.Compat.CharacterKey(),
+        class = u.class, sex = u.sex, title = u.title, guildRank = u.guildRank, faction = u.faction,
+        mplus = RATED[source] and NS.Compat.MythicPlusRating(unit) or nil,
+        zone = zone, subzone = subzone, source = source, t = Capture.now(), by = NS.Compat.CharacterKey(),
     })
 end
 

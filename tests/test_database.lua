@@ -53,3 +53,68 @@ test("database: v3 lifts the retention to the account, the longest of every prof
     assertEqual(sv.profiles.Raid.retention, nil)
     assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION)
 end)
+
+-- The step 3 store a test starts step 4 from: `global`'s tables and the profiles, run to the end.
+local function runStep4(people, sightings, profiles)
+    local iNS = T.enableAddon()
+    local g, sv = iNS.db.global, iNS.db.sv
+    g.people, g.sightings = people or {}, sightings or {}
+    for name, profile in pairs(profiles or {}) do sv.profiles[name] = profile end
+    g.schemaVersion = 3
+    iNS:RunMigrations()
+    return iNS, sv
+end
+
+test("database: v4 starts Times seen from the sightings still kept, at least 1 for a person seen", function()
+    local function build()
+        return {
+            Kept = { key = "Kept", firstSeen = 10, lastSeen = 40 },
+            Pruned = { key = "Pruned", firstSeen = 10 },
+            Last = { key = "Last", lastSeen = 10 },
+            Noted = { key = "Noted", note = "never seen" },
+            Counted = { key = "Counted", firstSeen = 10, seen = 9 },
+        }
+    end
+    local rows = { Kept = { "a", "b", "c" }, Counted = { "a" } }
+    local iNS = runStep4(build(), rows)
+    local S = iNS.Store
+    assertEqual(S.SeenCount("Kept"), 3, "the sightings still stored")
+    -- red under: a backfill that only counts rows
+    assertEqual(S.SeenCount("Pruned"), 1, "seen, every row pruned")
+    assertEqual(S.SeenCount("Last"), 1)
+    assertEqual(S.SeenCount("Noted"), 0, "a note alone is not a sighting")
+    assertEqual(S.SeenCount("Counted"), 9, "a count already there is never lowered")
+    iNS.db.global.schemaVersion = 3
+    iNS:RunMigrations()
+    assertEqual(S.SeenCount("Kept"), 3, "running it again changes nothing")
+    assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION)
+end)
+
+test("database: v4 raises a small stored window to 1280 x 740 in every profile, once, a larger dimension kept", function()
+    local iNS, sv = runStep4(nil, nil, {
+        Small = { window = { size = { 900, 560 }, tab = "saved", point = { "CENTER", "CENTER", 1, 2 } } },
+        Wide  = { window = { size = { 1600, 500 }, tab = "history" } },
+        Big   = { window = { size = { 1500, 900 } } },
+        None  = { window = { minimized = true } },
+        Bare  = {},
+        Odd   = { window = { size = "big" } },
+    })
+    local P = sv.profiles
+    assertEqual(P.Small.window.size[1], 1280)
+    assertEqual(P.Small.window.size[2], 740)
+    assertEqual(P.Small.window.point[3], 1, "the place is left alone")
+    assertEqual(P.Wide.window.size[1], 1600, "a larger dimension stays")
+    assertEqual(P.Wide.window.size[2], 740)
+    assertEqual(P.Big.window.size[1], 1500)
+    assertEqual(P.Big.window.size[2], 900)
+    assertEqual(P.None.window.size, nil, "no stored size: the default opens")
+    assertEqual(P.Bare.window, nil)
+    assertEqual(P.Odd.window.size, "big", "what is not a size is left to the window")
+    -- the Saved tab is gone
+    assertEqual(P.Small.window.tab, "search", "a stored Saved tab opens Search")
+    assertEqual(P.Wide.window.tab, "history", "any other tab stays")
+    -- once: a window the player makes smaller afterwards stays smaller
+    P.Small.window.size = { 700, 420 }
+    iNS:RunMigrations()
+    assertEqual(P.Small.window.size[1], 700)
+end)
