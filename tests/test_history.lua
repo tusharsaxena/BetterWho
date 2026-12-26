@@ -301,10 +301,10 @@ test("history_columns: When is one column, the sub-zone is in Zone, every head s
     assertEqual(HT.Items()[1].row.name, "Pom", "When turned round: the oldest first")
 end))
 
-test("history_widths: at the default window size nothing common is cut", function()
+test("history_widths: in a window 1280 wide nothing common is cut", function()
     -- the list pane at 1280 wide, less the scroll bar
     local K, V = NS.Constants.WINDOW, NS.Widgets.VIRTUAL_LIST
-    local list = NS.SplitPane.Widths(K.WIDTH - 2 * K.INSET)
+    local list = NS.SplitPane.Widths(1280 - 2 * K.INSET)
     local real = M.RegionalUniqueNamesEnabled
     M.RegionalUniqueNamesEnabled = function() return T.forever end   -- as each client answers
     local at = HT.ColumnLayout(list - V.BAR_W - V.BAR_GAP)

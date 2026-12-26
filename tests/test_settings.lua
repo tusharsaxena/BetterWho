@@ -15,11 +15,12 @@ local FEATURE_PAGES = { "capture", "search", "card", "hooks", "recruit", "data" 
 
 -- Every feature row's path and the value the addon used before the row existed (§26): the literal
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
--- its feature, on by default as the UX redesign's spec sets it (2026-12-26).
+-- its feature, on by default as the UX redesign's spec sets it (2026-12-26); Read
+-- statistics when inspecting and Ignore nameplates in capital cities as the second feedback round does.
 local TODAY = {
     ["capture.who"] = true, ["capture.world"] = true, ["capture.capitals"] = true,
     ["capture.cooldown"] = 3600, ["capture.inspect"] = true, ["capture.reinspect"] = 3600,
-    ["capture.inspectNearby"] = true,
+    ["capture.inspectNearby"] = true, ["capture.statistics"] = true, ["capture.skipCapitalPlates"] = true,
     ["search.replyTimeout"] = 5,
     ["hooks.who"] = true, ["hooks.whoFrame"] = true, ["hooks.shiftClick"] = true, ["hooks.chatMenu"] = true,
     ["hooks.unitMenu"] = true, ["hooks.applicant"] = true,
@@ -82,7 +83,7 @@ test("settings: every feature row defaults to what the addon did before the row 
     end
     local zones = NS.FindSchemaRow("capture.zones")
     assertTrue(zones ~= nil and type(zones.default) == "table" and #zones.default == 0, "the zone list starts empty")
-    assertEqual(seen, 18)
+    assertEqual(seen, 20)
 end)
 
 test("settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number", function()
@@ -176,7 +177,7 @@ test("settings: Inspect nearby players sits under Inspect automatically and depe
     assertEqual(row.default, true)
     local paths = {}
     for _, r in ipairs(rowsOn(NS, "card")) do paths[#paths + 1] = r.path end
-    assertEqual(table.concat(paths, ","), "capture.inspect,capture.inspectNearby,capture.reinspect")
+    assertEqual(table.concat(paths, ","), "capture.inspect,capture.inspectNearby,capture.statistics,capture.reinspect")
     assertTrue(tipOf(row):find("Needs Inspect automatically.", 1, true) ~= nil, "the Needs tail")
     assertFalse(row.disabledIf(row))
     NS.SetByPath("capture.inspect", false)
@@ -185,6 +186,34 @@ test("settings: Inspect nearby players sits under Inspect automatically and depe
     NS.SetByPath("capture.world", false)
     assertTrue(row.disabledIf(row), "and while Record in the open world is off")
     NS.SetByPath("capture.world", true)
+end)
+
+test("settings: Read statistics when inspecting depends on Inspect automatically, as Inspect nearby players does", function()
+    local NS = T.enableAddon()
+    local row = NS.FindSchemaRow("capture.statistics")
+    assertTrue(tipOf(row):find("Needs Inspect automatically.", 1, true) ~= nil, "the Needs tail")
+    for _, path in ipairs({ "capture.inspect", "capture.world" }) do
+        assertFalse(row.disabledIf(row), "live while " .. path .. " is on")
+        NS.SetByPath(path, false)
+        -- red under: a row that ignores the switch above it
+        assertTrue(row.disabledIf(row), "grayed while " .. path .. " is off")
+        NS.SetByPath(path, true)
+    end
+end)
+
+test("settings: Ignore nameplates in capital cities follows Record in capital cities and depends on it", function()
+    local NS = T.enableAddon()
+    local paths = {}
+    for _, r in ipairs(rowsOn(NS, "capture")) do paths[#paths + 1] = r.path end
+    assertEqual(table.concat(paths, ","),
+        "capture.who,capture.world,capture.capitals,capture.skipCapitalPlates,capture.cooldown,capture.zones")
+    local row = NS.FindSchemaRow("capture.skipCapitalPlates")
+    for _, path in ipairs({ "capture.capitals", "capture.world" }) do
+        assertFalse(row.disabledIf(row), "live while " .. path .. " is on")
+        NS.SetByPath(path, false)
+        assertTrue(row.disabledIf(row), "grayed while " .. path .. " is off")
+        NS.SetByPath(path, true)
+    end
 end)
 
 test("settings: the three switches of a nearby inspect reach one resolved flag, on every route", function()
@@ -369,6 +398,38 @@ test("settings: Purge history… confirms, refuses in combat, and keeps notes an
     popup.OnAccept()
     assertEqual(NS.Store.Sightings(k)(), nil, "the sightings went")
     assertEqual(NS.Store.Person(k).note, "healer", "the note stayed")
+end)
+
+test("settings: Clean up capital nameplates counts, asks with both numbers, removes and says so", function()
+    local NS, m = T.enableAddon()
+    local function press() m.__popups = {} m.__resetPrinted() NS.PageRows.AskClean() end
+    local realShow, args = m.StaticPopup_Show, nil
+    m.StaticPopup_Show = function(name, a, b) args = { a, b } return realShow(name, a, b) end
+    local function said(text) return table.concat(m.__printed(), "\n"):find(text, 1, true) ~= nil end
+    press()
+    assertEqual(#m.__popups, 0, "nothing to remove asks nothing")
+    assertTrue(said("No nameplate sightings in capital cities to clean up."))
+    for i = 1, 1200 do
+        NS.Store.Record({ name = "Passer" .. i, zone = "Orgrimmar", source = "nameplate", t = os.time() })
+    end
+    NS.Store.Record({ name = "Zul", zone = "Orgrimmar", source = "nameplate", t = os.time() })
+    NS.Store.SetNote(NS.Store.Key("Zul"), "healer")
+    press()
+    for _ = 1, 10 do m.__fireTimers() end
+    assertEqual(m.__popups[1], "BETTERWHO_CLEAN_PLATES")
+    assertEqual(table.concat(args, "|"), "1,201|1,200", "both numbers")
+    assertEqual(NS.Store.Stats().people, 1201, "nothing removed on the press")
+    local popup = m.StaticPopupDialogs.BETTERWHO_CLEAN_PLATES
+    assertTrue(popup.text:format(args[1], args[2]):find("Remove 1,201 nameplate sightings in capital cities, and 1,200", 1, true) ~= nil)
+    m.InCombatLockdown = function() return true end
+    popup.OnAccept()
+    m.InCombatLockdown = function() return false end
+    for _ = 1, 10 do m.__fireTimers() end
+    assertEqual(NS.Store.Stats().people, 1201, "the accept refused in combat")
+    popup.OnAccept()
+    for _ = 1, 10 do m.__fireTimers() end
+    assertEqual(NS.Store.Stats().people, 1, "only the noted one is left")
+    assertTrue(said("Removed 1,201 nameplate sightings in capital cities and 1,200 players."))
 end)
 
 test("settings: the recruit message reaches the recruiting view's Whisper", function()

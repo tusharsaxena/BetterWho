@@ -138,6 +138,7 @@ Kit.run{
         "test_store",
         "test_store_roster",
         "test_capture",
+        "test_storeclean",
         "test_groups",
         "test_inspect",
         "test_inspect_nearby",

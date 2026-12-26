@@ -386,13 +386,14 @@ SC.defs.who = {
 }
 
 SC.defs.world = {
-    label = L["A crowd in a capital"],
+    label = L["A crowd in a town"],
     people = function() return TD.People(Host.WORLD_CROWD) end,
     timeline = function()
-        local city, other = TD.ZONES[1], TD.ZONES[2]
+        -- no capital: nameplates there are ignored by default (capture.skipCapitalPlates)
+        local town, other = TD.ZONES[3], TD.ZONES[4]
         return {
             step("nameplates", L["Twelve players pass by"], L["Twelve nameplates appear: each is a new sighting."],
-                { people = range(1, 12), zone = city }),
+                { people = range(1, 12), zone = town }),
             step("nameplates", L["Fourteen more, six seen again"],
                 L["The six seen a moment ago are inside the cooldown, so they are deduped."], { people = range(7, 20) }),
             step("unit", L["Target a player"], L["The target is recorded as well."],
@@ -402,7 +403,7 @@ SC.defs.world = {
             step("nameplates", L["A player levels up"],
                 L["A new level breaks the cooldown, so the sighting is kept and History marks the level-up."],
                 { people = { 7 }, levelUp = true }), -- under the cap (TestData puts every third one at it)
-            step("nameplates", L["Six of them in another city"],
+            step("nameplates", L["Six of them in another zone"],
                 L["A new zone is a new sighting, inside the cooldown or not."], { people = range(1, 6), zone = other }),
         }
     end,

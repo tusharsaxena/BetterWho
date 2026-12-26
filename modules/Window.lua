@@ -20,10 +20,13 @@ local addonName, NS = ...
 --
 -- GEOMETRY (architecture-§5's named owner): `window.point`, `window.size` and `window.minimized`
 -- are written here alone, by a drag, a resize and the minimize mark; no control sets them. The size
--- the window opens at is the stored one (else the default) cut to the screen at the window's scale;
--- the cut is never stored, so a larger screen gets the player's size back: a resize stores the axis it
--- moved and leaves the other as it was. Docked beside Blizzard's Who list, an opening's width is also cut
--- to the room right of that list (never under the least width), for that opening alone.
+-- the window opens at is the stored one (else the default), never under the least one
+-- (C.WINDOW's MIN_W and MIN_H), cut to the screen at the window's scale; a screen too small for the least
+-- size wins, and lowers the resize grip's bounds with it (fitBounds). The cut is never stored, so a
+-- larger screen gets the player's size back: a resize stores the axis it moved, never under the least,
+-- and leaves the other as it was. Docked beside Blizzard's Who list, an opening's width is also cut to
+-- the room right of that list, for that opening alone; with less room there than the least width the
+-- window opens at its own place instead.
 --
 -- LOAD-BEARING: creates the binding button and publishes NS.BINDINGS at FILE SCOPE, read by
 -- settings/General.lua's Keybindings tab at FILE SCOPE (the # Modules -> # Settings order).
@@ -107,22 +110,40 @@ local function fit(size, screen, scale)
     return math.min(size, math.floor(screen / scale))
 end
 
--- The size to open at: the saved one (else the default), at least the minimum, and never larger than
--- the screen, which wins over the minimum.
-local function openSize()
-    local s = geometry().size
-    local w = type(s) == "table" and tonumber(s[1]) or WIN.WIDTH
-    local h = type(s) == "table" and tonumber(s[2]) or WIN.HEIGHT
+-- The window's scale, a number over zero.
+local function windowScale()
     local scale = tonumber(NS.GetSetting("scale")) or 1
-    if scale <= 0 then scale = 1 end
+    return scale > 0 and scale or 1
+end
+
+-- `w` by `h` raised to the least size, then cut to the screen, which wins over it.
+local function fitScreen(w, h)
+    local scale = windowScale()
     return fit(math.max(WIN.MIN_W, w), UIParent:GetWidth(), scale),
         fit(math.max(WIN.MIN_H, h), UIParent:GetHeight(), scale)
+end
+
+-- The size to open at: the saved one (else the default), fitted.
+local function openSize()
+    local s = geometry().size
+    return fitScreen(type(s) == "table" and tonumber(s[1]) or WIN.WIDTH,
+        type(s) == "table" and tonumber(s[2]) or WIN.HEIGHT)
+end
+
+-- The least size the grip may drag to: the window's own, or the screen's where that is smaller, or the
+-- first pull on the grip would push the window past the screen. The greatest stays the library's.
+local function fitBounds()
+    if not frame.resizeGrip or type(frame.GetResizeBounds) ~= "function" then return end
+    local _, _, maxW, maxH = frame:GetResizeBounds()
+    local w, h = fitScreen(0, 0)
+    frame:SetResizeBounds(w, h, math.max(w, coord(maxW) or w), math.max(h, coord(maxH) or h))
 end
 
 local function applySize()
     local w, h = openSize()
     frame:SetSize(w, h)
     frame._opened = { w, h }
+    fitBounds()
 end
 
 -- The size of a new opening: the last one may have been cut beside the Who list, and the screen may
@@ -132,6 +153,7 @@ local function sizeOpening()
     local w = openSize()
     frame:SetWidth(w)
     frame._opened[1] = w
+    fitBounds()
 end
 
 -- `f`'s effective scale: a plain number over zero, else nil.
@@ -140,34 +162,45 @@ local function effectiveScale(f)
     return s and s > 0 and s or nil
 end
 
--- Cut the width of the window opened beside `anchor` to the room right of it (see GEOMETRY). An anchor
--- not placed, or a value that cannot be read, cuts nothing. Answers whether it cut.
-local function fitDock(anchor)
+-- The room right of `anchor` in the window's own units, less the gap. Nil for an anchor not placed, or a
+-- value that cannot be read.
+local function roomBeside(anchor)
     local right, screen = coord(anchor:GetRight()), coord(UIParent:GetWidth())
     local from, to = effectiveScale(anchor), effectiveScale(UIParent)
-    if not (right and screen and from and to) then return false end
-    local scale = tonumber(NS.GetSetting("scale")) or 1
-    if scale <= 0 then scale = 1 end
-    local room = math.floor((screen - right * from / to) / scale) - WIN.DOCK_GAP
-    local w = math.max(WIN.MIN_W, room)
-    if w >= frame._opened[1] then return false end
-    frame:SetWidth(w)
-    frame._opened[1] = w
+    if not (right and screen and from and to) then return nil end
+    return math.floor((screen - right * from / to) / windowScale()) - WIN.DOCK_GAP
+end
+
+-- Fit the window docked beside `anchor` to the room there (see GEOMETRY): cut to it, or put back at its
+-- own place when the least width has no room. No room known fits as it is, and a folded window waits for
+-- its expansion to be cut. Answers whether it cut.
+local function fitDock(anchor)
+    local room = roomBeside(anchor)
+    if not room then return false end
+    if room < WIN.MIN_W then
+        applyPoint()
+        return false
+    end
+    if frame._folded or room >= frame._opened[1] then return false end
+    frame:SetWidth(room)
+    frame._opened[1] = room
     return true
 end
 
 -- Store the size a resize ended at. An axis still at the size it opened at was not moved: its stored
--- value (else the default) stands, so a cut to the screen or beside the Who list is never kept.
+-- value (else the default) stands, so a cut to the screen or beside the Who list is never kept. Neither
+-- axis is stored under the least size, which a small screen can leave it at.
 local function saveSize(w, h)
     local old, opened = geometry().size, frame._opened
-    local stock, now, out = { WIN.WIDTH, WIN.HEIGHT }, { w, h }, {}
+    local stock, least, now, out = { WIN.WIDTH, WIN.HEIGHT }, { WIN.MIN_W, WIN.MIN_H }, { w, h }, {}
     for i = 1, 2 do
         if math.abs(now[i] - opened[i]) < 1 then
             out[i] = type(old) == "table" and tonumber(old[i]) or stock[i]
         else
-            out[i] = math.floor(now[i] + 0.5)
-            opened[i] = out[i]
+            opened[i] = math.floor(now[i] + 0.5)
+            out[i] = opened[i]
         end
+        out[i] = math.max(least[i], out[i])
     end
     geometry().size = out
 end
@@ -279,6 +312,7 @@ local function makeResizable(f)
             W.Render()
         end,
     })
+    fitBounds()
     if f.resizeGrip then NS.Tip.Attach(f.resizeGrip, L["Drag to resize the window."], nil, "chrome") end
 end
 
@@ -470,8 +504,9 @@ end
 --- its top left on the anchor's top right. The dock is never saved: a drag or a resize saves the
 --- place it was dropped, and a close puts the window back at its saved place. A window already open
 --- stays where it is. The width is cut to the room right of the anchor (fitDock), so the screen clamp
---- never pushes the window back over the list; a folded one is cut when it expands. Refused while stood
---- down, as Show is.
+--- never pushes the window back over the list; a folded one is cut when it expands. With less room than
+--- the least width it opens at its own saved or default place, undocked. Refused while stood down, as
+--- Show is.
 --- @param anchor table
 --- @return boolean shown
 function W.DockBeside(anchor)
@@ -481,7 +516,7 @@ function W.DockBeside(anchor)
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", WIN.DOCK_GAP, 0)
     frame._docked = anchor
-    if not frame._folded and fitDock(anchor) then W.Render() end
+    if fitDock(anchor) then W.Render() end
     return true
 end
 

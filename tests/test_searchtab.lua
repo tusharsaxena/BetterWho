@@ -374,7 +374,6 @@ test("searchtab_bar_room: the search box keeps its room at every window size, th
         local rows, box, second = ST.BarLayout(list)
         assertTrue(box >= ST.BOX_MIN, ("a box of %d in a window of %d"):format(box, width))
         assertTrue(second <= list, "the second row fits")
-        if width == K.MIN_W then assertEqual(rows, 2) end
         if width == K.WIDTH then assertEqual(rows, 1) end
     end
     NS.MainWindow.Open("search")

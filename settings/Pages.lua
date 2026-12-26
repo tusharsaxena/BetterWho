@@ -2,13 +2,14 @@ local addonName, NS = ...
 -- settings/Pages.lua — the six feature pages (BW-SETTINGS, spec §9), between General
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
---   Capture   General (the three Record switches, Sighting cooldown) and Never record, a host tab
+--   Capture   General (the three Record switches, Ignore nameplates in capital cities, Sighting cooldown) and Never record, a host tab
 --             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
 --   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
---   Card      Gear: Inspect automatically, Inspect nearby players, Re-inspect delay.
+--   Card      Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
+--             Re-inspect delay.
 --   Hooks     Popup card: shift-click, the two menu entries, the applicant button (Retail).
 --   Recruit   Message: the recruit message.
---   Data      History: the three retention rows, then the storage readout and Purge history… last
+--   Data      History: the three retention rows, then the storage readout, Clean up capital nameplates and Purge history… last
 --             (options-ui-§21's data-lifetime family).
 --
 -- Each page's Defaults resets that page's rows. The Capture page's asks first, because it empties
@@ -140,7 +141,7 @@ local function confirmDataDefaults()
     end
 end
 
--- ── Data > History's tail: the storage readout, then Purge history… ──────────────────────────
+-- ── Data > History's tail: the storage readout, the clean-up, then Purge history… ─────────────
 
 local dataCtx, readout
 
@@ -149,39 +150,50 @@ PR.OnPurged = function()
     if dataCtx then H.RefreshPanel(dataCtx, false) end
 end
 
---- After the History tab's rows: the readout (read once per draw), then Purge history… on a line of
---- its own, last (options-ui-§21).
+-- One button on a line of its own.
+local function actionLine(scroll, label, tip, onClick)
+    local line = acquire("SimpleGroup")
+    line:SetLayout("Flow")
+    line:SetFullWidth(true)
+    local b = acquire("Button")
+    b:SetText(label)
+    b:SetRelativeWidth(H.BUTTON_PAIR_REL)
+    b:SetCallback("OnClick", onClick)
+    H.AttachTooltip(b, label, tip)
+    line:AddChild(b)
+    scroll:AddChild(line)
+    H.AddSpacer(scroll, H.ROW_VSPACER)
+end
+
+--- After the History tab's rows: the readout (read once per draw), the clean-up under what it does, then
+--- Purge history… last (options-ui-§21).
 --- @param ctx table
 function PR.HistoryTail(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
     dataCtx = ctx
     readout = H.TextRow(ctx, PR.StorageText(), { fontObject = "GameFontHighlight", gapBelow = true })
-    local line = acquire("SimpleGroup")
-    line:SetLayout("Flow")
-    line:SetFullWidth(true)
-    local b = acquire("Button")
-    b:SetText(L["Purge history…"])
-    b:SetRelativeWidth(H.BUTTON_PAIR_REL)
-    b:SetCallback("OnClick", function() PR.AskPurge() end)
-    H.AttachTooltip(b, L["Purge history…"],
-        L["Delete every sighting, group and inspect on every character, and the recent searches, after a confirmation. Notes, tags and saved searches are kept."])
-    line:AddChild(b)
-    scroll:AddChild(line)
-    H.AddSpacer(scroll, H.ROW_VSPACER)
+    H.TextRow(ctx, L["Nameplates in capital cities can fill your history with people who only walked past. The clean-up removes what they saved before. It counts first, then asks."],
+        { gapBelow = true })
+    actionLine(scroll, L["Clean up capital nameplates"],
+        L["Count the nameplate sightings recorded in capital cities, on every character, then remove them after a confirmation, with the players seen nowhere else. Players with a note, a tag, a group, an inspect, or a whisper or invite from you are kept."],
+        function() PR.AskClean() end)
+    actionLine(scroll, L["Purge history…"],
+        L["Delete every sighting, group and inspect on every character, and the recent searches, after a confirmation. Notes, tags and saved searches are kept."],
+        function() PR.AskPurge() end)
 end
 
 -- ── the pages ────────────────────────────────────────────────────────────────────────────────
 
 local PAGES = {
     { key = "capture", title = L["Capture"],
-      tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the three Record switches and Sighting cooldown."],
+      tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the three Record switches, Ignore nameplates in capital cities and Sighting cooldown."],
       tabs = { { key = PR.ZONES_TAB, label = PR.ZONES_TAB, render = function(ctx) PR.ZonesTab(ctx) end } },
       defaults = confirmCaptureDefaults },
     { key = "search", title = L["Search"],
       tip = L["Restore every Search setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
     { key = "card", title = L["Card"],
-      tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players and Re-inspect delay."] },
+      tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
     { key = "hooks", title = L["Hooks"],
       tip = L["Restore every Hooks setting on this profile to its default: the popup card's ways in."] },
     { key = "recruit", title = L["Recruit"],

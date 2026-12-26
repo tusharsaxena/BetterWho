@@ -47,12 +47,13 @@ C.LAYERS = {
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10 },
 }
 
--- The window's metrics (modules/Window.lua): its global name (the UISpecialFrames entry), its default
--- size and its least one (modules/Window.lua fits the opened size to the screen). The chrome heights
+-- The window's metrics (modules/Window.lua): its global name (the UISpecialFrames entry), the size
+-- it first opens at, which is also the least it may have, so every tab's columns have their room
+-- (modules/Window.lua; a screen smaller than that wins). The chrome heights
 -- (title bar, test strip, footer) are the library's (standalone-windows, *Window chrome geometry*),
 -- never restated here.
 C.WINDOW = {
-    NAME = "BetterWhoWindow", WIDTH = 1280, HEIGHT = 740, MIN_W = 640, MIN_H = 400,
+    NAME = "BetterWhoWindow", WIDTH = 1200, HEIGHT = 660, MIN_W = 1200, MIN_H = 660,
     INSET = 6,      -- the body's side margin
     DOCK_GAP = 4,   -- the gap beside Blizzard's Who list when the window opens docked to it
     -- The tab strip under the title bar (modules/MainWindow.lua): each tab's width and height, the gap

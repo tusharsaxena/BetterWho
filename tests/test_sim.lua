@@ -154,7 +154,7 @@ test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, 
     assertEqual(steps[1].detail, "12 new, 0 deduped", "twelve new")
     assertEqual(steps[2].detail, "8 new, 6 deduped", "six seen again inside the cooldown")
     assertEqual(steps[5].detail, "1 new, 0 deduped", "the level-up breaks the cooldown")
-    assertEqual(steps[6].detail, "6 new, 0 deduped", "another city is another sighting")
+    assertEqual(steps[6].detail, "6 new, 0 deduped", "another zone is another sighting")
     local people = NS.SimHost.World().people
     local cap, ups = NS.Compat.MaxLevel(), 0
     for _, p in ipairs(people) do
