@@ -2,10 +2,12 @@ local _, NS = ...
 -- modules/StoreStats.lua: the history store's third file, not another owner: it writes through the store's
 -- own parts (Store.__parts). Two fields:
 --
--- person.stats = { t, p }: what the client answered of someone's statistics. `t` is when, `p` one string of
+-- person.stats = { t, p, guid }: what the client answered of someone's statistics. `t` is when, `p` one string of
 -- "id:value" pairs joined by ",", both base 36, by statistic id; money in copper. A blank or a zero is not
--- stored, and a read never takes away a figure it has no answer for: these counts only grow. They live and go
--- with the person's inspect (modules/Store.lua's prune), and with the person (Forget, Purge).
+-- stored, and a read never takes away a figure it has no answer for: these counts only grow. That holds for one
+-- character: `guid` is whose they are, and a read of another who took the name starts from nothing. They live and
+-- go with the person's inspect (modules/Store.lua's prune), and with the person (Forget, Purge): nobody without
+-- an inspect gets any, so an answer that comes after a Forget brings nobody back.
 --
 -- global.talentLayouts[key] = { build, trees = {{ name, icon }}, nodes = {{ id, tree, col, row, max, spell,
 -- icon, entries }} }: where each talent stands in its tree, once per class (WoW Forever) or class and
@@ -14,11 +16,12 @@ local _, NS = ...
 -- WHICH ROOT. Writes, and what the capture engine decides by, go to the real history past test mode's overlay;
 -- what the window reads asks the overlay first (modules/Store.lua, THE OVERLAY).
 --
--- LOAD ORDER. LOAD-BEARING: after modules/Store.lua, whose Store.__parts it reads at FILE SCOPE.
+-- LOAD ORDER. LOAD-BEARING: after modules/Store.lua, whose Store.__parts it reads at FILE SCOPE; the part
+-- modules/StoreInspect.lua adds, isAnother, is read at CALL time.
 
 local Store = NS.Store
 local parts = Store.__parts
-local plainNumber, b36 = parts.plainNumber, parts.b36
+local plainNumber, plainText, b36 = parts.plainNumber, parts.plainText, parts.b36
 
 -- Base 36 read digit by digit: tonumber(s, 36) goes through a 32-bit long on Windows, and copper passes that
 -- at 429,496 gold.
@@ -46,27 +49,37 @@ local function encode(values)
     return table.concat(out, ",")
 end
 
+-- The figures of a read worth keeping: a statistic's id and a plain number above 0. Nil with none.
+local function plainFigures(given)
+    local out = {}
+    for id, n in pairs(type(given) == "table" and given or out) do
+        n = plainNumber(n)
+        if type(id) == "number" and n and n >= 1 then out[id] = n end
+    end
+    return next(out) and out or nil
+end
+
 --- Store statistics of the player `who` describes (Compat.UnitPlayer's shape) read at `data.t`:
---- `data.values[id] = n`, plain numbers above 0. A figure known before stays where this read has none. The
---- person is created when never seen. Answers the key, or nil when nothing was stored.
+--- `data.values[id] = n`, plain numbers above 0. A figure known before stays where this read has none, unless it
+--- was another character's. Someone never seen, or with no inspect, gets none. Answers the key, or nil when
+--- nothing was stored.
 --- @param who table
 --- @param data table { t, values }
 --- @return string|nil
 function Store.SetStatistics(who, data)
-    if type(who) ~= "table" or type(data) ~= "table" or type(data.values) ~= "table" then return nil end
-    local t, fresh = plainNumber(data.t), {}
-    for id, n in pairs(data.values) do
-        n = plainNumber(n)
-        if type(id) == "number" and n and n >= 1 then fresh[id] = n end
-    end
-    if not t or next(fresh) == nil then return nil end
+    if type(who) ~= "table" or type(data) ~= "table" then return nil end
+    local t, fresh = plainNumber(data.t), plainFigures(data.values)
+    if not (t and fresh) then return nil end
     local r = parts.home()
     local key, name, realm = parts.resolveKey(r, who)
-    if not key then return nil end
-    local p = parts.unitPerson(r, key, name, realm, who)
-    local values = decode(p.stats and p.stats.p)
+    local p = key and r.people[key]
+    if not (p and p.inspect) then return nil end
+    parts.unitPerson(r, key, name, realm, who)
+    local guid, old = plainText(who.guid), p.stats or {}
+    if parts.isAnother(old, guid) then old = {} end
+    local values = decode(old.p)
     for id, n in pairs(fresh) do values[id] = n end
-    p.stats = { t = t, p = encode(values) }
+    p.stats = { t = t, p = encode(values), guid = guid or old.guid }
     parts.changed(key)
     return key
 end
@@ -87,7 +100,8 @@ function Store.StatisticsAt(guid)
     local r = parts.home()
     local key = r.guids[guid]
     local p = key and r.people[key]
-    return p and p.stats and p.stats.t or nil
+    if not (p and p.stats) or parts.isAnother(p.stats, guid) then return nil end
+    return p.stats.t
 end
 
 --- Keep the talent layout `layout` under `key`.

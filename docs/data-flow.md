@@ -114,13 +114,15 @@ takes it over. The prune keeps the newest `NS.Store.NEARBY_CAP` (500), and a ses
 `NS.Compat.InspectTalentSource` and `NS.Talents.Step` reads 40 nodes a frame, driven by the inspect. The first
 read of a class (WoW Forever) or a spec (Retail) also makes its layout, which every later one uses until the
 game's build changes. The flight ends once the ranks are in, and `NS.Store.SetInspect` takes them with the rest.
+PvP figures that come in between two of those frames are read at the next one. A player forgotten while the read
+runs is not stored again by it.
 
 **The statistics** (`capture.statistics`). When an inspect's flight ends, `NS.InspectStats.After(guid, unit)`
 queues the player, ten at most, unless their figures were read within *Re-inspect delay*. One comparison
 runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then `INSPECT_ACHIEVEMENT_READY`
 naming that GUID, while the unit still holds it. The figures are then read 40 a frame, each text turned into a number
 (`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
-(`NS.Store.SetStatistics`, `PERSON_UPDATED`). The boss kills' ids are listed from the client's own category once a
+(`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are listed from the client's own category once a
 session. Nothing is asked for in combat, with the achievement or statistics window open, or while
 someone else's comparison is up (the comparison hook tells); a read those interrupt goes back into the
 queue, and an answer that does not come in 5 seconds is given up until the next inspect. Afterwards the

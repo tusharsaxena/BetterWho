@@ -21,6 +21,12 @@ end
 
 local function other() return unitRow{ name = "Zul", guid = B, statistics = { [588] = "7" } } end
 
+-- Someone whose gear was read long ago: statistics are only kept behind an inspect.
+local function inspectedOnce(u)
+    Store.SetInspect({ name = u.name, realm = u.realm, guid = u.guid }, { t = T0 - 86400, ilvl = 60 })
+    return u
+end
+
 local function statsOf(name) return Store.Statistics(Store.Key(name or "Sefa", "Argent Dawn")) end
 
 local clock
@@ -200,7 +206,7 @@ test("inspect_stats: no answer in time is given up, and the next player asked fo
     M.__units.target = unitRow()
     inspect()
     M.__fireTimers()
-    M.__units.party1 = other()
+    M.__units.party1 = inspectedOnce(other())
     IS.After(B, "party1")
     local timeouts, cleared = IS.Counters().timeouts, M.__comparisonCleared
     tick(IS.READY_TIMEOUT)
@@ -264,7 +270,7 @@ test("inspect_stats: an inspect by hand reads them again however new they are, a
     assertEqual(#M.__compared, 2)
     -- a click while an automatic inspect is on its way counts as by hand
     tick(Inspect.TTL)
-    M.__units.party1 = other()
+    M.__units.party1 = inspectedOnce(other())
     Inspect.Request("party1", false)
     Inspect.Pump()
     IS.After(B, "party1")
@@ -366,7 +372,7 @@ test("inspect_stats: the boss kills are listed once, and list and read are a few
         assertEqual(statsOf().values[5009], nil, "what the game's own window leaves out")
         assertEqual(listed, 9)
         -- red under: a list made for every player
-        M.__units.party1 = other()
+        M.__units.party1 = inspectedOnce(other())
         IS.After(B, "party1")
         for _ = 1, 3 do M.__fireTimers() end
         tick(IS.SPACING)
@@ -389,6 +395,22 @@ test("inspect_stats: a takeover in the middle of the read stores none of it", fr
     IS.OnComparison("set")
     for _ = 1, 10 do M.__fireTimers() end
     assertEqual(statsOf(), nil)
+end))
+
+test("inspect_stats: Forget and Purge hold against an answer still on its way", fresh(function()
+    for _, how in ipairs({ "Forget", "Purge" }) do
+        tick(60)
+        M.__units.target = unitRow()
+        inspect()
+        tick(IS.SPACING)
+        M.__fireTimers()
+        Store[how](Store.Key("Sefa", "Argent Dawn"))
+        answer(A)
+        for _ = 1, 4 do M.__fireTimers() end
+        -- red under: the person stored again, with their statistics and nothing else
+        assertEqual(Store.Person(Store.Key("Sefa", "Argent Dawn")), nil, how)
+    end
+    assertEqual(#M.__compared, 2)
 end))
 
 test("inspect_stats: secret answers are skipped one by one, and a client without the API is never asked", fresh(function()

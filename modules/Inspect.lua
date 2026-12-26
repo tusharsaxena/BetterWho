@@ -72,7 +72,11 @@ local _, NS = ...
 --
 -- THE TALENTS' RANKS are read once the trees are, a frame's share of nodes at a time (NS.Talents.Step), before
 -- the retries and the wait for the PvP figures, and only while `current` is still the read's player: another
--- inspect in between ends them and the split stays without its nodes.
+-- inspect in between ends them and the split stays without its nodes. The PvP figures that come in meanwhile
+-- are read at the next frame, not after the ranks.
+--
+-- FORGOTTEN MEANWHILE. A read stores several times. Once its player has no inspect any more (Forget, Purge), it
+-- stores nothing further.
 --
 -- THE STATISTICS are another request (modules/InspectStats.lua), which each stored read hands its player to
 -- once it is over and the queue may move on. A target, a group member or a nearby player whose inspect is still
@@ -338,6 +342,7 @@ end
 
 -- Store what the read `rd` knows so far on the player `who`.
 local function store(rd, who)
+    if rd.stored and not select(2, NS.Store.LastInspect(rd.guid)) then return end   -- FORGOTTEN MEANWHILE
     local key = NS.Store.SetInspect(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
         ids = rd.ids, spec = rd.spec, talents = rd.talents, trees = rd.trees, ranks = rd.ranks, pvp = rd.pvp,
         nearby = rd.nearby })
@@ -351,6 +356,11 @@ local function read(rd, unit, who)
     local changed = readGear(rd, unit)
     changed = readFigures(rd, unit, who) or changed
     if changed then store(rd, who) end
+end
+
+-- Read what came in since the last frame of the ranks' read and store it.
+local function readBetween(rd, who)
+    if readFlight(rd, who) then store(rd, who) end
 end
 
 -- Read a frame's share of the talents' ranks (THE TALENTS' RANKS); answers whether some are left.
@@ -652,7 +662,7 @@ step = function(rd)
     local unit = unitFor(rd.guid, rd.unit)
     local who = unit and NS.Compat.UnitPlayer(unit)
     if who then
-        if not rd.nodes then read(rd, unit, who) end
+        if rd.nodes then readBetween(rd, who) else read(rd, unit, who) end
         if readRanks(rd, who) then return stepIn(rd, 0) end
         if rd.tries < Inspect.RETRIES and countSlots(rd.slots, "pending") > 0 then
             rd.tries = rd.tries + 1

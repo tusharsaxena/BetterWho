@@ -102,7 +102,7 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, treesT, pvp, nearby }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
@@ -126,18 +126,26 @@ group or by hand clears it for good. All of these are absent from an older inspe
 
 `ranks` is the rank of each talent with a point in it, `"node:rank"` or `"node:rank:entry"` for a choice, in
 decimal and joined by commas. An inspect that could not read them keeps the last ones only while the
-specialization and the split are the same. An inspect from before the ranks were read has none.
+specialization, the split and the loadout string (where both reads have one) are the same. The same split can still
+be another build, so `ranksT` is when the ranks themselves were read, and the talents are dated by it. An inspect
+from before the ranks were read has none. Ranks naming a node or a choice the layout does not hold (a patch
+renumbered them) are not drawn.
+
+`guid` is the character the inspect was read from. A read of another GUID under the same name keeps nothing of
+the last inspect and drops the statistics; until then that inspect does not count as the new character's, so it
+does not hold back an automatic one. Absent from an older inspect, which is taken for the same character's.
 
 **`talentLayouts[key]`** (`key` the class token on WoW Forever, `class:specID` on Retail) is
 `{ build, trees = {{name, icon}}, nodes = {{id, tree, col, row, max, spell, icon, entries}} }`: where each talent
 stands and what it is, the same for everyone, so a person stores only ranks. It is read again when the game's
 build changes.
 
-**Statistics** live on the person: `stats = { t, p }`, `t` when they were last read and `p` the figures,
+**Statistics** live on the person: `stats = { t, p, guid }`, `t` when they were last read and `p` the figures,
 `"id:value"` in base 36 joined by commas and sorted by id, money in copper. `modules/InspectStats.lua` reads
 them after an inspect, `NS.Store.SetStatistics` writes and `NS.Store.Statistics` reads. A figure the client gave
 as none, or in words the reader does not know, is not stored, and a read never removes a figure already
-known. They go with an inspect the prune's nearby cap drops, and with *Forget player* and *Purge all history*.
+known, unless it was another character's (`guid`, as for the inspect). Only someone with an inspect gets any, so an
+answer that comes after *Forget player* or *Purge all history* stores nothing. They go with an inspect the prune's nearby cap drops, and with *Forget player* and *Purge all history*.
 Optional, so there is no migration.
 
 **Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, sub, instance,

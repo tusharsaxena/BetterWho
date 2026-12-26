@@ -33,7 +33,7 @@ theme, and a retired number is never reused.
 | PROFILE-1..1 | Profile | Both | A profile switch |
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
 | GROUPS-1..3 | Groups | Both | Groups with you: entries opened and closed, loot other members receive, where each happened |
-| INSPECT-1..18 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
+| INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..9 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen |
 | HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
@@ -549,8 +549,8 @@ theme, and a retired number is never reused.
 ### CARD-21
 
 - **Client:** Both
-- **Do:** Open See talents for a player last inspected before this version. Then inspect them and look again.
-- **Expect:** At first each tree has its points and one line says the talents are read at the next inspect. After the inspect the talents are there, in the open window too.
+- **Do:** Open See talents for a player last inspected before this version. Then inspect them and look again. Have them change talents within the same specialization, inspect them again and look once more.
+- **Expect:** At first each tree has its points and one line says the talents are read at the next inspect. After the inspect the talents are there, in the open window too. After the change the new talents show, or that line, never the old ones under the new date.
 - **Result:**
 
 ### CARD-22
@@ -1555,8 +1555,15 @@ theme, and a retired number is never reused.
 ### INSPECT-18
 
 - **Client:** Both
-- **Do:** After an update of the game or on a fresh history, inspect players of several classes one after the other in a crowded place.
-- **Expect:** No hitch, the first of each class included.
+- **Do:** After an update of the game or on a fresh history, inspect players of several classes one after the other in a crowded place, with no other addon inspecting.
+- **Expect:** No hitch, the first of each class included. Each card has its PvP section, the first of each class too, where that player has PvP figures.
+- **Result:**
+
+### INSPECT-19
+
+- **Client:** Both
+- **Do:** In a capital city, inspect a player from their card and press **Forget** there within two seconds. Wait ten seconds beside them without targeting them, then look for them in History and with `/who`. Do the same with another player and Data > *Purge history…*.
+- **Expect:** Neither player comes back by themselves: no card, no statistics, not known in the search results. Inspected again, they are stored as new.
 - **Result:**
 
 ## /who hooks
