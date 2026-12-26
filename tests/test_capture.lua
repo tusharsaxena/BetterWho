@@ -28,8 +28,7 @@ local function fresh(fn)
         local realNow, clock = Capture.now, T0
         Capture.now = function() return clock end
         local cap = NS.db.profile.capture
-        local saved = { who = cap.who, world = cap.world, capitals = cap.capitals, zones = cap.zones,
-            skipCapitalPlates = cap.skipCapitalPlates }
+        local saved = { who = cap.who, world = cap.world, cities = cap.cities, zones = cap.zones }
         local ctx = M.__context
         local savedCtx = { zone = ctx.zone, subZone = ctx.subZone, name = ctx.name, inGroup = ctx.inGroup,
             inRaid = ctx.inRaid, groupSize = ctx.groupSize }
@@ -46,94 +45,147 @@ end
 
 -- ── the plan's cases ────────────────────────────────────────────────────────────────────────
 
-test("capture_capital_excluded_when_off", fresh(function()
+-- One sighting in Orgrimmar from each unit source: the sources that were recorded, joined.
+local function recordedInCity()
     M.__context.zone = "Orgrimmar"
-    M.__units.nameplate1 = unitRow()
-    assertFalse(Capture.IsExcluded("Orgrimmar"), "capitals are recorded by default")
-    NS.db.profile.capture.capitals = false
-    assertTrue(Capture.IsExcluded("Orgrimmar"))
-    assertTrue(Capture.IsExcluded("  orgrimmar "), "case and spaces do not matter")
-    assertTrue(Capture.IsExcluded("Stormwind City"))
-    assertFalse(Capture.IsExcluded("Durotar"), "the zone outside the gates is no capital")
-    -- the list is the client's (clients-§5): Silvermoon is a capital on Retail, not on WoW Forever
-    assertEqual(Capture.IsExcluded("Silvermoon City"), not T.forever)
-    -- red under: a capture path that never asks IsExcluded
-    assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "excluded")
-    assertEqual(Store.Person(KEY()), nil, "nothing stored, not even last seen")
-    assertEqual(Capture.FromWho({ name = "Zul", level = 10, zone = "Orgrimmar" }), "excluded",
-        "a /who row in a capital")
-    NS.db.profile.capture.capitals = true
-    NS.db.profile.capture.skipCapitalPlates = false
-    assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "new")
-end))
-
-test("capture_capital_nameplates_ignored: a nameplate in a capital is dropped, every other source counts", fresh(function(tick)
-    M.__context.zone = "Orgrimmar"
-    M.__units.nameplate1 = unitRow()
-    -- red under: IsExcluded asked without the source
-    assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "excluded", "on by default")
-    assertEqual(Store.Person(KEY()), nil, "nothing stored")
-    assertFalse(Capture.IsExcluded("Orgrimmar"), "the zone itself is still recorded")
-    assertTrue(Capture.IsExcludedFor(" orgrimmar", "nameplate"))
-    for _, source in ipairs({ "target", "mouseover", "group", "inspect" }) do
+    local out = {}
+    for _, source in ipairs({ "nameplate", "target", "mouseover", "group", "inspect" }) do
         M.__units.target = unitRow{ name = "Zul" .. source, guid = "Player-1-" .. source }
-        assertEqual(Capture.FromUnit("target", source), "new", source)
-        assertFalse(Capture.IsExcludedFor("Orgrimmar", source))
+        if Capture.FromUnit("target", source) == "new" then out[#out + 1] = source end
     end
-    assertEqual(Capture.FromWho({ name = "Zul", level = 10, zone = "Orgrimmar" }), "new", "/who")
+    return table.concat(out, ",")
+end
+
+test("capture_cities_plates: by default a nameplate in a capital is dropped and every other source counts", fresh(function(tick)
+    -- red under: an exclusion that never asks the source
+    assertEqual(recordedInCity(), "target,mouseover,group,inspect")
+    assertEqual(Store.Person(Store.Key("Zulnameplate", "Argent Dawn")), nil, "nothing stored, not even last seen")
+    assertTrue(Capture.IsExcludedFor("  orgrimmar ", "nameplate"), "case and spaces do not matter")
+    assertTrue(Capture.IsExcludedFor("Stormwind City", "nameplate"))
+    assertFalse(Capture.IsExcludedFor("Durotar", "nameplate"), "the zone outside the gates is no capital")
+    -- the list is the client's (clients-§5): Silvermoon is a capital on Retail, not on WoW Forever
+    assertEqual(Capture.IsExcludedFor("Silvermoon City", "nameplate"), not T.forever)
+    assertEqual(Capture.FromWho({ name = "Kim", level = 10, zone = "Orgrimmar" }), "new", "/who")
     -- someone met there: their nameplate moves nothing either
     M.__units.nameplate1 = unitRow{ name = "Zultarget", guid = "Player-1-target" }
     tick(7200)
     assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "excluded")
     assertEqual(Store.Person(Store.Key("Zultarget", "Argent Dawn")).lastSeen, T0)
-    -- outside the gates, and with the switch off, a nameplate counts
     M.__context.zone = "Durotar"
     assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "new")
-    M.__context.zone = "Orgrimmar"
-    NS.db.profile.capture.skipCapitalPlates = false
-    assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "new")
-    -- Record in capital cities off wins over both
-    NS.db.profile.capture.capitals = false
-    assertEqual(Capture.FromUnit("target", "target"), "excluded")
-    -- the zone list too
-    NS.db.profile.capture.capitals, NS.db.profile.capture.zones = true, { "Orgrimmar" }
-    assertEqual(Capture.FromUnit("target", "target"), "excluded")
 end))
 
-test("capture_capital_nearby_inspect: a stranger's nameplate in a capital is not inspected, a known player's is", function()
+test("capture_cities_all: Everyone records the nameplates too", fresh(function()
+    NS.db.profile.capture.cities = "all"
+    assertEqual(recordedInCity(), "nameplate,target,mouseover,group,inspect")
+end))
+
+test("capture_cities_lookups: only a /who and what the player asked for by hand are recorded in a capital", fresh(function()
+    NS.db.profile.capture.cities = "lookups"
+    assertEqual(recordedInCity(), "")
+    assertEqual(Store.Person(KEY()), nil)
+    assertEqual(Capture.FromWho({ name = "Kim", level = 10, zone = "Orgrimmar" }), "new", "/who")
+    M.__units.target = unitRow()
+    -- red under: a lookup by hand held to the crowd's rule
+    assertEqual(Capture.FromUnit("target", "target", true), "new")
+    M.__units.target = unitRow{ name = "Mox", guid = "Player-1-0C" }
+    assertEqual(Capture.FromUnit("target", "inspect", true), "new")
+    M.__context.zone = "Durotar"
+    M.__units.target = unitRow{ name = "Pell", guid = "Player-1-0D" }
+    assertEqual(Capture.FromUnit("target", "target"), "new", "only the capitals")
+    -- the zone list rules them all
+    NS.db.profile.capture.zones = { "Orgrimmar" }
+    M.__context.zone = "Orgrimmar"
+    for _, choice in ipairs({ "all", "skipPlates", "lookups" }) do
+        NS.db.profile.capture.cities = choice
+        assertEqual(Capture.FromUnit("target", "target", true), "excluded", choice)
+        assertEqual(Capture.FromWho({ name = "Lin", level = 10, zone = "Orgrimmar" }), "excluded", choice)
+    end
+end))
+
+test("capture_cities_inspect: with lookups only, an inspect made by hand is recorded and an automatic one is not", function()
+    local iNS, m = T.enableAddon()
+    iNS.SetByPath("capture.cities", "lookups")
+    m.__context.zone = "Orgrimmar"
+    m.__units.target = unitRow{ ilvl = 600 }
+    local key = iNS.Store.Key("Dae'gun", "Argent Dawn")
+    m.__fireEvent("PLAYER_TARGET_CHANGED")
+    m.__fireTimers()
+    -- red under: an automatic inspect that makes a passer-by known
+    assertEqual(#m.__notified, 0, "a stranger targeted there is not inspected by itself")
+    m.__fireEvent("INSPECT_READY", "Player-1-0A")   -- another addon's
+    for _ = 1, 3 do m.__fireTimers() end
+    assertEqual(iNS.Store.Person(key), nil, "nor made known by another addon's inspect")
+    iNS.Inspect.Request("target", true)
+    iNS.Inspect.Pump()
+    m.__fireEvent("INSPECT_READY", "Player-1-0A")
+    m.__fireTimers()
+    local p = iNS.Store.Person(key)
+    assertTrue(p ~= nil and p.lastSeen ~= nil and p.inspect ~= nil, "by hand: the sighting and the gear")
+    -- the game's own inspect window is by hand as well
+    m.__units.target = unitRow{ name = "Zul", guid = "Player-1-0B", ilvl = 600 }
+    m.InspectFrame = { unit = "target", IsShown = function() return true end }
+    m.__fireEvent("INSPECT_READY", "Player-1-0B")
+    m.__fireTimers()
+    m.InspectFrame = nil
+    p = iNS.Store.Person(iNS.Store.Key("Zul", "Argent Dawn"))
+    assertTrue(p ~= nil and p.lastSeen ~= nil and p.inspect ~= nil)
+end)
+
+test("capture_cities_nearby: a nameplate in a capital brings no nearby inspect, also of a known player, unless Everyone", function()
     local iNS, m = T.enableAddon()
     m.__context.zone = "Orgrimmar"
     m.__units.nameplate1 = unitRow{ ilvl = 600 }
     m.__notified = {}
-    m.__fireEvent("NAME_PLATE_UNIT_ADDED", "nameplate1")
-    for _ = 1, 3 do m.__fireTimers() end
-    local key = iNS.Store.Key("Dae'gun", "Argent Dawn")
-    assertEqual(#m.__notified, 0, "nobody the store does not know is inspected")
-    assertEqual(iNS.Store.Person(key), nil, "and nobody is made")
+    local seen = iNS.Capture.now() - 7200
     iNS.Store.Record{ name = "Dae'gun", realm = "Argent Dawn", guid = "Player-1-0A", zone = "Durotar",
-        source = "target", t = 1000 }
+        source = "target", t = seen }
+    for _, choice in ipairs({ "skipPlates", "lookups" }) do
+        iNS.SetByPath("capture.cities", choice)
+        m.__fireEvent("NAME_PLATE_UNIT_ADDED", "nameplate1")
+        for _ = 1, 3 do m.__fireTimers() end
+        -- red under: a nearby pass that asks only for the zone
+        assertEqual(#m.__notified, 0, choice)
+        assertEqual(iNS.Inspect.QueueState().nearby, 0, choice)
+    end
+    assertEqual(iNS.Store.Person(iNS.Store.Key("Dae'gun", "Argent Dawn")).lastSeen, seen, "with no sighting either")
+    -- the mouse counts there by default, but not with lookups only
+    m.__units.mouseover = m.__units.nameplate1
+    m.__fireEvent("UPDATE_MOUSEOVER_UNIT")
+    assertEqual(iNS.Inspect.QueueState().nearby, 0, "lookups")
+    iNS.SetByPath("capture.cities", "skipPlates")
+    m.__fireEvent("UPDATE_MOUSEOVER_UNIT")
+    assertEqual(iNS.Inspect.QueueState().nearby, 1, "skipPlates")
+    iNS.Inspect.Reset()
+    m.__units.mouseover = nil
+    -- noted outside, the gates passed before their turn
+    m.__context.zone = "Durotar"
     m.__fireEvent("NAME_PLATE_UNIT_ADDED", "nameplate1")
-    for _ = 1, 3 do m.__fireTimers() end
-    -- red under: IsExcluded answering for the nameplate rule (the nearby turn drops everyone noted)
-    assertEqual(#m.__notified, 1, "a known one is")
-    assertEqual(iNS.Store.Person(key).lastSeen, 1000, "with no sighting from the nameplate")
+    assertEqual(iNS.Inspect.QueueState().nearby, 1)
+    m.__context.zone = "Orgrimmar"
+    m.__fireTimers()
+    assertEqual(#m.__notified, 0)
+    iNS.SetByPath("capture.cities", "all")
+    m.__fireEvent("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    m.__fireTimers()
+    assertEqual(#m.__notified, 1, "Everyone")
 end)
 
 test("capture_zone_list", fresh(function()
     NS.db.profile.capture.zones = { "Elwynn Forest", "  Deadwind Pass " }
-    assertTrue(Capture.IsExcluded("elwynn forest"))
-    assertTrue(Capture.IsExcluded("Deadwind Pass"))
-    assertFalse(Capture.IsExcluded("Westfall"))
-    assertFalse(Capture.IsExcluded(nil), "no zone is never excluded")
+    assertTrue(Capture.IsExcludedFor("elwynn forest", "target"))
+    assertTrue(Capture.IsExcludedFor("Deadwind Pass", "target"))
+    assertFalse(Capture.IsExcludedFor("Westfall", "target"))
+    assertFalse(Capture.IsExcludedFor(nil, "target"), "no zone is never excluded")
     M.__units.target = unitRow()
     assertEqual(Capture.FromUnit("target", "target"), "excluded")
     M.__context.zone = "Westfall"
     assertEqual(Capture.FromUnit("target", "target"), "new")
     assertEqual(Capture.FromWho({ name = "Zul", level = 10, zone = "Deadwind Pass" }), "excluded")
-    -- the list holds even with capitals on, and a changed list is read at once
+    -- the list holds whatever the cities setting says, and a changed list is read at once
     NS.db.profile.capture.zones = { "Orgrimmar" }
-    assertTrue(Capture.IsExcluded("Orgrimmar"))
-    assertFalse(Capture.IsExcluded("Deadwind Pass"))
+    assertTrue(Capture.IsExcludedFor("Orgrimmar", "target"))
+    assertFalse(Capture.IsExcludedFor("Deadwind Pass", "target"))
 end))
 
 test("capture_nonplayer_nameplate_ignored", fresh(function()

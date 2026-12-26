@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/StoreClean.lua — NS.StoreClean, the clean-up of what nameplates in capital cities saved before
--- *Ignore nameplates in capital cities* was there: the stored sightings whose source is a nameplate and
+-- the capture left them out by default (*In capital cities*): the stored sightings whose source is a nameplate and
 -- whose zone is one of this client's capitals (defaults/Capitals.lua). It never runs by itself: the
 -- History tab of the Data settings page counts, asks, then runs it (settings/PageRows.lua).
 --

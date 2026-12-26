@@ -25,7 +25,7 @@ end
 
 local function person(name) return Store.Person(Store.Key(name or "Dae'gun", "Argent Dawn")) end
 
-local CAP = { "inspect", "inspectNearby", "world", "capitals", "zones" }
+local CAP = { "inspect", "inspectNearby", "world", "cities", "zones" }
 
 -- Each case: a fresh store and queue, both clocks held, out of combat, no leftover timer; the capture
 -- settings, the units, the zone and the client's inspect data put back after.

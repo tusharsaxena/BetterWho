@@ -16,11 +16,13 @@ local _, NS = ...
 --   who    a search past the 50 cap with scripted replies: sixty people over every level, so the first
 --          reply is at the cap and the planner splits it; each step sends the next query (Start, then
 --          Continue) and fires the reply the server would send for the query actually sent.
---   world  a nameplate burst in a capital: a crowd arrives, part of it again inside the cooldown
---          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another town; then someone met
---          in it is inspected, and the sample tooltip shows them with the lines there are for a new player.
+--   world  a nameplate burst in a town: a crowd arrives, part of it again inside the cooldown
+--          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another zone, and a capital,
+--          where nameplates are left out by default (`capture.cities`); then someone met on the way is inspected,
+--          and the sample tooltip shows them with the lines there are for a new player.
 --   group  a dungeon run with contacts: a group forms, enters the dungeon (the entry takes its name),
---          the tank is inspected (gear, talents, PvP figures, then statistics), one member whispers, one trades, the group breaks up,
+--          the tank is inspected (gear, talents, PvP figures, then statistics), a ready check asks for the healer,
+--          who is read by a later look once in range (modules/InspectWhen.lua), one member whispers, one trades, the group breaks up,
 --          and a tooltip of our own stands in for the game's over the tank, with the block under it
 --          (NS.UnitTip.ShowSample): what the session recorded, so the player may rate or note them first.
 --   party  a dungeon run that ends in the party summary: a group forms with its roles, enters the dungeon,
@@ -103,6 +105,12 @@ function P.PlayerFacts(_, guid)
     return nil
 end
 
+function P.UnitLevel(_, unit)
+    local w = Host.World()
+    local u = w and w.units[unit]
+    return u and u.level or nil
+end
+
 function P.UnitLoading() return false end
 
 function P.ZoneText()
@@ -181,8 +189,12 @@ local function gearOf(unit)
 end
 
 function P.CanInspect(_, unit) return gearOf(unit) ~= nil end
-function P.InInspectRange(_, unit) return gearOf(unit) ~= nil end
+function P.InInspectRange(_, unit)
+    local g = gearOf(unit)
+    return g ~= nil and not g.far
+end
 function P.IsInspectFrameShown() return false end
+function P.InspectWindowGUID() return nil end
 
 function P.NotifyInspect(_, unit)
     local w, g = Host.World(), gearOf(unit)
@@ -464,10 +476,11 @@ function OPS.boss()
     return L["Won"]
 end
 
-function OPS.inspect(step, w)
+-- Give the unit of `step` gear, so it can be inspected. Answers how many items, or nil with nobody there.
+local function dress(step, w)
     local unit = step.unit
     local u = w.units[unit]
-    if not u then return L["Nobody there"] end
+    if not u then return nil end
     local items, worn = {}, 0
     for g, row in ipairs(TD.GEAR) do
         if g <= step.slots then items[row[1]], worn = TD.Link(row), worn + 1 end
@@ -475,9 +488,29 @@ function OPS.inspect(step, w)
     local p = w.people[step.person]
     local more = TD.Figures(p)
     w.gear[unit] = { guid = u.guid, items = items, ilvl = (TD.ILVL[NS.SAMPLE_CLIENT] or TD.ILVL.retail) + worn,
-        spec = p.specID, trees = more.trees, pvp = more.pvp, statistics = TD.Statistics(p) }
-    NS.Inspect.Request(unit, true)
+        spec = p.specID, trees = more.trees, pvp = more.pvp, statistics = TD.Statistics(p), far = step.far }
+    return worn
+end
+
+function OPS.inspect(step, w)
+    local worn = dress(step, w)
+    if not worn then return L["Nobody there"] end
+    NS.Inspect.Request(step.unit, true)
     return L["%d items"]:format(worn)
+end
+
+-- The group is asked for by itself; the member of this step is out of range.
+function OPS.readyCheck(step, w)
+    if not dress(step, w) then return L["Nobody there"] end
+    NS.Sim:Fire("READY_CHECK")
+    return L["Too far away"]
+end
+
+function OPS.approach(step, w)
+    local g = w.gear[step.unit]
+    if not g then return L["Nobody there"] end
+    g.far = nil
+    return L["In range"]
 end
 
 -- What a member's whisper and a trade window with one bring (no word is said, for none is read).
@@ -554,7 +587,7 @@ SC.defs.world = {
     label = L["A crowd in a town"],
     people = function() return TD.People(Host.WORLD_CROWD) end,
     timeline = function()
-        -- no capital: nameplates there are ignored by default (capture.skipCapitalPlates)
+        -- no capital: nameplates there are left out by default (capture.cities), as the last step shows
         local town, other = TD.ZONES[3], TD.ZONES[4]
         return {
             step("nameplates", L["Twelve players pass by"], L["Twelve nameplates appear: each is a new sighting."],
@@ -570,6 +603,9 @@ SC.defs.world = {
                 { people = { 7 }, levelUp = true }), -- under the cap (TestData puts every third one at it)
             step("nameplates", L["Six of them in another zone"],
                 L["A new zone is a new sighting, inside the cooldown or not."], { people = range(1, 6), zone = other }),
+            step("nameplates", L["A crowd in a capital city"],
+                L["Nameplates in a capital city are left out unless In capital cities says Everyone, so by default nobody is added."],
+                { people = range(23, 30), zone = TD.ZONES[1] }),
             step("inspect", L["Inspect one of them"], L["The gear of someone you met a moment ago goes on their card."],
                 { unit = "mouseover", person = 22, slots = 6 }),
             step("hover", L["Point at that player"], L["A sample of the game's tooltip shows them, with what the inspect read under it."],
@@ -590,6 +626,11 @@ SC.defs.group = {
                 { instance = TD.DUNGEON, sub = TD.DUNGEON_SUB }),
             step("inspect", L["Inspect the tank"], L["The tank's gear goes on the card, then the talents, the PvP figures and the statistics."],
                 { unit = "party4", person = 5, slots = 8 }),
+            step("readyCheck", L["A ready check"],
+                L["The group is inspected at a ready check. The healer is too far away, so they are tried again later."],
+                { unit = "party3", person = 4, slots = 6, far = true }),
+            step("approach", L["The healer comes closer"],
+                L["Within a few seconds the healer is tried again, and their gear goes on the card."], { unit = "party3" }),
             step("whisper", L["The healer whispers you"], L["The whisper goes on the healer's card, without its words."],
                 { person = 4 }),
             step("trade", L["You trade with the mage"], L["The trade goes on the mage's card."], { person = 3 }),

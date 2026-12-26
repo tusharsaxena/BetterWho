@@ -39,7 +39,7 @@ Total.
 - settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
 - settings: Inspect nearby players sits under Inspect automatically and depends on it
 - settings: Read statistics when inspecting depends on Inspect automatically, as Inspect nearby players does
-- settings: Ignore nameplates in capital cities follows Record in capital cities and depends on it
+- settings: In capital cities is one dropdown of three choices, and says what still works there
 - settings: the three switches of a nearby inspect reach one resolved flag, on every route
 - settings: the capture switches reach the capture
 - settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
@@ -68,7 +68,7 @@ Total.
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's files
 
-### test_database.lua (8)
+### test_database.lua (9)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -78,6 +78,7 @@ Total.
 - database: v4 starts Times seen from the sightings still kept, at least 1 for a person seen
 - database: v4 raises a small stored window to 1280 x 740 in every profile, once, a larger dimension kept
 - database: v5 deletes the saved loot of every group and leaves the rest of the entry
+- database: v6 turns the two city checkboxes into In capital cities, in every profile
 
 ### test_bus.lua (3)
 
@@ -123,11 +124,13 @@ Total.
 - store_roster_compacts_in_slices_and_loses_nobody
 - store_roster_purge_rebuilds
 
-### test_capture.lua (16)
+### test_capture.lua (18)
 
-- capture_capital_excluded_when_off
-- capture_capital_nameplates_ignored: a nameplate in a capital is dropped, every other source counts
-- capture_capital_nearby_inspect: a stranger's nameplate in a capital is not inspected, a known player's is
+- capture_cities_plates: by default a nameplate in a capital is dropped and every other source counts
+- capture_cities_all: Everyone records the nameplates too
+- capture_cities_lookups: only a /who and what the player asked for by hand are recorded in a capital
+- capture_cities_inspect: with lookups only, an inspect made by hand is recorded and an automatic one is not
+- capture_cities_nearby: a nameplate in a capital brings no nearby inspect, also of a known player, unless Everyone
 - capture_zone_list
 - capture_nonplayer_nameplate_ignored
 - capture_secret_name_skipped
@@ -278,6 +281,25 @@ Total.
 - nearby: Blizzard's inspect window is never taken over, and a stood-down addon notes nobody
 - nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
 - nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
+
+### test_inspect_when.lua (16)
+
+- when_missing: a member too far away is looked for again until read, and then nothing is left running
+- when_spacing: the looks for a member who never comes near grow apart, one timer at a time, and end with the group
+- when_off: no timer runs with the settings off, nor in combat, and combat's end takes it up again
+- when_silent: a member whose inspect never answers is given up after a few tries
+- when_target: a target too far away is looked for again, for a while and never for ever
+- when_swaps: changing targets does not put off the look for a missing member
+- when_combat: the end of a fight asks for the target and for whoever of the group is missing
+- when_ready: a ready check asks for the group, and never for a member inspected within the delay
+- when_boss: a won boss or a finished run asks for the missing ones, once out of combat; a lost one does not
+- when_level: a player whose level changed since their last inspect is not fresh any more
+- when_trade: a trade and a duel request inspect that player
+- when_wired: every trigger is registered, and a stood-down addon asks for nobody and keeps no timer
+- when_raid_city: forty in a city are read one at a time, two seconds apart, the crowd not at all
+- when_look_cost: a look at forty members who are still missing is far under a frame's work
+- when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it
+- when_lookups_city: with lookups only, the group is still read in a capital and a targeted stranger is not
 
 ### test_inspect_stats.lua (19)
 
@@ -895,12 +917,13 @@ Total.
 - launcher: the menu is Enabled, Locked, Test mode, Sim mode, Show window in that order (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
 
-### test_keybinds.lua (4)
+### test_keybinds.lua (5)
 
-- keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+- keybinds: Bindings.xml is two CLICK lines in this addon's category, no header, no default
 - keybinds: the bound button is plain and runs the window's one toggle handler
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+- keybinds: Look up your target opens the target's card and inspects them, as the unit menu's entry does
 
 ### test_skinsetup.lua (5)
 
@@ -1068,11 +1091,11 @@ Total.
 | test_schema.lua | 7 |
 | test_settings.lua | 30 |
 | test_locale.lua | 5 |
-| test_database.lua | 8 |
+| test_database.lua | 9 |
 | test_bus.lua | 3 |
 | test_store.lua | 27 |
 | test_store_roster.lua | 5 |
-| test_capture.lua | 16 |
+| test_capture.lua | 18 |
 | test_storeclean.lua | 8 |
 | test_groups.lua | 10 |
 | test_contacts.lua | 10 |
@@ -1080,6 +1103,7 @@ Total.
 | test_partyrun.lua | 36 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
+| test_inspect_when.lua | 16 |
 | test_inspect_stats.lua | 19 |
 | test_statistics.lua | 20 |
 | test_talents.lua | 12 |
@@ -1111,7 +1135,7 @@ Total.
 | test_sim.lua | 20 |
 | test_testdata.lua | 31 |
 | test_launcher.lua | 4 |
-| test_keybinds.lua | 4 |
+| test_keybinds.lua | 5 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
@@ -1130,4 +1154,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **856** |
+| **Total** | **876** |

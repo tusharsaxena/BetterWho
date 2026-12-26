@@ -55,6 +55,23 @@ local function member(ns, name)
   return type(ns) == "table" and ns[name] or nil
 end
 
+--- `unit`'s level, or nil for one the client hides (-1) or hands back as a secret.
+--- @param unit string
+--- @return number|nil
+function Compat.UnitLevel(unit)
+  local level = _G.UnitLevel and plainText(unit) and plainNumber(_G.UnitLevel(unit))
+  if not level or level <= 0 then return nil end
+  return level
+end
+
+--- The GUID of the player Blizzard's inspect window was opened on, or nil: Blizzard_InspectUI keeps the unit on
+--- its frame (`InspectFrame.unit`) from the request until the window shuts, so it is there before the window shows.
+--- @return string|nil
+function Compat.InspectWindowGUID()
+  local unit = plainText(member(_G.InspectFrame, "unit"))
+  return unit and Compat.UnitGUID(unit) or nil
+end
+
 -- ── what a unit shows (no inspect needed) ─────────────────────────────────────────────────────
 
 -- A byte of a word: a letter, a digit, or part of a UTF-8 letter.

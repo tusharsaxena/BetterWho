@@ -29,14 +29,14 @@ NS.defaults = {
         -- The history store's rules (modules/Store.lua, spec §6.3 and §6.5). `capture.cooldown`: a
         -- sighting of the same person in the same zone inside this many seconds is a dedupe.
         -- Where capture is on (modules/Capture.lua, spec §6.4): `who` records /who rows, `world`
-        -- every unit source (nameplates, target, mouseover, group, inspect), `capitals` the capital
-        -- cities (defaults/Capitals.lua), `skipCapitalPlates` drops their nameplates while it does, and
-        -- `zones` lists the zones never recorded, by name.
+        -- every unit source (nameplates, target, mouseover, group, inspect), `cities` who
+        -- of them in a capital city (defaults/Capitals.lua): "all", "skipPlates" (everyone but nameplates) or
+        -- "lookups" (only a /who and what the player asks for by hand), and `zones` lists the zones never recorded, by name.
         -- `inspect` inspects the target and group members by itself, out of combat (modules/Inspect.lua;
         -- the card's Inspect asks whatever it says), and `inspectNearby`, under it, the players on
         -- nameplates and under the mouse too, when nothing else waits. `statistics` reads an inspected
         -- player's statistics too. `reinspect`: seconds before an automatic inspect asks for the same person again (modules/Inspect.lua's TTL).
-        capture = { cooldown = 3600, who = true, world = true, capitals = true, skipCapitalPlates = true,
+        capture = { cooldown = 3600, who = true, world = true, cities = "skipPlates",
             zones = {}, inspect = true, inspectNearby = true, statistics = true, reinspect = 3600 },
         -- The ways in that hook the game (spec §3, modules/WhoHook.lua and modules/Hooks.lua; each its own switch, spec §3's
         -- last line). `who` is *Replace /who output*: a typed /who runs in Better Who, and Blizzard's Who

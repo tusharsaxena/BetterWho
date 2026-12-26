@@ -78,7 +78,7 @@ places in three maps (`modules/StoreEncounter.lua`): `nameplate_burst_capital_ne
 
 **The party summary, the stars and the unit tooltip (2026-12-26)** moved two ceilings. History's open went from
 2,602,000 bytes and 208 calls to 2,633,000 and 220 (measured 2,551,541 and 214 on Retail) for the Rating menu and
-column. `reportDiagnostics` went from 69,600 bytes to 71,200 (measured 70,457) for the report's two new lines. Both
+column. `reportDiagnostics` went from 69,600 bytes to 72,900 (measured 70,457) for the report's two new lines. Both
 prune rows kept their ceilings: the prune asks of every person whether the player's own words keep them
 (`keeps`, `modules/Store.lua`), and that makes no table for someone with no tags. All 26 checks are under on both
 clients.

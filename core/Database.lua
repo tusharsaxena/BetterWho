@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 5
+NS.SCHEMA_VERSION = 6
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -56,6 +56,18 @@ local function dropLoot(sv)
     end
 end
 
+-- 5 -> 6: In capital cities takes the place of two checkboxes. Record in capital cities off is "lookups"; on, with
+-- Ignore nameplates in capital cities off, "all"; else the default, "skipPlates". A profile with neither stored
+-- keeps what it has, so a second run changes nothing.
+local function oneCitySetting(_, profile)
+    local capture = type(profile) == "table" and profile.capture
+    if type(capture) ~= "table" then return end
+    local capitals, skipPlates = capture.capitals, capture.skipCapitalPlates
+    if capitals == nil and skipPlates == nil then return end
+    capture.cities = capitals == false and "lookups" or skipPlates == false and "all" or "skipPlates"
+    capture.capitals, capture.skipCapitalPlates = nil, nil
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
@@ -63,6 +75,7 @@ local STEPS = {
     { to = 3, run = liftRetention },
     { to = 4, run = redesign },
     { to = 5, run = dropLoot },
+    { to = 6, perProfile = true, run = oneCitySetting },
 }
 
 function NS:InitDB()

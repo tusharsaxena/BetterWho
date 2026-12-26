@@ -15,8 +15,8 @@
 --
 -- THE SCENARIOS (the plan's names; each prints its budget: lines):
 --   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
---                            frame (16 ms), new then deduped; plus one event alone (5 ms). *Ignore
---                            nameplates in capital cities* is off for it: on, its default, records none
+--                            frame (16 ms), new then deduped; plus one event alone (5 ms). *In capital
+--                            cities* is Everyone for it: its default records none
 --   load_150k                a fresh instance's OnInitialize + OnEnable over the full database as
 --                            BetterWhoDB, and its first record (50 ms, the load budget)
 --   prune_150k_chunked       NS.Store.Prune over the aged database at Capture.PRUNE_MS a slice,
@@ -64,6 +64,9 @@ local P = {}
 -- bytes, 342 / 338 calls); a fresh install's load shows the window over the sample world for the skin picker, and
 -- both grew (5,531,566 / 5,553,784 bytes; tests/perf.lua, windowOpen and testModeToggle). The roster it builds
 -- over the 30,000 people is the same 1,835,400 bytes.
+-- guildsOpen re-pinned 2026-12-26 by 8,200 bytes: the second key binding's button is one more frame, and at that count
+-- the mock's own list of frames (tests/_kit/mock_paint.lua) doubles inside this open, 8,192 bytes at once; any one
+-- frame more does it, and the tab itself allocates what it did (the calls are unchanged).
 -- load re-pinned again 2026-12-26, plus 2%: the sample world under the skin picker has statistics, ranks and layouts
 -- (6,165,786 / 5,905,915 bytes; tests/perf.lua, testModeToggle). insightsOpen too: most of its calls are one date
 -- for each quarter hour the first step meets, a number that moves with the time of the run (1,665 to 1,693 calls,
@@ -199,8 +202,8 @@ local function nameplateBurst(ctx, full)
     local savedZone, savedSub = ctxz.zone, ctxz.subZone
     ctxz.zone, ctxz.subZone = "Orgrimmar", "Valley of Strength"
     local cap = NS.db.profile.capture
-    local savedSkip = cap.skipCapitalPlates
-    cap.skipCapitalPlates = false
+    local savedCities = cap.cities
+    cap.cities = "all"
     -- 300 players a frame, each new: Store.Record's new-person path, the interning and the message
     local function units(tag)
         for n = 1, 300 do
@@ -239,7 +242,7 @@ local function nameplateBurst(ctx, full)
     end
     for n = 1, 300 do mocks.__units["nameplate" .. n] = nil end
     ctxz.zone, ctxz.subZone = savedZone, savedSub
-    cap.skipCapitalPlates = savedSkip
+    cap.cities = savedCities
     NS.Store.Attach(before)
 end
 

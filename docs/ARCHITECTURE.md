@@ -32,7 +32,7 @@ screen is built from (`core/Tip.lua`, a control's tooltip; `core/UI.lua`, its bu
   of statistics and talent layouts, `modules/StoreStats.lua`, of stars, notes and tags, `modules/StoreNotes.lua`,
   who is near now and whose a name is, `modules/StoreEncounter.lua`, of contacts, `modules/StoreContacts.lua`,
   and the capital clean-up, `modules/StoreClean.lua`), the sighting sources (`modules/Capture.lua`), groups with you
-  (`modules/Groups.lua`) and contacts with you (`modules/Contacts.lua`), the inspect cache (`modules/Inspect.lua`), and what it reads next: the talents
+  (`modules/Groups.lua`) and contacts with you (`modules/Contacts.lua`), the inspect cache (`modules/Inspect.lua`) and when it inspects by itself (`modules/InspectWhen.lua`), and what it reads next: the talents
   one by one (`modules/Talents.lua`) and the statistics (`modules/InspectStats.lua`, read back by
   `modules/Statistics.lua`).
 - **A finished group:** which group it is and when to ask (`modules/PartyRun.lua`), and the party summary, a
@@ -65,7 +65,7 @@ the per-client capital cities and statistics; `locales/` the enUS strings. Load 
 ## Settings Schema
 
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
-the skin, the capture switches (*Inspect automatically*, *Read statistics when inspecting* and *Ignore nameplates in capital cities* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message, the hook switches (*Replace /who output*, *Open beside the Who list*), the party summary's rules (`party`) and the unit tooltip's (`tooltip`); the eight feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
+the skin, the capture switches (*Inspect automatically*, *Read statistics when inspecting* and the choice *In capital cities* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message, the hook switches (*Replace /who output*, *Open beside the Who list*), the party summary's rules (`party`) and the unit tooltip's (`tooltip`); the eight feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
 minimap table, the account-wide retention rules and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you, their last inspect and their statistics; the talent layouts all players share, `talentLayouts`; each of the player's own characters' class, `charClass`; the group being followed for the party summary by character, `partyRun`, written by `modules/PartyRun.lua` alone; and the saved and recent searches, `saved` and `recentSearches`, written by `modules/Saved.lua` alone). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
@@ -88,7 +88,7 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Thirty events in forty-four `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
+Thirty-one events in fifty-three `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
 dispatcher): `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test mode); the sighting
 sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMOVED`, `PLAYER_TARGET_CHANGED`,
 `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`, `PLAYER_LOGOUT`); groups with you in
@@ -98,8 +98,9 @@ sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMO
 `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE`; a boss died: `ENCOUNTER_END`, `BOSS_KILL`; and
 `PLAYER_ENTERING_WORLD`, `PLAYER_ROLES_ASSIGNED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST`,
 `PLAYER_LOGOUT`, which `modules/PartySummary.lua` hears too); the unit tooltip's modifier key, `MODIFIER_STATE_CHANGED` (`modules/UnitTip.lua`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
-`PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`,
-`PLAYER_REGEN_ENABLED`); the statistics read in `modules/InspectStats.lua`
+`NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`, `PLAYER_REGEN_ENABLED`); what sets off an automatic inspect, in
+`modules/InspectWhen.lua` (`PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `PLAYER_REGEN_ENABLED`, `READY_CHECK`,
+`ENCOUNTER_END`, `BOSS_KILL`, the three run-complete events, `TRADE_SHOW`, `DUEL_REQUESTED`); the statistics read in `modules/InspectStats.lua`
 (`INSPECT_ACHIEVEMENT_READY`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE`; `ADDON_LOADED`
 for Blizzard's Who list (`modules/WhoHook.lua`) and the Group Finder's applicant painter
 (`modules/Hooks.lua`); and `CHAT_MSG_SYSTEM` again, the shift-click's `/who` line read for a few seconds
@@ -109,7 +110,7 @@ the lifecycle, capture and the prune: [data-flow.md](data-flow.md).
 
 ## Taint Notes
 
-Nothing secure: the window, the key binding's button and the settings pages are insecure frames. Each
+Nothing secure: the window, the two key bindings' buttons and the settings pages are insecure frames. Each
 touch of Blizzard's interface but two, named under the list, is a post-hook or a registration, never a
 call into Blizzard code that writes Blizzard state (events-frames-taint-§10):
 

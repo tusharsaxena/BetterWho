@@ -1,7 +1,7 @@
 local addonName, NS = ...
 -- modules/Window.lua — NS.Window, the Better Who window's shell and the one surface every opener
 -- calls (the `show` / `hide` / `toggle` verbs, the launcher's Show window entry, test mode, the key
--- binding, the Master controls), and the Show window binding's button and label (launcher-§6: one
+-- binding, the Master controls), and both key bindings' buttons and labels (launcher-§6: one
 -- module owns the binding globals).
 --
 -- THE SHELL (standalone-windows). Title bar with the bare name (BRAND_SHORT), the title-bar marks
@@ -12,11 +12,13 @@ local addonName, NS = ...
 -- tabs (Search · Guilds · History · Insights) and the two panes, built into this frame by
 -- NS.MainWindow.Build and painted by NS.MainWindow.Paint, hung from `f.top`, which follows the strips.
 --
--- THE BINDING (Bindings.xml, in this addon's category): Show window,
+-- THE BINDINGS (Bindings.xml, in this addon's category): Show window,
 -- `CLICK BetterWhoToggleWindow:LeftButton`, one toggle per press, W.Toggle, the handler the
 -- `toggle` verb and the launcher's Show window run. No default key. The button is plain (no secure
 -- template), hidden, and named for good: the client stores the player's key against the name, so a
 -- rename unbinds every player's key. A press while stood down refuses on the one refusal line.
+-- Look up your target, `CLICK BetterWhoLookUpTarget:LeftButton`, has the same kind of button and runs
+-- NS.Hooks.LookUpTarget, which also refuses for itself.
 --
 -- GEOMETRY (architecture-§5's named owner): `window.point`, `window.size` and `window.minimized`
 -- are written here alone, by a drag, a resize and the minimize mark; no control sets them. The size
@@ -28,7 +30,7 @@ local addonName, NS = ...
 -- the room right of that list, for that opening alone; with less room there than the least width the
 -- window opens at its own place instead.
 --
--- LOAD-BEARING: creates the binding button and publishes NS.BINDINGS at FILE SCOPE, read by
+-- LOAD-BEARING: creates the binding buttons and publishes NS.BINDINGS at FILE SCOPE, read by
 -- settings/General.lua's Keybindings tab at FILE SCOPE (the # Modules -> # Settings order).
 
 NS.Window = NS.Window or {}
@@ -611,20 +613,29 @@ W.__ev = NS.NewBusTarget()
 if W.__ev then W.__ev:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, function() W.Render() end) end
 
 -- ---------------------------------------------------------------------------------------------
--- The key binding (see the header). The button is filed under its permanent name.
+-- The key bindings (see the header). Each button is filed under its permanent name.
 -- ---------------------------------------------------------------------------------------------
 W.TOGGLE_BUTTON = "BetterWhoToggleWindow"
+W.LOOK_UP_BUTTON = "BetterWhoLookUpTarget"
 do
-    local toggle = CreateFrame("Button", W.TOGGLE_BUTTON, UIParent)
-    toggle:RegisterForClicks("AnyDown")
-    toggle:SetScript("OnClick", function() W.Toggle() end)
-    toggle:Hide()
-    W.__toggleButton = toggle   -- the binding suites drive it by reference
-
     BINDING_HEADER_BETTERWHO = C.BRAND
-    local toggleCommand = ("CLICK %s:LeftButton"):format(W.TOGGLE_BUTTON)
-    _G["BINDING_NAME_" .. toggleCommand] = L["Toggle Better Who window"]   -- luacheck: ignore 122 (the client reads it by this built name)
-    NS.BINDINGS = {
-        { command = toggleCommand, tooltip = L["Shows or hides the Better Who window."] },
-    }
+    NS.BINDINGS = {}
+
+    -- The hidden button `name` that runs `press`, bindable as `label`. Answers it: the suites drive it by reference.
+    local function bind(name, label, tooltip, press)
+        local button = CreateFrame("Button", name, UIParent)
+        button:RegisterForClicks("AnyDown")
+        button:SetScript("OnClick", press)
+        button:Hide()
+        local command = ("CLICK %s:LeftButton"):format(name)
+        _G["BINDING_NAME_" .. command] = label   -- luacheck: ignore 122 (the client reads it by this built name)
+        NS.BINDINGS[#NS.BINDINGS + 1] = { command = command, tooltip = tooltip }
+        return button
+    end
+
+    W.__toggleButton = bind(W.TOGGLE_BUTTON, L["Toggle Better Who window"], L["Shows or hides the Better Who window."],
+        function() W.Toggle() end)
+    W.__lookUpButton = bind(W.LOOK_UP_BUTTON, L["Look up your target"],
+        L["Opens your target's popup card and inspects them, as Better Who on their right-click menu does."],
+        function() NS.Hooks.LookUpTarget() end)
 end
