@@ -52,6 +52,8 @@ local P = {}
 -- burstNew, burstDeduped and burstOne re-pinned 2026-12-26 (the UX redesign's X1): each nameplate now reads
 -- the title and the faction too (two calls), and those fields carry a person, and the table a unit is read
 -- into, past sixteen (640 bytes each). burstNearby, new with it, is the inspect's row for the same event.
+-- insightsLayout re-pinned 2026-12-26 (the second feedback round): six more sections, the heatmap's legend and a
+-- first draw of their pooled bars (4,276,419 bytes, 1,673 calls), plus 2%.
 P.CEILINGS = {
     burstNew       = { bytes = 1445000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -65,7 +67,7 @@ P.CEILINGS = {
     historyRepaint = { bytes = 1500, api = 5 },
     insightsOpen   = { bytes = 3750000, api = 1690 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
-    insightsLayout = { bytes = 3610000, api = 1340 },
+    insightsLayout = { bytes = 4362000, api = 1707 },
     guildsOpen     = { bytes = 1040000, api = 330 },
     guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
