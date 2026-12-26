@@ -152,6 +152,65 @@ test("inspect_figures: another inspect over ours, or a late update of an earlier
     assertEqual(person("Zul").inspect.pvp.kills, 77)
 end))
 
+-- The PvP figures as the client answers them once `kills`' update is in.
+local function lateHonor(kills)
+    M.__inspect.kills = kills
+    honor()
+end
+
+test("inspect_figures: two updates still owed are two not taken, one of them settled in an earlier flight", fresh(function(tick)
+    local C = "Player-1-0C"
+    M.__units.target, M.__units.focus = unitRow(), zul()
+    M.__units.party1 = unitRow{ name = "Mox", guid = C }
+    send("target")
+    tick(Inspect.READY_TIMEOUT)
+    M.__fireTimers()                 -- A never answered
+    send("focus")
+    lateHonor(111)                   -- A's, late
+    ready(B)
+    M.__fireTimers()
+    tick(Inspect.SPACING)
+    M.__fireTimers()                 -- B's hold runs out without its own
+    assertEqual(Inspect.QueueState().inFlight, nil)
+    assertEqual(person("Zul").inspect.pvp, nil)
+    send("party1")
+    assertEqual(Inspect.QueueState().inFlight, C)
+    lateHonor(222)                   -- B's, late
+    ready(C)
+    M.__fireTimers()
+    -- red under: an update that settles every one owed
+    assertEqual(person("Mox").inspect.pvp, nil, "Zul's figures")
+    lateHonor(333)
+    assertEqual(person("Mox").inspect.pvp.kills, 333, "its own")
+end))
+
+test("inspect_figures: two inspects of another addon owe two updates, and an old one owes none", fresh(function(tick)
+    M.__units.target = unitRow()
+    Inspect.OnNotifyInspect()
+    tick(1)
+    Inspect.OnNotifyInspect()
+    tick(Inspect.SPACING)
+    send("target")
+    assertEqual(Inspect.QueueState().inFlight, A)
+    lateHonor(111)
+    lateHonor(222)
+    ready(A)
+    M.__fireTimers()
+    -- red under: one doubt for any number of updates owed
+    assertEqual(person().inspect.pvp, nil)
+    lateHonor(333)
+    assertEqual(person().inspect.pvp.kills, 333)
+    M.__fireTimers()
+    M.__units.target = zul()
+    Inspect.OnNotifyInspect()
+    tick(Inspect.HONOR_OWED)
+    send("target")
+    lateHonor(444)
+    ready(B)
+    M.__fireTimers()
+    assertEqual(person("Zul").inspect.pvp.kills, 444, "nothing is waited for past HONOR_OWED")
+end))
+
 test("inspect_figures: someone else's inspect gives its player's trees, never PvP figures", fresh(function()
     M.__units.target = unitRow()
     honor()

@@ -50,8 +50,10 @@ local _, NS = ...
 -- while `current` is the read's player. The PvP figures come later, with INSPECT_HONOR_UPDATE, which names
 -- nobody either, so they are read only for a flight of our own that nobody has taken over, once that event
 -- has come since it was sent, and a flight that has all its gear waits for it, HONOR_WAIT seconds after its
--- INSPECT_READY at most. An update still owed to an earlier inspect (`owedAt`, HONOR_OWED seconds) could
--- arrive during ours: the first one is then taken for the old player's and not used.
+-- INSPECT_READY at most. Every NotifyInspect, anyone's, is owed one update for HONOR_OWED seconds (`owed`,
+-- the times they were sent), and each update that comes settles the oldest. A flight sent while some are owed
+-- has that many in `doubt`: as many updates are taken for the earlier players' and not used. An update that
+-- never comes so costs the flights close behind it their figures, never gives them another player's.
 --
 -- THE READ. INSPECT_READY for the job in flight is read READ_DELAY seconds later. The client knows a
 -- worn item's id at once but answers no link until it has loaded the item (midnight-quirks §3), so each
@@ -117,7 +119,7 @@ function Inspect.stamp() return time() end
 local queue, seq = {}, 0
 local nearby, nearbyStored = {}, 0   -- the players noted, oldest first; the inspects stored since a prune
 local inFlight, lastNotifyAt
-local current, owedAt     -- WHOSE FIGURES
+local current, owed = nil, {}     -- WHOSE FIGURES
 local timers = {}
 local notifying = false   -- true while this module calls NotifyInspect, so the hook knows its own
 local counters = { requested = 0, sent = 0, stored = 0, timeouts = 0, nearby = 0 }
@@ -176,7 +178,7 @@ function Inspect.Reset()
     if inFlight then endFlight() end
     for name in pairs(timers) do cancel(name) end
     queue, seq, lastNotifyAt = {}, 0, nil
-    nearby, current, owedAt = {}, nil, nil
+    nearby, current, owed = {}, nil, {}
 end
 
 -- ── finding a player's unit ──────────────────────────────────────────────────────────────────
@@ -336,12 +338,25 @@ local function onTimeout()
     schedulePump(0)
 end
 
+-- How many inspects are still owed their INSPECT_HONOR_UPDATE; those past HONOR_OWED are forgotten.
+local function countOwed()
+    local now = Inspect.now()
+    while owed[1] and now - owed[1] >= Inspect.HONOR_OWED do table.remove(owed, 1) end
+    return #owed
+end
+
+-- An inspect was asked for now, by anyone: the spacing starts again, its update is owed, and the figures
+-- that name no player are nobody's until its INSPECT_READY.
+local function noteAsked()
+    countOwed()
+    lastNotifyAt, current = Inspect.now(), nil
+    owed[#owed + 1] = lastNotifyAt
+end
+
 -- Send `job` to `unit`.
 local function send(job, unit)
-    local now = Inspect.now()
-    inFlight = { guid = job.guid, unit = unit, ours = true, nearby = job.nearby,
-        doubt = owedAt ~= nil and now - owedAt < Inspect.HONOR_OWED }
-    lastNotifyAt, owedAt, current = now, now, nil
+    inFlight = { guid = job.guid, unit = unit, ours = true, nearby = job.nearby, doubt = countOwed() }
+    noteAsked()
     counters.sent = counters.sent + 1
     if job.nearby then counters.nearby = counters.nearby + 1 end
     notifying = true
@@ -550,8 +565,7 @@ end
 --- figures that name no player are nobody's until its INSPECT_READY.
 function Inspect.OnNotifyInspect()
     if notifying or NS.IsStoodDown() then return end
-    lastNotifyAt = Inspect.now()
-    owedAt, current = lastNotifyAt, nil
+    noteAsked()
     if inFlight then inFlight.ours = false end
 end
 
@@ -572,7 +586,7 @@ end
 -- whether it is held. A nearby player's never keeps a queued one waiting.
 local function holdForHonor(rd)
     local f = rd.flight
-    if rd.held or not f or f ~= inFlight or not f.ours or f.honor or f.doubt or current ~= rd.guid
+    if rd.held or not f or f ~= inFlight or not f.ours or f.honor or f.doubt > 0 or current ~= rd.guid
         or not NS.Compat.HasInspectPvP() then
         return false
     end
@@ -621,15 +635,15 @@ addon.OnInspectReady = function(_, _, guid)
         ids = {} }, Inspect.READ_DELAY)
 end
 
--- The PvP figures of the last inspect are in (WHOSE FIGURES): ours when a flight of our own is the only one
--- it can be for. A flight held for it reads on at once.
+-- The PvP figures of an inspect are in (WHOSE FIGURES): the oldest one owed them, so ours once a flight of our
+-- own has none before it. A flight held for it reads on at once.
 addon.OnInspectHonor = function()
     if NS.IsStoodDown() then return end
-    owedAt = nil
+    if countOwed() > 0 then table.remove(owed, 1) end
     local f = inFlight
     if not f or not f.ours or f.honor then return end
-    if f.doubt then
-        f.doubt = false
+    if f.doubt > 0 then
+        f.doubt = f.doubt - 1
         return
     end
     f.honor = true

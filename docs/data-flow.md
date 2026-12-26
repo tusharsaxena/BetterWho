@@ -92,7 +92,8 @@ inspect in flight and forgets the queue.
 the client's last inspect. The trees are read only while the last `INSPECT_READY` was this player's and
 nobody has asked since. The PvP figures are read only for a flight of our own that nobody took over, once
 `INSPECT_HONOR_UPDATE` has come since it was sent; the flight waits for that event `Inspect.HONOR_WAIT`
-(1.5 s) at most. The first update after an earlier inspect that never got its own is not used.
+(1.5 s) at most. The event names nobody, so each inspect sent, by anyone, is counted as owed one for
+`Inspect.HONOR_OWED` (10 s): a flight sent while some are owed passes over as many updates before it takes one.
 
 **Nearby players** (`capture.inspectNearby`). A nameplate or the mouse notes a recorded player, the newest
 `Inspect.NEARBY_QUEUE` (8), and one is inspected when nothing is queued, `Inspect.NEARBY_SPACING` (10 s)

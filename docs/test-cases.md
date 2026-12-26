@@ -170,11 +170,13 @@ Total.
 - inspect_extra_slots: the shirt and the tabard keep a known link and take one that loads on a retry
 - inspect_partial_carries: an incomplete read keeps the level, spec and talents it has no answer for
 
-### test_inspect_nearby.lua (15)
+### test_inspect_nearby.lua (17)
 
 - inspect_figures: our own flight stores the trees and, once the honor update has come, the PvP figures
 - inspect_figures: an honor update before INSPECT_READY counts, and one that never comes ends the hold
 - inspect_figures: another inspect over ours, or a late update of an earlier one, never lands on the wrong player
+- inspect_figures: two updates still owed are two not taken, one of them settled in an earlier flight
+- inspect_figures: two inspects of another addon owe two updates, and an old one owes none
 - inspect_figures: someone else's inspect gives its player's trees, never PvP figures
 - inspect_figures: a read without them keeps the last, and a changed specialization drops the trees
 - inspect_rating: an inspect brings the Mythic+ rating, from a unit no sighting asked
@@ -779,7 +781,7 @@ Total.
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
 | test_inspect.lua | 27 |
-| test_inspect_nearby.lua | 15 |
+| test_inspect_nearby.lua | 17 |
 | test_who.lua | 13 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 8 |
@@ -824,4 +826,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **590** |
+| **Total** | **592** |
