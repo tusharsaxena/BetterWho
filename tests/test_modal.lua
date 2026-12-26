@@ -39,8 +39,7 @@ local function fresh(fn)
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
         NS.Statistics = { For = function() return w.stats end }
-        NS.Talents = { For = function() return w.talents end, CanOpenInGame = function() return w.can == true end,
-            OpenInGame = function() w.ran = w.ran + 1 return true end }
+        NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
         if w.undo then w.undo() end
         for _, win in ipairs({ I, TW, SW }) do win.Close() end
@@ -367,29 +366,6 @@ test("talentwindow_no_layout: the split alone says the talents are read at the n
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
     assertFalse(TW.IsShown())
     assertFalse(TW.Open(w.key))
-end))
-
-test("talentwindow_in_game: Show in game window only when it can, and never in combat", fresh(function(w)
-    TW.Open(w.key)
-    local b = TW.Frame().inGame
-    assertFalse(b:IsShown())
-    w.can = true
-    TW.Open(w.key)
-    assertTrue(b:IsShown())
-    b:__fire("OnClick", "LeftButton")
-    assertEqual(w.ran, 1)
-    local real, said, told = NS.Compat.InCombatLockdown, NS.Print, nil
-    NS.Compat.InCombatLockdown, NS.Print = function() return true end, function(s) told = s end
-    b:__fire("OnClick", "LeftButton")
-    NS.Compat.InCombatLockdown, NS.Print = real, said
-    assertEqual(w.ran, 1)
-    assertEqual(told, "The game's talent window cannot be opened in combat.")
-    -- red under: a client that will not open it, and nothing said
-    NS.Talents.OpenInGame = function() return false end
-    NS.Print = function(s) told = s end
-    b:__fire("OnClick", "LeftButton")
-    NS.Print = said
-    assertEqual(told, "The game did not open its talent window for this build.")
 end))
 
 test("statswindow_sections: two columns of the sections there are, bosses with their place and count", fresh(function(w)

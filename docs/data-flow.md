@@ -246,8 +246,7 @@ friend and Ignore go through `NS.Compat` and store nothing.
 **See all** and **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
 `modules/Interactions.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
-its card is in closes or folds (`NS.Modal.OwnerGone`). The talent window's
-**Show in game window** hands the loadout string to `NS.Compat.OpenTalentBuild`, never in combat.
+its card is in closes or folds (`NS.Modal.OwnerGone`).
 
 ## The History tab
 

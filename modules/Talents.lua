@@ -291,22 +291,3 @@ function Talents.For(key)
     return { class = p.class, headline = headlineOf(p, trees), t = layout and ins.ranksT or ins.treesT or ins.t,
         trees = trees }
 end
-
---- Whether OpenInGame has a build of `key`'s to show: their last inspect gave a loadout string.
---- @param key string
---- @return boolean
-function Talents.CanOpenInGame(key)
-    local p = NS.Store.Person(key)
-    local loadout = p and p.inspect and p.inspect.talents
-    return type(loadout) == "string" and loadout ~= "" and NS.Compat.HasTalentLinks()
-end
-
---- Open the game's own talent window, read only, on `key`'s stored build. False with no build, in combat, or
---- when the client will not.
---- @param key string
---- @return boolean opened
-function Talents.OpenInGame(key)
-    if not Talents.CanOpenInGame(key) then return false end
-    local p = NS.Store.Person(key)
-    return NS.Compat.OpenTalentBuild(p.inspect.talents, p.inspect.spec, p.level or NS.Compat.MaxLevel(), p.name)
-end

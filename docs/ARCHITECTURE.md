@@ -117,8 +117,7 @@ call into Blizzard code that writes Blizzard state (events-frames-taint-§10):
   with one Better Who button made as a child of each applicant row (nothing written on Blizzard's
   frame).
 
-Each hook does nothing while stood down. One call does go into Blizzard code: **Show in game window** opens
-the game's talent window through `SetItemRef`, from a click and never in combat. The card's and the recruiting view's actions call the game's
+Each hook does nothing while stood down. The card's and the recruiting view's actions call the game's
 social functions from Better Who's own buttons; whether `ChatFrameUtil.SendTell` (Whisper) leaves the
 chat edit box tainted is still to be read in source. The reasoning, with the Blizzard source each step
 was checked against: [taint.md](taint.md).

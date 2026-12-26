@@ -113,8 +113,7 @@ spill rule).
   a layout read once per class or spec and game build, so the first inspect of one takes a little longer. After a patch
   that renumbers talents, the players inspected before it show their points alone, with the same line. When an
   inspect gets the points and no talents, the last ones stay only while nothing says the build changed, and the
-  window then dates them by their own read. **Show in
-  game window** needs a loadout string, and is not offered without one or in combat.
+  window then dates them by their own read.
 - Statistics (feedback 2): only the figures on Better Who's own list (`defaults/Statistics.lua`) are read, one player
   at a time, behind the inspect, never in combat, and never while the achievement window is open or another
   addon compares. A request that gets no answer is not repeated until the next inspect. Someone inspected

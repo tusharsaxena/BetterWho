@@ -250,7 +250,7 @@ Total.
 - statistics_for: nobody, nothing read, and nothing to show
 - statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it
 
-### test_talents.lua (13)
+### test_talents.lua (12)
 
 - talents_read: every rank is packed on the inspect, the layout kept once on its own grid
 - talents_read: the next of the class costs only the layout's nodes, a new build all of them again
@@ -264,7 +264,6 @@ Total.
 - talents_for: the headline, the split and every talent of each tree
 - talents_for: ranks a later layout does not hold are not known, never a talent at 0
 - talents_retail: a hero tree is the one the player uses, a free node goes where it stands, other specializations' are left out
-- talents_open: the game's own window by the talentbuild link, never in combat, never without a build
 
 ### test_who.lua (14)
 
@@ -498,7 +497,7 @@ Total.
 - popup_same_sections: both cards show the same sections in the same order
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
 
-### test_modal.lua (15)
+### test_modal.lua (14)
 
 - modal_open_close: the three open for one person, one at a time, over both cards
 - modal_escape: Escape closes the window over the cards alone, and the next one what is under it
@@ -513,7 +512,6 @@ Total.
 - talentwindow_grid: the trees side by side, each talent in its place with its rank and tooltip
 - talentwindow_fit: Retail's wide trees keep a readable cell and every talent inside its tree
 - talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
-- talentwindow_in_game: Show in game window only when it can, and never in combat
 - statswindow_sections: two columns of the sections there are, bosses with their place and count
 
 ### test_endtoend.lua (8)
@@ -931,7 +929,7 @@ Total.
 | test_inspect_nearby.lua | 17 |
 | test_inspect_stats.lua | 18 |
 | test_statistics.lua | 15 |
-| test_talents.lua | 13 |
+| test_talents.lua | 12 |
 | test_who.lua | 14 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 9 |
@@ -944,7 +942,7 @@ Total.
 | test_searchtab.lua | 15 |
 | test_card.lua | 34 |
 | test_popup.lua | 17 |
-| test_modal.lua | 15 |
+| test_modal.lua | 14 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 5 |
@@ -977,4 +975,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **723** |
+| **Total** | **721** |

@@ -98,8 +98,6 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ComparisonStatistic(id)` | the compared player's figure for statistic `id`, as the client's own text, or nil | `GetComparisonStatistic` |
 | `StatisticCount(category)`, `StatisticAt(category, i)` | how many statistics a category has, and the id of one (nil for one the client hides) | `GetCategoryNumAchievements`, `GetStatistic` |
 | `StatisticName(id)` | the client's name of a statistic (boss kills are named by it) | `GetAchievementInfo` |
-| `HasTalentLinks()` | whether a talent build link can be opened at all | `SetItemRef` |
-| `OpenTalentBuild(loadout, specID, level, text)` | opens the game's own talent window on a loadout string; false in combat, with no string or after a raise ([taint.md](taint.md)) | `SetItemRef` with a `talentbuild` link |
 | `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |
 | `InviteByName(name)` | invites `name` to the group | `C_PartyInfo.InviteUnit`, `InviteUnit` |
 | `AddFriend(name)`, `AddIgnore(name)` | add `name` to the friends or ignore list | `C_FriendList.AddFriend`, `C_FriendList.AddIgnore` |

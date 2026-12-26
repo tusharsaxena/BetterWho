@@ -785,8 +785,8 @@ end
 
 --- The inspected `unit`'s talents as the client's loadout import string
 --- (C_Traits.GenerateInspectImportString), or nil: a raise, a secret or an empty answer. WoW Forever has no
---- loadouts to import one into, but its talent window opens a talentbuild link of one (Combat Trail's View
---- Talents); there it is asked for only while the client holds inspect data.
+--- loadouts to import one into, but the string tells one build from another with the same split
+--- (modules/StoreInspect.lua); there it is asked for only while the client holds inspect data.
 --- @param unit string
 --- @return string|nil
 function Compat.InspectTalents(unit)

@@ -119,26 +119,3 @@ function Compat.StatisticName(id)
   local _, name = ask(_G.GetAchievementInfo, id)
   return plainText(name)
 end
-
--- ── the client's talent window ───────────────────────────────────────────────────────────────
-
---- Whether a talentbuild link can be opened here (SetItemRef).
---- @return boolean
-function Compat.HasTalentLinks()
-  return type(_G.SetItemRef) == "function"
-end
-
---- Open the client's talent window, read only, on the loadout string `loadout`: the talentbuild link a click
---- in chat opens. False in combat (the window is protected then), for no string, no API or a raise.
---- @param loadout string
---- @param specID number|nil
---- @param level number|nil
---- @param text string|nil the link's words
---- @return boolean opened
-function Compat.OpenTalentBuild(loadout, specID, level, text)
-  loadout = plainText(loadout)
-  if not loadout or not Compat.HasTalentLinks() or Compat.InCombatLockdown() then return false end
-  local data = ("talentbuild:%d:%d:%s"):format(plainNumber(specID) or 0, plainNumber(level) or 0, loadout)
-  local link = ("|H%s|h[%s]|h"):format(data, plainText(text) or "")
-  return (pcall(_G.SetItemRef, data, link, "LeftButton"))
-end

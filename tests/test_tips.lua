@@ -256,7 +256,7 @@ view("the windows over the cards: interactions, talents and statistics", functio
     local key = someone(NS)
     w.modal = nil
     local talents, stats = NS.Talents, NS.Statistics
-    NS.Talents = { CanOpenInGame = function() return true end, For = function()
+    NS.Talents = { For = function()
         return { headline = "Warrior 1/0/0", t = 1, trees = { { name = "Arms", points = 1,
             nodes = { { col = 1, row = 1, rank = 1, max = 5, spell = 12282, icon = 1 } } } } } end }
     NS.Statistics = { For = function() return { t = 1, character = { { label = "Deaths", text = "1" } },

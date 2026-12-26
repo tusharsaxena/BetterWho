@@ -201,18 +201,6 @@ getter says yes) and `NS.Compat.OpenWhisper` (`ChatFrameUtil.SendTell`, else `Ch
 then `Insert` on the open edit box). None of them sends a chat line (events-frames-taint-§11): the
 whisper is typed and the player presses Enter.
 
-## The game's talent window (`modules/TalentWindow.lua`)
-
-**Show in game window** calls `SetItemRef` with a `talentbuild` link
-(`NS.Compat.OpenTalentBuild`), what a click on such a link in chat does. It is offered only with a loadout
-string and runs only from the player's click on Better Who's own button, never in combat (the button prints a
-line, and Compat refuses again). This is a call into Blizzard Lua that shows a Blizzard frame, the case
-events-frames-taint-§10 speaks of: whatever the window writes as it opens is written under Better Who's
-taint. Ka0s Combat Trail opens the same window the same way and records the risk in
-`modules/Results_Loadout.lua`: the window's OnShow writes action bar state, and a later slot change in combat
-was once blocked (`ADDON_ACTION_BLOCKED`). That addon's owner accepted it there. For Better Who it is not yet
-ruled on. A `/reload` clears it. Smoke CARD-20 is the in-game check, with the taint log on.
-
 ## Escape and the windows over the cards (`modules/Modal.lua`)
 
 The client hides every frame named in `UISpecialFrames` on one Escape. While one of these windows is

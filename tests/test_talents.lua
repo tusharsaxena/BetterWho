@@ -364,24 +364,3 @@ if not T.forever then
             if not ok then error(err, 0) end
         end))
 end
-
-test("talents_open: the game's own window by the talentbuild link, never in combat, never without a build", fresh(function()
-    local opened = {}
-    M.SetItemRef = function(...) opened[#opened + 1] = { ... } end
-    M.__units.target = unitRow()
-    inspect()
-    Store.Person(key()).level = 60
-    assertTrue(Talents.CanOpenInGame(key()))
-    assertTrue(Talents.OpenInGame(key()))
-    assertEqual(opened[1][1], "talentbuild:253:60:CkEAAAAA")
-    assertTrue(opened[1][2]:find("|Htalentbuild:253:60:CkEAAAAA|h", 1, true) ~= nil)
-    M.InCombatLockdown = function() return true end
-    -- red under: a protected window opened in combat
-    assertEqual(Talents.OpenInGame(key()), false)
-    M.InCombatLockdown = function() return false end
-    ins().talents = nil
-    assertEqual(Talents.CanOpenInGame(key()), false)
-    assertEqual(Talents.OpenInGame(key()), false)
-    assertEqual(Talents.CanOpenInGame("nobody"), false)
-    assertEqual(#opened, 1)
-end))

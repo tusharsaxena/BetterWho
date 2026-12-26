@@ -157,12 +157,10 @@ the talents the window shows. Assumed: all six are plain numbers, the ranks are 
 (`Compat.InspectNode`, `modules/Talents.lua`). If a value is missing or secret, the card keeps the split and
 the talent window says the talents are read at the next inspect. Result:
 
-**P-LOADOUT. A loadout string, and the talent window it opens.** On Forever, with the inspect window open on
-your target, type `/dump C_Traits.HasValidInspectData(), C_Traits.GenerateInspectImportString("target")`. Then open the
-player's talents from their Better Who card and press **Show in game window**, when it is there. Read whether a
-string comes back and whether the game's own talent window opens on that player's talents. Assumed: the string
-is there while the client holds inspect data (`Compat.InspectTalents`), and a `talentbuild` link opens the window
-read only (`Compat.OpenTalentBuild`). With no string there is no button and no **Copy**, never an error. Result:
+**P-LOADOUT. A loadout string.** On Forever, with the inspect window open on your target, type
+`/dump C_Traits.HasValidInspectData(), C_Traits.GenerateInspectImportString("target")`. Read whether a string
+comes back. Assumed: it is there while the client holds inspect data (`Compat.InspectTalents`). It only tells one
+build from another with the same points per tree; with none, kept ranks show their own date. Result:
 
 ## Statistics
 

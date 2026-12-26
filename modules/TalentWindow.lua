@@ -12,9 +12,6 @@ local _, NS = ...
 -- Retail's columns are half ones, with no two talents of a row in neighboring ones (`apart`), so a cell there
 -- may be wider than its column.
 --
--- SHOW IN GAME WINDOW is there where NS.Talents.CanOpenInGame says so (a loadout string is known); in combat
--- it says why not instead, and so it does when the game does not open it.
---
 -- LOAD ORDER. After modules/Modal.lua, which it makes its window from, and modules/CardData.lua and
 -- modules/CardView.lua, its upvalues, at FILE SCOPE; everything else is reached at CALL time.
 
@@ -202,22 +199,9 @@ end
 
 local window
 
-local function openInGame()
-    if NS.Compat.InCombatLockdown() then
-        NS.Print(L["The game's talent window cannot be opened in combat."])
-        return
-    end
-    if not NS.Talents.OpenInGame(window.Key()) then
-        NS.Print(L["The game did not open its talent window for this build."])
-    end
-end
-
 local function build(f, body)
     f.trees, f.cells = {}, {}
     f.treesH = HEIGHT - (tonumber(NS.Skin.Token("title.height")) or 30) - 2 * NS.Modal.PAD - FOOT_H
-    f.inGame = NS.UI.Button(body, 150, L["Show in game window"], openInGame,
-        { tip = L["Opens the game's own talent window with this build"], tipPlace = "chrome" })
-    f.inGame:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 0, 0)
     f.age = CV.Text(body, nil, "text.muted")
     f.age:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 5)
     f.age:SetJustifyH("RIGHT")
@@ -234,7 +218,6 @@ local function paint(f, _, key)
     if not (t and t.trees and #t.trees > 0) then return false end
     local whole = paintTrees(f, t.trees)
     f.note:SetText(whole and "" or L["The individual talents are read at the next inspect."])
-    f.inGame:SetShown(NS.Talents.CanOpenInGame(key) == true)
     local age = CD.Age(t.t)
     f.age:SetText(age and L["inspected %s"]:format(age) or "")
 end

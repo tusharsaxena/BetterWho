@@ -714,7 +714,6 @@ test("card_talents_copy: an inspect with only the loadout string still offers it
         NS.Window.Render()
         assertTrue(sec:IsShown())
         assertFalse(sec.copy:IsShown())
-        assertTrue(NS.Talents.CanOpenInGame(key) == NS.Compat.HasTalentLinks(), "the game's own window has it")
         return
     end
     assertTrue(sec:IsShown() and sec.copy:IsShown())
