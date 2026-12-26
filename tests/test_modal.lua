@@ -267,19 +267,26 @@ test("talentwindow_grid: the trees side by side, each talent in its place with i
     assertFalse(f.trees[2]:IsShown() or f.cells[2]:IsShown())
 end))
 
-test("talentwindow_fit: Retail's wide trees shrink the cells until every one is inside", function()
-    local wide, small = {}, {}
-    for i = 1, 9 do wide[i], small[i] = node(i + 3, i, 1, 1), node(i % 3 + 1, i, 1, 1) end
-    local grids = { TW.Grid(wide), TW.Grid(wide), TW.Grid(small) }
+test("talentwindow_fit: Retail's wide trees keep a readable cell and every talent inside its tree", function()
+    -- half columns: a row's talents stand two apart, the rows between shifted by one
+    local wide, hero = {}, {}
+    for row = 1, 10 do
+        for col = 1 + row % 2, 17, 2 do wide[#wide + 1] = node(col + 3, row, 1, 1) end
+    end
+    for row = 1, 5 do hero[row] = node(row % 3 + 1, row, 1, 1) end
+    local grids = { TW.Grid(wide), TW.Grid(wide), TW.Grid(hero) }
     assertEqual(grids[1].col, 4)
-    local widths, size = TW.Fit(grids, 736, 340)
+    assertEqual(grids[1].apart, 2)
+    local widths, size, steps = TW.Fit(grids, 736, 340)
     local sum = 0
     for i, g in ipairs(grids) do
         sum = sum + widths[i]
-        assertTrue(g.cols * (size + 7) - 7 <= widths[i], "tree " .. i)
+        assertTrue((g.cols - 1) * steps[i] + size <= widths[i] - 16, "tree " .. i)
+        assertTrue(steps[i] * g.apart >= size + 6.9, "no two touch in tree " .. i)
         assertTrue(g.rows * (size + 7) - 7 <= 340)
     end
-    assertTrue(sum + 16 <= 736 and size >= 12)
+    -- red under: every half column given a whole cell
+    assertTrue(sum + 16 <= 736 and size >= 20, tostring(size))
 end)
 
 test("talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window", fresh(function(w)

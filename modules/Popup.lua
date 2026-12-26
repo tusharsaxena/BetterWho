@@ -35,9 +35,8 @@ local addonName, NS = ...
 -- REPAINTS. NS.MSG.PERSON_UPDATED for the shown person, or for everyone (a nil key: prune, purge),
 -- repaints an open popup; a closed one is not painted. A skin switch repaints it too.
 --
--- LOAD ORDER. After modules/Card.lua, read at CALL time, and modules/CardSections.lua, modules/CardView.lua
--- and modules/CardData.lua, file-scope upvalues
--- but for the file-scope upvalues, and core/Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus
+-- LOAD ORDER. After modules/CardSections.lua, modules/CardView.lua and modules/CardData.lua, its file-scope
+-- upvalues, and core/Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus
 -- target from at FILE SCOPE.
 
 NS.Popup = NS.Popup or {}

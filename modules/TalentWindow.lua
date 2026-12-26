@@ -7,8 +7,10 @@ local _, NS = ...
 -- NO LAYOUT. Trees with no `nodes` (an inspect from before ranks were kept) show their points alone, and
 -- a line saying that the next inspect reads the rest.
 --
--- THE FIT. The trees share the width by their columns, and a talent's cell is as large as lets every tree's
+-- THE FIT. The trees share the width by the talents a row of theirs holds, and a talent's cell is as large as lets every tree's
 -- rows and columns fit, up to CELL_MAX: nothing scrolls. Columns and rows are counted from the least one used.
+-- Retail's columns are half ones, with no two talents of a row in neighboring ones (`apart`), so a cell there
+-- may be wider than its column.
 --
 -- SHOW IN GAME WINDOW is there where NS.Talents.CanOpenInGame says so (a loadout string is known); in combat
 -- it says why not instead.
@@ -86,11 +88,28 @@ local function newTree(f)
     return t
 end
 
---- The grid a tree's nodes stand in, pure: { col, row (the least ones used), cols, rows }.
+-- The fewest columns between two talents of one row, or nil with no two in a row.
+local function apartOf(nodes)
+    local rows, least = {}, nil
+    for _, n in ipairs(nodes) do
+        rows[n.row] = rows[n.row] or {}
+        table.insert(rows[n.row], n.col)
+    end
+    for _, cols in pairs(rows) do
+        table.sort(cols)
+        for i = 2, #cols do
+            local gap = cols[i] - cols[i - 1]
+            if gap > 0 and gap < (least or math.huge) then least = gap end
+        end
+    end
+    return least
+end
+
+--- The grid a tree's nodes stand in, pure: { col, row (the least ones used), cols, rows, apart }.
 --- @param nodes table[]
 --- @return table
 function TW.Grid(nodes)
-    local g = { cols = COLS_MIN, rows = 1 }
+    local g = { cols = COLS_MIN, rows = 1, apart = apartOf(nodes) or 1 }
     local c2, r2
     for _, n in ipairs(nodes) do
         g.col, g.row = math.min(g.col or n.col, n.col), math.min(g.row or n.row, n.row)
@@ -102,21 +121,29 @@ function TW.Grid(nodes)
     return g
 end
 
---- The trees' widths in `width` and the one cell size that lets every grid fit `height`, pure.
+--- The trees' widths in `width`, the one cell size that lets every grid fit `height`, and each tree's step
+--- from a column to the next, pure.
 --- @param grids table[] TW.Grid's
 --- @param width number
 --- @param height number under a tree's heading
---- @return number[] widths, number size
+--- @return number[] widths, number size, number[] steps
 function TW.Fit(grids, width, height)
-    local cols, widths, size = 0, {}, CELL_MAX
-    for _, g in ipairs(grids) do cols = cols + g.cols end
+    local all, widths, steps, size = 0, {}, {}, CELL_MAX
+    local function abreast(g) return (g.cols - 1) / g.apart + 1 end   -- the cells a full row holds
+    for _, g in ipairs(grids) do all = all + abreast(g) end
     local room = width - (#grids - 1) * GAP
     for i, g in ipairs(grids) do
-        widths[i] = math.floor(room * g.cols / cols)
-        size = math.min(size, math.floor((widths[i] - 2 * INNER + CELL_GAP) / g.cols) - CELL_GAP,
-            math.floor((height + CELL_GAP) / g.rows) - CELL_GAP)
+        widths[i] = math.floor(room * abreast(g) / all)
+        local inner = widths[i] - 2 * INNER
+        -- the step s holds a cell and its gap `apart` columns on, and cols - 1 steps and a cell fill `inner`
+        local across = (inner * g.apart - (g.cols - 1) * CELL_GAP) / (g.cols - 1 + g.apart)
+        size = math.min(size, math.floor(across), math.floor((height + CELL_GAP) / g.rows) - CELL_GAP)
     end
-    return widths, math.max(CELL_MIN, size)
+    size = math.max(CELL_MIN, size)
+    for i, g in ipairs(grids) do
+        steps[i] = math.min(size + CELL_GAP, (widths[i] - 2 * INNER - size) / (g.cols - 1))
+    end
+    return widths, size, steps
 end
 
 local function paintHead(t, tree)
@@ -136,16 +163,15 @@ end
 -- `nodes` in their places on the tree `t`, the grid centered in its width; `used` cells are taken already.
 -- Answers how many are now.
 local function paintNodes(f, t, nodes, g, size, used)
-    local step = size + CELL_GAP
-    local left = (t.width - g.cols * step + CELL_GAP) / 2
+    local left = (t.width - (g.cols - 1) * t.step - size) / 2
     for _, node in ipairs(nodes) do
         used = used + 1
         local b = f.cells[used] or newCell(f)
         f.cells[used] = b
         b:SetFrameLevel(t:GetFrameLevel() + 2)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", t, "TOPLEFT", left + (node.col - g.col) * step,
-            -(HEAD_H + INNER + (node.row - g.row) * step))
+        b:SetPoint("TOPLEFT", t, "TOPLEFT", left + (node.col - g.col) * t.step,
+            -(HEAD_H + INNER + (node.row - g.row) * (size + CELL_GAP)))
         paintCell(b, node, size)
     end
     return used
@@ -155,10 +181,10 @@ end
 local function paintTrees(f, trees)
     local grids, used, x = {}, 0, 0
     for i, tree in ipairs(trees) do grids[i] = TW.Grid(tree.nodes or {}) end
-    local widths, size = TW.Fit(grids, WIDTH - 2 * NS.Modal.PAD, f.treesH - HEAD_H - 2 * INNER)
+    local widths, size, steps = TW.Fit(grids, WIDTH - 2 * NS.Modal.PAD, f.treesH - HEAD_H - 2 * INNER)
     for i, tree in ipairs(trees) do
         local t = f.trees[i] or newTree(f)
-        f.trees[i], t.width = t, widths[i]
+        f.trees[i], t.width, t.step = t, widths[i], steps[i]
         t:ClearAllPoints()
         t:SetPoint("TOPLEFT", f.body, "TOPLEFT", x, 0)
         t:SetSize(widths[i], f.treesH)
