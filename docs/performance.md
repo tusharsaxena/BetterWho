@@ -7,9 +7,10 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `Better
 | Bucket | Bracketed in | `within` | Measures |
 |---|---|---|---|
 | `windowRender` | `modules/Window.lua` `W.Render` | — | one repaint of the window |
+| `unitTip` | `modules/UnitTip.lua`'s block, by LibKa0s-TooltipBlock-1.0's `Guard` | — | one fill of a unit tooltip, whether a block was added or not |
 
-The bracket has the gated shape (performance-§2), and `tests/test_perf.lua` holds the bucket to being
-reached and to noting nothing while capture is off:
+Both brackets have the gated shape (performance-§2; the second is the library's), and `tests/test_perf.lua` and
+`tests/test_unittip.lua` hold each bucket to being reached and to noting nothing while capture is off:
 
 ```lua
 local t0 = Perf.on and debugprofilestop()
@@ -21,7 +22,9 @@ if t0 then Perf.Note("windowRender", debugprofilestop() - t0) end
 
 `tests/perf.lua` (outside the gate, performance-§9) runs the frame-budget checks through
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first open, a repaint, the fold,
-test mode's start and end, and the diagnostics report. Each prints one `budget:` line, held to the
+test mode's start and end, the diagnostics report, and `unitTipHover`, a repeat fill of a known player's
+tooltip (640 bytes and 14 calls on both clients, 2026-12-26: the client asks for one several times a second, so no line
+is made again). Each prints one `budget:` line, held to the
 owner's budgets (50 ms first open, 16 ms a repaint or transition or frame, 5 ms a step) times the
 kit's machine factor (2), and to the deterministic ceilings in the file. Then the 150k scenarios
 (`tests/perf_bigdata.lua`, below), then the orientation table: `windowRenderOff` (the zero-overhead

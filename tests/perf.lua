@@ -53,6 +53,22 @@ B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceil
 B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 2600, api = 3 } })
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2193100, api = 1417 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 69600, api = 6 } })
+-- unitTipHover: one fill of the unit tooltip of a known player whose lines are kept (modules/UnitTip.lua), which the
+-- client asks for several times a second. No line is made again: a figure that grows is a table or a text made at
+-- every fill. The tooltip stands in for the client's and allocates nothing. Measured 2026-12-26: 640 bytes and 14 calls on
+-- both clients, the library's reads of each line's color, plus a little.
+do
+    local tip = { NumLines = function() return 3 end, GetName = function() return nil end }
+    for _, name in ipairs({ "AddLine", "AddDoubleLine", "HookScript" }) do tip[name] = function() end end
+    local key, data = NS.Store.Key("Sampletip", "Samplerealm"), { guid = "Player-0-0000TIP" }
+    NS.Store.Record({ name = "Sampletip", realm = "Samplerealm", guid = data.guid, class = "WARRIOR", zone = "Westfall",
+        source = "target", t = os.time() - 3 * 86400 })
+    NS.Store.SetRating(key, 4)
+    NS.Store.SetNote(key, "Steady tank.")
+    assert(NS.UnitTip.OnUnit(tip, data), "the sample person has a block")
+    local clear = mocks.LibStub("LibKa0s-TooltipBlock-1.0").__clearTip
+    B:frame("unitTipHover", function() clear(tip); NS.UnitTip.OnUnit(tip, data) end, { iters = 500, ceilings = { bytes = 700, api = 15 } })
+end
 if NS.IsTestMode() then NS.ToggleTestMode() end
 if NS.Window.IsFolded() then NS.Window.ToggleFold() end
 

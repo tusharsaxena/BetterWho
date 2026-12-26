@@ -159,6 +159,7 @@ Kit.run{
         "test_card",
         "test_popup",
         "test_modal",
+        "test_unittip",
         "test_endtoend",
         "test_lettermenu",
         "test_filterbar",

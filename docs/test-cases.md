@@ -535,6 +535,26 @@ Total.
 - talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
 - statswindow_sections: two columns of the sections there are, bosses with their place and count
 
+### test_unittip.lua (17)
+
+- unittip_known: every line in the mockup's order, under a spacer
+- unittip_now: someone seen only in this encounter gets no block, a rating or a note makes one
+- unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out
+- unittip_switches: each line has its switch, and with nothing left there is no header
+- unittip_note_cut: a long note is cut by letters, never inside one
+- unittip_combat: combat shows it unless its switch is off
+- unittip_who: secrets, creatures, the player and another character of the name get no block
+- unittip_secret: an unreadable name and GUID is no block and no error, a name that may be read is enough
+- unittip_name: someone known from /who alone is found by name
+- unittip_kept: a repeat hover reads no history; a change, the settings and a minute make the lines again
+- unittip_once: a second fill call without a clear adds nothing, and nothing is written
+- unittip_modifier: the key it waits for, and a press or release fills the tooltip again
+- unittip_hook: a post call where the client has them, else the script, never both, only GameTooltip
+- unittip_no_library: without LibKa0s-TooltipBlock-1.0 there is no block and no error
+- unittip_raiderio: Raider.IO's score on Retail, where that addon answers
+- unittip_perf: the block's fill is noted while a capture is on
+- unittip_sim: the group scenario ends on a sample tooltip with the block, gone with the session
+
 ### test_endtoend.lua (8)
 
 - endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
@@ -969,6 +989,7 @@ Total.
 | test_card.lua | 38 |
 | test_popup.lua | 18 |
 | test_modal.lua | 14 |
+| test_unittip.lua | 17 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
@@ -1001,4 +1022,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **743** |
+| **Total** | **760** |

@@ -38,6 +38,8 @@ local function state(out)
     out:add(TAG, "statistics asked=%s stored=%s timeouts=%s lost=%s queued=%s people=%s", s.asked, s.stored, s.timeouts,
         s.lost, s.queued, people)
     out:add(TAG, "talents ranks=%s layouts=%s", i.ranks, layouts)
+    local tip = NS.UnitTip.Counters()
+    out:add(TAG, "unit tooltip hook=%s drawn=%s secret=%s", tip.hook, tip.drawn, tip.refused)
 end
 
 local function skin(out)
