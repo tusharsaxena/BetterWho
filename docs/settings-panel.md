@@ -4,7 +4,7 @@
 |---|---|
 | Ka0s Better Who (landing) | The logo, the tagline and the slash commands |
 | General | Master controls, the window fade, the skin and the key bindings |
-| Capture | Where sightings are recorded: the three Record switches, nameplates in capital cities, the sighting cooldown, the never-record zones |
+| Capture | Where sightings are recorded: the three Record switches, who counts in capital cities, the sighting cooldown, the never-record zones |
 | Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
 | Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
 | Hooks | The popup card's ways in: shift-click, the two menu entries, Retail's applicant button |
@@ -25,8 +25,8 @@
   - *Keybindings*: Toggle Better Who window, Look up your target (`NS.BINDINGS`, `modules/Window.lua`).
 - **Capture** (`settings/PageRows.lua`, `settings/Pages.lua`)
   - *General*: Record from /who (`capture.who`), Record in the open world (`capture.world`), In
-    capital cities (`capture.cities`, a dropdown: Everyone `all`, Everyone but nameplates `skipPlates`, the default,
-    Only players you look up `lookups`; grayed while Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
+    capital cities (`capture.cities`, a dropdown: Everyone `all`, Everyone but nameplates `skipPlates`,
+    Only players you look up `lookups`, the default; grayed while Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
     step 300).
   - *Never record*: a host tab over `capture.zones`: the add box (Enter adds a typed zone), Add current
     zone, then one line per zone with Remove. The writer is `NS.PageRows.AddZone`, `AddCurrentZone` and

@@ -57,14 +57,14 @@ local function dropLoot(sv)
 end
 
 -- 5 -> 6: In capital cities takes the place of two checkboxes. Record in capital cities off is "lookups"; on, with
--- Ignore nameplates in capital cities off, "all"; else the default, "skipPlates". A profile with neither stored
--- keeps what it has, so a second run changes nothing.
+-- Ignore nameplates in capital cities off, "all"; else nothing is stored and
+-- the default rules. A profile with neither stored keeps what it has, so a second run changes nothing.
 local function oneCitySetting(_, profile)
     local capture = type(profile) == "table" and profile.capture
     if type(capture) ~= "table" then return end
     local capitals, skipPlates = capture.capitals, capture.skipCapitalPlates
     if capitals == nil and skipPlates == nil then return end
-    capture.cities = capitals == false and "lookups" or skipPlates == false and "all" or "skipPlates"
+    capture.cities = capitals == false and "lookups" or skipPlates == false and "all" or nil
     capture.capitals, capture.skipCapitalPlates = nil, nil
 end
 

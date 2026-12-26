@@ -20,9 +20,9 @@ local _, NS = ...
 -- WHERE CAPTURE IS OFF (spec §6.4): `capture.who` gates /who rows, `capture.world` every unit
 -- source, `capture.cities` the capital cities (defaults/Capitals.lua, per client) and
 -- `capture.zones` the never-record list, which rules every source and the contacts (modules/Contacts.lua); an inspect
--- by hand of a stranger there is shown and not kept (modules/Inspect.lua), and groups with you are kept. In a capital "skipPlates", the default, drops
--- the nameplates: walking through a capital is not meeting everyone in it. "lookups" drops every unit source, "all"
--- none. Whatever `capture.cities` says, a /who row and what the player asks for by hand (`byHand`: the Better Who menu entry,
+-- by hand of a stranger there is shown and not kept (modules/Inspect.lua), and groups with you are kept. In a capital "lookups", the default,
+-- drops every unit source: walking through a capital, the mouse passing over its crowd, is not meeting everyone in it
+-- (the owner's ruling of 2026-12-27). "skipPlates" drops the nameplates alone, "all" none. Whatever `capture.cities` says, a /who row and what the player asks for by hand (`byHand`: the Better Who menu entry,
 -- its key, an inspect) are recorded there. An excluded sighting stores nothing, not even last seen.
 -- The zone tested is the sighting's: the player's for a unit, the row's for /who.
 --

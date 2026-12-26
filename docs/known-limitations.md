@@ -78,9 +78,9 @@ spill rule).
 - Only the player's own faction is recorded, except a member of their group. Someone whose side the client does not
   say is recorded all the same (a whisper or an invite from a race both sides play), and one
   saved before 2026-12-27 stays while a character that met them has not logged in with the new version.
-- *In capital cities* leaves out nameplates by default: the crowd you walk past is in no list until something else
-  meets them (a target, the mouse, a group, a look-up), and no nearby inspect comes from a nameplate there. With
-  *Only players you look up* a target and the mouse add nobody either; groups with you are recorded all the same.
+- *In capital cities* records only the players you look up by default: a nameplate, the mouse and a target add
+  nobody there, and no nearby inspect happens. Groups with you are recorded all the same. With *Everyone but
+  nameplates* the mouse passing over a crowd records, and may inspect, whoever it touches.
 - The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
   already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
   you, any contact, an inspect or a contacted mark keeps them. What is removed cannot be brought back.

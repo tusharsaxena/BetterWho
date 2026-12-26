@@ -126,9 +126,9 @@ Total.
 
 ### test_capture.lua (22)
 
-- capture_cities_plates: by default a nameplate in a capital is dropped and every other source counts
+- capture_cities_plates: with Everyone but nameplates a nameplate in a capital is dropped and every other source counts
 - capture_cities_all: Everyone records the nameplates too
-- capture_cities_lookups: only a /who and what the player asked for by hand are recorded in a capital
+- capture_cities_lookups: by default only a /who and what the player asked for by hand are recorded in a capital
 - capture_cities_inspect: with lookups only, an inspect made by hand is recorded and an automatic one is not
 - capture_cities_nearby: a nameplate in a capital brings no nearby inspect, also of a known player, unless Everyone
 - capture_never_stranger: in a zone never recorded an inspect by hand shows a stranger's gear and makes nobody

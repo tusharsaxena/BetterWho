@@ -17,11 +17,11 @@ local FEATURE_PAGES = { "capture", "search", "card", "hooks", "party", "tooltip"
 -- Every feature row's path and the value the addon used before the row existed (§26): the literal
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
 -- its feature, on by default as the UX redesign's spec sets it (2026-12-26); Read
--- statistics when inspecting as the second feedback round does; In capital cities starts where the two
--- checkboxes it replaced stood. The party
+-- statistics when inspecting as the second feedback round does; In capital cities starts at the players
+-- looked up alone, as the owner ruled (2026-12-27). The party
 -- summary's and the unit tooltip's came with their features too, on as the owner ruled (2026-12-26).
 local TODAY = {
-    ["capture.who"] = true, ["capture.world"] = true, ["capture.cities"] = "skipPlates",
+    ["capture.who"] = true, ["capture.world"] = true, ["capture.cities"] = "lookups",
     ["capture.cooldown"] = 3600, ["capture.inspect"] = true, ["capture.reinspect"] = 3600,
     ["capture.inspectNearby"] = true, ["capture.statistics"] = true,
     ["search.replyTimeout"] = 5,
@@ -229,7 +229,7 @@ test("settings: In capital cities is one dropdown of three choices, and says wha
     NS.SetByPath("capture.world", true)
     NS.SetByPath("capture.cities", "all")
     NS.Helpers.RestoreDefaults("capture")
-    assertEqual(NS.GetSetting("capture.cities"), "skipPlates", "the page's Defaults")
+    assertEqual(NS.GetSetting("capture.cities"), "lookups", "the page's Defaults")
 end)
 
 test("settings: the three switches of a nearby inspect reach one resolved flag, on every route", function()
