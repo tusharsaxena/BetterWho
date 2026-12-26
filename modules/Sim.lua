@@ -84,6 +84,7 @@ end
 function Host.Prepare(session, def, _, ready)
     local scratch = {}
     NS.CardView.SettleDrafts()
+    NS.PartyRun.Stamp()   -- the real root's: a logout in the session stamps the scratch
     session.bwHome = NS.Store.Attach(scratch)
     session.bwAttached = true
     touched = {}

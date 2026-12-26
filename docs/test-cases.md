@@ -175,7 +175,7 @@ Total.
 - compat_group: a role, a spec's role and the sort of instance, plain values only
 - groups_synced: a full pass tells who is in the group, one still loading does not
 
-### test_partyrun.lua (20)
+### test_partyrun.lua (34)
 
 - partyrun_complete: the client's word that the run is complete asks at once, and only once
 - partyrun_left: out of the instance for a minute after a won boss asks; a lost one or a quick return does not
@@ -197,6 +197,20 @@ Total.
 - partyrun_forgotten: someone forgotten meanwhile is not listed, and a group of nobody is not asked about
 - partyrun_stand_down: the addon off forgets the session, and what comes after is read afresh
 - partyrun_events: every signal is a feature event, so a client that lacks one is tolerated
+- partyrun_alt: another character has a run of its own, and neither ends nor goes on with the first one's
+- partyrun_saved_bound: every character's old entry goes at a login, and so does one with no stamp
+- partyrun_premade: a party goes on through a battleground, whoever loads in first, and each is asked about once
+- partyrun_solo_match: a battleground with no party of one's own is asked about, and leaves nothing behind
+- partyrun_match_after_dungeon: the dungeon left for a battleground is asked about once, and is still the party's after it
+- partyrun_repairs: the only complete, after a break for repairs, is no second run
+- partyrun_turnover: whoever joined after the ask is asked about at the group's end, and nobody twice
+- partyrun_joined_between: one who joined between two dungeons is asked about with the second, or as it begins when gone
+- partyrun_held_joiners: those who joined while the ask waited are added to it, and a short group never takes its place
+- partyrun_minute_alive: the minute outside starts again when the player is back to life, not when a fight ends
+- partyrun_early_leaver: one who left during the visit that proves the reset is in the new run's list
+- partyrun_sim_logout: a logout in a simulation leaves the real run stamped, so it is never asked about days later
+- partyrun_former_member: a new group with someone who had left the old one is another run
+- partyrun_logout_loading: a logout before the first roster pass does not make an old run new
 
 ### test_inspect.lua (29)
 
@@ -1014,7 +1028,7 @@ Total.
 | test_storeclean.lua | 8 |
 | test_groups.lua | 12 |
 | test_ratings.lua | 6 |
-| test_partyrun.lua | 20 |
+| test_partyrun.lua | 34 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_stats.lua | 18 |
@@ -1067,4 +1081,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **797** |
+| **Total** | **811** |

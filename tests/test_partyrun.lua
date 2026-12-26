@@ -1,6 +1,6 @@
 -- tests/test_partyrun.lua: modules/PartyRun.lua, which group the player is in and when the party summary is
 -- asked for (BetterWho#6): the complete signals, the boss kill and the way out, the group's end, what holds
--- the ask, one ask a run, a /reload, the roles.
+-- the ask, one ask a run, who joined since, a battleground's own run, a /reload, another character, the roles.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
@@ -283,6 +283,8 @@ test("partyrun_next: another dungeon is a run of its own, the same one again onl
     w.tick(600)
     kill(6)
     fire("OnPartyBossKill", 6, "A boss")   -- the client's other word for the same kill
+    fire("OnPartyComplete")
+    assertEqual(#w.asks, 3)
     go(nil)
     w.tick(60)
     later()
@@ -569,7 +571,7 @@ test("partyrun_stand_down: the addon off forgets the session, and what comes aft
     party({ "Bram" })
     for _, step in ipairs(NS.STAND_DOWN) do step() end
     assertEqual(PR.Last(), nil)
-    assertEqual(w.root.partyRun.seen, w.clock, "stamped, as the group entries are")
+    assertEqual(w.root.partyRun[NS.Compat.CharacterKey()].seen, w.clock, "stamped, as the group entries are")
     w.tick(3600)
     party({})
     w.tick(5)
@@ -600,3 +602,351 @@ test("partyrun_events: every signal is a feature event, so a client that lacks o
     end
     assertFalse(PR.Counters().held)
 end)
+
+-- ── the review's findings (run-1 to run-8) ──────────────────────────────────────────────────
+
+local function me() return NS.Compat.CharacterKey() end
+
+-- Log `name` in after the last character's logout `secs` ago.
+local function login(w, secs, name)
+    away(w, secs)
+    ctx.name = name
+end
+
+test("partyrun_alt: another character has a run of its own, and neither ends nor goes on with the first one's", fresh(function(w)
+    local main = ctx.name
+    local ok, err = pcall(function()
+        party({ "Sefa", "Bram" })
+        go("Blackmaw Hold", "raid", 36)
+        w.tick(1200)
+        kill(5)
+        login(w, 60, "Secondchar")
+        go(nil)
+        party({})
+        w.tick(5)
+        later()
+        -- red under: one saved run for the whole account
+        assertEqual(#w.asks, 0, "the first one's group has not ended")
+        party({ "Sefa" })
+        w.tick(300)
+        party({})
+        w.tick(5)
+        later()
+        assertEqual(#w.asks, 1)
+        assertEqual(w.asks[1].kind, "world", "a friend of both is no reason to go on with the raid")
+        login(w, 60, main)
+        go("Blackmaw Hold", "raid", 36)
+        party({ "Sefa", "Bram" })
+        w.tick(600)
+        party({})
+        w.tick(5)
+        later()
+        assertEqual(#w.asks, 2)
+        assertEqual(w.asks[2].start, T0)
+        assertEqual(names(w.asks[2]), "Bram,Sefa")
+        assertEqual(w.root.partyRun, nil)
+    end)
+    ctx.name = main
+    if not ok then error(err, 0) end
+end))
+
+test("partyrun_saved_bound: every character's old entry goes at a login, and so does one with no stamp", fresh(function(w)
+    w.root.partyRun = { old = { run = {}, seen = T0 - 601 }, bare = { run = {} }, new = { run = {}, seen = T0 - 60 },
+        seen = T0 }
+    party({ "Sefa" })
+    -- red under: only one's own entry looked at, or the table of before characters read as one
+    local kept = {}
+    for who in pairs(w.root.partyRun) do kept[#kept + 1] = who end
+    table.sort(kept)
+    local want = { "new", me() }
+    table.sort(want)
+    assertEqual(table.concat(kept, ","), table.concat(want, ","))
+end))
+
+test("partyrun_premade: a party goes on through a battleground, whoever loads in first, and each is asked about once", fresh(function(w)
+    party({ "Sefa" })
+    w.tick(600)
+    ctx.inInstance, ctx.instanceType, ctx.instanceName, ctx.instanceMapID = true, "pvp", "Sample Gulch", 489
+    party({ "Bram", "Lena" })
+    fire("OnPartyWorld")
+    -- red under: the first roster of strangers read as the end of the party
+    assertEqual(#w.asks, 0)
+    w.tick(20)
+    party({ "Bram", "Lena", "Sefa" })
+    w.tick(900)
+    fire("OnPartyComplete")
+    assertEqual(#w.asks, 1)
+    assertEqual(w.asks[1].kind, "battleground")
+    assertEqual(w.asks[1].start, T0 + 600)
+    assertEqual(names(w.asks[1]), "Bram,Lena,Sefa")
+    party({ "Bram", "Lena" })   -- the friend is out first
+    go(nil)                     -- and the match's roster is still there for a moment
+    assertEqual(#w.asks, 1)
+    party({ "Sefa" })
+    w.tick(300)
+    later()
+    party({})
+    w.tick(5)
+    later()
+    assertEqual(#w.asks, 2)
+    assertEqual(w.asks[2].kind, "world")
+    assertEqual(w.asks[2].start, T0)
+    assertEqual(names(w.asks[2]), "Sefa", "the match's people are the match's")
+    assertEqual(w.root.partyRun, nil)
+end))
+
+test("partyrun_solo_match: a battleground with no party of one's own is asked about, and leaves nothing behind", fresh(function(w)
+    go("Sample Gulch", "pvp", 489)
+    party({ "Bram", "Lena" })
+    w.tick(900)
+    away(w, 20)   -- a reload in it
+    go("Sample Gulch", "pvp", 489)
+    party({})     -- an empty roster in a match ends nothing
+    party({ "Bram", "Lena" })
+    w.tick(100)
+    go(nil)
+    party({})
+    w.tick(61)
+    later()
+    assertEqual(#w.asks, 1)
+    assertEqual(w.asks[1].stop, T0 + 1020)
+    assertEqual(names(w.asks[1]), "Bram,Lena")
+    w.tick(5)
+    later()
+    assertEqual(#w.asks, 1)
+    assertEqual(w.root.partyRun, nil)
+end))
+
+test("partyrun_match_after_dungeon: the dungeon left for a battleground is asked about once, and is still the party's after it", fresh(function(w)
+    party({ "Sefa" })
+    go("Blackmaw Hold", "party", 36)
+    w.tick(600)
+    kill(5)
+    go("Sample Gulch", "pvp", 489)
+    assertEqual(#w.asks, 1)
+    assertEqual(w.asks[1].kind, "dungeon")
+    party({ "Sefa", "Bram" })
+    w.tick(600)
+    go("Blackmaw Hold", "party", 36)
+    -- red under: a match left for another instance waiting for its minute outside
+    assertEqual(#w.asks, 2)
+    assertEqual(w.asks[2].kind, "battleground")
+    party({ "Sefa" })
+    w.tick(600)
+    fire("OnPartyComplete")
+    party({})
+    w.tick(5)
+    later()
+    assertEqual(#w.asks, 2, "the same dungeon, asked about already")
+end))
+
+test("partyrun_repairs: the only complete, after a break for repairs, is no second run", fresh(function(w)
+    party({ "Sefa", "Bram" })
+    go("Blackmaw Hold", "party", 36)
+    w.tick(1200)
+    kill(5)
+    go(nil)
+    w.tick(61)
+    later()
+    assertEqual(#w.asks, 1)
+    go("Blackmaw Hold", "party", 36)
+    w.tick(600)
+    kill(6)
+    fire("OnPartyComplete")
+    -- red under: the first complete read as proof of a reset
+    assertEqual(#w.asks, 1)
+    go(nil)
+    w.tick(90)
+    later()
+    go("Blackmaw Hold", "party", 36)
+    local second = w.clock
+    w.tick(600)
+    fire("OnPartyComplete")
+    assertEqual(#w.asks, 2, "a second complete is")
+    assertEqual(w.asks[2].start, second)
+end))
+
+test("partyrun_turnover: whoever joined after the ask is asked about at the group's end, and nobody twice", fresh(function(w)
+    local skipped = PR.Counters().skipped
+    party({ "Sefa" })
+    go("Blackmaw Hold", "party", 36)
+    w.tick(1200)
+    fire("OnPartyComplete")
+    go(nil)
+    w.tick(60)
+    later()
+    party({ "Sefa", "Lena" })
+    local joined = w.clock
+    w.tick(60)
+    party({ "Lena", "Odo" })
+    w.tick(7200)
+    party({ "Lena", "Odo", "Bram" })
+    assertEqual(#w.asks, 1)
+    w.tick(60)
+    party({})
+    w.tick(5)
+    later()
+    -- red under: a group that nobody of the first ask is in ending without a word
+    assertEqual(#w.asks, 2)
+    assertEqual(names(w.asks[2]), "Lena,Odo", "neither Sefa again nor Bram's one minute")
+    assertEqual(w.asks[2].start, joined, "the time together is theirs")
+    assertEqual(w.asks[2].stop, w.clock - 5)
+    assertEqual(PR.Counters().skipped, skipped)
+end))
+
+test("partyrun_joined_between: one who joined between two dungeons is asked about with the second, or as it begins when gone", fresh(function(w)
+    party({ "Sefa" })
+    go("Blackmaw Hold", "party", 36)
+    w.tick(1200)
+    fire("OnPartyComplete")
+    go(nil)
+    party({ "Sefa", "Lena", "Odo" })
+    local joined = w.clock
+    w.tick(600)
+    party({ "Sefa", "Odo" })
+    go("Paper Halls", "party", 99)
+    -- red under: Lena's ten minutes lost with the run
+    assertEqual(#w.asks, 2)
+    assertEqual(names(w.asks[2]), "Lena")
+    w.tick(60)
+    party({})
+    w.tick(5)
+    later()
+    assertEqual(#w.asks, 3)
+    assertEqual(names(w.asks[3]), "Odo", "eleven minutes together, one of them in here")
+    assertEqual(w.asks[3].members[1].joined, joined)
+end))
+
+test("partyrun_held_joiners: those who joined while the ask waited are added to it, and a short group never takes its place", fresh(function(w)
+    local dead = true
+    M.UnitIsDeadOrGhost = function() return dead end
+    party({ "Sefa" })
+    go("Blackmaw Hold", "party", 36)
+    w.tick(1200)
+    fire("OnPartyComplete")
+    party({ "Sefa", "Lena" })
+    w.tick(600)
+    party({})
+    w.tick(5)
+    later()
+    party({ "Odo" })
+    w.tick(30)
+    party({})
+    w.tick(5)
+    later()
+    dead = false
+    fire("OnPartyFree", "PLAYER_ALIVE")
+    -- red under: the newest ask alone, whatever it holds
+    assertEqual(#w.asks, 1)
+    assertEqual(names(w.asks[1]), "Lena,Sefa")
+    assertEqual(w.asks[1].start, T0)
+end))
+
+test("partyrun_minute_alive: the minute outside starts again when the player is back to life, not when a fight ends", fresh(function(w)
+    local dead = false
+    M.UnitIsDeadOrGhost = function() return dead end
+    party({ "Sefa" })
+    go("Blackmaw Hold", "party", 36)
+    w.tick(1200)
+    kill(5)
+    dead = true
+    go(nil)
+    w.tick(55)
+    dead = false
+    NS.addon:OnPartyFree("PLAYER_UNGHOST")
+    w.tick(6)
+    later()
+    -- red under: a clock moved only when its timer finds the player dead
+    assertEqual(#w.asks, 0)
+    w.tick(30)
+    NS.addon:OnPartyFree("PLAYER_REGEN_ENABLED")
+    w.tick(25)
+    PR.Settle()
+    assertEqual(#w.asks, 1)
+    assertEqual(w.asks[1].stop, T0 + 1200, "the run ended where they walked out")
+end))
+
+test("partyrun_early_leaver: one who left during the visit that proves the reset is in the new run's list", fresh(function(w)
+    party({ "Sefa", "Bram", "Lena" })
+    go("Blackmaw Hold", "party", 36)
+    w.tick(1200)
+    fire("OnPartyComplete")
+    go(nil)
+    w.tick(90)
+    party({ "Sefa", "Bram" })
+    go("Blackmaw Hold", "party", 36)
+    local second = w.clock
+    w.tick(1500)
+    party({ "Sefa" })
+    w.tick(60)
+    fire("OnPartyComplete")
+    assertEqual(#w.asks, 2)
+    -- red under: only those still here carried over, or Lena, who left before it
+    assertEqual(names(w.asks[2]), "Bram,Sefa")
+    for _, m in ipairs(w.asks[2].members) do
+        assertEqual(m.joined, second)
+        assertEqual(m.left, m.key == K("Bram") and second + 1500 or nil)
+    end
+end))
+
+test("partyrun_sim_logout: a logout in a simulation leaves the real run stamped, so it is never asked about days later", fresh(function(w)
+    party({ "Sefa" })
+    w.tick(600)
+    party({})
+    local ok, err = pcall(function()
+        assertTrue(NS.Sim:Start({ scenario = "who" }))
+        w.tick(30)
+        fire("OnGroupsLogout")
+        fire("OnPartyLogout")
+        -- red under: the stamp in the simulation's root alone
+        assertEqual(w.root.partyRun[me()].seen, T0 + 600)
+    end)
+    Groups.Reset()
+    PR.Reset()
+    if NS.Sim:IsActive() then NS.Sim:Stop() end
+    NS.Window.Hide()
+    if not ok then error(err, 0) end
+    M.__timers = {}
+    w.tick(86400)
+    party({})
+    w.tick(5)
+    later()
+    fire("OnPartyFree")
+    assertEqual(#w.asks, 0)
+    assertEqual(w.root.partyRun, nil)
+end))
+
+test("partyrun_former_member: a new group with someone who had left the old one is another run", fresh(function(w)
+    party({ "Sefa", "Bram" })
+    w.tick(600)
+    party({ "Sefa" })
+    w.tick(300)
+    party({})
+    w.tick(2)
+    party({ "Bram" })
+    -- red under: anyone ever in the run holding it together
+    assertEqual(#w.asks, 1)
+    assertEqual(w.asks[1].stop, T0 + 900)
+    assertEqual(names(w.asks[1]), "Bram,Sefa")
+    later()
+    w.tick(600)
+    party({})
+    w.tick(5)
+    later()
+    assertEqual(#w.asks, 2)
+    assertEqual(w.asks[2].start, T0 + 902)
+    assertEqual(names(w.asks[2]), "Bram")
+end))
+
+test("partyrun_logout_loading: a logout before the first roster pass does not make an old run new", fresh(function(w)
+    party({ "Sefa" })
+    w.tick(600)
+    away(w, 500)
+    fire("OnPartyLogout")   -- and out again before the roster was there
+    w.tick(500)
+    party({})
+    w.tick(5)
+    later()
+    -- red under: a stamp by a session that never saw the group
+    assertEqual(#w.asks, 0)
+end))
