@@ -1080,23 +1080,31 @@ local function liftSample(pane, sample, st, shows)
     return same and sample.known and (back or shows ~= "")
 end
 
+-- Note what the box held when the sample search came, and give it back once the sample is gone. `known`: the
+-- box knew the search before. Answers true when the text now in the box stands (liftSample).
+local function followSample(pane, st, known)
+    local box, sample = pane.box, pane.sampleBox
+    if st.sample and st.search and not sample then
+        pane.sampleBox = { text = st.search, before = box:GetText(), synced = pane.syncedText,
+            run = st.run, known = known }
+    elseif sample and not st.sample then
+        pane.sampleBox = nil
+        return liftSample(pane, sample, st, trim(box:GetText()))
+    end
+    return false
+end
+
 -- The box shows the search the runner started (a typed /who), once per search, never while typed in; with
 -- none in hand it lets go of the one it showed. Test mode's sample search is shown the same way; once the
 -- sample is gone, a box that still holds its text gets back what it held before (liftSample).
 local function syncBox(pane, st)
     if pane.boxSerial == st.serial then return end
     pane.boxSerial = st.serial
-    local box, sample = pane.box, pane.sampleBox
-    local shows, known = trim(box:GetText()), pane.boxRun == st.run
+    local known = pane.boxRun == st.run
     if not st.sample then pane.boxRun = st.run end
-    if st.sample and st.search and not sample then
-        pane.sampleBox = { text = st.search, before = box:GetText(), synced = pane.syncedText,
-            run = st.run, known = known }
-    elseif sample and not st.sample then
-        pane.sampleBox = nil
-        if liftSample(pane, sample, st, shows) then return end
-        shows = trim(box:GetText())
-    end
+    if followSample(pane, st, known) then return end
+    local box = pane.box
+    local shows = trim(box:GetText())
     if not st.search then
         if pane.syncedText and shows == pane.syncedText then box:SetText("") end
         pane.syncedText = nil

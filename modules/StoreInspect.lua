@@ -31,10 +31,12 @@ local function linkID(link)
     return tonumber(link:match("|Hitem:(%d+)"))
 end
 
+local function asTable(v) return type(v) == "table" and v or nil end
+
 -- The item links of a read that are plain item links, and whether there is one.
 local function plainLinks(given)
     local items, any = {}, false
-    for slot, link in pairs(type(given) == "table" and given or {}) do
+    for slot, link in pairs(asTable(given) or {}) do
         link = plainText(link)
         if type(slot) == "number" and link and link:find("|Hitem:", 1, true) then
             items[slot], any = link, true
@@ -45,10 +47,18 @@ end
 
 -- Whether a read names an item in some slot without its link.
 local function namesItem(data)
-    for slot, id in pairs(type(data.ids) == "table" and data.ids or {}) do
+    for slot, id in pairs(asTable(data.ids) or {}) do
         if plainNumber(id) and data.slots and data.slots[slot] == "pending" then return true end
     end
     return false
+end
+
+-- Take the link known for `slot` into `items` when it is the same item's as `id`, or `id` cannot be told.
+local function keepKnown(items, known, slot, id)
+    local old = known[slot]
+    if items[slot] or not old then return end
+    id = plainNumber(id)
+    if id == nil or linkID(old) == id then items[slot] = old end
 end
 
 -- The slot states of a read laid over the links known before (`known`): a slot whose item has no link
@@ -56,20 +66,15 @@ end
 -- state too (the shirt: `ids` alone says it holds something). Answers the states (nil for a read with
 -- none) and true when a slot was still pending as it was READ, whatever link it kept.
 local function mergeSlots(data, items, known)
-    local ids = type(data.ids) == "table" and data.ids or {}
-    local function keep(slot)
-        local id, old = plainNumber(ids[slot]), known[slot]
-        if not items[slot] and old and (id == nil or linkID(old) == id) then items[slot] = old end
-    end
-    local given = type(data.slots) == "table" and data.slots or nil
+    local ids, given = asTable(data.ids) or {}, asTable(data.slots)
     for slot in pairs(ids) do
-        if not (given and given[slot]) then keep(slot) end
+        if not (given and given[slot]) then keepKnown(items, known, slot, ids[slot]) end
     end
     if not given then return nil end
     local slots, partial = {}, nil
     for slot, state in pairs(given) do
         if state == "pending" then partial = true end
-        if state ~= "empty" then keep(slot) end
+        if state ~= "empty" then keepKnown(items, known, slot, ids[slot]) end
         slots[slot] = items[slot] and "item" or state == "empty" and "empty" or "pending"
     end
     return slots, partial

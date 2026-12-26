@@ -608,6 +608,15 @@ local function addSighting(r, key, broke, sighting)
     return true
 end
 
+-- Lay a report's facts over `p`; answers whether one is news, and whether one breaks the cooldown.
+local function updateFacts(p, s, t, zone, level, guild)
+    local news = (level ~= nil and p.level == nil) or (guild ~= nil and p.guild == nil)
+    local broke = updateMilestones(p, level, guild, t)
+    news = putRank(p, guild, s.guildRank) or news
+    news = putRating(p, s.mplus, t) or news
+    return touch(p, t, zone) or news, broke
+end
+
 --- Record one sighting (spec §6.1-§6.3). `s` = { name, realm?, guid?, level?, guild?, race?, class?,
 --- sex?, title?, guildRank?, faction?, mplus?, zone, subzone?, source, t, by? }; `source` is
 --- who|nameplate|target|mouseover|group|inspect, `by` the character that saw it (default: the player's),
@@ -633,20 +642,14 @@ function Store.Record(s)
     end
     local guid, news = updateIdentity(p, name, realm, s)
     if guid then r.guids[guid] = key end
-    local level, guild = plainNumber(s.level), plainString(s.guild)
-    news = news or (level ~= nil and p.level == nil) or (guild ~= nil and p.guild == nil)
-    local broke = updateMilestones(p, level, guild, t)
-    news = putRank(p, guild, s.guildRank) or news
-    news = putRating(p, s.mplus, t) or news
-    local zone = plainText(s.zone)
-    news = touch(p, t, zone) or news
-
+    local zone, level, guild = plainText(s.zone), plainNumber(s.level), plainString(s.guild)
+    local learned, broke = updateFacts(p, s, t, zone, level, guild)
     local stored = addSighting(r, key, broke, {
         t = t, zone = zone, subzone = plainText(s.subzone), level = level, guild = guild, source = source,
         by = plainText(s.by) or NS.Compat.CharacterKey(),
     })
     if stored then p.seen = (p.seen or 0) + 1 end
-    if stored or news then changed(key) end
+    if stored or news or learned then changed(key) end
     return stored and "new" or "deduped"
 end
 
@@ -1252,6 +1255,25 @@ local function wantsCompact(r)
     return ro ~= nil and (ro.compact ~= nil or (ro.dead > 64 and ro.dead * 4 > ro.n))
 end
 
+-- Phase 2 for a pass over a cap: what goes, by the cutoffs of the caps that are over.
+local function startCaps(st)
+    st.phase, st.pos, st.removed = 2, 1, true
+    -- the people cap first: the sightings of the people it drops would still count toward the global
+    -- cap's cutoff, so with both over, this pass drops people and the next pass (Store.Prune starts it
+    -- at once) measures the sightings again. That second pass applies both, so people a note or a tag
+    -- keeps past the people cap never restart it again.
+    if st.people > Store.PEOPLE_CAP then
+        st.peopleCap = cutoffOf(st.phist, st.people - Store.PEOPLE_CAP, DAY)
+    end
+    if st.nearby > Store.NEARBY_CAP then st.nearbyCap = cutoffOf(st.nhist, st.nearby - Store.NEARBY_CAP, 1) end
+    if st.total <= Store.GLOBAL_CAP then return end
+    if st.peopleCap and not st.second then
+        st.again = true
+    else
+        st.capCutoff = cutoffOf(st.hist, st.total - Store.GLOBAL_CAP, 3600)
+    end
+end
+
 -- One bounded slice of the running pass; answers true when the pass has finished.
 local function pruneSlice(st, budgetMs, start)
     local r = st.root
@@ -1263,22 +1285,7 @@ local function pruneSlice(st, budgetMs, start)
     end
     if st.phase == 1 and (st.total > Store.GLOBAL_CAP or st.people > Store.PEOPLE_CAP
         or st.nearby > Store.NEARBY_CAP) then
-        st.phase, st.pos, st.removed = 2, 1, true
-        -- the people cap first: the sightings of the people it drops would still count toward the global
-        -- cap's cutoff, so with both over, this pass drops people and the next pass (Store.Prune starts it
-        -- at once) measures the sightings again. That second pass applies both, so people a note or a tag
-        -- keeps past the people cap never restart it again.
-        if st.people > Store.PEOPLE_CAP then
-            st.peopleCap = cutoffOf(st.phist, st.people - Store.PEOPLE_CAP, DAY)
-        end
-        if st.nearby > Store.NEARBY_CAP then st.nearbyCap = cutoffOf(st.nhist, st.nearby - Store.NEARBY_CAP, 1) end
-        if st.total > Store.GLOBAL_CAP then
-            if st.peopleCap and not st.second then
-                st.again = true
-            else
-                st.capCutoff = cutoffOf(st.hist, st.total - Store.GLOBAL_CAP, 3600)
-            end
-        end
+        startCaps(st)
         return false
     end
     if st.phase < 3 and wantsCompact(r) then

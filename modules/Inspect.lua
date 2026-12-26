@@ -301,6 +301,16 @@ local function learn(rd, field, v)
     return true
 end
 
+-- Read what only this read's own flight may answer: the talent trees and the PvP figures, and who asked.
+-- Answers whether anything changed.
+local function readFlight(rd, who)
+    local Compat = NS.Compat
+    local changed = false
+    if not rd.trees and current == rd.guid then changed = learn(rd, "trees", Compat.InspectTrees(rd.spec, who.class)) end
+    if not rd.pvp and honorIsTheirs(rd) then changed = learn(rd, "pvp", Compat.InspectPvP()) or changed end
+    return learn(rd, "nearby", rd.flight and rd.flight.nearby or nil) or changed
+end
+
 -- Read what is not gear: the level, the spec, the talents and the PvP figures, and who asked. Each answer
 -- once known stays, but the level, which the client may still raise. Answers whether anything changed.
 local function readFigures(rd, unit, who)
@@ -308,11 +318,7 @@ local function readFigures(rd, unit, who)
     local changed = learn(rd, "ilvl", Compat.InspectItemLevel(unit) or rd.ilvl)
     changed = learn(rd, "spec", rd.spec or Compat.InspectSpecID(unit)) or changed
     changed = learn(rd, "talents", rd.talents or Compat.InspectTalents(unit)) or changed
-    if not rd.trees and current == rd.guid then
-        changed = learn(rd, "trees", Compat.InspectTrees(rd.spec, who.class)) or changed
-    end
-    if not rd.pvp and honorIsTheirs(rd) then changed = learn(rd, "pvp", Compat.InspectPvP()) or changed end
-    changed = learn(rd, "nearby", rd.flight and rd.flight.nearby or nil) or changed
+    changed = readFlight(rd, who) or changed
     if rd.mplus == nil then rd.mplus = Compat.MythicPlusRating(unit) or false end
     who.mplus = rd.mplus or nil
     return changed
