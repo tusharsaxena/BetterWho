@@ -18,10 +18,11 @@ local _, NS = ...
 -- field is skipped and the rest stored; a secret name or GUID skips the whole sighting (spec §6.1).
 --
 -- WHERE CAPTURE IS OFF (spec §6.4): `capture.who` gates /who rows, `capture.world` every unit
--- source, `capture.capitals` the capital cities (defaults/Capitals.lua, per client) and
--- `capture.zones` the never-record list. While the capitals are recorded, `capture.skipCapitalPlates` still
--- drops their nameplates: walking through a capital is not meeting everyone in it. A target, a mouseover,
--- the group, an inspect and /who count there as anywhere. An excluded sighting stores nothing, not even last seen.
+-- source, `capture.cities` the capital cities (defaults/Capitals.lua, per client) and
+-- `capture.zones` the never-record list, which rules every source. In a capital "skipPlates", the default, drops
+-- the nameplates: walking through a capital is not meeting everyone in it. "lookups" drops every unit source, "all"
+-- none. Whatever it says, a /who row and what the player asks for by hand (`byHand`: the Better Who menu entry,
+-- its key, an inspect) are recorded there. An excluded sighting stores nothing, not even last seen.
 -- The zone tested is the sighting's: the player's for a unit, the row's for /who.
 --
 -- A NAMEPLATE THAT STAYS UP is reported once, as it appears. When it came and went goes to the store too
@@ -128,27 +129,20 @@ function Capture.IsCapital(zone)
     return k ~= nil and capitals()[k] == true
 end
 
---- Whether a sighting in `zone` from `source` is not recorded (spec §6.4): a capital city while *Record
---- in capital cities* is off, a nameplate there while *Ignore nameplates in capital cities* is on, or a
---- zone on the *Never record in these zones* list. Case and spacing do not matter; nil or a secret zone
---- is never excluded. With no source, only what holds for every source.
+--- Whether a sighting in `zone` from `source` is not recorded (spec §6.4): a zone on the *Never record in
+--- these zones* list, or a capital city by *In capital cities* (WHERE CAPTURE IS OFF). Case and spacing do not
+--- matter; nil or a secret zone is never excluded.
 --- @param zone string|nil
---- @param source string|nil
+--- @param source string
+--- @param byHand boolean|nil the player asked for this one
 --- @return boolean
-function Capture.IsExcludedFor(zone, source)
+function Capture.IsExcludedFor(zone, source, byHand)
     local k = norm(zone)
     if not k then return false end
-    if capitals()[k] and (setting("capitals") == false
-        or (source == "nameplate" and setting("skipCapitalPlates") ~= false)) then return true end
-    return neverZones()[k] == true
-end
-
---- Whether nothing at all is recorded in `zone` (IsExcludedFor with no source). The nearby inspect asks
---- this one: it notes only people the store knows, so a capital's nameplates make nobody new there.
---- @param zone string|nil
---- @return boolean
-function Capture.IsExcluded(zone)
-    return Capture.IsExcludedFor(zone, nil)
+    if neverZones()[k] then return true end
+    if byHand or source == "who" or not capitals()[k] then return false end
+    local choice = setting("cities")
+    return choice == "lookups" or (source == "nameplate" and choice ~= "all")
 end
 
 -- ── the sources ──────────────────────────────────────────────────────────────────────────────
@@ -170,16 +164,24 @@ function Capture.FromWho(info)
     })
 end
 
+local lastZone   -- the player's zone as the last unit in sight was read
+
+--- The player's zone as the last unit in sight was read. The nearby inspect hears the same event right after and
+--- asks this, so a crowd's events read the zone once.
+--- @return string|nil
+function Capture.LastZone() return lastZone end
+
 -- The sources whose units are asked for a Mythic+ rating.
 local RATED = { target = true, group = true, inspect = true }
 
 --- Record the player `unit` shows, from `source` (nameplate, target, mouseover, group, inspect), in
---- the player's zone and sub-zone. Answers the outcome as FromWho does; "skipped" for no unit, a
+--- the player's zone and sub-zone. `byHand` says the player asked for it (IsExcludedFor). Answers the outcome as FromWho does; "skipped" for no unit, a
 --- non-player, the player themself, a secret name or GUID, or a unit out of sight.
 --- @param unit string
 --- @param source string
+--- @param byHand boolean|nil
 --- @return string
-function Capture.FromUnit(unit, source)
+function Capture.FromUnit(unit, source, byHand)
     counters.seen = counters.seen + 1
     if NS.IsStoodDown() or setting("world") == false then return outcome("off") end
     local u = NS.Compat.UnitPlayer(unit)
@@ -187,7 +189,8 @@ function Capture.FromUnit(unit, source)
     local t = Capture.now()
     if source == "nameplate" then NS.Store.PlateUp(unit, u.guid, t) end
     local zone, subzone = NS.Compat.ZoneText()
-    if Capture.IsExcludedFor(zone, source) then return outcome("excluded") end
+    lastZone = zone
+    if Capture.IsExcludedFor(zone, source, byHand) then return outcome("excluded") end
     return outcome(NS.Store.Record{
         name = u.name, realm = u.realm, guid = u.guid, level = u.level, guild = u.guild, race = u.race,
         class = u.class, sex = u.sex, title = u.title, guildRank = u.guildRank, faction = u.faction,
@@ -237,7 +240,7 @@ end
 addon.OnCaptureInspect = function(_, _, guid)
     if NS.IsStoodDown() or type(guid) ~= "string" or NS.Compat.IsSecret(guid) then return end
     local unit = unitForGUID(guid)
-    if unit then Capture.FromUnit(unit, "inspect") end
+    if unit then Capture.FromUnit(unit, "inspect", NS.Inspect.ByHand(guid)) end
 end
 
 local function pruneStep()

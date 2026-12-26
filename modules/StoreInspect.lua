@@ -18,6 +18,8 @@ local _, NS = ...
 -- read of another one starts from nothing: neither the last inspect nor the statistics are theirs. `first` is when
 -- the first of them all was read, kept from the second on: whom you had inspected before (modules/UnitTip.lua).
 --
+-- THE LEVEL. `level` is the player's as it was read: another one now makes the inspect old (modules/Inspect.lua).
+--
 -- NEARBY. `nearby = true` marks an inspect only the nearby pass asked for. One made for any other reason
 -- clears it for good: a later nearby read refreshes that inspect and does not mark it again.
 --
@@ -162,9 +164,9 @@ local function newInspect(data, t, items, old)
 end
 
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
---- class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
+--- level?, class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
 --- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
---- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid, first }, replacing the last one, except that a
+--- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid, first, level }, replacing the last one, except that a
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
 --- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have
@@ -191,6 +193,7 @@ function Store.SetInspect(who, data)
     if parts.isAnother(p.stats, guid) then p.stats = nil end
     p.inspect = newInspect(data, t, items, old)
     p.inspect.guid, p.inspect.first = guid or old.guid, old.first or old.t
+    p.inspect.level = plainNumber(who.level)
     parts.changed(key)
     return key
 end

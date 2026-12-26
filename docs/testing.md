@@ -40,6 +40,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_groups` | groups with you: entries opened, continued and closed, the instance, other members' loot, the counts |
 | `test_inspect` | the inspect cache: the throttled queue, combat, the TTL, what lands on the person, items that load late and the slot states, foreign inspects, the timeout, the events |
 | `test_inspect_nearby` | whose talents and PvP figures a read may take, the wait for the honor event, the nearby pass behind the queue and its cap, its O(1) handler |
+| `test_inspect_when` | what sets off an automatic inspect, the looks for members and a target out of range and their end, a raid in a city staying cheap, a request by hand going first |
 | `test_inspect_stats` | the statistics read: one comparison at a time and whose answer it is, a takeover, the achievement window, combat, the timeout, the boss list, secret answers, the stand-down |
 | `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the sections and the boss kills, each client's list |
 | `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |

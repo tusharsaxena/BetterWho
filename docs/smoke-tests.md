@@ -14,7 +14,7 @@ theme, and a retired number is never reused.
 |---|---|---|---|
 | INSTALL-1..6 | Install | Both | Load on both clients, the first-run skin picker, the upgrade of an older history |
 | SLASH-1..3 | Slash | Both | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
-| WINDOW-1..14 | Window | Both | Toggle, position, size, lock, fold, the key binding, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size |
+| WINDOW-1..15 | Window | Both | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size |
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
@@ -25,7 +25,7 @@ theme, and a retired number is never reused.
 | SAVED-1..15 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
-| SETTINGS-1..23 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's |
+| SETTINGS-1..24 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's |
 | TEST-1..18 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the popup and the windows over the cards, the sample party summary and stars |
 | SIM-1..10 | Simulator | Both | The simulator's panel, the Sim mode row, the four scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..1 | State | Both | Disable and enable |
@@ -34,7 +34,7 @@ theme, and a retired number is never reused.
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
 | GROUPS-1..3 | Groups | Both | Groups with you: entries opened and closed, loot other members receive, where each happened |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
+| INSPECT-1..24 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
 | HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
@@ -213,6 +213,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Fold and expand the window where it was dropped, then again docked beside the Who list.
 - **Expect:** It folds to its title bar and comes back at the same size and place both times.
+- **Result:**
+
+### WINDOW-15
+
+- **Client:** Both
+- **Do:** In General > Keybindings (or the game's own Keybindings) bind *Look up your target*. Press it with another player targeted, with a creature targeted, with nothing targeted, and in combat with a player targeted. Then `/bwho disable` and press it again.
+- **Expect:** It has no key at first. On a player the popup card opens and their gear follows a moment later, in combat only after the fight. With no player targeted one chat line says to target another player first. Disabled, one line says so. No Lua error.
 - **Result:**
 
 ## Ways in
@@ -1112,8 +1119,8 @@ theme, and a retired number is never reused.
 ### SETTINGS-3
 
 - **Client:** Both
-- **Do:** Capture > General: untick *Record in capital cities*, stand in Stormwind City (Orgrimmar on the Horde) near other players and target two of them, then open the History tab. Tick it again and target two others.
-- **Expect:** *Ignore nameplates in capital cities* is grayed while it is off, and nobody met in the city is added. Once it is back on, the two you target are.
+- **Do:** Capture > General: set *In capital cities* to *Only players you look up*, stand in Stormwind City (Orgrimmar on the Horde) near other players you have not met, target two of them and mouse over a third, then open the History tab. Now look three others up: shift-click a name in chat, right-click a unit > Better Who, and `/who` a name. Inspect a fourth by hand. Look at History again and put the setting back.
+- **Expect:** The two targets and the third are not added. The three you looked up and the one you inspected are.
 - **Result:**
 
 ### SETTINGS-4
@@ -1126,8 +1133,8 @@ theme, and a retired number is never reused.
 ### SETTINGS-5
 
 - **Client:** Both
-- **Do:** Add a zone to Never record, set *Sighting cooldown* to 600 and untick *Ignore nameplates in capital cities*, then press the Capture page's **Defaults**; press No, then press it again and press Yes.
-- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list, puts the cooldown back to 3600 and ticks *Ignore nameplates in capital cities*.
+- **Do:** Add a zone to Never record, set *Sighting cooldown* to 600 and *In capital cities* to *Everyone*, then press the Capture page's **Defaults**; press No, then press it again and press Yes.
+- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list, puts the cooldown back to 3600 and *In capital cities* to *Everyone but nameplates*.
 - **Result:**
 
 ### SETTINGS-6
@@ -1196,8 +1203,8 @@ theme, and a retired number is never reused.
 ### SETTINGS-15
 
 - **Client:** Both
-- **Do:** With the defaults, stand in a capital city with nameplates on for a minute, then open History. Target a player there and mouse over another. Untick Capture > General > *Ignore nameplates in capital cities*, walk through the crowd and look again. Tick it.
-- **Expect:** At first no new row has that city from a nameplate; the two you pointed at are added. Unticked, the crowd is recorded. Outside the capitals nameplates count either way.
+- **Do:** With the defaults, stand in a capital city with nameplates on for a minute, then open History. Target a player there and mouse over another. Set Capture > General > *In capital cities* to *Everyone*, walk through the crowd and look again. Put it back.
+- **Expect:** At first no new row has that city from a nameplate; the two you pointed at are added. With *Everyone*, the crowd is recorded. Outside the capitals nameplates count either way.
 - **Result:**
 
 ### SETTINGS-16
@@ -1254,6 +1261,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Type `/bwho set tooltip.modifier alt`, `/bwho set tooltip.modifier sideways` and `/bwho set party.minMinutes 99`. Set both back afterwards.
 - **Expect:** The first applies, the second is refused, and the third never goes past 30.
+- **Result:**
+
+### SETTINGS-24
+
+- **Client:** Both
+- **Do:** On a profile from an older build with *Record in capital cities* unticked, and one with only *Ignore nameplates in capital cities* unticked, log in with this build and look at Capture > General on each.
+- **Expect:** *In capital cities* reads *Only players you look up* on the first and *Everyone* on the second. A profile where neither was changed reads *Everyone but nameplates*. Its tooltip says what still works in a city. It is grayed while *Record in the open world* is off.
 - **Result:**
 
 ## Test mode
@@ -1526,7 +1540,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** In a capital city join a group, inspect a player by hand, and run a `/who` for the city.
-- **Expect:** All of them are recorded there: only nameplates are ignored.
+- **Expect:** All of them are recorded there: by default only nameplates are left out.
 - **Result:**
 
 ## Groups
@@ -1749,8 +1763,8 @@ theme, and a retired number is never reused.
 
 - **Client:** Retail
 - **Do:** On Retail, target a player and start a fight before the inspect is sent (or target one in combat); `/bwho diagnostics` in combat and again after it. Then open Blizzard's inspect window on a player (right-click > Inspect) and target another player while it is open.
-- **Expect:** No Lua error and no secret-value error. Nothing is sent in combat (`sent` does not grow until combat ends, and an automatic request made in combat is not sent at all). With Blizzard's inspect window open, Better Who sends nothing and the window keeps its player; the player it shows is stored too (`stored` grows).
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** No Lua error and no secret-value error. Nothing is sent in combat (`sent` does not grow until combat ends); a second or so after the fight the player you still target is asked for. With Blizzard's inspect window open, Better Who sends nothing and the window keeps its player; the player it shows is stored too (`stored` grows).
+- **Result:**
 
 ### INSPECT-3
 
@@ -1791,7 +1805,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Stand still in a crowded place outside the capitals with nameplates on, out of combat, for three minutes, targeting nobody. `/bwho diagnostics` at the start and the end. Open the cards of a few players near you. Then do the same in a capital city.
-- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents. In the capital only players already in your history are inspected, so it may not grow at all.
+- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents. In the capital nobody is inspected from a nameplate, also nobody already in your history, so it does not grow.
 - **Result:**
 
 ### INSPECT-9
@@ -1869,6 +1883,41 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** In a capital city, inspect a player from their card and press **Forget** there within two seconds. Wait ten seconds beside them without targeting them, then look for them in History and with `/who`. Do the same with another player and Data > *Purge history…*.
 - **Expect:** Neither player comes back by themselves: no card, no statistics, not known in the search results. Inspected again, they are stored as new.
+- **Result:**
+
+### INSPECT-20
+
+- **Client:** Both
+- **Do:** Group with a player who is far away and has not been inspected in the last hour, `/bwho diagnostics`, then meet up and stay within a few steps for a minute without targeting them. `/bwho diagnostics` again.
+- **Expect:** The `inspect looks` line reads `waiting=true` while they are far away. Within a minute of meeting, their gear is on their card. Once every member is read it reads `waiting=false` and `looks` stops growing.
+- **Result:**
+
+### INSPECT-21
+
+- **Client:** Both
+- **Do:** With members not inspected in the last hour, or *Re-inspect delay* at 300 and five minutes gone, start a ready check. Do it again by finishing a fight, then by killing a dungeon boss.
+- **Expect:** Each time the members in range are inspected one after the other, out of combat only. Someone inspected within the delay is not asked again.
+- **Result:**
+
+### INSPECT-22
+
+- **Client:** Both
+- **Do:** Untick Card > *Inspect nearby players*. Without targeting them, let a player you have not inspected trade with you, and another ask you for a duel. Tick it again.
+- **Expect:** Each one's gear is on their card a few seconds later (probe P-WHEN).
+- **Result:**
+
+### INSPECT-23
+
+- **Client:** Both
+- **Do:** Inspect a friend who is about to level, let them gain the level within the hour, and target them again out of combat.
+- **Expect:** They are inspected again at once: the card's gear reads a few seconds old.
+- **Result:**
+
+### INSPECT-24
+
+- **Client:** Both
+- **Do:** In a raid in a capital city, with nameplates on, move about for some minutes, then press Inspect on the card of someone near you.
+- **Expect:** No stutter. The one you asked for by hand is read next, before the members still waiting.
 - **Result:**
 
 ## /who hooks

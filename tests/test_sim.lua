@@ -155,6 +155,7 @@ test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, 
     assertEqual(steps[2].detail, "8 new, 6 deduped", "six seen again inside the cooldown")
     assertEqual(steps[5].detail, "1 new, 0 deduped", "the level-up breaks the cooldown")
     assertEqual(steps[6].detail, "6 new, 0 deduped", "another zone is another sighting")
+    assertEqual(steps[7].detail, "0 new, 0 deduped", "a capital: nameplates are left out")
     local people = NS.SimHost.World().people
     local cap, ups = NS.Compat.MaxLevel(), 0
     for _, p in ipairs(people) do
@@ -189,6 +190,12 @@ test("testsim_group: a dungeon run opens entries, names the dungeon, records loo
     assertEqual(#person(3).groups[1].loot, 1, "the mage's loot")
     local tank = person(5)
     assertTrue(tank.inspect and next(tank.inspect.items) ~= nil, "the tank's gear from the inspect")
+    -- red under: a member out of range at the ready check who is never tried again
+    local now = NS.Inspect.now
+    NS.Inspect.now = function() return now() + 10 end   -- the spacing since the tank's
+    for _ = 1, 4 do M.__fireTimers() end
+    NS.Inspect.now = now
+    assertTrue(person(4).inspect ~= nil, "the healer's, read once in range")
 end))
 
 test("testsim_party: a dungeon run ends in the party summary, through the real engine", session(function()

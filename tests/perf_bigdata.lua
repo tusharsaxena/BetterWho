@@ -15,8 +15,8 @@
 --
 -- THE SCENARIOS (the plan's names; each prints its budget: lines):
 --   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
---                            frame (16 ms), new then deduped; plus one event alone (5 ms). *Ignore
---                            nameplates in capital cities* is off for it: on, its default, records none
+--                            frame (16 ms), new then deduped; plus one event alone (5 ms). *In capital
+--                            cities* is Everyone for it: its default records none
 --   load_150k                a fresh instance's OnInitialize + OnEnable over the full database as
 --                            BetterWhoDB, and its first record (50 ms, the load budget)
 --   prune_150k_chunked       NS.Store.Prune over the aged database at Capture.PRUNE_MS a slice,
@@ -196,8 +196,8 @@ local function nameplateBurst(ctx, full)
     local savedZone, savedSub = ctxz.zone, ctxz.subZone
     ctxz.zone, ctxz.subZone = "Orgrimmar", "Valley of Strength"
     local cap = NS.db.profile.capture
-    local savedSkip = cap.skipCapitalPlates
-    cap.skipCapitalPlates = false
+    local savedCities = cap.cities
+    cap.cities = "all"
     -- 300 players a frame, each new: Store.Record's new-person path, the interning and the message
     local function units(tag)
         for n = 1, 300 do
@@ -236,7 +236,7 @@ local function nameplateBurst(ctx, full)
     end
     for n = 1, 300 do mocks.__units["nameplate" .. n] = nil end
     ctxz.zone, ctxz.subZone = savedZone, savedSub
-    cap.skipCapitalPlates = savedSkip
+    cap.cities = savedCities
     NS.Store.Attach(before)
 end
 

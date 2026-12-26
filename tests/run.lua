@@ -144,6 +144,7 @@ Kit.run{
         "test_partyrun",
         "test_inspect",
         "test_inspect_nearby",
+        "test_inspect_when",
         "test_inspect_stats",
         "test_statistics",
         "test_talents",

@@ -73,12 +73,11 @@ spill rule).
 ## Sightings, groups and inspects
 
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
-  another language *Record in capital cities* off excludes nothing until the list carries that
-  language's names. The same list decides *Ignore nameplates in capital cities* and the capital clean-up, so on
-  such a client neither does anything.
-- *Ignore nameplates in capital cities* (on by default, feedback 2) leaves out the crowd you walk past: those
-  players are in no list until something else meets them (a target, the mouse, a group, a `/who`). A nearby
-  inspect there is made only of players already in the history.
+  another language *In capital cities* leaves nobody out until the list carries that
+  language's names, and the capital clean-up, which goes by the same list, finds nothing.
+- *In capital cities* leaves out nameplates by default: the crowd you walk past is in no list until something else
+  meets them (a target, the mouse, a group, a look-up), and no nearby inspect comes from a nameplate there. With
+  *Only players you look up* a target and the mouse add nobody either; groups with you are recorded all the same.
 - The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
   already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
   you, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
@@ -92,8 +91,10 @@ spill rule).
 - The inspect cache (builder's calls, BW-INSPECT): an automatic inspect runs only out of combat,
   with *Inspect automatically* (`capture.inspect`, the Card page) and *Record
   in the open world* on, and not again within *Re-inspect delay* (`capture.reinspect`, an hour by default) of the person's last inspect; a job whose
-  player has left, cannot be inspected or is out of range is dropped rather than retried (the next
-  target change or roster pass asks again). It is stored whatever the sighting exclusions say, and
+  player has left, cannot be inspected or is out of range leaves the queue. The target and the group members are
+  tried again for a while, everyone else at the next occasion. Someone asked for a duel by you is not inspected for it: the client
+  reports only the requests you receive. An inspect of a player already known is stored whatever the sighting
+  exclusions say; one of a stranger only where a target is recorded, or when made by hand. And
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are the
   points in each tree and each talent's rank on both clients, and the loadout string where the client makes one.
 - What a player's unit shows (the UX redesign's X1): the title, the guild rank and the faction come from a

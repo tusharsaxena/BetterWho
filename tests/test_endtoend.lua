@@ -337,7 +337,7 @@ end))
 test("endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates", world(function(w)
     local NS, ctx = w.NS, w.m.__context
     NS.SetByPath("capture.inspect", false)
-    NS.SetByPath("capture.skipCapitalPlates", false)
+    NS.SetByPath("capture.cities", "all")
     w.m.time = NS.Capture.now
     w.units.nameplate1, w.units.nameplate2 = daegun(), zul()
     ctx.zone, ctx.subZone = "Durotar", "Razor Hill"

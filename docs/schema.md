@@ -25,8 +25,8 @@
 | `tooltip.enabled`, `tooltip.combat`, `tooltip.modifier` | `true`, `true`, `"none"` | Tooltip > General's *Show in unit tooltips*, *Show in combat* and *Only while holding* (`"none"`, `"shift"`, `"ctrl"` or `"alt"`); read by `modules/UnitTip.lua` at each tooltip |
 | `tooltip.rating`, `tooltip.tags`, `tooltip.note`, `tooltip.groups`, `tooltip.seen`, `tooltip.gear`, `tooltip.raiderio` | `true` each | the switches under *Lines*, one a line (the Raider.IO score's row on Retail only). Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
-| `capture.who`, `capture.world`, `capture.capitals` | `true`, `true`, `true` | Capture > General's three Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source, sightings in capital cities (`defaults/Capitals.lua`) |
-| `capture.skipCapitalPlates` | `true` | Capture > General's *Ignore nameplates in capital cities*, under *Record in capital cities*; read by `NS.Capture.IsExcludedFor`: a nameplate in a capital records nobody, while a target, a group member, the player under the mouse, an inspect and a `/who` row there still count. With `capture.capitals` off nothing at all is recorded there, whatever this says |
+| `capture.who`, `capture.world` | `true`, `true` | Capture > General's two Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source |
+| `capture.cities` | `"skipPlates"` | Capture > General's *In capital cities* (`"all"` Everyone, `"skipPlates"` Everyone but nameplates, `"lookups"` Only players you look up); read by `NS.Capture.IsExcludedFor` for the zones of `defaults/Capitals.lua`. A `/who` row, a look-up and an inspect by hand are recorded there whatever it says; the zones never recorded still rule them all |
 | `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
 | `capture.inspect` | `true` | Card > Gear's *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
 | `capture.inspectNearby` | `true` | Card > Gear's *Inspect nearby players*, under *Inspect automatically*: the players on nameplates and under the mouse too, when no other inspect waits; with `capture.inspect` and `capture.world` cached as one flag, `NS.Inspect.NEARBY_ON`, by `NS.PageRows.ApplyCache` (each row's onChange), which `NS.Inspect.Nearby` reads |
@@ -65,7 +65,7 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (4) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (6) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
@@ -153,6 +153,7 @@ tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, 
 honor level, the honorable kills and Retail's ratings, a zero rating left out and `ratings` nil with none.
 A read that could not ask for them keeps the last ones; the trees go when the specialization changes. `treesT`
 and `pvp.t` are when each was read, so the card dates one older than `t`.
+`level` is the player's level at the read, nil when the client hid it: at another level the inspect counts as old.
 `nearby` is `true` while only the nearby pass has inspected the person; an inspect of the target, the
 group or by hand clears it for good. All of these are absent from an older inspect. At most
 `NS.Store.NEARBY_CAP` (500) nearby inspects are kept: see **Retention**.
@@ -254,4 +255,6 @@ and the profile copies are removed. Version 4 starts each person's `seen` from t
 least 1 for a person with a `firstSeen` or a `lastSeen`; a count already there is never lowered), raises a
 stored `window.size` under 1280 x 740, the first size of that version, to it in every profile (each dimension
 on its own, a larger one stays, and only once, so a window made smaller afterwards stays smaller), and turns a stored `window.tab`
-of `"saved"` into `"search"`.
+of `"saved"` into `"search"`. Version 6 puts `capture.cities` in the place of two checkboxes, in every profile:
+`capture.capitals` off becomes `"lookups"`, `capture.skipCapitalPlates` off (with the first on) `"all"`, and anything
+else the default, `"skipPlates"`; the two old keys are removed.

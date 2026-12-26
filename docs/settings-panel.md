@@ -3,7 +3,7 @@
 | Page | Covers |
 |---|---|
 | Ka0s Better Who (landing) | The logo, the tagline and the slash commands |
-| General | Master controls, the window fade, the skin and the key binding |
+| General | Master controls, the window fade, the skin and the key bindings |
 | Capture | Where sightings are recorded: the three Record switches, nameplates in capital cities, the sighting cooldown, the never-record zones |
 | Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
 | Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
@@ -22,11 +22,11 @@
     Sim mode, Debug console; then Reset position (the window, the popup card and the party summary) and Reset all settings.
   - *Window*: Fade windows, Fade in, Fade out (options-ui-§24).
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
-  - *Keybindings*: Toggle Better Who window.
+  - *Keybindings*: Toggle Better Who window, Look up your target (`NS.BINDINGS`, `modules/Window.lua`).
 - **Capture** (`settings/PageRows.lua`, `settings/Pages.lua`)
-  - *General*: Record from /who (`capture.who`), Record in the open world (`capture.world`), Record in
-    capital cities (`capture.capitals`), Ignore nameplates in capital cities (`capture.skipCapitalPlates`, on by
-    default, grayed while Record in capital cities or Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
+  - *General*: Record from /who (`capture.who`), Record in the open world (`capture.world`), In
+    capital cities (`capture.cities`, a dropdown: Everyone `all`, Everyone but nameplates `skipPlates`, the default,
+    Only players you look up `lookups`; grayed while Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
     step 300).
   - *Never record*: a host tab over `capture.zones`: the add box (Enter adds a typed zone), Add current
     zone, then one line per zone with Remove. The writer is `NS.PageRows.AddZone`, `AddCurrentZone` and
@@ -113,6 +113,7 @@
 | The chat's quiet time after a reply | `modules/WhoHook.lua` `Hook.GRACE` | 2 seconds | A value with no player meaning: it only covers a chat line that trails the reply | A player sees a stray `/who` line | 2026-12-25, BW-SETTINGS |
 | The nearby pass's pacing | `modules/Inspect.lua` `NEARBY_SPACING`, `NEARBY_QUEUE`, `HONOR_WAIT` | 10 seconds, 8 players, 1.5 seconds | Client limits on inspect traffic shared with every addon; the pass must never be felt | The client relaxes its inspect throttle | 2026-12-26, UX redesign X1 |
 | The nearby inspects kept | `modules/Store.lua` `Store.NEARBY_CAP` | 500 inspects | Keeps the saved file and its load small in a crowded city; anyone with a rating, a note, a tag of your own, a group with you or a fuller inspect is not counted | Players ask for more | 2026-12-26, UX redesign X1 |
+| When a missing target or member is tried again | `modules/InspectWhen.lua` `SOON`, `LOOK_EVERY`, `LOOK_MAX`, `TARGET_LOOKS`, `MISSES` | 1 second, 10 seconds, 60 seconds, 10 looks, 5 inspects | Client limits on inspect traffic shared with every addon; a look costs a walk over the group | The client relaxes its inspect throttle | 2026-12-26 |
 | The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
 | The statistics read's pacing | `modules/InspectStats.lua` `SPACING`, `READY_TIMEOUT`, `QUEUE_CAP`, `STEP` | 1 second, 5 seconds, 10 players, 40 figures a frame | The client has one comparison, shared with its own window and every addon; the read must never be felt | The client relaxes it | 2026-12-26, feedback 2 (builder's call) |
 | The talents read a frame | `modules/Talents.lua` | 40 nodes | A frame-budget value with no player meaning | The perf budgets change | 2026-12-26, feedback 2 (builder's call) |

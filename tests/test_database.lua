@@ -118,3 +118,40 @@ test("database: v4 raises a small stored window to 1280 x 740 in every profile, 
     iNS:RunMigrations()
     assertEqual(P.Small.window.size[1], 700)
 end)
+
+test("database: v6 turns the two city checkboxes into In capital cities, in every profile", function()
+    local iNS = T.enableAddon()
+    local g, sv = iNS.db.global, iNS.db.sv
+    local P = sv.profiles
+    P.Off     = { capture = { capitals = false } }
+    P.OffAll  = { capture = { capitals = false, skipCapitalPlates = false } }
+    P.All     = { capture = { skipCapitalPlates = false, cooldown = 600 } }
+    P.Plain   = { capture = { cooldown = 600 } }
+    P.Said    = { capture = { capitals = true, skipCapitalPlates = true } }
+    P.Bare    = {}
+    P.Odd     = { capture = "?" }
+    -- the active profile holds the new default already, as AceDB fills it in at load
+    iNS.db.profile.capture.capitals = false
+    g.schemaVersion = 4
+    iNS:RunMigrations()
+    -- red under: a step that reads the active profile alone, or leaves the filled-in default standing
+    assertEqual(iNS.db.profile.capture.cities, "lookups", "the active profile")
+    assertEqual(iNS.db.profile.capture.capitals, nil)
+    assertEqual(P.Off.capture.cities, "lookups")
+    assertEqual(P.OffAll.capture.cities, "lookups", "capitals off ruled over the nameplates")
+    assertEqual(P.All.capture.cities, "all")
+    assertEqual(P.All.capture.skipCapitalPlates, nil, "the old keys are gone")
+    assertEqual(P.All.capture.cooldown, 600, "nothing else moves")
+    assertEqual(P.Plain.capture.cities, nil, "nothing stored: the default")
+    assertEqual(P.Said.capture.cities, "skipPlates")
+    assertEqual(P.Said.capture.capitals, nil)
+    assertEqual(P.Bare.capture, nil)
+    assertEqual(P.Odd.capture, "?")
+    assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
+    assertTrue(iNS.SCHEMA_VERSION >= 6)
+    -- again, once a choice was made since: it stands
+    P.All.capture.cities = "lookups"
+    g.schemaVersion = 4
+    iNS:RunMigrations()
+    assertEqual(P.All.capture.cities, "lookups")
+end)

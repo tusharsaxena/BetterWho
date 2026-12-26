@@ -17,12 +17,13 @@ local FEATURE_PAGES = { "capture", "search", "card", "hooks", "party", "tooltip"
 -- Every feature row's path and the value the addon used before the row existed (§26): the literal
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
 -- its feature, on by default as the UX redesign's spec sets it (2026-12-26); Read
--- statistics when inspecting and Ignore nameplates in capital cities as the second feedback round does. The party
+-- statistics when inspecting as the second feedback round does; In capital cities starts where the two
+-- checkboxes it replaced stood. The party
 -- summary's and the unit tooltip's came with their features too, on as the owner ruled (2026-12-26).
 local TODAY = {
-    ["capture.who"] = true, ["capture.world"] = true, ["capture.capitals"] = true,
+    ["capture.who"] = true, ["capture.world"] = true, ["capture.cities"] = "skipPlates",
     ["capture.cooldown"] = 3600, ["capture.inspect"] = true, ["capture.reinspect"] = 3600,
-    ["capture.inspectNearby"] = true, ["capture.statistics"] = true, ["capture.skipCapitalPlates"] = true,
+    ["capture.inspectNearby"] = true, ["capture.statistics"] = true,
     ["search.replyTimeout"] = 5,
     ["hooks.who"] = true, ["hooks.whoFrame"] = true, ["hooks.shiftClick"] = true, ["hooks.chatMenu"] = true,
     ["hooks.unitMenu"] = true, ["hooks.applicant"] = true,
@@ -90,7 +91,7 @@ test("settings: every feature row defaults to what the addon did before the row 
     end
     local zones = NS.FindSchemaRow("capture.zones")
     assertTrue(zones ~= nil and type(zones.default) == "table" and #zones.default == 0, "the zone list starts empty")
-    assertEqual(seen, 38)
+    assertEqual(seen, 37)
 end)
 
 test("settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number", function()
@@ -208,19 +209,27 @@ test("settings: Read statistics when inspecting depends on Inspect automatically
     end
 end)
 
-test("settings: Ignore nameplates in capital cities follows Record in capital cities and depends on it", function()
+test("settings: In capital cities is one dropdown of three choices, and says what still works there", function()
     local NS = T.enableAddon()
     local paths = {}
     for _, r in ipairs(rowsOn(NS, "capture")) do paths[#paths + 1] = r.path end
-    assertEqual(table.concat(paths, ","),
-        "capture.who,capture.world,capture.capitals,capture.skipCapitalPlates,capture.cooldown,capture.zones")
-    local row = NS.FindSchemaRow("capture.skipCapitalPlates")
-    for _, path in ipairs({ "capture.capitals", "capture.world" }) do
-        assertFalse(row.disabledIf(row), "live while " .. path .. " is on")
-        NS.SetByPath(path, false)
-        assertTrue(row.disabledIf(row), "grayed while " .. path .. " is off")
-        NS.SetByPath(path, true)
+    assertEqual(table.concat(paths, ","), "capture.who,capture.world,capture.cities,capture.cooldown,capture.zones")
+    local row = NS.FindSchemaRow("capture.cities")
+    assertEqual(row.widget, "Dropdown")
+    local values = {}
+    for _, v in ipairs(row.values) do values[#values + 1] = v.value .. "=" .. v.text end
+    assertEqual(table.concat(values, "|"),
+        "all=Everyone|skipPlates=Everyone but nameplates|lookups=Only players you look up")
+    for _, word in ipairs({ "/who", "hift%-click", "menu entry", "key", "inspect" }) do
+        assertTrue(tipOf(row):find(word) ~= nil, "the tooltip names " .. word)
     end
+    assertFalse(row.disabledIf(row))
+    NS.SetByPath("capture.world", false)
+    assertTrue(row.disabledIf(row), "grayed while Record in the open world is off")
+    NS.SetByPath("capture.world", true)
+    NS.SetByPath("capture.cities", "all")
+    NS.Helpers.RestoreDefaults("capture")
+    assertEqual(NS.GetSetting("capture.cities"), "skipPlates", "the page's Defaults")
 end)
 
 test("settings: the three switches of a nearby inspect reach one resolved flag, on every route", function()
@@ -254,17 +263,17 @@ test("settings: the capture switches reach the capture", function()
     NS.SetByPath("capture.who", false)
     assertEqual(NS.Capture.FromWho({ name = "Zul", level = 10, zone = "Elwynn Forest" }), "off")
     NS.SetByPath("capture.who", true)
-    NS.SetByPath("capture.capitals", false)
-    assertTrue(NS.Capture.IsExcluded("Stormwind City"), "capitals off excludes Stormwind City")
-    NS.SetByPath("capture.capitals", true)
-    assertFalse(NS.Capture.IsExcluded("Stormwind City"))
+    NS.SetByPath("capture.cities", "all")
+    assertFalse(NS.Capture.IsExcludedFor("Stormwind City", "nameplate"))
+    NS.SetByPath("capture.cities", "lookups")
+    assertTrue(NS.Capture.IsExcludedFor("Stormwind City", "target"))
 end)
 
 test("settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam", function()
     local NS, m = T.enableAddon()
     local PR = NS.PageRows
     assertTrue(PR.AddZone("  Elwynn   Forest "), "a typed name")
-    assertTrue(NS.Capture.IsExcluded("elwynn forest"), "the capture reads the new list at once")
+    assertTrue(NS.Capture.IsExcludedFor("elwynn forest", "target"), "the capture reads the new list at once")
     assertFalse(PR.AddZone("ELWYNN FOREST"), "a repeat in another case is refused")
     assertFalse(PR.AddZone("   "), "an empty name is refused")
     m.GetRealZoneText = function() return "Duskwood" end
@@ -274,7 +283,7 @@ test("settings: the zone list adds by name or the current zone, refuses a repeat
     assertTrue(PR.RemoveZone(1))
     -- red under: an in-place table.remove (the capture's set is rebuilt only for a new table or length)
     assertTrue(NS.db.profile.capture.zones ~= before, "a fresh table written through the seam")
-    assertFalse(NS.Capture.IsExcluded("Elwynn Forest"))
+    assertFalse(NS.Capture.IsExcludedFor("Elwynn Forest", "target"))
     assertEqual(table.concat(NS.GetSetting("capture.zones"), "|"), "Duskwood")
     PR.RemoveZone(1)
 end)

@@ -259,6 +259,18 @@ and a Druid. Assumed: Warrior Arms, Fury, Protection; Paladin Holy, Protection, 
 Shadow; Shaman Elemental, Enhancement, Restoration; Druid Balance, Feral Combat, Restoration (`TREE_ROLES` in
 `modules/PartyRun.lua`). Another order gives wrong Tank and Healer tags to players the group gave no role. Result:
 
+**P-WHEN. What sets off an inspect.** On Forever and on Retail type
+`/run local f=CreateFrame("Frame") for _,e in ipairs{"READY_CHECK","TRADE_SHOW","DUEL_REQUESTED"} do print(e,pcall(f.RegisterEvent,f,e)) end f:SetScript("OnEvent",function(_,e,a) print(e,a,UnitName("npc")) end)`.
+Read whether the three names print `true`. Then have another player start a ready check, trade with you and ask you
+for a duel, one from another realm too on Retail. Assumed: `TRADE_SHOW` prints the other player's name as the unit
+`npc`, and `DUEL_REQUESTED` the challenger's name, with `-Realm` for another realm and with the surname on Forever
+(`modules/InspectWhen.lua`). An event or a name that differs costs that one inspect, nothing else. Result:
+
+**P-INSPECTWINDOW. Whom Blizzard's inspect window shows.** On Forever and on Retail, open the game's inspect window on
+your target and type `/dump InspectFrame.unit, UnitName(InspectFrame.unit)`. Assumed: a unit that names that player
+(`Compat.InspectWindowGUID`). Without it, a stranger inspected in that window is not recorded in a capital while
+*In capital cities* is *Only players you look up*. Result:
+
 ## The unit tooltip
 
 **P-TIP. The game's unit tooltip.** On Forever and on Retail, type

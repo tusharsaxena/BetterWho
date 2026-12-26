@@ -34,6 +34,8 @@ local function state(out)
     local i, q = NS.Inspect.Counters(), NS.Inspect.QueueState()
     out:add(TAG, "inspect requested=%s sent=%s stored=%s timeouts=%s queued=%s inFlight=%s", i.requested, i.sent,
         i.stored, i.timeouts, q.queued, q.inFlight ~= nil)
+    local w = NS.InspectWhen.State()
+    out:add(TAG, "inspect looks=%s waiting=%s", w.looks, w.waiting)
     out:add(TAG, "nearby inspects sent=%s noted=%s kept=%s cap=%s", i.nearby, q.nearby, NS.Store.NearbyCount(),
         NS.Store.NEARBY_CAP)
     local s, people, layouts = NS.InspectStats.Counters(), NS.Store.StatisticsCount()
