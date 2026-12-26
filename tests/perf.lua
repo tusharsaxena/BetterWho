@@ -35,14 +35,20 @@ NS.addon:OnEnable()
 -- tabs and the card in M3 to M5 (windowOpen 835974 / 904134 bytes and 297 / 282 calls, Retail / WoW
 -- Forever), the repaint and the fold their tab paint (1720, 2991), and test mode now lays the sample
 -- world over the store (960973 / 883603 bytes, 694 calls); the larger plus about 2%.
--- reportDiagnostics re-pinned 2026-12-26: the report's nearby inspects line (66150).
+-- All five re-pinned 2026-12-26 (the UX redesign and the second feedback round), the larger client plus
+-- about 2%. windowOpen: 81 frames where there were 51, the start page's two tables with their headers and
+-- bands, more results columns and the Clear button (1312092 / 1370540 bytes, 444 / 436 calls, most of them
+-- the skin's GetLocale for each new text). windowRepaint: those tables painted (1840); windowFold fell to 2542,
+-- a paint building the runner's state once. testModeToggle: 65 sample people and 239 sightings where there
+-- were 45 and 162, with titles, ranks, talents and PvP figures (1514257 / 1481436 bytes, 1043 calls).
+-- reportDiagnostics: the nearby inspects and statistics lines (68176 / 68187).
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 922300, api = 303 } })
-B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 1800, api = 1 } })
-B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 3100, api = 3 } })
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 980200, api = 708 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 67500, api = 6 } })
+B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 1398000, api = 453 } })
+B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 1900, api = 1 } })
+B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 2600, api = 3 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1544600, api = 1064 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 69600, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 if NS.Window.IsFolded() then NS.Window.ToggleFold() end
 

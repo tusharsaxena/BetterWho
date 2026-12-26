@@ -15,7 +15,8 @@
 --
 -- THE SCENARIOS (the plan's names; each prints its budget: lines):
 --   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
---                            frame (16 ms), new then deduped; plus one event alone (5 ms)
+--                            frame (16 ms), new then deduped; plus one event alone (5 ms). *Ignore
+--                            nameplates in capital cities* is off for it: on, its default, records none
 --   load_150k                a fresh instance's OnInitialize + OnEnable over the full database as
 --                            BetterWhoDB, and its first record (50 ms, the load budget)
 --   prune_150k_chunked       NS.Store.Prune over the aged database at Capture.PRUNE_MS a slice,
@@ -57,6 +58,11 @@ local P = {}
 -- and list having two more menus and columns, and a repaint paints the two more menus (1,540).
 -- insightsLayout re-pinned 2026-12-26 (the second feedback round): six more sections, the heatmap's legend and a
 -- first draw of their pooled bars (4,276,419 bytes, 1,673 calls), plus 2%.
+-- guildsOpen and load re-pinned 2026-12-26 (the UX redesign and the second feedback round), plus 2%: the Guilds
+-- tab opens with 60 frames where it had 53, the Grouped and Usual zone columns among them (1,075,557 / 1,076,661
+-- bytes, 342 / 338 calls); a fresh install's load shows the window over the sample world for the skin picker, and
+-- both grew (5,531,566 / 5,553,784 bytes; tests/perf.lua, windowOpen and testModeToggle). The roster it builds
+-- over the 30,000 people is the same 1,835,400 bytes.
 P.CEILINGS = {
     burstNew       = { bytes = 1445000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -71,13 +77,13 @@ P.CEILINGS = {
     insightsOpen   = { bytes = 3750000, api = 1690 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
     insightsLayout = { bytes = 4362000, api = 1707 },
-    guildsOpen     = { bytes = 1040000, api = 330 },
+    guildsOpen     = { bytes = 1098200, api = 349 },
     guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
     guildsNoGuild  = { bytes = 30200000, api = 100, steps = 75 },
     prune          = { bytes = 46000, api = 3, steps = 70 },
     pruneCap       = { bytes = 88500, api = 3, steps = 155 },
-    load           = { bytes = 4580000 },
+    load           = { bytes = 5664900 },
 }
 
 local DAY = 86400
@@ -181,6 +187,9 @@ local function nameplateBurst(ctx, full)
     local ctxz = mocks.__context
     local savedZone, savedSub = ctxz.zone, ctxz.subZone
     ctxz.zone, ctxz.subZone = "Orgrimmar", "Valley of Strength"
+    local cap = NS.db.profile.capture
+    local savedSkip = cap.skipCapitalPlates
+    cap.skipCapitalPlates = false
     -- 300 players a frame, each new: Store.Record's new-person path, the interning and the message
     local function units(tag)
         for n = 1, 300 do
@@ -219,6 +228,7 @@ local function nameplateBurst(ctx, full)
     end
     for n = 1, 300 do mocks.__units["nameplate" .. n] = nil end
     ctxz.zone, ctxz.subZone = savedZone, savedSub
+    cap.skipCapitalPlates = savedSkip
     NS.Store.Attach(before)
 end
 
