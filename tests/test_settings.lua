@@ -15,7 +15,7 @@ local FEATURE_PAGES = { "capture", "search", "card", "hooks", "recruit", "data" 
 
 -- Every feature row's path and the value the addon used before the row existed (§26): the literal
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
--- its feature, on by the owner's request (the UX redesign, 2026-12-26).
+-- its feature, on by default as the UX redesign's spec sets it (2026-12-26).
 local TODAY = {
     ["capture.who"] = true, ["capture.world"] = true, ["capture.capitals"] = true,
     ["capture.cooldown"] = 3600, ["capture.inspect"] = true, ["capture.reinspect"] = 3600,

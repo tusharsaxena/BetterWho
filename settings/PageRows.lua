@@ -6,7 +6,7 @@ local _, NS = ...
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
 -- what the modules read before the rows existed; the two new knobs, Reply timeout and Re-inspect
 -- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s). Inspect nearby players
--- is a new feature's switch, on by the owner's request (2026-12-26).
+-- is a new feature's switch, on by default as the UX redesign's spec sets it (2026-12-26).
 --
 -- THE CACHES (options-ui-§29). Reply timeout and Re-inspect delay are read on timers and events, so
 -- they are cached on the modules' own fields (NS.WhoRunner.TIMEOUT, NS.Hooks.REPLY_WINDOW,
