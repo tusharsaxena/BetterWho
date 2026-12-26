@@ -440,6 +440,17 @@ test("store_stats_inspect: the size estimate counts a stored inspect", fresh(fun
     assertTrue(Store.Stats().bytes >= before + #link, "the link's bytes are in it")
 end))
 
+test("store_charclass_person: a character that never logged in with the addon takes the class it was seen with", fresh(function()
+    local me = NS.Compat.RegionalNames() and "Mina Redfern" or "Mina - Argent Dawn"
+    assertEqual(Store.CharClass(me), nil)
+    Store.Record(NS.Compat.RegionalNames() and sighting{ name = me, class = "DRUID" }
+        or sighting{ name = "Mina", realm = "Argent Dawn", class = "DRUID" })
+    -- red under: the login stamp alone
+    assertEqual(Store.CharClass(me), "DRUID")
+    Store.SetCharClass(me, "MAGE")
+    assertEqual(Store.CharClass(me), "MAGE", "the stamp of its own login wins")
+end))
+
 test("store_charclass: the player's character is stamped at login with its class", function()
     local iNS = T.enableAddon()
     local me = iNS.Compat.CharacterKey()

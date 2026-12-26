@@ -34,6 +34,10 @@ local function state(out)
         i.stored, i.timeouts, q.queued, q.inFlight ~= nil)
     out:add(TAG, "nearby inspects sent=%s noted=%s kept=%s cap=%s", i.nearby, q.nearby, NS.Store.NearbyCount(),
         NS.Store.NEARBY_CAP)
+    local s, people, layouts = NS.InspectStats.Counters(), NS.Store.StatisticsCount()
+    out:add(TAG, "statistics asked=%s stored=%s timeouts=%s lost=%s queued=%s people=%s", s.asked, s.stored, s.timeouts,
+        s.lost, s.queued, people)
+    out:add(TAG, "talents ranks=%s layouts=%s", i.ranks, layouts)
 end
 
 local function skin(out)

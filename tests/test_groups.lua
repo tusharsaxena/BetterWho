@@ -103,6 +103,36 @@ test("groups_open_close", fresh(function(tick)
     assertEqual(dae[2].stop, T0 + 1800)
 end))
 
+test("groups_places: an entry and each item keep the zone and the sub-zone, an old one still reads", fresh(function(tick)
+    M.__context.subZone = "Goldshire"
+    party({ member() })
+    Groups.Sync()
+    local entry = Groups.For(DAE())[1]
+    assertEqual(entry.zone, "Elwynn Forest")
+    assertEqual(entry.sub, "Goldshire")
+    -- the dungeon names the entry, so the sub-zone is the dungeon's
+    M.__context.inInstance, M.__context.instanceType = true, "party"
+    M.__context.instanceName, M.__context.zone, M.__context.subZone = "The Deadmines", "The Deadmines", "Mast Room"
+    NS.addon.OnGroupsWorld(NS.addon, "PLAYER_ENTERING_WORLD")
+    entry = Groups.For(DAE())[1]
+    assertEqual(entry.where, "The Deadmines")
+    -- red under: a sub-zone of the city the group was formed in
+    assertEqual(entry.sub, "Mast Room")
+    tick(30)
+    M.__context.subZone = "Ironclad Cove"
+    NS.addon.OnGroupsLoot(NS.addon, "CHAT_MSG_LOOT", ("%s receives loot: %s."):format("Dae'gun-ArgentDawn", SWORD))
+    local item = Groups.For(DAE())[1].loot[1]
+    assertEqual(item[2], SWORD)
+    assertEqual(item[3], "The Deadmines")
+    assertEqual(item[4], "Ironclad Cove")
+    -- an entry stored before places were kept
+    Store.Person(DAE()).groups[1] = { start = T0, stop = T0 + 5, zone = "Westfall", loot = { { T0, CLOTH } } }
+    entry = Groups.For(DAE())[1]
+    assertEqual(entry.where, "Westfall")
+    assertEqual(entry.sub, nil)
+    assertEqual(entry.loot[1][3], nil)
+end))
+
 test("groups_loot_other_member", fresh(function(tick)
     -- chat names a member from another realm "Name-Realm" (the realm without spaces) and one from
     -- the player's own realm by the bare name

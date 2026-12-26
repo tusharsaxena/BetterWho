@@ -1,0 +1,348 @@
+local _, NS = ...
+-- modules/InspectStats.lua: NS.InspectStats, an inspected player's statistics (defaults/Statistics.lua says
+-- which), read through the client's achievement comparison and stored on the person (Store.SetStatistics).
+--
+-- WHEN. modules/Inspect.lua hands over each player once their inspect is read and over (After), so this never
+-- delays or costs the gear, the talents or the PvP figures; it covers every kind of inspect. Not with
+-- `capture.statistics` off, and not again within the inspect's own TTL of the last read. The next player is
+-- asked for SPACING seconds after the last at least.
+--
+-- WHOSE FIGURES. The client compares with one player at a time and its answers name nobody. So a comparison is
+-- asked for only out of combat, while Blizzard's achievement window is shut and nobody else's comparison is
+-- up, and only on a unit that still holds the player's GUID. It is read once INSPECT_ACHIEVEMENT_READY names
+-- that same GUID. HookComparison tells when anyone else starts or ends one: ours is then lost, whatever it had
+-- read is dropped, and the player waits for another turn. What is asked for and gets no answer in
+-- READY_TIMEOUT seconds is given up.
+--
+-- LETTING GO. The comparison is cleared after the read, the timeout and the stand-down, but never when it is
+-- not ours any more, nor while the achievement window is open: that window ends its own.
+--
+-- THE READ takes STEP statistics a frame, some 70 on WoW Forever and 130 on Retail; the ids of the boss kills
+-- are listed by the client, once a session, in the same steps.
+--
+-- WAITING. In combat, behind the window or behind another's comparison a player waits KEEP seconds at most,
+-- QUEUE_CAP of them, the newest. Then the next inspect of them asks again.
+
+NS.InspectStats = NS.InspectStats or {}
+local IS = NS.InspectStats
+
+local TAG = "Inspect"
+
+IS.SPACING       = 1    -- seconds between two comparisons asked for
+IS.READY_TIMEOUT = 5    -- seconds to wait for INSPECT_ACHIEVEMENT_READY
+IS.RECHECK       = 3    -- seconds between looks while the window or another's comparison is up
+IS.FOREIGN_HOLD  = 30   -- seconds another's comparison counts as up when nobody ends it
+IS.KEEP          = 60   -- seconds a player waits for a turn at most
+IS.QUEUE_CAP     = 10
+IS.STEP          = 40   -- statistics listed or read a frame
+
+local addon = NS.addon
+
+local queue, flight = {}, nil    -- { guid, unit, at }; the one asked for, with its read's progress
+local lastAsk, foreign           -- when the last one was asked for; when someone else's began
+local acting = false             -- true inside a call of our own, so the hook knows it
+local bosses, listing            -- the boss statistics' ids once listed, and the listing in progress
+local timers = {}
+local counters = { asked = 0, stored = 0, timeouts = 0, lost = 0 }
+
+--- The session's counts for the diagnostics report: { asked, stored, timeouts, lost (taken over, in combat or
+--- gone before the read ended), queued }.
+--- @return table
+function IS.Counters()
+    local out = { queued = #queue }
+    for k, v in pairs(counters) do out[k] = v end
+    return out
+end
+
+local function cancel(name)
+    if timers[name] then addon:CancelTimer(timers[name]) end
+    timers[name] = nil
+end
+
+local function after(name, delay, fn)
+    if timers[name] then return end
+    timers[name] = addon:ScheduleTimer(function()
+        timers[name] = nil
+        fn()
+    end, delay)
+end
+
+local function isOn()
+    local capture = NS.db and NS.db.profile.capture
+    return not (capture and capture.statistics == false)
+end
+
+local function now() return NS.Inspect.now() end
+
+-- ── reading a statistic ──────────────────────────────────────────────────────────────────────
+
+-- A whole number with or without separators between its thousands (a comma, a dot, an apostrophe or a space),
+-- or nil: a decimal is no count.
+local function whole(s)
+    s = s:match("^%s*(.-)%s*$")
+    if s:match("^%d+$") then return tonumber(s) end
+    local head, sep = s:match("^(%d%d?%d?)([,%.' ])%d%d%d")
+    if not head then return nil end
+    local digits = head
+    local rest = s:sub(#head + 1)
+    while rest ~= "" do
+        local group = rest:sub(1, 1) == sep and rest:match("^.(%d%d%d)")
+        if not group then return nil end
+        digits, rest = digits .. group, rest:sub(5)
+    end
+    return tonumber(digits)
+end
+
+local COINS = {
+    { mark = "\1", worth = 10000, art = "gold", letter = "g", symbol = "GOLD_AMOUNT_SYMBOL" },
+    { mark = "\2", worth = 100, art = "silver", letter = "s", symbol = "SILVER_AMOUNT_SYMBOL" },
+    { mark = "\3", worth = 1, art = "copper", letter = "c", symbol = "COPPER_AMOUNT_SYMBOL" },
+}
+
+-- A texture or an atlas as its coin's mark, or a byte no number holds.
+local function coinMark(art)
+    art = art:lower()
+    for _, c in ipairs(COINS) do
+        if art:find(c.art, 1, true) then return c.mark end
+    end
+    return "?"
+end
+
+local function plainPattern(s) return (s:gsub("%W", "%%%0")) end
+
+-- `s` with every coin, drawn or lettered, as its mark.
+local function markCoins(s)
+    s = s:gsub("|T(.-)|t", coinMark):gsub("|A(.-)|a", coinMark)
+    for _, c in ipairs(COINS) do
+        local symbol = NS.Compat.GlobalString(c.symbol)
+        if type(symbol) == "string" and not NS.Compat.IsSecret(symbol) and symbol ~= "" then
+            s = s:gsub("(%d)%s*" .. plainPattern(symbol), "%1" .. c.mark)
+        end
+        s = s:gsub("(%d)%s*" .. c.letter, "%1" .. c.mark)
+    end
+    return s
+end
+
+-- An amount of marked coins in copper, or nil when any of it is not one.
+local function copper(s)
+    local total, seen = 0, {}
+    local rest = s:gsub("([^\1\2\3]+)([\1\2\3])", function(amount, mark)
+        local n = whole(amount)
+        for _, c in ipairs(COINS) do
+            if c.mark == mark then
+                if not n or seen[mark] then return "?" end
+                seen[mark], total = true, total + n * c.worth
+            end
+        end
+        return ""
+    end)
+    if rest:find("%S") then return nil end
+    return total
+end
+
+--- A statistic as the client writes it, as a whole number, money in copper: "31,770", "4,812g 5s", coins drawn
+--- as textures or atlases. Nil for "--", an empty text and anything that is no such number.
+--- @param v string|number|nil
+--- @return number|nil
+function IS.Parse(v)
+    if type(v) == "number" then return v >= 0 and math.floor(v) or nil end
+    if type(v) ~= "string" then return nil end
+    local s = v:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    -- the spaces and the apostrophe other languages part thousands with
+    s = s:gsub("\194\160", " "):gsub("\226\128\175", " "):gsub("\226\128\137", " "):gsub("\226\128\153", "'")
+    s = markCoins(s)
+    if s:find("[\1\2\3]") then return copper(s) end
+    return whole(s)
+end
+
+-- ── what to read ─────────────────────────────────────────────────────────────────────────────
+
+-- List the next boss statistics; answers how many entries it looked at. A category the client answers empty
+-- (not loaded yet) is not kept, so the next read lists it again.
+local function listBosses(budget)
+    listing = listing or { category = 1, i = 1, out = {} }
+    local st, looked = listing, 0
+    local categories = NS.Statistics.Config().bosses
+    while looked < budget and categories[st.category] do
+        local category = categories[st.category]
+        if st.i > NS.Compat.StatisticCount(category) then
+            st.category, st.i = st.category + 1, 1
+        else
+            st.out[#st.out + 1] = NS.Compat.StatisticAt(category, st.i)
+            st.i, looked = st.i + 1, looked + 1
+        end
+    end
+    if categories[st.category] then return looked end
+    listing = nil
+    if #st.out > 0 then bosses = st.out end
+    return looked, st.out
+end
+
+-- The ids of one read: the rows' and the bosses'.
+local function idsOf(bossIDs)
+    local out = {}
+    for _, row in ipairs(NS.Statistics.Config().rows) do
+        out[#out + 1] = row.id
+        out[#out + 1] = row.played or row.lost
+    end
+    for _, id in ipairs(bossIDs) do out[#out + 1] = id end
+    return out
+end
+
+-- ── the flight ───────────────────────────────────────────────────────────────────────────────
+
+local pump
+
+-- The flight is over: the comparison let go when it is still ours to let go, and the next player's turn.
+local function endFlight(keepComparison)
+    flight = nil
+    cancel("ready")
+    cancel("step")
+    if not keepComparison and not NS.Compat.IsAchievementWindowShown() then
+        acting = true
+        NS.Compat.ClearComparison()
+        acting = false
+    end
+    if #queue > 0 then after("pump", IS.SPACING, pump) end
+end
+
+-- The flight was lost to combat, the window or someone else: its player waits for another turn.
+local function lose(keepComparison)
+    local job = flight.job
+    counters.lost = counters.lost + 1
+    table.insert(queue, 1, job)
+    endFlight(keepComparison)
+end
+
+local function store(f, unit)
+    local who = NS.Compat.UnitPlayer(unit)
+    local key = who and NS.Store.SetStatistics(who, { t = NS.Inspect.stamp(), values = f.values })
+    if key then counters.stored = counters.stored + 1 end
+    NS.Debug(TAG, "statistics of %s: %s", tostring(key or f.job.guid), key and "stored" or "nothing to store")
+end
+
+-- One frame's share of the read.
+local function step()
+    local f = flight
+    if not f then return end
+    if NS.Compat.InCombatLockdown() or NS.Compat.IsAchievementWindowShown() then return lose() end
+    local unit = NS.Inspect.UnitFor(f.job.guid, f.job.unit)
+    if not unit then
+        counters.lost = counters.lost + 1
+        return endFlight()
+    end
+    local left = IS.STEP
+    if not f.ids then
+        local looked, listed = 0, bosses
+        if not listed then looked, listed = listBosses(left) end
+        left = left - looked
+        f.ids, f.at = listed and idsOf(listed), 1
+    end
+    while f.ids and f.ids[f.at] and left > 0 do
+        local id = f.ids[f.at]
+        f.values[id] = IS.Parse(NS.Compat.ComparisonStatistic(id))
+        f.at, left = f.at + 1, left - 1
+    end
+    if not f.ids or f.ids[f.at] then return after("step", 0, step) end
+    store(f, unit)
+    endFlight()
+end
+
+-- The next player waiting whose unit still holds them; those gone or waiting too long are dropped.
+local function pick()
+    while queue[1] do
+        local job = table.remove(queue, 1)
+        local unit = now() - job.at < IS.KEEP and NS.Inspect.UnitFor(job.guid, job.unit)
+        if unit then return job, unit end
+    end
+    return nil
+end
+
+-- Whether a comparison of someone else's is up, or Blizzard's window is open.
+local function taken()
+    if foreign and now() - foreign >= IS.FOREIGN_HOLD then foreign = nil end
+    return foreign ~= nil or NS.Compat.IsAchievementWindowShown()
+end
+
+pump = function()
+    if flight or #queue == 0 or NS.IsStoodDown() or NS.Compat.InCombatLockdown() then return end
+    if not isOn() then
+        queue = {}
+        return
+    end
+    if taken() then return after("pump", IS.RECHECK, pump) end
+    local wait = lastAsk and lastAsk + IS.SPACING - now() or 0
+    if wait > 0 then return after("pump", wait, pump) end
+    local job, unit = pick()
+    if not job then return end
+    flight = { job = job, values = {} }
+    lastAsk, counters.asked = now(), counters.asked + 1
+    after("ready", IS.READY_TIMEOUT, function()
+        counters.timeouts = counters.timeouts + 1
+        endFlight()
+    end)
+    acting = true
+    local asked = NS.Compat.StartComparison(unit)
+    acting = false
+    if not asked and flight and flight.job == job then endFlight(true) end
+end
+
+--- The inspect of the player with `guid`, last seen as `unit`, is read and over: read their statistics next
+--- (WHEN).
+--- @param guid string
+--- @param unit string
+function IS.After(guid, unit)
+    if NS.IsStoodDown() or not isOn() or not NS.Compat.HasStatistics() then return end
+    local last = NS.Store.StatisticsAt(guid)
+    if last and NS.Inspect.stamp() - last < NS.Inspect.TTL then return end
+    if flight and flight.job.guid == guid then return end
+    for _, job in ipairs(queue) do
+        if job.guid == guid then
+            job.unit, job.at = unit, now()
+            return
+        end
+    end
+    if #queue >= IS.QUEUE_CAP then table.remove(queue, 1) end
+    queue[#queue + 1] = { guid = guid, unit = unit, at = now() }
+    after("pump", 0, pump)
+end
+
+--- Someone set or cleared the client's comparison (the hook). Our own calls are not news; anyone else's ends
+--- the flight, whose figures are theirs now or nobody's.
+--- @param what string "set" or "clear"
+function IS.OnComparison(what)
+    if acting or NS.IsStoodDown() then return end
+    foreign = what == "set" and now() or nil
+    if flight then lose(true) end
+end
+
+--- Forget the queue, the flight and the timers (the stand-down, the suites). What is stored stays.
+function IS.Reset()
+    queue = {}
+    if flight then endFlight() end
+    for name in pairs(timers) do cancel(name) end
+    lastAsk, foreign, bosses, listing = nil, nil, nil, nil
+end
+
+-- ── the events (NS.FEATURE_EVENTS rows; methods of NS.addon) ─────────────────────────────────
+
+addon.OnStatisticsReady = function(_, _, guid)
+    local f = flight
+    if not f or f.answered or NS.Compat.IsSecret(guid) or guid ~= f.job.guid then return end
+    f.answered = true
+    cancel("ready")
+    step()
+end
+
+addon.OnStatisticsRegen = function()
+    if #queue > 0 then after("pump", 0, pump) end
+end
+
+local EV = NS.FEATURE_EVENTS
+EV[#EV + 1] = { "INSPECT_ACHIEVEMENT_READY", "OnStatisticsReady" }
+EV[#EV + 1] = { "PLAYER_REGEN_ENABLED", "OnStatisticsRegen" }
+
+-- Installed once, at load: a hook cannot be removed, so it checks the latch itself.
+NS.Compat.HookComparison(function(what) IS.OnComparison(what) end)
+
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() IS.Reset() end

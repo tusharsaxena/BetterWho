@@ -1,0 +1,317 @@
+-- tests/test_inspect_stats.lua: modules/InspectStats.lua: the statistics read after an inspect: when they
+-- are asked for, whose they are, what gives them up, and that the inspect itself never waits for them.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+
+local Store, Inspect, IS = NS.Store, NS.Inspect, NS.InspectStats
+local T0 = 1800000000
+local HELM = "|cffa335ee|Hitem:19019::::::::60:::::|h[Crown]|h|r"
+local A, B = "Player-1-0A", "Player-1-0B"
+local addon = NS.addon
+local BOSS = NS.STATISTICS[T.forever and "forever" or "retail"].bosses[1]
+
+local function unitRow(over)
+    local u = { name = "Sefa", realm = "Argent Dawn", guid = A, level = 60, class = "Hunter", classToken = "HUNTER",
+        race = "Troll", sex = 3, items = { [1] = HELM }, ilvl = 62, spec = 253,
+        statistics = { [588] = "289", [98] = "1,204", [328] = "4,812g" } }
+    for k, v in pairs(over or {}) do u[k] = v end
+    return u
+end
+
+local function other() return unitRow{ name = "Zul", guid = B, statistics = { [588] = "7" } } end
+
+local function statsOf(name) return Store.Statistics(Store.Key(name or "Sefa", "Argent Dawn")) end
+
+local clock
+local function tick(s) clock = clock + s end
+
+local function fresh(fn)
+    return function()
+        local before = Store.Attach({})
+        Inspect.Reset()
+        IS.Reset()
+        addon:CancelAllTimers()
+        clock = 100
+        local real = { now = Inspect.now, stamp = Inspect.stamp, combat = M.InCombatLockdown, step = IS.STEP }
+        Inspect.now = function() return clock end
+        Inspect.stamp = function() return T0 + clock end
+        local capture = NS.db.profile.capture
+        local saved = capture.statistics
+        M.__notified, M.__compared, M.__comparisonCleared, M.__statistics = {}, {}, 0, {}
+        local ok, err = pcall(fn)
+        for k in pairs(M.__units) do M.__units[k] = nil end
+        M.AchievementFrame, M.__statistics = nil, {}
+        Inspect.now, Inspect.stamp, M.InCombatLockdown, IS.STEP = real.now, real.stamp, real.combat, real.step
+        capture.statistics = saved
+        Inspect.Reset()
+        IS.Reset()
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+-- Inspect the target and let the read end; the comparison is asked for on the next frame.
+local function inspect(guid)
+    Inspect.Request("target", true)
+    Inspect.Pump()
+    addon.OnInspectHonor(addon, "INSPECT_HONOR_UPDATE")
+    addon.OnInspectReady(addon, "INSPECT_READY", guid or A)
+    M.__fireTimers()
+end
+
+local function answer(guid) addon.OnStatisticsReady(addon, "INSPECT_ACHIEVEMENT_READY", guid) end
+
+local function inCombat(on) M.InCombatLockdown = function() return on end end
+
+test("inspect_stats: asked for once the inspect is over, read when the client names the player, let go", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    assertTrue(Store.Person(Store.Key("Sefa", "Argent Dawn")).inspect ~= nil, "the gear is stored first")
+    assertEqual(Inspect.QueueState().inFlight, nil, "the inspect is over before the comparison")
+    assertEqual(#M.__compared, 0)
+    M.__fireTimers()
+    assertEqual(M.__compared[1], "target")
+    assertEqual(statsOf(), nil, "nothing before the answer")
+    local cleared = M.__comparisonCleared
+    answer(A)
+    local s = statsOf()
+    assertEqual(s.t, T0 + 100)
+    assertEqual(s.values[588], 289)
+    assertEqual(s.values[98], 1204)
+    assertEqual(s.values[328], 48120000)
+    assertEqual(s.values[107], nil, "-- is not stored")
+    assertEqual(M.__comparisonCleared, cleared + 1, "the comparison is let go")
+end))
+
+test("inspect_stats: only the player asked for: another GUID's answer and a secret one are not read", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    M.__fireTimers()
+    -- red under: any ready event taken for ours
+    answer(B)
+    answer(T.secret(A))
+    assertEqual(statsOf(), nil)
+    assertEqual(statsOf("Zul"), nil)
+    answer(A)
+    assertEqual(statsOf().values[588], 289)
+end))
+
+test("inspect_stats: the unit holds someone else by the time the answer is in: nothing lands on anyone", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    M.__fireTimers()
+    M.__units.target = other()
+    answer(A)
+    -- red under: a read by unit token
+    assertEqual(statsOf(), nil)
+    assertEqual(statsOf("Zul"), nil)
+end))
+
+test("inspect_stats: anyone else's comparison ends ours, is left alone, and ours gets another turn", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    M.__fireTimers()
+    local cleared = M.__comparisonCleared
+    IS.OnComparison("set")
+    answer(A)
+    assertEqual(statsOf(), nil, "their figures are not read")
+    assertEqual(M.__comparisonCleared, cleared, "and theirs is not cleared")
+    M.__fireTimers()
+    assertEqual(#M.__compared, 1, "nor another asked for while theirs is up")
+    IS.OnComparison("clear")
+    tick(IS.RECHECK)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 2, "once they are done the player's turn comes")
+    answer(A)
+    assertEqual(statsOf().values[588], 289)
+end))
+
+test("inspect_stats: our own calls are no takeover, through the hooks the client runs", fresh(function()
+    M.__units.target = unitRow()
+    local set = M.SetAchievementComparisonUnit
+    M.SetAchievementComparisonUnit = function(unit)
+        set(unit)
+        M.__fireHooks({ name = "SetAchievementComparisonUnit", kind = "hooksecurefunc" }, unit)
+    end
+    local ok, err = pcall(function()
+        inspect()
+        M.__fireTimers()
+        answer(A)
+        -- red under: a hook that does not know its own call
+        assertEqual(statsOf().values[588], 289)
+        -- the same hook, called by someone else
+        tick(Inspect.TTL + 1)
+        inspect()
+        tick(IS.SPACING)
+        M.__fireTimers()
+        assertEqual(#M.__compared, 2)
+        local lost = IS.Counters().lost
+        M.SetAchievementComparisonUnit("focus")
+        assertEqual(IS.Counters().lost, lost + 1)
+    end)
+    M.SetAchievementComparisonUnit = set
+    if not ok then error(err, 0) end
+end))
+
+test("inspect_stats: the achievement window holds everything: no start, no read, no clear", fresh(function()
+    M.__units.target = unitRow()
+    local shown = true
+    M.AchievementFrame = { IsShown = function() return shown end }
+    inspect()
+    M.__fireTimers()
+    assertEqual(#M.__compared, 0, "not while it is open")
+    shown = false
+    tick(IS.RECHECK)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 1)
+    -- opened between the question and the answer
+    shown = true
+    local cleared = M.__comparisonCleared
+    answer(A)
+    assertEqual(statsOf(), nil)
+    -- red under: a release that empties the comparison the player is looking at
+    assertEqual(M.__comparisonCleared, cleared)
+end))
+
+test("inspect_stats: out of combat alone, and after it the player's turn comes", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    inCombat(true)
+    M.__fireTimers()
+    assertEqual(#M.__compared, 0)
+    inCombat(false)
+    addon.OnStatisticsRegen(addon, "PLAYER_REGEN_ENABLED")
+    M.__fireTimers()
+    assertEqual(#M.__compared, 1)
+    -- combat between the question and the answer
+    inCombat(true)
+    answer(A)
+    assertEqual(statsOf(), nil)
+    inCombat(false)
+    tick(IS.KEEP)
+    addon.OnStatisticsRegen(addon, "PLAYER_REGEN_ENABLED")
+    M.__fireTimers()
+    M.__fireTimers()
+    assertEqual(#M.__compared, 1, "one who waited too long is dropped")
+end))
+
+test("inspect_stats: no answer in time is given up, and the next player asked for", fresh(function()
+    M.__units.target = unitRow()
+    inspect()
+    M.__fireTimers()
+    M.__units.party1 = other()
+    IS.After(B, "party1")
+    local timeouts, cleared = IS.Counters().timeouts, M.__comparisonCleared
+    tick(IS.READY_TIMEOUT)
+    M.__fireTimers()
+    assertEqual(IS.Counters().timeouts, timeouts + 1)
+    assertTrue(M.__comparisonCleared > cleared)
+    assertEqual(M.__compared[2], "party1")
+    answer(A)
+    assertEqual(statsOf(), nil, "the late answer is nobody's")
+    answer(B)
+    assertEqual(statsOf("Zul").values[588], 7)
+end))
+
+test("inspect_stats: off with its switch, and not again inside the inspect's TTL", fresh(function()
+    M.__units.target = unitRow()
+    NS.db.profile.capture.statistics = false
+    inspect()
+    M.__fireTimers()
+    assertEqual(#M.__compared, 0, "the switch is off")
+    NS.db.profile.capture.statistics = nil
+    IS.After(A, "target")
+    M.__fireTimers()
+    assertEqual(#M.__compared, 1, "a profile from before the switch counts as on")
+    answer(A)
+    tick(Inspect.TTL - 1)
+    IS.After(A, "target")
+    M.__fireTimers()
+    assertEqual(#M.__compared, 1, "read less than a TTL ago")
+    tick(2)
+    IS.After(A, "target")
+    M.__fireTimers()
+    assertEqual(#M.__compared, 2)
+end))
+
+test("inspect_stats: the boss kills are listed once, and list and read are a few a frame", fresh(function()
+    local list, values = {}, { [588] = "289" }
+    for i = 1, 9 do
+        list[i] = { 5000 + i, "Boss " .. i .. " kills (Somewhere)", i == 9 }
+        values[5000 + i] = tostring(i)
+    end
+    M.__statistics = { [BOSS] = list }
+    M.__units.target = unitRow{ statistics = values }
+    IS.STEP = 10
+    local listed, real = 0, M.GetStatistic
+    M.GetStatistic = function(...) listed = listed + 1 return real(...) end
+    local ok, err = pcall(function()
+        inspect()
+        M.__fireTimers()
+        answer(A)
+        assertEqual(statsOf(), nil, "more than one frame's work")
+        local frames = 1
+        while not statsOf() and frames < 20 do
+            M.__fireTimers()
+            frames = frames + 1
+        end
+        assertTrue(frames > 2 and frames < 10, "frames: " .. frames)
+        assertEqual(statsOf().values[5001], 1)
+        assertEqual(statsOf().values[5008], 8)
+        assertEqual(statsOf().values[5009], nil, "what the game's own window leaves out")
+        assertEqual(listed, 9)
+        -- red under: a list made for every player
+        M.__units.party1 = other()
+        IS.After(B, "party1")
+        for _ = 1, 3 do M.__fireTimers() end
+        tick(IS.SPACING)
+        M.__fireTimers()
+        answer(B)
+        for _ = 1, 8 do M.__fireTimers() end
+        assertEqual(statsOf("Zul").values[588], 7)
+        assertEqual(listed, 9)
+    end)
+    M.GetStatistic = real
+    if not ok then error(err, 0) end
+end))
+
+test("inspect_stats: a takeover in the middle of the read stores none of it", fresh(function()
+    M.__units.target = unitRow()
+    IS.STEP = 5
+    inspect()
+    M.__fireTimers()
+    answer(A)
+    IS.OnComparison("set")
+    for _ = 1, 10 do M.__fireTimers() end
+    assertEqual(statsOf(), nil)
+end))
+
+test("inspect_stats: secret answers are skipped one by one, and a client without the API is never asked", fresh(function()
+    M.__units.target = unitRow{ statistics = { [588] = T.secret("289"), [98] = "12" } }
+    inspect()
+    M.__fireTimers()
+    answer(A)
+    assertEqual(statsOf().values[588], nil)
+    assertEqual(statsOf().values[98], 12)
+    local real = M.GetComparisonStatistic
+    M.GetComparisonStatistic = nil
+    M.__units.party1 = other()
+    IS.After(B, "party1")
+    M.__fireTimers()
+    M.GetComparisonStatistic = real
+    assertEqual(#M.__compared, 1)
+end))
+
+test("inspect_stats: the stand-down lets the comparison go and forgets who waited", function()
+    local iNS, _, m = T.enableAddon()
+    m.__units.target = unitRow()
+    iNS.InspectStats.After(A, "target")
+    m.__fireTimers()
+    assertEqual(#m.__compared, 1)
+    local cleared = m.__comparisonCleared
+    iNS.SetByPath("enabled", false)
+    assertEqual(m.__comparisonCleared, cleared + 1)
+    iNS.InspectStats.After(A, "target")
+    assertEqual(iNS.InspectStats.Counters().queued, 0)
+end)

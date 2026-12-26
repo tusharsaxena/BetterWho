@@ -5,11 +5,12 @@ local _, NS = ...
 -- player has gone. Adapted from Drop Watcher's inspect broker, cut down to what a card needs.
 --
 -- WHAT IS STORED. person.inspect = { t, ilvl, items = {[slot] = link}, slots = {[slot] = state}, partial,
--- spec, talents, trees, treesT, pvp, nearby } (docs/schema.md): `t` the time of the read, `ilvl` the client's
+-- spec, talents, trees, treesT, ranks, pvp, nearby } (docs/schema.md): `t` the time of the read, `ilvl` the client's
 -- equipped item level, `items` the links that answered, `slots` what is known of each of the GEAR_SLOTS
 -- (below), `partial` true for a read that ended with a slot whose link never came (a known link may still
 -- fill it), `spec` the specialization id (class-wide on WoW Forever, forever-quirks-§6), `talents` the
--- loadout import string (Retail only), `trees` the points spent in each talent tree (read at `treesT`),
+-- loadout import string, `trees` the points spent in each talent tree (read at `treesT`), `ranks` each
+-- talent's rank (modules/Talents.lua),
 -- `pvp` the honor level, the kills and the ratings (read at its own `t`), and `nearby` true while only the nearby pass has asked (below). Each read
 -- replaces the last, but never drops a link already known for an item it saw without its link, and an
 -- incomplete one keeps what it does not answer (Store.SetInspect); a read with neither an item nor an item
@@ -69,6 +70,13 @@ local _, NS = ...
 -- way when the player is in sight, for free. No reply within READY_TIMEOUT seconds ends the flight and
 -- the queue moves on.
 --
+-- THE TALENTS' RANKS are read once the trees are, a frame's share of nodes at a time (NS.Talents.Step), before
+-- the retries and the wait for the PvP figures, and only while `current` is still the read's player: another
+-- inspect in between ends them and the split stays without its nodes.
+--
+-- THE STATISTICS are another request (modules/InspectStats.lua), which each stored read hands its player to
+-- once it is over and the queue may move on.
+--
 -- COSTS. Memory only besides the stored read: the queue and the flight. modules/Capture.lua records
 -- the inspect's sighting from the same INSPECT_READY; this module never records sightings. The
 -- inspect is stored whatever the sighting exclusions say (they gate sightings, as for groups).
@@ -124,7 +132,7 @@ local inFlight, lastNotifyAt
 local current, owed = nil, {}     -- WHOSE FIGURES
 local timers = {}
 local notifying = false   -- true while this module calls NotifyInspect, so the hook knows its own
-local counters = { requested = 0, sent = 0, stored = 0, timeouts = 0, nearby = 0 }
+local counters = { requested = 0, sent = 0, stored = 0, timeouts = 0, nearby = 0, ranks = 0 }
 
 local addon = NS.addon
 
@@ -134,8 +142,8 @@ local function cancel(name)
     timers[name] = nil
 end
 
---- The session's counts for the diagnostics report: { requested, sent, stored, timeouts, nearby } (the
---- last one the sends the nearby pass asked for).
+--- The session's counts for the diagnostics report: { requested, sent, stored, timeouts, nearby (the
+--- sends the nearby pass asked for), ranks (the reads that got every talent's rank) }.
 --- @return table
 function Inspect.Counters()
     local out = {}
@@ -208,10 +216,16 @@ local function unitFor(guid, hint)
     return nil
 end
 
+--- The unit holding the player `guid` now, the unit `hint` first, or nil (modules/InspectStats.lua's too).
+--- @param guid string
+--- @param hint string|nil
+--- @return string|nil
+function Inspect.UnitFor(guid, hint) return unitFor(guid, hint) end
+
 -- ── the read ─────────────────────────────────────────────────────────────────────────────────
 
 -- A read in progress is `rd` = { guid, unit, flight, t, tries, items, slots, ids, ilvl, spec, talents,
--- trees, pvp, mplus, nearby, held, stored }: `items`, `slots` and `ids` by slot, filled over the first read
+-- trees, nodes (the ranks' read, false once it is over), ranks, pvp, mplus, nearby, held, stored }: `items`, `slots` and `ids` by slot, filled over the first read
 -- and its retries.
 
 -- Read one slot of `unit` into `rd`; answers whether that taught anything new.
@@ -315,16 +329,36 @@ local function noteStored(rd)
     NS.Capture.SchedulePrune()
 end
 
+-- Store what the read `rd` knows so far on the player `who`.
+local function store(rd, who)
+    local key = NS.Store.SetInspect(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
+        ids = rd.ids, spec = rd.spec, talents = rd.talents, trees = rd.trees, ranks = rd.ranks, pvp = rd.pvp,
+        nearby = rd.nearby })
+    if key and not rd.stored then noteStored(rd) end
+    NS.Debug(TAG, "read %s (try %d): %s, %d slots pending", tostring(key or rd.guid), rd.tries,
+        key and "stored" or "nothing to store", countSlots(rd.slots, "pending"))
+end
+
 -- Read `unit` (which holds the read's GUID) and store what is better than before.
 local function read(rd, unit, who)
     local changed = readGear(rd, unit)
     changed = readFigures(rd, unit, who) or changed
-    if not changed then return end
-    local key = NS.Store.SetInspect(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
-        ids = rd.ids, spec = rd.spec, talents = rd.talents, trees = rd.trees, pvp = rd.pvp, nearby = rd.nearby })
-    if key and not rd.stored then noteStored(rd) end
-    NS.Debug(TAG, "read %s (try %d): %s, %d slots pending", tostring(key or rd.guid), rd.tries,
-        key and "stored" or "nothing to store", countSlots(rd.slots, "pending"))
+    if changed then store(rd, who) end
+end
+
+-- Read a frame's share of the talents' ranks (THE TALENTS' RANKS); answers whether some are left.
+local function readRanks(rd, who)
+    if rd.nodes == false or not rd.trees then return false end
+    if current == rd.guid then rd.nodes = rd.nodes or NS.Talents.Begin(rd.spec, who.class) or false
+    else rd.nodes = false end
+    if not rd.nodes then return false end
+    if not NS.Talents.Step(rd.nodes) then return true end
+    rd.ranks, rd.nodes = rd.nodes.ranks, false
+    if rd.ranks then
+        counters.ranks = counters.ranks + 1
+        store(rd, who)
+    end
+    return false
 end
 
 -- ── the pump ─────────────────────────────────────────────────────────────────────────────────
@@ -602,7 +636,8 @@ step = function(rd)
     local unit = unitFor(rd.guid, rd.unit)
     local who = unit and NS.Compat.UnitPlayer(unit)
     if who then
-        read(rd, unit, who)
+        if not rd.nodes then read(rd, unit, who) end
+        if readRanks(rd, who) then return stepIn(rd, 0) end
         if rd.tries < Inspect.RETRIES and countSlots(rd.slots, "pending") > 0 then
             rd.tries = rd.tries + 1
             return stepIn(rd, Inspect.RETRY_EVERY)
@@ -613,6 +648,7 @@ step = function(rd)
         endFlight()
         schedulePump(0)
     end
+    if who and rd.stored then NS.InspectStats.After(rd.guid, unit) end
 end
 
 addon.OnInspectReady = function(_, _, guid)
