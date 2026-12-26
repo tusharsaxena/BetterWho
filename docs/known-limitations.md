@@ -306,6 +306,9 @@ spill rule).
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
+- In test mode and a simulation the popup card and the windows over the cards carry the same strip as the main
+  window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
+  the history in view is the made-up one.
 - The simulator (builder's calls, BW-TESTSIM): three scenarios in `modules/SimScenario.lua`. `who`
   runs a search for every level over sixty sample people, so the first reply is at the cap and the
   real planner splits it; each step sends the runner's next query and fires the reply the server would

@@ -340,6 +340,8 @@ test("tips_grip_and_strips: the corner says resize, and each strip what its righ
     assertEqual((NS.Tip.Read(f.resizeGrip)), "Drag to resize the window.")
     assertEqual((NS.Tip.Read(f.strip)), "Right-click to end test mode.")
     assertEqual((NS.Tip.Read(f.simStrip)), "Right-click to end the simulation, play its next step or start it over.")
+    NS.Popup.Show(NS.Store.Key("Pom", "Argent Dawn"))
+    assertEqual((NS.Tip.Read(NS.Popup.Frame().strip)), "Right-click to end test mode.")
 end)
 
 test("tips_menu_rows: a grayed-out menu row says why", function()

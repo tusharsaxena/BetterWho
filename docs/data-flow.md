@@ -206,7 +206,8 @@ stand-up replays the bus record and re-registers from current state (slash-comma
 `/bwho test` turns test mode on: `NS.TestData.Enter` builds the sample world into a scratch root,
 lays it over the store (`NS.Store.Overlay`) and a sample search over the runner (`NS.WhoRunner.Preview`),
 and says `PERSON_UPDATED(nil)`, so every tab re-reads; the window opens with the test strip under its
-title bar. The capture engine (`Record`, `SetInspect`, the group writes, `Prune`) keeps writing the
+title bar. The popup card and the windows over the cards show the same strip while they are open
+(`NS.Window.AddStrips`, `ShowStrips`). The capture engine (`Record`, `SetInspect`, the group writes, `Prune`) keeps writing the
 real root underneath. Combat, the stand-down, a second `/bwho test` or a real
 player opened from chat or a menu ends it: `NS.TestData.Exit` takes
 both layers away and the window it opened closes. Test mode refuses to start while a simulation runs.
@@ -217,7 +218,7 @@ start attaches a fresh scratch root (`NS.Store.Attach`) and builds the session's
 changes the world and fires the client's events through `NS.Sim:Fire`, which `NS.SimHost.Deliver`
 hands to the `NS.FEATURE_EVENTS` handlers, so the real capture, runner, planner, groups and inspect
 code records into the scratch. The stop attaches the real root again and clears the runner, the open
-group set and the inspect queue. While one runs the sim strip docks under the title bar.
+group set and the inspect queue. While one runs the sim strip docks under the title bar of the same windows.
 
 ## The character card
 

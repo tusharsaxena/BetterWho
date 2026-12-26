@@ -35,6 +35,9 @@ local addonName, NS = ...
 -- REPAINTS. NS.MSG.PERSON_UPDATED for the shown person, or for everyone (a nil key: prune, purge),
 -- repaints an open popup; a closed one is not painted. A skin switch repaints it too.
 --
+-- TEST MODE AND A SIMULATION. The same strips the Better Who window has stand under the title bar
+-- (NS.Window.AddStrips): the people shown then are made up, and a real one reads as never seen.
+--
 -- LOAD ORDER. After modules/CardSections.lua, modules/CardView.lua and modules/CardData.lua, its file-scope
 -- upvalues, and core/Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus
 -- target from at FILE SCOPE.
@@ -50,6 +53,7 @@ local SHORT_FORM = { invite = true }   -- the actions a stranger's popup leaves 
 
 local frame, shownKey   -- built on the first Show; the person it shows
 local shownHeight = 0   -- the last paint's height
+local paint
 Popup.__paints = 0      -- how many paints ran (the suites read it)
 
 --- The popup's model for `key`: CardData's, a stranger's line saying there is no /who result.
@@ -150,6 +154,7 @@ local function buildTitle(f)
     f.title:SetText(C.BRAND_SHORT)
     NS.Skin.TitleBar(bar, { text = f.title })
     buildMarks(f, bar)
+    NS.Window.AddStrips(f, bar, function() paint() end)
 end
 
 local function openInMain(key)
@@ -159,8 +164,8 @@ end
 
 local function buildBody(f)
     local body = CreateFrame("Frame", nil, f)
-    body:SetPoint("TOPLEFT", f.titleBar, "BOTTOMLEFT", 0, 0)
-    body:SetPoint("TOPRIGHT", f.titleBar, "BOTTOMRIGHT", 0, 0)
+    body:SetPoint("TOPLEFT", f.top, "TOPLEFT", 0, 0)
+    body:SetPoint("TOPRIGHT", f.top, "TOPRIGHT", 0, 0)
     body:SetHeight(1)
     f.body, f.scroller = body, CV.Scroller(body)
     f.scroller.content:SetWidth(BODY_W)
@@ -196,26 +201,27 @@ local function build()
     return f
 end
 
--- The tallest the body may be on this screen.
-local function maxBody()
+-- The tallest the body may be on this screen, under `chrome` of title bar, strip and edges.
+local function maxBody(chrome)
     local _, h = screen()
-    return h and math.max(BODY_MIN, h - 2 * MARGIN - titleHeight() - 2) or math.huge
+    return h and math.max(BODY_MIN, h - 2 * MARGIN - chrome) or math.huge
 end
 
 -- Paint the shown person and size the popup to it.
-local function paint()
+function paint()
     Popup.__paints = Popup.__paints + 1
     local f, s = frame, frame.scroller
+    local chrome = titleHeight() + 2 + NS.Window.ShowStrips(f)
     if f.paintedKey ~= shownKey then
         f.paintedKey = shownKey
         s:ScrollTo(0)
     end
     local whole = CS.Paint(f, shownKey, Popup.Model(shownKey), BODY_W)
-    local view = math.min(whole, maxBody())
+    local view = math.min(whole, maxBody(chrome))
     s.scroll:EnableMouseWheel(whole > view)
     f.body:SetHeight(view)
     s:SetContentHeight(whole, view)
-    shownHeight = titleHeight() + 2 + view
+    shownHeight = chrome + view
     f:SetHeight(shownHeight)
 end
 

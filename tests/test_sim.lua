@@ -309,6 +309,29 @@ test("testsim_window: the open Search tab changes world with the session, and no
     if not ok then error(err, 0) end
 end))
 
+test("testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs", session(function()
+    local real = Store.Key("Realperson", "Argent Dawn")
+    NS.Popup.Show(real)
+    local f = NS.Popup.Frame()
+    local ok, err = pcall(function()
+        assertTrue(NS.Sim:Start({ scenario = "who" }), "started")
+        -- red under: a popup painted while the session was not yet active, and not again
+        assertTrue(f.simStrip:IsShown() and not f.strip:IsShown(), "on the open popup")
+        playAll()
+        local key = NS.WhoRunner.Results()[1].key
+        assertTrue(NS.Interactions.Open(key))
+        local win = NS.Interactions.Frame()
+        assertTrue(win.simStrip:IsShown() and not win.strip:IsShown(), "on a window over the cards")
+        NS.Sim:Stop()
+        assertFalse(NS.Interactions.IsShown())
+        assertTrue(NS.Popup.IsShown())
+        assertFalse(f.simStrip:IsShown(), "gone with the session")
+    end)
+    if NS.Sim:IsActive() then NS.Sim:Stop() end
+    NS.Popup.Hide()
+    if not ok then error(err, 0) end
+end))
+
 test("testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note", session(function()
     local stranger = Store.Key("Stranger", "Argent Dawn")
     local ok, err = pcall(function()

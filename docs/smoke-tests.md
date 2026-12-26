@@ -26,8 +26,8 @@ theme, and a retired number is never reused.
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
 | SETTINGS-1..19 | Feature pages | Both | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch |
-| TEST-1..14 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it |
-| SIM-1..8 | Simulator | Both | The simulator's panel, the Sim mode row, the three scenarios, the refusals, a forgotten player, a stop on the start page |
+| TEST-1..16 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the popup and the windows over the cards |
+| SIM-1..9 | Simulator | Both | The simulator's panel, the Sim mode row, the three scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
@@ -1293,6 +1293,20 @@ theme, and a retired number is never reused.
 - **Expect:** A real search runs, and the box keeps the text that was searched, while it runs and after the reply.
 - **Result:**
 
+### TEST-15
+
+- **Client:** Both
+- **Do:** In test mode press **Pop out** on a sample player's card, then on the popup **See all** beside Interactions and beside Statistics, and **See talents**. Right-click the strip of the last one and choose **End test**. Do the same with the popup's strip.
+- **Expect:** The popup and each of the three windows have the amber test strip right under the title bar, its words readable, nothing under it cut off. Its menu opens over the window. End test ends test mode and closes the windows that showed sample players.
+- **Result:**
+
+### TEST-16
+
+- **Client:** Both
+- **Do:** Open the popup of a real player you have seen (shift-click). Turn test mode on with `/bwho test`, then off.
+- **Expect:** While test mode is on the popup has the test strip and the player reads as never seen. Off again, the strip is gone and the player's own figures are back.
+- **Result:**
+
 ## Simulator
 
 ### SIM-1
@@ -1349,6 +1363,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** `/bwho sim start who`, press Stop, clear the box and press Enter, so the start page shows. `/bwho sim stop`.
 - **Expect:** Your own saved and recent searches take the page's place at once, with an empty box and the right pane on its pick line. No Lua error.
+- **Result:**
+
+### SIM-9
+
+- **Client:** Both
+- **Do:** `/bwho sim start who`, open a simulated player's card, press **Pop out** and then **See all** on the popup.
+- **Expect:** The popup and the See all window have the cyan sim strip under the title bar. After `/bwho sim stop` both are closed.
 - **Result:**
 
 ## State
