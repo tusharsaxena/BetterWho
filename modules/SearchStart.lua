@@ -325,6 +325,17 @@ function P.SavedHeight(room, saved, recent)
     return math.max(least, math.min(want, room - TABLE_GAP - below))
 end
 
+-- One table's count, empty line, header and rows.
+local function paintTable(t)
+    t.countText:SetText(#t.items > 0 and tostring(#t.items) or "")
+    t.emptyText:SetShown(#t.items == 0)
+    layHeader(t.head)
+    if t.list then
+        t.list:Resize()
+        t.list:Refresh()
+    end
+end
+
 --- One paint of the page (the Search tab's paint while no search is in hand).
 --- @param host table
 function P.Refresh(host)
@@ -333,15 +344,8 @@ function P.Refresh(host)
     laySaved(host)
     saved.hintText:SetShown(#saved.items > 0)
     recent.clearButton:SetShown(#recent.items > 0)
-    for _, t in ipairs({ saved, recent }) do
-        t.countText:SetText(#t.items > 0 and tostring(#t.items) or "")
-        t.emptyText:SetShown(#t.items == 0)
-        layHeader(t.head)
-        if t.list then
-            t.list:Resize()
-            t.list:Refresh()
-        end
-    end
+    paintTable(saved)
+    paintTable(recent)
 end
 
 --- The footer's line: "4 saved searches", "1 saved search", or empty with none.
