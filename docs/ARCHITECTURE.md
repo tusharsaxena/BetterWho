@@ -210,6 +210,7 @@ Frozen and generated material is out of the map and named once per directory (do
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
 | slash-commands-§1 (2-3 lowercase characters as the primary verb) | When another addon holds `/bw` at login (BigWigs, on most raiders' installs), the primary is `/bwho`, four characters. `/bw` is claimed only when free (`NS.ClaimBW`, `settings/Slash.lua`; `tests/test_slash.lua` `slash_bw_claim_free` and `slash_bw_claim_taken`) | The owner's ruling of 2026-12-24 ("/bw /bwho and /betterwho"), with `/bw` known to clash with BigWigs: taking `/bw` over another addon would break that addon, and no free 2-3 character verb was chosen | 2026-12-24 | The standard adds a clash rule for a taken short verb, or the owner picks another short verb |
+| options-ui-§7 (a heading over more than one row, a SHOULD) | The Party Summary page's *Tags* heading holds one row, the automatic role tags | The owner's ruling of 2026-12-26: it reads clearly there, and no other section is about tags | 2026-12-26 | A second setting about tags, or a rework of the page |
 
 ### Files over the 1500-line cap
 
