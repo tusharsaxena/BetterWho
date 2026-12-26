@@ -256,7 +256,7 @@ Total.
 - talents_retail: a hero tree is the one the player uses, a free node goes where it stands, other specializations' are left out
 - talents_open: the game's own window by the talentbuild link, never in combat, never without a build
 
-### test_who.lua (13)
+### test_who.lua (14)
 
 - query_parse_all_prefixes
 - query_roundtrip
@@ -270,6 +270,7 @@ Total.
 - runner_restores_who_routing: a settled query puts SetWhoToUi back where Blizzard keeps it (BetterWho#1)
 - runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)
 - runner_records_sightings
+- runner_idle: IsIdle and SearchText answer as State does, a preview included
 - runner: refuses an empty search
 
 ### test_whohook.lua (7)
@@ -412,7 +413,7 @@ Total.
 - search_continue_test_mode: Search still continues a split search, and Save keeps its filters, after test mode
 - start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
 
-### test_searchtab.lua (13)
+### test_searchtab.lua (14)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
@@ -427,6 +428,7 @@ Total.
 - searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
 - searchtab: an empty box searches nothing and shows the start page
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
+- searchtab_paint_state: one paint builds the runner's state once, on the start page and over results
 
 ### test_card.lua (34)
 
@@ -691,7 +693,7 @@ Total.
 - testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (25)
+### test_testdata.lua (26)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -718,6 +720,7 @@ Total.
 - testsim_draft_combat: a note being typed on a sample player goes with the sample
 - testsim_draft_standDown: a note being typed on a sample player goes with the sample
 - testsim_draft_kept: a real player's note being typed is saved before the sample world covers it
+- testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
 
 ### test_launcher.lua (4)
 
@@ -911,7 +914,7 @@ Total.
 | test_inspect_stats.lua | 17 |
 | test_statistics.lua | 13 |
 | test_talents.lua | 8 |
-| test_who.lua | 13 |
+| test_who.lua | 14 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 9 |
 | test_slash.lua | 9 |
@@ -920,7 +923,7 @@ Total.
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 18 |
 | test_searchstart.lua | 23 |
-| test_searchtab.lua | 13 |
+| test_searchtab.lua | 14 |
 | test_card.lua | 34 |
 | test_popup.lua | 17 |
 | test_modal.lua | 12 |
@@ -935,7 +938,7 @@ Total.
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
 | test_sim.lua | 17 |
-| test_testdata.lua | 25 |
+| test_testdata.lua | 26 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -956,4 +959,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **702** |
+| **Total** | **705** |
