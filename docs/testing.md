@@ -42,7 +42,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the sections and the boss kills, each client's list |
 | `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |
 | `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
-| `test_modal` | the windows over the cards: one at a time, Escape, the repaint, the stand-down, and what Interactions, the talents and the statistics draw |
+| `test_modal` | the windows over the cards: one at a time, Escape, the owner each closes with, the repaint, the stand-down, and what Interactions, the talents and the statistics draw |
 | `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner and its reply timeout |
 | `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |
 | `test_hooks` | the popup card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
@@ -66,7 +66,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
 | `test_compat_inspect` | the title pattern, the guild rank, the rating, the talent trees and the PvP figures as each client answers them, missing and secret answers |
 | `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the three scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
-| `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear with every slot state, titles, ranks, talents and PvP figures for this client, guilds and zones past a flat menu, the week's quiet and busy hours, saved and recent searches, the stranger, the real history untouched, a note being typed as it starts or ends, capture underneath, combat, the refusals, real item ids only, no sample-name literal in shipped code |
+| `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear with every slot state, titles, ranks, talents and PvP figures for this client, guilds and zones past a flat menu, the week's quiet and busy hours, saved and recent searches, the stranger, the real history untouched, a note being typed as it starts or ends, capture underneath, combat, the refusals, the strip on the popup and the windows over the cards, real item ids only, no sample-name literal in shipped code |
 | `test_launcher` | the broker object and its five-entry menu |
 | `test_keybinds` | Bindings.xml and the toggle button |
 | `test_skinsetup` | the skin owner, the picker's preview, `/bwho skin` |

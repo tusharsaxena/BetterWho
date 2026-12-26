@@ -129,6 +129,71 @@ test("modal_first_popup: a popup built while one is open closes it, so Escape ne
     assertEqual(table.concat(m.UISpecialFrames, ","):find("BetterWhoInteractions", 1, true), nil)
 end)
 
+test("modal_first_window: the main window built while one is open closes it, so Escape never takes both", function()
+    local own, m = T.enableAddon({})
+    own.Store.Record({ name = "Dae'gun", realm = "Argent Dawn", zone = "Orgrimmar", source = "who", t = NOW })
+    local key = own.Store.Key("Dae'gun", "Argent Dawn")
+    assertTrue(own.Popup.Show(key))
+    assertTrue(own.Interactions.Open(key, own.Popup))
+    assertEqual(own.Window.Frame(), nil, "the window's first build is still to come")
+    assertTrue(own.Window.Show())
+    -- red under: both names in the list, and one Escape hides both frames
+    assertFalse(own.Interactions.IsShown())
+    assertTrue(own.Popup.IsShown())
+    assertEqual(table.concat(m.UISpecialFrames, ","):find("BetterWhoInteractions", 1, true), nil)
+end)
+
+-- Press the link of the card part `id` on the full card, or on the popup.
+local function pressLink(id, onPopup)
+    local card = onPopup and NS.Popup.Frame() or NS.Window.Frame().cardHost.card
+    card.sections[id].link:__fire("OnClick", "LeftButton")
+end
+
+test("modal_owner: each goes with the card it was opened from, and stays when the other one closes", fresh(function(w)
+    for id, win in pairs({ interactions = I, talents = TW, statistics = SW }) do
+        NS.MainWindow.ShowCard(w.key)
+        NS.Popup.Show(w.key)
+        pressLink(id)
+        assertTrue(win.IsShown(), id)
+        NS.Popup.Hide()
+        assertTrue(win.IsShown(), id .. " is the window's, not the popup's")
+        NS.Window.Hide()
+        assertFalse(win.IsShown(), id .. " closes with the window")
+
+        NS.MainWindow.ShowCard(w.key)
+        NS.Popup.Show(w.key)
+        pressLink(id, true)
+        NS.Window.ToggleFold()
+        NS.Window.ToggleFold()
+        NS.Window.Hide()
+        assertTrue(win.IsShown(), id .. " is the popup's, not the window's")
+        NS.Popup.Hide()
+        assertFalse(win.IsShown(), id .. " closes with the popup")
+    end
+end))
+
+test("modal_owner_fold: folding the window closes the one its card opened; its filters keep the owner, another card's link moves it", fresh(function(w)
+    NS.MainWindow.ShowCard(w.key)
+    pressLink("interactions")
+    I.Frame().filters.loot:__fire("OnClick", "LeftButton")
+    NS.Window.ToggleFold()
+    -- red under: a repaint from its own buttons that forgets who opened it
+    assertFalse(I.IsShown())
+    NS.Window.ToggleFold()
+    pressLink("interactions")
+    NS.Popup.Show(w.key)
+    pressLink("interactions", true)
+    I.Frame().filters.all:__fire("OnClick", "LeftButton")
+    NS.Window.Hide()
+    assertTrue(I.IsShown(), "opened again from the popup, it is the popup's")
+    -- hidden with the whole interface, the popup is still open
+    NS.Popup.Frame():__fire("OnHide")
+    assertTrue(I.IsShown())
+    NS.Popup.Frame():Hide()
+    NS.Popup.Frame():__fire("OnHide")
+    assertFalse(I.IsShown(), "hidden by anything but its own close")
+end))
+
 test("modal_follows: a change to its person repaints it, nobody else's does, and a forgotten person closes it", fresh(function(w)
     I.Open(w.key)
     local real, reads = CD.Interactions, 0
@@ -220,7 +285,10 @@ test("interactions_rows: newest first with date, place and details, an older ent
     assertEqual(lines[2], "22 Dec 12:00|Grouped|Blackrock Spire · 1 h 4 min|Blackrock Spire · The Rookery")
     assertEqual(lines[3], os.date("%d %b %Y %H:%M", NOW - 400 * DAY) .. "|Grouped|Unknown zone · 30 min|-", "no place kept")
     local rows = f.list.rows
-    assertEqual(hover(rows[1]).hyperlink, SWORD)
+    local item = hover(rows[1])
+    assertEqual(item.hyperlink, SWORD)
+    -- red under: an item's line whose cut place reads nowhere
+    assertEqual(item.lines[1], "Blackrock Spire · Hall of Blackhand", "the place whole, under the item's own lines")
     assertEqual(hover(rows[2]).hyperlink, nil)
     assertTrue(NS.Tip.Read(rows[2]):find("The Rookery", 1, true) ~= nil, "a cut line reads whole on hover")
 end))

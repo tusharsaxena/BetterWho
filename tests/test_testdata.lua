@@ -566,6 +566,86 @@ test("testsim_draft_kept: a real player's note being typed is saved before the s
     assertEqual(real.people[REAL()].note, "a real draft")
 end))
 
+-- ── the strip on the windows of their own ───────────────────────────────────────────────────────
+
+local STRIP_H = NS.Widgets.TEST_STRIP.HEIGHT
+
+-- Give the window `f`'s strips their size (a headless frame has none until told) and keep the heights it and
+-- its body are set to.
+local function measured(f)
+    for _, strip in ipairs({ f.strip, f.simStrip }) do strip:__setGeom(400, STRIP_H) end
+    for _, part in ipairs({ f, f.body }) do
+        rawset(part, "SetHeight", function(self, h) self.tall = h end)
+    end
+    return f
+end
+
+local function unmeasured(f)
+    rawset(f, "SetHeight", nil)
+    rawset(f.body, "SetHeight", nil)
+end
+
+test("testsim_popup_strip: the popup says test mode under its title bar, makes room for it, and ends the mode", fresh(function()
+    NS.Popup.Show(REAL())
+    local f = measured(NS.Popup.Frame())
+    NS.Popup.Show(REAL())
+    assertFalse(f.strip:IsShown() or f.simStrip:IsShown(), "a real player, no strip")
+    local tall = f.tall
+    assertEqual(f.topOffset, 0)
+    NS.ToggleTestMode()
+    -- red under: an open popup painted before the mode, its made-up answer with no marker
+    assertTrue(f.strip:IsShown() and not f.simStrip:IsShown(), "the real player is a stranger here, and the strip says why")
+    NS.ToggleTestMode()
+    assertFalse(f.strip:IsShown())
+    assertEqual(f.tall .. "/" .. f.topOffset, tall .. "/0", "the room given back")
+
+    NS.ToggleTestMode()
+    local key = keysOf(TD.Root())[1]
+    NS.Popup.Show(key)
+    assertTrue(f.strip:IsShown())
+    assertEqual(f.topOffset, STRIP_H)
+    assertEqual(f.tall - f.body.tall, NS.Skin.Token("title.height") + 2 + STRIP_H, "the popup is a strip taller")
+    unmeasured(f)
+    -- the strip's own way out, the main window's
+    local rows
+    local real = M.LibStub("LibKa0s-Widgets-1.0").ContextMenu
+    M.LibStub("LibKa0s-Widgets-1.0").ContextMenu = function(_, r) rows = r end
+    f.strip:GetScript("OnMouseUp")(f.strip, "RightButton")
+    M.LibStub("LibKa0s-Widgets-1.0").ContextMenu = real
+    rows[1].onClick()
+    assertFalse(NS.IsTestMode())
+    assertFalse(NS.Popup.IsShown(), "the sample's popup went with the mode")
+    NS.Popup.Hide()
+end))
+
+test("testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it", fresh(function()
+    local function each(fn)
+        for _, id in ipairs({ "Interactions", "TalentWindow", "StatsWindow" }) do fn(NS[id], id) end
+    end
+    NS.ToggleTestMode()
+    local sample
+    each(function(win, id)
+        for _, key in ipairs(keysOf(TD.Root())) do
+            if win.Open(key) then break end
+        end
+        assertTrue(win.IsShown(), id .. " has a sample to show")
+        local f = win.Frame()
+        assertTrue(f.strip:IsShown() and not f.simStrip:IsShown(), id)
+        measured(f)
+        win.Open(win.Key())
+        assertEqual(f.topOffset, STRIP_H, id)
+        if id == "Interactions" then sample = f.tall end
+    end)
+    NS.ToggleTestMode()
+    NS.Interactions.Open(REAL())
+    local f = NS.Interactions.Frame()
+    assertFalse(f.strip:IsShown())
+    assertEqual(f.topOffset, 0)
+    assertEqual(f.tall, sample - STRIP_H, "its body keeps its height")
+    NS.Interactions.Close()
+    each(function(win) unmeasured(win.Frame()) end)
+end))
+
 test("testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy", function()
     local Sim = M.LibStub("LibKa0s-Sim-1.0")
     local real, draws = Sim.SampleCrowd, 0

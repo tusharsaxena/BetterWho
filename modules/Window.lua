@@ -234,8 +234,19 @@ local function buildMarks(f, bar)
     for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
 end
 
+-- ── the mode strips, this window's and the smaller ones' ────────────────────────────────────
+
+local others = {}   -- { frame, repaint } of each window given strips by another file
+
+-- The mode the addon is in: "sim" while a session runs, "test" in test mode, else nil.
+local function mode()
+    if NS.Sim and NS.Sim:IsActive() then return "sim" end
+    if NS.IsTestMode() then return "test" end
+    return nil
+end
+
 -- One mode strip (preview-mode, *Where the strip sits*): docked by the library directly under the
--- title bar, full width, born hidden; RefreshStrips shows the mode's one.
+-- title bar, full width, born hidden; ShowStrips shows the mode's one.
 -- `tip` says what its right-click menu holds.
 local function buildStrip(f, bar, kind, text, tip, placeTop)
     local strip = NS.Widgets.TestStrip(f, {
@@ -251,6 +262,47 @@ local function buildStrip(f, bar, kind, text, tip, placeTop)
         strip:Hide()
     end
     return strip
+end
+
+--- Give the window `f` its two mode strips under its title bar `bar` (`f.strip`, `f.simStrip`), and `f.top`,
+--- where its body starts: directly under the title bar, or under a strip while one shows. Every body anchor
+--- hangs from it. `repaint` is another file's window's: it runs when the mode changes while that window is
+--- open, and calls ShowStrips.
+--- @param f table
+--- @param bar table
+--- @param repaint function|nil
+function W.AddStrips(f, bar, repaint)
+    f.top = CreateFrame("Frame", nil, f)
+    f.top:SetHeight(1)
+    function f.placeTop(offset)
+        offset = offset or 0
+        if f.topOffset == offset then return end
+        f.topOffset = offset
+        f.top:ClearAllPoints()
+        f.top:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -offset)
+        f.top:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -offset)
+    end
+    f.placeTop(0)
+    f.strip = buildStrip(f, bar, "test", L["Test mode: the window shows sample players. Nothing is saved."],
+        L["Right-click to end test mode."], f.placeTop)
+    f.simStrip = buildStrip(f, bar, "sim", L["Sim mode: the window shows a simulated session. Nothing is saved."],
+        L["Right-click to end the simulation, play its next step or start it over."], f.placeTop)
+    if repaint then others[#others + 1] = { frame = f, repaint = repaint } end
+end
+
+--- Show the strip of the mode the addon is in on `f` (one marker per mode on screen, preview-mode) and set
+--- its body under it. Answers the height the strip takes, 0 with none.
+--- @param f table a window AddStrips was called for
+--- @return number
+function W.ShowStrips(f)
+    local m, offset = mode(), 0
+    f.modeShown = m
+    if f.strip then f.strip:SetShown(m == "test") end
+    if f.simStrip then f.simStrip:SetShown(m == "sim") end
+    local strip = m == "test" and f.strip or m == "sim" and f.simStrip
+    if strip then offset = strip:BodyOffset() end
+    f.placeTop(offset)   -- a strip hidden with its window tells no offset
+    return offset
 end
 
 local function buildTitle(f)
@@ -275,20 +327,7 @@ local function buildTitle(f)
     f.title:SetText(C.BRAND_SHORT)
     NS.Skin.TitleBar(bar, { text = f.title })
     buildMarks(f, bar)
-    -- Where the body starts: directly under the title bar, or under a mode strip while one shows (the
-    -- strip's body offset, told through onOffset). Every body anchor hangs from it.
-    f.top = CreateFrame("Frame", nil, f)
-    f.top:SetHeight(1)
-    local function placeTop(offset)
-        f.top:ClearAllPoints()
-        f.top:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -(offset or 0))
-        f.top:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -(offset or 0))
-    end
-    placeTop(0)
-    f.strip = buildStrip(f, bar, "test", L["Test mode: the window shows sample players. Nothing is saved."],
-        L["Right-click to end test mode."], placeTop)
-    f.simStrip = buildStrip(f, bar, "sim", L["Sim mode: the window shows a simulated session. Nothing is saved."],
-        L["Right-click to end the simulation, play its next step or start it over."], placeTop)
+    W.AddStrips(f, bar)
 end
 
 local function buildFooter(f)
@@ -363,19 +402,13 @@ end
 local function onFold(f, down)
     local was = f._folded == true
     f._folded = down
+    if down then NS.Modal.OwnerGone(W) end   -- the card it was opened from is out of sight
     local mark = f.minimizeButton
     if was ~= down and mark and type(mark.SetMinimized) == "function" then mark:SetMinimized(down) end
     if not down and was then
         if f._docked then fitDock(f._docked) end   -- docked while folded, so not cut yet
         W.Render()
     end
-end
-
--- The mode the window is in: "sim" while a session runs, "test" in test mode, else nil.
-local function mode()
-    if NS.Sim and NS.Sim:IsActive() then return "sim" end
-    if NS.IsTestMode() then return "test" end
-    return nil
 end
 
 local function buildFold(f)
@@ -424,10 +457,12 @@ local function build()
     NS.ApplySkin(f)
     NS.Skin.Shell(f, { noTopBar = true })
     NS.Skin.Header(f, { bars = { f.titleBar } })
+    NS.Modal.Close()   -- its name holds the last place for Escape, which this one takes
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     -- A window closed while docked beside Blizzard's Who list opens next time where it was saved.
     f:SetScript("OnHide", function()
         NS.CloseMenu()
+        if not f:IsShown() then NS.Modal.OwnerGone(W) end   -- hidden with the whole interface it is still open
         if f._docked then applyPoint() end
     end)
     f.fader = NS.Fader(f, opacity)
@@ -439,15 +474,13 @@ end
 
 -- ── the strips ──────────────────────────────────────────────────────────────────────────────
 
---- Show the strip of the mode the window is in (one marker per mode on screen, preview-mode), and
---- the folded title bar's word.
+--- Show the strip of the mode the addon is in on every open window, and the folded title bar's word.
 function W.RefreshStrips()
-    if not frame then return end
-    local m = mode()
-    if not frame._folded then
-        if frame.strip then frame.strip:SetShown(m == "test") end
-        if frame.simStrip then frame.simStrip:SetShown(m == "sim") end
+    for _, o in ipairs(others) do
+        if o.frame.modeShown ~= mode() and NS.FadeShown(o.frame) then o.repaint() end
     end
+    if not frame then return end
+    if not frame._folded then W.ShowStrips(frame) end
     if frame.fold then frame.fold:RefreshMarker() end
 end
 
@@ -497,7 +530,9 @@ function W.Show()
 end
 
 function W.Hide()
-    if frame then NS.FadeHide(frame) end
+    if not frame then return end
+    NS.Modal.OwnerGone(W)
+    NS.FadeHide(frame)
 end
 
 --- Open the window docked beside `anchor` (Blizzard's Who list, opened by hand: modules/WhoHook.lua),

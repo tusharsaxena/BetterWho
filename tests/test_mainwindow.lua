@@ -227,6 +227,8 @@ test("mainwindow_tab_strip: no line under the tabs, and each tab says what it is
         assertTrue(text ~= nil, key .. " has a tooltip")
         assertEqual(title, NS.MainWindow.Label(key))
     end
+    assertEqual((NS.Tip.Read(f.tabs.history)),
+        "Everyone you have seen, once each, at their newest sighting: filter, group and export.")
     NS.Window.Hide()
 end)
 

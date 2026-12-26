@@ -60,7 +60,7 @@ local TAB_PLACEHOLDER = {
 local TAB_TIP = {
     search   = L["Find players with /who, past the game's 50-player cap, and keep the searches you run often."],
     guilds   = L["Every guild you have seen, its members, and players without a guild."],
-    history  = L["Every time you saw a player: filter, group and export."],
+    history  = L["Everyone you have seen, once each, at their newest sighting: filter, group and export."],
     insights = L["Charts over your sightings: classes, levels, zones, guilds and busy hours."],
 }
 

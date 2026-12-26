@@ -131,11 +131,12 @@ local function changed()
     NS.Window.Render()
 end
 
---- The sort: { col, desc }.
+--- The sort: { col, desc }. One kept on a column that is gone is by name, A to Z.
 --- @return table
 function ST.Sort()
     local s = store()
-    return { col = COLUMN_SET[s.sort] and s.sort or "name", desc = s.desc == true }
+    if not COLUMN_SET[s.sort] then return { col = "name", desc = false } end
+    return { col = s.sort, desc = s.desc == true }
 end
 
 --- Sort by `col`: a new column ascending (Seen and Info descending), the same column turned round, or

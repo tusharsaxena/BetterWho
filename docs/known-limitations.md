@@ -168,8 +168,9 @@ spill rule).
   for the next inspect. An inspect stored before the slots were kept shows a question mark on each slot it
   has no item for, until that player is inspected again.
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
-  search* window too. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
-  first popup card of a session closes one that is open. A window taller than the screen is scaled down to it.
+  search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
+  Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
+  first popup card of a session closes one that is open, and so does the first opening of the Better Who window. A window taller than the screen is scaled down to it.
 - The popup card (builder's calls, BW-POPUP, spec §5, and the UX redesign): one popup, reused, so a
   second look takes over the open one where it stands. It opens at the screen's center until it is
   dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
@@ -248,7 +249,8 @@ spill rule).
   group sections, and those figures are the person's whole ones, whatever the date filter says. The talent section
   counts inspected players alone, by their main tree on WoW Forever and their specialization on Retail. New players per
   day covers the last 14 days. New this week is a player first seen in the 7 days before now. The library cuts a
-  bar's label at 16 characters; its tooltip has the whole name. A section with nothing to show keeps its heading
+  bar's label at 16 characters; its tooltip has the whole name. Labels are white; the names of grouped players and
+  of the player's own characters alone keep their class color. A section with nothing to show keeps its heading
   over one muted line. A tie goes to the name first in order. The heatmap is weekday (Monday first) by local hour, colored in
   nine steps from green to red, red for the busiest cell; it is `modules/Heatmap.lua`, written against
   the LibKa0s-Charts-1.0 context alone so it can move into the library (a LibKa0s issue proposes it,
@@ -307,6 +309,9 @@ spill rule).
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
+- In test mode and a simulation the popup card and the windows over the cards carry the same strip as the main
+  window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
+  the history in view is the made-up one.
 - The simulator (builder's calls, BW-TESTSIM): three scenarios in `modules/SimScenario.lua`. `who`
   runs a search for every level over sixty sample people, so the first reply is at the cap and the
   real planner splits it; each step sends the runner's next query and fires the reply the server would

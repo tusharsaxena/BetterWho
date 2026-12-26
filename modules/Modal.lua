@@ -3,11 +3,15 @@ local addonName, NS = ...
 -- (modules/Interactions.lua), the talents (modules/TalentWindow.lua), the statistics (modules/StatsWindow.lua).
 --
 -- `Modal.New{ name, title = fn(key), width, height, build = fn(frame, body), paint = fn(frame, body, key) }`
--- answers a handle `{ Open(key), Close(), IsShown(), Key(), Frame() }`. The frame is built on the first Open,
+-- answers a handle `{ Open(key, owner), Close(), IsShown(), Key(), Frame() }`. The frame is built on the first Open,
 -- `build` once, `paint` at each Open and each change to the person; a `paint` that answers false has nothing
 -- to show, and the window does not open or closes. `body` is the room under the title bar, inside the padding.
 --
 -- ONE AT A TIME. Opening one closes another, and the search builder.
+--
+-- ITS OWNER is what the card it was opened from stands in, NS.Window or NS.Popup, and it goes with it: the
+-- owner calls `Modal.OwnerGone(itself)` as it closes, and the window as it folds. The other one closing
+-- leaves it. An Open that names no owner (a window's own filter) keeps the one it has.
 --
 -- THE LAYER (frame-layering-§1, C.LAYERS): the modal tier, over the Better Who window and the popup card,
 -- toplevel and clamped, dragged by its title bar; where it is dropped holds for the session. No shade: the
@@ -18,6 +22,9 @@ local addonName, NS = ...
 -- ESCAPE closes it alone. The client's walk over UISpecialFrames hides every name there at once, so while a
 -- modal is open the window's and the popup's names stand aside there (UNDER), its own in the last one's place:
 -- they are back once it hides, behind the walk that hid it.
+--
+-- TEST MODE AND A SIMULATION: the Better Who window's strips under the title bar (NS.Window.AddStrips), the
+-- frame as much taller, so `body` keeps its height.
 --
 -- ONE WORLD. A change to the person repaints it (NS.MSG.PERSON_UPDATED, theirs or everyone's); a person no
 -- longer in the history in view (forgotten, or test mode or a simulation came or went) closes it.
@@ -34,6 +41,7 @@ Modal.PAD = 12
 local UNDER = "BetterWhoUnder:"   -- before a name standing aside in UISpecialFrames: names no frame
 
 local current   -- the open window's record, or nil
+local repaint
 
 -- ── Escape (see the header) ─────────────────────────────────────────────────────────────────
 
@@ -101,6 +109,7 @@ local function buildTitle(m, f)
     f.title:SetWordWrap(false)
     NS.Skin.TitleBar(bar, { text = f.title })
     buildMarks(m, f, bar)
+    NS.Window.AddStrips(f, bar, function() repaint() end)
 end
 
 -- Off the screen: Escape's place given back.
@@ -123,7 +132,7 @@ local function build(m)
     f:Hide()
     buildTitle(m, f)
     f.body = CreateFrame("Frame", nil, f)
-    f.body:SetPoint("TOPLEFT", f.titleBar, "BOTTOMLEFT", Modal.PAD - 1, -Modal.PAD)
+    f.body:SetPoint("TOPLEFT", f.top, "TOPLEFT", Modal.PAD - 1, -Modal.PAD)
     f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -Modal.PAD, Modal.PAD)
     spec.build(f, f.body)
     NS.ApplySkin(f)
@@ -136,23 +145,25 @@ local function build(m)
     return f
 end
 
--- The addon's own scale, less when the window would not fit the screen at it.
-local function scaleFor(spec)
+-- The addon's own scale, less when a window `height` tall would not fit the screen at it.
+local function scaleFor(height)
     local scale, h = NS.GetSetting("scale") or 1, UIParent:GetHeight()
     if NS.Compat.IsSecret(h) or type(h) ~= "number" or h <= 0 then return scale end
-    return math.min(scale, h / (spec.height + 2 * Modal.PAD))
+    return math.min(scale, h / (height + 2 * Modal.PAD))
 end
 
 -- Fill the window for its person; false with nothing to show.
 local function paint(m)
     local f = m.frame
+    m.height = m.spec.height + NS.Window.ShowStrips(f)
+    f:SetHeight(m.height)
     f.title:SetText(C.BRAND_SHORT .. " · " .. m.spec.title(m.key))
     return m.spec.paint(f, f.body, m.key) ~= false
 end
 
 -- ── the handle ──────────────────────────────────────────────────────────────────────────────
 
-local function open(m, key)
+local function open(m, key, owner)
     if type(key) ~= "string" or key == "" then return false end
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
@@ -162,12 +173,13 @@ local function open(m, key)
         m.Close()
         return false
     end
+    if owner or current ~= m then m.owner = owner end
     if current ~= m then
         if current then current.Close() end
         NS.SearchBuilder.Close()   -- its name holds the window's place for Escape
         current, m.stoodFor = m, standIn(m.spec.name)
     end
-    f:SetScale(scaleFor(m.spec))
+    f:SetScale(scaleFor(m.height))
     NS.FadeShow(f)
     f:Raise()
     NS.RaiseStaticPopups()
@@ -176,10 +188,11 @@ end
 
 --- A window over the cards for one person (see the header).
 --- @param spec table { name, title, width, height, build, paint }
---- @return table { Open(key) -> boolean, Close(), IsShown() -> boolean, Key() -> string|nil, Frame() -> table|nil }
+--- @return table { Open(key, owner) -> boolean, Close(), IsShown() -> boolean, Key() -> string|nil,
+---   Frame() -> table|nil }
 function Modal.New(spec)
     local m = { spec = spec }
-    function m.Open(key) return open(m, key) end
+    function m.Open(key, owner) return open(m, key, owner) end
     function m.Close()
         if not m.IsShown() then return end
         gone(m)
@@ -194,7 +207,13 @@ end
 --- Close the open window, if any.
 function Modal.Close() if current then current.Close() end end
 
-local function repaint()
+--- `owner` closed or folded: the window opened from its card goes with it (see ITS OWNER).
+--- @param owner table NS.Window or NS.Popup
+function Modal.OwnerGone(owner)
+    if current and current.owner == owner then current.Close() end
+end
+
+function repaint()
     if current and not paint(current) then current.Close() end
 end
 
