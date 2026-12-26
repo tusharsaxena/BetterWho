@@ -180,6 +180,17 @@ local function lib()
     return LibStub and LibStub("LibKa0s-Sim-1.0", true)
 end
 
+-- Person `n` of the library's crowd past the seen ones: the alt, the stranger, the whisperer, as TD.People's rows
+-- are. Nil without the library. The crowd's copy is taken once: test mode asks for them five times a start.
+local spare = {}
+local function past(n)
+    if spare.of ~= client() then spare = { of = client(), crowd = NS.SampleCrowd(TD.CROWD + 3, TD.SEED) } end
+    local p = spare.crowd[TD.CROWD + n]
+    if not p then return nil end
+    p.i, p.level, p.race, p.guild, p.sex = TD.CROWD + n, NS.Compat.MaxLevel(), RACE[p.classFile] or "Human", "", 2
+    return p
+end
+
 --- The sample player ("you") and their alt, as "seen by" names, with the alt's class
 --- token: { you, alt, altClass }, or {} without the library.
 --- @return table
@@ -188,20 +199,9 @@ function TD.Seers()
     if not (Sim and type(Sim.SampleYou) == "function") then return {} end
     local you = Sim.SampleYou(client())
     -- the alt is the crowd's next person past the ones seen, so it is never one of them
-    local crowd = NS.SampleCrowd(TD.CROWD + 1, TD.SEED)
-    local alt = crowd[TD.CROWD + 1]
+    local alt = past(1)
     return { you = you.fullName, alt = alt and alt.fullName or you.fullName,
         altClass = alt and alt.classFile or nil }
-end
-
--- The library's crowd's person `n` past the seen ones (the alt is the first), as TD.People's rows are. Nil
--- without the library.
-local function past(n)
-    local crowd = NS.SampleCrowd(TD.CROWD + n, TD.SEED)
-    local p = crowd[TD.CROWD + n]
-    if not p then return nil end
-    p.i, p.level, p.race, p.guild, p.sex = #crowd, NS.Compat.MaxLevel(), RACE[p.classFile] or "Human", "", 2
-    return p
 end
 
 --- The person no one has met. Nil without the library.
