@@ -10,13 +10,15 @@ local _, NS = ...
 -- widgets come from the context's pools and repaint through their `_reskin`, as every Charts widget
 -- does. Promoted, HM.Render becomes `Ctx:renderHeatmap` and HM.Shade a pure helper on the major.
 --
--- THE SHADE. A cell's count over the grid's largest count, in STEPS steps: zero alone is step 0 (a
--- faint stub, so an empty hour still reads as a slot), any count above zero at least step 1, and the
--- largest the top step. The step sets the cell's alpha over the bar color (`chart.bar` through the
--- context), so the map follows the skin. The alpha goes through `ctx.barFill`'s own argument, on the
--- first paint and on every reskin (kept on the cell as `_alpha`), and never through SetAlpha: a texture
--- has ONE alpha in the client, shared by SetAlpha and SetVertexColor, and the fill's SetVertexColor
--- writes it last.
+-- THE SHADE. A cell's count over the grid's largest count, in STEPS steps: zero alone is step 0 (the
+-- chart's own faint track, so an empty hour still reads as a slot), any count above zero at least step 1,
+-- and the largest the top step. The step sets the color: the grid's ramp (its low, middle and high colors:
+-- green, yellow and red on the Insights tab), mixed between them. Every step but 0 is drawn at one strength,
+-- so a quiet hour is as clear as a busy one. The ramp is a function the cell keeps, read on the first paint
+-- and on every reskin, so the map follows the skin.
+--
+-- THE LEGEND. With `grid.legend`, the steps' colors in a row at the right end of the heading's line,
+-- between the words for few and many.
 --
 -- LOAD ORDER. Conventional: nothing at file scope beyond this table; modules/InsightsTab.lua calls it
 -- at draw time.
@@ -24,12 +26,14 @@ local _, NS = ...
 NS.Heatmap = NS.Heatmap or {}
 local HM = NS.Heatmap
 
-HM.STEPS = 5
+HM.STEPS = 9        -- odd, so the middle color has a step of its own
 HM.CELL_H = 15
 HM.CELL_GAP = 2
 HM.LABEL_W = 34     -- the row labels' column
 HM.AXIS_H = 14      -- the band under the grid that holds the column labels
 HM.SECTION_GAP = 16
+HM.ALPHA = 0.95
+HM.LEGEND_CELL, HM.LEGEND_H, HM.LEGEND_LABEL = 14, 10, 60
 
 --- The step (0 to `steps`) a cell of `count` takes in a grid whose largest count is `max`.
 --- @param count number
@@ -42,14 +46,19 @@ function HM.Shade(count, max, steps)
     return math.max(1, math.min(steps, math.ceil(count / max * steps)))
 end
 
---- A step's alpha over the bar color: a faint stub for step 0, then climbing to full.
+--- A step's color on `ramp` = { low, middle, high }, each { r, g, b }: the low one at step 1, the high
+--- one at the top. Nil for step 0, an empty cell.
 --- @param level number
+--- @param ramp table
 --- @param steps number|nil
---- @return number
-function HM.Alpha(level, steps)
+--- @return table|nil
+function HM.Color(level, ramp, steps)
     steps = steps or HM.STEPS
-    if level <= 0 then return 0.08 end
-    return 0.2 + 0.8 * level / steps
+    if level <= 0 then return nil end
+    local at = steps > 1 and (level - 1) / (steps - 1) * 2 or 2
+    local from = at < 1 and 1 or 2
+    local a, b, f = ramp[from], ramp[from + 1], at - (from - 1)
+    return { a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f }
 end
 
 --- A cell's width for `cols` columns across `innerW` (the row labels' column taken off first), at
@@ -63,7 +72,12 @@ end
 
 -- ── the widgets ─────────────────────────────────────────────────────────────────────────────
 
-local function paintCell(ctx, f) ctx.barFill(f.fill, ctx.colors.bar, f._alpha) end
+-- `shades` are a render's step colors, worked out once for all its cells; a reskin reads the ramp again.
+local function paintCell(ctx, f, shades)
+    local color
+    if shades then color = shades[f._level] elseif f._ramp then color = HM.Color(f._level, f._ramp()) end
+    if color then ctx.barFill(f.fill, color, HM.ALPHA) else ctx.barFill(f.fill, ctx.colors.track) end
+end
 
 local function makeCell(ctx, parent)
     local f = CreateFrame("Frame", nil, parent)
@@ -76,7 +90,8 @@ local function makeCell(ctx, parent)
     return f
 end
 
-local function paintLabel(ctx, f) ctx.paint(f.text, ctx.colors.muted) end
+-- A label wears the color its `_color` function answers, or the muted one.
+local function paintLabel(ctx, f) ctx.paint(f.text, f._color and f._color() or ctx.colors.muted) end
 
 local function makeLabel(ctx, parent)
     local f = CreateFrame("Frame", nil, parent)
@@ -88,57 +103,80 @@ local function makeLabel(ctx, parent)
     return f
 end
 
-local function placeLabel(ctx, pool, parent, text, x, y, w, h, justify)
-    local f = ctx:acquire(pool, makeLabel, parent)
+local function placeAt(f, parent, x, y, w, h)
     f:SetParent(parent)
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     f:SetSize(w, h)
-    f.text:SetJustifyH(justify)
-    f.text:SetText(text)
     f:Show()
     return f
+end
+
+-- One label: `at` = { x, y, w, h }.
+local function placeLabel(ctx, pool, words, at, justify, color)
+    local f = placeAt(ctx:acquire(pool, makeLabel), ctx.content, at[1], at[2], at[3], at[4])
+    f._color = color
+    paintLabel(ctx, f)
+    f.text:SetJustifyH(justify)
+    f.text:SetText(words)
+    return f
+end
+
+local function placeCell(ctx, pool, level, grid, tip, at)
+    local f = placeAt(ctx:acquire(pool, makeCell), ctx.content, at[1], at[2], at[3], at[4])
+    f._level, f._ramp, f._tip = level, grid.ramp, tip
+    paintCell(ctx, f, grid.shades)
+    return f
+end
+
+-- The legend on the heading's line, ending at `right`: the word for few, the steps, the word for many.
+local function placeLegend(ctx, pools, grid, right, y)
+    local legend, strip = grid.legend, HM.STEPS * HM.LEGEND_CELL
+    local x = right - HM.LEGEND_LABEL - strip
+    placeLabel(ctx, pools.labels, legend.few, { x - HM.LEGEND_LABEL - 6, y, HM.LEGEND_LABEL, HM.AXIS_H }, "RIGHT")
+    placeLabel(ctx, pools.labels, legend.many, { x + strip + 6, y, HM.LEGEND_LABEL - 6, HM.AXIS_H }, "LEFT")
+    for i = 1, HM.STEPS do
+        placeCell(ctx, pools.legend, i, grid, legend.tip,
+            { x + (i - 1) * HM.LEGEND_CELL, y - 2, HM.LEGEND_CELL, HM.LEGEND_H })
+    end
 end
 
 --- Draw `grid` at the cursor under `header` (a section heading the context made), across `w` with
 --- `pad` margins. grid: { rows = { label... }, cols = n, colLabel = fn(c) -> string|nil (the axis
 --- labels under the grid; nil leaves a column unlabeled), count = fn(r, c) -> number, max = number
---- (the largest count), info = fn(r, c, n) -> the hover (a string, or lines: a title then strings) }.
---- Columns are numbered from 1. `pool` names the cells' pool and `pool .. "Labels"` the labels'.
+--- (the largest count), info = fn(r, c, n) -> the hover (a string, or lines: a title then strings),
+--- ramp = fn() -> { low, middle, high } (HM.Color), rowColor = fn() -> the row labels' color|nil,
+--- legend = { few, many, tip }|nil }.
+--- Columns are numbered from 1. `pool` names the cells' pool `pool .. "Labels"` the labels' and
+--- `pool .. "Legend"` the legend's.
 --- @return number cursor under the section, table cells (row-major, the first row first)
 function HM.Render(ctx, pool, header, grid, y, w, pad)
     local nRows, nCols = #grid.rows, grid.cols
     if nRows == 0 or nCols == 0 then header:Hide(); return y, {} end
+    local pools = { cells = ctx:Pool(pool), labels = ctx:Pool(pool .. "Labels"), legend = ctx:Pool(pool .. "Legend") }
+    local ramp = grid.ramp()
+    grid.shades = {}
+    for i = 1, HM.STEPS do grid.shades[i] = HM.Color(i, ramp) end
+    if grid.legend then placeLegend(ctx, pools, grid, w - pad, y) end
     y = ctx:placeHeader(header, y, pad)
-    local content = ctx.content
     local cellW = HM.CellWidth(w - pad * 2, nCols)
     local pitchX, pitchY = cellW + HM.CELL_GAP, HM.CELL_H + HM.CELL_GAP
     local x0 = pad + HM.LABEL_W
-    local cellPool, labelPool = ctx:Pool(pool), ctx:Pool(pool .. "Labels")
     local cells = {}
     for r = 1, nRows do
         local top = y - (r - 1) * pitchY
-        placeLabel(ctx, labelPool, content, grid.rows[r], pad, top, HM.LABEL_W - 4, HM.CELL_H, "RIGHT")
+        placeLabel(ctx, pools.labels, grid.rows[r], { pad, top, HM.LABEL_W - 4, HM.CELL_H }, "RIGHT", grid.rowColor)
         for c = 1, nCols do
             local n = grid.count(r, c) or 0
-            local f = ctx:acquire(cellPool, makeCell, content)
-            f:SetParent(content)
-            f:ClearAllPoints()
-            f:SetPoint("TOPLEFT", content, "TOPLEFT", x0 + (c - 1) * pitchX, top)
-            f:SetSize(cellW, HM.CELL_H)
-            f._alpha = HM.Alpha(HM.Shade(n, grid.max))
-            paintCell(ctx, f)
-            f._tip = grid.info and grid.info(r, c, n) or tostring(n)
-            f:Show()
-            cells[#cells + 1] = f
+            cells[#cells + 1] = placeCell(ctx, pools.cells, HM.Shade(n, grid.max), grid,
+                grid.info and grid.info(r, c, n) or tostring(n), { x0 + (c - 1) * pitchX, top, cellW, HM.CELL_H })
         end
     end
     local axisY = y - nRows * pitchY
     for c = 1, nCols do
-        local text = grid.colLabel and grid.colLabel(c)
-        if text then
-            placeLabel(ctx, labelPool, content, text, x0 + (c - 1) * pitchX, axisY - 2, pitchX * 3, HM.AXIS_H - 2,
-                "LEFT")
+        local words = grid.colLabel and grid.colLabel(c)
+        if words then
+            placeLabel(ctx, pools.labels, words, { x0 + (c - 1) * pitchX, axisY - 2, pitchX * 3, HM.AXIS_H - 2 }, "LEFT")
         end
     end
     return axisY - HM.AXIS_H - HM.SECTION_GAP, cells

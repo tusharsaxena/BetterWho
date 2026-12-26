@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/Guilds.lua — NS.Guilds, the Guilds tab's model (BW-GUILDS, spec §8; approved in
 -- inputs/mockups/guilds-saved.html), pure over the store: the tally of every guild seen, the guild list
--- (Guild, Seen, the level-cap count, Active 7 d, Last seen), one guild's detail (members seen, first
+-- (Guild, Seen, the level-cap count, Active 7 d, Grouped, Usual zone, Last seen), one guild's detail (members seen, first
 -- seen, class mix, level spread, usual zones, online-most hours, joined and left in the last 30 days,
 -- the members list), the "left" rule, the No guild recruiting view's rows and filters, and its two
 -- actions, Whisper and Guild invite. modules/GuildsTab.lua draws it.
@@ -21,6 +21,11 @@ local _, NS = ...
 -- JOINED (builder's call): a member whose newest guild entry follows a different known one inside the
 -- last JOINED_DAYS days. A person first seen already in the guild is not counted: when they joined is
 -- not known.
+--
+-- GROUPED is how many of the members counted in Seen you have grouped with, and the USUAL ZONE the one most
+-- of them were last seen in (a tie: the name first in order). Both are read from the person summaries the
+-- list's walk already reads, never from the sightings, so the detail's zones, sampled from sightings, can
+-- name another.
 --
 -- THE DETAIL'S ZONES AND HOURS (builder's call): read from each member's newest SAMPLE sightings taken
 -- while in the guild, DETAIL_CAP sightings at most in all, so a large guild costs a bounded read. The
@@ -204,30 +209,53 @@ end
 -- One guild's row, its counts still to come (countMember).
 local function newRow(g)
     local row = { guild = g.name, noGuild = g.name == G.NO_GUILD, first = g.first, joined = g.joined,
-        left = g.left, seen = 0, max = 0, active = 0 }
+        left = g.left, seen = 0, max = 0, active = 0, grouped = 0 }
     row.name = row.noGuild and L["No guild"] or g.name
     row.lower = lower(row.name)
     return row
 end
 
 -- One member counted on `row` where they stand: still in the guild and seen since `cutoff` (the same test
--- the detail's walk makes).
-local function countMember(row, p, cutoff, cap, activeSince)
+-- the detail's walk makes). Their last zone goes into `zones` (usualZone).
+local function countMember(row, p, cutoff, cap, activeSince, zones)
     local last = p and p.lastSeen
     if not (p and p.guild == row.guild and (not cutoff or (last or 0) >= cutoff)) then return end
     row.seen = row.seen + 1
     if p.level == cap then row.max = row.max + 1 end
     if (last or 0) >= activeSince then row.active = row.active + 1 end
     if last and (not row.last or last > row.last) then row.last = last end
+    if p.groups and #p.groups > 0 then row.grouped = row.grouped + 1 end
+    if not blank(p.lastZone) then zones[p.lastZone] = (zones[p.lastZone] or 0) + 1 end
+end
+
+-- Put the zone `zones` counts most on `row` (a tie: the name first in order) and empty `zones` for the
+-- next guild.
+local function usualZone(row, zones)
+    local best, most
+    for zone, n in pairs(zones) do
+        if not most or n > most or (n == most and zone < best) then best, most = zone, n end
+        zones[zone] = nil
+    end
+    row.zone, row.zoneLower = best, best and lower(best)
 end
 
 local function clock()
     return debugprofilestop and debugprofilestop() or os.clock() * 1000
 end
 
-G.SORTS = { name = true, seen = true, max = true, active = true, last = true }
+G.SORTS = { name = true, seen = true, max = true, active = true, grouped = true, zone = true, last = true }
+
+-- Two rows by their usual zone, a guild with none last whichever way it runs.
+local function beforeZone(a, b, desc)
+    local va, vb = a.zoneLower, b.zoneLower
+    if va == vb then return a.lower < b.lower end
+    if not (va and vb) then return va ~= nil end
+    if desc then return va > vb end
+    return va < vb
+end
 
 local function before(a, b, col, desc)
+    if col == "zone" then return beforeZone(a, b, desc) end
     local va, vb
     if col == "name" then va, vb = a.lower, b.lower else va, vb = a[col] or -1, b[col] or -1 end
     if va ~= vb then
@@ -239,9 +267,9 @@ end
 
 --- The guild list: No guild on top (always, the recruiting view's way in), then every guild with a
 --- member seen inside the window, filtered by name and sorted. `opts` = { now, within (days, nil: any
---- time), text, sort (name|seen|max|active|last; default seen, most first), desc }. Each row is
---- { guild (the stored name, "" for No guild), name (shown), noGuild, seen, max, active, last, first,
---- joined, left }.
+--- time), text, sort (name|seen|max|active|grouped|zone|last; default seen, most first), desc }. Each row is
+--- { guild (the stored name, "" for No guild), name (shown), noGuild, seen, max, active, grouped, zone
+--- (nil for none), last, first, joined, left }.
 --- @param result table G.Compute's
 --- @param opts table|nil
 --- @return table rows
@@ -272,6 +300,7 @@ function G.NewList(result, opts)
     end
     local Person = NS.Store.Person
     local gi, mi, row, rows, none, done = 1, 1, nil, {}, nil, false
+    local zones = {}   -- the zones of the guild being counted
     local job = {}
     function job.Step(budgetMs)
         if done then return true end
@@ -281,10 +310,11 @@ function G.NewList(result, opts)
             row = row or newRow(g)
             local members = g.members or {}
             while mi <= #members do
-                countMember(row, Person(members[mi]), cutoff, cap, activeSince)
+                countMember(row, Person(members[mi]), cutoff, cap, activeSince, zones)
                 mi, ops = mi + 1, ops + 1
                 if budgetMs and ops % 128 == 0 and clock() - start >= budgetMs then return false end
             end
+            usualZone(row, zones)
             if row.noGuild then none = row elseif row.seen > 0 then rows[#rows + 1] = row end
             gi, mi, row = gi + 1, 1, nil
         end

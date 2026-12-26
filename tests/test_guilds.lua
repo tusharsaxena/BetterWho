@@ -109,6 +109,65 @@ test("guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; N
     assertEqual(G.WhoText("RUNT"), 'g-"RUNT"')
 end))
 
+test("guilds_list_grouped_zone: how many members you grouped with and where they are most often seen; both sort",
+    fresh(function()
+        local function group(name, ago)
+            local key = Store.OpenGroup({ name = name, realm = "Realm" }, NOW - ago, { zone = "Stratholme" })
+            Store.CloseGroup(key, NOW - ago + H)
+        end
+        group("Stabbz", 2 * D)
+        group("Stabbz", D)
+        group("Verse", 11 * D)
+        record("Zoner", { zone = "Tanaris" })
+        local r = G.Compute(NOW)
+        local list = G.List(r, { now = NOW })
+        local none, runt, storm = list[1], list[2], list[3]
+        assertEqual(runt.grouped, 2, "members, not groups")
+        assertEqual(runt.zone, "Tanaris", "Fuel and Zoner; the others are alone in theirs")
+        assertEqual(storm.grouped, 0)
+        assertEqual(storm.zone, "Winterspring", "one guild's zones never leak into the next")
+        assertEqual(none.grouped, 0)
+        -- the Seen window: without Fuel, last seen 40 days ago, three zones hold one member each
+        local month = G.List(r, { now = NOW, within = 30 })[2]
+        assertEqual(month.zone, "Blackrock Mountain", "a tie goes to the name first in order")
+        assertEqual(G.List(r, { now = NOW, within = 1 })[2].grouped, 1, "Verse is out of the window")
+        assertEqual(names(G.List(r, { now = NOW, sort = "grouped", desc = true })), "No guild,RUNT,Stormchasers")
+        assertEqual(names(G.List(r, { now = NOW, sort = "grouped" })), "No guild,Stormchasers,RUNT")
+        assertEqual(names(G.List(r, { now = NOW, sort = "zone" })), "No guild,RUNT,Stormchasers")
+        assertEqual(names(G.List(r, { now = NOW, sort = "zone", desc = true })), "No guild,Stormchasers,RUNT")
+        -- a guild with no known zone is last both ways
+        Store.Person(Store.Key("Adeline", "Realm")).lastZone = nil
+        assertEqual(names(G.List(r, { now = NOW, sort = "zone" })), "No guild,RUNT,Stormchasers")
+        assertEqual(names(G.List(r, { now = NOW, sort = "zone", desc = true })), "No guild,RUNT,Stormchasers")
+    end))
+
+test("guilds_columns: the Guild column stops at its maximum, and what is left is shared", fresh(function()
+    -- red under: one flexible column that takes every spare pixel
+    NS.MainWindow.Open("guilds")
+    local columns = GT.Drawn().pane.listView.header.columns
+    local function widths(total)
+        local at, last = GT.ColumnLayout(columns, total), 0
+        for _, c in ipairs(columns) do
+            assertTrue(at[c.key].x > last, c.key .. " after the one before")
+            last = at[c.key].x + at[c.key].w
+        end
+        assertTrue(last <= total and total - last < 20, "across the pane at " .. total .. ": " .. last)
+        return at
+    end
+    local small = widths((NS.SplitPane.Widths(1200 - 2 * NS.Constants.WINDOW.INSET)) - 12)
+    assertTrue(small.name.w >= 150 and small.zone.w >= 140, "names fit at 1200: " .. small.name.w .. " " .. small.zone.w)
+    assertTrue(small.name.w <= 230 and small.zone.w <= 230)
+    local wide = widths(1500)
+    assertEqual(wide.name.w, 230)
+    assertEqual(wide.zone.w, 230)
+    assertTrue(wide.seen.w > small.seen.w, "the counts take the rest")
+    -- columns with no maximum share the room as before: 262 less three gaps and the 50
+    local plain = GT.ColumnLayout({ { key = "a", flex = 1 }, { key = "b", width = 50 }, { key = "c", flex = 3 } }, 262)
+    assertEqual(plain.a.w, 50)
+    assertEqual(plain.b.w, 50)
+    assertEqual(plain.c.w, 150)
+end))
+
 test("guilds_left_rule: last seen in the guild, later seen in another or in none", fresh(function()
     local mend = Store.Person(Store.Key("Mendsalot", "Realm"))
     assertEqual(G.LeftAt(mend, "Hordemar"), NOW - 3 * D, "seen unguilded after Hordemar")
@@ -690,6 +749,8 @@ test("guilds: every control says what it does, and a row what its cells had no r
         heads(v.header, "the guild list")
         assertEqual(NS.Tip.Read(d.rows[1]), NS.L["Click to list the players without a guild, to recruit from."])
         local storm = d.rows[3]
+        assertEqual(storm.cells.grouped:GetText(), "0")
+        assertEqual(storm.cells.zone:GetText(), "Winterspring")
         local text, title = NS.Tip.Read(storm)
         assertEqual(title, "Stormchasers", "the name in full")
         assertEqual(text, NS.L["Click to see who you have seen in it."], "nothing cut, nothing repeated")

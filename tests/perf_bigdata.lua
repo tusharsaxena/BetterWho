@@ -55,6 +55,8 @@ local P = {}
 -- The History rows re-pinned 2026-12-26 (one row a player): the walk reuses its rows and only a player's newest
 -- match is kept, so a read fell from 163.4 MB to 34.9 MB; the open rose (2,525,905 bytes, 202 calls), its bar
 -- and list having two more menus and columns, and a repaint paints the two more menus (1,540).
+-- insightsLayout re-pinned 2026-12-26 (the second feedback round): six more sections, the heatmap's legend and a
+-- first draw of their pooled bars (4,276,419 bytes, 1,673 calls), plus 2%.
 P.CEILINGS = {
     burstNew       = { bytes = 1445000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -68,7 +70,7 @@ P.CEILINGS = {
     historyRepaint = { bytes = 1600, api = 5 },
     insightsOpen   = { bytes = 3750000, api = 1690 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
-    insightsLayout = { bytes = 3610000, api = 1340 },
+    insightsLayout = { bytes = 4362000, api = 1707 },
     guildsOpen     = { bytes = 1040000, api = 330 },
     guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
