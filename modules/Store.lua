@@ -25,7 +25,7 @@ local _, NS = ...
 -- entry per person is open, and it is always the newest.
 --
 -- THE INSPECT CACHE (spec §5's Gear) lives on the person too, `inspect = {t, ilvl, items, slots,
--- partial, spec, talents, trees, pvp, nearby}`, the last read only; modules/Inspect.lua decides when and
+-- partial, spec, talents, trees, treesT, pvp, nearby}`, the last read only; modules/Inspect.lua decides when and
 -- writes through Store.SetInspect, which is modules/StoreInspect.lua's, this store's other file (its seam is
 -- Store.__parts). `nearby` marks one only the nearby pass asked for: the prune keeps the newest
 -- NEARBY_CAP of those and drops the inspect, never the person, past that (nearbyOnly says whose may go).

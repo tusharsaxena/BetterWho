@@ -532,6 +532,13 @@ function CV.PaintGear(sec, s, width)
     return TITLE + 2 + 2 * (size + CELL_GAP) + 4
 end
 
+--- Say on `sec`'s right how long ago its data was read, when it is older than the gear (the model's `age`).
+--- @param sec table
+--- @param s table
+function CV.PaintAge(sec, s)
+    sec.aside:SetText(s.age and L["inspected %s"]:format(s.age) or "")
+end
+
 -- ── the talents ─────────────────────────────────────────────────────────────────────────────
 
 --- The talents section: the headline in `head`, a row a tree in `rows`, and `copy`, the loadout string's button.
@@ -602,6 +609,7 @@ end
 function CV.PaintTalents(sec, s, width)
     if not s then return 0 end
     local inner, x = width - 2 * PAD, 0
+    CV.PaintAge(sec, s)
     sec.copy:SetShown(s.loadout)
     sec.head:SetWidth(inner - (s.loadout and COPY_W + 4 or 0))
     sec.head.tip = s.tip
@@ -631,13 +639,13 @@ function CV.BuildTalentLine(parent)
     return part
 end
 
---- Paint the model's talents section `s` on the line; nothing without trees.
+--- Paint the model's talents section `s` on the line, with their age when older than the gear; nothing without trees.
 --- @param part table
 --- @param s table|nil
 --- @return number
 function CV.PaintTalentLine(part, s)
     if not (s and s.headline) then return 0 end
-    part.value:SetText(s.headline)
+    part.value:SetText(s.age and s.headline .. " · " .. s.age or s.headline)
     part.tip = s.tip
     return LINE + 6
 end

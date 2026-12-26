@@ -273,7 +273,10 @@ end
 
 local PAINT = { gear = CV.PaintGear, talents = CV.PaintTalents, whereabouts = CV.PaintWhereabouts }
 
-function PAINT.pvp(sec, s, width) return CV.PaintLines(sec, s.rows, PVP_W, width) end
+function PAINT.pvp(sec, s, width)
+    CV.PaintAge(sec, s)
+    return CV.PaintLines(sec, s.rows, PVP_W, width)
+end
 
 function PAINT.raiderio(sec, s, width)
     sec.aside:SetText(L["from Raider.IO"])

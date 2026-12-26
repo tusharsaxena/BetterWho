@@ -9,6 +9,7 @@ local _, NS = ...
 -- level, the spec and the talents such a read had no answer for. The talent trees and the PvP figures
 -- come from calls that name no player, so a read often may not ask (modules/Inspect.lua): one without them
 -- is incomplete there, whatever its slots say, and keeps the last ones. Trees go with a changed spec.
+-- `treesT` and `pvp.t` are when each was read, so the card can say that it is older than the gear.
 --
 -- NEARBY. `nearby = true` marks an inspect only the nearby pass asked for. One made for any other reason
 -- clears it for good: a later nearby read refreshes that inspect and does not mark it again.
@@ -86,8 +87,8 @@ end
 
 local BRACKETS = { "v2", "v3", "rbg", "shuffle", "blitz" }
 
--- A read's PvP figures { honor?, kills?, ratings? } copied plain, or nil with none.
-local function plainPvP(given)
+-- The PvP figures { honor?, kills?, ratings? } of a read made at `t` copied plain with that time, or nil with none.
+local function plainPvP(given, t)
     if type(given) ~= "table" then return nil end
     local ratings = {}
     for _, b in ipairs(BRACKETS) do
@@ -96,7 +97,9 @@ local function plainPvP(given)
     end
     local out = { honor = plainNumber(given.honor), kills = plainNumber(given.kills),
         ratings = next(ratings) and ratings or nil }
-    return next(out) and out or nil
+    if not next(out) then return nil end
+    out.t = t
+    return out
 end
 
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
@@ -107,12 +110,13 @@ local function newInspect(data, t, items, old)
     local slots, partial = mergeSlots(data, items, old.items or {})
     local ins = { t = t, ilvl = plainNumber(data.ilvl), items = items, slots = slots, partial = partial,
         spec = plainNumber(data.spec), talents = plainText(data.talents), trees = plainTrees(data.trees),
-        pvp = plainPvP(data.pvp) or old.pvp }
+        pvp = plainPvP(data.pvp, t) or old.pvp }
+    if ins.trees then ins.treesT = t end
     if partial or old.partial then
         ins.ilvl, ins.spec = ins.ilvl or old.ilvl, ins.spec or old.spec
         if ins.spec == old.spec then ins.talents = ins.talents or old.talents end
     end
-    if ins.spec == old.spec then ins.trees = ins.trees or old.trees end
+    if not ins.trees and ins.spec == old.spec then ins.trees, ins.treesT = old.trees, old.treesT end
     if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
     return ins
 end
@@ -120,7 +124,7 @@ end
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
 --- class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
 --- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
---- icon, points }}, pvp = { honor, kills, ratings }, nearby }, replacing the last one, except that a
+--- icon, points }}, treesT, pvp = { honor, kills, ratings, t }, nearby }, replacing the last one, except that a
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
 --- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have

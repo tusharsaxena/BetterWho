@@ -400,5 +400,9 @@ test("popup_talents: the split on one line under the gear, the trees in its tool
         assertEqual(f.talents.value:GetText(), T.forever and "31 / 20 / 0" or "Fury · Protection")
         assertEqual(NS.Tip.Read(f.talents), "Arms: 31 of 51 points\nFury: 20 of 51 points\nProtection: 0 of 51 points")
         assertEqual(h, short + NS.CardView.LINE + 6, "one line taller, and no PvP lines")
+        -- red under: an old split passed off as the last inspect's
+        Store.Person(key).inspect.treesT = NOW - 9 * DAY
+        Popup.Show(key)
+        assertEqual(f.talents.value:GetText(), (T.forever and "31 / 20 / 0" or "Fury · Protection") .. " · 9 d ago")
     end)
 end))

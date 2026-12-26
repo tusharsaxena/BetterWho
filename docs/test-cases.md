@@ -350,7 +350,7 @@ Total.
 - searchtab: an empty box searches nothing and shows the start page
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 
-### test_card.lua (28)
+### test_card.lua (29)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -378,6 +378,7 @@ Total.
 - card_talents: the split over a row a tree, each with its points and its share of them
 - card_talents_copy: an inspect with only the loadout string still offers its copy, in the section and in More
 - card_pvp: the honor or the rank, the kills and the ratings there are, on the full card alone
+- card_older_figures: talents and PvP figures kept from an older inspect say when they were read
 - card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO has no score
 - card_least_width: at the card's least width the talent rows, the header and the copy button stay inside
 
@@ -793,7 +794,7 @@ Total.
 | test_searchbuilder.lua | 17 |
 | test_searchstart.lua | 19 |
 | test_searchtab.lua | 11 |
-| test_card.lua | 28 |
+| test_card.lua | 29 |
 | test_popup.lua | 16 |
 | test_endtoend.lua | 5 |
 | test_lettermenu.lua | 6 |
@@ -827,4 +828,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **593** |
+| **Total** | **594** |

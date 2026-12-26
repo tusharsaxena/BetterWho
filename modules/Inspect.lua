@@ -5,12 +5,12 @@ local _, NS = ...
 -- player has gone. Adapted from Drop Watcher's inspect broker, cut down to what a card needs.
 --
 -- WHAT IS STORED. person.inspect = { t, ilvl, items = {[slot] = link}, slots = {[slot] = state}, partial,
--- spec, talents, trees, pvp, nearby } (docs/schema.md): `t` the time of the read, `ilvl` the client's
+-- spec, talents, trees, treesT, pvp, nearby } (docs/schema.md): `t` the time of the read, `ilvl` the client's
 -- equipped item level, `items` the links that answered, `slots` what is known of each of the GEAR_SLOTS
 -- (below), `partial` true for a read that ended with a slot whose link never came (a known link may still
 -- fill it), `spec` the specialization id (class-wide on WoW Forever, forever-quirks-§6), `talents` the
--- loadout import string (Retail only), `trees` the points spent in each talent tree, `pvp` the honor level,
--- the kills and the ratings, and `nearby` true while only the nearby pass has asked (below). Each read
+-- loadout import string (Retail only), `trees` the points spent in each talent tree (read at `treesT`),
+-- `pvp` the honor level, the kills and the ratings (read at its own `t`), and `nearby` true while only the nearby pass has asked (below). Each read
 -- replaces the last, but never drops a link already known for an item it saw without its link, and an
 -- incomplete one keeps what it does not answer (Store.SetInspect); a read with neither an item nor an item
 -- level (the client cleared its inspect first) stores nothing.

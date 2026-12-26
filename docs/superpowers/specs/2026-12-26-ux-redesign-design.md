@@ -103,7 +103,7 @@ at least 10 seconds apart, never where recording is excluded, and at most 500 su
 **Interfaces.** Compat.UnitPlayer gains `title` (pattern, `false` or nil), `guildRank`, `faction`. The person
 gains `title`, `guildRank`, `faction`, `mplus = { score, t }`. The inspect gains `trees = { { name, icon,
 points } }` in tree order, `pvp = { honor, kills, ratings = { v2, v3, rbg, shuffle, blitz } }` (absent when
-unknown, a zero rating left out) and `nearby = true` for one only a nearby pass asked for.
+unknown, a zero rating left out), `treesT` and `pvp.t`, when each was read, and `nearby = true` for one only a nearby pass asked for.
 
 **On screen.** The header's name wears its title when it fits, the plain name when it does not (the tooltip has
 all of it); the guild line adds the rank. A Talents section: the split ("31 / 20 / 0") and each tree with its

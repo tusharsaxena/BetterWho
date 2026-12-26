@@ -737,6 +737,32 @@ test("card_pvp: the honor or the rank, the kills and the ratings there are, on t
     if not ok then error(err, 0) end
 end))
 
+test("card_older_figures: talents and PvP figures kept from an older inspect say when they were read", fresh(function()
+    local key = seeDaegun()
+    inspect({ [16] = SWORD }, nil, { t = NOW - 190 * DAY, trees = THREE, pvp = { honor = 5, kills = 9 } })
+    NS.MainWindow.ShowCard(key)
+    for _, id in ipairs({ "talents", "pvp" }) do
+        assertEqual(section(CD.Build(key), id).age, nil, id .. " as old as the gear")
+        assertEqual(cardSection(id).aside:GetText() or "", "")
+    end
+    inspect({ [16] = SWORD }, nil, { t = NOW - 60 })
+    NS.Window.Render()
+    for _, id in ipairs({ "talents", "pvp" }) do
+        -- red under: figures shown under the newer gear's time
+        assertEqual(section(CD.Build(key), id).age, "6 months ago", id)
+        assertEqual(cardSection(id).aside:GetText(), "inspected 6 months ago", id)
+    end
+    assertTrue(section(CD.Build(key), "talents").tip:find("\nInspected 6 months ago", 1, true) ~= nil)
+    -- red under: a time restarted by the next read without them
+    inspect({ [16] = SWORD }, nil, { t = NOW - 30 })
+    assertEqual(section(CD.Build(key), "pvp").age, "6 months ago")
+    inspect({ [16] = SWORD }, nil, { t = NOW, trees = THREE, pvp = { kills = 10 } })
+    NS.Window.Render()
+    for _, id in ipairs({ "talents", "pvp" }) do
+        assertEqual(cardSection(id).aside:GetText(), "", id .. " read again")
+    end
+end))
+
 test("card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO has no score", fresh(function()
     local key = seeDaegun()
     know(key, { mplus = { score = 1875.4, t = NOW - 3 * DAY } })

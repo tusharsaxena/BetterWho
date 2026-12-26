@@ -191,7 +191,8 @@ group set and the inspect queue. While one runs the sim strip docks under the ti
 figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (With you, *Grouped N×*), `NS.SearchTab.Known` (*New to
 you*) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing. The header's name wears
 the stored title through `NS.Store.Titled`, the only reader of one, and falls back to the plain name where the
-two do not fit. Talents and PvP come from the last inspect's `trees`, `talents` and `pvp`; the M+ tag from
+two do not fit. Talents and PvP come from the last inspect's `trees`, `talents` and `pvp`, each with its own date when it was
+kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
 whereabouts, the note) for both cards: `modules/Card.lua` in the right pane, with PvP, Raider.IO, With you and

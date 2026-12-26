@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-593%2F593_passing-green)
+![Tests](https://img.shields.io/badge/Tests-594%2F594_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -68,10 +68,10 @@ Filter menu. It never runs on its own.
 Click any player to see their card on the right. It starts with who they are, title and guild rank
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
 many times you've grouped. Below that come the gear, item level, talent points and PvP figures from your
-last inspect, where they've been, and the dungeons and loot you shared. On Retail you also get their
-Mythic+ rating, or their Raider.IO score if you run that addon. Click the note line to
-write a note, and use **+ tag** to mark someone good, caution or bad. Whisper, Invite and Add friend are
-at the bottom, and **More** holds Ignore, Inspect, Copy name and Forget player.
+last inspect, where they've been, and the dungeons and loot you shared. Talents or PvP figures kept from
+an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
+score if you run that addon. Click the note line to write a note, and use **+ tag** to mark someone good,
+caution or bad. Whisper, Invite and Add friend are at the bottom, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for a smaller
 card in the middle of the screen. Drag it once and it opens there from then on. You can write your

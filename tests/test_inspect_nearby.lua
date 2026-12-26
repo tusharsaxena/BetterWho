@@ -234,10 +234,13 @@ test("inspect_figures: a read without them keeps the last, and a changed special
     local i = person().inspect
     assertEqual(i.trees[1].points, 31)
     assertEqual(i.pvp.honor, 5)
+    assertEqual(i.treesT, T0, "each with the time it was read")
+    assertEqual(i.pvp.t, T0)
     tick(1)
     Store.SetInspect(who, { t = T0 + 2, items = { [1] = HELM }, spec = 72 })
     i = person().inspect
     assertEqual(i.trees, nil)
+    assertEqual(i.treesT, nil)
     assertEqual(i.pvp.honor, 5, "the figures are the character's")
     Store.SetInspect(who, { t = T0 + 3, items = { [1] = HELM }, spec = 72, trees = { { points = T.secret(1) } } })
     assertEqual(person().inspect.trees, nil, "a secret is dropped")

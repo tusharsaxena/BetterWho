@@ -31,6 +31,9 @@ local _, NS = ...
 -- last two's names), `tip` (every tree in full) and `loadout`, whether there is a string to copy. The
 -- section stays for the string alone.
 --
+-- `age`, on the talents and on PvP: how long ago they were read, only when that was before the gear was
+-- (an inspect that could not ask for them keeps the last ones); nil when they are as new as the gear.
+--
 -- PVP: `rows` = { { label, value } }, unknown ones left out. The one number the client hands over is the
 -- honor level on Retail and the PvP rank on WoW Forever; the ratings are Retail's.
 --
@@ -288,6 +291,12 @@ end
 
 -- ── gear, talents, pvp, with you, whereabouts ───────────────────────────────────────────────
 
+-- How long ago a part of the inspect `ins` read at `t` was read, when an older inspect brought it; else nil.
+local function olderAge(ins, t, now)
+    if not (num(t) and num(ins.t)) or t >= ins.t then return nil end
+    return CD.Age(t, now)
+end
+
 local function gear(p, now)
     local ins = p and p.inspect
     if not (ins and (ins.slots or next(ins.items or {}))) then return nil end
@@ -334,13 +343,15 @@ local function headline(trees)
     return table.concat(parts, retail and " · " or " / ")
 end
 
-local function talents(p)
+local function talents(p, now)
     local ins = p and p.inspect
     if not ins then return nil end
     local s = { id = "talents", trees = readTrees(ins), loadout = str(ins.talents) ~= nil }
     if #s.trees == 0 then return s.loadout and s or nil end
     local tips = {}
     for i, t in ipairs(s.trees) do tips[i] = t.tip end
+    s.age = olderAge(ins, ins.treesT, now)
+    if s.age then tips[#tips + 1] = L["Inspected %s"]:format(s.age) end
     s.headline, s.tip = headline(s.trees), table.concat(tips, "\n")
     return s
 end
@@ -352,7 +363,7 @@ local function rankText(p, rank)
     return title and ("%d · %s"):format(rank, title) or tostring(rank)
 end
 
-local function pvp(p)
+local function pvp(p, now)
     local got = p and p.inspect and tbl(p.inspect.pvp)
     if not got then return nil end
     local rows, honor, kills = {}, num(got.honor), num(got.kills)
@@ -369,7 +380,7 @@ local function pvp(p)
         local v = num(ratings[r[1]])
         add(r[2], v and v > 0 and tostring(v))
     end
-    return #rows > 0 and { id = "pvp", rows = rows } or nil
+    return #rows > 0 and { id = "pvp", rows = rows, age = olderAge(p.inspect, got.t, now) } or nil
 end
 
 local function groupText(g)
@@ -472,8 +483,8 @@ function CD.Build(key)
     local list = m.sections
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = gear(p, now)
-    list[#list + 1] = talents(p)
-    list[#list + 1] = pvp(p)
+    list[#list + 1] = talents(p, now)
+    list[#list + 1] = pvp(p, now)
     list[#list + 1] = whereabouts(key, p, now)
     if rio then
         rio.id = "raiderio"

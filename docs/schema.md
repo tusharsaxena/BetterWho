@@ -94,7 +94,7 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, pvp, nearby }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, treesT, pvp, nearby }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
@@ -108,11 +108,12 @@ went takes the new state. A secret field is dropped; a read with neither an item
 nothing. An inspect counts as meeting the person for *Keep people for*.
 `trees` is the points spent in each talent tree, `{{name, icon, points}}` in tree order: WoW Forever's
 class trees; Retail's class, specialization and active hero trees (`icon` nil for the class and the hero
-tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, shuffle, blitz} }`: the
+tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, shuffle, blitz}, t }`: the
 honor level, the honorable kills and Retail's ratings, a zero rating left out and `ratings` nil with none.
-A read that could not ask for them keeps the last ones; the trees go when the specialization changes.
+A read that could not ask for them keeps the last ones; the trees go when the specialization changes. `treesT`
+and `pvp.t` are when each was read, so the card dates one older than `t`.
 `nearby` is `true` while only the nearby pass has inspected the person; an inspect of the target, the
-group or by hand clears it for good. All three are absent from an older inspect. At most
+group or by hand clears it for good. All of these are absent from an older inspect. At most
 `NS.Store.NEARBY_CAP` (500) nearby inspects are kept: see **Retention**.
 
 **Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, instance,

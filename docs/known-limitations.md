@@ -92,7 +92,8 @@ spill rule).
   inspected last. Better Who takes the talents only while that is known to be the right player, and the PvP
   figures only from an inspect it sent itself that no other addon inspected over. When one player's PvP figures never
   arrive, the inspects within ten seconds after it go without theirs, since nobody could tell whose came. So a card can have gear and
-  no talents or no PvP figures, and gets them at a later inspect; a player you inspect in the game's own window gives
+  no talents or no PvP figures, and gets them at a later inspect; one that has
+  older ones keeps them and says beside them when they were read. A player you inspect in the game's own window gives
   talents and no PvP figures. The hero tree and the class tree have no icon file on Retail, only the
   specialization has one. On WoW Forever a PvP rank shows as a number while the player's faction is not known.
 - Nearby inspects (X1) are kept for 500 players at most, the newest, one every ten seconds at most, so in a

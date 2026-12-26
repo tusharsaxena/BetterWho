@@ -465,6 +465,7 @@ L["Ignore fonts"] = true
 L["Ignore settings panel"] = true
 L["Insights"] = true
 L["Inspect"] = true
+L["Inspected %s"] = true
 L["Invite"] = true
 L["Invite them to your guild."] = true
 L["Ka0s Default"] = true
