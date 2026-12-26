@@ -192,6 +192,27 @@ test("testsim_talents: every rank is one of the client's own nodes, spends the s
     assertEqual(real.talentLayouts, nil)
 end))
 
+test("testsim_talents: the layouts are made once a session, and test mode's second start draws the same", fresh(function()
+    local function drawn()
+        local out, layouts = {}, {}
+        NS.ToggleTestMode()
+        eachInspected(function(i, key, person)
+            local s = Store.Statistics(key)
+            out[i] = tostring(person.inspect.ranks) .. "|" .. tostring(person.stats and person.stats.p)
+                .. "|" .. tostring(s and s.values[588])
+        end)
+        for key, layout in pairs(TD.Root().talentLayouts) do layouts[key] = layout end
+        NS.ToggleTestMode()
+        return out, layouts
+    end
+    local first, made = drawn()
+    local second, again = drawn()
+    for i, text in pairs(first) do assertEqual(second[i], text, "person " .. i) end
+    assertTrue(next(made) ~= nil)
+    -- red under: every node's icon asked for again at each start
+    for key, layout in pairs(made) do assertTrue(again[key] == layout, key) end
+end))
+
 test("testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one", fresh(function(real)
     NS.ToggleTestMode()
     local known, n = {}, 0

@@ -63,6 +63,10 @@ local P = {}
 -- bytes, 342 / 338 calls); a fresh install's load shows the window over the sample world for the skin picker, and
 -- both grew (5,531,566 / 5,553,784 bytes; tests/perf.lua, windowOpen and testModeToggle). The roster it builds
 -- over the 30,000 people is the same 1,835,400 bytes.
+-- load re-pinned again 2026-12-26, plus 2%: the sample world under the skin picker has statistics, ranks and layouts
+-- (6,165,786 / 5,905,915 bytes; tests/perf.lua, testModeToggle). insightsOpen too: most of its calls are one date
+-- for each quarter hour the first step meets, a number that moves with the time of the run (1,665 to 1,693 calls,
+-- 3,713,653 to 3,733,477 bytes over the day's runs).
 P.CEILINGS = {
     burstNew       = { bytes = 1445000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -74,7 +78,7 @@ P.CEILINGS = {
     historyOpen    = { bytes = 2602000, api = 208 },
     historyRead    = { bytes = 43700000, api = 480, steps = 570 },
     historyRepaint = { bytes = 1600, api = 5 },
-    insightsOpen   = { bytes = 3750000, api = 1690 },
+    insightsOpen   = { bytes = 3808200, api = 1727 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
     insightsLayout = { bytes = 4362000, api = 1707 },
     guildsOpen     = { bytes = 1098200, api = 349 },
@@ -83,7 +87,7 @@ P.CEILINGS = {
     guildsNoGuild  = { bytes = 30200000, api = 100, steps = 75 },
     prune          = { bytes = 46000, api = 3, steps = 70 },
     pruneCap       = { bytes = 88500, api = 3, steps = 155 },
-    load           = { bytes = 5664900 },
+    load           = { bytes = 6289200 },
 }
 
 local DAY = 86400

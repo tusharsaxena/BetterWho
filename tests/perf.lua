@@ -41,13 +41,17 @@ NS.addon:OnEnable()
 -- the skin's GetLocale for each new text). windowRepaint: those tables painted (1840); windowFold fell to 2542,
 -- a paint building the runner's state once. testModeToggle: 65 sample people and 239 sightings where there
 -- were 45 and 162, with titles, ranks, talents and PvP figures (1514257 / 1481436 bytes, 1043 calls).
+-- testModeToggle re-pinned again 2026-12-26: the sample world has statistics, every talent's rank over four
+-- classes' layouts, and places on the loot (2150047 / 1834178 bytes, 1389 / 1146 calls). That is the session's first
+-- start, which makes the layouts, the ranks and the statistics; the ones after it take them as they are, for
+-- about 1.3 MB.
 -- reportDiagnostics: the nearby inspects and statistics lines (68176 / 68187).
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 1398000, api = 453 } })
 B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 1900, api = 1 } })
 B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 2600, api = 3 } })
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1544600, api = 1064 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2193100, api = 1417 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 69600, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 if NS.Window.IsFolded() then NS.Window.ToggleFold() end

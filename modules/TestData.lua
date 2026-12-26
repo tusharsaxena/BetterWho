@@ -290,13 +290,31 @@ function TD.Statistics(p)
     return out
 end
 
--- The ranks of `p`'s split `trees`, packed, their class's layout kept on the way; nil for a class with no set.
-local function ranksOf(Store, p, trees)
-    if not trees or p.i == TD.SPLIT_ONLY then return nil end
-    local key, set = NS.SampleTalents.Set(p.classFile, p.specID)
-    if not key then return nil end
-    if not Store.TalentLayout(key, true) then Store.SetTalentLayout(key, NS.SampleTalents.Layout(set, trees)) end
-    return NS.SampleTalents.Pack(set, NS.SampleTalents.Ranks(set, trees))
+-- What an inspect of `p` brought, worked out once a session, since it is the same at every start and the store
+-- copies what it keeps: { trees, pvp, stats, ranks, key, layout }. `ranks` is the split's, packed, `key` and
+-- `layout` their class's; all three nil for a class with no set.
+local inspected = {}
+
+local function inspectOf(p)
+    local id = ("%s:%d:%d"):format(client(), p.i, p.level)
+    if inspected[id] then return inspected[id] end
+    local out = TD.Figures(p)
+    out.stats = TD.Statistics(p)
+    local key, set
+    if out.trees and p.i ~= TD.SPLIT_ONLY then key, set = NS.SampleTalents.Set(p.classFile, p.specID) end
+    if key then
+        out.key, out.layout = key, NS.SampleTalents.Layout(set, out.trees)
+        out.ranks = NS.SampleTalents.Pack(set, NS.SampleTalents.Ranks(set, out.trees))
+    end
+    inspected[id] = out
+    return out
+end
+
+-- Keep the layout of `got`, unless one with as many trees is there (someone below the hero talents has two).
+local function keepLayout(Store, got)
+    if not got.layout then return end
+    local known = Store.TalentLayout(got.key, true)
+    if not known or #known.trees < #got.layout.trees then Store.SetTalentLayout(got.key, got.layout) end
 end
 
 --- The sample people in order: the five protagonists, then `crowd` of the library's crowd (default
@@ -355,9 +373,10 @@ local function asSource(p, s)
 end
 
 -- The time of a sighting `days` before `now`, at one of the sample hours, `pick` choosing which. A day
--- or more back, so never in the future.
-local function seenAt(now, days, pick)
-    local d = date("*t", now - days * DAY)
+-- or more back, so never in the future. `dates` keeps each day's date for the length of one build.
+local function seenAt(now, days, pick, dates)
+    local d = dates[days] or date("*t", now - days * DAY)
+    dates[days] = d
     d.hour, d.min, d.sec, d.isdst = TD.HOURS[pick % #TD.HOURS + 1], pick * 7 % 60, 0, nil
     return time(d)
 end
@@ -370,13 +389,13 @@ end
 
 -- One person's sightings, oldest first: up to six over the last 30 days, a level-up on every fourth
 -- person, a guild left on every seventh (the recruiting view's "left N d ago").
-local function sightings(Store, p, now, seers)
+local function sightings(Store, p, now, seers, dates)
     local n = 1 + p.i % 6
     for j = n, 1, -1 do
         local zone = placeOf(p, j)
         local s = who(p, {
             zone = zone[1], subzone = zone[2], source = SOURCES[(p.i + j) % #SOURCES + 1],
-            t = seenAt(now, (j - 1) * 4 + 1 + p.i % 4, p.i * 7 + j * 5),
+            t = seenAt(now, (j - 1) * 4 + 1 + p.i % 4, p.i * 7 + j * 5, dates),
             by = (p.i + j) % 5 == 0 and seers.alt or seers.you,
         })
         if j > 1 and p.i % 4 == 0 and p.level > 1 then s.level = p.level - 1 end
@@ -439,11 +458,12 @@ local function gear(Store, people, now)
             end
             if p.i == TD.PENDING then slots[TD.PENDING_SLOT] = "pending" end
             if p.i == TD.OLD_INSPECT then slots = nil end
-            local t, more, stats = now - HOUR * (p.i % 12 + 1), TD.Figures(p), TD.Statistics(p)
+            local t, got = now - HOUR * (p.i % 12 + 1), inspectOf(p)
+            keepLayout(Store, got)
             Store.SetInspect(who(p, { mplus = p.mplus }), { t = t, ilvl = base + worn, items = items, slots = slots,
-                spec = p.specID, trees = more.trees, ranks = ranksOf(Store, p, more.trees), pvp = more.pvp })
-            if stats then
-                Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = stats })
+                spec = p.specID, trees = got.trees, ranks = got.ranks, pvp = got.pvp })
+            if got.stats then
+                Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = got.stats })
             end
         end
     end
@@ -529,11 +549,11 @@ function TD.Build(now)
     local before = Store.Attach(scratch)
     local was = Store.Overlay(nil)
     local ok, err = pcall(function()
-        local people, seers = TD.People(), TD.Seers()
+        local people, seers, dates = TD.People(), TD.Seers(), {}
         -- the sample "you" is of the player's own class, as the library's SampleYouAs has it
         Store.SetCharClass(seers.you, NS.Compat.PlayerClass())
         Store.SetCharClass(seers.alt, seers.altClass)
-        for _, p in ipairs(people) do sightings(Store, p, now, seers) end
+        for _, p in ipairs(people) do sightings(Store, p, now, seers, dates) end
         groups(Store, people, now)
         gear(Store, people, now)
         notes(Store, people, now)

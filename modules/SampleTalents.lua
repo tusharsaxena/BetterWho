@@ -186,6 +186,7 @@ ST.SETS = {
 }
 
 local parsed = {}   -- [set] = its trees, each a list of nodes from the top, read once
+local layouts = {}  -- [trees] = { [how many of them are drawn] = the layout }, made once
 
 local function readTree(words)
     local out = {}
@@ -269,26 +270,31 @@ function ST.Pack(trees, ranks)
     return out[1] and table.concat(out, ",") or nil
 end
 
---- The layout of the set `trees` under `split`'s names and icons, as Store.SetTalentLayout keeps one.
+--- The layout of the set `trees` under `split`'s names and icons, as Store.SetTalentLayout keeps one. Made once
+--- for as many trees as the split has, since a set's names never change: read it only.
 --- @param trees table[]
 --- @param split table[]
 --- @return table
 function ST.Layout(trees, split)
+    local made = layouts[trees] or {}
+    layouts[trees] = made
+    if made[#split] then return made[#split] end
     local icon = NS.Compat.SpellIcon
     local out = { build = "sample", trees = {}, nodes = {} }
     for i, tree in ipairs(trees) do
         if split[i] then
             out.trees[i] = { name = split[i].name, icon = split[i].icon }
             for _, node in ipairs(tree) do
-                local entries
-                for _, c in ipairs(node.choice or {}) do
+                local entries, first = nil, icon(node.spell)
+                for n, c in ipairs(node.choice or {}) do
                     entries = entries or {}
-                    entries[c.entry] = { spell = c.spell, icon = icon(c.spell) }
+                    entries[c.entry] = { spell = c.spell, icon = n == 1 and first or icon(c.spell) }
                 end
                 out.nodes[#out.nodes + 1] = { id = node.id, tree = i, col = node.col, row = node.row, max = node.max,
-                    spell = node.spell, icon = icon(node.spell), entries = entries }
+                    spell = node.spell, icon = first, entries = entries }
             end
         end
     end
+    made[#split] = out
     return out
 end
