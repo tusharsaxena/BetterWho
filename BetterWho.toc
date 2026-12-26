@@ -51,6 +51,9 @@ core\CompatStats.lua
 # LOAD-BEARING: more of NS.Compat (a group member's role, the sort of instance); after core\Compat.lua and
 # before core\SimSetup.lua, which wraps every member at load.
 core\CompatGroup.lua
+# LOAD-BEARING: more of NS.Compat (whose unit tooltip it is, the modifier keys, a tooltip's rebuild); after
+# core\Compat.lua and before core\SimSetup.lua, which wraps every member at load.
+core\CompatTooltip.lua
 # LOAD-BEARING: wraps NS.Compat's members at FILE SCOPE, so it follows every compat-family file.
 core\SimSetup.lua
 # LOAD-BEARING: NS.MediaFont, which core\Constants.lua resolves FONT_MONO from at FILE SCOPE.
@@ -191,6 +194,10 @@ modules\Modal.lua
 modules\Interactions.lua
 modules\TalentWindow.lua
 modules\StatsWindow.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), core\Bus.lua
+# (NS.MSG, NS.NewBusTarget), core\PerfSetup.lua (NS.Perf) and core\SkinSetup.lua (NS.SkinPaint), all used at FILE
+# SCOPE; NS.UnitTip, the block under the unit tooltip, hooked by the stand-up; the store and the cards' data at CALL time.
+modules\UnitTip.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua

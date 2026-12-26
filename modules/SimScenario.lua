@@ -19,7 +19,9 @@ local _, NS = ...
 --   world  a nameplate burst in a capital: a crowd arrives, part of it again inside the cooldown
 --          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another city.
 --   group  a dungeon run with loot: a group forms, enters the dungeon (the entry takes its name),
---          the tank is inspected (gear, talents, PvP figures, then statistics), two members receive loot, the group breaks up.
+--          the tank is inspected (gear, talents, PvP figures, then statistics), two members receive loot, the group breaks up,
+--          and a tooltip of our own stands in for the game's over the tank, with the block under it
+--          (NS.UnitTip.ShowSample): what the session recorded, so the player may rate or note them first.
 --
 -- THE TIMELINE IS PURE. Each `timeline(def, opts)` reads only the def, the sample people and the client's
 -- fixed facts (the level cap, the class names) and builds fresh step tables: the who scenario plans its
@@ -460,6 +462,12 @@ function OPS.leave(step, w)
     return L["Group left"]
 end
 
+function OPS.hover(step, w)
+    local added = NS.UnitTip.ShowSample(w.people[step.person].guid)
+    if added == nil then return L["Nobody there"] end
+    return added and L["Block added"] or L["No block, by the tooltip settings"]
+end
+
 --- Play one step: its op changes the world and fires its events. Answers the step's detail.
 --- @param step table
 --- @return string|nil
@@ -467,6 +475,7 @@ function Host.PlayStep(step)
     local w = Host.World()
     local op = step and OPS[step.op]
     if not (w and op) then return nil end
+    NS.UnitTip.HideSample()   -- the last step's
     return op(step, w)
 end
 
@@ -541,6 +550,8 @@ SC.defs.group = {
                 { person = 3, item = 9 }),
             step("leave", L["The group breaks up"], L["Every entry closes when you leave the dungeon alone."],
                 { zone = city }),
+            step("hover", L["Point at the tank"], L["A sample of the game's tooltip shows the tank, with what you know under it."],
+                { person = 5 }),
         }
     end,
 }

@@ -11,6 +11,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/CompatInspect.lua` | The seam's second file: a unit's title, guild and rank, faction and Mythic+ rating, and an inspect's talent trees and PvP figures (which name no unit, so `modules/Inspect.lua` decides whose they are) |
 | `core/CompatStats.lua` | More of the seam: another player's statistics through the game's achievement comparison, this client's own list of statistics, whether an achievement or statistics window is open, and the game's talent window opened on a build |
 | `core/CompatGroup.lua` | More of the seam: a group member's role and the sort of instance |
+| `core/CompatTooltip.lua` | More of the seam: whose unit tooltip it is, the modifier keys, and a tooltip's rebuild |
 | `core/SimSetup.lua` | The simulator seam over `NS.Compat` and its guarded members (the outward ones), the Sim mode pair, the sample people |
 | `core/MediaSetup.lua` | `NS.Icon` and `NS.MediaFont` over LibKa0s-Media-1.0 |
 | `core/Constants.lua` | Brand, fonts, logo paths, the layers table, the window's geometry |
@@ -26,7 +27,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/Stars.lua` | `NS.Stars`, the stars of a rating: the row they are given on and the same stars as text |
 | `core/ChartsSetup.lua` | `NS.Charts` (LibKa0s-Charts-1.0) and `NS.ChartsHost()`, the Insights tab's chart host: the skin owner, the pool, the tooltip's window group, the relayout on a skin switch |
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
-| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: the `windowRender` bucket, `/bwho perf` |
+| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: the `windowRender` and `unitTip` buckets, `/bwho perf` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/bwho diagnostics` |
 | `core/BetterWho.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
 | `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 4) |
@@ -64,6 +65,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `modules/Interactions.lua` | `NS.Interactions`, the window with every group with someone and every item they received (All, Groups, Loot) |
 | `modules/TalentWindow.lua` | `NS.TalentWindow`, someone's talent trees with each talent's rank |
 | `modules/StatsWindow.lua` | `NS.StatsWindow`, every statistic read of someone, and their boss kills |
+| `modules/UnitTip.lua` | `NS.UnitTip`, the block under the game's unit tooltip for a player you know, over LibKa0s-TooltipBlock-1.0: the hook (`Install`), whom it is about and whether they were known before this encounter, the lines (`OnUnit`) and how long they are kept (`ApplySettings` drops them), the modifier key, the counts (`Counters`) and the simulator's sample tooltip (`ShowSample`, `HideSample`); reads the store, never writes |
 | `modules/HistoryView.lua` | `NS.HistoryView`, the History tab's model, pure over the store: a view (grouping, sort, the filters: date, source, zone, class, level band, guild or no guild, seen by, times seen, inspected, the search), each tab's live view and saved one (`savedViews[tab]`) with Save, Reset and Clear, the matcher (`Matcher`), the level-up mark (`MarkUps`, this tab's alone) and the person fields with each menu's options (`Enrich`, `NewOptions`), the matcher and the fields shared with the Insights tally, the stepped gather (`NewGather`, over `NS.Store.Walker`: one row a player, their newest matching sighting, and the totals), the stepped order and items (`NewSort`, `NewOrder`, `NewItems`, bounded by `STEP_OPS` and the step's budget; `Clock`), `Order` and `Items` (the same in one call; group heads and their summaries), `ExportTable` |
 | `modules/LetterMenu.lua` | `NS.LetterMenu`, a long popup menu cut by first letter: `Rows(options, toRow)` answers plain rows up to 20 options, above that submenu rows by letter (small neighbors share one, accents count as their base letter, `#` and Other hold the rest), a long letter split by its next letters so no level passes 30 rows, the way to the picked option ticked |
 | `modules/FilterBar.lua` | `NS.FilterBar`, the filter bar the History and Insights tabs share, each on its own view: Group (History only), Date, the search box, Save, Reset, Clear, Export; Source, Zone, Class, Level, Guild, Seen by, Times seen, Inspected; a filter in force outlined in the accent; `Build`, `Paint`, `DimRows`, `Radio` (the Search tab's Filter menu uses it too), `ClassOf`, `Tint` |

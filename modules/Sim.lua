@@ -125,6 +125,7 @@ end
 --- The stop (the seam is off): the real root attached again, the engine cleared, the window re-read.
 --- @param session table|nil
 function Host.Cleanup(session)
+    NS.UnitTip.HideSample()
     if session and session.bwAttached then
         NS.CardView.SettleDrafts()
         NS.Store.Attach(session.bwHome)
