@@ -238,6 +238,7 @@ local function inspected(w, guid, figures)
         w.m.__fireTimers()
     end
     w.fire("INSPECT_ACHIEVEMENT_READY", guid)
+    for _ = 1, 4 do w.m.__fireTimers() end   -- the read takes a few frames
 end
 
 local function statLines(sections)
@@ -262,10 +263,21 @@ local function history(w)
     return sized(w.NS.Window.Frame().panes.history)
 end
 
-local GOLD = "Total gold acquired=4,812g,Honorable kills=289,Battlegrounds won / played=41 / 77 · 53%"
+local GOLD = "Total gold acquired=4,812g,Battlegrounds won / played=41 / 77 · 53%"
+
+local function pveLines(sections)
+    local out = {}
+    for _, r in ipairs(sections.pve:IsShown() and sections.pve.kv or {}) do
+        if r:IsShown() then out[#out + 1] = r.k:GetText() .. "=" .. r.v:GetText() end
+    end
+    return table.concat(out, ",")
+end
 
 test("endtoend_everywhere: one inspect reaches both cards, their windows and History's tooltip", world(function(w)
-    w.units.target = known()
+    local boss = T.forever and 1095 or 41293
+    w.m.__statistics = { [w.NS.STATISTICS.retail.bosses.category] = { { boss, "Emperor kills (Blackrock Depths)" } } }
+    local stats = { [328] = "4,812g 73s 12c", [588] = "289", [840] = "41", [839] = "77", [1524] = "300", [932] = "112", [boss] = "9" }
+    w.units.target = known({ statistics = stats })
     w.fire("PLAYER_TARGET_CHANGED")
     w.settle()
     inspected(w, A, withNodes(WARRIOR))
@@ -278,6 +290,8 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
     fullCard(w, daegun())
     for name, sections in pairs({ card = NS.Window.Frame().cardHost.card.sections, popup = NS.Popup.Frame().sections }) do
         assertEqual(statLines(sections), GOLD, name)
+        assertEqual(pveLines(sections), T.forever and "Dungeons=112 entered · 9 boss kills"
+            or "Dungeons=112 entered,Dungeon bosses=9 boss kills", name)
         assertEqual(sections.statistics.aside:GetText() or "", "", name .. ": as new as the gear")
         assertTrue(sections.talents.link:IsShown() and sections.statistics.link:IsShown(), name)
         assertFalse(sections.interactions.link:IsShown(), name .. ": never grouped with")
@@ -295,7 +309,8 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
     assertTrue(NS.StatsWindow.IsShown() and not NS.TalentWindow.IsShown())
     local st = NS.StatsWindow.Frame().sections
     assertTrue(st.character:IsShown() and st.combat:IsShown() and st.skills:IsShown())
-    assertFalse(st.bosses:IsShown(), "no kill was answered")
+    assertEqual(st.dungeonBosses.pairs[1].v:GetText(), "9")
+    assertFalse(st.raidBosses:IsShown(), "no kill was answered")
     assertTrue(NS.Interactions.Open(k))
     assertEqual(NS.Interactions.Frame().empty:GetText(), "No groups or contact with this player yet")
     -- History

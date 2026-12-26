@@ -17,7 +17,8 @@ local _, NS = ...
 --          reply is at the cap and the planner splits it; each step sends the next query (Start, then
 --          Continue) and fires the reply the server would send for the query actually sent.
 --   world  a nameplate burst in a capital: a crowd arrives, part of it again inside the cooldown
---          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another city.
+--          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another town; then someone met
+--          in it is inspected, and the sample tooltip shows them with the lines there are for a new player.
 --   group  a dungeon run with contacts: a group forms, enters the dungeon (the entry takes its name),
 --          the tank is inspected (gear, talents, PvP figures, then statistics), one member whispers, one trades, the group breaks up,
 --          and a tooltip of our own stands in for the game's over the tank, with the block under it
@@ -309,7 +310,7 @@ function P.ComparisonStatistic(_, id)
 end
 
 function P.StatisticCount(_, category)
-    return category == NS.Statistics.Config().bosses[1] and #TD.BOSSES[NS.SAMPLE_CLIENT] or 0
+    return category == NS.Statistics.Config().bosses.category and #TD.BOSSES[NS.SAMPLE_CLIENT] or 0
 end
 function P.StatisticAt(_, _, i) return TD.BOSSES[NS.SAMPLE_CLIENT][i] end
 
@@ -506,7 +507,7 @@ end
 function OPS.hover(step, w)
     local added = NS.UnitTip.ShowSample(w.people[step.person].guid)
     if added == nil then return L["Nobody there"] end
-    return added and L["Block added"] or L["No block, by the tooltip settings"]
+    return added and L["Block added"] or L["No block: nothing to show, or the tooltip settings"]
 end
 
 --- Play one step: its op changes the world and fires its events. Answers the step's detail.
@@ -569,6 +570,10 @@ SC.defs.world = {
                 { people = { 7 }, levelUp = true }), -- under the cap (TestData puts every third one at it)
             step("nameplates", L["Six of them in another zone"],
                 L["A new zone is a new sighting, inside the cooldown or not."], { people = range(1, 6), zone = other }),
+            step("inspect", L["Inspect one of them"], L["The gear of someone you met a moment ago goes on their card."],
+                { unit = "mouseover", person = 22, slots = 6 }),
+            step("hover", L["Point at that player"], L["A sample of the game's tooltip shows them, with what the inspect read under it."],
+                { person = 22 }),
         }
     end,
 }

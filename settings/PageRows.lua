@@ -318,7 +318,7 @@ local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
 -- The Party Summary and Tooltip pages: one General tab each, its headings, and the first switch every other row needs.
 local PS, UT = P.party, P.tooltip
 local WHEN, WHICH, TAGS = L["When a group ends"], L["For these groups"], L["Tags"]
-local KNOWN, LINES = L["Players you know"], L["Lines"]
+local TIP_WHEN, LINES = L["When to show"], L["Lines"]
 local function partyOff() return off("party.enabled") end
 local function tooltipOff() return off("tooltip.enabled") end
 
@@ -441,16 +441,16 @@ NS.RegisterSchemaRows({
       desc = L["Tag each player with the role they had in the group. Only groups the summary asks about are tagged, and a tag you remove is not added again. Default: on. Needs Show the party summary."],
       disabledIf = partyOff },
 
-    -- Tooltip > General: the unit tooltip's block about a known player (#5; modules/UnitTip.lua reads them).
-    { path = "tooltip.enabled", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "bool", default = UT.enabled,
+    -- Tooltip > General: the unit tooltip's block about a player (#5; modules/UnitTip.lua reads them).
+    { path = "tooltip.enabled", page = "tooltip", group = GENERAL, subgroup = TIP_WHEN, type = "bool", default = UT.enabled,
       label = L["Show in unit tooltips"],
-      desc = L["Show what you know about a player in the game's tooltip when you point at them. Players who are new to you get no extra lines. Default: on."],
+      desc = L["Show what Better Who has on a player in the game's tooltip when you point at them, as soon as there is something to show. Default: on."],
       onChange = applyUnitTip },
-    { path = "tooltip.combat", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "bool", default = UT.combat,
+    { path = "tooltip.combat", page = "tooltip", group = GENERAL, subgroup = TIP_WHEN, type = "bool", default = UT.combat,
       label = L["Show in combat"],
       desc = L["Show these lines while you are in combat too. Default: on. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.modifier", page = "tooltip", group = GENERAL, subgroup = KNOWN, type = "string", widget = "Dropdown",
+    { path = "tooltip.modifier", page = "tooltip", group = GENERAL, subgroup = TIP_WHEN, type = "string", widget = "Dropdown",
       values = { { value = "none", text = L["No key"] }, { value = "shift", text = L["Shift"] },
           { value = "ctrl", text = L["Ctrl"] }, { value = "alt", text = L["Alt"] } },
       default = UT.modifier,

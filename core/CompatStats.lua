@@ -101,15 +101,14 @@ function Compat.StatisticCount(category)
   return plainNumber((ask(_G.GetCategoryNumAchievements, category))) or 0
 end
 
---- The id of statistic number `i` of `category`, or nil: none, a secret, or one the game's own statistics
---- window leaves out (GetStatistic's second answer).
+--- The id and the name of statistic number `i` of `category`, as the client's comparison window lists them: also
+--- the ones its own statistics window hides (GetStatistic's second answer). Nil for none or a secret.
 --- @param category number
 --- @param i number
---- @return number|nil
+--- @return number|nil id, string|nil name
 function Compat.StatisticAt(category, i)
-  local _, skip, id = ask(_G.GetStatistic, category, i)
-  if not Compat.IsSecret(skip) and skip == true then return nil end
-  return plainNumber(id)
+  local id, name = ask(_G.GetAchievementInfo, category, i)
+  return plainNumber(id), plainText(name)
 end
 
 --- The client's own name of statistic `id` ("Onyxia kills (Onyxia's Lair)"), or nil.

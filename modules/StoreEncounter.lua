@@ -150,7 +150,6 @@ function Store.Bearer(p)
     local out = {}
     for k, v in pairs(p) do out[k] = v end
     out.note, out.rating, out.tags, out.contacts, out.groups = nil, nil, nil, nil, {}
-    out.firstSeen = math.max(f.t, p.firstSeen or f.t)   -- a purge forgets the sightings, not the mark
     out.seen = math.max(1, (p.seen or 0) - (f.seen or 0))
     for _, g in ipairs(p.groups or {}) do
         if g.start >= f.t then out.groups[#out.groups + 1] = g end

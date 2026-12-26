@@ -39,6 +39,7 @@ local function state(out)
     local s, people, layouts = NS.InspectStats.Counters(), NS.Store.StatisticsCount()
     out:add(TAG, "statistics asked=%s stored=%s timeouts=%s lost=%s queued=%s people=%s", s.asked, s.stored, s.timeouts,
         s.lost, s.queued, people)
+    out:add(TAG, "boss kills in the last statistics=%s of %s", s.bosses, s.listed)
     out:add(TAG, "talents ranks=%s layouts=%s", i.ranks, layouts)
     local tip = NS.UnitTip.Counters()
     out:add(TAG, "unit tooltip hook=%s drawn=%s secret=%s", tip.hook, tip.drawn, tip.refused)

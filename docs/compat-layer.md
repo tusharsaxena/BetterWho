@@ -104,7 +104,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ClearComparison()` | lets the client's comparison go | `ClearAchievementComparisonUnit` |
 | `HookComparison(fn)` | runs `fn("set")` or `fn("clear")` after anyone's comparison call (installed once) | `hooksecurefunc` on the two |
 | `ComparisonStatistic(id)` | the compared player's figure for statistic `id`, as the client's own text, or nil | `GetComparisonStatistic` |
-| `StatisticCount(category)`, `StatisticAt(category, i)` | how many statistics a category has, and the id of one (nil for one the client hides) | `GetCategoryNumAchievements`, `GetStatistic` |
+| `StatisticCount(category)`, `StatisticAt(category, i)` | how many statistics a category has, and the id and name of one, hidden or not | `GetCategoryNumAchievements`, `GetAchievementInfo` |
 | `StatisticName(id)` | the client's name of a statistic (boss kills are named by it) | `GetAchievementInfo` |
 | `UnitRole(unit)` | the role given in the group (`TANK`, `HEALER`, `DAMAGER`), or nil | `UnitGroupRolesAssigned` |
 | `SpecRole(id)` | the role of a specialization, Retail only, or nil | `GetSpecializationRoleByID` |
@@ -112,6 +112,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `TooltipPlayer(tip, data)` | the other player a unit tooltip is about: the GUID, the unit where the data named no plain GUID, and whether a secret value stood in the way; nil for a creature, the player or nobody | the tooltip data's `guid`, else `TooltipUnit`, `UnitIsPlayer`, `UnitGUID` |
 | `TooltipUnit(tip, guid)` | the unit a tooltip shows (with `guid`, only the unit that has it), or nil | the tooltip's `GetUnit`, else `mouseover` for `GameTooltip` |
 | `ModifierDown(key)` | whether `shift`, `ctrl` or `alt` is held | `IsShiftKeyDown`, `IsControlKeyDown`, `IsAltKeyDown` |
+| `PointedPlayer(tip)` | the GUID of the other player a unit tooltip is about while the mouse is on them; nil for a spell's or an item's tooltip, and once the mouse has left | the tooltip's `GetUnit`, `UnitGUID("mouseover")` |
 | `RefreshUnitTooltip(tip)` | has the client fill a unit tooltip again; answers whether it was asked | the tooltip's `RefreshData`, else `SetUnit` |
 | `PlayerDead()` | whether the player is dead or a ghost (false with no API or a secret answer) | `UnitIsDeadOrGhost` |
 | `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |

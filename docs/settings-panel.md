@@ -9,7 +9,7 @@
 | Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
 | Hooks | The popup card's ways in: shift-click, the two menu entries, Retail's applicant button |
 | Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
-| Tooltip | What the game's unit tooltip adds about a player you know: when it shows, and which lines |
+| Tooltip | What the game's unit tooltip adds about a player: when it shows, and which lines |
 | Recruit | The recruit message the Guilds tab's Whisper types |
 | Data | The retention, the storage readout, *Clean up capital nameplates* and *Purge history…* |
 | Profiles | AceDB profiles |
@@ -59,7 +59,7 @@
 - **Tooltip** (`tooltip.*`). Every row but the first is grayed while *Show in unit tooltips* is off, and each
   calls `NS.UnitTip.ApplySettings`.
   - *General*
-    - *Players you know*: Show in unit tooltips (`tooltip.enabled`), Show in combat (`tooltip.combat`), Only
+    - *When to show*: Show in unit tooltips (`tooltip.enabled`), Show in combat (`tooltip.combat`), Only
       while holding (`tooltip.modifier`, a dropdown: No key `none`, Shift `shift`, Ctrl `ctrl`, Alt `alt`).
     - *Lines*: Rating (`tooltip.rating`), Tags (`tooltip.tags`), Note (`tooltip.note`), Groups together
       (`tooltip.groups`), Last seen (`tooltip.seen`), Gear and talents (`tooltip.gear`), Raider.IO score
@@ -116,7 +116,7 @@
 | The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
 | The statistics read's pacing | `modules/InspectStats.lua` `SPACING`, `READY_TIMEOUT`, `QUEUE_CAP`, `STEP` | 1 second, 5 seconds, 10 players, 40 figures a frame | The client has one comparison, shared with its own window and every addon; the read must never be felt | The client relaxes it | 2026-12-26, feedback 2 (builder's call) |
 | The talents read a frame | `modules/Talents.lua` | 40 nodes | A frame-budget value with no player meaning | The perf budgets change | 2026-12-26, feedback 2 (builder's call) |
-| The statistics read, and the three rows on the cards | `defaults/Statistics.lua`, `modules/Statistics.lua` | this client's list; the first three a player has of gold, honorable kills, battlegrounds, dungeons, kills, quests, duels, creatures | A chosen list; the window has all of it | A player asks for another statistic | 2026-12-26, feedback 2 |
+| The statistics read, and the three rows on the cards | `defaults/Statistics.lua`, `modules/Statistics.lua` | this client's list; the first three a player has of gold, battlegrounds, kills, quests, duels, creatures; the dungeons and raids stand in PvE and the honorable kills in PvP | A chosen list; the window has all of it | A player asks for another statistic | 2026-12-26, feedback 2 |
 | Interactions shown on the cards | `modules/CardData.lua` `INTERACTION_ROWS` | 3 | Complex window geometry (options-ui-§25); See all has the rest | The cards gain a compact mode | 2026-12-26, feedback 2 |
 | The window's least size | `core/Constants.lua` `C.WINDOW` | 1200 x 660 | Below it the columns and a card no longer fit side by side; a smaller screen still wins | The window gains a compact mode | 2026-12-26, feedback 2 |
 | Group entries per person | `modules/Store.lua` `GROUPS_CAP` | 50 groups | A storage bound with no player meaning | A player asks for a longer Interactions list | 2026-12-25, BW-SETTINGS |

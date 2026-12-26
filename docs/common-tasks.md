@@ -51,6 +51,9 @@
 - Add a row to this client's list in `defaults/Statistics.lua` (its id, section and label), and the label to
   `locales/enUS.lua`. An id that exists on one client only goes in that client's list. The read, the store and
   the window need nothing else; `tests/test_statistics.lua` holds each row whole and once.
+- A new boss kill goes in `bosses.kinds` under its kind (`dungeon`, `raid20`, `raid40`, `raid`). On Retail the client lists
+  them by itself, and one in no kind shows under *Other bosses*. The boss and the place come from the client's title.
+- Raise `NS.STATISTICS_REV` with it, so that players read before are read once more.
 
 ## Add a tab or its right pane
 

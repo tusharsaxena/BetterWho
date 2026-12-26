@@ -279,7 +279,7 @@ return function()
     -- The achievement comparison (modules/InspectStats.lua through core/CompatStats.lua): each unit compared with
     -- in `M.__compared`, the times it was let go in `M.__comparisonCleared`, and the compared unit row's
     -- `statistics` ({[id] = text}) as its answers. `M.__statistics` lists the statistics there are:
-    -- {[category] = { { id, name, skip } }}.
+    -- {[category] = { { id, name } }}.
     M.__compared, M.__comparisonCleared, M.__statistics = {}, 0, {}
     local compared
     M.SetAchievementComparisonUnit = function(unit)
@@ -295,11 +295,12 @@ return function()
         return u and u.statistics and u.statistics[id] or "--"
     end
     M.GetCategoryNumAchievements = function(category) return #(M.__statistics[category] or {}) end
-    M.GetStatistic = function(category, i)
-        local s = (M.__statistics[category] or {})[i]
-        if s then return "--", s[3] == true, s[1] end
-    end
-    M.GetAchievementInfo = function(id)
+    M.GetAchievementInfo = function(id, i)
+        if i then
+            local s = (M.__statistics[id] or {})[i]
+            if s then return s[1], s[2] end
+            return
+        end
         for _, list in pairs(M.__statistics) do
             for _, s in ipairs(list) do
                 if s[1] == id then return id, s[2] end

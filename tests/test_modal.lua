@@ -14,7 +14,9 @@ local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
 local STATS = { t = NOW - 900, character = { { label = "Deaths", text = "12" } }, combat = {},
     instances = { { label = "Dungeons entered", text = "40", tip = "all of them" } },
     skills = { { label = "Fishing", text = "150/300" } },
-    bosses = { { name = "Sample boss", place = "Sample hall", n = 3 }, { name = "Other boss", n = 1 } },
+    bosses = { { name = "Sample boss", place = "Sample hall", n = 1203 }, { name = "Other boss", n = 1 } },
+    dungeonBosses = { { name = "Sample boss", place = "Sample hall", n = 1203 }, { name = "Other boss", n = 1 } },
+    raidBosses = { { name = "Raid boss", place = "Sample lair", n = 2 } }, otherBosses = {},
     summary = { { label = "Deaths", text = "12" } } }
 
 local function node(col, row, rank, max) return { col = col, row = row, rank = rank, max = max, spell = 100 + col, icon = 5 } end
@@ -37,7 +39,7 @@ local function fresh(fn)
         Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
-        NS.Statistics = { For = function() return w.stats end }
+        NS.Statistics = { For = function() return w.stats end, Number = realS.Number }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
         if w.undo then w.undo() end
@@ -403,19 +405,23 @@ test("talentwindow_no_layout: the split alone says the talents are read at the n
     assertFalse(TW.Open(w.key))
 end))
 
-test("statswindow_sections: two columns of the sections there are, bosses with their place and count", fresh(function(w)
+test("statswindow_sections: two columns of the sections there are, dungeon and raid bosses with their place and count", fresh(function(w)
     SW.Open(w.key)
     local f = SW.Frame()
     local s = f.sections
-    assertTrue(s.character:IsShown() and s.instances:IsShown() and s.skills:IsShown() and s.bosses:IsShown())
+    assertTrue(s.character:IsShown() and s.instances:IsShown() and s.skills:IsShown() and s.dungeonBosses:IsShown())
+    assertEqual(s.dungeonBosses.title:GetText() .. "/" .. s.raidBosses.title:GetText(), "Dungeon bosses/Raid bosses")
+    assertFalse(s.otherBosses:IsShown())
     assertFalse(s.combat:IsShown(), "nothing in it")
-    assertEqual(s.bosses.aside:GetText(), "2 bosses")
-    local row = s.bosses.pairs[1]
+    assertEqual(s.dungeonBosses.aside:GetText(), "2 bosses")
+    assertEqual(s.raidBosses.aside:GetText(), "1 boss")
+    local row = s.dungeonBosses.pairs[1]
     assertTrue(row.k:GetText():find("Sample boss", 1, true) ~= nil and row.k:GetText():find("· Sample hall", 1, true) ~= nil)
-    assertEqual(row.v:GetText(), "3")
+    assertEqual(row.v:GetText(), "1,203")
     assertEqual(NS.Tip.Read(row), "Sample boss · Sample hall")
     placed(s, function() SW.Open(w.key) end)
     assertTrue(s.skills.at[1] > s.character.at[1])
+    assertTrue(s.raidBosses.at[2] < s.dungeonBosses.at[2], "one under the other")
     assertTrue(s.instances.at[2] < s.character.at[2])
     assertEqual(f.age:GetText(), "inspected 15 min ago")
     -- one side empty: the other takes the width
@@ -423,7 +429,7 @@ test("statswindow_sections: two columns of the sections there are, bosses with t
     w.stats = { t = NOW, character = STATS.character }
     placed(s, function() NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key) end)
     assertTrue(s.character.size[1] > 1.5 * half)
-    assertFalse(s.bosses:IsShown())
+    assertFalse(s.dungeonBosses:IsShown())
     -- a long list scrolls, by the wheel, to its end
     local skills = {}
     for i = 1, 60 do skills[i] = { label = "Skill " .. i, text = tostring(i) } end

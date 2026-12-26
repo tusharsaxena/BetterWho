@@ -1,6 +1,6 @@
 local _, NS = ...
--- core/CompatTooltip.lua: the compat family's fifth file (compat): whose unit tooltip this is, whether a
--- modifier key is held, and the rebuild of a tooltip on show, for the unit tooltip's block (modules/UnitTip.lua).
+-- core/CompatTooltip.lua: the compat family's fifth file (compat): whose unit tooltip this is, whether the mouse is
+-- still on them, whether a modifier key is held, and the rebuild of a tooltip on show, for the unit tooltip's block (modules/UnitTip.lua).
 -- Plain values only: a secret is never compared or answered. Nothing here reads a tooltip's size, place or text.
 -- Probe P-TIP (docs/forever-probes.md).
 --
@@ -73,6 +73,21 @@ function Compat.TooltipPlayer(tip, data)
   local ownName, ownRealm = Compat.UnitCharacterName("player")
   if name == ownName and realm == ownRealm then return nil, nil, false end
   return nil, unit, false
+end
+
+--- The GUID of the other player the mouse is on, when the shown `tip` is a unit tooltip about them. By the tooltip's
+--- own GetUnit alone, never the mouse's unit in its place: a spell's or an item's tooltip has no unit. Nil otherwise,
+--- and for a GUID that may not be read.
+--- @param tip table
+--- @return string|nil
+function Compat.PointedPlayer(tip)
+  if type(tip.GetUnit) ~= "function" then return nil end
+  local ok, _, unit, guid = pcall(tip.GetUnit, tip)
+  if not ok then return nil end
+  unit = plainText(unit)
+  guid = plainText(guid) or unit and Compat.UnitGUID(unit)
+  if not guid or not otherPlayer(guid) or Compat.UnitGUID("mouseover") ~= guid then return nil end
+  return guid
 end
 
 --- Whether the modifier `key` ("shift", "ctrl", "alt") is held now; false for any other word.

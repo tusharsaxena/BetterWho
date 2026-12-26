@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..30 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars |
+| CARD-1..31 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars |
 | HIST-1..20 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too) |
 | INS-1..12 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
@@ -34,12 +34,12 @@ theme, and a retired number is never reused.
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
 | GROUPS-1..6 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
+| INSPECT-1..21 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
 | HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
-| UNITTIP-1..13 | Unit tooltip | Both | What the game's tooltip adds about a known player, who gets no lines, the key, combat, each line's switch, the hook on each client |
+| UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
 | DIAG-1..2 | Diagnostics | Both | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
 
@@ -566,7 +566,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On the card of an inspected player press **See all** beside Statistics.
-- **Expect:** The card has up to three lines. The window has Character, Combat, and Dungeons and raids on the left, Skills and Boss kills on the right, each boss with its place and count, only lines there are. A long list scrolls with the wheel, and the foot says when they were inspected.
+- **Expect:** The card has up to three lines, none of them in its PvE or PvP section. The window has Character, Combat, and Dungeons and raids on the left, and on the right Skills, Dungeon bosses and Raid bosses, a place's bosses together, each with its count, only lines there are. A long list scrolls with the wheel, and the foot says when they were inspected.
 - **Result:**
 
 ### CARD-23
@@ -623,6 +623,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** On the card of a player you have seen in several places, press **See all** beside Whereabouts. Do the same on the popup. See them once more with the window open.
 - **Expect:** "Better Who · Whereabouts of <name>" lists every kept sighting, newest first: the time, the zone, the sub-zone or a dash, how you saw them, and the level where it changed. The foot says how many are kept and since when, and follows the new one. No section link has a line under it; each changes color under the mouse.
+- **Result:**
+
+### CARD-31
+
+- **Client:** Both
+- **Do:** Open the card of a player inspected after a dungeon run, then the popup of the same player. Hover a row of **PvE** and press its **See all**. Then open the card of a low-level player with no dungeon.
+- **Expect:** PvE stands between Statistics and PvP on both: dungeons and raids entered, and boss kills where the game has them (on WoW Forever none for the 20-player raids). The hover names the most killed bosses. See all opens the statistics window. The low-level player has no PvE section.
 - **Result:**
 
 ## History tab
@@ -1106,7 +1113,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the settings panel and walk the sidebar.
-- **Expect:** The pages run General, Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Popup card (on WoW Forever without *Show the applicant look-up button*); Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with Players you know and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
+- **Expect:** The pages run General, Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Popup card (on WoW Forever without *Show the applicant look-up button*); Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
 - **Result:**
 
 ### SETTINGS-2
@@ -1420,7 +1427,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** `/bwho sim start world` and let it play; watch the History tab.
-- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, the mouseover, one level-up (marked in History) and six in another zone. After `/bwho sim stop` none of them is in your history.
+- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, the mouseover, one level-up (marked in History) and six in another zone. Then one of the town's players is inspected and a sample of the game's tooltip shows them with Better Who's gear line, though they were just met. After `/bwho sim stop` none of them is in your history.
 - **Result:**
 
 ### SIM-5
@@ -1899,6 +1906,20 @@ theme, and a retired number is never reused.
 - **Expect:** Neither player comes back by themselves: no card, no statistics, not known in the search results. Inspected again, they are stored as new.
 - **Result:**
 
+### INSPECT-20
+
+- **Client:** Both
+- **Do:** Inspect a player you know has killed dungeon bosses, then read `/bwho diagnostics`.
+- **Expect:** The `boss kills in the last statistics` line gives how many figures came of those asked for. On WoW Forever write the numbers down (probe P-BOSSKILLS). With 0 the card still looks right: no boss kills and no empty heading.
+- **Result:**
+
+### INSPECT-21
+
+- **Client:** Both
+- **Do:** With a history from before this version, target someone whose statistics were read less than *Re-inspect delay* ago. Wait ten seconds, look at their card, then target them again and read `/bwho diagnostics`.
+- **Expect:** Their boss kills arrive without waiting the delay out. The second time `asked` does not grow.
+- **Result:**
+
 ## /who hooks
 
 ### WHOHOOK-1
@@ -2102,7 +2123,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** With the default settings, point at a player you have never met and keep the mouse there for ten seconds.
-- **Expect:** No Better Who lines, not even after the nearby inspect, and never "Last seen" with the present moment.
+- **Expect:** No Better Who lines at first. Once the inspect has landed their item level and talents appear, without moving the mouse. Never a "Last seen".
 - **Result:**
 
 ### UNITTIP-3
@@ -2172,7 +2193,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Stand beside a stranger for ten minutes and point at them now and then, with nameplates on. `/reload` and point again. Then lose sight of them for more than five minutes, come back and point.
-- **Expect:** No Better Who lines while you stand together, nor after the reload. After the break *Last seen* gives how long they were out of sight.
+- **Expect:** Whatever lines there are, no *Last seen* while you stand together, nor after the reload. After the break *Last seen* gives how long they were out of sight.
 - **Result:**
 
 ### UNITTIP-13
@@ -2180,6 +2201,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Rate and note a character of your own from another account or a friend's, have them delete it and make a new one with the same name, and point at it.
 - **Expect:** No stars and no note in the tooltip. The card still shows both. After a new rating the tooltip shows them.
+- **Result:**
+
+### UNITTIP-14
+
+- **Client:** Both
+- **Do:** Type `/console taintLog 1` and `/reload`. Point at a player you never inspected and hold the mouse there until the lines come; do it on the player, on a party frame, and moving the mouse off just before they come. Then fight something and read `Logs\taint.log`.
+- **Expect:** The lines join the tooltip, which grows to fit them. A tooltip you left fades out as usual and does not stay up. No Lua error, no blocked action, no BetterWho line in the log.
+- **Result:**
+
+### UNITTIP-15
+
+- **Client:** Both
+- **Do:** With EllesmereUI's tooltip on (or another tooltip skin), point at known and new players, and hold the mouse still for ten seconds.
+- **Expect:** The Better Who lines are there once, readable in that skin, and stay while the skin adds its own lines (its item level, for one). Lines that find the skin's under them come at the next hover.
 - **Result:**
 
 ## Diagnostics

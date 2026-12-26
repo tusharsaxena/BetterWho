@@ -1,7 +1,8 @@
 local _, NS = ...
 -- modules/StatsWindow.lua — NS.StatsWindow, every statistic an inspect read of one player: the window behind
--- both cards' Statistics, See all (modules/Modal.lua). Character, Combat, and Dungeons and raids on the left;
--- Skills and Boss kills (name, place, how many) on the right; one column when a side has none. Only lines
+-- both cards' Statistics and PvE, See all (modules/Modal.lua). Character, Combat, and Dungeons and raids on the left;
+-- on the right Skills, then the boss kills (name, place, how many) of dungeons, of raids, and of bosses in no list yet
+-- (defaults/Statistics.lua), a place's bosses together; one column when a side has none. Only lines
 -- there are, from CardData.Statistics; the wheel scrolls a list taller than the window, and its foot says when
 -- they were read.
 --
@@ -16,9 +17,11 @@ local L = NS.L
 local WIDTH, HEIGHT = 740, 480
 local GAP, FOOT_H, SCROLL_W = 10, 22, 6
 
-local COLUMNS = { { "character", "combat", "instances" }, { "skills", "bosses" } }
+local COLUMNS = { { "character", "combat", "instances" }, { "skills", "dungeonBosses", "raidBosses", "otherBosses" } }
 local TITLE = { character = L["Character"], combat = L["Combat"], instances = L["Dungeons and raids"],
-    skills = L["Skills"], bosses = L["Boss kills"] }
+    skills = L["Skills"], dungeonBosses = L["Dungeon bosses"], raidBosses = L["Raid bosses"],
+    otherBosses = L["Other bosses"] }
+local BOSSES = { dungeonBosses = true, raidBosses = true, otherBosses = true }
 
 local shownKey
 
@@ -43,7 +46,7 @@ local function bossRows(bosses)
     local out = {}
     for i, b in ipairs(bosses) do
         local place = b.place and b.place ~= "" and " · " .. b.place or ""
-        out[i] = { label = tinted("text.body", b.name) .. place, text = tostring(b.n), tip = b.name .. place }
+        out[i] = { label = tinted("text.body", b.name) .. place, text = NS.Statistics.Number(b.n), tip = b.name .. place }
     end
     return out
 end
@@ -54,7 +57,7 @@ local function paintSection(f, id, rows, x, y, width)
     f.sections[id] = sec
     sec:SetShown(#rows > 0)
     if #rows == 0 then return 0 end
-    if id == "bosses" then
+    if BOSSES[id] then
         sec.aside:SetText(#rows == 1 and L["1 boss"] or L["%d bosses"]:format(#rows))
         rows = bossRows(rows)
     end

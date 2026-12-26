@@ -279,7 +279,7 @@ Total.
 - nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
 - nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
 
-### test_inspect_stats.lua (18)
+### test_inspect_stats.lua (19)
 
 - inspect_stats: asked for once the inspect is over, read when the client names the player, let go
 - inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
@@ -292,15 +292,16 @@ Total.
 - inspect_stats: off with its switch, and not again inside the inspect's TTL
 - inspect_stats: an inspect by hand reads them again however new they are, an automatic one does not
 - inspect_stats: a target whose gear is fresh has them read when none are stored, without another inspect
+- inspect_stats: someone read before the boss kills were gets another turn at once, and only one
 - inspect_stats: neither the switches off nor combat ask for a fresh target's
 - inspect_stats: a nearby player with fresh gear and none stored takes the nearby turn for them alone
-- inspect_stats: the boss kills are listed once, and list and read are a few a frame
+- inspect_stats: the boss kills are asked for by id, on Retail listed once, a few a frame
 - inspect_stats: a takeover in the middle of the read stores none of it
 - inspect_stats: Forget and Purge hold against an answer still on its way
 - inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
 - inspect_stats: the stand-down lets the comparison go and forgets who waited
 
-### test_statistics.lua (15)
+### test_statistics.lua (20)
 
 - statistics_parse: counts, with any language's separators
 - statistics_parse: blanks and what is no count answer nothing
@@ -315,8 +316,13 @@ Total.
 - statistics_for: sections in order, pairs on one row, blanks left out
 - statistics_for: a pair with one side blank, and amounts under a gold
 - statistics_for: boss kills by count, the boss and the place out of the client's title
+- statistics_for: each boss kill by its kind; a place's bosses together, the most killed place first
+- statistics_for: two statistics of one title are one boss, with the higher count
+- statistics_pve: raids and dungeons entered with their boss kills, only where there is a figure
+- statistics_pve: the tooltip names the five most killed
 - statistics_for: nobody, nothing read, and nothing to show
 - statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it
+- statistics_ids: WoW Forever's bosses are the fixed list, and Retail's the client's own
 
 ### test_talents.lua (12)
 
@@ -508,7 +514,7 @@ Total.
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 - searchtab_paint_state: one paint builds the runner's state once, on the start page and over results
 
-### test_card.lua (39)
+### test_card.lua (40)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -542,6 +548,7 @@ Total.
 - card_interactions: three at most, the counts and See all; none says so with no button
 - card_links: Whereabouts' See all needs a sighting, and no link has a line under it
 - card_statistics: the summary lines between Talents and PvP, and nothing read hides the section
+- card_pve: its own section between Statistics and PvP on both cards, gone with no figure
 - card_talents_reader: NS.Talents' split and trees come first, and give See talents
 - card_header_top: the class mark's top is level with the top of the name's capitals
 - card_pop_out: the header's button opens the popup for the same person
@@ -587,17 +594,20 @@ Total.
 - talentwindow_grid: the trees side by side, each talent in its place with its rank and tooltip
 - talentwindow_fit: Retail's wide trees keep a readable cell and every talent inside its tree
 - talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
-- statswindow_sections: two columns of the sections there are, bosses with their place and count
+- statswindow_sections: two columns of the sections there are, dungeon and raid bosses with their place and count
 
-### test_unittip.lua (26)
+### test_unittip.lua (30)
 
 - unittip_known: every line in the mockup's order, under a spacer
-- unittip_now: someone seen only in this encounter gets no block, a rating or a note makes one
+- unittip_now: someone met just now has the lines there are, and no Last seen
 - unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out
-- unittip_inspect_new: an inspect made in this encounter makes nobody known, an earlier one does
-- unittip_stand_together: a stranger stays one while they keep being seen, last seen is the time before
+- unittip_inspect_new: a new player's gear shows as soon as it is read, whoever asked for it
+- unittip_late: an inspect that lands while the tooltip is up adds its lines, without filling it again
+- unittip_late: not in combat, not for another's tooltip or an item's, nor once the mouse has left
+- unittip_refilled: a tooltip filled again has the block again, told by the client or not
+- unittip_stand_together: no Last seen while they keep being seen, then the time before
 - unittip_plate_reload: a nameplate up for long before a /reload is still the same encounter
-- unittip_purged_name: after a purge the new bearer of a noted name is a stranger again
+- unittip_purged_name: after a purge the new bearer of a noted name has only what is theirs
 - unittip_who_row: a /who row is no meeting, and does not start or stretch one
 - unittip_plate: a nameplate that stays up is standing together, unhovered
 - unittip_forgotten: forgetting someone forgets the encounter too
@@ -616,7 +626,8 @@ Total.
 - unittip_no_library: without LibKa0s-TooltipBlock-1.0 there is no block and no error
 - unittip_raiderio: Raider.IO's score on Retail, where that addon answers
 - unittip_perf: the block's fill is noted while a capture is on
-- unittip_sim: the group scenario ends on a sample tooltip with the block, gone with the session
+- unittip_sim: the group scenario ends on the tooltip of someone grouped with
+- unittip_sim: the town's crowd ends on the tooltip of someone met and inspected just now
 
 ### test_partysummary.lua (25)
 
@@ -1069,8 +1080,8 @@ Total.
 | test_partyrun.lua | 36 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
-| test_inspect_stats.lua | 18 |
-| test_statistics.lua | 15 |
+| test_inspect_stats.lua | 19 |
+| test_statistics.lua | 20 |
 | test_talents.lua | 12 |
 | test_who.lua | 14 |
 | test_whohook.lua | 7 |
@@ -1082,10 +1093,10 @@ Total.
 | test_searchbuilder.lua | 18 |
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 15 |
-| test_card.lua | 39 |
+| test_card.lua | 40 |
 | test_popup.lua | 18 |
 | test_modal.lua | 15 |
-| test_unittip.lua | 26 |
+| test_unittip.lua | 30 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
@@ -1119,4 +1130,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **845** |
+| **Total** | **856** |
