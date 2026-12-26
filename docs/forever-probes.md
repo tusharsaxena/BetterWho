@@ -219,15 +219,17 @@ and the difficulty name (the fourth value) come back. Assumed: both answer on bo
 group entry names the dungeon and its difficulty (`Compat.InstanceInfo`). A blank difficulty leaves
 the entry without one, never an error. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
 
-**P-LOOT. Another member's loot line.** On Forever and on Retail, in a group, when another member
-loots an item:
-`/run local f=CreateFrame("Frame") f:RegisterEvent("CHAT_MSG_LOOT") f:SetScript("OnEvent",function(_,_,t,...) print(t, (select(11, ...))) end)`.
-Read the line as printed, how it spells the member's name (bare, `Name-Realm`, or on Forever the
-whole name), and whether the last value is the member's GUID. On Retail, also inside a dungeon, add
-`issecretvalue(t)` to the print. Assumed: the line is the client's `LOOT_ITEM` (or `_MULTIPLE`,
-`_PUSHED`, `_BONUS_ROLL`) GlobalString filled in, the name as the chat writes it (the realm only for
-another realm's player), and the GUID is the looter's; a secret line is skipped
-(`modules/Groups.lua`). Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
+**P-CONTACT. Who a whisper, an invite, a trade and a duel are with.** On Forever and on Retail, with a second player
+(on Retail also one from another realm), type
+`/run local f=CreateFrame("Frame") for _,e in ipairs{"CHAT_MSG_WHISPER","CHAT_MSG_WHISPER_INFORM","PARTY_INVITE_REQUEST","TRADE_SHOW","DUEL_REQUESTED","DUEL_TO_THE_DEATH_REQUESTED"} do print(e,pcall(f.RegisterEvent,f,e)) end f:SetScript("OnEvent",function(_,e,a,b,...) print(e,e:find("WHISPER") and b or a,UnitIsPlayer("NPC"),UnitGUID("NPC"),UnitName("NPC")) end)`
+and `/dump ERR_INVITE_PLAYER_S`. Whisper each other, invite each other, open a trade, ask each other to a duel. Read
+that every event name prints `true`; how each event spells the name (`Name-Realm`, a bare name, or on Forever the whole
+name); what the trade prints for `NPC` (true, the player's GUID, their name); and that your own invite prints a system
+line shaped as `ERR_INVITE_PLAYER_S`, with the name spelled the same way. Assumed: all of that holds, the unit `NPC` is
+the other player during a trade, and on Retail a bare name in a duel or an invite comes with a GUID that tells the realm
+(`core/CompatContact.lua`). A name spelled another way would make a second person of them. On Retail, whisper
+once inside a running boss fight or keystone too: the name may be secret there, and then that whisper is not kept.
+Result:
 
 **P-ROLE. The role each member was given.** On Forever and on Retail, in a party, type
 `/run for i=1,4 do local u="party"..i if UnitExists(u) then print(u,UnitGroupRolesAssigned(u)) end end`. Do it once in

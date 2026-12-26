@@ -218,22 +218,21 @@ test("card_grouped_tag: Grouped N×, its tooltip with when and where last, from 
     assertEqual(m.verdict.tags[2].text, "left-mid-run")
 end))
 
-test("card_interactions_and_whereabouts: the interactions list groups and their loot, newest first; Whereabouts reads the history", fresh(function()
+test("card_interactions_and_whereabouts: the interactions list groups and contacts, newest first; Whereabouts reads the history", fresh(function()
     local key = seeDaegun(NOW - 40 * DAY, { level = 41, guild = "" })
     seeDaegun(NOW - 2 * DAY, { level = 60, guild = "RUNT", zone = "Blackrock Spire", subzone = "The Rookery" })
     local who = { name = "Dae'gun", realm = "Argent Dawn" }
     Store.OpenGroup(who, NOW - 2 * DAY, { zone = "Burning Steppes", instance = "Scholomance" })
-    Store.GroupLoot(key, NOW - 2 * DAY + 600, SWORD)
     Store.CloseGroup(key, NOW - 2 * DAY + 3600)
+    Store.AddContact(who, { t = NOW - DAY, kind = "whisper", out = true })
     local m = CD.Build(key)
     local with, where
     for _, s in ipairs(m.sections) do
         if s.id == "interactions" then with = s elseif s.id == "whereabouts" then where = s end
     end
-    assertEqual(#with.rows, 2, "the group and its loot")
-    assertEqual(with.rows[1].line, "Received " .. SWORD, "the loot came after the group began")
-    assertEqual(with.rows[1].link, SWORD, "the loot's own tooltip")
-    assertEqual(with.rows[1].place, nil, "kept before places were")
+    assertEqual(#with.rows, 2, "the group and the whisper after it")
+    assertEqual(with.rows[1].line, "Whisper: 1 sent")
+    assertEqual(with.rows[1].place, nil, "a place that was not known")
     assertEqual(with.rows[2].line, "Scholomance · 1 h")
     assertEqual(where.last, "Blackrock Spire · The Rookery")
     assertEqual(where.zones, "Blackrock Spire, Orgrimmar")
@@ -850,51 +849,51 @@ local function kv(sec)
     return table.concat(out, ",")
 end
 
-test("card_interactions: three at most, the count and See all; none says so with no button", fresh(function()
+test("card_interactions: three at most, the counts and See all; none says so with no button", fresh(function()
     local key = seeDaegun()
     NS.MainWindow.ShowCard(key)
     local sec = cardSection("interactions")
-    assertTrue(sec:IsShown() and sec.none:IsShown(), "someone seen and never grouped with")
-    assertEqual(sec.none:GetText(), "No groups with this player yet")
+    assertTrue(sec:IsShown() and sec.none:IsShown(), "someone seen and nothing more")
+    assertEqual(sec.none:GetText(), "No groups or contact with this player yet")
     assertFalse(sec.link:IsShown(), "nothing to see all of")
     assertEqual(kv(sec), "")
     for i = 1, 3 do
         Store.OpenGroup(PLAYER, NOW - (10 - i) * DAY, { zone = "Zone " .. i })
         Store.CloseGroup(key, NOW - (10 - i) * DAY + 5400)
     end
-    -- loot with its place, by position or by name
-    local real, named = NS.Groups.For, false
-    NS.Groups.For = function(k)
-        local list = real(k)
-        local g = list[1]
-        if #list == 3 then
-            g.loot = { named and { t = g.start + 60, link = SWORD, zone = "Blackrock Spire", sub = "The Rookery" }
-                or { g.start + 60, SWORD, "Blackrock Spire", "The Rookery" } }
-        end
-        return list
-    end
-    local ok, err = pcall(function()
-        for _, by in ipairs({ false, true }) do
-            named = by
-            assertEqual(CD.Interactions(key).rows[1].place, "Blackrock Spire · The Rookery")
-        end
-        NS.Window.Render()
-        assertFalse(sec.none:IsShown())
-        assertTrue(sec.link:IsShown())
-        assertEqual(sec.aside:GetText(), "3 groups")
-        -- red under: the oldest first, or an item under its group
-        assertEqual(kv(sec), "17 Dec=Received " .. SWORD .. " · Blackrock Spire,17 Dec=Zone 3 · 1 h,16 Dec=Zone 2 · 1 h")
-        local all = CD.Interactions(key)
-        assertEqual(#all.rows, 4)
-        assertEqual(all.items, 1)
-        assertEqual(all.rows[2].text, "Zone 3 · 1 h 30 min", "the window's to the minute")
-    end)
-    NS.Groups.For = real
-    if not ok then error(err, 0) end
+    NS.Window.Render()
+    assertFalse(sec.none:IsShown())
+    assertTrue(sec.link:IsShown())
+    assertEqual(sec.aside:GetText(), "3 groups")
+    Store.AddContact(PLAYER, { t = NOW - DAY, kind = "invite", zone = "Blackrock Spire", sub = "The Rookery" })
+    Store.AddContact(PLAYER, { t = NOW - 60, kind = "duel", out = true })
+    -- red under: a card that does not follow a contact
+    assertEqual(sec.aside:GetText(), "3 groups · 2 contacts")
+    -- red under: the oldest first
+    assertEqual(kv(sec), "24 Dec=You asked them to a duel,23 Dec=They invited you,17 Dec=Zone 3 · 1 h")
+    local all = CD.Interactions(key)
+    assertEqual(#all.rows, 5)
+    assertEqual(all.rows[2].place, "Blackrock Spire · The Rookery")
+    assertEqual(all.rows[3].text, "Zone 3 · 1 h 30 min", "the window's to the minute")
     -- a stranger with a note alone has no such section
     local never = Store.Key("Nobody", "Argent Dawn")
     Store.SetNote(never, "asked for a port")
     assertEqual(section(CD.Build(never), "interactions"), nil)
+end))
+
+test("card_links: Whereabouts' See all needs a sighting, and no link has a line under it", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local sec = cardSection("whereabouts")
+    assertTrue(sec.link:IsShown())
+    assertEqual(sec.link.text:GetText(), "See all")
+    for id, part in pairs(NS.Window.Frame().cardHost.card.sections) do
+        if part.link then assertEqual(rawget(part.link, "line"), nil, id) end
+    end
+    -- the places are gone, the guild is still known
+    assertTrue(Store.DeleteSighting(key, NOW - 7 * DAY))
+    assertTrue(sec:IsShown())
+    assertFalse(sec.link:IsShown())
 end))
 
 test("card_statistics: the summary lines between Talents and PvP, and nothing read hides the section", fresh(function()

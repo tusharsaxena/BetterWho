@@ -44,14 +44,14 @@ NS.addon:OnEnable()
 -- testModeToggle re-pinned again 2026-12-26: the sample world has statistics, every talent's rank over four
 -- classes' layouts, and places on the loot (2150047 / 1834178 bytes, 1389 / 1146 calls). That is the session's first
 -- start, which makes the layouts, the ranks and the statistics; the ones after it take them as they are, for
--- about 1.3 MB.
+-- about 1.3 MB. Re-pinned again the same day (feedback 3): contacts in the loot's place (2244505 on Retail, no call more).
 -- reportDiagnostics: the nearby inspects and statistics lines (68176 / 68187).
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 1398000, api = 453 } })
 B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 1900, api = 1 } })
 B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 2600, api = 3 } })
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2193100, api = 1417 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2289400, api = 1417 } })
 -- reportDiagnostics: re-pinned 2026-12-26 for the party summary's and the tooltip's lines (measured 70,457).
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 71200, api = 6 } })
 -- unitTipHover: one fill of the unit tooltip of a known player whose lines are kept (modules/UnitTip.lua), which the

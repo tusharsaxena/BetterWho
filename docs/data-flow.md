@@ -23,8 +23,12 @@
 | `INSPECT_READY` | `addon:OnCaptureInspect` | The inspected player, found among target, focus, mouseover and the group by GUID |
 | `GROUP_ROSTER_UPDATE` | `addon:OnGroupsRoster` | One group pass (`NS.Groups.Sync`) a second after a burst settles; shares the event with the capture row through the dispatcher |
 | `PLAYER_ENTERING_WORLD` | `addon:OnGroupsWorld` | A group pass, then the open entries take the instance's name and difficulty |
-| `CHAT_MSG_LOOT` | `addon:OnGroupsLoot` | While grouped, another member's loot goes on their open entry |
 | `PLAYER_LOGOUT` | `addon:OnGroupsLogout` | Stamps the open entries, so the next session can close the stale ones where they were last seen |
+| `CHAT_MSG_WHISPER`, `CHAT_MSG_WHISPER_INFORM` | `addon:OnContactWhisper` | A whisper received or sent: who and when, never the text (`modules/Contacts.lua`) |
+| `PARTY_INVITE_REQUEST` | `addon:OnContactInvited` | Another player invites you |
+| `CHAT_MSG_SYSTEM` | `addon:OnContactSystem` | The client's line that you invited someone; any other line costs one pattern match |
+| `TRADE_SHOW` | `addon:OnContactTrade` | A trade window opened |
+| `DUEL_REQUESTED`, `DUEL_TO_THE_DEATH_REQUESTED` | `addon:OnContactDuel` | Another player asks you to a duel |
 | `INSPECT_READY` | `addon:OnInspectReady` | The inspect in flight (or anyone's, for a player in sight) is read a moment later and stored (`modules/Inspect.lua`) |
 | `INSPECT_HONOR_UPDATE` | `addon:OnInspectHonor` | The last inspect's PvP figures are in; a flight held for them reads and ends |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnInspectNameplate` | A player's nameplate is noted for a nearby inspect; after the capture row for the same event |
@@ -80,12 +84,21 @@ the first instance it goes into gives its name, difficulty and sub-zone. A membe
 longer in the group is closed at the pass's time (`NS.Store.CloseGroup`); alone, every one closes.
 The first pass of a session also closes each saved open entry (`NS.Store.OpenGroups`) whose member
 is gone, at the stamp the logout or the stand-down left on it, so a `/reload` inside a group
-continues the entry. `CHAT_MSG_LOOT` costs one table test while the player is alone; grouped, the
-line is read with the client's own `LOOT_ITEM*` patterns (the player's own lines first, and never
-recorded), the looter keyed through `NS.Store.Key` or the event's GUID, and an open member's item
-stored with `NS.Store.GroupLoot`, with the player's zone and sub-zone then. The cards read `NS.Groups.For(key)` and `NS.Groups.Count(key)`: the newest three
-of the groups and items, and every one in their See all window (`modules/Interactions.lua`).
+continues the entry. The cards read `NS.Groups.For(key)` and `NS.Groups.Count(key)`.
 Each full pass ends with `NS.MSG.GROUP_SYNCED`, which the party summary follows.
+
+## Contacts with you
+
+`modules/Contacts.lua` turns a whisper, a group invite, a trade or a duel into one `NS.Store.AddContact`, with the
+time, the way it went and the player's zone. What the player sends is read after the fact: the whisper's own echo, the
+client's line that an invite went out, and a post-hook on `StartDuel`. The text of a whisper is never looked at.
+Within `NS.Store.CONTACT_BURST` (5 minutes) of the last, the next whisper with the same person is counted on the same
+entry. Someone unknown is made with what the GUID tells of them, and it is no sighting: *Seen* does not rise.
+A stood-down addon keeps none, and while a simulation runs only the scenario's own count.
+
+`NS.CardData.Interactions` puts the groups and the contacts in one list, newest first: the cards show three, and their
+See all window (`modules/Interactions.lua`) every one. `NS.CardData.Seen` lists the kept sightings, for that window's
+*Seen* and for the Whereabouts window (`modules/Whereabouts.lua`).
 
 ## The party summary
 
@@ -343,7 +356,7 @@ or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, In
 friend and Ignore go through `NS.Compat` and store nothing.
 
 **See all** and **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
-`modules/Interactions.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. Each reads the same model whole,
+`modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).
 

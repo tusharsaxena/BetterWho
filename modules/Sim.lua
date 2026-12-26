@@ -8,7 +8,7 @@ local addonName, NS = ...
 -- into Host.SCENARIOS, which Start reads at call time (Sim minor 2).
 --
 -- SAVED DATA STAYS UNTOUCHED (H4). Prepare attaches a fresh scratch root to the store
--- (NS.Store.Attach), so everything the session records (sightings, group entries, loot, gear) lands
+-- (NS.Store.Attach), so everything the session records (sightings, group entries, contacts, gear) lands
 -- there; the stop attaches the real root again. The scratch starts empty (builder's call): the real
 -- history is never copied, so a simulated person never meets a real one and a large history costs
 -- the start nothing. The runner's search, the open group set and the inspect queue are cleared at
@@ -20,7 +20,7 @@ local addonName, NS = ...
 --
 -- REAL INPUT DURING A SESSION. The seam answers every world read from the session's world, and a
 -- unit the world does not hold answers nil, so a real nameplate or roster change mid-session records
--- nothing. A real /who reply mid-session is read as the scripted reply. Nothing real is sent: every
+-- nothing. modules/Contacts.lua takes only what the session fires. A real /who reply mid-session is read as the scripted reply. Nothing real is sent: every
 -- outward member is guarded (core/SimSetup.lua).
 --
 -- THE THREE SURFACES (H7): the `sim` verb (settings/Slash.lua), the launcher's Sim mode entry and the

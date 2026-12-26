@@ -35,8 +35,9 @@ local _, NS = ...
 --
 -- STATISTICS are NS.Statistics.For's: the section's `rows` are its summary lines.
 --
--- INTERACTIONS: every group with the person and every item they took in one, newest first
--- (CardData.Interactions, the interactions window's rows too); the section has the first INTERACTION_ROWS.
+-- INTERACTIONS: every group and contact with the person, newest first (CardData.Interactions, the interactions
+-- window's rows too); the section has the first INTERACTION_ROWS. A sighting is none: CardData.Seen lists them, for
+-- the window's Seen and for the whereabouts window. `seen`, on the whereabouts: whether there is one.
 --
 -- `age`, on the talents, the statistics and PvP: how long ago they were read, only when that was before the
 -- gear was (an inspect that could not ask for them keeps the last ones); nil when they are as new as the gear.
@@ -62,7 +63,7 @@ local CD = NS.CardData
 local L = NS.L
 
 local MIN, HOUR, DAY = 60, 3600, 86400
--- The cards list at most this many interactions (a group and each item it brought count one each).
+-- The cards list at most this many interactions.
 CD.INTERACTION_ROWS = 3
 -- Often in names at most this many zones.
 CD.USUAL_ZONES = 3
@@ -306,7 +307,7 @@ local function stats(key, p, now)
         out.last = { text = secs < MIN and L["now"] or CD.Span(secs), tip = tip }
     end
     if p.firstSeen then
-        local tip = L["First seen %s"]:format(date("%d %b %Y", p.firstSeen))
+        local tip = (NS.Store.SeenCount(key) > 0 and L["First seen %s"] or L["First met %s"]):format(date("%d %b %Y", p.firstSeen))
         if p.firstLevel then tip = L["%s at level %d"]:format(tip, p.firstLevel) end
         out.known = { text = CD.Span(now - p.firstSeen), tip = tip }
     end
@@ -433,35 +434,46 @@ local function groupText(g, span)
     return text .. " · " .. (g.stop and span(g.stop - g.start) or L["now"])
 end
 
--- "Blackrock Spire · The Rookery", or nil for an entry from before places were kept.
+-- "Blackrock Spire · The Rookery", or nil for a place that is not known.
 local function placeText(zone, sub)
     if blank(zone) then return nil end
     return blank(sub) and zone or zone .. " · " .. sub
 end
 
---- Every group with `key` and every item they took in one, newest first: { rows = {{ kind = "group"|"loot",
---- t, day, line (the card's words), text (the window's), place = string|nil, link = itemLink|nil }}, groups,
---- items }. An item's time, link and places are read by name or by position ({ t, link, zone, sub }).
+local CONTACT = { invite = { L["You invited them"], L["They invited you"] }, trade = { L["Trade opened"], L["Trade opened"] },
+    duel = { L["You asked them to a duel"], L["They asked you to a duel"] } }
+
+-- "2 sent, 1 received" for a talk, else what happened, with how often past once.
+local function contactText(c)
+    if c.kind == "whisper" then
+        local parts = {}
+        if c.sent > 0 then parts[1] = L["%d sent"]:format(c.sent) end
+        if c.received > 0 then parts[#parts + 1] = L["%d received"]:format(c.received) end
+        return table.concat(parts, ", ")
+    end
+    local text, n = CONTACT[c.kind][c.sent > 0 and 1 or 2], c.sent + c.received
+    return n > 1 and L["%s (%d times)"]:format(text, n) or text
+end
+
+--- Every group and contact with `key`, newest first: { rows = {{ kind = "group"|"contact", what = "group" or the
+--- contact's kind, t, day, line (the card's words), text (the window's), place = string|nil }}, groups, contacts }.
 --- @param key string
 --- @return table
 function CD.Interactions(key)
-    local list = NS.Groups.For(key)
-    local out = { rows = {}, groups = #list, items = 0 }
+    local groups, contacts = NS.Groups.For(key), NS.Store.Contacts(key)
+    local out = { rows = {}, groups = #groups, contacts = #contacts }
     local function add(r)
         r.at, r.day = #out.rows + 1, day(r.t)
         out.rows[r.at] = r
     end
-    for _, g in ipairs(list) do
-        for i = #(g.loot or {}), 1, -1 do
-            local l = g.loot[i]
-            local t, link, zone = l.t or l[1], l.link or l[2], l.zone or l[3]
-            local line = L["Received %s"]:format(link)
-            add({ kind = "loot", t = t, link = link, text = link, place = placeText(zone, l.sub or l[4]),
-                line = blank(zone) and line or line .. " · " .. zone })
-            out.items = out.items + 1
-        end
-        add({ kind = "group", t = g.start, line = groupText(g, CD.Span), text = groupText(g, CD.SpanFine),
+    for _, g in ipairs(groups) do
+        add({ kind = "group", what = "group", t = g.start, line = groupText(g, CD.Span), text = groupText(g, CD.SpanFine),
             place = placeText(g.where, g.sub) })
+    end
+    for _, c in ipairs(contacts) do
+        local text = contactText(c)
+        add({ kind = "contact", what = c.kind, t = c.t, text = text, place = placeText(c.zone, c.sub),
+            line = c.kind == "whisper" and L["Whisper: %s"]:format(text) or text })
     end
     table.sort(out.rows, function(a, b)
         if a.t ~= b.t then return a.t > b.t end
@@ -474,9 +486,30 @@ end
 local function interactions(key, stranger)
     local all = CD.Interactions(key)
     if stranger and #all.rows == 0 then return nil end
-    local s = { id = "interactions", rows = {}, groups = all.groups, items = all.items }
+    local s = { id = "interactions", rows = {}, groups = all.groups, contacts = all.contacts }
     for i = 1, math.min(#all.rows, CD.INTERACTION_ROWS) do s.rows[i] = all.rows[i] end
     return s
+end
+
+--- Every sighting kept of `key`, newest first: { kind = "seen", t, how (its source in words), text (the level and
+--- the guild), zone, sub, place, level (only where it differs from the one known before it) }.
+--- @param key string
+--- @return table[]
+function CD.Seen(key)
+    local out = {}
+    for s in NS.Store.Sightings(key) do
+        local parts = { s.level and L["Level %d"]:format(s.level) }
+        if s.guild then parts[#parts + 1] = s.guild == "" and L["No guild"] or s.guild end
+        out[#out + 1] = { kind = "seen", t = s.t, how = NS.HistoryView.SOURCE_LABEL[s.source], text = table.concat(parts, " · "),
+            zone = s.zone, sub = not blank(s.subzone) and s.subzone or nil, place = placeText(s.zone, s.subzone), level = s.level }
+    end
+    local before
+    for i = #out, 1, -1 do
+        local level = out[i].level
+        if level == before or before == nil then out[i].level = nil end
+        before = level or before
+    end
+    return out
 end
 
 local function usualZones(key)
@@ -529,6 +562,7 @@ local function whereabouts(key, p, now)
     if sub then s.last = s.last .. " · " .. sub end
     s.guilds, s.guildsTip = guildHistory(p, now)
     if not (s.last or s.zones or s.pace or s.guilds) then return nil end
+    s.seen = NS.Store.Sightings(key)() ~= nil
     return s
 end
 

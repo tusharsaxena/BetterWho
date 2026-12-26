@@ -30,9 +30,9 @@ screen is built from (`core/Tip.lua`, a control's tooltip; `core/UI.lua`, its bu
 
 - **The history:** the store (`modules/Store.lua`, with its writes of an inspect, `modules/StoreInspect.lua`,
   of statistics and talent layouts, `modules/StoreStats.lua`, of stars, notes and tags, `modules/StoreNotes.lua`,
-  who is near now and whose a name is, `modules/StoreEncounter.lua`,
+  who is near now and whose a name is, `modules/StoreEncounter.lua`, of contacts, `modules/StoreContacts.lua`,
   and the capital clean-up, `modules/StoreClean.lua`), the sighting sources (`modules/Capture.lua`), groups with you
-  (`modules/Groups.lua`), the inspect cache (`modules/Inspect.lua`), and what it reads next: the talents
+  (`modules/Groups.lua`) and contacts with you (`modules/Contacts.lua`), the inspect cache (`modules/Inspect.lua`), and what it reads next: the talents
   one by one (`modules/Talents.lua`) and the statistics (`modules/InspectStats.lua`, read back by
   `modules/Statistics.lua`).
 - **A finished group:** which group it is and when to ask (`modules/PartyRun.lua`), and the party summary, a
@@ -49,7 +49,8 @@ screen is built from (`core/Tip.lua`, a control's tooltip; `core/UI.lua`, its bu
   (`modules/CardView.lua`) and the sections they share (`modules/CardSections.lua`), the full card
   (`modules/Card.lua`), the popup card (`modules/Popup.lua`), its ways in (`modules/Hooks.lua`:
   shift-click, the player menus, Retail's applicants) and the windows a card's links open
-  (`modules/Modal.lua`; `Interactions.lua`, `TalentWindow.lua`, `StatsWindow.lua`).
+  (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `TalentWindow.lua`,
+  `StatsWindow.lua`).
 - **The other tabs:** History (`modules/HistoryTab.lua` over `modules/HistoryView.lua`), Insights
   (`modules/InsightsTab.lua` over `modules/Insights.lua`, with `modules/Heatmap.lua`), the filter bar both
   draw (`modules/FilterBar.lua`, its long menus cut by `modules/LetterMenu.lua`), and Guilds
@@ -87,12 +88,13 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 ## Event Subscriptions
 
-Twenty-five events in thirty-eight `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
+Thirty events in forty-four `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
 dispatcher): `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test mode); the sighting
 sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMOVED`, `PLAYER_TARGET_CHANGED`,
 `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`, `PLAYER_LOGOUT`); groups with you in
-`modules/Groups.lua` (`GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`, `CHAT_MSG_LOOT`,
-`PLAYER_LOGOUT`); the party summary's in `modules/PartyRun.lua` (the run is complete: `LFG_COMPLETION_REWARD`,
+`modules/Groups.lua` (`GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`,
+`PLAYER_LOGOUT`); the contacts in `modules/Contacts.lua` (`CHAT_MSG_WHISPER`, `CHAT_MSG_WHISPER_INFORM`,
+`PARTY_INVITE_REQUEST`, `CHAT_MSG_SYSTEM`, `TRADE_SHOW`, `DUEL_REQUESTED`, `DUEL_TO_THE_DEATH_REQUESTED`); the party summary's in `modules/PartyRun.lua` (the run is complete: `LFG_COMPLETION_REWARD`,
 `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE`; a boss died: `ENCOUNTER_END`, `BOSS_KILL`; and
 `PLAYER_ENTERING_WORLD`, `PLAYER_ROLES_ASSIGNED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST`,
 `PLAYER_LOGOUT`, which `modules/PartySummary.lua` hears too); the unit tooltip's modifier key, `MODIFIER_STATE_CHANGED` (`modules/UnitTip.lua`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
@@ -100,7 +102,7 @@ sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMO
 `PLAYER_REGEN_ENABLED`); the statistics read in `modules/InspectStats.lua`
 (`INSPECT_ACHIEVEMENT_READY`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE`; `ADDON_LOADED`
 for Blizzard's Who list (`modules/WhoHook.lua`) and the Group Finder's applicant painter
-(`modules/Hooks.lua`); and `CHAT_MSG_SYSTEM`, the shift-click's `/who` line read for a few seconds
+(`modules/Hooks.lua`); and `CHAT_MSG_SYSTEM` again, the shift-click's `/who` line read for a few seconds
 (`modules/Hooks.lua`). The stand-down drops them and the stand-up re-registers them
 (slash-commands-§7); every stand-up also arms the chunked retention prune and a group pass. The table,
 the lifecycle, capture and the prune: [data-flow.md](data-flow.md).
@@ -112,6 +114,7 @@ touch of Blizzard's interface but two, named under the list, is a post-hook or a
 call into Blizzard code that writes Blizzard state (events-frames-taint-§10):
 
 - the inspect cache's `hooksecurefunc("NotifyInspect")` (its spacing);
+- the contacts' `hooksecurefunc("StartDuel")` (whom the player asked);
 - the statistics read's `hooksecurefunc` on the achievement comparison's two calls (whose answer it is),
   and no comparison while an achievement or statistics window is open;
 - the typed `/who`'s `SlashCmdList.WHO` entry wrapped, passing straight to Blizzard's handler when
@@ -177,7 +180,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 on 2026-12-26) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua` and `core/CompatTooltip.lua` hold more than three function members |
+| `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`, `core/CompatTooltip.lua` and `core/CompatContact.lua` hold more than three function members |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics, each talent's rank, the unit tooltip, group roles, a finished run, a boss kill and the order of the talent trees are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Six messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
@@ -215,7 +218,7 @@ Frozen and generated material is out of the map and named once per directory (do
 ### Files over the 1500-line cap
 
 Nothing is over the cap today. Four files are on notice, between 1000 and 1500 lines: `modules/Store.lua`
-(at 1472; its writes of inspects, statistics and the player's own words and its clean-up already live in `modules/StoreInspect.lua`,
-`modules/StoreStats.lua`, `modules/StoreNotes.lua`, `modules/StoreEncounter.lua` and `modules/StoreClean.lua`), `modules/GuildsTab.lua`,
+(at 1453; its writes of inspects, statistics and the player's own words and its clean-up already live in `modules/StoreInspect.lua`,
+`modules/StoreStats.lua`, `modules/StoreNotes.lua`, `modules/StoreEncounter.lua`, `modules/StoreContacts.lua` and `modules/StoreClean.lua`), `modules/GuildsTab.lua`,
 `modules/SearchTab.lua` (its start page is `modules/SearchStart.lua`) and `core/Compat.lua`. The counts are
 the automated-test record's ([automated-tests/RESULTS.md](automated-tests/RESULTS.md)).

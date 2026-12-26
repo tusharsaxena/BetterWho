@@ -2,7 +2,7 @@
 
 Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat`
 (`core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`,
-`core/CompatTooltip.lua`; compat).
+`core/CompatTooltip.lua`, `core/CompatContact.lua`; compat).
 
 ## The rules
 
@@ -12,7 +12,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 - A missing API answers its documented absent value and never raises.
 - `core/CompatInspect.lua` is the seam's second file, for what a unit and an inspect say past the gear, and
   `core/CompatStats.lua` its third, for another player's statistics, and `core/CompatGroup.lua` its fourth, for
-  what the client says of a group and its instance, and `core/CompatTooltip.lua` its fifth, for the unit tooltip; all
+  what the client says of a group and its instance, and `core/CompatTooltip.lua` its fifth, for the unit tooltip, and
+  `core/CompatContact.lua` its sixth, for whom a whisper, an invite, a trade or a duel is with; all
   load straight after `core/Compat.lua`, before `core/SimSetup.lua` wraps the members.
 - `core/Compat.lua` is the one file that reads a `WOW_PROJECT_*` constant or
   `RegionalUniqueNamesEnabled`; every other file asks `NS.Compat` (clients-§3).
@@ -85,7 +86,12 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ZoneText()` | the player's zone and sub-zone, each nil when blank or secret | `GetRealZoneText`, `GetSubZoneText` |
 | `GroupUnits()` | the group's unit tokens: `raid1..N`, or `party1..N-1` | `GetNumGroupMembers`, `IsInRaid` |
 | `InstanceInfo()` | the instance's name and difficulty name, each nil when blank or secret; nil, nil outside an instance | `IsInInstance`, `GetInstanceInfo` |
-| `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
+| `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the invite line, the `/who` lines) | `_G` |
+| `PlayerFacts(guid)` | who a GUID is, as `{ class, race, sex, realm }`, each nil when unknown or secret; the realm nil on the player's own and with regional names; nil for a GUID the client has not met | `GetPlayerInfoByGUID` |
+| `TradePartner()` | the player the open trade window trades with, as `UnitPlayer`, or nil | the unit `"NPC"` |
+| `DuelerGUID()` | the GUID of whoever asked for the open duel, or nil (WoW Forever has no answer) | `C_DuelInfo.GetDuelerInfo` |
+| `InvitedName(text)` | the name in the system message that the player invited someone, without its codes; nil for any other or secret line | `ERR_INVITE_PLAYER_S` |
+| `HookStartDuel(fn)` | a post-hook with the unit or the typed name a duel was asked of | `hooksecurefunc` on `StartDuel` |
 | `SpecName(id)` | a specialization id's name (the card's identity line and Gear), or nil | `GetSpecializationInfoByID` |
 | `SpellIcon(spell)` | a spell's icon (the sample people's talents), or nil | `C_Spell.GetSpellTexture` |
 | `SpecIcon(id)` | a specialization's icon (Retail's spec tree on the cards), or nil | `GetSpecializationInfoByID` |
@@ -117,9 +123,9 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 
 The client and name members and `PlayerClass` are pure: the simulator never wraps them, and neither does it wrap
 `IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `SpellIcon`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
-`StatisticName`, `HookNotifyInspect`, `HookComparison`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
+`StatisticName`, `HookNotifyInspect`, `HookComparison`, the hook installs `HookSetItemRef`, `HookApplicantMember` and `HookStartDuel`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
-through `InspectTalents`, the rest of `core/CompatInspect.lua` and `core/CompatStats.lua`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
+through `InspectTalents`, the rest of `core/CompatInspect.lua` and `core/CompatStats.lua`), `Races`, the four sighting reads, what a contact is read from (`PlayerFacts`, `TradePartner`, `DuelerGUID`, `InvitedName`), `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them). `StartComparison` answers false there, so no statistics are asked for.
 
 ## The probed seams

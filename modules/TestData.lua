@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/TestData.lua — NS.TestData, test mode's sample world (preview-mode; BW-TESTSIM): sample
--- people with their sightings, level-ups and guild moves, groups with you and the loot they took,
+-- people with their sightings, level-ups and guild moves, groups and contacts with you,
 -- gear from an inspect, ratings, notes and tags, a recruit already contacted, guilds, saved searches with what
 -- changed since their last run and recent searches, and a sample /who search on the Search tab.
 --
@@ -11,12 +11,13 @@ local _, NS = ...
 -- the header, guild ranks, the talent split and PvP figures this client gives and on Retail a Mythic+
 -- rating, statistics and boss kills, with one inspected person who has none of it (TD.PLAIN); every talent's
 -- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
--- one person with more groups and loot than the interactions window shows at once (TD.LOOTER); players rated
+-- one person with more groups and contacts than the interactions window shows at once, of every kind (TD.REGULAR);
+-- one known by a whisper alone (TD.Whisperer), next to last in the sample search; players rated
 -- five, four and one star among many not rated, the last group with the role tags Better Who adds; and a stranger (TD.Stranger), the last row of the
 -- sample search, whom the store has never seen, so their card is the short one.
 --
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
--- root through NS.Store's own API (Record, OpenGroup, GroupLoot, SetInspect, SetNote...), with the
+-- root through NS.Store's own API (Record, OpenGroup, AddContact, SetInspect, SetNote...), with the
 -- scratch attached for the length of the build; Enter lays that root over the real one
 -- (NS.Store.Overlay) and lays the sample search over the runner's (NS.WhoRunner.Preview), so every tab,
 -- the card and the popup read sample data exactly as they read real data. Exit takes both away and
@@ -32,8 +33,8 @@ local _, NS = ...
 -- THE PEOPLE are LibKa0s-Sim-1.0's (preview-mode, *Sample characters*, rule 6): the five
 -- protagonists (NS.SampleCharacters) and the library's crowd (NS.SampleCrowd, seed 1), in this
 -- client's identity shape. The player is the library's sample "you" (Sim.SampleYou) and the crowd's
--- next person past the ones seen their alt, so "Seen by" never names the real character; the one after
--- that is the stranger. Without the library there is no sample person and test mode shows an empty window
+-- next person past the ones seen their alt, so "Seen by" never names the real character; the two after
+-- that are the stranger and the whisperer. Without the library there is no sample person and test mode shows an empty window
 -- under its strip. Level, race, guild, zone and
 -- sex are this file's data (rules 1 to 5): the guilds start Sample or Mock, the races are ones the
 -- class can be on this client, and the zones are real places on both clients.
@@ -61,7 +62,7 @@ TD.PENDING_SLOT = 15
 TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states, and no figures
 TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures, rating or statistics
 TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older
-TD.LOOTER = 3          -- the person with the most groups and loot
+TD.REGULAR = 3         -- the person with the most groups and contacts
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
 TD.GUILDS = { "Sample Company", "Mock Brigade", "Sample Wardens", "" }
@@ -179,6 +180,17 @@ local function lib()
     return LibStub and LibStub("LibKa0s-Sim-1.0", true)
 end
 
+-- Person `n` of the library's crowd past the seen ones: the alt, the stranger, the whisperer, as TD.People's rows
+-- are. Nil without the library. The crowd's copy is taken once: test mode asks for them five times a start.
+local spare = {}
+local function past(n)
+    if spare.of ~= client() then spare = { of = client(), crowd = NS.SampleCrowd(TD.CROWD + 3, TD.SEED) } end
+    local p = spare.crowd[TD.CROWD + n]
+    if not p then return nil end
+    p.i, p.level, p.race, p.guild, p.sex = TD.CROWD + n, NS.Compat.MaxLevel(), RACE[p.classFile] or "Human", "", 2
+    return p
+end
+
 --- The sample player ("you") and their alt, as "seen by" names, with the alt's class
 --- token: { you, alt, altClass }, or {} without the library.
 --- @return table
@@ -187,22 +199,18 @@ function TD.Seers()
     if not (Sim and type(Sim.SampleYou) == "function") then return {} end
     local you = Sim.SampleYou(client())
     -- the alt is the crowd's next person past the ones seen, so it is never one of them
-    local crowd = NS.SampleCrowd(TD.CROWD + 1, TD.SEED)
-    local alt = crowd[TD.CROWD + 1]
+    local alt = past(1)
     return { you = you.fullName, alt = alt and alt.fullName or you.fullName,
         altClass = alt and alt.classFile or nil }
 end
 
---- The person no one has met: the library's crowd past the seen ones and the alt, as TD.People's rows
---- are. Nil without the library.
+--- The person no one has met. Nil without the library.
 --- @return table|nil
-function TD.Stranger()
-    local crowd = NS.SampleCrowd(TD.CROWD + 2, TD.SEED)
-    local p = crowd[TD.CROWD + 2]
-    if not p then return nil end
-    p.i, p.level, p.race, p.guild, p.sex = #crowd, NS.Compat.MaxLevel(), RACE[p.classFile] or "Human", "", 2
-    return p
-end
+function TD.Stranger() return past(2) end
+
+--- The person who has whispered and was never seen. Nil without the library.
+--- @return table|nil
+function TD.Whisperer() return past(3) end
 
 -- Person `i`'s guild: the long name for the first, one of the four shared answers (no guild is one),
 -- and from SMALL_FROM on a small guild of their own for everyone who is not guildless.
@@ -411,40 +419,52 @@ local function sightings(Store, p, now, seers, dates)
     end
 end
 
--- The groups with you, oldest first: who was in each (a person's `i`), where, and how many items TD.LOOTER took;
--- the first two members beside them took one each. `old` is an entry from before places were kept.
+-- The groups with you, oldest first: who was in each (a person's `i`), and where. The one with
+-- no `sub` is from before places were kept.
 local RUNS = {
-    { days = 20, members = { 3 }, place = { zone = TD.ZONES[4][1], sub = TD.ZONES[4][2] }, loot = 3 },
-    { days = 16, members = { 3, 5 }, place = { zone = TD.ZONES[12][1], instance = TD.OTHER_DUNGEON }, loot = 12 },
-    { days = 9, members = { 2, 3, 4, 5, 6, 7 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON }, loot = 1, old = true },
-    { days = 5, members = { 3, 4 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON, sub = TD.DUNGEON_SUB }, loot = 9 },
-    { days = 2, members = { 2, 3, 4, 5 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON, sub = TD.DUNGEON_SUB }, loot = 2 },
+    { days = 20, members = { 3 }, place = { zone = TD.ZONES[4][1], sub = TD.ZONES[4][2] } },
+    { days = 16, members = { 3, 5 }, place = { zone = TD.ZONES[12][1], instance = TD.OTHER_DUNGEON } },
+    { days = 9, members = { 2, 3, 4, 5, 6, 7 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON } },
+    { days = 5, members = { 3, 4 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON, sub = TD.DUNGEON_SUB } },
+    { days = 2, members = { 2, 3, 4, 5 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON, sub = TD.DUNGEON_SUB } },
 }
-
--- The items member number `m` of `run`, the person `i`, took while `key`'s entry is open.
-local function lootOf(Store, key, run, at, m, i)
-    local n = i == TD.LOOTER and run.loot or m <= 2 and 1 or 0
-    local where = run.old and {} or { run.place.instance or run.place.zone, run.place.sub }
-    for k = 1, n do
-        -- every third item in the entrance, outside the sub-zone
-        Store.GroupLoot(key, at + 150 * k, TD.Link(TD.GEAR[(run.days + m + k) % #TD.GEAR + 1]), where[1],
-            k % 3 ~= 0 and where[2] or nil)
-    end
-end
 
 local function groups(Store, people, now)
     for _, run in ipairs(RUNS) do
         local at = now - DAY * run.days
-        for m, i in ipairs(run.members) do
+        for _, i in ipairs(run.members) do
             local place = { difficulty = run.place.instance and TD.DIFFICULTY or nil }
             for k, v in pairs(run.place) do place[k] = v end
             local key = Store.OpenGroup(who(people[i]), at, place)
             if key then
-                lootOf(Store, key, run, at, m, i)
                 Store.CloseGroup(key, at + 2400)
             end
         end
     end
+end
+
+-- The contacts with you, oldest first. TD.REGULAR's take turns, a day and a bit apart, the talks of two or three
+-- whispers; every fourth has no sub-zone and one has no place.
+local WAYS = { { "whisper", true, 3 }, { "invite", true }, { "whisper", false, 2 }, { "duel", false }, { "trade", true },
+    { "invite", false }, { "duel", true }, { "trade", true, 2 } }
+TD.CONTACTS = 18
+
+local function contacts(Store, people, now)
+    local function talk(p, t, way, place)
+        for n = 1, way[3] or 1 do
+            -- a talk goes both ways
+            Store.AddContact(who(p), { t = t + 40 * (n - 1), kind = way[1], out = way[2] == (way[1] ~= "whisper" or n ~= 2),
+                zone = place[1], sub = place[2] })
+        end
+    end
+    for j = 1, TD.CONTACTS do
+        local place = TD.ZONES[j % #TD.ZONES + 1]
+        talk(people[TD.REGULAR], now - (TD.CONTACTS - j) * 26 * HOUR - 2 * HOUR, WAYS[(j - 1) % #WAYS + 1],
+            j == 9 and {} or j % 4 == 0 and { place[1] } or place)
+    end
+    talk(people[5], now - 2 * DAY - 600, WAYS[2], TD.ZONES[1])
+    talk(people[4], now - 3 * HOUR, WAYS[3], TD.ZONES[1])
+    talk(TD.Whisperer(), now - 5 * HOUR, WAYS[3], TD.ZONES[2])
 end
 
 -- Gear and figures from an inspect on the five and every fifth of the crowd: what the sample gear leaves bare is
@@ -528,12 +548,13 @@ local function saved(people, now, maxLevel)
 end
 
 --- The sample /who search: rows in Runner.Results' shape (the people in the search's zone, online
---- now, then the stranger), and its text.
+--- now, then the whisperer and the stranger), and its text.
 --- @param people table[]
 --- @return table[] rows, string text
 function TD.SearchRows(people)
     local rows, zone, found = {}, TD.ZONES[1][1], {}
     for i = 1, math.min(#people, TD.SEARCH_ROWS) do found[i] = people[i] end
+    found[#found + 1] = TD.Whisperer()
     found[#found + 1] = TD.Stranger()
     for _, p in ipairs(found) do
         local w = who(p)
@@ -561,6 +582,7 @@ function TD.Build(now)
         Store.SetCharClass(seers.alt, seers.altClass)
         for _, p in ipairs(people) do sightings(Store, p, now, seers, dates) end
         groups(Store, people, now)
+        contacts(Store, people, now)
         gear(Store, people, now)
         notes(Store, people, now)
         saved(people, now, NS.Compat.MaxLevel())

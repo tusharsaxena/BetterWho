@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..29 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars |
+| CARD-1..30 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars |
 | HIST-1..20 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too) |
 | INS-1..12 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
@@ -32,7 +32,7 @@ theme, and a retired number is never reused.
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
-| GROUPS-1..3 | Groups | Both | Groups with you: entries opened and closed, loot other members receive, where each happened |
+| GROUPS-1..6 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
@@ -537,8 +537,8 @@ theme, and a retired number is never reused.
 ### CARD-18
 
 - **Client:** Both
-- **Do:** On the card of someone you have grouped with, press **See all** beside Interactions. Try All, Groups and Loot; hover an item.
-- **Expect:** "Better Who · Interactions with <name>" opens over the card. Newest first, each line has the date and time, what it was, the details and where, with the sub-zone. A line from before this version shows only its zone, or a dash. The filters narrow it. An item shows its own tooltip with the whole place as its last line.
+- **Do:** On the card of someone you have grouped with and whispered, press **See all** beside Interactions. Try All, Groups, Contact and Seen; hover a line that is cut short.
+- **Expect:** "Better Who · Interactions with <name>" opens over the card. Newest first, each line has the date and time, what it was, the details and where, with the sub-zone, or a dash. Groups, whispers, invites, trades and duels are under All. Seen has the sightings with how you saw them, and All has none of those. The count beside the filters follows the choice.
 - **Result:**
 
 ### CARD-19
@@ -616,6 +616,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** With a rated player's card and History open, switch skins with `/bwho skin`.
 - **Expect:** The stars on the card and in the list take the new skin's accent color.
+- **Result:**
+
+### CARD-30
+
+- **Client:** Both
+- **Do:** On the card of a player you have seen in several places, press **See all** beside Whereabouts. Do the same on the popup. See them once more with the window open.
+- **Expect:** "Better Who · Whereabouts of <name>" lists every kept sighting, newest first: the time, the zone, the sub-zone or a dash, how you saw them, and the level where it changed. The foot says how many are kept and since when, and follows the new one. No section link has a line under it; each changes color under the mouse.
 - **Result:**
 
 ## History tab
@@ -1276,7 +1283,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Turn test mode on and visit every tab: Search, Guilds (and No guild), History, Insights. Click a few people.
-- **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show titles, guild ranks, gear, talents and PvP figures as this client has them (Retail: an M+ tag too), a Deadmines run with loot, a note and tags. "Seen by" shows Sampleself, never your character.
+- **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show titles, guild ranks, gear, talents and PvP figures as this client has them (Retail: an M+ tag too), Deadmines runs, whispers and trades, a note and tags. "Seen by" shows Sampleself, never your character.
 - **Result:**
 
 ### TEST-4
@@ -1361,8 +1368,8 @@ theme, and a retired number is never reused.
 ### TEST-15
 
 - **Client:** Both
-- **Do:** In test mode press **Pop out** on a sample player's card, then on the popup **See all** beside Interactions and beside Statistics, and **See talents**. Right-click the strip of the last one and choose **End test**. Do the same with the popup's strip.
-- **Expect:** The popup and each of the three windows have the amber test strip right under the title bar, its words readable, nothing under it cut off. Its menu opens over the window. End test ends test mode and closes the windows that showed sample players.
+- **Do:** In test mode press **Pop out** on a sample player's card, then on the popup **See all** beside Whereabouts, Interactions and Statistics, and **See talents**. Right-click the strip of the last one and choose **End test**. Do the same with the popup's strip.
+- **Expect:** The popup and each of the four windows have the amber test strip right under the title bar, its words readable, nothing under it cut off. Its menu opens over the window. End test ends test mode and closes the windows that showed sample players.
 - **Result:**
 
 ### TEST-16
@@ -1420,7 +1427,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** `/bwho sim start group` and let it play; open a member's card.
-- **Expect:** Four members get a group entry named The Deadmines, the tank's card shows Gear after the inspect step, the healer and the mage each show one item looted, and every entry closes when the group breaks up. The last step shows a sample of the game's tooltip over the window with the tank and Better Who's lines, gone when the simulation stops. After the stop none of it is in your history. Try Purge history… during the run: it refuses with one line.
+- **Expect:** Four members get a group entry named The Deadmines, the tank's card shows Gear after the inspect step, the healer shows one whisper received and the mage one trade, and every entry closes when the group breaks up. The last step shows a sample of the game's tooltip over the window with the tank and Better Who's lines, gone when the simulation stops. After the stop none of it is in your history. Try Purge history… during the run: it refuses with one line.
 - **Result:**
 
 ### SIM-6
@@ -1541,15 +1548,36 @@ theme, and a retired number is never reused.
 ### GROUPS-2
 
 - **Client:** Both
-- **Do:** On each client, in a group, run a dungeon or kill a few creatures until another member loots an item, and loot one yourself. `/bwho diagnostics`. Retail: also inside a dungeon, with secret values in play.
-- **Expect:** No Lua error and no secret-value error. The `groups` line's `lootLines` has grown, and `loot` grew by the other members' items only: your own loot is never counted (probe P-LOOT).
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** With a second player, on each client: whisper each other three times within a minute, invite each other, open a trade, ask each other to a duel from the menu. Whisper a Battle.net friend. `/bwho diagnostics`, then open the player's card. Retail: once more with a player from another realm.
+- **Expect:** No Lua error. The `groups` line's `contacts` has grown. The card's Interactions list one whisper line with the count each way, the invites and the duels each with who asked, and the trade, each with the right time and place, all on one player. Nothing of what you wrote is anywhere, and the Battle.net friend has no line (probe P-CONTACT).
+- **Result:**
 
 ### GROUPS-3
 
 - **Client:** Both
-- **Do:** Form a group in a city, enter a dungeon together, and have another member loot an item. Open their card and Interactions' See all.
-- **Expect:** The group's line names the dungeon and the sub-zone, and the item's line the zone and sub-zone it dropped in.
+- **Do:** Form a group in a city and enter a dungeon together. Open a member's card and Interactions' See all.
+- **Expect:** The group's line names the dungeon and the sub-zone.
+- **Result:**
+
+### GROUPS-4
+
+- **Client:** Both
+- **Do:** Have a player you have never met whisper you, then open their card from the chat.
+- **Expect:** The card knows their race and class, says nothing of having seen them, and shows the whisper under Interactions. Seen in the See all window is empty and says so. Target them: from now on they count as seen once.
+- **Result:**
+
+### GROUPS-5
+
+- **Client:** Retail
+- **Do:** Inside a boss fight or a keystone, have a group member whisper you, and whisper back. `/bwho diagnostics`.
+- **Expect:** No Lua error and no secret-value error. A whisper whose name is secret there is not kept; the ones outside are.
+- **Result:**
+
+### GROUPS-6
+
+- **Client:** Both
+- **Do:** With a history from the version before, that has groups with loot, log in. Open the card of someone who had looted. `/bwho diagnostics`.
+- **Expect:** No Lua error. The groups are all there, no item is listed anywhere, and the stored schema is at least 5.
 - **Result:**
 
 ## Party summary

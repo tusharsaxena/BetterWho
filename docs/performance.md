@@ -83,6 +83,10 @@ prune rows kept their ceilings: the prune asks of every person whether the playe
 (`keeps`, `modules/Store.lua`), and that makes no table for someone with no tags. All 26 checks are under on both
 clients.
 
+**Contacts with you (feedback 3, 2026-12-26)** moved one ceiling, test mode's own: `testModeToggle` went from
+2,193,100 bytes to 2,289,400 (measured 2,244,505 on Retail, no call more), for the sample people's whispers, invites,
+trades and duels and the one more person known by a whisper alone.
+
 Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
 frame's, and no longer the export's).
 
@@ -91,7 +95,7 @@ a machine under load the steps' largest figures rise (the same scenarios read 10
 average of 20). Compare within a run.
 
 Test mode's first start in a session makes the sample people's talent layouts, ranks and statistics and costs about
-2.1 MB; later starts take those as they are (`modules/TestData.lua`), write the people, their sightings and groups
+2.2 MB; later starts take those as they are (`modules/TestData.lua`), write the people, their sightings, groups and contacts
 again, and cost about 1.3 MB. `testModeToggle` holds the first, the dearest. `load_150k` includes it: a fresh
 install's login shows the skin picker over the sample world.
 
