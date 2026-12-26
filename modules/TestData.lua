@@ -223,16 +223,20 @@ local function retailTrees(p)
     return out
 end
 
+-- Retail's rated brackets for every other person, not the same ones for each.
+local function ratings(p)
+    if p.i % 2 == 0 then return nil end
+    return { v2 = 1400 + p.i * 31 % 900, v3 = p.i == 1 and 1688 or nil, rbg = p.i == 1 and 1520 or nil,
+        shuffle = p.i % 3 == 0 and 1750 or nil, blitz = p.i % 5 == 0 and 1610 or nil }
+end
+
 -- What an inspect of `p` answers besides the gear, laid on the read `data`, as this client gives it.
 local function figures(p, data)
     if p.i == TD.PLAIN or p.i == TD.OLD_INSPECT then return data end
     local retail = client() == "retail"
     data.trees = (retail and retailTrees or foreverTrees)(p)
-    data.pvp = { kills = p.i * 613 % 9000, honor = retail and 10 + p.i * 13 % 400 or p.i * 3 % 15 }
-    if retail and p.i % 2 == 1 then
-        data.pvp.ratings = { v2 = 1400 + p.i * 31 % 900, shuffle = p.i % 3 == 0 and 1750 or nil, rbg = p.i == 1 and 1520 or nil,
-            v3 = p.i == 1 and 1688 or nil, blitz = p.i % 5 == 0 and 1610 or nil }
-    end
+    data.pvp = { kills = p.i * 613 % 9000, honor = retail and 10 + p.i * 13 % 400 or p.i * 3 % 15,
+        ratings = retail and ratings(p) or nil }
     return data
 end
 
