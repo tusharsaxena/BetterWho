@@ -285,6 +285,15 @@ test("statistics_bosses: WoW Forever's dungeons by level, equal ones by name, Up
         .. "Thaurissan 30, Dirgehammer 1, Bazzalan 40")
 end))
 
+test("statistics_bosses: a stored figure that names no place and is on no list is no boss", fresh(function()
+    M.__statistics = { [BOSS] = { { 15329, "Has Died" }, { T.forever and 1095 or 41293, "Emperor" }, { 99999, "Newcomer kills (Hall)" } } }
+    local s = Statistics.For(put({ [15329] = 312, [T.forever and 1095 or 41293] = 2, [99999] = 1 }))
+    -- red under: "Has Died" among the bosses, or its 312 in a sum
+    assertEqual(#s.bosses, 2)
+    assertEqual(s.bosses[1].name, "Emperor", "one on the list stays, whatever its title")
+    for _, r in ipairs(s.pve) do assertTrue(tonumber(r.text) <= 2, r.label .. " " .. r.text) end
+end))
+
 test("statistics_for: two statistics of one title are one boss, with the higher count", fresh(function()
     M.__statistics = { [BOSS] = { { 1097, "Baron Rivendare kills (Stratholme)" }, { 15031, "Baron Rivendare kills (Stratholme)" } } }
     local s = Statistics.For(put({ [1097] = 4, [15031] = 9 }))

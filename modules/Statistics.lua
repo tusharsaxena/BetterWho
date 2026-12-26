@@ -139,7 +139,8 @@ local function byKills(a, b)
     return (a.place or "") < (b.place or "")
 end
 
--- The boss kills among `values`: every id no row reads. One the client cannot name is left out.
+-- The boss kills among `values`: every id no row reads. One the client cannot name is left out, and so is one on no
+-- list whose title names no place ("Has Died"): an earlier version stored such figures, and they count no boss.
 local function bossRows(config, values)
     local taken, out, titled = {}, {}, {}
     local list = listOf(config)
@@ -149,13 +150,17 @@ local function bossRows(config, values)
     end
     for id, n in pairs(values) do
         local title = not taken[id] and NS.Compat.StatisticName(id)
-        if title and titled[title] then
-            titled[title].n = math.max(titled[title].n, n)
-        elseif title then
-            local name, place = Statistics.BossTitle(title)
-            local at = list.places[id] or {}
-            titled[title] = { name = name, place = place, n = n, kind = list.kinds[id] or "other", level = at.level, first = at.first }
-            out[#out + 1] = titled[title]
+        local name, place
+        if title then name, place = Statistics.BossTitle(title) end
+        if name and (place or list.kinds[id]) then
+            local b = titled[title]
+            if b then
+                b.n = math.max(b.n, n)
+            else
+                local at = list.places[id] or {}
+                b = { name = name, place = place, n = n, kind = list.kinds[id] or "other", level = at.level, first = at.first }
+                titled[title], out[#out + 1] = b, b
+            end
         end
     end
     table.sort(out, byKills)

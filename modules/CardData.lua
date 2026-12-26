@@ -295,6 +295,16 @@ local function lastSubzone(key, p)
     return s and s.zone == p.lastZone and not blank(s.subzone) and s.subzone or nil
 end
 
+-- When they were first met, in words. `firstSeen` can be a contact's time: then they were met and not seen, and the
+-- first level known is of a later day. Without a contact it is a sighting's.
+local function metText(key, p)
+    local first = (p.levels or {})[1]
+    local leveled = first ~= nil and first[1] <= p.firstSeen
+    local seen = NS.Store.SeenCount(key) > 0 and (leveled or p.contacts == nil)
+    local text = (seen and L["First seen %s"] or L["First met %s"]):format(date("%d %b %Y", p.firstSeen))
+    return leveled and p.firstLevel and L["%s at level %d"]:format(text, p.firstLevel) or text
+end
+
 local function stats(key, p, now)
     local out = {}
     if not p then return out end
@@ -312,9 +322,7 @@ local function stats(key, p, now)
         out.last = { text = secs < MIN and L["now"] or CD.Span(secs), tip = tip }
     end
     if p.firstSeen then
-        local tip = (NS.Store.SeenCount(key) > 0 and L["First seen %s"] or L["First met %s"]):format(date("%d %b %Y", p.firstSeen))
-        if p.firstLevel then tip = L["%s at level %d"]:format(tip, p.firstLevel) end
-        out.known = { text = CD.Span(now - p.firstSeen), tip = tip }
+        out.known = { text = CD.Span(now - p.firstSeen), tip = metText(key, p) }
     end
     local ilvl = p.inspect and p.inspect.ilvl
     if type(ilvl) == "number" then

@@ -409,6 +409,26 @@ test("card_stats: seen, last seen, known for and item level, an unknown figure l
     assertEqual(next(CD.Build(Store.Key("Nobody", "Argent Dawn")).stats), nil, "a stranger has none")
 end))
 
+test("card_known_for: a first date that came from a contact says met, and no level of a later day", fresh(function()
+    local key = Store.AddContact(PLAYER, { t = NOW - 20 * DAY, kind = "whisper" })
+    seeDaegun(NOW - 60, { level = 60 })
+    local known, met = CD.Build(key).stats.known, "First met " .. os.date("%d %b %Y", NOW - 20 * DAY)
+    assertEqual(known.text, "20 d")
+    -- red under: "First seen" 20 days ago at the level of today's sighting
+    assertEqual(known.tip, met)
+    -- seen before the first contact: the sighting's date and level
+    local other = { name = "Zul", realm = "Argent Dawn" }
+    key = Store.Key("Zul", "Argent Dawn")
+    Store.Record({ name = "Zul", realm = "Argent Dawn", level = 41, zone = "Durotar", source = "who", t = NOW - 9 * DAY })
+    Store.AddContact(other, { t = NOW - DAY, kind = "whisper" })
+    assertEqual(CD.Build(key).stats.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 9 * DAY) .. " at level 41")
+    -- a first sighting that did not know the level
+    key = Store.Key("Ombra", "Argent Dawn")
+    Store.Record({ name = "Ombra", realm = "Argent Dawn", zone = "Durotar", source = "who", t = NOW - 5 * DAY })
+    Store.Record({ name = "Ombra", realm = "Argent Dawn", level = 30, zone = "Durotar", source = "who", t = NOW - DAY })
+    assertEqual(CD.Build(key).stats.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 5 * DAY))
+end))
+
 test("card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD }, { 1, 5 })

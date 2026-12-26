@@ -47,9 +47,9 @@ test("skin: every figure box has the one look (skinning-§12)", function()
     local iNS = T.enableAddon()
     local carded, card = {}, iNS.Skin.Card
     iNS.Skin.Card = function(f, opts) carded[f] = opts or "plain" return card(f, opts) end
-    local key = iNS.Store.Record({ name = "Pom", realm = "Realm", zone = "Durotar", source = "who", t = 1 })
+    iNS.Store.Record({ name = "Pom", realm = "Realm", zone = "Durotar", source = "who", t = 1 })
     local saved = iNS.Saved.Create("Hunters", 'c-"Hunter"')
-    iNS.MainWindow.ShowCard(key)
+    iNS.MainWindow.ShowCard(iNS.Store.Key("Pom", "Realm"))
     local list = {}
     for _, c in pairs(iNS.Window.Frame().cardHost.card.stats.cells) do list[#list + 1] = c end
     iNS.MainWindow.Open("search")
