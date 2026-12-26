@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (18)
+### test_settings.lua (19)
 
 - settings: the pages register General, the six feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -38,6 +38,7 @@ Total.
 - settings: Reply timeout reaches the runner and the shift-click's wait, on every route
 - settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
 - settings: Inspect nearby players sits under Inspect automatically and depends on it
+- settings: the three switches of a nearby inspect reach one resolved flag, on every route
 - settings: the capture switches reach the capture
 - settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
 - settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
@@ -772,7 +773,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 18 |
+| test_settings.lua | 19 |
 | test_locale.lua | 5 |
 | test_database.lua | 7 |
 | test_bus.lua | 3 |
@@ -826,4 +827,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **592** |
+| **Total** | **593** |

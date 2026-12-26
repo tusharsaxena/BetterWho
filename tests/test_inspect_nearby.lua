@@ -48,6 +48,7 @@ local function fresh(fn)
         local ok, err = pcall(fn, function(s) clock = clock + s end)
         for k in pairs(M.__units) do M.__units[k] = nil end
         for _, k in ipairs(CAP) do cap[k] = saved[k] end
+        NS.PageRows.ApplyCache()
         M.__inspect, ctx.zone = {}, zone
         Inspect.now, Inspect.stamp, Capture.now, M.InCombatLockdown = real.now, real.stamp, real.cnow, real.combat
         Inspect.Reset()
@@ -330,10 +331,10 @@ test("nearby: never with a switch off, in combat, in an unrecorded zone, or for 
     Inspect.Reset()
     NS.addon:CancelAllTimers()
     for _, key in ipairs({ "inspectNearby", "inspect", "world" }) do
-        cap[key] = false
+        NS.SetByPath("capture." .. key, false)
         addon.OnInspectNameplate(addon, "NAME_PLATE_UNIT_ADDED", "nameplate1")
         assertEqual(Inspect.QueueState().nearby, 0, key .. " off")
-        cap[key] = true
+        NS.SetByPath("capture." .. key, true)
     end
     M.InCombatLockdown = function() return true end
     plate("nameplate1")

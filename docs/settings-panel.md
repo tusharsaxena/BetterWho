@@ -67,7 +67,8 @@
   *Reply timeout* (`NS.WhoRunner.TIMEOUT`, 5 seconds; the shift-click's wait, `NS.Hooks.REPLY_WINDOW`,
   stays the timeout plus 2) and *Re-inspect delay* (`NS.Inspect.TTL`, 3600 seconds). Both are cached
   on those fields by `NS.PageRows.ApplyCache` (options-ui-§29): the rows' onChange, `OnInitialize`
-  and every profile event call it.
+  and every profile event call it. The three switches a nearby inspect needs are cached beside them as one
+  flag, `NS.Inspect.NEARBY_ON`, since every nameplate asks it.
 - The retention is account-wide, like the history it prunes (the owner's ruling of 2026-12-25; it began in the
   profile, where the profile with the shortest value decided every prune). Its rows write `global.retention`,
   a profile reset or copy leaves them alone, and schema step 3 lifted the old profile values (the longest wins).

@@ -37,7 +37,7 @@ local _, NS = ...
 -- inspected when nothing else waits: NEARBY_SPACING seconds after the last inspect (anyone's), out of
 -- combat, inside the same TTL, and never where sightings are not recorded (NS.Capture.IsExcluded). One who
 -- has gone or cannot be inspected is dropped; one still too far away is tried again at the next turn.
--- THE HANDLER is O(1), for a crowded city: the switches, one GUID, two lookups in the store and a look
+-- THE HANDLER is O(1), for a crowded city: one flag (NEARBY_ON, the three switches resolved), one GUID, two lookups in the store and a look
 -- through the few noted. Someone the store does not know by GUID is no player or was not recorded, so
 -- nobody else needs reading: modules/Capture.lua's row for the same event runs first (load order). An
 -- inspect nobody but this pass asked for is stored `nearby = true`; a request for the target, the group or
@@ -88,6 +88,8 @@ Inspect.READY_TIMEOUT = 4      -- seconds to wait for INSPECT_READY
 Inspect.READ_DELAY    = 0.2    -- seconds after INSPECT_READY before the links are read
 Inspect.TTL           = 3600   -- seconds: an auto request inside this of the last inspect is not sent;
                                -- *Re-inspect delay*, kept here by settings/PageRows.lua
+Inspect.NEARBY_ON     = true   -- the three switches of a nearby inspect all on (NEARBY); kept here by
+                               -- settings/PageRows.lua, since a crowd's events ask it
 Inspect.ROSTER_DELAY  = 1      -- seconds: a burst of GROUP_ROSTER_UPDATE becomes one pass
 Inspect.QUEUE_CAP     = 40     -- jobs; a raid's worth
 Inspect.RECHECK       = 1      -- seconds between looks while Blizzard's inspect window holds the queue
@@ -418,10 +420,6 @@ end
 
 -- ── nearby players ───────────────────────────────────────────────────────────────────────────
 
-local function nearbyOn()
-    return setting("inspectNearby") ~= false and setting("inspect") ~= false and setting("world") ~= false
-end
-
 -- The first noted player who can be inspected now, with their unit. One who has gone, cannot be inspected
 -- or was inspected meanwhile is dropped; one out of range stays noted.
 local function pickNearby()
@@ -446,7 +444,7 @@ end
 -- arms this again.
 local function pumpNearby()
     if NS.IsStoodDown() or inFlight or #queue > 0 or parked() then return end
-    if not nearbyOn() or NS.Capture.IsExcluded((NS.Compat.ZoneText())) then
+    if not Inspect.NEARBY_ON or NS.Capture.IsExcluded((NS.Compat.ZoneText())) then
         nearby = {}
         return
     end
@@ -471,7 +469,7 @@ end
 --- store's two lookups and the few already noted.
 --- @param unit string
 function Inspect.Nearby(unit)
-    if NS.IsStoodDown() or not nearbyOn() or parked() then return end
+    if NS.IsStoodDown() or not Inspect.NEARBY_ON or parked() then return end
     local guid = NS.Compat.UnitGUID(unit)
     if not guid then return end
     local key, last = NS.Store.LastInspect(guid)
