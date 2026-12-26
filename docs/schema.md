@@ -205,8 +205,9 @@ base 36; `kind` is `w` whisper, `i` group invite, `t` trade or `d` duel; `sent` 
 tells no way and counts as sent); `span` is the seconds from the first to the last; `zone` and `sub` are ids into
 `intern.zones`, empty when unknown. What follows within `NS.Store.CONTACT_BURST` (300 seconds) of the last is the same
 entry: any whisper, another kind only when it goes the same way. The words are never stored. Cap (builder's call): the
-newest `NS.Store.CONTACTS_CAP` (50) per person. A contact is no activity for *Keep people for*. Someone it made has
-a `firstSeen` and no `lastSeen` or `seen`, and is counted from that. Optional, so there is no migration. `contacted`
+newest `NS.Store.CONTACTS_CAP` (50) per person. A contact is no activity for *Keep people for*. The first with someone
+never seen, one it made or one known by a note alone, sets their `firstSeen` (the start of an earlier group when there
+is one), with no `lastSeen` or `seen`, and they are counted from that. Optional, so there is no migration. `contacted`
 is another thing: the recruiting view's own mark.
 
 **The key** is an identity, never shown. On a realm client (Retail) it is `Name-realm`: the name with

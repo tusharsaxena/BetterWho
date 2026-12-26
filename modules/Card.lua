@@ -105,7 +105,7 @@ end
 local askedRoot   -- that table, nil once the question is answered
 
 StaticPopupDialogs.BETTERWHO_FORGET = {
-    text         = L["Forget %s? Their sightings, groups, rating, note and tags are deleted."],
+    text         = L["Forget %s? Their sightings, groups, contacts, rating, note and tags are deleted."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,

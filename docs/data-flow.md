@@ -100,7 +100,8 @@ Each full pass ends with `NS.MSG.GROUP_SYNCED`, which the party summary follows.
 
 `modules/Contacts.lua` turns a whisper, a group invite, a trade or a duel into one `NS.Store.AddContact`, with the
 time, the way it went and the player's zone. What the player sends is read after the fact: the whisper's own echo, the
-client's line that an invite went out, and a post-hook on `StartDuel`. The text of a whisper is never looked at.
+client's line that an invite went out, and a post-hook on `StartDuel` (a typed name only finds the person, their stored
+name stays). The text of a whisper is never looked at.
 Within `NS.Store.CONTACT_BURST` (5 minutes) of the last, the next whisper with the same person is counted on the same
 entry. In a zone never recorded nothing is kept, of anyone (`NS.Capture.IsExcludedFor`, by hand: the list alone). Someone unknown is made with what the GUID tells of them, and it is no sighting: *Seen* does not rise.
 A stood-down addon keeps none, and while a simulation runs only the scenario's own count.

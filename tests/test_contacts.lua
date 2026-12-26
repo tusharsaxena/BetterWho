@@ -215,6 +215,48 @@ test("contacts_cap: the oldest entries go past the cap, and Purge keeps none", w
     assertEqual(#w.list(), 0)
 end))
 
+test("contacts_typed_duel: a name typed after /duel finds the person and changes nothing of who they are", world(function(w)
+    local Store = w.NS.Store
+    local function stored()
+        local p = Store.Person(w.key)
+        return p.name .. "/" .. tostring(p.realm)
+    end
+    w.m.__units.target = { name = "Dae'gun", realm = SECOND, guid = A, class = "Warrior", classToken = "WARRIOR" }
+    w.NS.Capture.FromUnit("target", "target")
+    local was = stored()
+    w.duel(NAME:lower())
+    -- red under: the name as typed, laid over the client's own
+    assertEqual(stored(), was)
+    w.tick(400)
+    w.duel(NAME:upper())
+    assertEqual(stored(), was)
+    assertEqual(#w.list(), 2, "both kept")
+end))
+
+test("contacts_noted_first: a contact dates someone who was only noted, so the prune does not take them for old", world(function(w)
+    local Store = w.NS.Store
+    local function prune(t) repeat until Store.Prune(t, 1000) end
+    local function noteGone()
+        Store.SetNote(w.key, "")
+        prune(T0 + 60)
+        return Store.Person(w.key)
+    end
+    Store.SetNote(w.key, "x")
+    w.whisper(IN, NAME, A)
+    assertEqual(Store.Person(w.key).firstSeen, T0)
+    -- red under: a minute-old whisper gone with the note
+    assertTrue(noteGone() ~= nil, "noted before the whisper")
+    Store.SetNote(w.key, "x")
+    Store.Purge()
+    w.whisper(IN, NAME, A)
+    assertTrue(noteGone() ~= nil, "what Purge kept")
+    -- a group from before says when they were met
+    Store.Forget(w.key)
+    Store.OpenGroup({ name = T.forever and NAME or "Dae'gun", realm = SECOND, guid = A }, T0 - DAY, {})
+    w.whisper(IN, NAME, A)
+    assertEqual(Store.Person(w.key).firstSeen, T0 - DAY)
+end))
+
 test("contacts_overlay: test mode's sample takes none of what happens meanwhile", world(function(w)
     w.NS.ToggleTestMode()
     w.whisper(IN, NAME, A)

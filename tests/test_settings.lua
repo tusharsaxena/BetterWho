@@ -404,6 +404,9 @@ test("settings: Purge history… confirms, refuses in combat, and keeps notes an
     assertEqual(m.__popups[1], "BETTERWHO_PURGE")
     assertTrue(NS.Store.Sightings(k)() ~= nil, "nothing purged on the press")
     local popup = m.StaticPopupDialogs.BETTERWHO_PURGE
+    -- red under: whispers, invites, trades and duels deleted that neither question names
+    assertTrue(popup.text:find("contact", 1, true) ~= nil, "Purge says the contacts go")
+    assertTrue(m.StaticPopupDialogs.BETTERWHO_FORGET.text:find("contacts", 1, true) ~= nil, "and so does Forget")
     assertTrue(popup.text:find("recent search", 1, true) and popup.text:find("saved searches", 1, true) and true or false,
         "it says the recent searches go and the saved ones stay")
     local realCombat = m.InCombatLockdown

@@ -32,12 +32,12 @@ theme, and a retired number is never reused.
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
 | CAPTURE-1..7 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps |
-| GROUPS-1..6 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
+| GROUPS-1..7 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..30 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
-| HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
+| HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
 | UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
 | DIAG-1..2 | Diagnostics | Both | The report and the perf workflow |
@@ -1197,7 +1197,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Data > History: read the readout under the three rows; the clean-up's line and button stand between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
-- **Expect:** The readout shows people, sightings and the database size. The question says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note or a tag of your own, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
+- **Expect:** The readout shows people, sightings and the database size. The question names the contacts among what goes, and says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note or a tag of your own, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
 - **Result:**
 
 ### SETTINGS-13
@@ -1606,6 +1606,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** With a history from the version before, that has groups with loot, log in. Open the card of someone who had looted. `/bwho diagnostics`.
 - **Expect:** No Lua error. The groups are all there, no item is listed anywhere, and the stored schema is at least 5.
+- **Result:**
+
+### GROUPS-7
+
+- **Client:** Both
+- **Do:** Type `/duel` and the name of a nearby player you already know, in lower case, on Retail also with their realm. Open their card.
+- **Expect:** The duel is under Interactions, and the name reads as it did before.
 - **Result:**
 
 ## Party summary
@@ -2148,6 +2155,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** `/bwho sim start world`, and while it plays shift-click a real player's name in chat.
 - **Expect:** The simulation stops and the popup shows the player's real card. None of its sample players is in your history.
+- **Result:**
+
+### HOOKS-7
+
+- **Client:** Both
+- **Do:** Target a real player and `/bwho sim start world`. Press *Look up your target* at once. Start it again, let it play past *Target a player*, and press the key again.
+- **Expect:** Each time the simulation stops and the popup shows the player you really have targeted, never a sample one.
 - **Result:**
 
 ## Tooltips

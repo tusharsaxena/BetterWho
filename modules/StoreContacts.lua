@@ -12,8 +12,10 @@ local _, NS = ...
 -- So is another invite, trade or duel of the same way.
 --
 -- NO SIGHTING. A contact raises no Times seen, moves no last seen and keeps nobody at the prune. Someone unknown
--- is made with who they are and `firstSeen`, from which the prune counts them as it does someone a /who row found
--- (modules/Store.lua, lastActive).
+-- is made with who they are. Anyone never seen, a person known by a note alone too, gets `firstSeen`, when they were
+-- first met: from it the prune counts them as it does someone a /who row found (modules/Store.lua, lastActive).
+--
+-- A TYPED NAME (`knownOnly`) only finds the person. How it was typed says nothing of who they are.
 --
 -- LOAD ORDER. LOAD-BEARING: after modules/Store.lua, whose Store.__parts it reads at FILE SCOPE.
 
@@ -52,6 +54,13 @@ local function running(list, c, t)
     return e
 end
 
+-- Date the first meeting with `p`, never seen, by the contact at `t` or an earlier group (NO SIGHTING).
+local function dateFirst(p, t)
+    if p.firstSeen or p.lastSeen then return end
+    local g = p.groups and p.groups[1]
+    p.firstSeen = math.min(t, g and g.start or t)
+end
+
 --- Keep a contact with the player `who` (Compat.UnitPlayer's shape: name, realm?, guid?, class?, race?, sex?),
 --- `c` = { t, kind = "whisper"|"invite"|"trade"|"duel", out = the player began it, zone?, sub?,
 --- knownOnly = make nobody new }. Answers the person's key, or nil when it was not kept (no time, no such kind,
@@ -64,10 +73,9 @@ function Store.AddContact(who, c)
     if type(who) ~= "table" or not (t and CODE[c.kind]) then return nil end
     local r = parts.home()
     local key, name, realm = parts.resolveKey(r, who)
-    local met = key ~= nil and r.people[key] ~= nil
-    if not key or (c.knownOnly and not met) then return nil end
-    local p = parts.unitPerson(r, key, name, realm, who, t)
-    if not met then p.firstSeen = t end
+    if not key or (c.knownOnly and not r.people[key]) then return nil end
+    local p = c.knownOnly and r.people[key] or parts.unitPerson(r, key, name, realm, who, t)
+    dateFirst(p, t)
     local list = p.contacts or {}
     p.contacts = list
     local e, at = running(list, c, t), #list
