@@ -19,6 +19,7 @@ local function world(fn)
         NS.Groups.now = function() return clock end
         NS.CardData.now = NS.Groups.now
         m.__context.zone, m.__context.subZone = "Westfall", "Moonbrook"
+        m.__context.faction = "Horde"   -- Dae'gun's side
         m.__players[A] = { class = "Warrior", token = "WARRIOR", race = "Orc", sex = 2, name = "Dae'gun",
             realm = T.forever and "" or "ArgentDawn" }
         local w = { NS = NS, m = m, key = NS.Store.Key(NAME) }
@@ -274,4 +275,30 @@ test("contacts_other_character: what was said with an earlier one is not the new
     local mine = Store.Bearer(Store.Person(w.key))
     assertEqual(mine.contacts, nil)
     assertEqual(#w.list(), 2, "the record itself stands")
+end))
+
+test("contacts_faction: nobody of the other faction is made known by a contact, but a member of the group is", world(function(w)
+    local m, ctx = w.m, w.m.__context
+    ctx.faction = "Alliance"
+    local function unit() return { name = "Dae'gun", realm = SECOND, guid = A, class = "Warrior", classToken = "WARRIOR", faction = "Horde" } end
+    local function all()
+        w.whisper(IN, NAME, A)
+        m.__fireEvent("PARTY_INVITE_REQUEST", NAME, false, false, false, false, false, false, A)
+        m.__units.NPC = unit()
+        m.__fireEvent("TRADE_SHOW")
+        m.__units.NPC, m.__units.target = nil, unit()
+        m.__fireEvent("DUEL_REQUESTED", NAME)
+        w.duel("target")
+        m.__units.target = nil
+    end
+    all()
+    -- red under: a side asked of sightings alone
+    assertEqual(w.NS.Store.Person(w.key), nil)
+    m.__units.party1 = unit()
+    ctx.inGroup, ctx.inRaid, ctx.groupSize = true, false, 2
+    all()
+    ctx.inGroup, ctx.groupSize = false, 0
+    local kinds = {}
+    for _, c in ipairs(w.list()) do kinds[c.kind] = true end
+    assertTrue(kinds.whisper and kinds.invite and kinds.trade and kinds.duel, "a member's are kept")
 end))

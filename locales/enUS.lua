@@ -558,6 +558,7 @@ L["Target another player first."] = true
 L["Target them up close to inspect them."] = true
 L["Test mode cannot start while a simulation runs."] = true
 L["Test mode: a sample player is not real, so nothing was sent."] = true
+L["That player is of the other faction. Better Who records only your own."] = true
 L["The clean-up cannot start in combat."] = true
 L["The clean-up is off while test mode or a simulation is on."] = true
 L["The clean-up is still working."] = true

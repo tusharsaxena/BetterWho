@@ -145,6 +145,17 @@ function Compat.UnitFaction(unit)
   return plainText((UnitFactionGroup(unit)))
 end
 
+--- Whether the player `guid` is a member of the player's party or raid.
+--- @param guid string|nil
+--- @return boolean
+function Compat.GUIDInGroup(guid)
+  if not guid then return false end
+  for _, token in ipairs(Compat.GroupUnits()) do
+    if Compat.UnitGUID(token) == guid then return true end
+  end
+  return false
+end
+
 --- Whether `unit` is in the player's party or raid. A group's own token is, and where the client hides its answer
 --- the unit's GUID is looked for among the members' (a secret is never tested, not even for truth).
 --- @param unit string
@@ -161,12 +172,7 @@ function Compat.UnitInGroup(unit)
       return true
     end
   end
-  local guid = hidden and Compat.UnitGUID(unit)
-  if not guid then return false end
-  for _, token in ipairs(Compat.GroupUnits()) do
-    if Compat.UnitGUID(token) == guid then return true end
-  end
-  return false
+  return hidden and Compat.GUIDInGroup(Compat.UnitGUID(unit))
 end
 
 --- `unit`'s Mythic+ rating this season (C_PlayerInfo.GetPlayerMythicPlusRatingSummary), or nil: 0 (no

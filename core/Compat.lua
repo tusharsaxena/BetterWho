@@ -214,6 +214,22 @@ local RACES = {
   },
 }
 
+-- A race's token (the client's own word for it, the same in every language) -> its faction.
+local raceSides
+
+--- The faction the race `token` ("NightElf", "Scourge") belongs to, or nil for one either plays or not known.
+--- @param token string|nil
+--- @return string|nil
+function Compat.RaceFaction(token)
+  if not raceSides then
+    raceSides = { Scourge = "Horde" }
+    for _, row in ipairs(RACES.retail) do
+      if row[2] ~= "both" then raceSides[(row[1]:gsub("[ ']", ""))] = row[2] end
+    end
+  end
+  return token and raceSides[token] or nil
+end
+
 -- The level cap when the client cannot answer (probe P-LEVEL): Midnight's on Retail, vanilla's on Forever.
 local MAX_LEVEL = { retail = 90, forever = 60 }
 

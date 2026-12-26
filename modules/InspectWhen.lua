@@ -54,7 +54,7 @@ end
 local function ask(unit, again)
     local who = NS.Compat.UnitPlayer(unit)
     if not who then return NS.Compat.UnitLoading(unit) and "later" or nil end
-    local refusal = Inspect.Refusal(who)
+    local refusal = Inspect.Refusal(who, unit)
     if refusal == nil then
         if again and Inspect.Misses(who.guid) >= When.MISSES then return nil end
         if Inspect.IsAsked(who.guid) or not Inspect.InReach(unit) then return "later" end

@@ -152,13 +152,27 @@ end
 
 local SIDE = { Alliance = "Horde", Horde = "Alliance" }
 
+local function isOther(faction)
+    local other = faction and SIDE[faction]
+    return other ~= nil and NS.Compat.UnitFaction("player") == other
+end
+
 --- Whether `unit`, of `faction`, is left out as a player of the other side (YOUR OWN SIDE ONLY).
 --- @param unit string
 --- @param faction string|nil
 --- @return boolean
 function Capture.IsOtherSide(unit, faction)
-    local other = faction and SIDE[faction]
-    return other ~= nil and NS.Compat.UnitFaction("player") == other and not NS.Compat.UnitInGroup(unit)
+    return isOther(faction) and not NS.Compat.UnitInGroup(unit)
+end
+
+--- The same of a player with no unit at hand, `who` = { name, guid?, faction? }: one whose side is not given is
+--- looked for among the units in sight.
+--- @param who table
+--- @return boolean
+function Capture.IsOtherSidePlayer(who)
+    if who.faction then return isOther(who.faction) and not NS.Compat.GUIDInGroup(who.guid) end
+    local unit = NS.Inspect.UnitNamed(who.name)
+    return unit ~= nil and Capture.IsOtherSide(unit, NS.Compat.UnitFaction(unit))
 end
 
 -- ── the sources ──────────────────────────────────────────────────────────────────────────────
@@ -187,6 +201,14 @@ local lastZone   -- the player's zone as the last unit in sight was read
 --- @return string|nil
 function Capture.LastZone() return lastZone end
 
+local lastOther   -- the GUID of the last unit in sight, if it was left out as the other side's
+
+--- Whether `guid` is the last unit in sight's and was left out as the other side's: for the nearby inspect too, so a
+--- crowd's events ask for each side once.
+--- @param guid string
+--- @return boolean
+function Capture.WasOtherSide(guid) return guid == lastOther end
+
 -- The sources whose units are asked for a Mythic+ rating.
 local RATED = { target = true, group = true, inspect = true }
 
@@ -202,7 +224,8 @@ function Capture.FromUnit(unit, source, byHand)
     if NS.IsStoodDown() or setting("world") == false then return outcome("off") end
     local u = NS.Compat.UnitPlayer(unit)
     if not (u and u.visible) then return outcome("skipped") end
-    if Capture.IsOtherSide(unit, u.faction) then return outcome("otherside") end
+    lastOther = Capture.IsOtherSide(unit, u.faction) and u.guid or nil
+    if lastOther then return outcome("otherside") end
     local t = Capture.now()
     if source == "nameplate" then NS.Store.PlateUp(unit, u.guid, t) end
     local zone, subzone = NS.Compat.ZoneText()

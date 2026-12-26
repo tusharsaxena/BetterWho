@@ -175,6 +175,38 @@ test("endtoend_faction: the other faction's player is not recorded, inspected by
     assertEqual(w.NS.Capture.Counters().new, 0)
 end))
 
+test("endtoend_faction_asked: no inspect is sent for the other faction, known from before or not", world(function(w)
+    local NS, sent = w.NS, 0
+    local real = w.m.NotifyInspect
+    w.m.NotifyInspect = function(...) sent = sent + 1 return real(...) end
+    w.units.target = daegun()
+    w.fire("PLAYER_TARGET_CHANGED")
+    w.settle()
+    assertEqual(sent, 1, "the own side")
+    answer(w, A, WARRIOR)
+    w.m.__context.faction = "Alliance"
+    w.tick(90000)
+    w.fire("PLAYER_TARGET_CHANGED")
+    w.units.nameplate7 = daegun()
+    w.fire("NAME_PLATE_UNIT_ADDED", "nameplate7")
+    w.settle()
+    -- red under: a side looked at when the answer comes, not before asking
+    assertEqual(NS.Inspect.Request("target", false), "otherside")
+    assertEqual(NS.Inspect.Request("target", true), "otherside", "by hand neither")
+    w.settle()
+    w.settle()
+    assertEqual(sent, 1)
+    assertEqual(NS.Inspect.QueueState().inFlight, nil)
+    -- looked up by hand: said, and the card still opens
+    local print, said = NS.Print, nil
+    NS.Print = function(line) said = line end
+    local ok, err = pcall(NS.Hooks.LookUpTarget)
+    NS.Print = print
+    assertTrue(ok, tostring(err))
+    assertEqual(said, "That player is of the other faction. Better Who records only your own.")
+    assertEqual(sent, 1)
+end))
+
 test("endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect", world(function(w)
     w.units.party1 = zul({ mplus = 1500 })
     w.m.__context.inGroup, w.m.__context.inRaid, w.m.__context.groupSize = true, false, 2

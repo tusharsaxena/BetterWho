@@ -16,7 +16,9 @@ local _, NS = ...
 --            name typed after /duel counts only for someone already known: it may be misspelled.
 --
 -- WHERE NOTHING IS RECORDED. In a zone on the never-record list no contact is kept, of anyone. *In capital cities*
--- says nothing of contacts.
+-- says nothing of contacts. A player of the other faction gets none either, unless they are in the group
+-- (NS.Capture.IsOtherSidePlayer): their side is the unit's, else their race's by the GUID, else that of a unit in
+-- sight with their name; with none of them it is not known, and the contact is kept.
 --
 -- SECRETS. A chat lockdown makes a whisper's name and GUID secret: that one is not kept. A name that is plain is
 -- enough without its GUID; the GUID adds the class, the race and, for a bare name on Retail, the realm.
@@ -44,6 +46,7 @@ end
 local function keep(who, kind, out, knownOnly)
     local zone, sub = NS.Compat.ZoneText()
     if NS.Capture.IsExcludedFor(zone, kind, true) then return end   -- by hand: the never-record list alone
+    if NS.Capture.IsOtherSidePlayer(who) then return end
     if NS.Store.AddContact(who, { t = NS.Groups.now(), kind = kind, out = out, zone = zone, sub = sub,
         knownOnly = knownOnly }) then
         kept = kept + 1

@@ -160,7 +160,10 @@ end
 local function lookUp(person, unit)
     Hooks.Open(person)
     if not unit then return end
-    NS.Capture.FromUnit(unit, "target", true)
+    if NS.Capture.FromUnit(unit, "target", true) == "otherside" then
+        NS.Print(NS.L["That player is of the other faction. Better Who records only your own."])
+        return
+    end
     if NS.Compat.CanInspect(unit) then NS.Inspect.Request(unit, true) end
 end
 

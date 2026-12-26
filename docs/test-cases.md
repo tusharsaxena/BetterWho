@@ -173,7 +173,7 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, world and logout events, and a stood-down addon records nothing
 
-### test_contacts.lua (13)
+### test_contacts.lua (14)
 
 - contacts_whisper: both directions of a talk are one entry with a count, and no word of it is kept
 - contacts_person: someone unknown is made with who they are, and it is no sighting
@@ -188,6 +188,7 @@ Total.
 - contacts_noted_first: a contact dates someone who was only noted, so the prune does not take them for old
 - contacts_overlay: test mode's sample takes none of what happens meanwhile
 - contacts_other_character: what was said with an earlier one is not the new one's
+- contacts_faction: nobody of the other faction is made known by a contact, but a member of the group is
 
 ### test_ratings.lua (6)
 
@@ -702,11 +703,12 @@ Total.
 - summary_modal_stays: the first automatic summary leaves a window over the cards open
 - summary_notice_world: the notice goes when test mode or a simulation starts or stops
 
-### test_endtoend.lua (9)
+### test_endtoend.lua (10)
 
 - endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
 - endtoend_target: a target is inspected and both cards show the talents, and the PvP figures
 - endtoend_faction: the other faction's player is not recorded, inspected by hand or not
+- endtoend_faction_asked: no inspect is sent for the other faction, known from before or not
 - endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect
 - endtoend_nearby: a player only ever seen on a nameplate gets a full card from the nearby pass
 - endtoend_two_inspects: two inspects one after the other keep each player's figures their own
@@ -1124,7 +1126,7 @@ Total.
 | test_capture.lua | 22 |
 | test_storeclean.lua | 8 |
 | test_groups.lua | 10 |
-| test_contacts.lua | 13 |
+| test_contacts.lua | 14 |
 | test_ratings.lua | 6 |
 | test_partyrun.lua | 36 |
 | test_inspect.lua | 29 |
@@ -1148,7 +1150,7 @@ Total.
 | test_modal.lua | 15 |
 | test_unittip.lua | 30 |
 | test_partysummary.lua | 25 |
-| test_endtoend.lua | 9 |
+| test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
 | test_history.lua | 31 |
@@ -1180,4 +1182,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **902** |
+| **Total** | **904** |

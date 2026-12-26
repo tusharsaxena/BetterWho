@@ -14,7 +14,7 @@ local function plainText(v)
   return v
 end
 
---- Who the character `guid` is (GetPlayerInfoByGUID): { class = token, race, sex, realm }, each nil when the
+--- Who the character `guid` is (GetPlayerInfoByGUID): { class = token, race, sex, realm, faction }, each nil when the
 --- client does not know or will not say; `realm` nil on the player's own realm too, and on a client with no
 --- realms. Nil for a missing or secret GUID, or one the client has not met.
 --- @param guid string
@@ -23,10 +23,11 @@ function Compat.PlayerFacts(guid)
   guid = plainText(guid)
   local fn = _G.GetPlayerInfoByGUID
   if not guid or type(fn) ~= "function" then return nil end
-  local ok, _, class, race, _, sex, _, realm = pcall(fn, guid)   -- it raises on a GUID it cannot read
+  local ok, _, class, race, raceToken, sex, _, realm = pcall(fn, guid)   -- it raises on a GUID it cannot read
   if not ok then return nil end
   if isSecret(sex) or type(sex) ~= "number" then sex = nil end
   return { class = plainText(class), race = plainText(race), sex = sex,
+    faction = Compat.RaceFaction(plainText(raceToken)),
     realm = not Compat.RegionalNames() and plainText(realm) or nil }
 end
 

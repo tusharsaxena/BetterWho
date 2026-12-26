@@ -581,7 +581,8 @@ function Inspect.Nearby(unit, source)
     if not guid then return end
     local key, last = NS.Store.LastInspect(guid)
     if not key or isForgotten(guid, key) or NS.Capture.IsExcludedFor(NS.Capture.LastZone(), source)
-        or isSettled(guid, last, last and NS.Compat.UnitLevel(unit)) then return end
+        or isSettled(guid, last, last and NS.Compat.UnitLevel(unit))
+        or NS.Capture.WasOtherSide(guid) then return end
     for _, job in ipairs(nearby) do
         if job.guid == guid then
             job.unit = unit
@@ -637,8 +638,11 @@ function Inspect.IsAuto() return setting("inspect") ~= false and setting("world"
 --- Why an automatic request for `who` (Compat.UnitPlayer's shape) would not be queued, as Request answers it, or
 --- nil when it would.
 --- @param who table
+--- @param unit string the unit it was read from
 --- @return string|nil
-function Inspect.Refusal(who) return autoRefusal(who) end
+function Inspect.Refusal(who, unit)
+    return NS.Capture.IsOtherSide(unit, who.faction) and "otherside" or autoRefusal(who)
+end
 
 --- Whether the player `guid` is queued or in flight already, for more than the nearby pass.
 --- @param guid string
@@ -687,18 +691,26 @@ local function enqueue(guid, unit, manual)
     return true
 end
 
+-- The player `unit` is, or nil and why they may not be asked for: "otherside", or nothing for no player.
+local function askable(unit)
+    if NS.IsStoodDown() then return nil end
+    local who = NS.Compat.UnitPlayer(unit)
+    if not (who and who.guid) then return nil end
+    if NS.Capture.IsOtherSide(unit, who.faction) then return nil, "otherside" end
+    return who
+end
+
 --- Ask for `unit`'s inspect. `manual` (the card, a unit menu) ignores the switches and the TTL and
 --- jumps the auto queue; one already in flight for a nearby player becomes this request's. Answers "queued" (queued, already queued or in flight), or for an auto
---- request "off" (a switch), "combat", "forgotten" (FORGOTTEN MEANWHILE), "fresh" (inspected inside TTL seconds, or
+--- request, "otherside" (the other faction's player, by hand too), "off" (a switch), "combat", "forgotten" (FORGOTTEN MEANWHILE), "fresh" (inspected inside TTL seconds, or
 --- PARTIAL_TTL) or "unrecorded" (a stranger, where a target is not recorded); nil for
 --- a stood-down addon, no unit, a non-player, the player or a secret name or GUID.
 --- @param unit string
 --- @param manual boolean|nil
 --- @return string|nil
 function Inspect.Request(unit, manual)
-    if NS.IsStoodDown() then return nil end
-    local who = NS.Compat.UnitPlayer(unit)
-    if not (who and who.guid) then return nil end
+    local who, why = askable(unit)
+    if not who then return why end
     local guid = who.guid
     counters.requested = counters.requested + 1
     local mine = inFlight and inFlight.guid == guid and not inFlight.dropped
