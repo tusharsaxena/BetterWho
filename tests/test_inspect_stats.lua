@@ -383,6 +383,9 @@ test("inspect_stats: neither the switches off nor combat ask for a fresh target'
 end))
 
 test("inspect_stats: a nearby player with fresh gear and none stored takes the nearby turn for them alone", fresh(function()
+    local cap = NS.db.profile.capture
+    local cities = cap.cities
+    cap.cities = "all"   -- the suite stands in a capital
     M.__units.target = unitRow()
     gearOnly()
     M.__units.nameplate1, M.__units.target = M.__units.target, nil
@@ -397,6 +400,7 @@ test("inspect_stats: a nearby player with fresh gear and none stored takes the n
     assertEqual(statsOf().values[588], 289)
     Inspect.Nearby("nameplate1")
     assertEqual(Inspect.QueueState().nearby, 0, "nothing left to ask for")
+    cap.cities = cities
 end))
 
 test("inspect_stats: the boss kills are asked for by id, on Retail listed once, a few a frame", fresh(function()

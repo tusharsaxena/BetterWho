@@ -39,7 +39,7 @@ local _, NS = ...
 -- player whose nameplate appears or who is under the mouse is noted, the last NEARBY_QUEUE of them, and one is
 -- inspected when nothing else waits: NEARBY_SPACING seconds after the last inspect (anyone's), out of
 -- combat, inside the same TTL, and never where a sighting from that nameplate or from the mouse is not recorded
--- (NS.Capture.IsExcludedFor: a zone never recorded, by default a nameplate in a capital). One who
+-- (NS.Capture.IsExcludedFor: a zone never recorded, by default a capital). One who
 -- has gone or cannot be inspected is dropped; one still too far away is tried again at the next turn.
 -- THE HANDLER is O(1), for a crowded city: one flag (NEARBY_ON, the three switches resolved), one GUID, two lookups in the store and a look
 -- through the few noted. Someone the store does not know by GUID is no player or was not recorded, so

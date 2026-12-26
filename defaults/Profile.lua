@@ -37,7 +37,7 @@ NS.defaults = {
         -- the card's Inspect asks whatever it says), and `inspectNearby`, under it, the players on
         -- nameplates and under the mouse too, when nothing else waits. `statistics` reads an inspected
         -- player's statistics too. `reinspect`: seconds before an automatic inspect asks for the same person again (modules/Inspect.lua's TTL).
-        capture = { cooldown = 3600, who = true, world = true, cities = "skipPlates",
+        capture = { cooldown = 3600, who = true, world = true, cities = "lookups",
             zones = {}, inspect = true, inspectNearby = true, statistics = true, reinspect = 3600 },
         -- The ways in that hook the game (spec §3, modules/WhoHook.lua and modules/Hooks.lua; each its own switch, spec §3's
         -- last line). `who` is *Replace /who output*: a typed /who runs in Better Who, and Blizzard's Who

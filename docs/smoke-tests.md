@@ -1154,8 +1154,8 @@ theme, and a retired number is never reused.
 ### SETTINGS-3
 
 - **Client:** Both
-- **Do:** Capture > General: set *In capital cities* to *Only players you look up*, stand in Stormwind City (Orgrimmar on the Horde) near other players you have not met, target two of them and mouse over a third, then open the History tab. Now look three others up: shift-click a name in chat, right-click a unit > Better Who, and `/who` a name. Inspect a fourth by hand. Look at History again and put the setting back.
-- **Expect:** The two targets and the third are not added. The three you looked up and the one you inspected are.
+- **Do:** With *In capital cities* at its default, *Only players you look up* (Capture > General), stand in Stormwind City (Orgrimmar on the Horde) near other players you have not met, target two of them and sweep the mouse over a crowd for a minute, then open the History tab. Now look three others up: shift-click a name in chat, right-click a unit > Better Who, and `/who` a name. Inspect a fourth by hand. Look at History again.
+- **Expect:** Neither the two targets nor anyone under the mouse is added or inspected. The three you looked up and the one you inspected are.
 - **Result:**
 
 ### SETTINGS-4
@@ -1169,7 +1169,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Add a zone to Never record, set *Sighting cooldown* to 600 and *In capital cities* to *Everyone*, then press the Capture page's **Defaults**; press No, then press it again and press Yes.
-- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list, puts the cooldown back to 3600 and *In capital cities* to *Everyone but nameplates*.
+- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list, puts the cooldown back to 3600 and *In capital cities* to *Only players you look up*.
 - **Result:**
 
 ### SETTINGS-6
@@ -1238,7 +1238,7 @@ theme, and a retired number is never reused.
 ### SETTINGS-15
 
 - **Client:** Both
-- **Do:** With the defaults, stand in a capital city with nameplates on for a minute, then open History. Target a player there and mouse over another. Set Capture > General > *In capital cities* to *Everyone*, walk through the crowd and look again. Put it back.
+- **Do:** Set Capture > General > *In capital cities* to *Everyone but nameplates* and stand in a capital city with nameplates on for a minute, then open History. Target a player there and mouse over another. Set it to *Everyone*, walk through the crowd and look again. Put it back.
 - **Expect:** At first no new row has that city from a nameplate; the two you pointed at are added. With *Everyone*, the crowd is recorded. Outside the capitals nameplates count either way.
 - **Result:**
 
@@ -1302,7 +1302,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On a profile from an older build with *Record in capital cities* unticked, and one with only *Ignore nameplates in capital cities* unticked, log in with this build and look at Capture > General on each.
-- **Expect:** *In capital cities* reads *Only players you look up* on the first and *Everyone* on the second. A profile where neither was changed reads *Everyone but nameplates*. Its tooltip says what still works in a city. It is grayed while *Record in the open world* is off.
+- **Expect:** *In capital cities* reads *Only players you look up* on the first and *Everyone* on the second. A profile where neither was changed reads *Only players you look up*. Its tooltip says what still works in a city. It is grayed while *Record in the open world* is off.
 - **Result:**
 
 ## Test mode
@@ -1574,8 +1574,8 @@ theme, and a retired number is never reused.
 ### CAPTURE-6
 
 - **Client:** Both
-- **Do:** In a capital city join a group, inspect a player by hand, and run a `/who` for the city.
-- **Expect:** All of them are recorded there: by default only nameplates are left out.
+- **Do:** With *In capital cities* at its default, in a capital city join a group, inspect a player by hand, and run a `/who` for the city.
+- **Expect:** The inspected player and the /who rows are in History. The members are on their cards as grouped with you, and are inspected.
 - **Result:**
 
 ### CAPTURE-7
@@ -1890,7 +1890,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Stand still in a crowded place outside the capitals with nameplates on, out of combat, for three minutes, targeting nobody. `/bwho diagnostics` at the start and the end. Open the cards of a few players near you. Then do the same in a capital city.
-- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents. In the capital nobody is inspected from a nameplate, also nobody already in your history, so it does not grow.
+- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents. In the capital nobody nearby is inspected, also nobody already in your history, so it does not grow.
 - **Result:**
 
 ### INSPECT-9

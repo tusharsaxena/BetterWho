@@ -146,8 +146,8 @@ The `/who` runner judges an untagged reply against the query it waits on, so a n
 someone else can still be merged; a lost reply waits for *Reply timeout*; a query still at the cap for
 one level, class and race ends the search on the floor ("50+ (could not split further)"). With
 *Replace /who output* off, Blizzard's Who list opens on a Better Who search as on a typed `/who`. Zone
-names are compared as the client reports them (enUS capitals only); a nameplate in a capital records
-nobody by default. Groups with you and inspects are
+names are compared as the client reports them (enUS capitals only); in a capital only a look-up records
+anybody by default. Groups with you and inspects are
 stored whatever the sighting exclusions say. Titles and guild ranks come from units in sight, never `/who`;
 talents, PvP figures and statistics only from an inspect known to be that player's; achievement points are
 not read. WoW Forever's applicant rows get no button. A player whose name and GUID the client hides gets no lines in

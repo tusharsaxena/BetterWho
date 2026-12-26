@@ -98,7 +98,7 @@ local function fresh(fn)
                 if t == h then table.remove(w.timers, i) return end
             end
         end
-        local statistics = NS.db.profile.capture.statistics
+        local statistics, cities = NS.db.profile.capture.statistics, NS.db.profile.capture.cities
         NS.db.profile.capture.statistics = false
         ctx.zone = "Elwynn Forest"
         M.NotifyInspect = function(unit)
@@ -117,7 +117,8 @@ local function fresh(fn)
         for k, v in pairs(saved) do ctx[k] = v end
         for _, k in ipairs(MOCKS) do M[k] = mocks[k] end
         Inspect.now, Inspect.stamp, NS.Capture.now = now, stamp, capNow
-        NS.db.profile.capture.statistics = statistics
+        NS.db.profile.capture.statistics, NS.db.profile.capture.cities = statistics, cities
+        NS.Groups.Reset()
         Inspect.Reset()
         addon.ScheduleTimer, addon.CancelTimer = schedule, cancel
         Store.Attach(before)
@@ -136,6 +137,8 @@ local function raidInCity(far)
     end
     M.__units.raid40 = member(40, { guid = M.__playerGUID })
     for i = 1, 40 do M.__units["nameplate" .. i] = member(100 + i) end
+    NS.Groups.Reset()
+    NS.Groups.Sync()   -- the members are known by their group entry, whatever In capital cities says
     return units
 end
 
@@ -584,6 +587,7 @@ test("when_statistics_by_hand: the one asked for by hand is next, whatever a rai
 end))
 
 test("when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it", fresh(function()
+    NS.db.profile.capture.cities = "skipPlates"   -- strangers fill the queue below
     raidInCity(0)
     roster()
     runFor(3)

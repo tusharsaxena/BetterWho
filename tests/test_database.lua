@@ -164,7 +164,7 @@ test("database: v6 turns the two city checkboxes into In capital cities, in ever
     assertEqual(P.All.capture.skipCapitalPlates, nil, "the old keys are gone")
     assertEqual(P.All.capture.cooldown, 600, "nothing else moves")
     assertEqual(P.Plain.capture.cities, nil, "nothing stored: the default")
-    assertEqual(P.Said.capture.cities, "skipPlates")
+    assertEqual(P.Said.capture.cities, nil, "both at the old default: the default of now")
     assertEqual(P.Said.capture.capitals, nil)
     assertEqual(P.Bare.capture, nil)
     assertEqual(P.Odd.capture, "?")

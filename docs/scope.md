@@ -11,7 +11,7 @@ Better Who is a better `/who`. Three questions, one window:
   since the last run (BW-SAVED), and the recent ones.
 - **Have I met this player before?** An account-wide history of every sighting, from `/who` and from
   the open world (nameplates, target, mouseover, the group), one sighting per player per zone per hour
-  (BW-STORE, BW-CAPTURE; in a capital city a nameplate counts nobody unless the player asks for it), with the groups you shared (BW-GROUPS) and the last inspect (BW-INSPECT). A unit in
+  (BW-STORE, BW-CAPTURE; in a capital city only a player looked up counts unless the player asks for more), with the groups you shared (BW-GROUPS) and the last inspect (BW-INSPECT). A unit in
   sight also gives its title, guild rank and faction; an inspect the gear, each talent's rank, the PvP figures
   and the statistics the game lets players compare (gold, kills, battlegrounds, boss kills), of the target, the group and, when nothing else waits, the players nearby. The
   History tab lists it, one row a player (BW-HIST).

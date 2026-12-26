@@ -128,8 +128,8 @@ Better Who only learns from what your own game client shows you. It never talks 
 addons and never sends anything over the addon channel.
 
 - Sightings come from `/who` results, nameplates, your target, the player under your mouse and your
-  group. Nameplates in capital cities don't count unless you want them to, so the crowd you walk past stays
-  out of your history. You can leave capitals out altogether, or list zones to skip.
+  group. In capital cities only the players you look up count unless you want more, so the crowd you walk past
+  stays out of your history. You can also list zones to skip.
 - Each one holds the name, level, race, class, guild, zone and subzone, the time, and which of your
   characters saw them. Never a map position.
 - The same player in the same zone within an hour counts once, unless they leveled or changed guild in
@@ -166,7 +166,7 @@ addons and never sends anything over the addon channel.
 | The window is off screen | Open the settings and press **Reset position** under Master controls. It puts the small card back in the middle too. |
 | Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player and pick **Inspect** in the card's More menu. |
 | A search says no reply came | The server throttles fast searches. Wait a moment and press **Continue**. |
-| Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. In capital cities nameplates don't count unless you pick **Everyone** under **In capital cities** there. |
+| Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. In capital cities only players you look up count, unless you pick another choice under **In capital cities** there. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
 
 ## Reporting a bug

@@ -8,7 +8,7 @@ local _, NS = ...
 -- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s). Inspect nearby players
 -- is a new feature's switch, on by default as the UX redesign's spec sets it (2026-12-26), and so is Read
 -- statistics when inspecting, as the owner's second feedback round sets it (2026-12-26). In capital cities
--- starts where the two checkboxes it replaced stood (the third round). The party summary's and the unit tooltip's rows are new features' too (#6, #5):
+-- starts at the players looked up alone, as the owner ruled (2026-12-27). The party summary's and the unit tooltip's rows are new features' too (#6, #5):
 -- everything on, the summary as a window, as the owner ruled (2026-12-26).
 --
 -- THE CACHES (options-ui-§29). Reply timeout and Re-inspect delay are read on timers and events, so
@@ -339,7 +339,7 @@ NS.RegisterSchemaRows({
     { path = "capture.cities", page = "capture", group = GENERAL, type = "string", widget = "Dropdown",
       values = CITIES, default = C.cities,
       label = L["In capital cities"],
-      desc = L["Who is recorded in capital cities. Everyone but nameplates leaves out the crowd you walk past and does not inspect it either. Only players you look up also leaves out your target, your mouseover and your group. Whatever you pick, a /who, a shift-click on a name in chat, the Better Who menu entry, its key and an inspect you make yourself still work there and are recorded. Default: Everyone but nameplates. Needs Record in the open world."],
+      desc = L["Who is recorded in capital cities. Only players you look up leaves out everyone around you: nameplates, anyone your mouse passes over and your target. Everyone but nameplates leaves out only the nameplates, so everyone your mouse passes over is still recorded and may be inspected. Whatever you pick, the groups you join, a /who, a shift-click on a name in chat, the Better Who menu entry, its key and an inspect you make yourself still work there and are recorded. Default: Only players you look up. Needs Record in the open world."],
       disabledIf = function() return off("capture.world") end },
     { path = "capture.cooldown", page = "capture", group = GENERAL, type = "number", default = C.cooldown,
       min = 300, max = 86400, step = 300,

@@ -56,7 +56,8 @@ local function recordedInCity()
     return table.concat(out, ",")
 end
 
-test("capture_cities_plates: by default a nameplate in a capital is dropped and every other source counts", fresh(function(tick)
+test("capture_cities_plates: with Everyone but nameplates a nameplate in a capital is dropped and every other source counts", fresh(function(tick)
+    NS.db.profile.capture.cities = "skipPlates"
     -- red under: an exclusion that never asks the source
     assertEqual(recordedInCity(), "target,mouseover,group,inspect")
     assertEqual(Store.Person(Store.Key("Zulnameplate", "Argent Dawn")), nil, "nothing stored, not even last seen")
@@ -80,8 +81,8 @@ test("capture_cities_all: Everyone records the nameplates too", fresh(function()
     assertEqual(recordedInCity(), "nameplate,target,mouseover,group,inspect")
 end))
 
-test("capture_cities_lookups: only a /who and what the player asked for by hand are recorded in a capital", fresh(function()
-    NS.db.profile.capture.cities = "lookups"
+test("capture_cities_lookups: by default only a /who and what the player asked for by hand are recorded in a capital", fresh(function()
+    -- red under: a default that counts whoever the mouse passes over
     assertEqual(recordedInCity(), "")
     assertEqual(Store.Person(KEY()), nil)
     assertEqual(Capture.FromWho({ name = "Kim", level = 10, zone = "Orgrimmar" }), "new", "/who")

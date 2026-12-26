@@ -81,7 +81,7 @@ Mythic+ rating of a target, a group member or an inspected player. They land on 
 sighting, and a sighting inside the cooldown still refreshes them. A `/who` row has none of them and
 changes none. `tests/test_endtoend.lua` follows each from the client's event to both cards.
 
-**In a capital city.** `all` records every source, `skipPlates` (the default) every one but nameplates, and `lookups`
+**In a capital city.** `all` records every source, `skipPlates` every one but nameplates, and `lookups` (the default)
 only the players looked up: a `/who` row, a shift-clicked name, the unit menu's entry and *Look up your target*
 (`FromUnit` with `byHand`), and an inspect made by hand (`NS.Inspect.ByHand`: ours, or Blizzard's inspect window on
 that player). A nearby inspect follows its own source, for a player already known too.
@@ -244,7 +244,7 @@ nobody has asked since. The PvP figures are read only for a flight of our own th
 **Nearby players** (`capture.inspectNearby`). A nameplate or the mouse notes a recorded player, the newest
 `Inspect.NEARBY_QUEUE` (8), and one is inspected when nothing is queued, `Inspect.NEARBY_SPACING` (10 s)
 after the last inspect, out of combat, inside the same TTL and never where `NS.Capture.IsExcludedFor` leaves out that nameplate or the mouse
-(a zone never recorded, and by default a nameplate in a capital).
+(a zone never recorded, and by default a capital).
 One who has gone is dropped. The inspect is stored with `nearby = true`; a target, group or manual request
 takes it over. The prune keeps the newest `NS.Store.NEARBY_CAP` (500), and a session runs one after every
 `Inspect.NEARBY_PRUNE` (250) stored.
