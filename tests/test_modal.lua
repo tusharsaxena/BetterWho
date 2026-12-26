@@ -201,7 +201,7 @@ test("modal_follows: a change to its person repaints it, nobody else's does, and
     group(w.key, NOW - DAY, 3600)
     CD.Interactions = real
     assertEqual(others, 0)
-    assertEqual(#I.Shown(), 1, "the new group is listed")
+    assertEqual(#I.Frame().table.items, 1, "the new group is listed")
     assertEqual(I.Frame().count:GetText(), "1 group")
     Store.Forget(w.key)
     assertFalse(I.IsShown())
