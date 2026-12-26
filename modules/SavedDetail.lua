@@ -317,6 +317,19 @@ local function layOptions(host, above, y)
     host.options:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, y)
 end
 
+-- The figures of the last run's changes, once two runs compare; before that, the one line that says why
+-- there are none.
+local function paintStats(host, e)
+    local compared = e.delta ~= nil
+    for i, s in ipairs(STATS) do
+        local n = NS.Saved.DeltaCount(e, s[1])
+        host.stats[i]:SetShown(compared)
+        host.stats[i].value:SetText(i == 1 and n > 0 and "+" .. n or tostring(n))
+    end
+    host.note:SetShown(not compared)
+    host.note:SetText(compared and "" or NS.Saved.DeltaLines(e).first or "")
+end
+
 --- One paint of the detail (MainWindow's paint while a search is selected).
 --- @param host table
 function D.Refresh(host)
@@ -327,15 +340,8 @@ function D.Refresh(host)
     host.sub:SetText(subLine(e))
     host.remind:SetChecked(e.remind)
     host.pin:SetChecked(e.pin)
-    -- figures once two runs compare; before that, the one line that says why there are none
+    paintStats(host, e)
     local d = e.delta
-    for i, s in ipairs(STATS) do
-        local n = NS.Saved.DeltaCount(e, s[1])
-        host.stats[i]:SetShown(d ~= nil)
-        host.stats[i].value:SetText(i == 1 and n > 0 and "+" .. n or tostring(n))
-    end
-    host.note:SetShown(d == nil)
-    host.note:SetText(d == nil and NS.Saved.DeltaLines(e).first or "")
     host.newKeys = d and d.new or {}
     local n = #host.newKeys
     for _, k in ipairs({ "newTitle", "newHint", "names" }) do host[k]:SetShown(n > 0) end

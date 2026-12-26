@@ -544,3 +544,23 @@ test("testsim_draft_kept: a real player's note being typed is saved before the s
     NS.Popup.Hide()
     assertEqual(real.people[REAL()].note, "a real draft")
 end))
+
+test("testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy", function()
+    local Sim = M.LibStub("LibKa0s-Sim-1.0")
+    local real, draws = Sim.SampleCrowd, 0
+    local want = real(NS.SAMPLE_CLIENT, 9, 7)
+    Sim.SampleCrowd = function(...) draws = draws + 1; return real(...) end
+    local ok, a, b = pcall(function() return NS.SampleCrowd(9, 7), NS.SampleCrowd(12, 7) end)
+    NS.SampleCrowd(1, TD.SEED)
+    Sim.SampleCrowd = real
+    assertTrue(ok, a)
+    assertEqual(draws, 2, "one draw a seed")
+    assertEqual(#a, 9)
+    assertEqual(#b, 12)
+    for i, row in ipairs(want) do
+        for k, v in pairs(row) do assertEqual(a[i][k], v) end
+    end
+    a[1].name = "changed"
+    assertEqual(b[1].name, want[1].name, "another caller's copy")
+    assertEqual(NS.SampleCrowd(9, TD.SEED)[1].name, real(NS.SAMPLE_CLIENT, 1, TD.SEED)[1].name, "another seed")
+end)

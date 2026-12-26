@@ -158,13 +158,28 @@ function NS.SampleCharacters()
   return {}
 end
 
+-- The whole crowd as last drawn, { seed, rows }. A draw weighs every class for every person, and test mode
+-- asks three times each time it starts (the people, the alt, the stranger), so the draw is kept. A smaller
+-- crowd is a larger one's head (the library's contract), so one draw answers them all.
+local drawn = {}
+
 --- The library's crowd for `seed`, `n` people (at most Sim.CROWD_MAX): a fresh copy, or {}.
 --- @param n number|nil
 --- @param seed number|nil
 --- @return table
 function NS.SampleCrowd(n, seed)
   if not (Sim and type(Sim.SampleCrowd) == "function") then return {} end
-  return Sim.SampleCrowd(NS.SAMPLE_CLIENT, n or Sim.CROWD_MAX, seed)
+  n, seed = n or Sim.CROWD_MAX, seed or 1
+  if drawn.seed ~= seed then
+    drawn = { seed = seed, rows = Sim.SampleCrowd(NS.SAMPLE_CLIENT, Sim.CROWD_MAX, seed) }
+  end
+  local out = {}
+  for i = 1, n do
+    local row = {}
+    for k, v in pairs(drawn.rows[i]) do row[k] = v end
+    out[i] = row
+  end
+  return out
 end
 
 -- ── the seam ──────────────────────────────────────────────────────────────────────────────────

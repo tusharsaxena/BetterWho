@@ -476,7 +476,7 @@ local function atStart(st) return not (st.search or st.running) end
 --- @param total number|nil
 --- @return string
 function ST.FooterText(shown, total)
-    if atStart(NS.WhoRunner.State()) then return NS.SearchStart.FooterText() end
+    if NS.WhoRunner.IsIdle() then return NS.SearchStart.FooterText() end
     if not (shown and total) then shown, total = ST.Counts() end
     if shown < total then return L["%d of %d people shown"]:format(shown, total) end
     if total == 1 then return L["1 person found"] end
@@ -487,7 +487,7 @@ end
 --- @param new number|nil
 --- @return string
 function ST.FooterRight(new)
-    if not new or new == 0 or atStart(NS.WhoRunner.State()) then return "" end
+    if not new or new == 0 or NS.WhoRunner.IsIdle() then return "" end
     return L["%d new to you"]:format(new)
 end
 
@@ -536,7 +536,7 @@ end
 
 --- Whether the Clear button has anything to clear: text in the box, or a search in hand.
 --- @return boolean
-function ST.CanClear() return ST.BoxText() ~= "" or not atStart(NS.WhoRunner.State()) end
+function ST.CanClear() return ST.BoxText() ~= "" or not NS.WhoRunner.IsIdle() end
 
 --- The Clear button: a running search stopped as Stop does it, the box emptied, and back to the start page.
 function ST.ClearSearch()
@@ -559,7 +559,7 @@ end
 -- What Save would keep: the box's text, else the search in hand; nil for neither.
 local function toSave()
     local text = ST.BoxText()
-    if text == "" then text = NS.WhoRunner.State().search or "" end
+    if text == "" then text = NS.WhoRunner.SearchText() or "" end
     return text ~= "" and text or nil
 end
 
@@ -1059,9 +1059,11 @@ end
 --- What follows every key in the box: which button is the next step, and whether there is a search to
 --- save (see THE NEXT STEP).
 --- @param pane table
-function ST.PaintBar(pane)
+--- @param st table|nil the runner's state, when the caller has it
+function ST.PaintBar(pane, st)
     if not pane.box then return end   -- still being built
-    local st, text = NS.WhoRunner.State(), trim(pane.box:GetText())
+    st = st or NS.WhoRunner.State()
+    local text = trim(pane.box:GetText())
     NS.UI.SetPrimary(pane.searchButton, not st.running or (text ~= "" and not isInHand(text, st, pane)))
     pane.saveButton:SetEnabled(ST.CanSave())
     pane.clearButton:SetEnabled(ST.CanClear())
@@ -1080,23 +1082,31 @@ local function liftSample(pane, sample, st, shows)
     return same and sample.known and (back or shows ~= "")
 end
 
+-- Note what the box held when the sample search came, and give it back once the sample is gone. `known`: the
+-- box knew the search before. Answers true when the text now in the box stands (liftSample).
+local function followSample(pane, st, known)
+    local box, sample = pane.box, pane.sampleBox
+    if st.sample and st.search and not sample then
+        pane.sampleBox = { text = st.search, before = box:GetText(), synced = pane.syncedText,
+            run = st.run, known = known }
+    elseif sample and not st.sample then
+        pane.sampleBox = nil
+        return liftSample(pane, sample, st, trim(box:GetText()))
+    end
+    return false
+end
+
 -- The box shows the search the runner started (a typed /who), once per search, never while typed in; with
 -- none in hand it lets go of the one it showed. Test mode's sample search is shown the same way; once the
 -- sample is gone, a box that still holds its text gets back what it held before (liftSample).
 local function syncBox(pane, st)
     if pane.boxSerial == st.serial then return end
     pane.boxSerial = st.serial
-    local box, sample = pane.box, pane.sampleBox
-    local shows, known = trim(box:GetText()), pane.boxRun == st.run
+    local known = pane.boxRun == st.run
     if not st.sample then pane.boxRun = st.run end
-    if st.sample and st.search and not sample then
-        pane.sampleBox = { text = st.search, before = box:GetText(), synced = pane.syncedText,
-            run = st.run, known = known }
-    elseif sample and not st.sample then
-        pane.sampleBox = nil
-        if liftSample(pane, sample, st, shows) then return end
-        shows = trim(box:GetText())
-    end
+    if followSample(pane, st, known) then return end
+    local box = pane.box
+    local shows = trim(box:GetText())
     if not st.search then
         if pane.syncedText and shows == pane.syncedText then box:SetText("") end
         pane.syncedText = nil
@@ -1170,7 +1180,7 @@ function ST.Refresh(pane)
     local st = NS.WhoRunner.State()
     if aside and not st.sample then followSearch(st) end   -- test mode ended by the stand-down, which sends nothing
     syncBox(pane, st)
-    ST.PaintBar(pane)
+    ST.PaintBar(pane, st)
     pane.groupButton.text:SetText(L["Group: %s"]:format(GROUP_LABEL[ST.GroupBy()]))
     local start = atStart(st)
     pane.start:SetShown(start)
@@ -1180,7 +1190,7 @@ end
 
 -- The empty right pane's line: on a start page with saved searches, what their rows show there.
 local function pickText()
-    if atStart(NS.WhoRunner.State()) and NS.Saved.Count() > 0 then
+    if NS.WhoRunner.IsIdle() and NS.Saved.Count() > 0 then
         return L["Pick a saved search to see what changed since its last run."]
     end
     return L["Pick a player to see their card."]

@@ -524,3 +524,21 @@ test("searchtab_filters_test_mode: the real search's filters come back when test
     NS.MainWindow.Open("search")
     assertEqual(ST.Filters().class, "MAGE", "after a disable and an enable")
 end))
+
+test("searchtab_paint_state: one paint builds the runner's state once, on the start page and over results", fresh(function()
+    local real, n = Runner.State, 0
+    local function paint()
+        n = 0
+        Runner.State = function() n = n + 1; return real() end
+        local ok, err = pcall(NS.Window.Render)
+        Runner.State = real
+        assertTrue(ok, err)
+        return n
+    end
+    NS.MainWindow.Open("search")
+    NS.Window.Render()
+    assertEqual(paint(), 1, "the start page")
+    searchFive()
+    NS.Window.Render()
+    assertEqual(paint(), 1, "the results")
+end))
