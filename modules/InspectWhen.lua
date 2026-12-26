@@ -129,7 +129,10 @@ addon.OnInspectTarget = function()
     if answer == "asked" or answer == "later" then lookSoon() end
 end
 
-addon.OnInspectRoster = askSoon
+addon.OnInspectRoster = function()
+    if not NS.IsStoodDown() then Inspect.OnRoster() end
+    askSoon()
+end
 addon.OnInspectSoon = askSoon
 addon.OnInspectAfterCombat = askSoon
 

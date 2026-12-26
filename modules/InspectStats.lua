@@ -380,6 +380,11 @@ function IS.After(guid, unit, byHand)
     after("pump", 0, pump)
 end
 
+--- Drop everyone waiting whom nobody asked for by hand (Inspect.DropAutomatic).
+function IS.DropAutomatic()
+    for i = #queue, countByHand() + 1, -1 do table.remove(queue, i) end
+end
+
 --- Someone set or cleared the client's comparison (the hook). Our own calls are not news; anyone else's ends
 --- the flight, whose figures are theirs now or nobody's.
 --- @param what string "set" or "clear"

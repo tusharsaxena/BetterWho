@@ -96,7 +96,8 @@ spill rule).
   with *Inspect automatically* (`capture.inspect`, the Card page) and *Record
   in the open world* on, and not again within *Re-inspect delay* (`capture.reinspect`, an hour by default) of the person's last inspect; a job whose
   player has left, cannot be inspected or is out of range leaves the queue. The target and the group members are
-  tried again for a while, everyone else at the next occasion. Someone asked for a duel by you is not inspected for it: the client
+  tried again for a while, everyone else at the next occasion. A member you forget is not inspected by itself again
+  while that group lasts (a `/reload` ends that), though a sighting or the next group makes them known again. Someone asked for a duel by you is not inspected for it: the client
   reports only the requests you receive. An inspect of a player already known is stored whatever the sighting
   exclusions say; one of a stranger only where a target is recorded, or when made by hand. And
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are the

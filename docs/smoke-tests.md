@@ -34,7 +34,7 @@ theme, and a retired number is never reused.
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
 | GROUPS-1..6 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..28 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
+| INSPECT-1..30 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
 | POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
 | HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
@@ -1981,6 +1981,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Group with one player near you and one who is offline or in another zone, and stand still for ten minutes. Read `/bwho diagnostics` at the start and at the end.
 - **Expect:** `requested` and the statistics' `asked` grow by a handful at most, also when an item of the near one never loads.
+- **Result:**
+
+### INSPECT-29
+
+- **Client:** Both
+- **Do:** In a group with one player near you and one far away, wait until the near one has gear on their card, then **More** > Forget player on them. Stand still for two minutes without pointing at them or targeting them, and look for them in History. Then target them and press Inspect on their card.
+- **Expect:** They stay gone for the two minutes. The inspect by hand brings their gear back.
+- **Result:**
+
+### INSPECT-30
+
+- **Client:** Both
+- **Do:** Join a raid and, while its members are still being inspected, untick Card > *Inspect automatically*. Read `/bwho diagnostics` twice, a minute apart. Tick it again.
+- **Expect:** `sent` does not grow between the two.
 - **Result:**
 
 ## /who hooks

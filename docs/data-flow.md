@@ -215,7 +215,10 @@ whose item has an id but no link yet is `pending`: the client is asked to load t
 the last read the client's inspect is
 released. No reply within `Inspect.READY_TIMEOUT` (4 s) ends the flight. The stand-down releases an
 inspect in flight and forgets the queue. `Store.Forget` and `Store.Purge` drop what was asked for of that
-player, or of everyone (`Inspect.Forget`): one already sent is ignored when it is answered.
+player, or of everyone (`Inspect.Forget`): one already sent is ignored when it is answered. A forgotten group member is
+not inspected by itself again while the group lasts, and someone forgotten outside a group not before a sighting makes
+them known again; a request by hand ends either. Turning *Inspect automatically* or *Record in the open world* off drops
+the automatic jobs that wait, for inspects and for statistics (`Inspect.DropAutomatic`).
 
 **When, by itself** (`NS.InspectWhen`). A new target at once; the group and the target a second after a roster change,
 a ready check, the end of a fight, a won boss or a finished run; the other player of a trade or a duel request. A
