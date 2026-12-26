@@ -175,6 +175,29 @@ Total.
 - compat_group: a role, a spec's role and the sort of instance, plain values only
 - groups_synced: a full pass tells who is in the group, one still loading does not
 
+### test_partyrun.lua (20)
+
+- partyrun_complete: the client's word that the run is complete asks at once, and only once
+- partyrun_left: out of the instance for a minute after a won boss asks; a lost one or a quick return does not
+- partyrun_boss_kill: BOSS_KILL counts too, a secret answer does not, nor a boss out in the world
+- partyrun_ghost: nothing is asked of the dead, and a long corpse run is no way out
+- partyrun_group_ends: the player alone asks, once nobody is back a moment later
+- partyrun_held: combat and test mode hold the ask, their end lets it through
+- partyrun_next: another dungeon is a run of its own, the same one again only once a boss dies twice
+- partyrun_unfinished: a dungeon left with no boss dead gives its name to the group, and the next takes it over
+- partyrun_battleground: its end asks, or leaving it where the client says nothing; each match is its own
+- partyrun_settings: the switches, the kinds, the least time together, read when it asks
+- partyrun_reload: a reload keeps the start and the boss kill, and never asks again
+- partyrun_reload_over: a group that ended meanwhile is asked about after a reload, never hours later
+- partyrun_reload_held: an ask held by a fight outlives a reload in it
+- partyrun_reload_waiting: a reload on the way out, or as the group ends, loses neither ask
+- partyrun_overlay: the run is kept in the player's own root, never the sample's
+- partyrun_roles: the assigned role, else the talents when they settle it, else nothing; tagged only when asked
+- partyrun_unsettled: Feral, an even split and a hybrid's damage trees settle no role
+- partyrun_forgotten: someone forgotten meanwhile is not listed, and a group of nobody is not asked about
+- partyrun_stand_down: the addon off forgets the session, and what comes after is read afresh
+- partyrun_events: every signal is a feature event, so a client that lacks one is tolerated
+
 ### test_inspect.lua (29)
 
 - inspect_forget_drops_asked: Forget and Purge drop an inspect asked for, at any stage, and a new request stores
@@ -555,6 +578,24 @@ Total.
 - unittip_perf: the block's fill is noted while a capture is on
 - unittip_sim: the group scenario ends on a sample tooltip with the block, gone with the session
 
+### test_partysummary.lua (15)
+
+- summary_rows: the header's figures, and one row a member, unrated first and then by name
+- summary_ordinals: the count of groups reads as English does
+- summary_stars: a star rates at once and the row stays where it is
+- summary_tags: a tag is added on the row and removed by its chip, a role's tag says where it is from
+- summary_tags_cut: more tags than the line holds end in a chip that counts the rest
+- summary_note: Enter, leaving the box and closing the window each save it
+- summary_forty: a raid opens in four rows, scrolls, and no draft crosses to the next person
+- summary_forgotten: someone forgotten drops out, the last one closes the window
+- summary_card: a name opens the popup card, above the summary
+- summary_ask: the window by default, or a notice whose click opens it
+- summary_verb: /bwho party opens the last one again, or says there is none
+- summary_test_mode: test mode shows a sample group, and what is given there goes with it
+- summary_place: the center until it is dragged, then the drop, until Reset position
+- summary_escape: Escape closes it, and a window over the cards takes its place there
+- summary_stand_down: the addon off closes it and refuses another
+
 ### test_endtoend.lua (8)
 
 - endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
@@ -729,18 +770,20 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (18)
+### test_sim.lua (20)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
 - sim: each refusal answers its own line, and none answers nil
 - sim: the sample people are the library's, per client
 - sim: the stand-down stops a session and closes the panel
-- testsim_scenarios: who, world and group are listed, each with a timeline
+- testsim_scenarios: who, world, group and party are listed, each with a timeline
 - testsim_guarded: nothing outward reaches the client while a session runs
 - testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
 - testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
 - testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear
+- testsim_party: a dungeon run ends in the party summary, through the real engine
+- testsim_party_waits: a real group's summary held as a session starts is shown once it stops
 - testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
 - testsim_purge_refused: Purge history refuses while a session runs
@@ -781,7 +824,7 @@ Total.
 - testsim_popup_strip: the popup says test mode under its title bar, makes room for it, and ends the mode
 - testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it
 - testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
-- testsim_ratings: sample people show every state of the stars, and one wears an automatic role tag
+- testsim_ratings: sample people show every state of the stars, and a group wears its automatic role tags
 
 ### test_launcher.lua (4)
 
@@ -971,6 +1014,7 @@ Total.
 | test_storeclean.lua | 8 |
 | test_groups.lua | 12 |
 | test_ratings.lua | 6 |
+| test_partyrun.lua | 20 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_stats.lua | 18 |
@@ -990,6 +1034,7 @@ Total.
 | test_popup.lua | 18 |
 | test_modal.lua | 14 |
 | test_unittip.lua | 17 |
+| test_partysummary.lua | 15 |
 | test_endtoend.lua | 8 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
@@ -1000,7 +1045,7 @@ Total.
 | test_tips.lua | 7 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 18 |
+| test_sim.lua | 20 |
 | test_testdata.lua | 30 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -1022,4 +1067,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **760** |
+| **Total** | **797** |

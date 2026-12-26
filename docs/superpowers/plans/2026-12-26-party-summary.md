@@ -55,10 +55,10 @@ checkout is the live game folder: never touch it. No merge to `master` without t
 | B0 | Issue #4 closed, questions answered, worktree, mockups, this plan | done |
 | B1 | Owner approves the mockups | done |
 | L1 | Store: ratings, automatic tags, stars, defaults, `GROUP_SYNCED`, Compat reads (role, instance kind) | done |
-| L2 | Party summary window, notice, triggers, `/bwho party` | todo |
-| L3 | Unit tooltip block | todo |
-| L4 | Stars on both cards, History column and filter | todo |
-| L5 | Settings pages, test mode and simulator samples, diagnostics counts | todo |
-| M1 | Docs, probes, smoke rows, perf scenarios on both clients | todo |
-| R1 | Adversarial review by workflow, fixes | todo |
+| L2 | Party summary window, notice, triggers, `/bwho party` | done |
+| L3 | Unit tooltip block | done |
+| L4 | Stars on both cards, History column and filter | done |
+| L5 | Settings pages, test mode and simulator samples, diagnostics counts | done |
+| M1 | Docs, probes, smoke rows, perf scenarios on both clients | doing |
+| R1 | Adversarial review by workflow, fixes | doing |
 | G1 | Owner's go-ahead, merge, clean-up, close #5 and #6 | todo |

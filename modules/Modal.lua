@@ -1,4 +1,4 @@
-local addonName, NS = ...
+local _, NS = ...
 -- modules/Modal.lua — NS.Modal, the small windows opened over the cards for one person: every interaction
 -- (modules/Interactions.lua), the talents (modules/TalentWindow.lua), the statistics (modules/StatsWindow.lua).
 --
@@ -20,7 +20,7 @@ local addonName, NS = ...
 -- closes in combat.
 --
 -- ESCAPE closes it alone. The client's walk over UISpecialFrames hides every name there at once, so while a
--- modal is open the window's and the popup's names stand aside there (UNDER), its own in the last one's place:
+-- modal is open the window's, the popup's and the party summary's names stand aside there (UNDER), its own in the last one's place:
 -- they are back once it hides, behind the walk that hid it.
 --
 -- TEST MODE AND A SIMULATION: the Better Who window's strips under the title bar (NS.Window.AddStrips), the
@@ -50,7 +50,7 @@ local function standIn(name)
     local list, at = UISpecialFrames, nil
     if type(list) ~= "table" then return nil end
     for i, n in ipairs(list) do
-        if n == C.WINDOW.NAME or n == C.POPUP.NAME then list[i], at = UNDER .. n, i end
+        if n == C.WINDOW.NAME or n == C.POPUP.NAME or n == C.SUMMARY.NAME then list[i], at = UNDER .. n, i end
     end
     if not at then
         list[#list + 1] = name
@@ -78,40 +78,6 @@ end
 
 -- ── the frame ───────────────────────────────────────────────────────────────────────────────
 
-local function buildMarks(m, f, bar)
-    local function close() m.Close() end
-    local hb = NS.Widgets.HeaderButtons(bar, {
-        owner = addonName, frame = f, point = "RIGHT", y = 0, companion = true,
-        makeClose = NS.MakeCloseButton, close = close,
-    })
-    if not hb then
-        local b = NS.MakeCloseButton(bar, close)
-        if b then b:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
-        hb = { close = b, right = {} }
-    end
-    f.headerButtons, f.closeButton = hb, hb.close
-    local level = f:GetFrameLevel() + C.LAYERS.LEVEL.CHROME
-    for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
-end
-
-local function buildTitle(m, f)
-    local bar = CreateFrame("Frame", nil, f)
-    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
-    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
-    bar:SetHeight(tonumber(NS.Skin.Token("title.height")) or 30)
-    bar:EnableMouse(true)
-    bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function() f:StartMoving() end)
-    bar:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
-    f.titleBar = bar
-    f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
-    f.title:SetWordWrap(false)
-    NS.Skin.TitleBar(bar, { text = f.title })
-    buildMarks(m, f, bar)
-    NS.Window.AddStrips(f, bar, function() repaint() end)
-end
-
 -- Off the screen: Escape's place given back.
 local function gone(m)
     if current == m then current = nil end
@@ -130,7 +96,7 @@ local function build(m)
     f:SetSize(spec.width, spec.height)
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     f:Hide()
-    buildTitle(m, f)
+    NS.UI.TitleBar(f, { companion = true, close = function() m.Close() end, repaint = function() repaint() end })
     f.body = CreateFrame("Frame", nil, f)
     f.body:SetPoint("TOPLEFT", f.top, "TOPLEFT", Modal.PAD - 1, -Modal.PAD)
     f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -Modal.PAD, Modal.PAD)

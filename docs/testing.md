@@ -36,6 +36,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_store_roster` | the store's roster: the key list every walk and prune takes without a copy, kept by every write, compacted by the prune |
 | `test_capture` | the sighting sources, the exclusions, the secret skips, the O(1) handler, the after-login prune |
 | `test_ratings` | star ratings, automatic role tags and what they keep, the row of stars, the group reads, the roster message |
+| `test_partyrun` | when the party summary is asked for: the complete signals, the way out after a boss, corpse runs, the group's end, one ask a run, the next run, the settings, combat and test mode, a `/reload` and a logout, the roles |
 | `test_groups` | groups with you: entries opened, continued and closed, the instance, other members' loot, the counts |
 | `test_inspect` | the inspect cache: the throttled queue, combat, the TTL, what lands on the person, items that load late and the slot states, foreign inspects, the timeout, the events |
 | `test_inspect_nearby` | whose talents and PvP figures a read may take, the wait for the honor event, the nearby pass behind the queue and its cap, its O(1) handler |
@@ -44,6 +45,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |
 | `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
 | `test_modal` | the windows over the cards: one at a time, Escape, the owner each closes with, the repaint, the stand-down, and what Interactions, the talents and the statistics draw |
+| `test_partysummary` | the party summary: its rows and their fixed order, the stars, tags and notes given there, forty people in four rows with no draft crossing over, someone forgotten, the notice, `/bwho party`, test mode, its place, the stand-down |
 | `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner and its reply timeout |
 | `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |
 | `test_hooks` | the popup card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
@@ -67,7 +69,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_tips` | every control has a tooltip: each view of the window, both cards and the search builder walked in a recording client, every control on show hovered, a bare one named; what is off says why; column heads placed beside the window |
 | `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
 | `test_compat_inspect` | the title pattern, the guild rank, the rating, the talent trees and the PvP figures as each client answers them, missing and secret answers |
-| `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the three scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
+| `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the four scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
 | `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear with every slot state, ratings and a role tag, titles, ranks, talents and PvP figures for this client, guilds and zones past a flat menu, the week's quiet and busy hours, saved and recent searches, the stranger, the real history untouched, a note being typed as it starts or ends, capture underneath, combat, the refusals, the strip on the popup and the windows over the cards, real item ids only, no sample-name literal in shipped code |
 | `test_launcher` | the broker object and its five-entry menu |
 | `test_keybinds` | Bindings.xml and the toggle button |

@@ -52,7 +52,8 @@ B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 139
 B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 1900, api = 1 } })
 B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 2600, api = 3 } })
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2193100, api = 1417 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 69600, api = 6 } })
+-- reportDiagnostics: re-pinned 2026-12-26 for the party summary's and the tooltip's lines (measured 70,457).
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 71200, api = 6 } })
 -- unitTipHover: one fill of the unit tooltip of a known player whose lines are kept (modules/UnitTip.lua), which the
 -- client asks for several times a second. No line is made again: a figure that grows is a table or a text made at
 -- every fill. The tooltip stands in for the client's and allocates nothing. Measured 2026-12-26: 640 bytes and 14 calls on
@@ -67,7 +68,18 @@ do
     NS.Store.SetNote(key, "Steady tank.")
     assert(NS.UnitTip.OnUnit(tip, data), "the sample person has a block")
     local clear = mocks.LibStub("LibKa0s-TooltipBlock-1.0").__clearTip
+    -- The figure is the worst of the 500, so the clock is held: a minute passing or the machine's clock set back
+    -- mid-run makes the lines again, once, which is not a repeat hover.
+    local now, held = NS.CardData.now, NS.CardData.now()
+    NS.CardData.now = function() return held end
+    NS.UnitTip.ApplySettings()
+    for _ = 1, 5 do   -- untimed first, a full collection between: the library's tables reach their steady size
+        collectgarbage("collect")
+        clear(tip)
+        NS.UnitTip.OnUnit(tip, data)
+    end
     B:frame("unitTipHover", function() clear(tip); NS.UnitTip.OnUnit(tip, data) end, { iters = 500, ceilings = { bytes = 700, api = 15 } })
+    NS.CardData.now = now
 end
 if NS.IsTestMode() then NS.ToggleTestMode() end
 if NS.Window.IsFolded() then NS.Window.ToggleFold() end

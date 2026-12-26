@@ -1,6 +1,6 @@
 local _, NS = ...
 -- core/CompatGroup.lua: the compat family's fourth file (compat): what the client says of a group and of the
--- instance it is in, for the party summary (modules/PartyRun.lua). Plain values only: a secret or missing
+-- instance it is in, and whether the player is dead, for the party summary (modules/PartyRun.lua). Plain values only: a secret or missing
 -- answer reads as nil. Probes P-ROLE and P-RUNDONE (docs/forever-probes.md).
 --
 -- LOAD ORDER. LOAD-BEARING: after core/Compat.lua, whose NS.Compat it adds to, and before core/SimSetup.lua,
@@ -33,6 +33,16 @@ function Compat.SpecRole(id)
   local fn = _G.GetSpecializationRoleByID
   if type(fn) ~= "function" or type(id) ~= "number" or id <= 0 or Compat.ForClient({ "forever" }) then return nil end
   return roleOf(fn(id))
+end
+
+--- Whether the player is dead or a ghost (UnitIsDeadOrGhost). False where the API is absent or the answer is
+--- secret.
+--- @return boolean
+function Compat.PlayerDead()
+  local fn = _G.UnitIsDeadOrGhost
+  if type(fn) ~= "function" then return false end
+  local dead = fn("player")
+  return not isSecret(dead) and dead == true
 end
 
 local KINDS = { party = "dungeon", scenario = "dungeon", raid = "raid", pvp = "battleground", arena = "battleground" }

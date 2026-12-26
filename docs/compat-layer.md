@@ -107,6 +107,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `TooltipUnit(tip, guid)` | the unit a tooltip shows (with `guid`, only the unit that has it), or nil | the tooltip's `GetUnit`, else `mouseover` for `GameTooltip` |
 | `ModifierDown(key)` | whether `shift`, `ctrl` or `alt` is held | `IsShiftKeyDown`, `IsControlKeyDown`, `IsAltKeyDown` |
 | `RefreshUnitTooltip(tip)` | has the client fill a unit tooltip again; answers whether it was asked | the tooltip's `RefreshData`, else `SetUnit` |
+| `PlayerDead()` | whether the player is dead or a ghost (false with no API or a secret answer) | `UnitIsDeadOrGhost` |
 | `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |
 | `InviteByName(name)` | invites `name` to the group | `C_PartyInfo.InviteUnit`, `InviteUnit` |
 | `AddFriend(name)`, `AddIgnore(name)` | add `name` to the friends or ignore list | `C_FriendList.AddFriend`, `C_FriendList.AddIgnore` |
