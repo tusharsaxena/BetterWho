@@ -8,6 +8,8 @@
 | Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
 | Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
 | Hooks | The popup card's ways in: shift-click, the two menu entries, Retail's applicant button |
+| Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
+| Tooltip | What the game's unit tooltip adds about a player you know: when it shows, and which lines |
 | Recruit | The recruit message the Guilds tab's Whisper types |
 | Data | The retention, the storage readout, *Clean up capital nameplates* and *Purge history…* |
 | Profiles | AceDB profiles |
@@ -44,6 +46,24 @@
     (`hooks.chatMenu`), Show Better Who on unit menus (`hooks.unitMenu`), Show the applicant look-up
     button (`hooks.applicant`, Retail only: the row carries `clients = { "retail" }`). Each calls
     `NS.Hooks.Sync`.
+- **Party Summary** (`party.*`; read when a group ends, so no row calls anything). Every row but the first is
+  grayed while *Show the party summary* is off.
+  - *General*
+    - *When a group ends*: Show the party summary (`party.enabled`), Show as (`party.show`, a dropdown: Window
+      `window`, Small notice `notice`).
+    - *For these groups*: Dungeons (`party.dungeon`), Raids (`party.raid`), Open-world parties
+      (`party.world`), Battlegrounds (`party.battleground`), Shortest group to ask about (minutes)
+      (`party.minMinutes`, 0 to 30, step 1; 0 asks about every group).
+    - *Tags*: Tag Tank, Healer and DPS (`party.roleTags`). The tags are written when a summary is asked for, so
+      it grays with the rest.
+- **Tooltip** (`tooltip.*`). Every row but the first is grayed while *Show in unit tooltips* is off, and each
+  calls `NS.UnitTip.ApplySettings`.
+  - *General*
+    - *Players you know*: Show in unit tooltips (`tooltip.enabled`), Show in combat (`tooltip.combat`), Only
+      while holding (`tooltip.modifier`, a dropdown: No key `none`, Shift `shift`, Ctrl `ctrl`, Alt `alt`).
+    - *Lines*: Rating (`tooltip.rating`), Tags (`tooltip.tags`), Note (`tooltip.note`), Groups together
+      (`tooltip.groups`), Last seen (`tooltip.seen`), Gear and talents (`tooltip.gear`), Raider.IO score
+      (`tooltip.raiderio`, Retail only: the row carries `clients = { "retail" }`).
 - **Recruit**
   - *Message*: Recruit message (`recruit.message`, an edit box at full width).
 - **Data**
@@ -63,7 +83,7 @@
 
 ## Builder's calls (BW-SETTINGS)
 
-- The spec's six pages are sidebar pages, each with its own tab strip, so a player finds a subject by
+- The spec's six pages, and the two the party summary and the unit tooltip added (#6, #5), are sidebar pages, each with its own tab strip, so a player finds a subject by
   its page name.
 - *Replace /who output* and *Open beside the Who list* sit on the Search page, beside the search's own
   reply timeout: both change what a typed `/who` does. The Hooks page holds the popup card's four ways in.
@@ -72,7 +92,11 @@
   stays the timeout plus 2) and *Re-inspect delay* (`NS.Inspect.TTL`, 3600 seconds). Both are cached
   on those fields by `NS.PageRows.ApplyCache` (options-ui-§29): the rows' onChange, `OnInitialize`
   and every profile event call it. The three switches a nearby inspect needs are cached beside them as one
-  flag, `NS.Inspect.NEARBY_ON`, since every nameplate asks it.
+  flag, `NS.Inspect.NEARBY_ON`, since every nameplate asks it. `ApplyCache` also calls
+  `NS.UnitTip.ApplySettings`, so a profile event reaches the unit tooltip as a Tooltip row does.
+- The two added pages' headings and rows follow the approved mockup
+  (`docs/superpowers/specs/2026-12-26-party-summary-mockups.html`). Their sidebar name is *Party Summary*, with
+  the capital options-ui-§21 asks of a page name.
 - The retention is account-wide, like the history it prunes (the owner's ruling of 2026-12-25; it began in the
   profile, where the profile with the shortest value decided every prune). Its rows write `global.retention`,
   a profile reset or copy leaves them alone, and schema step 3 lifted the old profile values (the longest wins).

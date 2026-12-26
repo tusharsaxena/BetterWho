@@ -251,6 +251,6 @@ settings\OptionsSetup.lua
 settings\General.lua
 # LOAD-BEARING: NS.PageRows, read by settings/Pages.lua at FILE SCOPE; the feature pages' rows.
 settings\PageRows.lua
-# The six feature pages, between General and Profiles (registration order).
+# The eight feature pages, between General and Profiles (registration order).
 settings\Pages.lua
 settings\Profiles.lua

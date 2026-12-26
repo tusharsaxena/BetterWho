@@ -8,7 +8,7 @@ Documentation map lists; this file keeps a summary and one link per topic.
 Ka0s Better Who is a better `/who` for Retail and WoW Forever: a search window over the game's `/who`,
 a history of every player sighting (from `/who` and the open world, one per player per zone per hour,
 pruned after 30 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a popup card on the game's player names and menus, and four tabs: Search (which also keeps the saved
-and recent searches), Guilds, History and Insights. Around them: the settings (General and six feature
+and recent searches), Guilds, History and Insights. Around them: the settings (General and eight feature
 pages), the slash commands, the launcher, test mode with its sample world, the simulator's three
 scenarios and the diagnostics report.
 
@@ -59,7 +59,7 @@ the per-client capital cities and statistics; `locales/` the enUS strings. Load 
 ## Settings Schema
 
 `BetterWhoDB` (AceDB) holds the profile (enabled, scale, alpha, locked, the fade, the window's fold,
-the skin, the capture switches (*Inspect automatically*, *Read statistics when inspecting* and *Ignore nameplates in capital cities* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message and the hook switches (*Replace /who output*, *Open beside the Who list*); the six feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
+the skin, the capture switches (*Inspect automatically*, *Read statistics when inspecting* and *Ignore nameplates in capital cities* among them), cooldown, re-inspect delay and never-record zones, the search's reply timeout, the recruit message, the hook switches (*Replace /who output*, *Open beside the Who list*), the party summary's rules (`party`) and the unit tooltip's (`tooltip`); the eight feature pages that set them are in [settings-panel.md](settings-panel.md)) and a global part (`schemaVersion`, the
 minimap table, the account-wide retention rules and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you, their last inspect and their statistics; the talent layouts all players share, `talentLayouts`; each of the player's own characters' class, `charClass`; and the saved and recent searches, `saved` and `recentSearches`, written by `modules/Saved.lua` alone). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
