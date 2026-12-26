@@ -14,29 +14,29 @@ theme, and a retired number is never reused.
 |---|---|---|---|
 | INSTALL-1..6 | Install | Both | Load on both clients, the first-run skin picker, the upgrade of an older history |
 | SLASH-1..3 | Slash | Both | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
-| WINDOW-1..12 | Window | Both | Toggle, position, size, lock, fold, the key binding, the tabs and the two panes, docked beside the Who list |
+| WINDOW-1..14 | Window | Both | Toggle, position, size, lock, fold, the key binding, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size |
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
-| SEARCH-1..10 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches, the narrow bar, a drag on the start page |
+| SEARCH-1..15 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..14 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect |
-| HIST-1..12 | History tab | Both | Every sighting, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view |
-| INS-1..7 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the shading, the tile captions |
-| GLD-1..8 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix |
-| SAVED-1..13 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin on WoW Forever |
+| CARD-1..26 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents |
+| HIST-1..18 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row |
+| INS-1..12 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections |
+| GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
+| SAVED-1..15 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
-| SETTINGS-1..14 | Feature pages | Both | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults |
-| TEST-1..14 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it |
-| SIM-1..8 | Simulator | Both | The simulator's panel, the Sim mode row, the three scenarios, the refusals, a forgotten player, a stop on the start page |
+| SETTINGS-1..19 | Feature pages | Both | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch |
+| TEST-1..16 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the popup and the windows over the cards |
+| SIM-1..9 | Simulator | Both | The simulator's panel, the Sim mode row, the three scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
-| CAPTURE-1..5 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect |
-| GROUPS-1..2 | Groups | Both | Groups with you: entries opened and closed, loot other members receive |
-| INSPECT-1..11 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them |
+| CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
+| GROUPS-1..3 | Groups | Both | Groups with you: entries opened and closed, loot other members receive, where each happened |
+| INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
-| POPUP-1..8 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for |
-| HOOKS-1..4 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log |
+| POPUP-1..9 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen |
+| HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..5 | Tooltips | Both | Every control of the window, the cards and the Build window answers a hover |
 | DIAG-1..2 | Diagnostics | Both | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
@@ -73,21 +73,21 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Upgrade a real older history. Log out, put a `BetterWho.lua` from a build before the redesign in SavedVariables (its `schemaVersion` is 3; one whose window was small and left on the Saved tab is best) and log in. `/dump BetterWhoDB.global.schemaVersion`, then `/bwho show`.
-- **Expect:** No Lua error. The dump says 4. The window opens on Search with your saved searches listed, no smaller than 1280 x 740 (or the screen). History still holds the old sightings.
+- **Expect:** No Lua error. The dump says 4. The window opens on Search with your saved searches listed, no smaller than 1280 x 740 (or as large as the screen lets it be). History still holds the old sightings.
 - **Result:**
 
 ### INSTALL-5
 
 - **Client:** Both
-- **Do:** Right after INSTALL-4, open the cards of two people from the old history: one with several rows in History, and one with none left (a player with a note or a tag).
-- **Expect:** Each card shows a *seen* figure: at least the number of rows History has for the first, and at least 1× for the second if you ever saw them. The gear of an old inspect shows a question mark on slots it had no item for.
+- **Do:** Right after INSTALL-4, open the cards of two people from the old history: one History lists, and one it no longer does (a player with a note or a tag).
+- **Expect:** Each card shows a *seen* figure: the first one's is the number History has under Seen, and the second one's at least 1× if you ever saw them. The gear of an old inspect shows a question mark on slots it had no item for.
 - **Result:**
 
 ### INSTALL-6
 
 - **Client:** Both
-- **Do:** After INSTALL-4, make the window clearly smaller with its corner grip, `/reload`, `/bwho show`.
-- **Expect:** The window comes back at the smaller size: the raise happens once.
+- **Do:** After INSTALL-4, make the window as small as it goes with its corner grip, `/reload`, `/bwho show`.
+- **Expect:** The grip stops at 1200 x 660. The window comes back at that size: the raise to 1280 x 740 happens once.
 - **Result:**
 
 ## Slash
@@ -167,8 +167,8 @@ theme, and a retired number is never reused.
 ### WINDOW-8
 
 - **Client:** Both
-- **Do:** On the Search tab drag the resize grip to make the window as narrow as it goes, then wide again, in both skins you use; fold and expand it.
-- **Expect:** The list stays on the left and the card pane on the right with a rule between them; the card pane narrows a little before the list does and never overlaps it; the fold hides the tabs and both panes, and the expand brings them back.
+- **Do:** On the Search tab drag the resize grip to make the window as narrow as it goes, then wide again, in both skins you use; fold and expand it. Then set *Scale* as high as it goes, look again, and set it back.
+- **Expect:** The window stops at 1200 wide, the list on the left and the card pane on the right with a rule between them. At the high scale the card pane narrows a little before the list does and never overlaps it. The fold hides the tabs and both panes, and the expand brings them back.
 - **Result:**
 
 ### WINDOW-9
@@ -181,15 +181,15 @@ theme, and a retired number is never reused.
 ### WINDOW-10
 
 - **Client:** Both
-- **Do:** On a fresh profile (Profiles > new), `/bwho show` on a screen larger than 1280 x 740. Then set *Scale* to 1.5 and reopen it.
-- **Expect:** It opens at 1280 x 740, centered. At the larger scale it is still wholly on screen, cut to fit if it has to be.
+- **Do:** On a fresh profile (Profiles > new), `/bwho show` on a screen larger than that. Then set *Scale* to 1.5 and reopen it.
+- **Expect:** It opens at 1200 x 660, centered. At the larger scale it is still wholly on screen, cut to fit if it has to be.
 - **Result:**
 
 ### WINDOW-11
 
 - **Client:** Both
-- **Do:** Set the game to a 1365 x 768 window. With Better Who closed, open Blizzard's Who list by hand (Retail: Social > Who; WoW Forever: the Looking For Group window's Who tab). Close both, then `/bwho show`.
-- **Expect:** Better Who opens beside the list, neither covers the other, and its right edge is on screen. Opened alone afterwards it has its usual width again.
+- **Do:** With Better Who closed, open Blizzard's Who list by hand (Retail: Social > Who; WoW Forever: the Looking For Group window's Who tab), once where 1200 of width is free on its right and once on a small screen or at a high *Scale* where it is not. Close both each time, then `/bwho show`.
+- **Expect:** With the room, Better Who opens beside the list, neither covers the other, and its right edge is on screen. Without it, Better Who opens at its own place at its usual width, wholly on screen. Opened alone afterwards it is where and as wide as before.
 - **Result:**
 
 ### WINDOW-12
@@ -199,14 +199,28 @@ theme, and a retired number is never reused.
 - **Expect:** The new height is kept, and the width is the usual one, not the docked one.
 - **Result:**
 
+### WINDOW-13
+
+- **Client:** Both
+- **Do:** On a screen (or at a *Scale*) with less room than 1200 x 660, open the window and pull its corner grip a little.
+- **Expect:** The window fits the screen. The first pull moves it by as much as you pulled, with no jump to a larger size.
+- **Result:**
+
+### WINDOW-14
+
+- **Client:** Both
+- **Do:** Fold and expand the window where it was dropped, then again docked beside the Who list.
+- **Expect:** It folds to its title bar and comes back at the same size and place both times.
+- **Result:**
+
 ## Ways in
 
 ### WAYS-1
 
 - **Client:** Both
 - **Do:** On each client, with the window closed each time, open Better Who by: `/bwho show`, `/betterwho show`, `/bw show` (only without BigWigs), the key binding, the minimap button's menu (Show window), a typed `/who 60`, and Blizzard's Who list opened by hand.
-- **Expect:** No Lua error. Each one opens the same window: the slash verbs and the binding on the tab you left, a typed `/who` on the Search tab with the search running, the Who list with Better Who docked beside it. Left-clicking the minimap button opens the settings instead. `/bwho` alone opens the settings.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** No Lua error. Each one opens the same window: the slash verbs and the binding on the tab you left, a typed `/who` on the Search tab with the search running, the Who list with Better Who docked beside it where the screen has the room. Left-clicking the minimap button opens the settings instead. `/bwho` alone opens the settings.
+- **Result:**
 
 ### WAYS-2
 
@@ -228,7 +242,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Search tab: type a zone you are in (for example `z-"Orgrimmar"`) and press Enter. Click a row.
-- **Expect:** The list fills with Name, Lvl, Race, Class (names and classes in class colors), Guild, Zone and a check mark under Known for people you saw before today. The footer reads "N people found"; nothing prints in chat. The row's click puts that person in the right pane.
+- **Expect:** The list fills with Name, Lvl, Race, Class (names and classes in class colors), Guild, Zone, Seen and Info. The footer reads "N people found"; nothing prints in chat. The row's click puts that person in the right pane.
 - **Result:**
 
 ### SEARCH-2
@@ -252,37 +266,35 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Click each column header twice; pick Group by: Guild, Zone and Class; `/reload` and reopen.
-- **Expect:** The sorted column shows an up or down arrow and turns round on the second click, ties in
-  name order and blanks last; each group is headed with its name and count, the guildless last; the
-  sort and the grouping survive the reload.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** The sorted column shows an up or down arrow and turns round on the second click, ties in name order and blanks last. Seen starts with the most seen and Info with the newest inspect. Each group is headed with its name and count, the guildless last; the sort and the grouping survive the reload.
+- **Result:**
 
 ### SEARCH-5
 
 - **Client:** Both
-- **Do:** During a search past the 50 cap, watch the buttons on the progress line, then press **Stop** half way. Do it once in each of two skins.
-- **Expect:** Continue is green and shows only while a press would send something; Stop is red while the search runs; the label is readable on both. After Stop the line says "Stopped after i of n · N found", both are gone, and the people found stay.
+- **Do:** During a search past the 50 cap, watch the buttons on the progress line and hover each, then press **Stop** half way. Do it in each skin you use, EllesmereUI's too if you have it.
+- **Expect:** Continue is a see-through green and Stop a see-through red, each with a colored edge, stronger under the mouse, the label readable. Continue shows only while a press would send something, Stop while the search runs. After Stop the line says "Stopped after i of n · N found", both are gone, and the people found stay.
 - **Result:**
 
 ### SEARCH-6
 
 - **Client:** Both
 - **Do:** `/reload`, `/bwho show`, Search tab. Run a search, then clear the box and press Enter. Run another, then click the box's clear mark.
-- **Expect:** The start page shows first: Saved searches over Recent. A search replaces it with its results; Enter on an empty box and the clear mark each bring it back, with the right pane cleared.
+- **Expect:** The start page shows first: Saved searches over Recent, each under a colored band with its count, with the same columns and rows. With none saved or none recent, that part has a line of its own. A search replaces the page with its results; Enter on an empty box and the clear mark each bring it back, with the right pane cleared.
 - **Result:**
 
 ### SEARCH-7
 
 - **Client:** Both
 - **Do:** Run three different searches, one of them twice, and one as a typed `/who`. Clear the box. Press **Run** on the oldest one under Recent.
-- **Expect:** Recent lists each search once, in words, newest first, with how long ago. Run starts it, writes its text into the box and moves it to the top.
+- **Expect:** Recent lists each search once, in words, newest first, with how long ago and how many it found (with a + when you stopped it). Run starts it at once, writes its text into the box and moves it to the top.
 - **Result:**
 
 ### SEARCH-8
 
 - **Client:** Both
-- **Do:** Drag the window to its least width, then slowly wider, on the Search tab.
-- **Expect:** At the least width the box and Search keep the first row and Build…, Save, Filter and Group sit on a second one; nothing overlaps or is cut. Wider, they all go back to one row.
+- **Do:** On the Search tab set *Scale* as high as it goes, so the window is cut to the screen (or use a small screen). Set it back.
+- **Expect:** Cut narrow, the box and Search keep the first row and the other buttons sit on a second one; nothing overlaps or is cut. At the usual size they are all on one row.
 - **Result:**
 
 ### SEARCH-9
@@ -297,6 +309,41 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** On the start page, with several saved and recent searches, drag the resize grip about for a few seconds, wider, narrower, taller and shorter, then let go.
 - **Expect:** Both tables follow the drag without a stutter, their headers and cells in line. After the release every row is there and the recent list is still under the saved one.
+- **Result:**
+
+### SEARCH-11
+
+- **Client:** Both
+- **Do:** Search a zone with long and short names in it, then one with only short names.
+- **Expect:** The Name column is as wide as the longest name on the list and no wider; Guild and Zone take the rest. Nothing overlaps.
+- **Result:**
+
+### SEARCH-12
+
+- **Client:** Both
+- **Do:** Search for people you have never met. Run the same search again. Inspect one of them and look at the list again; hover their row.
+- **Expect:** The first time Seen says *new* in green for them and the footer's right side reads "N new to you". The second time they show 1× or more. The inspected one has an eye under Info, and the tooltip says when and what is known.
+- **Result:**
+
+### SEARCH-13
+
+- **Client:** Both
+- **Do:** After a search open Filter: pick a Times seen, then Inspected and Not inspected, then Clear filters.
+- **Expect:** Each narrows the list at once and sends no `/who`. *New to you* leaves only the rows that say *new*.
+- **Result:**
+
+### SEARCH-14
+
+- **Client:** Both
+- **Do:** Start a search past the 50 cap and press **Clear** while Continue is offered. Start another and press **Clear** while it still waits for the reply.
+- **Expect:** Each time the search stops, the box is empty, the filters are gone and the start page shows, the stopped search first under Recent. The late reply brings no results back. With nothing left to clear the button is grayed.
+- **Result:**
+
+### SEARCH-15
+
+- **Client:** Both
+- **Do:** On the start page, under Recent: press **Save** on a row, then its remove mark. Press **Clear all**, answer No, then again and Yes.
+- **Expect:** Save opens the Build window with the search filled in, asking for a name. The mark takes that one row away at once. Clear all asks; No keeps the list and Yes empties it. The saved searches stay.
 - **Result:**
 
 ## Build window
@@ -363,15 +410,15 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have grouped with and inspected. On Retail do it with Raider.IO loaded.
-- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank; tags; four figures (seen, last seen, known for, item level); Gear; Talents; PvP; Whereabouts; Raider.IO (Retail only); With you; Your note; the buttons. A part with nothing to show is left out.
+- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Statistics; PvP; Whereabouts; Raider.IO (Retail only); Interactions; Your note; the buttons. A part with nothing to show is left out; Interactions says so when there are none.
 - **Result:**
 
 ### CARD-2
 
 - **Client:** Both
 - **Do:** Click the note line, type a note, press Enter; edit it again and press Escape; edit it once more and click elsewhere. Press **+ tag**, type `healer`, pick Good; add a second tag with Caution; click a tag and pick Remove. `/reload` and reopen the card.
-- **Expect:** Enter saves, Escape puts the stored note back, clicking away saves. Each tag shows in its tone's color (green, amber); Remove takes one off. After the reload the note and the remaining tag are still there, and the player shows as Known in a search.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** Enter saves, Escape puts the stored note back, clicking away saves. Each tag shows in its tone's color (green, amber); Remove takes one off. After the reload the note and the remaining tag are still there, and a search that finds the player shows a number under Seen, not *new*.
+- **Result:**
 
 ### CARD-3
 
@@ -383,7 +430,7 @@ theme, and a retired number is never reused.
 ### CARD-4
 
 - **Client:** Both
-- **Do:** In test mode, on the Search tab, click *Samplefox*, the one player with no check mark under Known.
+- **Do:** In test mode, on the Search tab, click *Samplefox*, the one player with *new* under Seen.
 - **Expect:** No Lua error. The card is the short one: the name, "Never seen", the note and the buttons, with no figures and no gear.
 - **Result:**
 
@@ -425,29 +472,29 @@ theme, and a retired number is never reused.
 ### CARD-10
 
 - **Client:** Retail
-- **Do:** Target a max-level player in range out of combat, wait five seconds and open their full card, then their popup. Hover each talent row and the popup's Talents line. If you can, inspect the same player in the game's window and compare.
-- **Expect:** Talents is headed by the specialization and the hero tree. Under it are the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of the 80 points spent". The popup has the same heading on one line, with every tree in its tooltip. The points match the game's talent window.
+- **Do:** Target a max-level player in range out of combat, wait five seconds and open their full card, then their popup. Hover each talent row. If you can, inspect the same player in the game's window and compare.
+- **Expect:** Talents is headed like "Fury Warrior". Under it are the class, the specialization and the hero tree, each with its points and a thin bar, the specialization with its icon. A row's tooltip reads like "Arms: 33 of the 80 points spent". The popup has the same section. The points match the game's talent window.
 - **Result:**
 
 ### CARD-11
 
 - **Client:** WoW Forever
 - **Do:** Target a player of level 10 or more in range out of combat, wait five seconds and open their full card, then their popup. Inspect the same player in the game's window and compare.
-- **Expect:** Talents is headed by the split, like "31 / 20 / 0". Under it are the class's three trees with icon, points and bar. The popup has the split on one line. The numbers match the game's window, in its order (probe P-TALENTS). There is no Copy button.
+- **Expect:** Talents is headed by the class and the split, like "Hunter 31/0/20", a tree with no points as 0. Under it are the class's three trees with icon, points and bar. The popup has the same section. The numbers match the game's window, in its order. **Copy** is there only when the client gave a loadout string (probe P-LOADOUT).
 - **Result:**
 
 ### CARD-12
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have targeted in range out of combat, someone who plays PvP. Compare the PvP section with the PvP tab of the game's inspect window.
-- **Expect:** Retail: honor level, lifetime kills and each rating they have, none at 0. WoW Forever: the rank with its title, like "5 · Sergeant", and lifetime kills. The figures match the game's window (probe P-PVP). The popup has no PvP lines.
+- **Expect:** Retail: honor level, lifetime kills and each rating they have, none at 0. WoW Forever: the rank with its title, like "5 · Sergeant", and lifetime kills. The figures match the game's window (probe P-PVP). The popup has the same lines.
 - **Result:**
 
 ### CARD-13
 
 - **Client:** Both
-- **Do:** In test mode open the cards of *Samplehunter*, *Sampleblade*, *Mockflame*, *Samplemender* and *Mockshield*, at the window's usual width and at its least. Hover each header.
-- **Expect:** At the usual width Sampleblade and Mockflame wear their titles, one before the name and one after, and Samplehunter's is too long, so the plain name shows. At the least width Sampleblade and Mockflame show the plain name too. At both widths a title shows whole or not at all and nothing runs over the edge. Samplemender has gear but no title, rank, talents, PvP or M+ tag. Each header's tooltip has the whole name with its title and the guild with its rank.
+- **Do:** In test mode open the cards of *Samplehunter*, *Sampleblade*, *Mockflame*, *Samplemender* and *Mockshield* in the window at its usual size, then at the highest *Scale*, where it is cut to the screen. Hover each header.
+- **Expect:** A title shows whole, before or after the name, or not at all: where it does not fit, the plain name shows. Nothing runs over the edge at either size. Samplemender has gear but no title, rank, talents, PvP or M+ tag. Each header's tooltip has the whole name with its title and the guild with its rank.
 - **Result:**
 
 ### CARD-14
@@ -457,13 +504,97 @@ theme, and a retired number is never reused.
 - **Expect:** After the first inspect only Gear says when it was inspected. After the second Gear's time is new, and PvP says "inspected" with the first one's age on its right. Talents has no time of its own, since the game's window gave them again. Pressing Inspect once more takes PvP's time away.
 - **Result:**
 
+### CARD-15
+
+- **Client:** Both
+- **Do:** In both skins open the cards of a player with a guild and one without, on the full card and the popup. Look at the class mark and the name.
+- **Expect:** The mark's top edge is level with the top of the name's capital letters, in all of them.
+- **Result:**
+
+### CARD-16
+
+- **Client:** Both
+- **Do:** Press the mark in the full card's top right corner.
+- **Expect:** The popup opens for the same player. The popup has no such mark, and both stay in use.
+- **Result:**
+
+### CARD-17
+
+- **Client:** Both
+- **Do:** Open the full card and the popup of a player you have inspected and grouped with. Compare them from top to bottom.
+- **Expect:** The same sections in the same order with the same figures. Only the full card has **+ tag**.
+- **Result:**
+
+### CARD-18
+
+- **Client:** Both
+- **Do:** On the card of someone you have grouped with, press **See all** beside Interactions. Try All, Groups and Loot; hover an item.
+- **Expect:** "Better Who · Interactions with <name>" opens over the card. Newest first, each line has the date and time, what it was, the details and where, with the sub-zone. A line from before this version shows only its zone, or a dash. The filters narrow it. An item shows its own tooltip with the whole place as its last line.
+- **Result:**
+
+### CARD-19
+
+- **Client:** Both
+- **Do:** Inspect a player whose talents you can also see in the game's own window, and press **See talents**. On Retail take one with a hero tree and one of a class with a wide tree.
+- **Expect:** Each tree stands beside the others with its talents where the game's window has them, rank over most ranks, the ones not taken dimmed, and each talent's own tooltip. The ranks match. Retail: the class, the specialization and the hero tree in use, the right one of each choice, no other specialization's talents, all inside the window (WoW Forever: probe P-NODES).
+- **Result:**
+
+### CARD-20
+
+- **Client:** Both
+- **Do:** With the Better Who window showing a card and a popup open beside it: press **See all** on the window's card and close the popup, then close the window. Open both again, press **See all** on the popup and close the window, then close the popup. Last, press **See talents** on the window's card and fold the window.
+- **Expect:** Each window over the cards closes with the window its card is in, and stays when the other one closes. Folding the Better Who window closes the talents.
+- **Result:**
+
+### CARD-21
+
+- **Client:** Both
+- **Do:** Open See talents for a player last inspected before this version. Then inspect them and look again. Have them change talents within the same specialization, inspect them again and look once more.
+- **Expect:** At first each tree has its points and one line says the talents are read at the next inspect. After the inspect the talents are there, in the open window too. After the change the new talents show, or that line, never the old ones under the new date.
+- **Result:**
+
+### CARD-22
+
+- **Client:** Both
+- **Do:** On the card of an inspected player press **See all** beside Statistics.
+- **Expect:** The card has up to three lines. The window has Character, Combat, and Dungeons and raids on the left, Skills and Boss kills on the right, each boss with its place and count, only lines there are. A long list scrolls with the wheel, and the foot says when they were inspected.
+- **Result:**
+
+### CARD-23
+
+- **Client:** Both
+- **Do:** Open the Better Who window, a popup, and from the popup **See all**. Press Escape three times. Then open See talents, See all of another section, and the Build window in turn.
+- **Expect:** The first Escape closes the See all window alone; the next ones close what is under it. Opening one of these windows closes the one before.
+- **Result:**
+
+### CARD-24
+
+- **Client:** Both
+- **Do:** With `/console taintLog 1` on, in combat: open each of the three windows from a card, drag it, and close it by its mark and by Escape. `/reload` and open one again.
+- **Expect:** No Lua error and no blocked-action error, and `Logs\taint.log` names no BetterWho line. A dragged window opens where you left it until the reload, then in the center.
+- **Result:**
+
+### CARD-25
+
+- **Client:** Both
+- **Do:** Open each of the three windows and switch skins with `/bwho skin`.
+- **Expect:** The open window takes the new skin at once, every line readable.
+- **Result:**
+
+### CARD-26
+
+- **Client:** Both
+- **Do:** `/reload`. Without opening the Better Who window, shift-click a name in chat, press **See all** on the popup, then open the window with the minimap button. Press **See all** on the popup again, then Escape.
+- **Expect:** Opening the window for the first time closes the See all window. The Escape closes the See all window alone; the popup and the Better Who window stay.
+- **Result:**
+
 ## History tab
 
 ### HIST-1
 
 - **Client:** Both
 - **Do:** After some play, `/bwho show`, History tab. Click a row.
-- **Expect:** One row per sighting, newest first: When (date and time), Player, Lvl, Race, Class, Guild, Zone with the sub-zone after it in a muted color, Source, Seen by. A level gained since the sighting before has a green up mark. The footer counts sightings, players and the database size. The click shows the card.
+- **Expect:** Each player once, last seen first: Last seen (date and time), Player, Lvl, Race, Class, Guild, Zone with the sub-zone after it in a muted color, Seen, Info. A level gained since the sighting before has a green up mark. The footer counts players, then sightings, and the database size. The click shows the card.
 - **Result:**
 
 ### HIST-2
@@ -479,35 +610,26 @@ theme, and a retired number is never reused.
 ### HIST-3
 
 - **Client:** Both
-- **Do:** Pick Group: Player, then Guild, Zone, Day and Source; click a group head twice; click a column
-  header twice.
-- **Expect:** Each group is headed with a summary: a player's reads "Name · N sightings · first <age> ago"
-  and "41 to 60" when they leveled; others read "Label · N sightings · P players", the blank group last
-  and days newest first. A head's click folds its rows away and the second brings them back. The sorted
-  column shows its arrow and turns round.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** Pick Group: Guild, then Zone, Day and Source; click a group head twice; click a column header twice.
+- **Expect:** There is no Group by player. No player is listed twice. Each head reads "Label · N players · M sightings", the blank group last and days newest first. A head's click folds its rows away and the second brings them back. The sorted column shows its arrow and turns round.
+- **Result:**
 
 ### HIST-4
 
 - **Client:** Both
-- **Do:** Set a filter and Group: Player, press Save, `/reload`, reopen History. Change a filter, press
+- **Do:** Set a filter and Group: Guild, press Save, `/reload`, reopen History. Change a filter, press
   Clear. Press Reset, `/reload`, reopen. In test mode (`/bwho test`) press Save.
 - **Expect:** After the first reload the saved view is back; Clear returns to it; after Reset and the
-  second reload the tab opens on every sighting, newest first, ungrouped. An unsaved change never
+  second reload the tab opens on everyone, last seen first, ungrouped. An unsaved change never
   survives a reload. In test mode Save says it is off and changes nothing.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Result:**
 
 ### HIST-5
 
 - **Client:** Both
-- **Do:** Right-click a row: try Open card, Whisper, Delete sighting and Forget player (answer No). Press
-  Export, pick Current view and CSV, then All data and TSV.
-- **Expect:** Open card shows the card; Whisper opens the chat box with the whisper ready and sends
-  nothing; Delete sighting removes that one row and the footer's total drops by one; Forget player asks
-  first. Export opens the export window over Better Who and its copy window holds the rows on show (or
-  every sighting for All data) with a header line: Date, Time, Player, Level, Level up, Race, Class,
-  Guild, Zone, Sub-zone, Source, Seen by.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** Right-click a row: try Open card, Whisper and Forget player (answer No). Press Export, pick Current view and CSV, then All data and TSV.
+- **Expect:** Open card shows the card; Whisper opens the chat box with the whisper ready and sends nothing; Forget player asks first. Export opens the export window over Better Who and its copy window holds one line for each player on show (or for everyone with All data) under a header line, with Seen and Inspected among the columns.
+- **Result:**
 
 ### HIST-6
 
@@ -519,8 +641,8 @@ theme, and a retired number is never reused.
 ### HIST-7
 
 - **Client:** Both
-- **Do:** Make the window narrow, then hover a row with a cut guild or zone, and a row with nothing cut.
-- **Expect:** The tooltip has the player's name in class color, the full date, and each cut cell in full. A row with nothing cut lists no cells.
+- **Do:** Hover a row with a cut guild or zone, and a row with nothing cut.
+- **Expect:** The tooltip has the player's name in class color, the full date, each cut cell in full, and at the usual size how and by which character they were seen. For an inspected player it also says when, and what is known. A row with nothing cut lists no cut cells.
 - **Result:**
 
 ### HIST-8
@@ -555,7 +677,49 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On a build before the redesign, sort History by Sub-zone, press Save and log out. Update, log in and open History.
-- **Expect:** No Lua error. The saved view opens sorted by Zone, its filters kept. (A view sorted by Date or Time opens sorted by When.)
+- **Expect:** No Lua error. The saved view opens sorted by Zone, its filters kept. (A view sorted by Date or Time opens sorted by Last seen; one grouped by Player opens ungrouped.)
+- **Result:**
+
+### HIST-13
+
+- **Client:** Both
+- **Do:** In the search box type a zone where you have seen the same player several times.
+- **Expect:** The player is listed once, at their newest sighting in that zone, with their level then.
+- **Result:**
+
+### HIST-14
+
+- **Client:** Both
+- **Do:** Widen the window slowly from its least size to the width of the screen.
+- **Expect:** At 1200 there is no Source and no Seen by column. When there is room for both they come together, with even gaps and no cut header.
+- **Result:**
+
+### HIST-15
+
+- **Client:** Both
+- **Do:** With History open, inspect someone on the list. Click the Info header twice, then Seen twice.
+- **Expect:** A few seconds later their row has an eye under Info. The first click puts the newest inspects, and then the most seen, first; the second turns it round.
+- **Result:**
+
+### HIST-16
+
+- **Client:** Both
+- **Do:** Pick Times seen: 5 or more and Inspected. Save, `/reload`, and press Reset.
+- **Expect:** Both buttons are outlined and the list has only such players. The view is back after the reload; Reset clears it.
+- **Result:**
+
+### HIST-17
+
+- **Client:** Both
+- **Do:** Pick a player, then scroll, sort and group the list. Look at Search and Guilds with a row picked too, in both skins.
+- **Expect:** The picked row alone has a black ground with an outline in the accent color and a thick left edge, its class color still readable. A group head never has it.
+- **Result:**
+
+### HIST-18
+
+- **Client:** Both
+- **Do:** Right-click a player seen more than once and pick **Delete the sighting of** them.
+- **Expect:** The player stays, now at the sighting before that one. The footer's sightings drop by one.
 - **Result:**
 
 ## Insights tab
@@ -564,7 +728,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** At the default window size, open Insights after some play. Hover a tile and a heatmap cell.
-- **Expect:** No right pane. Eight tiles in one row, Players by class beside Players by level, the heatmap across the width under them, Top zones beside Top guilds, then By source. A cell names its day, hour and count. Opening the tab never hitches.
+- **Expect:** No right pane. Eight tiles in one row, the heatmap across the width under them, then class, level and source side by side, most grouped players and guilds, top zones and guilds, race and talents, and new players per day beside sightings by your character. The headings of a row line up. A cell names its day, hour and count. Opening the tab never hitches.
 - **Result:**
 
 ### INS-2
@@ -580,8 +744,8 @@ theme, and a retired number is never reused.
 ### INS-3
 
 - **Client:** Both
-- **Do:** Set a filter on Insights, press Save, `/reload`, reopen. Change a filter, press Clear. Press Reset, `/reload`, reopen. Click the most seen tile.
-- **Expect:** After the first reload the saved filter is back; Clear returns to it; after Reset every figure covers every sighting. The tile opens that player's card on the History tab.
+- **Do:** Set a filter on Insights, press Save, `/reload`, reopen. Change a filter, press Clear. Press Reset, `/reload`, reopen. Click the most seen tile, go back, and click a bar under Most grouped players.
+- **Expect:** After the first reload the saved filter is back; Clear returns to it; after Reset every figure covers every sighting. The tile and the bar each open that player's card on the History tab.
 - **Result:**
 
 ### INS-4
@@ -598,22 +762,57 @@ theme, and a retired number is never reused.
 ### INS-5
 
 - **Client:** Both
-- **Do:** On Insights drag the window to its least width, scroll to the bottom, then widen it.
-- **Expect:** Narrow: the tiles go four to a row and the charts one under the other, nothing overlapping. Widened, the two columns come back and the page is not left scrolled past its end.
+- **Do:** On Insights set *Scale* as high as it goes, so the window is cut to the screen (or use a small screen). Scroll to the bottom, then set it back.
+- **Expect:** Cut under 900 wide, the tiles go four to a row and the charts one under the other, nothing overlapping. At the usual size the columns come back and the page is not left scrolled past its end.
 - **Result:**
 
 ### INS-6
 
 - **Client:** Both
 - **Do:** In test mode on Insights, look at the heatmap, then switch skins with `/bwho skin` and look again. Close the picker.
-- **Expect:** Evenings are bright, daytime is dim and the small hours are nearly bare, in several shades. After each switch the shades are still there in the new skin's color, never one flat block.
+- **Expect:** Quiet hours are green, the middle yellow and the busiest red; an hour with nothing is nearly bare. "Fewer" and "More" stand at the two ends of a small legend at the heading's right, clear of the heading. After each switch the colors are still told apart.
 - **Result:**
 
 ### INS-7
 
 - **Client:** Both
-- **Do:** On Insights drag the window slowly narrower and stop just before the tiles go from one row to two.
+- **Do:** At the window's least size (1200 x 660), look at the eight tiles, then at the highest *Scale*.
 - **Expect:** Under each of the eight tiles the caption is whole, on a second line where it needs one, and touches neither its figure nor the next tile.
+- **Result:**
+
+### INS-8
+
+- **Client:** Both
+- **Do:** Hover a green, a yellow, a red and an empty cell of the heatmap.
+- **Expect:** Each has a readable tooltip with the day, the hour and the count.
+- **Result:**
+
+### INS-9
+
+- **Client:** Both
+- **Do:** Look at the bar charts, then change a filter so their order changes. Do it in both skins.
+- **Expect:** The labels are readable, and white but for the names of grouped players and of your own characters, which have their class colors. A class's and a talent tree's (or spec's) bar has its class color, each level band and each source a color of its own that stays with it when the order changes, zones and guilds one color each chart.
+- **Result:**
+
+### INS-10
+
+- **Client:** Both
+- **Do:** Set a Class you have neither grouped with nor inspected.
+- **Expect:** The group and talent sections keep their heading over one muted line. Nothing moves out of line.
+- **Result:**
+
+### INS-11
+
+- **Client:** Both
+- **Do:** With several inspected players, read the talents section.
+- **Expect:** WoW Forever: "Most played talent trees (inspected)" with names like "Frost (Mage)". Retail: "Most played specs (inspected)" with specialization names.
+- **Result:**
+
+### INS-12
+
+- **Client:** Both
+- **Do:** Hover the columns of New players per day, then read Sightings by your character after playing two characters.
+- **Expect:** Fourteen columns, today at the right, each hover with its date and count, the date labels readable. Each of your characters is named in its class color.
 - **Result:**
 
 ## Guilds tab
@@ -623,11 +822,11 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** After some play (a few `/who` searches, a walk through a capital), `/bwho show`, Guilds tab. Click
   each column header twice; pick Seen: Any time, then Last 7 days; type part of a guild's name in the filter.
-- **Expect:** "No guild (recruit)" on top, then every guild seen with Seen, Lvl <cap>, Active 7 d and Last
-  seen ("now", "2 h", "3 d"); the footer reads "N guilds · P players". A header click sorts by that column
+- **Expect:** "No guild (recruit)" on top, then every guild seen with Seen, Lvl <cap>, Active 7 d,
+  Grouped, Usual zone and Last seen ("now", "2 h", "3 d"); the footer reads "N guilds · P players". A header click sorts by that column
   and a second turns it round (arrow on the header). The Seen window narrows every count and drops a guild
   nobody was seen in; the filter narrows the list and No guild stays on top. Opening the tab never hitches.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Result:**
 
 ### GLD-2
 
@@ -695,6 +894,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Pick a guild with members of several classes and move the mouse along the Class mix bar.
 - **Expect:** Each color names its class with "n of N members seen (x%)". The names under the bar are in the same class colors.
+- **Result:**
+
+### GLD-9
+
+- **Client:** Both
+- **Do:** Click the Grouped and the Usual zone headers twice each. Then widen the window to the width of the screen.
+- **Expect:** Each sorts and turns round. At the least size normal guild and zone names are not cut. Wider, Guild and Usual zone stop growing and the counts spread out.
 - **Result:**
 
 ## Saved searches
@@ -765,8 +971,8 @@ theme, and a retired number is never reused.
 ### SAVED-10
 
 - **Client:** Both
-- **Do:** In test mode select *Guild check*, then drag the window to its least height.
-- **Expect:** The new names shrink to a short list that scrolls, and Remind me on login and Pin to the Filter menu stay inside the pane.
+- **Do:** In test mode select *Guild check*, then drag the window to its least height, and look again at the highest *Scale*.
+- **Expect:** The new names shrink to a list that scrolls when there is no room for all, and Remind me on login and Pin to the Filter menu stay inside the pane.
 - **Result:**
 
 ### SAVED-11
@@ -788,6 +994,20 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** On the Search tab open **Filter** and click a saved search pinned to it (SAVED-5).
 - **Expect:** The search runs and the menu closes. No "blocked from an action" message and no `ADDON_ACTION_BLOCKED` error.
+- **Result:**
+
+### SAVED-14
+
+- **Client:** Both
+- **Do:** On a saved search's row press Edit and close the window. Press the row's remove mark, answer No, then again and Yes.
+- **Expect:** Edit opens the Build window on that search. The mark asks first; No keeps the search and Yes removes it, and the right pane does not show it any more.
+- **Result:**
+
+### SAVED-15
+
+- **Client:** WoW Forever
+- **Do:** Press **Run** on a saved row and on a recent row, with a search past the 50 cap among them, and go on with **Continue**.
+- **Expect:** Each press sends its `/who`. No "blocked from an action" message and no `ADDON_ACTION_BLOCKED` error.
 - **Result:**
 
 ## Launcher
@@ -848,9 +1068,9 @@ theme, and a retired number is never reused.
 ### SETTINGS-3
 
 - **Client:** Both
-- **Do:** Capture > General: untick *Record in capital cities*, walk around Stormwind City (Orgrimmar on the Horde) near other players, then open the History tab. Tick it again.
-- **Expect:** No new sightings in the city while it is off; new ones once it is back on.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** Capture > General: untick *Record in capital cities*, stand in Stormwind City (Orgrimmar on the Horde) near other players and target two of them, then open the History tab. Tick it again and target two others.
+- **Expect:** *Ignore nameplates in capital cities* is grayed while it is off, and nobody met in the city is added. Once it is back on, the two you target are.
+- **Result:**
 
 ### SETTINGS-4
 
@@ -862,9 +1082,9 @@ theme, and a retired number is never reused.
 ### SETTINGS-5
 
 - **Client:** Both
-- **Do:** Add a zone to Never record and set *Sighting cooldown* to 600, then press the Capture page's **Defaults**; press No, then press it again and press Yes.
-- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list and puts the cooldown back to 3600.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** Add a zone to Never record, set *Sighting cooldown* to 600 and untick *Ignore nameplates in capital cities*, then press the Capture page's **Defaults**; press No, then press it again and press Yes.
+- **Expect:** The first press asks, naming the Never record list; No changes nothing; Yes empties the list, puts the cooldown back to 3600 and ticks *Ignore nameplates in capital cities*.
+- **Result:**
 
 ### SETTINGS-6
 
@@ -884,7 +1104,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Card > Gear: untick *Inspect automatically*, target another player out of combat and open their full card from Search or History; then press **More** > Inspect. Untick Capture > *Record in the open world* and look at the Gear tab again.
-- **Expect:** No automatic inspect while it is off (Gear stays as it was), but Inspect still fills it. *Inspect nearby players* and *Re-inspect delay* are grayed while Inspect automatically is off, and all three while Record in the open world is off.
+- **Expect:** No automatic inspect while it is off (Gear stays as it was), but Inspect still fills it. *Inspect nearby players*, *Read statistics when inspecting* and *Re-inspect delay* are grayed while Inspect automatically is off, and all four while Record in the open world is off.
 - **Result:**
 
 ### SETTINGS-9
@@ -911,7 +1131,7 @@ theme, and a retired number is never reused.
 ### SETTINGS-12
 
 - **Client:** Both
-- **Do:** Data > History: read the readout under the three rows, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
+- **Do:** Data > History: read the readout under the three rows; the clean-up's line and button stand between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
 - **Expect:** The readout shows people, sightings and the database size. The question says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with a note or a tag, and their notes and tags are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
 - **Result:**
 
@@ -928,6 +1148,41 @@ theme, and a retired number is never reused.
 - **Do:** On one character, set Data > *Keep sightings for* to 45. Log in on another character (or switch profile in Profiles) and open Data > History. Then press Profiles' reset and look again.
 - **Expect:** Both characters and both profiles show 45: the retention is shared by every character, and a profile reset leaves it at 45. Each row's tooltip says it is shared by every character. After the update from an older build, the rows show the longest value any of your profiles had.
 - **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+
+### SETTINGS-15
+
+- **Client:** Both
+- **Do:** With the defaults, stand in a capital city with nameplates on for a minute, then open History. Target a player there and mouse over another. Untick Capture > General > *Ignore nameplates in capital cities*, walk through the crowd and look again. Tick it.
+- **Expect:** At first no new row has that city from a nameplate; the two you pointed at are added. Unticked, the crowd is recorded. Outside the capitals nameplates count either way.
+- **Result:**
+
+### SETTINGS-16
+
+- **Client:** Both
+- **Do:** Data > History, with nameplate sightings from a capital in your history (SETTINGS-15 leaves some): press **Clean up capital nameplates**, answer No, press it again and answer Yes. Press it a third time.
+- **Expect:** After a moment a question names the sightings and the players. No changes nothing. Yes prints how many went and the readout drops; players with a note, a tag, a group, an inspect or a contacted mark stay. The third press says there is nothing to clean up and asks nothing.
+- **Result:**
+
+### SETTINGS-17
+
+- **Client:** Both
+- **Do:** Press **Clean up capital nameplates** in combat, and in test mode. Then press it out of combat, enter combat with the question up, and answer Yes.
+- **Expect:** One line refuses each time, and nothing is removed.
+- **Result:**
+
+### SETTINGS-18
+
+- **Client:** Both
+- **Do:** With a large history (a few weeks in busy cities), accept the clean-up and keep moving while it works.
+- **Expect:** No hitch. The numbers print a little later.
+- **Result:**
+
+### SETTINGS-19
+
+- **Client:** Both
+- **Do:** Card > Gear: untick *Read statistics when inspecting*, target a player not inspected in the last hour, wait ten seconds and read `/bwho diagnostics`. Tick it and target another.
+- **Expect:** Unticked, `statistics asked` does not grow and the card has gear and no Statistics. Ticked, it grows by one.
+- **Result:**
 
 ## Test mode
 
@@ -1031,6 +1286,20 @@ theme, and a retired number is never reused.
 - **Expect:** A real search runs, and the box keeps the text that was searched, while it runs and after the reply.
 - **Result:**
 
+### TEST-15
+
+- **Client:** Both
+- **Do:** In test mode press **Pop out** on a sample player's card, then on the popup **See all** beside Interactions and beside Statistics, and **See talents**. Right-click the strip of the last one and choose **End test**. Do the same with the popup's strip.
+- **Expect:** The popup and each of the three windows have the amber test strip right under the title bar, its words readable, nothing under it cut off. Its menu opens over the window. End test ends test mode and closes the windows that showed sample players.
+- **Result:**
+
+### TEST-16
+
+- **Client:** Both
+- **Do:** Open the popup of a real player you have seen (shift-click). Turn test mode on with `/bwho test`, then off.
+- **Expect:** While test mode is on the popup has the test strip and the player reads as never seen. Off again, the strip is gone and the player's own figures are back.
+- **Result:**
+
 ## Simulator
 
 ### SIM-1
@@ -1058,8 +1327,8 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** `/bwho sim start world` and let it play; watch the History tab.
-- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, the mouseover, one level-up (marked in History) and six in Ironforge. After `/bwho sim stop` none of them is in your history.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, the mouseover, one level-up (marked in History) and six in another zone. After `/bwho sim stop` none of them is in your history.
+- **Result:**
 
 ### SIM-5
 
@@ -1087,6 +1356,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** `/bwho sim start who`, press Stop, clear the box and press Enter, so the start page shows. `/bwho sim stop`.
 - **Expect:** Your own saved and recent searches take the page's place at once, with an empty box and the right pane on its pick line. No Lua error.
+- **Result:**
+
+### SIM-9
+
+- **Client:** Both
+- **Do:** `/bwho sim start who`, open a simulated player's card, press **Pop out** and then **See all** on the popup.
+- **Expect:** The popup and the See all window have the cyan sim strip under the title bar. After `/bwho sim stop` both are closed.
 - **Result:**
 
 ## State
@@ -1142,15 +1418,22 @@ theme, and a retired number is never reused.
 ### CAPTURE-4
 
 - **Client:** Both
-- **Do:** Untick Card > *Inspect nearby players*. With nameplates on, walk past a player who wears a title, without targeting them. Open their card from History. Target one with a title too, then one without.
+- **Do:** Untick Card > *Inspect nearby players*. Outside a capital city, with nameplates on, walk past a player who wears a title, without targeting them. Open their card from History. Target one with a title too, then one without.
 - **Expect:** The card's name wears the title as the game writes it, before or after the name, and there is no gear and no talents: nobody was inspected. The one without a title has the plain name (probe P-TITLE on WoW Forever). Tick the setting again.
 - **Result:**
 
 ### CAPTURE-5
 
 - **Client:** Both
-- **Do:** Open the card of a guilded player you have just seen on a nameplate, and hover the header. Then `/who` someone you have never seen and open their card.
+- **Do:** Open the card of a guilded player you have just seen on a nameplate outside a capital city, and hover the header. Then `/who` someone you have never seen and open their card.
 - **Expect:** The guild line reads like "<Night Watch> · Officer" and matches the rank in the game's own tooltip or guild list. A player of the other faction has the faction named in the header's tooltip. The one from `/who` has the guild and no rank.
+- **Result:**
+
+### CAPTURE-6
+
+- **Client:** Both
+- **Do:** In a capital city join a group, inspect a player by hand, and run a `/who` for the city.
+- **Expect:** All of them are recorded there: only nameplates are ignored.
 - **Result:**
 
 ## Groups
@@ -1159,8 +1442,8 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On each client, join a group with two other players, wait two seconds, `/bwho diagnostics`; `/reload`, `/bwho diagnostics`; then have one member leave and, after a minute, leave the group yourself. `/bwho diagnostics` once more.
-- **Expect:** No Lua error. The `groups` line's `open` is the number of other members after joining and again after the reload (the reload continues the same entries), drops by one when the member leaves, and reads 0 once you are alone. (The card's *Grouped N×* tag and With you show these entries; probe P-INSTANCE.)
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** No Lua error. The `groups` line's `open` is the number of other members after joining and again after the reload (the reload continues the same entries), drops by one when the member leaves, and reads 0 once you are alone. (The card's *Grouped N×* tag and Interactions show these entries; probe P-INSTANCE.)
+- **Result:**
 
 ### GROUPS-2
 
@@ -1168,6 +1451,13 @@ theme, and a retired number is never reused.
 - **Do:** On each client, in a group, run a dungeon or kill a few creatures until another member loots an item, and loot one yourself. `/bwho diagnostics`. Retail: also inside a dungeon, with secret values in play.
 - **Expect:** No Lua error and no secret-value error. The `groups` line's `lootLines` has grown, and `loot` grew by the other members' items only: your own loot is never counted (probe P-LOOT).
 - **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+
+### GROUPS-3
+
+- **Client:** Both
+- **Do:** Form a group in a city, enter a dungeon together, and have another member loot an item. Open their card and Interactions' See all.
+- **Expect:** The group's line names the dungeon and the sub-zone, and the item's line the zone and sub-zone it dropped in.
+- **Result:**
 
 ## Inspect
 
@@ -1223,14 +1513,14 @@ theme, and a retired number is never reused.
 ### INSPECT-8
 
 - **Client:** Both
-- **Do:** Stand still in a crowded city with nameplates on, out of combat, for three minutes, targeting nobody. `/bwho diagnostics` at the start and the end. Open the cards of a few players near you.
-- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents.
+- **Do:** Stand still in a crowded place outside the capitals with nameplates on, out of combat, for three minutes, targeting nobody. `/bwho diagnostics` at the start and the end. Open the cards of a few players near you. Then do the same in a capital city.
+- **Expect:** No Lua error, no stutter, no sound and no window opens. The `nearby inspects` line's `sent` grows by about one every ten seconds and `noted` never passes 8. Some of the players near you now have gear and talents. In the capital only players already in your history are inspected, so it may not grow at all.
 - **Result:**
 
 ### INSPECT-9
 
 - **Client:** Both
-- **Do:** In the same crowd untick Card > *Inspect nearby players*, wait a minute and read `/bwho diagnostics` twice. Target someone. Tick it again.
+- **Do:** In the first of those crowds untick Card > *Inspect nearby players*, wait a minute and read `/bwho diagnostics` twice. Target someone. Tick it again.
 - **Expect:** `sent` on the `nearby inspects` line stops growing at once. The target is still inspected. Ticked again, it goes on as more nameplates appear.
 - **Result:**
 
@@ -1246,6 +1536,62 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** In a crowd, inspect a player in the game's window and keep it open for a minute: look at the gear, the PvP tab, and open their talents from it. Close it.
 - **Expect:** The window keeps showing the player you picked, its gear, figures and talents never change to someone else's and never go blank, and nothing is sent while it is open. Nearby inspects go on after you close it.
+- **Result:**
+
+### INSPECT-12
+
+- **Client:** Both
+- **Do:** `/bwho diagnostics`, then out of combat target a nearby player not inspected in the last hour, open their card and wait ten seconds. `/bwho diagnostics` again.
+- **Expect:** Gear comes first, then the talents, then Statistics, by themselves. The `statistics` line's `asked` and `stored` each grew by one, `timeouts` did not (probe P-STATS).
+- **Result:**
+
+### INSPECT-13
+
+- **Client:** Both
+- **Do:** Compare a card's gold, kills, battlegrounds and boss kills with the game's own comparison of statistics with that player.
+- **Expect:** The same figures, gold to the gold piece (probe P-GOLD). A figure the game shows as "--" is not on the card.
+- **Result:**
+
+### INSPECT-14
+
+- **Client:** Both
+- **Do:** Open the achievement window (on WoW Forever its statistics window too) and target a new player. Wait ten seconds, read `/bwho diagnostics`, close the window and read it again.
+- **Expect:** The window's page and selection do not move and `asked` does not grow while it is open. It grows within a few seconds of closing it.
+- **Result:**
+
+### INSPECT-15
+
+- **Client:** Both
+- **Do:** Target player B and at once open the game's own achievement comparison with player A.
+- **Expect:** A's figures stay on the screen, and B's card never shows A's.
+- **Result:**
+
+### INSPECT-16
+
+- **Client:** Retail
+- **Do:** Open and close the achievement window once, let Better Who inspect someone, and open it again.
+- **Expect:** It opens as always, with no Lua error.
+- **Result:**
+
+### INSPECT-17
+
+- **Client:** Both
+- **Do:** Target a player and enter combat at once. After the fight stay near them for a few seconds.
+- **Expect:** No Lua error, and nothing is asked for in combat. The statistics come after it while the player is still there.
+- **Result:**
+
+### INSPECT-18
+
+- **Client:** Both
+- **Do:** After an update of the game or on a fresh history, inspect players of several classes one after the other in a crowded place, with no other addon inspecting.
+- **Expect:** No hitch, the first of each class included. Each card has its PvP section, the first of each class too, where that player has PvP figures.
+- **Result:**
+
+### INSPECT-19
+
+- **Client:** Both
+- **Do:** In a capital city, inspect a player from their card and press **Forget** there within two seconds. Wait ten seconds beside them without targeting them, then look for them in History and with `/who`. Do the same with another player and Data > *Purge history…*.
+- **Expect:** Neither player comes back by themselves: no card, no statistics, not known in the search results. Inspected again, they are stored as new.
 - **Result:**
 
 ## /who hooks
@@ -1268,8 +1614,8 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On each client, with Better Who closed, open Blizzard's Who list by hand (Retail: Social > Who; WoW Forever: the Looking For Group window's Who tab) and search there; drag Better Who somewhere, close both, reopen Better Who with `/bwho show`. Then open the Who list again with Better Who already open.
-- **Expect:** No Lua error. Better Who opens docked to the right of the Who list's window; the list fills with its own search, and the people it finds are recorded. After the drag Better Who reopens where it was dropped; with Better Who already open, opening the list does not move it. `/console taintLog 1` and a `/reload` leave no BetterWho line in `Logs\taint.log` (probe P-WHO9).
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** No Lua error. Better Who opens docked to the right of the Who list's window, or at its own place where less than 1200 of width is free there; the list fills with its own search, and the people it finds are recorded. After the drag Better Who reopens where it was dropped; with Better Who already open, opening the list does not move it. `/console taintLog 1` and a `/reload` leave no BetterWho line in `Logs\taint.log` (probe P-WHO9).
+- **Result:**
 
 ### WHOHOOK-4
 
@@ -1284,7 +1630,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Shift-click in chat the name of a player you have inspected and given a note.
-- **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the class mark and name, level, race, class, guild, tags, the four figures, gear, talents, whereabouts and the note, then **Open full card**, Whisper, Invite and More. It reads like the full card.
+- **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the same sections as the full card, in the same order, each left out without data, with no **+ tag**; then **Open full card**, Whisper, Invite and More.
 - **Result:**
 
 ### POPUP-2
@@ -1336,6 +1682,13 @@ theme, and a retired number is never reused.
 - **Expect:** In range: Gear is read again within a few seconds and says it was just inspected. Far away: the last known gear with its age, and no error.
 - **Result:**
 
+### POPUP-9
+
+- **Client:** Both
+- **Do:** On a small screen (or at a high *Scale*) open the popup of a player with every section. Turn the wheel over it, drag it, close it and open it again.
+- **Expect:** It is no taller than the screen. The wheel scrolls to the last button and a thin mark shows where you are. It opens where it was dropped, at the top of the card.
+- **Result:**
+
 ## Popup hooks
 
 ### HOOKS-1
@@ -1366,12 +1719,26 @@ theme, and a retired number is never reused.
 - **Expect:** No Lua error. With the switches off, shift-click behaves as without Better Who, the menus carry no entry and the applicant rows no button. With them back on, the taint log names no BetterWho line.
 - **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
 
+### HOOKS-5
+
+- **Client:** Both
+- **Do:** Turn test mode on. Shift-click in chat the name of a real player you have a history with. Turn it on again and use **Better Who** on their menu.
+- **Expect:** Test mode ends each time and the popup shows their real card, never "Never seen".
+- **Result:**
+
+### HOOKS-6
+
+- **Client:** Both
+- **Do:** `/bwho sim start world`, and while it plays shift-click a real player's name in chat.
+- **Expect:** The simulation stops and the popup shows the player's real card. None of its sample players is in your history.
+- **Result:**
+
 ## Tooltips
 
 ### TIP-1
 
 - **Client:** Both
-- **Do:** Hover the title bar's marks, the four tabs, and every button and column head of the Search tab, the start page's headings and Run buttons included.
+- **Do:** Hover the title bar's marks, the four tabs, and every button and column head of the Search tab, the start page's headings and each row's buttons included.
 - **Expect:** Each answers with a tooltip that says what it does, never covering it or running off the screen: beside the window for a column head, above the control for the rest.
 - **Result:**
 
@@ -1379,7 +1746,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Hover every control of the History and Insights bars and History's column heads.
-- **Expect:** Each has a tooltip, a column head's beside the window. The menu buttons' tooltips carry their full words when the button cuts them.
+- **Expect:** Each has a tooltip, a column head's beside the window. The menu buttons' tooltips carry their full words when the button cuts them, and one whose filter is on says so.
 - **Result:**
 
 ### TIP-3
@@ -1392,7 +1759,7 @@ theme, and a retired number is never reused.
 ### TIP-4
 
 - **Client:** Both
-- **Do:** Hover everything on a full card and on the popup: tags, figures, gear, Whereabouts, the note, the buttons.
+- **Do:** Hover everything on a full card and on the popup: tags, figures, gear, talents, statistics, Whereabouts, Interactions, the links, Pop out, the note, the buttons. Then hover everything in the windows See talents and See all open.
 - **Expect:** Each has a tooltip. A tag's says where it comes from, a figure's what it counts, a cut line's shows it whole.
 - **Result:**
 

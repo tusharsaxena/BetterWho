@@ -1,16 +1,22 @@
 local addonName, NS = ...
 -- modules/HistoryTab.lua — NS.HistoryTab, the window's History tab (BW-HIST, spec §7; approved in
--- inputs/mockups/history-insights.html, built like Ka0s Loot History's History tab): one row per
--- sighting (When, Player, Lvl with a level-up mark, Race, Class, Guild, Zone with the sub-zone after it in
--- the muted color, Source, Seen by), the filter bar (Group by; Date; the search box; Save, Reset, Clear,
--- Export; Source, Zone, Class, Level, Guild, Seen by), sortable headers, group heads that fold, the row menu (Open card,
--- Whisper, Delete sighting, Forget player) and the footer (shown of total, players, the database's
--- size). A row click shows that person's card in the right pane (NS.MainWindow.ShowCard).
+-- inputs/mockups/history-insights.html and docs/superpowers/specs/2026-12-26-feedback-2-mockups.html, built
+-- like Ka0s Loot History's History tab): one row per PLAYER, at their newest sighting the view keeps (Last
+-- seen, Player, Lvl with a level-up mark, Race, Class, Guild, Zone with the sub-zone after it in the muted
+-- color, Seen, Info, and Source and Seen by on a wide list), the filter bar (Group by; Date; the search box;
+-- Save, Reset, Clear, Export; Source, Zone, Class, Level, Guild, Seen by, Seen, Info), sortable headers,
+-- group heads that fold, the row menu (Open card, Whisper, Delete the sighting on show, Forget player) and
+-- the footer (players, sightings, the database's size). A row click shows that person's card in the right
+-- pane (NS.MainWindow.ShowCard).
+--
+-- SEEN AND INFO. Seen is how often the player was seen over their whole life in the store
+-- (NS.Store.SeenCount). Info shows an eye for a player with an inspect; the row's tooltip says what is known
+-- and since when (NS.HistoryView.InfoText).
 --
 -- A ROW'S COLORS AND TOOLTIP. The player and the class wear the player's class color, Seen by that of the
 -- character (NS.Store.CharClass, once known); they are set on every bind, so a pooled row never keeps the
 -- last one's and a skin switch repaints them with the window. The tooltip says the full date, a level-up,
--- and in full every cell the column cuts.
+-- what an inspect holds, and in full every cell a column cuts or the list has no room for.
 --
 -- THE MODEL IS modules/HistoryView.lua's: the views (live, saved, stock; Save / Reset / Clear), the
 -- matcher, the gather, the order and the groups. The filter bar is modules/FilterBar.lua's, shared
@@ -24,8 +30,8 @@ local addonName, NS = ...
 -- grouping or fold change starts a re-order of the rows in hand (the order and the items stages
 -- only), its rows on show likewise until it lands. A change to the store (NS.MSG.PERSON_UPDATED)
 -- marks the rows stale: while the tab is on show they are read again at most once every HT.Interval()
--- seconds (RELOAD_S, longer after a slow read), and when the tab is next shown otherwise. The row menu's own changes (Delete sighting,
--- Forget player) read again at once. The list draws through LibKa0s-Widgets-1.0's VirtualList, a
+-- seconds (RELOAD_S, longer after a slow read), and when the tab is next shown otherwise. The row menu's own changes (a sighting deleted,
+-- a player forgotten) read again at once. The list draws through LibKa0s-Widgets-1.0's VirtualList, a
 -- fixed pool of rows.
 --
 -- STATE. The live view is session-only and the saved one `profile.savedViews.history`
@@ -49,24 +55,29 @@ HT.RELOAD_S = 2
 HT.RELOAD_SCALE = 3
 local GAP = 4
 
--- The columns, left to right: a fixed width, or a share of what the fixed ones leave. The shares are
--- the pixels each gets at the default window size, where the longest common words fit. `wideNames` is
--- the share where a character is "First Surname" (NS.Compat.RegionalNames, WoW Forever): two words of up
--- to 12 letters, the room taken from its short classic races and classes, the guild and the zone.
+-- The columns, left to right: `width` the pixels each needs, where the longest common words fit; a wider
+-- list stretches them all alike (HT.ColumnLayout), a narrower one takes from every column but the `fixed`
+-- ones. `wideNames` is the need where a character is "First Surname" (NS.Compat.RegionalNames, WoW Forever):
+-- two words of up to 12 letters, the room taken from its short classic races and classes. `extra` columns
+-- show only where the list has room for every column. `num` reads from the right; `icon` holds no words.
 HT.COLUMNS = {
-    { key = "when",   label = L["When"],    width = 92, tip = L["When you saw them."] },
-    { key = "player", label = L["Player"],  flex = 76, wideNames = 138,
+    { key = "when",   label = L["Last seen"], width = 78, fixed = true,
+        tip = L["When you last saw them, of the sightings the filters keep."] },
+    { key = "player", label = L["Player"],  width = 92, wideNames = 140,
         tip = L["Who you saw, in their class color."] },
-    { key = "level",  label = L["Lvl"],     width = 40,
+    { key = "level",  label = L["Lvl"],     width = 40, fixed = true, num = true,
         tip = L["Their level then. An arrow marks a level gained since the sighting before."] },
-    { key = "race",   label = L["Race"],    flex = 94, wideNames = 60, tip = L["Their race."] },
-    { key = "class",  label = L["Class"],   flex = 76, wideNames = 48, tip = L["Their class."] },
-    { key = "guild",  label = L["Guild"],   flex = 130, wideNames = 126, tip = L["The guild they were in then."] },
-    { key = "zone",   label = L["Zone"],    flex = 206, wideNames = 180,
-        tip = L["The zone they were in, then the place in it."] },
-    { key = "source", label = L["Source"],  width = 66,
+    { key = "race",   label = L["Race"],    width = 92, wideNames = 58, tip = L["Their race."] },
+    { key = "class",  label = L["Class"],   width = 76, wideNames = 48, tip = L["Their class."] },
+    { key = "guild",  label = L["Guild"],   width = 128, tip = L["The guild they were in then."] },
+    { key = "zone",   label = L["Zone"],    width = 182, tip = L["The zone they were in, then the place in it."] },
+    { key = "seen",   label = L["Seen"],    width = 46, fixed = true, num = true,
+        tip = L["How many times you have seen them in all."] },
+    { key = "info",   label = L["Info"],    width = 38, fixed = true, icon = true,
+        tip = L["An eye marks a player you have inspected. Point at the row to see what is known."] },
+    { key = "source", label = L["Source"],  width = 66, extra = true,
         tip = L["How you saw them: /who, a nameplate, your target, a mouseover, your group or an inspect."] },
-    { key = "by",     label = L["Seen by"], flex = 76, wideNames = 106,
+    { key = "by",     label = L["Seen by"], width = 78, wideNames = 108, extra = true,
         tip = L["Which of your characters saw them."] },
 }
 
@@ -147,7 +158,7 @@ local function orderStages(stages)
     stages[#stages + 1] = { name = "items", make = function(ctx)
         local view, _, folded, folds = snapshot()
         ctx.folds = folds
-        return HV.NewItems(ctx.ordered, view, folded, time())
+        return HV.NewItems(ctx.ordered, view, folded)
     end }
     return stages
 end
@@ -157,7 +168,7 @@ local function itemsStage(stages)
     stages[#stages + 1] = { name = "items", make = function(ctx)
         local view, order, folded, folds = snapshot()
         ctx.view, ctx.order, ctx.folds = view, order, folds
-        return HV.NewItems(ctx.rows, view, folded, time())
+        return HV.NewItems(ctx.rows, view, folded)
     end }
     return stages
 end
@@ -236,7 +247,7 @@ end
 --- @return boolean
 function HT.Loading() return state.job ~= nil end
 
---- The last read's result ({ rows, total, people, players, options }), or nil before the first.
+--- The last read's result ({ rows, total, people, players, sightings, options }), or nil before the first.
 --- @return table|nil
 function HT.Result() return state.result end
 
@@ -303,7 +314,8 @@ end
 
 -- ── the row menu ────────────────────────────────────────────────────────────────────────────
 
---- Delete one sighting (the row menu) and read the rows again.
+--- Delete the sighting a row shows (the row menu) and read the rows again: the player's row then shows
+--- their next newest match, or goes with their last.
 --- @param row table a gathered row
 --- @return boolean
 function HT.DeleteSighting(row)
@@ -313,7 +325,8 @@ function HT.DeleteSighting(row)
     return gone
 end
 
---- The row menu for `row`: Open card, Whisper, Delete sighting, Forget player (W.ContextMenu rows).
+--- The row menu for `row`: Open card, Whisper, Delete the sighting on show (named by its time, since a
+--- player's other sightings stay), Forget player (W.ContextMenu rows).
 --- @param row table
 --- @return table[]
 function HT.RowMenu(row)
@@ -322,15 +335,15 @@ function HT.RowMenu(row)
         { label = L["Open card"], onClick = function() NS.MainWindow.ShowCard(key) end },
         { label = L["Whisper"], onClick = function() NS.Card.Run("whisper", key) end },
         { divider = true },
-        { label = L["Delete sighting"], onClick = function() HT.DeleteSighting(row) end },
+        { label = L["Delete the sighting of %s"]:format(HV.CELL.when(row)), onClick = function() HT.DeleteSighting(row) end },
         { label = L["Forget player"], onClick = function() NS.Card.Run("forget", key) end },
     }
 end
 
 -- ── the export ──────────────────────────────────────────────────────────────────────────────
 
---- The export modal's view: All data (every sighting, gathered a step a frame) and Current view (the
---- rows on show, in their order), CSV or TSV.
+--- The export modal's view: All data (every player, gathered a step a frame) and Current view (the
+--- rows on show, in their order), one row a player, CSV or TSV.
 --- @return table
 function HT.ExportView()
     local title = L["Export History"]
@@ -370,12 +383,7 @@ end
 
 -- ── the footer ──────────────────────────────────────────────────────────────────────────────
 
--- 48210 -> "48,210".
-local function thousands(n)
-    local s = tostring(math.floor(n or 0))
-    local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-    return (out:gsub("^,", ""))
-end
+local thousands = HV.Thousands
 HT.Thousands = thousands
 
 local function size(bytes)
@@ -391,14 +399,17 @@ local function keptDays()
     return NS.GetSetting("global.retention.sightingsDays") or NS.defaults.global.retention.sightingsDays
 end
 
---- The footer's two lines: "Showing 22 of 48,210 sightings · 9 players" (or "Reading your
---- sightings..." before the first gather lands), and "Database ~3.1 MB · kept 30 days".
+--- The footer's two lines: "3,683 players · 4,441 sightings", "Showing 12 of 3,683 players · 40 sightings"
+--- when a filter leaves some out (the sightings the filters pass), or "Reading your sightings..." before the
+--- first gather lands; and "Database ~3.1 MB · kept 30 days".
 --- @return string left, string right
 function HT.FooterText()
     local r = state.result
     if not r then return state.job and L["Reading your sightings..."] or "", "" end
-    local left = L["Showing %s of %s sightings · %s players"]:format(thousands(#r.rows), thousands(r.total),
-        thousands(r.players))
+    local left = HV.CountText(r.players, r.sightings)
+    if r.players < r.people then
+        left = L["Showing %s of %s"]:format(thousands(r.players), HV.CountText(r.people, r.sightings))
+    end
     return left, L["Database ~%s · kept %d days"]:format(size(state.bytes), keptDays())
 end
 
@@ -406,7 +417,7 @@ end
 local function emptyText(r)
     if not r then return state.job and L["Reading your sightings..."] or nil end
     if r.total == 0 then return L["No sightings yet. Everyone you see in the world or through /who appears here."] end
-    if #r.rows == 0 then return L["No sighting matches the filters."] end
+    if #r.rows == 0 then return L["No player matches the filters."] end
     return nil
 end
 
@@ -423,7 +434,7 @@ local BAR = {
     export = function() return HT.Export() end,
 }
 
---- A dimension's menu rows (source, zone, class, level, guild, by), from what the store holds.
+--- A dimension's menu rows (source, zone, class, level, guild, by, seen, info), from what the store holds.
 --- @param dim string
 --- @return table[]
 function HT.DimRows(dim) return NS.FilterBar.DimRows(BAR, dim) end
@@ -433,23 +444,41 @@ local function barInset()
     return V and (V.BAR_W + V.BAR_GAP) or 0
 end
 
---- The widths of the columns inside `total` pixels: { [key] = { x, w } }.
+--- The columns inside `total` pixels, { [key] = { x, w } }: every column stretched alike to fill it. The
+--- `extra` ones are left out (no entry) unless every column has the pixels it needs.
 --- @param total number
 --- @return table
 function HT.ColumnLayout(total)
     total = type(total) == "number" and total or 0
-    local flex = NS.Compat.RegionalNames() and "wideNames" or "flex"
-    local fixed, shares = 0, 0
-    for _, c in ipairs(HT.COLUMNS) do
-        if c.width then fixed = fixed + c.width else shares = shares + c[flex] end
-        fixed = fixed + GAP
+    local regional = NS.Compat.RegionalNames()
+    local function need(c) return regional and c.wideNames or c.width end
+    -- the pixels every column shown needs (the fixed ones apart), and their gaps
+    local function sum(extras)
+        local fixed, flex, gaps = 0, 0, GAP
+        for _, c in ipairs(HT.COLUMNS) do
+            if extras or not c.extra then
+                if c.fixed then fixed = fixed + need(c) else flex = flex + need(c) end
+                gaps = gaps + GAP
+            end
+        end
+        return fixed, flex, gaps
     end
-    local room = math.max(0, total - fixed)
+    local extras = true
+    local fixed, flex, gaps = sum(true)
+    if fixed + flex + gaps > total then
+        extras = false
+        fixed, flex, gaps = sum(false)
+    end
+    local room = math.max(0, total - gaps)
+    local grow = math.max(1, room / (fixed + flex))
+    local flexBy = math.max(0, room - fixed * grow) / flex
     local out, x = {}, GAP
     for _, c in ipairs(HT.COLUMNS) do
-        local w = c.width or math.floor(room * c[flex] / shares)
-        out[c.key] = { x = x, w = w }
-        x = x + w + GAP
+        if extras or not c.extra then
+            local w = math.floor(need(c) * (c.fixed and grow or flexBy))
+            out[c.key] = { x = x, w = w }
+            x = x + w + GAP
+        end
     end
     return out
 end
@@ -467,7 +496,7 @@ local function buildHeader(pane, above)
         b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         b.label:SetPoint("LEFT", b, "LEFT", 0, 0)
         b.label:SetPoint("RIGHT", b, "RIGHT", -12, 0)
-        b.label:SetJustifyH("LEFT")
+        b.label:SetJustifyH(c.num and "RIGHT" or "LEFT")
         b.label:SetWordWrap(false)
         b.label:SetText(c.label)
         NS.Skin.Font(b.label)
@@ -491,9 +520,12 @@ local function layHeader(pane)
     pane.layoutW, pane.layout = w, HT.ColumnLayout(w)
     for key, b in pairs(pane.columns) do
         local at = pane.layout[key]
-        b:ClearAllPoints()
-        b:SetPoint("LEFT", pane.header, "LEFT", at.x, 0)
-        b:SetWidth(at.w)
+        b:SetShown(at ~= nil)
+        if at then
+            b:ClearAllPoints()
+            b:SetPoint("LEFT", pane.header, "LEFT", at.x, 0)
+            b:SetWidth(at.w)
+        end
     end
 end
 
@@ -527,16 +559,23 @@ local function plainCell(key, r)
     return sub == "" and zone or zone .. " · " .. sub
 end
 
+-- Whether a row's column does not show all its words: cut, or left out of a list with no room for it.
+local function unread(row, key)
+    if not row.layout[key] then return true end
+    local fs = row.cells[key]
+    return fs:GetUnboundedStringWidth() > fs:GetWidth() + 0.5
+end
+
 -- A sighting row's tooltip (see the header).
 local function sightingTip(row, r)
     local lines = { L["Seen %s"]:format(date("%d-%b-%Y %H:%M", r.t)) }
     if r.up then lines[#lines + 1] = L["Leveled up since the sighting before."] end
     for _, c in ipairs(HT.COLUMNS) do
-        local fs = row.cells[c.key]
-        if fs:GetUnboundedStringWidth() > fs:GetWidth() + 0.5 then
+        if not c.icon and unread(row, c.key) then
             lines[#lines + 1] = L["%s: %s"]:format(c.label, plainCell(c.key, r))
         end
     end
+    lines[#lines + 1] = r.info and HV.InfoText(NS.Store.Person(r.key)) or nil
     lines[#lines + 1] = L["Click for their card, right-click for more."]
     return table.concat(lines, "\n")
 end
@@ -561,13 +600,19 @@ local CLASS_CELLS = { player = "text.heading", class = "text.body", by = "text.b
 local function createRow(row)
     row.cells = {}
     for _, c in ipairs(HT.COLUMNS) do
-        local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        fs:SetJustifyH("LEFT")
-        fs:SetWordWrap(false)
-        NS.Skin.Font(fs)
-        if not CLASS_CELLS[c.key] then NS.Skin.Text(fs, "text.body") end
-        row.cells[c.key] = fs
+        if not c.icon then
+            local fs = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            fs:SetJustifyH(c.num and "RIGHT" or "LEFT")
+            fs:SetWordWrap(false)
+            NS.Skin.Font(fs)
+            if not CLASS_CELLS[c.key] then NS.Skin.Text(fs, "text.body") end
+            row.cells[c.key] = fs
+        end
     end
+    row.eye = row:CreateTexture(nil, "OVERLAY")
+    row.eye:SetSize(14, 14)
+    row.eye:SetTexture(NS.Icon("eye"))
+    NS.SkinPaint(row.eye, function() row.eye:SetVertexColor(NS.SkinColor("text.accent")) end)
     row.up = row:CreateTexture(nil, "OVERLAY")
     row.up:SetSize(10, 10)
     row.up:SetTexture(NS.Icon("chevron-up"))
@@ -585,20 +630,30 @@ local function createRow(row)
     NS.Skin.Text(row.group, "text.heading")
     if row.RegisterForClicks then row:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
     row:SetScript("OnClick", onRowClick)
-    row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(self)) end)
-    row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(self)) end)
+    row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(self)) end)
+    row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self)) end)
     NS.Tip.Attach(row, rowTip, rowTipTitle)
 end
+
+-- A number's cell and its header end this far short of the column's right edge: the sort arrow's room, and
+-- the level-up mark's.
+local NUM_PAD = 12
+local PADDED = {}
+for _, c in ipairs(HT.COLUMNS) do PADDED[c.key] = c.num and NUM_PAD or 0 end
 
 local function layRow(row, layout)
     if row.layout == layout then return end
     row.layout = layout
     for key, fs in pairs(row.cells) do
         local at = layout[key]
-        fs:ClearAllPoints()
-        fs:SetPoint("LEFT", row, "LEFT", at.x, 0)
-        fs:SetWidth(key == "level" and at.w - 12 or at.w)
+        if at then
+            fs:ClearAllPoints()
+            fs:SetPoint("LEFT", row, "LEFT", at.x, 0)
+            fs:SetWidth(math.max(1, at.w - PADDED[key]))
+        end
     end
+    row.eye:ClearAllPoints()
+    row.eye:SetPoint("LEFT", row, "LEFT", layout.info.x + 4, 0)
     local lv = layout.level
     row.up:ClearAllPoints()
     row.up:SetPoint("RIGHT", row, "LEFT", lv.x + lv.w, 0)
@@ -624,6 +679,7 @@ local function bindSighting(row, r)
     classTint(row, "class", r.class)
     classTint(row, "by", NS.Store.CharClass(r.by))
     row.up:SetShown(r.up == true)
+    row.eye:SetShown(r.info ~= nil)
 end
 
 local function bindRow(pane)
@@ -632,17 +688,18 @@ local function bindRow(pane)
         row.item, row.stripe = it, index % 2 == 0
         layRow(row, pane.layout)
         local isRow = it ~= nil and it.kind == "row"
-        for _, fs in pairs(row.cells) do fs:SetShown(isRow) end
+        for key, fs in pairs(row.cells) do fs:SetShown(isRow and pane.layout[key] ~= nil) end
         row.group:SetShown(not isRow)
         row.fold:SetShown(not isRow)
         if isRow then
             bindSighting(row, it.row)
         else
             row.up:Hide()
+            row.eye:Hide()
             row.group:SetText(it and it.label or "")
             row.fold:SetTexture(NS.Icon(it and it.collapsed and "chevron-right" or "chevron-down"))
         end
-        NS.Skin.ListRow(row, rowState(row))
+        NS.UI.ListRow(row, rowState(row))
     end
 end
 

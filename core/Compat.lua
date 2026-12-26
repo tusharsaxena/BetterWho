@@ -784,16 +784,19 @@ function Compat.InspectSpecID(unit)
 end
 
 --- The inspected `unit`'s talents as the client's loadout import string
---- (C_Traits.GenerateInspectImportString), or nil. Retail's alone, a declaration (clients-§4): WoW
---- Forever has no loadouts, so nil there (its points per tree are Compat.InspectTrees'). A raise, a secret
---- or an empty answer is nil.
+--- (C_Traits.GenerateInspectImportString), or nil: a raise, a secret or an empty answer. WoW Forever has no
+--- loadouts to import one into, but the string tells one build from another with the same split
+--- (modules/StoreInspect.lua); there it is asked for only while the client holds inspect data.
 --- @param unit string
 --- @return string|nil
 function Compat.InspectTalents(unit)
-  if not (Compat.ForClient({ "retail" }) and plainText(unit)) then return nil end
   local traits = C_Traits
   local fn = traits and traits.GenerateInspectImportString
-  if type(fn) ~= "function" then return nil end
+  if type(fn) ~= "function" or not plainText(unit) then return nil end
+  if Compat.ForClient({ "forever" }) then
+    local held, valid = pcall(traits.HasValidInspectData)
+    if not held or isSecret(valid) or valid ~= true then return nil end
+  end
   local ok, v = pcall(fn, unit)
   if not ok then return nil end
   return plainText(v)

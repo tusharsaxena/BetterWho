@@ -186,7 +186,7 @@ test("window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejec
     NS.Window.Hide()
 end)
 
-test("window: it opens at 1280 x 740, cut to the screen at the window's scale, and the cut is never stored", function()
+test("window: it opens at 1200 x 660, cut to the screen at the window's scale, and the cut is never stored", function()
     fresh()
     local ui, scale = M.UIParent, NS.GetSetting("scale")
     local realW, realH, realSize = rawget(ui, "GetWidth"), rawget(ui, "GetHeight"), NS.db.profile.window.size
@@ -204,14 +204,16 @@ test("window: it opens at 1280 x 740, cut to the screen at the window's scale, a
     end
     local got = {
         openOn(1920, 1080, 1), openOn(1024, 768, 1), openOn(1920, 1080, 2), openOn(0, 0, 1),
-        openOn(1100, 600, 1, { 1500, 900 }),
+        openOn(1100, 600, 1, { 1500, 900 }), openOn(1920, 1080, 1, { 1500, 900 }), openOn(1920, 1080, 1, { 700, 420 }),
+        openOn(1920, 1080, 1, { 700, 900 }), openOn(1920, 1080, 1, { 1500, 900 }),
     }
     local stored = NS.db.profile.window.size
     rawset(f, "SetSize", realSet)
     rawset(ui, "GetWidth", realW)
     rawset(ui, "GetHeight", realH)
     NS.db.profile.scale, NS.db.profile.window.size = scale, realSize
-    assertEqual(table.concat(got, " "), "1280x740 1024x740 960x540 1280x740 1100x600")
+    assertEqual(table.concat(got, " "), "1200x660 1024x660 960x540 1200x660 1100x600 1500x900"
+        .. " 1200x660 1200x900 1500x900", "a stored size under the least opens at the least, a larger one is kept")
     assertEqual(stored[1], 1500, "the player's own size stands in the profile")
 end)
 
@@ -234,92 +236,162 @@ local function onScreen(w, h, stored, fn)
     rawset(f, "GetHeight", function() return got.h end)
     local ok, err = pcall(fn, f, function() return ("%sx%s"):format(tostring(got.w), tostring(got.h)) end, scr, got)
     NS.Window.Hide()
-    for _, k in ipairs({ "SetSize", "SetWidth", "SetHeight", "GetWidth", "GetHeight" }) do rawset(f, k, nil) end
+    for _, k in ipairs({ "SetSize", "SetWidth", "SetHeight", "GetWidth", "GetHeight", "SetPoint" }) do rawset(f, k, nil) end
     win.size, win.point = realSize, realPoint
     scr.restore()
     if not ok then error(err, 0) end
 end
 
 test("window: docked beside the Who list it opens no wider than the room right of it, and stores nothing", function()
-    onScreen(1365, 768, nil, function(f, size, scr, got)
+    onScreen(1920, 1080, { 1600, 800 }, function(f, size, scr, got)
         local function dockAt(spec)
             NS.Window.Hide()
             f:__fire("OnHide")
             assertTrue(NS.Window.DockBeside(scr.frame(spec)))
-            return size()
+            return size() .. (f._docked and " docked" or " own place")
         end
+        local LIST = { left = 16, bottom = 200, width = 384, height = 420 }
         -- red under: a full-size docked window, which the screen clamp pushes back over the list
-        assertEqual(dockAt({ left = 16, bottom = 200, width = 384, height = 420 }), "961x740", "1365 - 400 - 4")
-        assertEqual(NS.db.profile.window.size, nil, "the cut is never stored")
+        assertEqual(dockAt(LIST), "1516x800 docked", "1920 - 400 - 4")
+        assertEqual(NS.db.profile.window.size[1], 1600, "the cut is never stored")
         NS.Window.Hide()
         f:__fire("OnHide")
         NS.Window.Show()
-        assertEqual(size(), "1280x740", "the next opening away from the list is full size")
-        assertEqual(dockAt({ left = 700, bottom = 200, width = 384, height = 420 }), "640x740", "never under the least width")
-        assertEqual(dockAt({ left = 0, bottom = 200, width = 40, height = 420 }), "1280x740", "room enough: no cut")
-        assertEqual(dockAt({ bottom = 200, width = 40, height = 420 }), "1280x740", "a list not placed yet cuts nothing")
-        assertEqual(dockAt({ left = 32, bottom = 400, width = 768, height = 840, scale = 0.5 }), "961x740",
+        assertEqual(size(), "1600x800", "the next opening away from the list is full size")
+        assertEqual(dockAt({ left = 0, bottom = 200, width = 40, height = 420 }), "1600x800 docked", "room enough: no cut")
+        assertEqual(dockAt({ bottom = 200, width = 40, height = 420 }), "1600x800 docked",
+            "a list not placed yet cuts nothing")
+        assertEqual(dockAt({ left = 32, bottom = 400, width = 768, height = 840, scale = 0.5 }), "1516x800 docked",
             "the list's right edge read in the screen's units")
+        assertEqual(dockAt({ left = 332, bottom = 200, width = 384, height = 420 }), "1200x800 docked",
+            "exactly the least width")
         NS.db.profile.scale = 1.25
-        local scaled = dockAt({ left = 16, bottom = 200, width = 384, height = 420 })
+        local scaled = dockAt(LIST)
         NS.db.profile.scale = 1
-        assertEqual(scaled, "768x614", "and the room in the window's own scale")
+        assertEqual(scaled, "1212x800 docked", "and the room in the window's own scale")
         -- folded, the title bar keeps its size
         NS.Window.Hide()
         NS.Window.Show()
         NS.Window.ToggleFold()
         local before = size()
-        local folded = dockAt({ left = 16, bottom = 200, width = 384, height = 420 })
+        local folded = dockAt(LIST)
         NS.Window.ToggleFold()
-        assertEqual(folded, before, "a folded window is not cut")
-        assertEqual(got.w, 961, "until it expands beside the list")
+        assertEqual(folded, before .. " docked", "a folded window is not cut")
+        assertEqual(got.w, 1516, "until it expands beside the list")
+    end)
+end)
+
+test("window: with less room beside the Who list than its least width it opens at its own place, uncut", function()
+    onScreen(1365, 768, nil, function(f, size, scr)
+        local anchor = scr.frame({ left = 16, bottom = 200, width = 384, height = 420 })
+        local point, to, x
+        rawset(f, "SetPoint", function(_, p, rel, _, px) point, to, x = p, rel, px end)
+        local function dock()
+            NS.Window.Hide()
+            f:__fire("OnHide")
+            assertTrue(NS.Window.DockBeside(anchor), "it opens")
+            return ("%s %s %s"):format(size(), point, to == anchor and "list" or tostring(x))
+        end
+        -- red under: a window docked at its least width, which the clamp pushes over the list, or one cut under it
+        assertEqual(dock(), "1200x660 CENTER 0", "the default place")
+        NS.db.profile.window.point = { "TOPLEFT", "BOTTOMLEFT", 77, 700 }
+        assertEqual(dock(), "1200x660 TOPLEFT 77", "the saved one")
+        assertEqual(f._docked, nil, "so a drag or a close treats it as any other opening")
+        NS.Window.ToggleFold()
+        dock()
+        assertEqual(f._docked, nil, "folded too")
+        NS.Window.ToggleFold()
+        assertEqual(size(), "1200x660", "and it expands to full size")
+        assertEqual(NS.db.profile.window.size, nil, "nothing stored")
     end)
 end)
 
 test("window: folded while docked and closed, the next opening away from the list has its full width back", function()
-    onScreen(1365, 768, nil, function(f, size, scr, got)
+    onScreen(1920, 1080, { 1600, 800 }, function(f, size, scr, got)
         local anchor = scr.frame({ left = 16, bottom = 200, width = 384, height = 420 })
         local function close()
             NS.Window.Hide()
             f:__fire("OnHide")
         end
         assertTrue(NS.Window.DockBeside(anchor))
-        assertEqual(size(), "961x740", "cut beside the list")
+        assertEqual(size(), "1516x800", "cut beside the list")
         NS.Window.ToggleFold()
         local bar = got.h
-        assertTrue(bar < 740, "folded to the title bar")
+        assertTrue(bar < 660, "folded to the title bar")
         close()
         NS.Window.Show()
         -- red under: a folded opening that keeps the width the dock cut
-        assertEqual(size(), "1280x" .. bar, "the title bar is full width and still folded")
+        assertEqual(size(), "1600x" .. bar, "the title bar is full width and still folded")
         NS.Window.ToggleFold()
-        assertEqual(size(), "1280x740", "and it expands to full size")
-        assertEqual(NS.db.profile.window.size, nil, "nothing stored")
+        assertEqual(size(), "1600x800", "and it expands to full size")
+        assertEqual(NS.db.profile.window.size[1], 1600, "nothing stored")
         NS.Window.ToggleFold()
         close()
         NS.Window.DockBeside(anchor)
         NS.Window.ToggleFold()
-        assertEqual(size(), "961x740", "docked again while folded, it is cut when it expands")
+        assertEqual(size(), "1516x800", "docked again while folded, it is cut when it expands")
     end)
 end)
 
-test("window: a resize on a small screen keeps the larger stored size of the axis it did not move", function()
-    onScreen(1024, 600, { 1500, 900 }, function(f, size, _, got)
-        local function resize(w, h)
-            f.resizeGrip:__fire("OnMouseDown", "LeftButton")
-            got.w, got.h = w or got.w, h or got.h
-            f.resizeGrip:__fire("OnMouseUp", "LeftButton")
-            return table.concat(NS.db.profile.window.size, "x")
-        end
+-- A pull on the grip that ends at `w` x `h` (nil: that axis not moved); answers the stored size.
+local function resize(f, got, w, h)
+    f.resizeGrip:__fire("OnMouseDown", "LeftButton")
+    got.w, got.h = w or got.w, h or got.h
+    f.resizeGrip:__fire("OnMouseUp", "LeftButton")
+    return table.concat(NS.db.profile.window.size, "x")
+end
+
+test("window: a resize keeps the larger stored size of the axis it did not move", function()
+    onScreen(1400, 800, { 1500, 900 }, function(f, size, _, got)
         NS.Window.Show()
-        assertEqual(size(), "1024x600", "cut to the screen")
+        assertEqual(size(), "1400x800", "cut to the screen")
         -- red under: both axes stored from the frame
-        assertEqual(resize(nil, 500), "1500x500", "only the height moved")
-        assertEqual(resize(900, nil), "900x500", "then the width")
-        assertEqual(resize(1024, nil), "1024x500", "back out to the edge of the screen: the player's own size now")
+        assertEqual(resize(f, got, nil, 700), "1500x700", "only the height moved")
+        assertEqual(resize(f, got, 1250, nil), "1250x700", "then the width")
+        assertEqual(resize(f, got, 1400, nil), "1400x700", "back out to the edge of the screen: the player's own size now")
         NS.db.profile.window.size = nil
         NS.Window.Hide()
         NS.Window.Show()
-        assertEqual(resize(800, nil), "800x740", "with nothing stored, the untouched axis keeps the default")
+        assertEqual(resize(f, got, 1300, nil), "1300x660", "with nothing stored, the untouched axis keeps the default")
+    end)
+end)
+
+test("window: it never gets smaller than 1200 x 660, and a smaller screen lowers the grip's bounds, never the stored size", function()
+    local function least(f)
+        local w, h = f:GetResizeBounds()
+        return w .. "x" .. h
+    end
+    onScreen(1920, 1080, { 700, 420 }, function(f, _, _, got)
+        NS.Window.Show()
+        -- red under: the old least size, 640 x 400
+        assertEqual(least(f), "1200x660")
+        assertEqual(resize(f, got, 1300, nil), "1300x660", "an old small height is stored at the least")
+    end)
+    onScreen(1024, 600, nil, function(f, size, _, got)
+        NS.Window.Show()
+        assertEqual(size(), "1024x600", "the screen wins")
+        -- red under: bounds past the screen, which the first pull on the grip would snap the window to
+        assertEqual(least(f), "1024x600")
+        assertEqual(resize(f, got, 1000, 590), "1200x660", "what is stored is for a screen with room")
+        NS.db.profile.scale = 0.5
+        NS.Window.Hide()
+        NS.Window.Show()
+        local half = least(f)
+        NS.db.profile.scale = 1
+        assertEqual(half, "1200x660", "room at half the scale")
+    end)
+end)
+
+test("window: Reset position and a profile reset open at the new default size", function()
+    onScreen(1920, 1080, nil, function(_, size)
+        NS.Window.Show()
+        NS.Window.ResetPosition()
+        assertEqual(size(), "1200x660")
+        NS.db.profile.window.size = { 1500, 900 }
+        NS.Window.ResetPosition()
+        assertEqual(size(), "1500x900", "Reset position keeps the player's size")
+        NS.db.profile.window.size = nil   -- what a profile reset leaves
+        NS.Window.ApplySettings()
+        assertEqual(size(), "1200x660")
     end)
 end)

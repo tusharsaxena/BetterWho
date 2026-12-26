@@ -1,0 +1,404 @@
+-- tests/test_modal.lua — modules/Modal.lua and the three windows made from it (BW-MODAL):
+-- modules/Interactions.lua, modules/TalentWindow.lua, modules/StatsWindow.lua. One at a time, over the
+-- cards; Escape closes them alone; they follow their person and come down with the addon.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local Store, CD = NS.Store, NS.CardData
+local I, TW, SW = NS.Interactions, NS.TalentWindow, NS.StatsWindow
+local DAY = 86400
+local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 12 })
+local SWORD = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
+local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
+
+local STATS = { t = NOW - 900, character = { { label = "Deaths", text = "12" } }, combat = {},
+    instances = { { label = "Dungeons entered", text = "40", tip = "all of them" } },
+    skills = { { label = "Fishing", text = "150/300" } },
+    bosses = { { name = "Sample boss", place = "Sample hall", n = 3 }, { name = "Other boss", n = 1 } },
+    summary = { { label = "Deaths", text = "12" } } }
+
+local function node(col, row, rank, max) return { col = col, row = row, rank = rank, max = max, spell = 100 + col, icon = 5 } end
+local function talents()
+    return { headline = "Warrior 6/2/0", t = NOW - 900, trees = {
+        { name = "Arms", icon = 1, points = 6, nodes = { node(1, 1, 5, 5), node(2, 1, 0, 3), node(4, 7, 1, 2) } },
+        { name = "Fury", icon = 2, points = 2, nodes = { node(1, 1, 2, 5) } },
+        { name = "Protection", points = 0, nodes = { node(3, 2, 0, 1) } },
+    } }
+end
+
+-- Each case: a fresh store with Dae'gun in it, a fixed clock, the readers' answers in `w.stats` and
+-- `w.talents`, everything shut and put back after.
+local function fresh(fn)
+    return function()
+        local before, realNow, realGroups = Store.Attach({}), CD.now, NS.Groups.now
+        local realS, realT, realTip = NS.Statistics, NS.Talents, M.GameTooltip
+        CD.now = function() return NOW end
+        NS.Groups.now = CD.now
+        Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
+            source = "who", t = NOW - 90 * DAY })
+        local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
+        NS.Statistics = { For = function() return w.stats end }
+        NS.Talents = { For = function() return w.talents end, }
+        local ok, err = pcall(fn, w)
+        if w.undo then w.undo() end
+        for _, win in ipairs({ I, TW, SW }) do win.Close() end
+        NS.Popup.Hide()
+        NS.Window.Hide()
+        NS.Statistics, NS.Talents, M.GameTooltip = realS, realT, realTip
+        CD.now, NS.Groups.now = realNow, realGroups
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+local function group(key, start, secs, extra)
+    Store.OpenGroup(PLAYER, start, { zone = "Blackrock Spire" })
+    Store.CloseGroup(key, start + secs)
+    local g = Store.Person(key).groups
+    for k, v in pairs(extra or {}) do g[#g][k] = v end
+end
+
+local function specials() return table.concat(M.UISpecialFrames, ",") end
+
+-- What Escape does (CloseSpecialWindows): every shown frame in the list is hidden, in one walk.
+local function escape()
+    local C, found = NS.Constants, false
+    local frames = { [C.WINDOW.NAME] = NS.Window.Frame(), [C.POPUP.NAME] = NS.Popup.Frame(),
+        BetterWhoInteractions = I.Frame(), BetterWhoStatistics = SW.Frame() }
+    for _, name in ipairs(M.UISpecialFrames) do
+        local f = frames[name]
+        if f and f:IsShown() then
+            f:Hide()
+            f:__fire("OnHide")
+            found = true
+        end
+    end
+    return found
+end
+
+test("modal_open_close: the three open for one person, one at a time, over both cards", fresh(function(w)
+    assertTrue(I.Open(w.key))
+    assertEqual(I.Key(), w.key)
+    local f = I.Frame()
+    assertEqual(f.title:GetText(), "Better Who · Interactions with Dae'gun")
+    assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.MODAL)
+    assertTrue(SW.Open(w.key))
+    assertFalse(I.IsShown(), "one at a time")
+    assertEqual(SW.Frame().title:GetText(), "Better Who · Statistics of Dae'gun")
+    assertTrue(TW.Open(w.key))
+    assertEqual(TW.Frame().title:GetText(), "Better Who · Dae'gun · Warrior 6/2/0")
+    TW.Frame().closeButton:__fire("OnClick", "LeftButton")
+    assertFalse(TW.IsShown())
+    for _, bad in ipairs({ "", 5 }) do assertFalse(I.Open(bad)) end
+    assertFalse(I.Open(nil))
+end))
+
+test("modal_escape: Escape closes the window over the cards alone, and the next one what is under it", fresh(function(w)
+    NS.MainWindow.ShowCard(w.key)
+    NS.Popup.Show(w.key)
+    local open = specials()
+    for _, close in ipairs({ escape, function() I.Close() end }) do
+        I.Open(w.key)
+        SW.Open(w.key)
+        I.Open(w.key)
+        close()
+        -- red under: the walk that hid it reaching the names it gave back
+        assertFalse(I.IsShown())
+        assertTrue(NS.Popup.IsShown() and NS.Window.IsShown(), "the cards stay")
+        assertEqual(specials(), open, "each name back in its place")
+    end
+    assertTrue(escape())
+    assertFalse(NS.Popup.IsShown(), "the next Escape is theirs")
+    -- hidden with the whole interface and shown again, it still holds its place
+    I.Open(w.key)
+    I.Frame():__fire("OnHide")
+    assertTrue(specials():find("BetterWhoInteractions", 1, true) ~= nil)
+    I.Close()
+    assertEqual(specials():find("BetterWhoUnder", 1, true), nil)
+end))
+
+test("modal_first_popup: a popup built while one is open closes it, so Escape never takes both", function()
+    local own, m = T.enableAddon({})
+    own.Store.Record({ name = "Dae'gun", realm = "Argent Dawn", zone = "Orgrimmar", source = "who", t = NOW })
+    local key = own.Store.Key("Dae'gun", "Argent Dawn")
+    assertTrue(own.Interactions.Open(key))
+    assertTrue(own.Popup.Show(key))
+    assertFalse(own.Interactions.IsShown())
+    assertEqual(table.concat(m.UISpecialFrames, ","):find("BetterWhoInteractions", 1, true), nil)
+end)
+
+test("modal_first_window: the main window built while one is open closes it, so Escape never takes both", function()
+    local own, m = T.enableAddon({})
+    own.Store.Record({ name = "Dae'gun", realm = "Argent Dawn", zone = "Orgrimmar", source = "who", t = NOW })
+    local key = own.Store.Key("Dae'gun", "Argent Dawn")
+    assertTrue(own.Popup.Show(key))
+    assertTrue(own.Interactions.Open(key, own.Popup))
+    assertEqual(own.Window.Frame(), nil, "the window's first build is still to come")
+    assertTrue(own.Window.Show())
+    -- red under: both names in the list, and one Escape hides both frames
+    assertFalse(own.Interactions.IsShown())
+    assertTrue(own.Popup.IsShown())
+    assertEqual(table.concat(m.UISpecialFrames, ","):find("BetterWhoInteractions", 1, true), nil)
+end)
+
+-- Press the link of the card part `id` on the full card, or on the popup.
+local function pressLink(id, onPopup)
+    local card = onPopup and NS.Popup.Frame() or NS.Window.Frame().cardHost.card
+    card.sections[id].link:__fire("OnClick", "LeftButton")
+end
+
+test("modal_owner: each goes with the card it was opened from, and stays when the other one closes", fresh(function(w)
+    for id, win in pairs({ interactions = I, talents = TW, statistics = SW }) do
+        NS.MainWindow.ShowCard(w.key)
+        NS.Popup.Show(w.key)
+        pressLink(id)
+        assertTrue(win.IsShown(), id)
+        NS.Popup.Hide()
+        assertTrue(win.IsShown(), id .. " is the window's, not the popup's")
+        NS.Window.Hide()
+        assertFalse(win.IsShown(), id .. " closes with the window")
+
+        NS.MainWindow.ShowCard(w.key)
+        NS.Popup.Show(w.key)
+        pressLink(id, true)
+        NS.Window.ToggleFold()
+        NS.Window.ToggleFold()
+        NS.Window.Hide()
+        assertTrue(win.IsShown(), id .. " is the popup's, not the window's")
+        NS.Popup.Hide()
+        assertFalse(win.IsShown(), id .. " closes with the popup")
+    end
+end))
+
+test("modal_owner_fold: folding the window closes the one its card opened; its filters keep the owner, another card's link moves it", fresh(function(w)
+    NS.MainWindow.ShowCard(w.key)
+    pressLink("interactions")
+    I.Frame().filters.loot:__fire("OnClick", "LeftButton")
+    NS.Window.ToggleFold()
+    -- red under: a repaint from its own buttons that forgets who opened it
+    assertFalse(I.IsShown())
+    NS.Window.ToggleFold()
+    pressLink("interactions")
+    NS.Popup.Show(w.key)
+    pressLink("interactions", true)
+    I.Frame().filters.all:__fire("OnClick", "LeftButton")
+    NS.Window.Hide()
+    assertTrue(I.IsShown(), "opened again from the popup, it is the popup's")
+    -- hidden with the whole interface, the popup is still open
+    NS.Popup.Frame():__fire("OnHide")
+    assertTrue(I.IsShown())
+    NS.Popup.Frame():Hide()
+    NS.Popup.Frame():__fire("OnHide")
+    assertFalse(I.IsShown(), "hidden by anything but its own close")
+end))
+
+test("modal_follows: a change to its person repaints it, nobody else's does, and a forgotten person closes it", fresh(function(w)
+    I.Open(w.key)
+    local real, reads = CD.Interactions, 0
+    CD.Interactions = function(k) reads = reads + 1 return real(k) end
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, Store.Key("Other", "Argent Dawn"))
+    local others = reads
+    group(w.key, NOW - DAY, 3600)
+    CD.Interactions = real
+    assertEqual(others, 0)
+    assertEqual(#I.Shown(), 1, "the new group is listed")
+    assertEqual(I.Frame().count:GetText(), "1 group · 0 items")
+    Store.Forget(w.key)
+    assertFalse(I.IsShown())
+end))
+
+test("modal_stand_down: it comes down with the addon, and does not open while it is down", fresh(function(w)
+    I.Open(w.key)
+    for _, step in ipairs(NS.STAND_DOWN) do step() end
+    assertFalse(I.IsShown())
+    local real, said = NS.StoodDownRefusal, NS.Print
+    NS.StoodDownRefusal, NS.Print = function() return "off" end, function() end
+    local ok = I.Open(w.key)
+    NS.StoodDownRefusal, NS.Print = real, said
+    assertFalse(ok)
+end))
+
+-- The tooltip a hover over `frame` calls: { hyperlink, spell, lines }.
+local function hover(frame)
+    local got = { lines = {} }
+    M.GameTooltip = setmetatable({
+        SetHyperlink = function(_, v) got.hyperlink = v end,
+        SetSpellByID = function(_, v) got.spell = v end,
+        AddLine = function(_, v) got.lines[#got.lines + 1] = v end,
+    }, { __index = function() return function() end end })
+    frame:__fire("OnEnter")
+    frame:__fire("OnLeave")
+    return got
+end
+
+-- Run `fn` with every one of `frames` keeping where it is put, `at` = { x, y }, and its `size` = { w, h }.
+local function placed(frames, fn)
+    for _, f in pairs(frames) do
+        rawset(f, "SetPoint", function(self, _, _, _, x, y) self.at = { x, y } end)
+        rawset(f, "SetSize", function(self, width, height) self.size = { width, height } end)
+    end
+    fn()
+    for _, f in pairs(frames) do rawset(f, "SetPoint", nil) rawset(f, "SetSize", nil) end
+end
+
+-- The lines the interactions list draws, as "when|what|details|where".
+local function drawn(f)
+    local out = {}
+    for i, row in ipairs(f.list.rows) do
+        if row:IsShown() then
+            local cells = {}
+            for c = 1, 4 do cells[c] = row.cells[c]:GetText() end
+            out[i] = table.concat(cells, "|")
+        end
+    end
+    return out
+end
+
+local function twoGroups(w)
+    -- the loot as Store.GroupLoot keeps it, with its place
+    local real = NS.Groups.For
+    w.undo = function() NS.Groups.For = real end
+    NS.Groups.For = function(key)
+        local list = real(key)
+        for _, g in ipairs(list) do
+            for i in ipairs(g.loot) do g.loot[i] = { NOW - 2 * DAY + 600, SWORD, "Blackrock Spire", "Hall of Blackhand" } end
+            if g.start < NOW - 300 * DAY then g.where = nil else g.sub = "The Rookery" end
+        end
+        return list
+    end
+    group(w.key, NOW - 400 * DAY, 1800)
+    group(w.key, NOW - 2 * DAY, 3840, { loot = { { NOW - 2 * DAY + 600, SWORD } } })
+    I.Open(w.key)
+    I.Frame().list.frame:__setGeom(690, 200)   -- the list measures its viewport for its pool of rows
+    I.Frame().list:Resize()
+end
+
+test("interactions_rows: newest first with date, place and details, an older entry with a dash", fresh(function(w)
+    twoGroups(w)
+    local f = I.Frame()
+    assertEqual(f.count:GetText(), "2 groups · 1 item")
+    local lines = drawn(f)
+    assertEqual(#lines, 3)
+    assertEqual(lines[1], "22 Dec 12:10|Loot|" .. SWORD .. "|Blackrock Spire · Hall of Blackhand")
+    assertEqual(lines[2], "22 Dec 12:00|Grouped|Blackrock Spire · 1 h 4 min|Blackrock Spire · The Rookery")
+    assertEqual(lines[3], os.date("%d %b %Y %H:%M", NOW - 400 * DAY) .. "|Grouped|Unknown zone · 30 min|-", "no place kept")
+    local rows = f.list.rows
+    local item = hover(rows[1])
+    assertEqual(item.hyperlink, SWORD)
+    -- red under: an item's line whose cut place reads nowhere
+    assertEqual(item.lines[1], "Blackrock Spire · Hall of Blackhand", "the place whole, under the item's own lines")
+    assertEqual(hover(rows[2]).hyperlink, nil)
+    assertTrue(NS.Tip.Read(rows[2]):find("The Rookery", 1, true) ~= nil, "a cut line reads whole on hover")
+end))
+
+test("interactions_filter: Groups and Loot narrow the list, and another person starts at All", fresh(function(w)
+    twoGroups(w)
+    local f = I.Frame()
+    f.filters.loot:__fire("OnClick", "LeftButton")
+    assertEqual(#drawn(f), 1)
+    -- red under: a pooled row keeping the item's tooltip for the group it now shows
+    f.filters.group:__fire("OnClick", "LeftButton")
+    assertEqual(#drawn(f), 2)
+    assertEqual(f.list.rows[1].link, nil)
+    Store.Record({ name = "Zul", realm = "Argent Dawn", zone = "Durotar", source = "who", t = NOW })
+    I.Open(Store.Key("Zul", "Argent Dawn"))
+    assertEqual(f.empty:GetText(), "No groups with this player yet")
+    I.Open(w.key)
+    assertEqual(#drawn(f), 3)
+end))
+
+test("talentwindow_grid: the trees side by side, each talent in its place with its rank and tooltip", fresh(function(w)
+    TW.Open(w.key)
+    local f = TW.Frame()
+    assertEqual(f.note:GetText(), "")
+    assertEqual(f.age:GetText(), "inspected 15 min ago")
+    placed(f.trees, function() TW.Open(w.key) end)
+    assertTrue(f.trees[1].at[1] < f.trees[2].at[1] and f.trees[2].at[1] < f.trees[3].at[1])
+    assertEqual(f.trees[1].name:GetText() .. f.trees[1].points:GetText(), "Arms6")
+    local c = f.cells
+    assertEqual(#c, 5)
+    assertEqual(c[1].rank:GetText() .. " " .. c[2].rank:GetText() .. " " .. c[3].rank:GetText(), "5/5 0/3 1/2")
+    assertTrue(c[2].icon:GetAlpha() < 1 and c[1].icon:GetAlpha() == 1, "dimmed at none")
+    placed(c, function() TW.Open(w.key) end)
+    local x1, y1, x2, y2, x3, y3 = c[1].at[1], c[1].at[2], c[2].at[1], c[2].at[2], c[3].at[1], c[3].at[2]
+    assertTrue(x1 < x2 and x2 < x3 and y1 == y2 and y3 < y1)
+    assertTrue(-y3 + c[3].size[2] <= f.trees[1].size[2], "the last row is inside the tree")
+    assertTrue(x3 + c[3].size[1] <= f.trees[1].size[1])
+    local tip = hover(c[1])
+    assertEqual(tip.spell, 101)
+    assertEqual(tip.lines[1], "Rank 5 of 5")
+    -- fewer trees and talents: what is left over is hidden
+    w.talents.trees = { w.talents.trees[2] }
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
+    assertFalse(f.trees[2]:IsShown() or f.cells[2]:IsShown())
+end))
+
+test("talentwindow_fit: Retail's wide trees keep a readable cell and every talent inside its tree", function()
+    -- half columns: a row's talents stand two apart, the rows between shifted by one
+    local wide, hero = {}, {}
+    for row = 1, 10 do
+        for col = 1 + row % 2, 17, 2 do wide[#wide + 1] = node(col + 3, row, 1, 1) end
+    end
+    for row = 1, 5 do hero[row] = node(row % 3 + 1, row, 1, 1) end
+    local grids = { TW.Grid(wide), TW.Grid(wide), TW.Grid(hero) }
+    assertEqual(grids[1].col, 4)
+    assertEqual(grids[1].apart, 2)
+    local widths, size, steps = TW.Fit(grids, 736, 340)
+    local sum = 0
+    for i, g in ipairs(grids) do
+        sum = sum + widths[i]
+        assertTrue((g.cols - 1) * steps[i] + size <= widths[i] - 16, "tree " .. i)
+        assertTrue(steps[i] * g.apart >= size + 6.9, "no two touch in tree " .. i)
+        assertTrue(g.rows * (size + 7) - 7 <= 340)
+    end
+    -- red under: every half column given a whole cell
+    assertTrue(sum + 16 <= 736 and size >= 20, tostring(size))
+end)
+
+test("talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window", fresh(function(w)
+    for _, t in ipairs(w.talents.trees) do t.nodes = {} end
+    assertTrue(TW.Open(w.key))
+    local f = TW.Frame()
+    assertEqual(f.note:GetText(), "The individual talents are read at the next inspect.")
+    assertTrue(f.trees[3]:IsShown())
+    w.talents = nil
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
+    assertFalse(TW.IsShown())
+    assertFalse(TW.Open(w.key))
+end))
+
+test("statswindow_sections: two columns of the sections there are, bosses with their place and count", fresh(function(w)
+    SW.Open(w.key)
+    local f = SW.Frame()
+    local s = f.sections
+    assertTrue(s.character:IsShown() and s.instances:IsShown() and s.skills:IsShown() and s.bosses:IsShown())
+    assertFalse(s.combat:IsShown(), "nothing in it")
+    assertEqual(s.bosses.aside:GetText(), "2 bosses")
+    local row = s.bosses.pairs[1]
+    assertTrue(row.k:GetText():find("Sample boss", 1, true) ~= nil and row.k:GetText():find("· Sample hall", 1, true) ~= nil)
+    assertEqual(row.v:GetText(), "3")
+    assertEqual(NS.Tip.Read(row), "Sample boss · Sample hall")
+    placed(s, function() SW.Open(w.key) end)
+    assertTrue(s.skills.at[1] > s.character.at[1])
+    assertTrue(s.instances.at[2] < s.character.at[2])
+    assertEqual(f.age:GetText(), "inspected 15 min ago")
+    -- one side empty: the other takes the width
+    local half = s.character.size[1]
+    w.stats = { t = NOW, character = STATS.character }
+    placed(s, function() NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key) end)
+    assertTrue(s.character.size[1] > 1.5 * half)
+    assertFalse(s.bosses:IsShown())
+    -- a long list scrolls, by the wheel, to its end
+    local skills = {}
+    for i = 1, 60 do skills[i] = { label = "Skill " .. i, text = tostring(i) } end
+    w.stats = { t = NOW, skills = skills }
+    f.scroller.scroll:__setGeom(716, 380)
+    SW.Open(w.key)
+    for _ = 1, 40 do f.scroller.scroll:__fire("OnMouseWheel", -1) end
+    assertEqual(f.scroller.scroll:GetVerticalScroll(), f.scroller.contentH - 380)
+    assertTrue(f.scroller.thumb:IsShown())
+    w.stats = { character = {}, skills = {} }
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
+    assertFalse(SW.IsShown(), "not one line")
+end))

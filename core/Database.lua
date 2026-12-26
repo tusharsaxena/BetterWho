@@ -31,7 +31,7 @@ end
 -- 3 -> 4 (the UX redesign of 2026-12-26). TIMES SEEN starts from the sightings still kept
 -- (modules/Store.lua's BackfillSeen). The window opens larger now, so a stored size under the new
 -- default is raised to it, each dimension on its own, in every profile; the stamp makes that once, so a
--- window made smaller afterwards stays smaller. The Saved tab is gone (its searches are on Search), so
+-- window made smaller afterwards stays smaller (down to the least size, which modules/Window.lua holds). The Saved tab is gone (its searches are on Search), so
 -- a window left on it opens on Search. The two numbers are this step's own, not C.WINDOW's: a later
 -- default must not change what this step does.
 local OPEN_W, OPEN_H = 1280, 740

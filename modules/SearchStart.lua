@@ -1,16 +1,20 @@
 local addonName, NS = ...
 -- modules/SearchStart.lua — NS.SearchStart, the Search tab's start page: what its list area shows while no
--- search is in hand (the UX redesign, screen *Saved searches*). Two tables: the saved searches (Name, What
--- it finds in words, Last run, Found with the new names, Run), a row's click showing its detail in the
--- right pane (modules/SavedDetail.lua), and the recent searches (Search, When, Run).
+-- search is in hand. Two tables of one build (`buildTable`), so they share their columns, rows, fonts and
+-- buttons: the saved searches (Name, What it finds in words, Last run, Found with the new names; Run, Edit,
+-- remove, which asks), a row's click showing its detail in the right pane (modules/SavedDetail.lua), and the
+-- recent searches (Search, the text itself, then the same; Run, Save, remove). Each stands under a heading
+-- band: its title, how many it holds, and on the right a hint, or Recent's Clear all, which asks.
 --
 -- modules/SearchTab.lua builds it into its pane and shows it in place of the results. The searches are
 -- modules/Saved.lua's (`List`, `Recent`). Every Run is a click that starts the search straight from its
--- handler (a /who needs a hardware event, P-WHO1).
+-- handler (a /who needs a hardware event, P-WHO1). Recent's Save opens the builder at its name question
+-- with the search filled in (NS.SearchBuilder.Open).
 --
 -- THE ROOM. The recent rows are few (NS.Saved.RECENT_CAP) and the saved ones can be many, so the saved
 -- table takes what the recent one leaves, never fewer than MIN_ROWS rows; past its room each table scrolls
--- (LibKa0s-Widgets-1.0's VirtualList). The recent table follows right under the saved one. While the window
+-- (LibKa0s-Widgets-1.0's VirtualList). The recent table follows right under the saved one. An empty table
+-- keeps EMPTY_ROWS rows' room for the line that says how to fill it. While the window
 -- is being sized the page is laid out again once a frame, from the rows in hand (standalone-windows,
 -- *Resizing*); the searches are read by the paint that follows the release (modules/Window.lua).
 --
@@ -20,21 +24,26 @@ NS.SearchStart = NS.SearchStart or {}
 local P = NS.SearchStart
 local L = NS.L
 
-P.ROW_H, P.HEADER_H, P.TITLE_H, P.MIN_ROWS = 22, 20, 22, 3
-local GAP, RUN_W = 4, 52
+P.ROW_H, P.HEADER_H, P.TITLE_H, P.MIN_ROWS, P.EMPTY_ROWS = 22, 20, 28, 3, 2
+local GAP, TABLE_GAP = 4, 12
+local RUN_W, REMOVE_W = 46, 20
+local BAND_EDGE, BAND_ALPHA = 4, 0.18   -- the heading band's left edge, and its wash over the window
+local NONE = "-"                        -- a figure that is not known
 
-P.SAVED = {
-    { key = "name",   label = L["Name"], flex = 3, token = "text.heading", tip = L["Its name. Click a row for what changed since its last run."] },
-    { key = "finds",  label = L["What it finds"], flex = 5, token = "text.muted", tip = L["What it searches for, in words."] },
-    { key = "last",   label = L["Last run"], width = 70, tip = L["How long ago you last ran it."] },
-    { key = "found",  label = L["Found"], width = 96, tip = L["Players its last run found, and how many the run before had not."] },
-    { key = "run",    label = "", width = RUN_W },
-}
-P.RECENT = {
-    { key = "search", label = L["Search"], flex = 5, tip = L["A search you ran, in words."] },
-    { key = "when",   label = L["When"], flex = 2, token = "text.muted", tip = L["When you last ran it."] },
-    { key = "run",    label = "", width = RUN_W },
-}
+-- The columns of both tables: `first` is the first one's { label, tip, color token }.
+local function tableColumns(first, foundTip)
+    return {
+        { key = "name",    label = first[1], flex = 21, token = first[3], tip = first[2] },
+        { key = "finds",   label = L["What it finds"], flex = 34, token = "text.muted", tip = L["What it searches for, in words."] },
+        { key = "last",    label = L["Last run"], width = 70, tip = L["How long ago you last ran it."] },
+        { key = "found",   label = L["Found"], width = 96, tip = foundTip },
+        { key = "actions", label = "", width = 2 * RUN_W + REMOVE_W + 3 * GAP },
+    }
+end
+P.SAVED = tableColumns({ L["Name"], L["Its name. Click a row for what changed since its last run."], "text.heading" },
+    L["Players its last run found, and how many the run before had not."])
+P.RECENT = tableColumns({ L["Search"], L["A search you ran, as it was sent."], "text.body" },
+    L["Players it found. A plus means there were more."])
 
 -- ── the pieces ──────────────────────────────────────────────────────────────────────────────
 
@@ -96,18 +105,32 @@ local function rowState(t, row)
         selected = t.isSelected ~= nil and row.item ~= nil and t.isSelected(row.item) }
 end
 
+-- The row's buttons, left to right, from the table's { key, label or icon, width, tip, fn(item) } list.
+local function buildActions(row, t)
+    row.actions = CreateFrame("Frame", nil, row)
+    row.actions:SetHeight(P.ROW_H - 4)
+    row.buttons = {}
+    local x = 0
+    for _, a in ipairs(t.actions) do
+        local b = NS.UI.Button(row.actions, a.width, a.label or "", function()
+            if row.item then a.fn(row.item) end
+        end, { height = P.ROW_H - 4, icon = a.icon, tip = a.tip })
+        b:SetPoint("LEFT", row.actions, "LEFT", x, 0)
+        x = x + a.width + GAP
+        row.buttons[a.key] = b
+    end
+end
+
 local function createRow(t)
     return function(row)
         row.cells = {}
         for _, c in ipairs(t.columns) do
-            if c.key ~= "run" then row.cells[c.key] = text(row, "GameFontHighlightSmall", c.token or "text.body") end
+            if c.key ~= "actions" then row.cells[c.key] = text(row, "GameFontHighlightSmall", c.token or "text.body") end
         end
-        row.run = NS.UI.Button(row, RUN_W - 4, L["Run"], function()
-            if row.item then t.run(row.item) end
-        end, { height = P.ROW_H - 4, primary = t.primary, tip = L["Runs this search now."] })
+        buildActions(row, t)
         row:SetScript("OnClick", function(self) if self.item and t.click then t.click(self.item) end end)
-        row:SetScript("OnEnter", function(self) self.hot = true NS.Skin.ListRow(self, rowState(t, self)) end)
-        row:SetScript("OnLeave", function(self) self.hot = false NS.Skin.ListRow(self, rowState(t, self)) end)
+        row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(t, self)) end)
+        row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(t, self)) end)
         NS.Tip.Attach(row, function(self) return self.item and t.tip(self.item) end)
     end
 end
@@ -120,8 +143,9 @@ local function layRow(row, layout)
         fs:SetPoint("LEFT", row, "LEFT", layout[key].x, 0)
         fs:SetWidth(layout[key].w)
     end
-    row.run:ClearAllPoints()
-    row.run:SetPoint("LEFT", row, "LEFT", layout.run.x, 0)
+    row.actions:ClearAllPoints()
+    row.actions:SetPoint("LEFT", row, "LEFT", layout.actions.x, 0)
+    row.actions:SetWidth(layout.actions.w)
 end
 
 local function bindRow(t)
@@ -130,22 +154,53 @@ local function bindRow(t)
         row.item, row.stripe = item, index % 2 == 0
         layRow(row, t.head.layout)
         for key, value in pairs(item and t.cells(item) or {}) do row.cells[key]:SetText(value) end
-        row.run:SetShown(item ~= nil)
-        NS.Skin.ListRow(row, rowState(t, row))
+        row.actions:SetShown(item ~= nil)
+        NS.UI.ListRow(row, rowState(t, row))
     end
 end
 
--- One titled table in its own frame `t.host`: { columns, title, hint, primary, run, click, tip, cells,
--- isSelected }, `items` set at the paint.
+-- The heading band over a table: a wash of the accent with a thick left edge, the title and its count.
+local function buildBand(host, t)
+    local band = CreateFrame("Frame", nil, host)
+    band:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    band:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, 0)
+    band:SetHeight(P.TITLE_H - 2)
+    band.wash = band:CreateTexture(nil, "BACKGROUND")
+    band.wash:SetAllPoints(band)
+    band.edge = band:CreateTexture(nil, "ARTWORK")
+    band.edge:SetPoint("TOPLEFT", band, "TOPLEFT", 0, 0)
+    band.edge:SetPoint("BOTTOMLEFT", band, "BOTTOMLEFT", 0, 0)
+    band.edge:SetWidth(BAND_EDGE)
+    NS.SkinPaint(band, function()
+        local r, g, b = NS.SkinColor("text.accent")
+        if not r then return end
+        band.wash:SetColorTexture(r, g, b, BAND_ALPHA)
+        band.edge:SetColorTexture(r, g, b, 1)
+    end)
+    t.titleText = text(band, "GameFontNormalLarge", "text.heading")
+    t.titleText:SetPoint("LEFT", band, "LEFT", BAND_EDGE + 6, 0)
+    t.titleText:SetText(t.title)
+    t.countText = text(band, "GameFontHighlight", "text.body")
+    t.countText:SetPoint("LEFT", t.titleText, "RIGHT", 8, 0)
+    if t.hint then
+        t.hintText = text(band, "GameFontHighlightSmall", "text.body")
+        t.hintText:SetPoint("RIGHT", band, "RIGHT", -8, 0)
+        t.hintText:SetText(t.hint)
+    end
+    if t.clear then
+        t.clearButton = NS.UI.Button(band, 70, L["Clear all"], function() t.clear() end,
+            { height = P.TITLE_H - 8, tip = L["Removes every recent search, after asking."] })
+        t.clearButton:SetPoint("RIGHT", band, "RIGHT", -4, 0)
+    end
+    t.band = band
+end
+
+-- One table under its band, in its own frame `t.host`: { columns, title, hint, clear, empty, actions, click,
+-- tip, cells, isSelected }, `items` set at the paint.
 local function buildTable(parent, t)
     local host = CreateFrame("Frame", nil, parent)
     t.host, t.items = host, {}
-    t.titleText = text(host, "GameFontNormal", "text.heading")
-    t.titleText:SetPoint("BOTTOMLEFT", host, "TOPLEFT", GAP, -P.TITLE_H + 5)
-    t.titleText:SetText(t.title)
-    t.hintText = text(host, "GameFontHighlightSmall", "text.muted")
-    t.hintText:SetPoint("BOTTOMRIGHT", host, "TOPRIGHT", -barInset() - GAP, -P.TITLE_H + 5)
-    t.hintText:SetText(t.hint or "")
+    buildBand(host, t)
     t.head = buildHeader(host, t.columns)
     t.body = CreateFrame("Frame", nil, host)
     t.body:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -P.TITLE_H - P.HEADER_H - 1)
@@ -154,6 +209,11 @@ local function buildTable(parent, t)
         t.list = NS.Widgets.VirtualList(t.body, { rowHeight = P.ROW_H, owner = addonName,
             count = function() return #t.items end, create = createRow(t), bind = bindRow(t) })
     end
+    t.emptyText = text(host, "GameFontHighlight", "text.muted")
+    t.emptyText:SetPoint("TOPLEFT", t.body, "TOPLEFT", 12, -9)
+    t.emptyText:SetPoint("TOPRIGHT", t.body, "TOPRIGHT", -12, -9)
+    t.emptyText:SetWordWrap(true)
+    t.emptyText:SetText(t.empty)
     return t
 end
 
@@ -168,15 +228,27 @@ local function foundCell(e)
     return NS.Saved.FoundText(e) .. " " .. fresh
 end
 
+local RUN_TIP = L["Runs this search now."]
+
+local function foundOrNone(e, words) return e.found and words or NONE end
+
 local function savedTable()
     return {
         columns = P.SAVED, title = L["Saved searches"], hint = L["click a row for what changed since last run"],
-        primary = true,
-        run = function(e) NS.Saved.Run(e.id) end,
+        empty = L["No saved searches yet. Type a search above, or fill one in with Build…, then press Save."],
+        actions = {
+            { key = "run", label = L["Run"], width = RUN_W, tip = RUN_TIP,
+              fn = function(e) NS.Saved.Run(e.id) end },
+            { key = "edit", label = L["Edit"], width = RUN_W, tip = L["Change its name or what it searches for."],
+              fn = function(e) NS.SearchBuilder.Open({ savedId = e.id }) end },
+            { key = "remove", icon = "close", width = REMOVE_W, tip = L["Deletes this search, after asking."],
+              fn = function(e) NS.SavedDetail.AskDelete(e.id) end },
+        },
         click = function(e) NS.SavedDetail.Select(e.id) end,
         tip = function(e) return L["Sends %s"]:format(NS.Saved.SearchText(e)) end,
         cells = function(e)
-            return { name = e.name, finds = NS.Saved.WhatText(e), last = NS.Saved.LastRunText(e), found = foundCell(e) }
+            return { name = e.name, finds = NS.Saved.WhatText(e), last = NS.Saved.LastRunText(e),
+                found = foundOrNone(e, foundCell(e)) }
         end,
         isSelected = function(e) return e.id == NS.SavedDetail.Selected() and NS.MainWindow.CardKey() == nil end,
     }
@@ -184,11 +256,20 @@ end
 
 local function recentTable()
     return {
-        columns = P.RECENT, title = L["Recent"],
-        run = function(r) NS.SearchTab.Submit(r.text) end,
+        columns = P.RECENT, title = L["Recent"], clear = function() NS.SavedDetail.AskClearRecent() end,
+        empty = L["No recent searches yet. The searches you run are listed here."],
+        actions = {
+            { key = "run", label = L["Run"], width = RUN_W, tip = RUN_TIP,
+              fn = function(r) NS.SearchTab.Submit(r.text) end },
+            { key = "save", label = L["Save"], width = RUN_W, tip = L["Keeps it under Saved searches."],
+              fn = function(r) NS.SearchBuilder.Open({ spec = r.text, saving = true }) end },
+            { key = "remove", icon = "close", width = REMOVE_W, tip = L["Removes it from this list."],
+              fn = function(r) NS.Saved.RemoveRecent(r.text) end },
+        },
         tip = function(r) return L["Sends %s"]:format(r.text) end,
         cells = function(r)
-            return { search = NS.Saved.WordsOf(NS.Saved.Terms(r.text)), when = NS.CardData.Age(r.t, time()) or "" }
+            return { name = r.text, finds = NS.Saved.WordsOf(NS.Saved.Terms(r.text)), last = NS.Saved.SinceText(r.t),
+                found = foundOrNone(r, NS.Saved.FoundText(r)) }
         end,
     }
 end
@@ -226,13 +307,8 @@ function P.Build(host)
     host.recent = buildTable(host, recentTable())
     host.saved.host:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
     host.saved.host:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, 0)
-    host.recent.host:SetPoint("TOPLEFT", host.saved.host, "BOTTOMLEFT", 0, -8)
+    host.recent.host:SetPoint("TOPLEFT", host.saved.host, "BOTTOMLEFT", 0, -TABLE_GAP)
     host.recent.host:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
-    host.empty = text(host.saved.host, "GameFontHighlight", "text.muted")
-    host.empty:SetPoint("TOPLEFT", host.saved.host, "TOPLEFT", 12, -P.TITLE_H - P.HEADER_H - 10)
-    host.empty:SetPoint("TOPRIGHT", host.saved.host, "TOPRIGHT", -12, -P.TITLE_H - P.HEADER_H - 10)
-    host.empty:SetWordWrap(true)
-    host.empty:SetText(L["No saved searches yet. Type a search above, or fill one in with Build…, then press Save."])
     host:SetScript("OnSizeChanged", onSize)
 end
 
@@ -243,10 +319,21 @@ end
 --- @return number
 function P.SavedHeight(room, saved, recent)
     local fixed = P.TITLE_H + P.HEADER_H + 1
-    local want = fixed + math.max(saved, 2) * P.ROW_H   -- two rows' room for the empty line
+    local want = fixed + math.max(saved, P.EMPTY_ROWS) * P.ROW_H
     local least = math.min(want, fixed + P.MIN_ROWS * P.ROW_H)
-    if recent == 0 then return math.max(least, math.min(want, room)) end
-    return math.max(least, math.min(want, room - 8 - fixed - recent * P.ROW_H))
+    local below = fixed + math.max(recent, P.EMPTY_ROWS) * P.ROW_H
+    return math.max(least, math.min(want, room - TABLE_GAP - below))
+end
+
+-- One table's count, empty line, header and rows.
+local function paintTable(t)
+    t.countText:SetText(#t.items > 0 and tostring(#t.items) or "")
+    t.emptyText:SetShown(#t.items == 0)
+    layHeader(t.head)
+    if t.list then
+        t.list:Resize()
+        t.list:Refresh()
+    end
 end
 
 --- One paint of the page (the Search tab's paint while no search is in hand).
@@ -255,16 +342,10 @@ function P.Refresh(host)
     local saved, recent = host.saved, host.recent
     saved.items, recent.items = NS.Saved.List(), NS.Saved.Recent()
     laySaved(host)
-    host.empty:SetShown(#saved.items == 0)
     saved.hintText:SetShown(#saved.items > 0)
-    recent.host:SetShown(#recent.items > 0)
-    for _, t in ipairs({ saved, recent }) do
-        layHeader(t.head)
-        if t.list then
-            t.list:Resize()
-            t.list:Refresh()
-        end
-    end
+    recent.clearButton:SetShown(#recent.items > 0)
+    paintTable(saved)
+    paintTable(recent)
 end
 
 --- The footer's line: "4 saved searches", "1 saved search", or empty with none.

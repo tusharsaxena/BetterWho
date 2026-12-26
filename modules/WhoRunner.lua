@@ -236,6 +236,20 @@ function Runner.State()
         query = spec and NS.WhoQuery.Format(spec) or nil, search = searchText, serial = serial, run = run }
 end
 
+--- The text of the search in hand, a preview's while one is laid; nil for none. State().search without the
+--- table State makes, for what a paint asks.
+--- @return string|nil
+function Runner.SearchText()
+    if preview then return preview.text end
+    return searchText
+end
+
+--- Whether no search is in hand and none runs (the Search tab's start page shows).
+--- @return boolean
+function Runner.IsIdle()
+    return not Runner.SearchText() and (preview ~= nil or not running)
+end
+
 --- The search's people, first-seen order: each a copy of Compat.WhoInfo's row plus `key`.
 --- @return table[]
 function Runner.Results()

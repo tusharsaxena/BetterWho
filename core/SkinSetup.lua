@@ -36,10 +36,14 @@ if Skin and type(Skin.Skins) == "function" then
 end
 if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.L["Ka0s Default"] } end
 
--- The owner tokens (LibKa0s-Skin-1.0's owner tokens): none yet. A color of this addon's own with no
+-- The owner tokens (LibKa0s-Skin-1.0's owner tokens). A color of this addon's own with no
 -- library token is declared here (a namespaced `bw.` name, the Ka0s Default value and a `follow`
 -- role token), never typed at a call site (skinning-§9, anti-pattern #107).
-NS.SKIN_TOKENS = {}
+-- bw.rowSel: the picked row's ground, black in every skin so that every class color reads on it
+-- (NS.UI.ListRow, whose edge is text.accent).
+NS.SKIN_TOKENS = {
+    ["bw.rowSel"] = { default = { 0, 0, 0, 0.92 } },
+}
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,
 --- b, a otherwise. nil for a token the skin leaves alone. Read through NS.Skin at call time.

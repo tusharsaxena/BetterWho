@@ -4,18 +4,18 @@ local _, NS = ...
 -- section by section, and modules/Card.lua draws it. The popup card (BW-POPUP) reads the same model.
 --
 -- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, talents,
--- pvp (the full card alone), whereabouts, raiderio, withYou, note (always), actions (always). A section with
+-- statistics, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
 -- no data is LEFT OUT of `model.sections`, never handed over empty (spec §5: "each hidden when
 -- it has no data"). The note and the actions stay for everyone, a never-seen player included (builder's
 -- call): the note section is where a note is written, so hiding it while empty would leave no way to write
--- the first one, and the actions need no history.
+-- the first one, and the actions need no history. Interactions stay for everyone seen, to say there are none.
 --
 -- THE HEADER AND THE TAGS (`verdict`): name, `titled` (the name in its title's stored pattern, nil without
 -- one), realm, "Level 60 Orc Warrior (Arms)" (no specialization when its name is the class's, as WoW
 -- Forever's class-wide one is), the guild and the rank in it, `faction` (its name, only when it is not the
 -- player's own), and the tags in this order: Grouped N× (Better Who's own group record, spec §6.6), M+
 -- <score> (Raider.IO's, else the client's own rating), New to you (no history before today:
--- modules/SearchTab.lua's Known, the same day line as the Search tab's Known column), then the player's own
+-- modules/SearchTab.lua's Known), then the player's own
 -- tags with their tone (good, caution, bad). Each tag has its tooltip, `tip`.
 --
 -- THE FIGURES, `stats` = { seen, last, known, ilvl }, each { text, tip } and nil while not known: how
@@ -27,12 +27,17 @@ local _, NS = ...
 -- were kept has no link for. `loaded` counts the slots not pending.
 --
 -- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order, `headline`
--- (the split, "31 / 20 / 0"; on Retail, whose trees are the class, the specialization and the hero tree, the
--- last two's names), `tip` (every tree in full) and `loadout`, whether there is a string to copy. The
--- section stays for the string alone.
+-- ("Hunter 31/0/20", or on Retail "Fury Warrior"), `tip` (every tree in full), `loadout`, whether there is a
+-- string to copy (Retail alone: WoW Forever's opens in the game's window and can be imported nowhere), and `open`, whether the talent window has them. The section stays for the string alone.
+-- The headline and the trees are NS.Talents.For's.
 --
--- `age`, on the talents and on PvP: how long ago they were read, only when that was before the gear was
--- (an inspect that could not ask for them keeps the last ones); nil when they are as new as the gear.
+-- STATISTICS are NS.Statistics.For's: the section's `rows` are its summary lines.
+--
+-- INTERACTIONS: every group with the person and every item they took in one, newest first
+-- (CardData.Interactions, the interactions window's rows too); the section has the first INTERACTION_ROWS.
+--
+-- `age`, on the talents, the statistics and PvP: how long ago they were read, only when that was before the
+-- gear was (an inspect that could not ask for them keeps the last ones); nil when they are as new as the gear.
 --
 -- PVP: `rows` = { { label, value } }, unknown ones left out. The one number the client hands over is the
 -- honor level on Retail and the PvP rank on WoW Forever; the ratings are Retail's.
@@ -55,8 +60,8 @@ local CD = NS.CardData
 local L = NS.L
 
 local MIN, HOUR, DAY = 60, 3600, 86400
--- With you lists at most this many lines (a group and each item it brought count one each).
-CD.WITH_YOU_ROWS = 8
+-- The cards list at most this many interactions (a group and each item it brought count one each).
+CD.INTERACTION_ROWS = 3
 -- Often in names at most this many zones.
 CD.USUAL_ZONES = 3
 
@@ -88,6 +93,15 @@ function CD.Span(secs)
     if secs < DAY then return L["%d h"]:format(math.floor(secs / HOUR)) end
     if secs < 60 * DAY then return L["%d d"]:format(math.floor(secs / DAY)) end
     return L["%d months"]:format(math.floor(secs / (30 * DAY)))
+end
+
+--- CD.Span with the minutes past the hour: "1 h 4 min".
+--- @param secs number
+--- @return string
+function CD.SpanFine(secs)
+    local m = math.floor(secs % HOUR / MIN)
+    if secs < HOUR or secs >= DAY or m == 0 then return CD.Span(secs) end
+    return L["%d h %d min"]:format(math.floor(secs / HOUR), m)
 end
 
 --- How long ago `t` was: "now" under a minute, else "<span> ago". Nil for a missing time.
@@ -289,7 +303,7 @@ local function stats(key, p, now)
     return out
 end
 
--- ── gear, talents, pvp, with you, whereabouts ───────────────────────────────────────────────
+-- ── gear, talents, statistics, pvp, interactions, whereabouts ───────────────────────────────
 
 -- How long ago a part of the inspect `ins` read at `t` was read, when an older inspect brought it; else nil.
 local function olderAge(ins, t, now)
@@ -314,9 +328,9 @@ end
 
 -- The trees with a name and a number of points, each with its place in the client's order (`at`) and its
 -- share of all the points spent.
-local function readTrees(ins)
+local function readTrees(trees)
     local out, total = {}, 0
-    for at, t in ipairs(tbl(ins.trees) or {}) do
+    for at, t in ipairs(tbl(trees) or {}) do
         local name, points = str(t.name), num(t.points)
         if name and points then
             out[#out + 1] = { name = name, icon = t.icon, points = points, at = at }
@@ -330,30 +344,45 @@ local function readTrees(ins)
     return out
 end
 
--- The split, or on Retail the trees' names without the class's, which is the first the client gives.
-local function headline(trees)
-    local parts, retail = {}, NS.Compat.ForClient({ "retail" })
-    for i, t in ipairs(trees) do
-        if not retail then
-            parts[i] = tostring(t.points)
-        elseif t.at > 1 or #trees == 1 then
-            parts[#parts + 1] = t.name
-        end
-    end
-    return table.concat(parts, retail and " · " or " / ")
+--- The loadout string of the person `p` to copy, or nil: none known, or a client with nowhere to import it.
+--- @param p table|nil
+--- @return string|nil
+function CD.Loadout(p)
+    if not (p and p.inspect and NS.Compat.ForClient({ "retail" })) then return nil end
+    return str(p.inspect.talents)
 end
 
-local function talents(p, now)
+local function talents(key, p, now)
     local ins = p and p.inspect
     if not ins then return nil end
-    local s = { id = "talents", trees = readTrees(ins), loadout = str(ins.talents) ~= nil }
-    if #s.trees == 0 then return s.loadout and s or nil end
+    local read = NS.Talents.For(key)
+    local s = { id = "talents", trees = readTrees(read and read.trees), loadout = CD.Loadout(p) ~= nil }
+    s.open = #s.trees > 0
+    if not s.open then return s.loadout and s or nil end
     local tips = {}
     for i, t in ipairs(s.trees) do tips[i] = t.tip end
     s.age = olderAge(ins, ins.treesT, now)
     if s.age then tips[#tips + 1] = L["Inspected %s"]:format(s.age) end
-    s.headline, s.tip = headline(s.trees), table.concat(tips, "\n")
+    s.headline, s.tip = str(read.headline), table.concat(tips, "\n")
     return s
+end
+
+--- What an inspect read of `key`'s statistics (NS.Statistics.For's answer), or nil with not one line.
+--- @param key string
+--- @return table|nil
+function CD.Statistics(key)
+    local read = NS.Statistics.For(key)
+    if not read then return nil end
+    for _, id in ipairs({ "summary", "character", "combat", "instances", "skills", "bosses" }) do
+        if read[id] and #read[id] > 0 then return read end
+    end
+    return nil
+end
+
+local function statistics(key, p, now)
+    local read = p and CD.Statistics(key)
+    if not read then return nil end
+    return { id = "statistics", rows = read.summary or {}, age = p.inspect and olderAge(p.inspect, read.t, now) }
 end
 
 -- "5 · Sergeant", the number alone without the client's title for it, or the client's word for no rank.
@@ -383,33 +412,56 @@ local function pvp(p, now)
     return #rows > 0 and { id = "pvp", rows = rows, age = olderAge(p.inspect, got.t, now) } or nil
 end
 
-local function groupText(g)
+local function groupText(g, span)
     local text = g.where or L["Unknown zone"]
     if g.difficulty then text = text .. " (" .. g.difficulty .. ")" end
-    if g.stop then text = text .. " · " .. CD.Span(g.stop - g.start) else text = text .. " · " .. L["now"] end
-    return text
+    return text .. " · " .. (g.stop and span(g.stop - g.start) or L["now"])
 end
 
-local function withYou(key)
-    local rows, more = {}, 0
+-- "Blackrock Spire · The Rookery", or nil for an entry from before places were kept.
+local function placeText(zone, sub)
+    if blank(zone) then return nil end
+    return blank(sub) and zone or zone .. " · " .. sub
+end
+
+--- Every group with `key` and every item they took in one, newest first: { rows = {{ kind = "group"|"loot",
+--- t, day, line (the card's words), text (the window's), place = string|nil, link = itemLink|nil }}, groups,
+--- items }. An item's time, link and places are read by name or by position ({ t, link, zone, sub }).
+--- @param key string
+--- @return table
+function CD.Interactions(key)
     local list = NS.Groups.For(key)
-    for _, g in ipairs(list) do
-        if #rows < CD.WITH_YOU_ROWS then
-            rows[#rows + 1] = { kind = "group", t = g.start, day = day(g.start), text = groupText(g) }
-        else
-            more = more + 1
-        end
-        for _, l in ipairs(g.loot) do
-            if #rows < CD.WITH_YOU_ROWS then
-                rows[#rows + 1] = { kind = "loot", t = l[1], day = day(l[1]), link = l[2],
-                    text = L["Received %s"]:format(l[2]) }
-            else
-                more = more + 1
-            end
-        end
+    local out = { rows = {}, groups = #list, items = 0 }
+    local function add(r)
+        r.at, r.day = #out.rows + 1, day(r.t)
+        out.rows[r.at] = r
     end
-    if #rows == 0 then return nil end
-    return { id = "withYou", rows = rows, more = more, groups = #list }
+    for _, g in ipairs(list) do
+        for i = #(g.loot or {}), 1, -1 do
+            local l = g.loot[i]
+            local t, link, zone = l.t or l[1], l.link or l[2], l.zone or l[3]
+            local line = L["Received %s"]:format(link)
+            add({ kind = "loot", t = t, link = link, text = link, place = placeText(zone, l.sub or l[4]),
+                line = blank(zone) and line or line .. " · " .. zone })
+            out.items = out.items + 1
+        end
+        add({ kind = "group", t = g.start, line = groupText(g, CD.Span), text = groupText(g, CD.SpanFine),
+            place = placeText(g.where, g.sub) })
+    end
+    table.sort(out.rows, function(a, b)
+        if a.t ~= b.t then return a.t > b.t end
+        return a.at < b.at
+    end)
+    return out
+end
+
+-- The latest few, and how many there are; for someone only ever named, none.
+local function interactions(key, stranger)
+    local all = CD.Interactions(key)
+    if stranger and #all.rows == 0 then return nil end
+    local s = { id = "interactions", rows = {}, groups = all.groups, items = all.items }
+    for i = 1, math.min(#all.rows, CD.INTERACTION_ROWS) do s.rows[i] = all.rows[i] end
+    return s
 end
 
 local function usualZones(key)
@@ -483,14 +535,15 @@ function CD.Build(key)
     local list = m.sections
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = gear(p, now)
-    list[#list + 1] = talents(p, now)
+    list[#list + 1] = talents(key, p, now)
+    list[#list + 1] = statistics(key, p, now)
     list[#list + 1] = pvp(p, now)
     list[#list + 1] = whereabouts(key, p, now)
     if rio then
         rio.id = "raiderio"
         list[#list + 1] = rio
     end
-    if p then list[#list + 1] = withYou(key) end
+    if p then list[#list + 1] = interactions(key, m.stranger) end
     list[#list + 1] = { id = "note", text = p and p.note or "" }
     list[#list + 1] = { id = "actions" }
     return m

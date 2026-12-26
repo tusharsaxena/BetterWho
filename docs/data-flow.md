@@ -31,6 +31,8 @@
 | `PLAYER_TARGET_CHANGED` | `addon:OnInspectTarget` | An automatic inspect of the target, when another player |
 | `GROUP_ROSTER_UPDATE` | `addon:OnInspectRoster` | An automatic inspect of each member, a second after a burst settles |
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
+| `INSPECT_ACHIEVEMENT_READY` | `addon:OnStatisticsReady` | The achievement comparison we asked for has its answer: the figures are read, some a frame (`modules/InspectStats.lua`) |
+| `PLAYER_REGEN_ENABLED` | `addon:OnStatisticsRegen` | Combat's end moves the statistics queue on; shares the event with the inspect cache's row through the dispatcher |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
 | `ADDON_LOADED` | `addon:OnWhoHookAddonLoaded` | Blizzard's Who list loaded after login is hooked once it is there (`modules/WhoHook.lua`) |
 | `ADDON_LOADED` | `addon:OnHooksAddonLoaded` | The Group Finder's applicant painter loaded after login is hooked once it is there (`modules/Hooks.lua`, Retail); shares the event with the row above through the dispatcher |
@@ -43,7 +45,9 @@ Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped b
 Each capture event becomes one `NS.Capture.FromUnit(unit, source)`: the unit's facts through
 `NS.Compat.UnitPlayer` (nil for a non-player, the player themself, or a secret name or GUID, which
 skips the sighting), the player's zone and sub-zone through `NS.Compat.ZoneText`, the exclusions
-(`NS.Capture.IsExcluded`: capitals while *Record in capital cities* is off, the never-record list),
+(`NS.Capture.IsExcludedFor`, by zone and source: capitals while *Record in capital cities* is off, a
+nameplate in one while *Ignore nameplates in capital cities* is on, which is the default, and the
+never-record list),
 then one `NS.Store.Record` stamped with the character that saw it (`NS.Compat.CharacterKey`). A unit
 out of sight (a group member in another zone) is skipped rather than placed in the player's zone. The
 `/who` runner hands each row to `NS.Capture.FromWho`, which tests the row's own zone. `capture.who`
@@ -60,14 +64,16 @@ changes none. `tests/test_endtoend.lua` follows each from the client's event to 
 
 `NS.Groups.Sync` walks the group's units (`NS.Compat.GroupUnits`, each through
 `NS.Compat.UnitPlayer`, in sight or not) and calls `NS.Store.OpenGroup` for each member: a new entry
-when none is open, the open one continued otherwise. A member in the session's open set who is no
+when none is open, the open one continued otherwise. An entry takes the zone and sub-zone it was formed in;
+the first instance it goes into gives its name, difficulty and sub-zone. A member in the session's open set who is no
 longer in the group is closed at the pass's time (`NS.Store.CloseGroup`); alone, every one closes.
 The first pass of a session also closes each saved open entry (`NS.Store.OpenGroups`) whose member
 is gone, at the stamp the logout or the stand-down left on it, so a `/reload` inside a group
 continues the entry. `CHAT_MSG_LOOT` costs one table test while the player is alone; grouped, the
 line is read with the client's own `LOOT_ITEM*` patterns (the player's own lines first, and never
 recorded), the looter keyed through `NS.Store.Key` or the event's GUID, and an open member's item
-stored with `NS.Store.GroupLoot`. The card reads `NS.Groups.For(key)` and `NS.Groups.Count(key)`.
+stored with `NS.Store.GroupLoot`, with the player's zone and sub-zone then. The cards read `NS.Groups.For(key)` and `NS.Groups.Count(key)`: the newest three
+of the groups and items, and every one in their See all window (`modules/Interactions.lua`).
 
 ## The inspect cache
 
@@ -79,14 +85,15 @@ ended with slots still loading), manual ones from the card ahead of them.
 last one anyone made (the `NotifyInspect` hook), never in combat and never while Blizzard's inspect
 window is open; the job's unit is found again by GUID, and a job whose player has gone, cannot be
 inspected or is out of range is dropped. `INSPECT_READY` is read `Inspect.READ_DELAY` later: the gear
-slots' links (`NS.Inspect.GEAR_SLOTS`), the item level, the spec and (Retail) the talent string go to
+slots' links (`NS.Inspect.GEAR_SLOTS`), the item level, the spec and the talent string where the client makes one go to
 `NS.Store.SetInspect`, which keeps them on the person as `inspect` and sends `PERSON_UPDATED`. A slot
 whose item has an id but no link yet is `pending`: the client is asked to load the item
 (`NS.Compat.RequestItemData`), and the pending slots are read again every `Inspect.RETRY_EVERY` (0.6 s),
 `Inspect.RETRIES` (5) times at most, while a unit still holds the GUID, each better read stored. After
 the last read the client's inspect is
 released. No reply within `Inspect.READY_TIMEOUT` (4 s) ends the flight. The stand-down releases an
-inspect in flight and forgets the queue.
+inspect in flight and forgets the queue. `Store.Forget` and `Store.Purge` drop what was asked for of that
+player, or of everyone (`Inspect.Forget`): one already sent is ignored when it is answered.
 
 **Whose figures.** The talent trees and PvP figures come from calls that name no player: they answer for
 the client's last inspect. The trees are read only while the last `INSPECT_READY` was this player's and
@@ -97,10 +104,30 @@ nobody has asked since. The PvP figures are read only for a flight of our own th
 
 **Nearby players** (`capture.inspectNearby`). A nameplate or the mouse notes a recorded player, the newest
 `Inspect.NEARBY_QUEUE` (8), and one is inspected when nothing is queued, `Inspect.NEARBY_SPACING` (10 s)
-after the last inspect, out of combat, inside the same TTL and never where `NS.Capture.IsExcluded` says no.
+after the last inspect, out of combat, inside the same TTL and never where `NS.Capture.IsExcluded` says no
+(a zone never recorded). Nameplates in a capital make nobody new by default, but a player already in the
+history is still noted there.
 One who has gone is dropped. The inspect is stored with `nearby = true`; a target, group or manual request
 takes it over. The prune keeps the newest `NS.Store.NEARBY_CAP` (500), and a session runs one after every
 `Inspect.NEARBY_PRUNE` (250) stored.
+
+**The talents one by one.** While the trees may be read, `NS.Talents.Begin` starts from
+`NS.Compat.InspectTalentSource` and `NS.Talents.Step` reads 40 nodes a frame, driven by the inspect. The first
+read of a class (WoW Forever) or a spec (Retail) also makes its layout, which every later one uses until the
+game's build changes. The flight ends once the ranks are in, and `NS.Store.SetInspect` takes them with the rest.
+PvP figures that come in between two of those frames are read at the next one. A player forgotten while the read
+runs is not stored again by it.
+
+**The statistics** (`capture.statistics`). When an inspect's flight ends, `NS.InspectStats.After(guid, unit)`
+queues the player, ten at most, unless their figures were read within *Re-inspect delay*. One comparison
+runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then `INSPECT_ACHIEVEMENT_READY`
+naming that GUID, while the unit still holds it. The figures are then read 40 a frame, each text turned into a number
+(`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
+(`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are listed from the client's own category once a
+session. Nothing is asked for in combat, with the achievement or statistics window open, or while
+someone else's comparison is up (the comparison hook tells); a read those interrupt goes back into the
+queue, and an answer that does not come in 5 seconds is given up until the next inspect. Afterwards the
+comparison is let go, unless it is no longer ours. The stand-down drops the queue.
 
 ## The /who search
 
@@ -119,7 +146,9 @@ puts the routing back where Blizzard keeps it (`NS.Compat.RestoreWhoToUi`: on th
 list shows, in chat otherwise; BetterWho#1). The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULTS` and
 `WHO_DONE(floorHit)`; the Search tab (`modules/SearchTab.lua`) hears all three and repaints its progress
 line, its Continue and Stop buttons and its list, read from `NS.WhoRunner.State` and
-`NS.WhoRunner.Results` (filtered, sorted and grouped there, never sent again). A reply that cannot be the waiting query's (a row outside its levels, or of
+`NS.WhoRunner.Results` (filtered, sorted and grouped there, never sent again). Seen and Info come from the
+store: *new* is someone with no note, tag or group first seen after the search began. **Clear** drops the search,
+even one waiting for a reply, its results and its filters, and shows the start page. A reply that cannot be the waiting query's (a row outside its levels, or of
 another class when it names one) counts as one no search asked for. A reply no search asked for (Blizzard's Who list, another addon) is recorded
 as sightings and never merged. The stand-down drops the search and keeps its results.
 
@@ -152,13 +181,20 @@ prints in chat, from that result line (`CHAT_MSG_SYSTEM`, `Hooks.REPLY_WINDOW` s
 click, through `NS.Capture.FromWho`). The chat-name menus (`hooks.chatMenu`) and the
 unit-frame menus (`hooks.unitMenu`) carry a **Better Who** entry for another player; on an
 inspectable unit it also calls `NS.Inspect.Request(unit, true)`. On Retail each Group Finder
-applicant row (`hooks.applicant`) carries a look-up button. Nothing is stored by a hook itself.
+applicant row (`hooks.applicant`) carries a look-up button. Each of them asks about a real player, so it ends
+test mode, or stops a running simulation, before the popup opens (`Hooks.Open`; confirmed by the owner,
+2026-12-26). Nothing is stored by a hook itself.
 
 ## The prune
 
 Every stand-up (login included) arms `NS.Capture.SchedulePrune`: ten seconds later
 `NS.Store.Prune(now, 4)` runs one slice a frame until it answers done (spec §6.5). The stand-down's
 `CancelAllTimers` stops it; the next stand-up resumes the same pass.
+
+The capital clean-up (`modules/StoreClean.lua`) is the player's own: Data > History's button counts first, asks,
+then steps through everyone a slice a frame, waiting out combat, and says `PERSON_UPDATED(nil)` once at the end.
+It refuses in combat, in test mode, in a simulation, while stood down and while one is already working. The
+stand-down drops it where it is; running it again does the rest.
 
 ## The stand-down
 
@@ -173,8 +209,10 @@ stand-up replays the bus record and re-registers from current state (slash-comma
 `/bwho test` turns test mode on: `NS.TestData.Enter` builds the sample world into a scratch root,
 lays it over the store (`NS.Store.Overlay`) and a sample search over the runner (`NS.WhoRunner.Preview`),
 and says `PERSON_UPDATED(nil)`, so every tab re-reads; the window opens with the test strip under its
-title bar. The capture engine (`Record`, `SetInspect`, the group writes, `Prune`) keeps writing the
-real root underneath. Combat, the stand-down or a second `/bwho test` ends it: `NS.TestData.Exit` takes
+title bar. The popup card and the windows over the cards show the same strip while they are open
+(`NS.Window.AddStrips`, `ShowStrips`). The capture engine (`Record`, `SetInspect`, the group writes, `Prune`) keeps writing the
+real root underneath. Combat, the stand-down, a second `/bwho test` or a real
+player opened from chat or a menu ends it: `NS.TestData.Exit` takes
 both layers away and the window it opened closes. Test mode refuses to start while a simulation runs.
 
 `/bwho sim` opens the simulator's panel; `/bwho sim start who|world|group` (or the panel) starts a
@@ -183,33 +221,41 @@ start attaches a fresh scratch root (`NS.Store.Attach`) and builds the session's
 changes the world and fires the client's events through `NS.Sim:Fire`, which `NS.SimHost.Deliver`
 hands to the `NS.FEATURE_EVENTS` handlers, so the real capture, runner, planner, groups and inspect
 code records into the scratch. The stop attaches the real root again and clears the runner, the open
-group set and the inspect queue. While one runs the sim strip docks under the title bar.
+group set and the inspect queue. While one runs the sim strip docks under the title bar of the same windows.
 
 ## The character card
 
 `modules/CardData.lua` reads one person through `NS.Store.Person`, `NS.Store.SeenCount` (the *seen*
-figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (With you, *Grouped N×*), `NS.SearchTab.Known` (*New to
-you*) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing. The header's name wears
+figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (Interactions, *Grouped N×*), `NS.Statistics.For` (Statistics), `NS.Talents.For` (Talents), `NS.SearchTab.Known`
+(*New to you*: not seen before today) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing. The header's name wears
 the stored title through `NS.Store.Titled`, the only reader of one, and falls back to the plain name where the
-two do not fit. Talents and PvP come from the last inspect's `trees`, `talents` and `pvp`, each with its own date when it was
+two do not fit. Talents and PvP come from the last inspect's `trees`, `ranks`, `talents` and `pvp`, each with its own date when it was
 kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
-whereabouts, the note) for both cards: `modules/Card.lua` in the right pane, with PvP, Raider.IO, With you and
-the line that adds a tag; `modules/Popup.lua` in the popup, its talents on one line. Both write only through the store's setters
+whereabouts, the note) and `modules/CardSections.lua` stacks them in one order for both cards: the gear, the
+talents, the statistics, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
+`modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
+out; `modules/Popup.lua` in the popup, its own Open full card among the actions. Both write only through the store's setters
 (`SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
 `NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note still being typed is
 saved to the person it was typed for when the card shows someone else or goes away, and before test mode
 or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, Invite, Add
 friend and Ignore go through `NS.Compat` and store nothing.
 
+**See all** and **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
+`modules/Interactions.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. Each reads the same model whole,
+repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
+its card is in closes or folds (`NS.Modal.OwnerGone`).
+
 ## The History tab
 
-`modules/HistoryTab.lua` lists one row per sighting: When, Player, Lvl, Race, Class, Guild, Zone (the
-sub-zone after it), Source and Seen by, the last in the class color `NS.Store.CharClass` has for that
+`modules/HistoryTab.lua` lists one row per player, their newest sighting that passes the filters: Last seen,
+Player, Lvl, Race, Class, Guild, Zone (the sub-zone after it), Seen (the lifetime count), Info (an eye once
+inspected) and, in a window wide enough for both, Source and Seen by, the last in the class color `NS.Store.CharClass` has for that
 character. It reads every sighting through `NS.HistoryView.NewGather`, which steps
 `NS.Store.Walker` one slice a frame (`NS.Store.CHUNK_MS`, `C_Timer.After` between slices), marks each
-level-up before the filters, keeps the rows the live view's filters pass and collects what each filter
+level-up before the filters, keeps each player's newest sighting the live view's filters pass, counts the rest, and collects what each filter
 menu can offer (the Guild and Zone menus open by letter past twenty names, `NS.LetterMenu.Rows`); then the rows are sorted (`NewOrder`), grouped (`NewItems`) and the store sized
 (`NS.Store.StatsWalker`) in steps of their own, and only then does the read land. A filter change starts
 a new read; a sort, grouping or fold re-orders the rows in hand, a step a frame as well. Each
@@ -217,28 +263,28 @@ a new read; a sort, grouping or fold re-orders the rows in hand, a step a frame 
 on. The row menu writes only through the store (`NS.Store.DeleteSighting`, then a new gather; Forget
 player through the card's `BETTERWHO_FORGET` confirm) and `NS.Compat.SendTell`; Save and Reset write
 `profile.savedViews.history` (`modules/HistoryView.lua`). Export hands LibKa0s-Export-1.0's modal the
-rows on show, or a stepped gather of every sighting; nothing leaves the player's own clipboard.
+players on show, or a stepped gather of everyone; nothing leaves the player's own clipboard.
 
 ## The Insights tab
 
 `modules/InsightsTab.lua` tallies the figures through `NS.Insights.Run`, which walks the store with
 `NS.Store.AllSightings` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
-level-up mark and the person fields as the History gather reads them (`NS.HistoryView.MarkUps`,
-`Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`) keeps. The
-tally keeps no rows. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
-the figures land, the tab, which spans the window with no right pane, lays the tiles, the bar sections
-and the heatmap out through
+person fields as the History gather reads them (`NS.HistoryView.Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`) keeps. The
+tally keeps no rows. Sightings are counted one by one; what belongs to a person (their groups with you,
+their trees or spec, the day first seen) counts once each. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
+the figures land, the tab, which spans the window with no right pane, lays the tiles, the heatmap
+and the bar sections out through
 LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is `modules/Heatmap.lua`'s, on the
 same chart context). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
-stale and, while the tab is on show, times one re-read two seconds on. The most seen tile's card opens on
-the History tab. The tab writes nothing but
+stale and, while the tab is on show, times one re-read two seconds on. The most seen tile's and a most
+grouped player's card opens on the History tab. The tab writes nothing but
 `profile.savedViews.insights` (Save and Reset); Export hands the modal the figures on show.
 
 ## The Guilds tab
 
 `modules/GuildsTab.lua` tallies the guilds through `NS.Guilds.Run`, which walks the person summaries with
-`NS.Store.PeopleWalker` one slice a frame: each guild's member keys, its first seen, and who joined and
-left in the last 30 days. The list, the selected guild's detail and the recruiting view's rows are read
+`NS.Store.PeopleWalker` one slice a frame: each guild's member keys, its first seen, how many of them grouped with you,
+where most were last seen, and who joined and left in the last 30 days. The list, the selected guild's detail and the recruiting view's rows are read
 from that tally and the members' live summaries at paint time (`NS.Guilds.List`, `Detail`, `Recruits`),
 so a filter or a contacted mark repaints without a new tally; each `NS.MSG.PERSON_UPDATED` marks the
 tally stale and, while the tab is on show, times one re-read two seconds on. Whisper and Guild invite
@@ -251,9 +297,11 @@ guild.
 
 With no search in hand the Search tab shows `modules/SearchStart.lua`'s page: `NS.Saved.List`
 (`global.saved`, reached through `NS.Store.SavedSearches`) and `NS.Saved.Recent` (`global.recentSearches`:
-`NS.WhoRunner.Start` notes every search that really started, a typed `/who` included). A search puts its
+`NS.WhoRunner.Start` notes every search that really started, a typed `/who` included, and stamps what it found when it is done). A search puts its
 results in the page's place; Enter or Search on an empty box, or the box's clear mark, goes back
-(`NS.SearchTab.ToStart`), never while one is running. A saved row's click shows it in the right pane
+(`NS.SearchTab.ToStart`), never while one is running; the Clear button does at any time. A saved row runs, edits
+and, asked first, deletes its search; a recent row runs, saves (the builder at its name question) and removes
+it; Clear all asks. A saved row's click shows it in the right pane
 (`modules/SavedDetail.lua`: Run now, Edit, Delete, the figures, the new names, the two options).
 
 **Build…**, **Save** and a saved search's **Edit** open `modules/SearchBuilder.lua`'s window over the body.

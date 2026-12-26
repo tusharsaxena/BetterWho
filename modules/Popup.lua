@@ -2,11 +2,11 @@ local addonName, NS = ...
 -- modules/Popup.lua — NS.Popup, the popup card (BW-POPUP, spec §5; the look:
 -- docs/superpowers/specs/2026-12-26-ux-redesign-mockups.html): a small standalone window for a quick
 -- look, opened by the hooks (modules/Hooks.lua: a shift-clicked name in chat, the Better Who entry on
--- the player menus, Retail's applicant look-up button). It is drawn from the full card's own pieces
--- (modules/CardView.lua over modules/CardData.lua's model, Card.BuildActions): the header, the tags, the
--- four figures, the gear, the talents on one line, the whereabouts, the note, edited in place, and Open
--- full card (which shows the full card in the main window and closes the popup), Whisper, Invite and More.
--- What is not known is left out, and the height follows what is there.
+-- the player menus, Retail's applicant look-up button) and by the full card's Pop out. It shows the full
+-- card's own sections in the same order (modules/CardSections.lua over modules/CardData.lua's model); its
+-- buttons are Open full card (which shows the full card in the main window and closes the popup), Whisper,
+-- Invite and More. What is not known is left out, and the height follows what is there, up to the
+-- screen's: a taller card scrolls with the mouse wheel.
 --
 -- A STRANGER (RF1). A key the store has never seen still opens the popup: the name from the key and
 -- the line "No /who result; never seen", the note, and the buttons but Invite. When the shift-click's
@@ -35,20 +35,25 @@ local addonName, NS = ...
 -- REPAINTS. NS.MSG.PERSON_UPDATED for the shown person, or for everyone (a nil key: prune, purge),
 -- repaints an open popup; a closed one is not painted. A skin switch repaints it too.
 --
--- LOAD ORDER. After modules/Card.lua, modules/CardView.lua and modules/CardData.lua, read at CALL time
--- but for the file-scope upvalues, and core/Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus
+-- TEST MODE AND A SIMULATION. The same strips the Better Who window has stand under the title bar
+-- (NS.Window.AddStrips): the people shown then are made up, and a real one reads as never seen.
+--
+-- LOAD ORDER. After modules/CardSections.lua, modules/CardView.lua and modules/CardData.lua, its file-scope
+-- upvalues, and core/Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus
 -- target from at FILE SCOPE.
 
 NS.Popup = NS.Popup or {}
 local Popup = NS.Popup
 local L, C = NS.L, NS.Constants
-local CD, CV = NS.CardData, NS.CardView
+local CD, CV, CS = NS.CardData, NS.CardView, NS.CardSections
 local P = C.POPUP
 local BODY_W = P.WIDTH - 2      -- inside the window's edge
+local MARGIN, BODY_MIN = 20, 160   -- kept free above and under a scrolling popup; the least its body is cut to
 local SHORT_FORM = { invite = true }   -- the actions a stranger's popup leaves out
 
 local frame, shownKey   -- built on the first Show; the person it shows
 local shownHeight = 0   -- the last paint's height
+local paint
 Popup.__paints = 0      -- how many paints ran (the suites read it)
 
 --- The popup's model for `key`: CardData's, a stranger's line saying there is no /who result.
@@ -149,6 +154,7 @@ local function buildTitle(f)
     f.title:SetText(C.BRAND_SHORT)
     NS.Skin.TitleBar(bar, { text = f.title })
     buildMarks(f, bar)
+    NS.Window.AddStrips(f, bar, function() paint() end)
 end
 
 local function openInMain(key)
@@ -158,15 +164,15 @@ end
 
 local function buildBody(f)
     local body = CreateFrame("Frame", nil, f)
-    body:SetPoint("TOPLEFT", f.titleBar, "BOTTOMLEFT", 0, 0)
-    body:SetPoint("TOPRIGHT", f.titleBar, "BOTTOMRIGHT", 0, 0)
+    body:SetPoint("TOPLEFT", f.top, "TOPLEFT", 0, 0)
+    body:SetPoint("TOPRIGHT", f.top, "TOPRIGHT", 0, 0)
     body:SetHeight(1)
-    f.body = body
-    f.header, f.tags, f.stats = CV.BuildHeader(body), CV.BuildTags(body), CV.BuildStats(body)
-    f.gear, f.talents = CV.BuildGear(body), CV.BuildTalentLine(body)
-    f.whereabouts, f.note = CV.BuildWhereabouts(body), CV.BuildNote(body)
-    f.actions = NS.Card.BuildActions(body, { "open", "whisper", "invite", "more" },
-        function() return shownKey end, openInMain)
+    f.body, f.scroller = body, CV.Scroller(body)
+    f.scroller.content:SetWidth(BODY_W)
+    CS.Build(f, f.scroller.content, { owner = Popup,
+        actions = { "open", "whisper", "invite", "more" }, shortForm = SHORT_FORM,
+        key = function() return shownKey end, onOpen = openInMain })
+    f.note, f.actions = f.sections.note, f.sections.actions
 end
 
 local function build()
@@ -184,29 +190,38 @@ local function build()
     NS.ApplySkin(f)
     NS.Skin.Shell(f, { noTopBar = true })
     NS.Skin.Header(f, { bars = { f.titleBar } })
+    NS.Modal.Close()   -- its name holds the last place for Escape, which this one takes
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, P.NAME) end
     f:SetScript("OnHide", function()
         CV.LeaveNote(f.note)
         NS.CloseMenu()
+        if not f:IsShown() then NS.Modal.OwnerGone(Popup) end   -- hidden with the whole interface it is still open
     end)
     f.fader = NS.Fader(f, function() return NS.GetSetting("alpha") or 1 end)
     return f
 end
 
+-- The tallest the body may be on this screen, under `chrome` of title bar, strip and edges.
+local function maxBody(chrome)
+    local _, h = screen()
+    return h and math.max(BODY_MIN, h - 2 * MARGIN - chrome) or math.huge
+end
+
 -- Paint the shown person and size the popup to it.
-local function paint()
+function paint()
     Popup.__paints = Popup.__paints + 1
-    local f, key, m = frame, shownKey, Popup.Model(shownKey)
-    local y = CV.Place(f.header, 0, CV.PaintHeader(f.header, m.verdict, BODY_W))
-    y = CV.Place(f.tags, y, CV.PaintTags(f.tags, key, m.verdict.tags, BODY_W))
-    y = CV.Place(f.stats, y, CV.PaintStats(f.stats, m.stats, BODY_W))
-    y = CV.Place(f.gear, y, CV.PaintGear(f.gear, CD.Section(m, "gear"), BODY_W))
-    y = CV.Place(f.talents, y, CV.PaintTalentLine(f.talents, CD.Section(m, "talents")))
-    y = CV.Place(f.whereabouts, y, CV.PaintWhereabouts(f.whereabouts, CD.Section(m, "whereabouts"), BODY_W))
-    y = CV.Place(f.note, y, CV.PaintNote(f.note, key, CD.Section(m, "note").text))
-    y = CV.Place(f.actions, y, NS.Card.PaintActions(f.actions, m.stranger and SHORT_FORM or nil))
-    f.body:SetHeight(y)
-    shownHeight = titleHeight() + 2 + y
+    local f, s = frame, frame.scroller
+    local chrome = titleHeight() + 2 + NS.Window.ShowStrips(f)
+    if f.paintedKey ~= shownKey then
+        f.paintedKey = shownKey
+        s:ScrollTo(0)
+    end
+    local whole = CS.Paint(f, shownKey, Popup.Model(shownKey), BODY_W)
+    local view = math.min(whole, maxBody(chrome))
+    s.scroll:EnableMouseWheel(whole > view)
+    f.body:SetHeight(view)
+    s:SetContentHeight(whole, view)
+    shownHeight = chrome + view
     f:SetHeight(shownHeight)
 end
 
@@ -248,6 +263,7 @@ end
 function Popup.Hide()
     if not frame then return end
     CV.LeaveNote(frame.note)
+    NS.Modal.OwnerGone(Popup)
     NS.FadeHide(frame)
 end
 

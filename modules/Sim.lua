@@ -56,6 +56,7 @@ local function clearEngine()
     NS.WhoRunner.Clear()
     NS.Groups.Reset()
     NS.Inspect.Reset()
+    NS.InspectStats.Reset()
 end
 
 local function storeChanged()

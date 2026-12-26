@@ -154,7 +154,7 @@ test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, 
     assertEqual(steps[1].detail, "12 new, 0 deduped", "twelve new")
     assertEqual(steps[2].detail, "8 new, 6 deduped", "six seen again inside the cooldown")
     assertEqual(steps[5].detail, "1 new, 0 deduped", "the level-up breaks the cooldown")
-    assertEqual(steps[6].detail, "6 new, 0 deduped", "another city is another sighting")
+    assertEqual(steps[6].detail, "6 new, 0 deduped", "another zone is another sighting")
     local people = NS.SimHost.World().people
     local cap, ups = NS.Compat.MaxLevel(), 0
     for _, p in ipairs(people) do
@@ -189,6 +189,44 @@ test("testsim_group: a dungeon run opens entries, names the dungeon, records loo
     assertEqual(#person(3).groups[1].loot, 1, "the mage's loot")
     local tank = person(5)
     assertTrue(tank.inspect and next(tank.inspect.items) ~= nil, "the tank's gear from the inspect")
+end))
+
+test("testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
+    for _ = 1, 30 do
+        local s = NS.Sim:Step()
+        for _ = 1, 4 do
+            -- in the order the client's clock runs them: an answer before the time-out for it
+            table.sort(M.__timers, function(a, b) return (a.delay or 0) < (b.delay or 0) end)
+            M.__fireTimers()
+        end
+        if not s then break end
+    end
+    local p = NS.SimHost.World().people[5]
+    local w = NS.TestData.Who(p)
+    local key = Store.Key(w.name, w.realm)
+    local person, talents = Store.Person(key), NS.Talents.For(key)
+    assertEqual(person.inspect.pvp.kills, NS.TestData.Figures(p).pvp.kills)
+    -- the same build test mode writes by hand
+    local _, set = NS.SampleTalents.Set(p.classFile, p.specID)
+    local want = NS.SampleTalents.Layout(set, person.inspect.trees)
+    assertEqual(#Store.TalentLayout((NS.SampleTalents.Set(p.classFile, p.specID)), true).nodes, #want.nodes)
+    local at = {}
+    for _, n in ipairs(want.nodes) do at[n.id] = n end
+    for _, n in ipairs(Store.TalentLayout((NS.SampleTalents.Set(p.classFile, p.specID)), true).nodes) do
+        assertEqual(n.tree .. ":" .. n.col .. ":" .. n.row .. ":" .. n.spell,
+            at[n.id].tree .. ":" .. at[n.id].col .. ":" .. at[n.id].row .. ":" .. at[n.id].spell)
+    end
+    for i, tree in ipairs(talents.trees) do
+        assertTrue(#tree.nodes > 0, "tree " .. i)
+    end
+    local stats = Store.Statistics(key)
+    for id, n in pairs(NS.TestData.Statistics(p)) do
+        if n >= 1 then assertEqual(stats.values[id], n, "statistic " .. id) end
+    end
+    -- red under: the boss list a session read kept for the real ones
+    NS.Sim:Stop()
+    assertEqual(NS.InspectStats.Counters().queued, 0)
 end))
 
 test("testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)", session(function()
@@ -268,6 +306,29 @@ test("testsim_window: the open Search tab changes world with the session, and no
     end)
     if NS.Sim:IsActive() then NS.Sim:Stop() end
     S.Delete(real.id)
+    if not ok then error(err, 0) end
+end))
+
+test("testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs", session(function()
+    local real = Store.Key("Realperson", "Argent Dawn")
+    NS.Popup.Show(real)
+    local f = NS.Popup.Frame()
+    local ok, err = pcall(function()
+        assertTrue(NS.Sim:Start({ scenario = "who" }), "started")
+        -- red under: a popup painted while the session was not yet active, and not again
+        assertTrue(f.simStrip:IsShown() and not f.strip:IsShown(), "on the open popup")
+        playAll()
+        local key = NS.WhoRunner.Results()[1].key
+        assertTrue(NS.Interactions.Open(key))
+        local win = NS.Interactions.Frame()
+        assertTrue(win.simStrip:IsShown() and not win.strip:IsShown(), "on a window over the cards")
+        NS.Sim:Stop()
+        assertFalse(NS.Interactions.IsShown())
+        assertTrue(NS.Popup.IsShown())
+        assertFalse(f.simStrip:IsShown(), "gone with the session")
+    end)
+    if NS.Sim:IsActive() then NS.Sim:Stop() end
+    NS.Popup.Hide()
     if not ok then error(err, 0) end
 end))
 

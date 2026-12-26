@@ -30,10 +30,12 @@ spill rule).
   Enter"), and start a new search otherwise. The Filter menu narrows the results without a new `/who`,
   each dimension offering only the values the results hold (level bands of ten and the level cap on
   its own, the classes, races, zones and guilds found, and "No guild"); the filters are session-only,
-  the sort and grouping remembered (`search.*`). A result is *known* when the person was first seen
-  before today or carries a note, a tag or a group with you: every result is recorded the moment it
-  arrives, so "has history" cannot mean "is in the store", and the day line is the card's *New to
-  you* one. A floor hit is said on the progress line in every state ("50+ (could not split
+  the sort and grouping remembered (`search.*`). Seen is the lifetime count, or *new* for someone first
+  seen after this search began who has no note, tag or group with you: every result is recorded the moment it
+  arrives, so "has history" cannot mean "is in the store". The card's *New to you* has another line, not
+  seen before today, so a player can be *new* in no search and still *New to you* on the card. Info's eye says
+  only that some inspect is stored. **Clear** works at any time, even while a reply is awaited; that reply, when
+  it comes, is recorded as sightings and shown nowhere. A floor hit is said on the progress line in every state ("50+ (could not split
   further)"). Saved searches pin their rows to the top of the Filter menu through
   `NS.SearchTab.AddMenuSource` (BW-SAVED). The list draws through LibKa0s's VirtualList. In test mode
   it shows a sample search (`NS.WhoRunner.Preview`) until test mode ends or a real search starts; the
@@ -50,7 +52,7 @@ spill rule).
   now", and a ding still counts as a level-up. A run that ends on the planner's floor (`floorHit`) is
   partial: stamped `partial` with when and how many, compared with nothing, the last full run's people
   kept (Found reads "50+"). An unread level is never a level-up. New terms forget the last run; a new name
-  alone does not. The saved filters come from the results in hand when Save is pressed; Edit keeps them
+  alone does not. The saved filters come from the results in hand when Save is pressed (Times seen and Inspected among them); Edit keeps them
   and has no control to change them.
   The login reminder is one chat line per search with the option on, once a session at the first
   stand-up, its link `|Haddon:BetterWho:saved:<id>|h` handed to `NS.Saved.OnItemRef` by
@@ -59,8 +61,10 @@ spill rule).
   search** under it. Delete asks first. The selection is session-only.
 - The recent searches (`global.recentSearches`): ten at most, each text once, account-wide. Every search
   that really started is noted, a typed `/who` included; the parts a search is split into are not, and
-  neither is a search made in Blizzard's own list. They have no control of their own to clear them;
-  *Purge history* empties them.
+  neither is a search made in Blizzard's own list. A row's remove mark takes one without asking, **Clear all**
+  asks, and *Purge history* empties them. Found counts everyone the search found, with a + after
+  it when the search was stopped or ended on the floor; one stopped before it found anybody, or run before the count was
+  kept, shows none.
 - The Build window: one form holds one term. A saved search of several terms, joined by " + ", is edited
   as text in one box, so none is lost. The name, guild and zone fields match part of a name, as `/who`
   does. The Race menu lists the races the player's own `/who` can return. The suggestions are the guilds
@@ -70,20 +74,28 @@ spill rule).
 
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
   another language *Record in capital cities* off excludes nothing until the list carries that
-  language's names.
+  language's names. The same list decides *Ignore nameplates in capital cities* and the capital clean-up, so on
+  such a client neither does anything.
+- *Ignore nameplates in capital cities* (on by default, feedback 2) leaves out the crowd you walk past: those
+  players are in no list until something else meets them (a target, the mouse, a group, a `/who`). A nearby
+  inspect there is made only of players already in the history.
+- The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
+  already dropped, and who has only capital nameplates left, goes with them unless a note, a tag, a group with
+  you, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
 - Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
   list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS).
   A loot line is matched with the client's own `LOOT_ITEM*` strings, so a chat addon that rewrites
   them into a shape the strings no longer describe stops the loot list until it puts them back.
   A member's group entry names the first instance the group entered; a second dungeon in the same
-  group is not a second entry.
+  group is not a second entry. An entry and its loot name the sub-zone only from feedback 2 on: an older entry
+  shows its zone alone, an older item a dash in the See all window.
 - The inspect cache (builder's calls, BW-INSPECT): an automatic inspect runs only out of combat,
   with *Inspect automatically* (`capture.inspect`, the Card page) and *Record
   in the open world* on, and not again within *Re-inspect delay* (`capture.reinspect`, an hour by default) of the person's last inspect; a job whose
   player has left, cannot be inspected or is out of range is dropped rather than retried (the next
   target change or roster pass asks again). It is stored whatever the sighting exclusions say, and
-  an inspect keeps the person for *Keep people for* as a sighting does. Talents are a Retail loadout
-  string and the points in each tree; WoW Forever stores the points alone (probe P-TALENTS).
+  an inspect keeps the person for *Keep people for* as a sighting does. Talents are the
+  points in each tree and each talent's rank on both clients, and the loadout string where the client makes one.
 - What a player's unit shows (the UX redesign's X1): the title, the guild rank and the faction come from a
   unit in sight only, never from `/who`, so someone met in searches alone has none. In an instance Retail may
   hide a player's identity; what is hidden is left as it was. The Mythic+ rating is asked for the target, the
@@ -96,11 +108,23 @@ spill rule).
   older ones keeps them and says beside them when they were read. A player you inspect in the game's own window gives
   talents and no PvP figures. The hero tree and the class tree have no icon file on Retail, only the
   specialization has one. On WoW Forever a PvP rank shows as a number while the player's faction is not known.
+- The talents one by one (feedback 2): an inspect from before the ranks were read has the points of each tree
+  and no more; the talent window then says the talents are read at the next inspect. The tree itself is drawn from
+  a layout read once per class or spec and game build, so the first inspect of one takes a little longer. After a patch
+  that renumbers talents, the players inspected before it show their points alone, with the same line. When an
+  inspect gets the points and no talents, the last ones stay only while nothing says the build changed, and the
+  window then dates them by their own read.
+- Statistics (feedback 2): only the figures on Better Who's own list (`defaults/Statistics.lua`) are read, one player
+  at a time, behind the inspect, never in combat, and never while the achievement window is open or another
+  addon compares. A request that gets no answer is not repeated until the next inspect. Someone inspected
+  within *Re-inspect delay* before statistics were read gets them at the inspect after it. A figure the client
+  writes in words Better Who does not know is left out, never guessed. A boss's name and place are cut from the
+  client's own title, and only English's " kills" is taken off it. Retail's boss kills cover this expansion only,
+  WoW Forever's the vanilla raids. A figure is as old as the date beside the section, and a read never takes away
+  one already known.
 - Nearby inspects (X1) are kept for 500 players at most, the newest, one every ten seconds at most, so in a
   crowd most people pass without one. A player further than inspect range is skipped until they come closer.
-- Not read at all: achievement points (the client compares achievements with one player at a time, and the
-  player's own achievement window uses that comparison), a guild's member count, and which talents were
-  picked inside a tree (the loadout string has them on Retail; WoW Forever has no such string).
+- Not read at all: achievements and achievement points, and a guild's member count.
 
 ## The window, the card and the popup
 
@@ -108,10 +132,12 @@ spill rule).
   both. Each tab registers its body (`NS.MainWindow.RegisterTab`) and BW-CARD's card registers once
   (`NS.MainWindow.RegisterCard`). A tab body may answer the footer's status line (`footer`), and a second
   string for its right line; a tab without one leaves both empty.
-- The window's size: 1280 x 740 at first, cut to the screen when it opens, and to the room right of
-  Blizzard's Who list when it opens docked beside it; neither cut is stored. The update that brought that
-  size raised a smaller stored one once. With less than about 500 pixels of list the Search tab's buttons take a
-  second row.
+- The window's size: 1200 x 660 at first and at least, cut to the screen when it opens, and to the room right of
+  Blizzard's Who list when it opens docked beside it; neither cut is stored. A smaller stored size opens at the
+  least. With less than 1200 of room beside the Who list the window opens at its own place instead, over or
+  beside the list as that falls. On a screen (or at a scale) with less room than the least, the window is as
+  large as the screen lets it be, and only there do the narrow layouts show: with less than about 500 pixels of list
+  the Search tab's buttons take a second row, and Insights puts its sections one under another.
 - The two panes (builder's call, BW-WIN): the card keeps a fixed width (`C.WINDOW.CARD_W`) and the list
   takes the rest; a narrow window shrinks the card to `CARD_MIN` before the list gives up `LIST_MIN`.
   The split is not draggable and not saved: the window's size is the one thing the player sets. The
@@ -122,23 +148,28 @@ spill rule).
   opens on History. A `wide` tab has no right pane. The card's person is session-only; the active tab is remembered.
 - The character card (builder's calls, BW-CARD): the header, the note and the actions show for
   everyone, a never-seen player included ("Never seen"); every other section hides without data
-  (`NS.CardData.Build` leaves it out), and so does a figure not known yet. *Seen* counts a player's
+  (`NS.CardData.Build` leaves it out), and so does a figure not known yet. Interactions shows for everyone
+  who has been seen, saying so when there are none. *Seen* counts a player's
   sightings for good, one per zone and hour; for someone stored before the count was kept it starts from
   the sightings still in the history, so it can read low. The note is one line edited in place: Enter or
   leaving the box saves it, Escape puts the stored note back. "+ tag" opens a text box with a tone button
   (Good, Caution, Bad, painted `sem.good`, `sem.warn`, `sem.bad`); a click on a tag offers Remove.
   Raider.IO is read defensively from its public profile table (`mythicKeystoneProfile`, `raidProfile`), so
   a shape it changes hides the section rather than raising; the owner's smoke confirms the fields on a
-  live install. Raider.IO names a main only by score, so *Main* shows the main's M+ score. Retail's
+  live install. Raider.IO names a main only by score, so *Main* shows the main's M+ score. The
   loadout string is not readable text, so the Talents section offers to copy it, and the More menu too. Inspect is offered only
   while the person is the target, focus, mouseover or a group member the client can inspect. Forget
-  player asks first (`BETTERWHO_FORGET`) and closes the card. With you lists at most
-  `NS.CardData.WITH_YOU_ROWS` (8) lines, then "and N more".
+  player asks first (`BETTERWHO_FORGET`) and closes the card. Interactions shows the newest
+  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics its first three; **See all** opens the rest.
 - The gear grid shows the sixteen slots that count (seventeen on WoW Forever, with the ranged slot); the
   shirt and the tabard are left out. An item the client had not loaded shows dim with dots and counts as
   not loaded in "15 of 16 slots"; Better Who reads it again five times over three seconds, then leaves it
   for the next inspect. An inspect stored before the slots were kept shows a question mark on each slot it
   has no item for, until that player is inspected again.
+- The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
+  search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
+  Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
+  first popup card of a session closes one that is open, and so does the first opening of the Better Who window. A window taller than the screen is scaled down to it.
 - The popup card (builder's calls, BW-POPUP, spec §5, and the UX redesign): one popup, reused, so a
   second look takes over the open one where it stands. It opens at the screen's center until it is
   dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
@@ -146,8 +177,9 @@ spill rule).
   show makes it taller downward. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
-  hold it; its strata is `LAYERS.STRATA.POPUP` (`HIGH`, an on-demand window). It has no Raider.IO, no
-  With you and no way to add a tag; the full card has them. A stranger's popup reads "No /who result;
+  hold it; its strata is `LAYERS.STRATA.POPUP` (`HIGH`, an on-demand window). It has the full card's sections
+  but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel. Opened
+  from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
   four switches (`hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) are the Hooks
   page's rows, each calling `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's
@@ -165,10 +197,14 @@ spill rule).
 
 ## History, Insights and Guilds
 
-- The History tab (builder's calls, BW-HIST): the model is its own file, `modules/HistoryView.lua`, so
+- The History tab (builder's calls, BW-HIST; one row a player from feedback 2): a row is the player's newest
+  sighting that passes the filters, so a zone filter shows when they were last seen *there*, at the level they had.
+  Older sightings are not listed anywhere one by one; the row menu's *Delete the sighting of …* deletes the one
+  shown, and the next newest takes its place. A view saved while the list could be grouped by player opens
+  ungrouped. Source and Seen by have columns only when all of them fit. The model is its own file, `modules/HistoryView.lua`, so
   the Insights tab reads the same views and matcher. Save / Reset / Clear are Loot History's: Save keeps
   the live view (grouping, sort, the filters and the search) in `savedViews.history`, Reset deletes it and
-  puts the stock view (every sighting, newest first) live, Clear goes back to the saved view or the stock
+  puts the stock view (everyone, last seen first) live, Clear goes back to the saved view or the stock
   one; only a saved view outlives the session, and test mode refuses Save. A view saved while
   the tab still had Date, Time and Sub-zone columns opens sorted by the column that took theirs in. Each filter is one pick (Any
   or a value), as on the Search tab, and every menu offers what the store holds, not what the other
@@ -181,12 +217,11 @@ spill rule).
   the rows in hand; the rows on show stay until a new gather lands. A store change is read again at most
   once every `RELOAD_S` (2) seconds while the tab is on show. The level-up mark (a green chevron, the
   safe-glyph set has no triangle) is a known level above the person's previous sighting with one, read
-  before the filters. Group heads fold on a click (session-only); a player's head reads their first seen
-  and their level span from the summary ("41 to 60"; the arrow glyph is outside the safe set), every other
-  head its player count. The footer reads "Showing n of N sightings · P players" (P among the rows) and
+  before the filters. Group heads fold on a click (session-only) and count their players and sightings. The footer reads "N players · M sightings"
+  ("Showing X of N players · M sightings" under a filter) and
   "Database ~size · kept D days" (`NS.Store.StatsWalker`, read once per gather). Export is LibKa0s-Export-1.0's
-  modal (`NS.ExportWindow`): All data (every sighting, gathered and sorted a step a frame) or Current view, CSV or
-  TSV, with a Level up column, the date as year-month-day, and the time and the sub-zone in columns of their
+  modal (`NS.ExportWindow`): All data (everyone, a row each, gathered and sorted a step a frame) or Current view, CSV or
+  TSV, with Level up, Seen and Inspected columns, the date as year-month-day, and the time and the sub-zone in columns of their
   own. Delete sighting has no confirm (it drops
   one row; the summary stays); Forget player asks first. Every stage of a read runs in steps
   (BW-VFY-M5): the gather, the order (`NS.HistoryView.NewOrder`, a stable merge sort over sort values
@@ -202,20 +237,24 @@ spill rule).
   (`modules/FilterBar.lua`, shared, not copied) on its own view (`savedViews.insights`; Save / Reset /
   Clear as on History) without Group by, which orders rows and Insights has none (the mockup's Group menu
   is left out on purpose). The figures (`modules/Insights.lua`) are a tally driven through
-  `NS.Store.AllSightings`, a step a frame: it marks the level-up and reads the person fields as the
+  `NS.Store.AllSightings`, a step a frame: it reads the person fields as the
   History gather does, then keeps counters only, never the rows. Caching: only the last result is kept,
   keyed by the view's filter version; a store change is read again at most once every `IT.Interval()`
   seconds while the tab is on show (`RELOAD_S`, 2, or three times the last tally's length, BW-PERF); nothing is computed off screen; the layout is redrawn only when the
   result or the width moves. Players by class counts each player once by their class; Players by level by
   the band of their newest kept sighting (`NS.HistoryView.Band`, highest band first); Top zones and By
   source count sightings (By source as a share); Top guilds counts the players seen in each guild; each
-  section shows `TOP_N` (8) bars at most. New this week is a player first seen in the 7 days before now;
-  dinged while you watched is a player with a kept level-up sighting (the mark read before the filters).
-  A tie goes to the name first in order. The heatmap is weekday (Monday first) by local hour, shaded in
-  five steps of the busiest cell over the skin's bar color; it is `modules/Heatmap.lua`, written against
+  section shows `TOP_N` (8) bars at most, the two most grouped ones ten. A person counts once in the race, talent and
+  group sections, and those figures are the person's whole ones, whatever the date filter says. The talent section
+  counts inspected players alone, by their main tree on WoW Forever and their specialization on Retail. New players per
+  day covers the last 14 days. New this week is a player first seen in the 7 days before now. The library cuts a
+  bar's label at 16 characters; its tooltip has the whole name. Labels are white; the names of grouped players and
+  of the player's own characters alone keep their class color. A section with nothing to show keeps its heading
+  over one muted line. A tie goes to the name first in order. The heatmap is weekday (Monday first) by local hour, colored in
+  nine steps from green to red, red for the busiest cell; it is `modules/Heatmap.lua`, written against
   the LibKa0s-Charts-1.0 context alone so it can move into the library (a LibKa0s issue proposes it,
   spec §13). The tiles, bars and heatmap draw through `NS.Charts` (`core/ChartsSetup.lua`); without the
-  library the tab keeps its bar and footer and says the charts are unavailable. The most seen tile opens
+  library the tab keeps its bar and footer and says the charts are unavailable. The most seen tile and a most grouped player's bar open
   that person's card, on the History tab. Export writes the figures on show (Section, Label, Value); before the first tally
   lands it tallies its own a step at a time. The class, level and guild sections and the most seen tile
   are counted as the tally goes, so the layout walks no player; the tally's walk reuses its rows
@@ -233,7 +272,8 @@ spill rule).
   The usual zones and the online-most hours read each member's newest 10 sightings taken in the guild,
   3000 at most in all; the hours are the busiest three-hour window, with "weekends" when Saturday and
   Sunday hold more than 40% of them. The list's Seen window (Any time, Today, Last 7, 30 or 90 days;
-  stock: Last 30 days, the mockup's) narrows every count and drops a guild with no one left in it; the
+  stock: Last 30 days, the mockup's) narrows every count and drops a guild with no one left in it; Grouped is how many of its members you have grouped with, and Usual
+  zone where most of them were last seen, a tie to the name first in order; the
   sort is a header click (stock: Seen, most first) where the mockup has a Sort menu; No guild stays on
   top whatever the filter. The recruiting view's Class menu takes several classes at once; its Level
   menu offers the cap, the cap less 5 to the cap, the cap less 10 to the cap and under that; its rows are
@@ -268,11 +308,14 @@ spill rule).
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
+- In test mode and a simulation the popup card and the windows over the cards carry the same strip as the main
+  window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
+  the history in view is the made-up one.
 - The simulator (builder's calls, BW-TESTSIM): three scenarios in `modules/SimScenario.lua`. `who`
   runs a search for every level over sixty sample people, so the first reply is at the cap and the
   real planner splits it; each step sends the runner's next query and fires the reply the server would
-  send for the query actually sent. `world` is a nameplate burst in Stormwind City (twelve new, then
-  six again inside the cooldown, a target, a mouseover, a level-up, six in Ironforge). `group` is a
+  send for the query actually sent. `world` is a nameplate burst in a town outside the capitals (twelve
+  new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone). `group` is a
   Deadmines run (a group forms, enters, the tank is inspected, two members receive loot, the group
   breaks up). A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches

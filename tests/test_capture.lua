@@ -28,7 +28,8 @@ local function fresh(fn)
         local realNow, clock = Capture.now, T0
         Capture.now = function() return clock end
         local cap = NS.db.profile.capture
-        local saved = { who = cap.who, world = cap.world, capitals = cap.capitals, zones = cap.zones }
+        local saved = { who = cap.who, world = cap.world, capitals = cap.capitals, zones = cap.zones,
+            skipCapitalPlates = cap.skipCapitalPlates }
         local ctx = M.__context
         local savedCtx = { zone = ctx.zone, subZone = ctx.subZone, name = ctx.name, inGroup = ctx.inGroup,
             inRaid = ctx.inRaid, groupSize = ctx.groupSize }
@@ -62,8 +63,61 @@ test("capture_capital_excluded_when_off", fresh(function()
     assertEqual(Capture.FromWho({ name = "Zul", level = 10, zone = "Orgrimmar" }), "excluded",
         "a /who row in a capital")
     NS.db.profile.capture.capitals = true
+    NS.db.profile.capture.skipCapitalPlates = false
     assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "new")
 end))
+
+test("capture_capital_nameplates_ignored: a nameplate in a capital is dropped, every other source counts", fresh(function(tick)
+    M.__context.zone = "Orgrimmar"
+    M.__units.nameplate1 = unitRow()
+    -- red under: IsExcluded asked without the source
+    assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "excluded", "on by default")
+    assertEqual(Store.Person(KEY()), nil, "nothing stored")
+    assertFalse(Capture.IsExcluded("Orgrimmar"), "the zone itself is still recorded")
+    assertTrue(Capture.IsExcludedFor(" orgrimmar", "nameplate"))
+    for _, source in ipairs({ "target", "mouseover", "group", "inspect" }) do
+        M.__units.target = unitRow{ name = "Zul" .. source, guid = "Player-1-" .. source }
+        assertEqual(Capture.FromUnit("target", source), "new", source)
+        assertFalse(Capture.IsExcludedFor("Orgrimmar", source))
+    end
+    assertEqual(Capture.FromWho({ name = "Zul", level = 10, zone = "Orgrimmar" }), "new", "/who")
+    -- someone met there: their nameplate moves nothing either
+    M.__units.nameplate1 = unitRow{ name = "Zultarget", guid = "Player-1-target" }
+    tick(7200)
+    assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "excluded")
+    assertEqual(Store.Person(Store.Key("Zultarget", "Argent Dawn")).lastSeen, T0)
+    -- outside the gates, and with the switch off, a nameplate counts
+    M.__context.zone = "Durotar"
+    assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "new")
+    M.__context.zone = "Orgrimmar"
+    NS.db.profile.capture.skipCapitalPlates = false
+    assertEqual(Capture.FromUnit("nameplate1", "nameplate"), "new")
+    -- Record in capital cities off wins over both
+    NS.db.profile.capture.capitals = false
+    assertEqual(Capture.FromUnit("target", "target"), "excluded")
+    -- the zone list too
+    NS.db.profile.capture.capitals, NS.db.profile.capture.zones = true, { "Orgrimmar" }
+    assertEqual(Capture.FromUnit("target", "target"), "excluded")
+end))
+
+test("capture_capital_nearby_inspect: a stranger's nameplate in a capital is not inspected, a known player's is", function()
+    local iNS, m = T.enableAddon()
+    m.__context.zone = "Orgrimmar"
+    m.__units.nameplate1 = unitRow{ ilvl = 600 }
+    m.__notified = {}
+    m.__fireEvent("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    for _ = 1, 3 do m.__fireTimers() end
+    local key = iNS.Store.Key("Dae'gun", "Argent Dawn")
+    assertEqual(#m.__notified, 0, "nobody the store does not know is inspected")
+    assertEqual(iNS.Store.Person(key), nil, "and nobody is made")
+    iNS.Store.Record{ name = "Dae'gun", realm = "Argent Dawn", guid = "Player-1-0A", zone = "Durotar",
+        source = "target", t = 1000 }
+    m.__fireEvent("NAME_PLATE_UNIT_ADDED", "nameplate1")
+    for _ = 1, 3 do m.__fireTimers() end
+    -- red under: IsExcluded answering for the nameplate rule (the nearby turn drops everyone noted)
+    assertEqual(#m.__notified, 1, "a known one is")
+    assertEqual(iNS.Store.Person(key).lastSeen, 1000, "with no sighting from the nameplate")
+end)
 
 test("capture_zone_list", fresh(function()
     NS.db.profile.capture.zones = { "Elwynn Forest", "  Deadwind Pass " }

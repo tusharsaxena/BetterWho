@@ -163,13 +163,20 @@ test("searchtab_sort: every column sorts both ways, ties by name, and Group by h
     assertEqual(names(ST.View()), "Ann,Dae'gun,Zul,Bob,Kim", "race")
     assertEqual(NS.db.profile.search.sort, "race", "the sort is remembered")
 
-    -- known: a person with history before today sorts first when descending
-    local old = NS.Capture.now() - 10 * 86400
-    Store.Record({ name = "Kim", level = 50, zone = "Durotar", source = "nameplate", t = old })
+    -- seen and info: the most seen and the inspected first on the first click
+    local now = NS.Capture.now()
+    Store.Record({ name = "Kim", level = 50, zone = "Durotar", source = "nameplate", t = now - 10 * 86400 })
+    Store.Record({ name = "Dae'gun", level = 40, zone = "Durotar", source = "nameplate", t = now - 9 * 86400 })
+    Store.Record({ name = "Dae'gun", level = 41, zone = "Mulgore", source = "nameplate", t = now - 8 * 86400 })
     assertTrue(ST.Known(Store.Key("Kim")), "seen ten days ago")
     assertFalse(ST.Known(Store.Key("Bob")), "first seen by this search")
-    ST.SetSort("known", true)
-    assertEqual(ST.View()[1].row.name, "Kim", "the known person first")
+    ST.SetSort("seen")
+    assertEqual(names(ST.View()), "Dae'gun,Kim,Ann,Bob,Zul", "times seen, the new ones last")
+    ST.SetSort("seen")
+    assertEqual(names(ST.View()), "Ann,Bob,Zul,Kim,Dae'gun", "and turned round")
+    Store.Person(Store.Key("Bob")).inspect = { t = now - 7200, items = {} }
+    ST.SetSort("info")
+    assertEqual(ST.View()[1].row.name, "Bob", "the inspected one first")
 
     -- the header's column click sorts
     ST.SetSort("name", false)
@@ -189,6 +196,17 @@ test("searchtab_sort: every column sorts both ways, ties by name, and Group by h
     assertEqual(NS.db.profile.search.groupBy, "zone", "the grouping is remembered")
     ST.SetGroupBy("nope")
     assertEqual(ST.GroupBy(), "zone", "an unknown grouping changes nothing")
+end))
+
+test("searchtab_old_sort: a sort kept on a column that is gone opens by name, A to Z", fresh(function()
+    searchFive()
+    local s = NS.db.profile.search
+    s.sort, s.desc = "known", true
+    -- red under: the gone column's direction kept for the names
+    assertFalse(ST.Sort().desc)
+    assertEqual(names(ST.View()), "Ann,Bob,Dae'gun,Kim,Zul")
+    ST.SetSort("name")
+    assertTrue(ST.Sort().desc, "the first click on Name turns it round")
 end))
 
 test("searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it", fresh(function()
@@ -284,17 +302,98 @@ test("searchtab_press_while_waiting: Enter or Search on the running search's tex
     assertEqual(Runner.State().found, 53, "the outstanding reply still lands")
 end))
 
-test("searchtab_known_follows_the_store: a tag added after the search marks the row Known at once", fresh(function()
-    local pane = searchFive()
-    local function knownOf(name)
-        for _, it in ipairs(pane.items) do
-            if it.kind == "row" and it.row.name == name then return it.row.known end
-        end
+-- The list's bound row for `name`.
+local function rowOf(pane, name)
+    pane.list.frame:__setGeom(400, 200)
+    pane.list:Resize()
+    for _, r in ipairs(pane.list.rows) do
+        if r:IsShown() and r.item and r.item.kind == "row" and r.item.row.name == name then return r end
     end
-    assertFalse(knownOf("Zul") == true, "seen first by this search")
+end
+
+test("searchtab_seen_info: Seen is the lifetime count or new, Info an eye, and both filter", fresh(function()
+    local now = NS.Capture.now()
+    Store.Record({ name = "Kim", level = 50, zone = "Mulgore", source = "nameplate", t = now - 10 * 86400 })
+    Store.Record({ name = "Ann", level = 60, zone = "Orgrimmar", source = "nameplate", t = now - 60 })
+    local pane = searchFive()
+    local function good() return { NS.Skin.Color("sem.good") } end
+    assertEqual(rowOf(pane, "Kim").cells.seen:GetText(), "2×")
+    -- red under: a count of one read as new (this search's sighting fell inside the cooldown)
+    assertEqual(rowOf(pane, "Ann").cells.seen:GetText(), "1×", "met a minute before the search")
+    local zul = rowOf(pane, "Zul").cells.seen
+    assertEqual(zul:GetText(), "new")
+    assertEqual(select(2, zul:GetTextColor()), good()[2], "in the good color")
+    assertEqual(NS.Window.Frame().foot.right:GetText(), "3 new to you")
+    -- the store changes under the list
     Store.AddTag(Store.Key("Zul"), "healer", "good")
+    Store.Person(Store.Key("Kim")).inspect = { t = now - 7200, items = {} }
     NS.Window.Render()
-    assertTrue(knownOf("Zul") == true, "the row is Known once Zul has a tag")
+    assertEqual(rowOf(pane, "Zul").cells.seen:GetText(), "1×", "a tag: no longer new")
+    assertTrue(rowOf(pane, "Kim").info:IsShown(), "the eye")
+    assertFalse(rowOf(pane, "Zul").info:IsShown())
+    assertEqual((NS.Tip.Read(rowOf(pane, "Kim"))), "Inspected 2 h ago\nClick to see their card.")
+    ST.SetFilter("seen", 2)
+    assertEqual(names(ST.View()), "Kim")
+    ST.SetFilter("seen", "new")
+    assertEqual(names(ST.View()), "Bob,Dae'gun")
+    ST.ClearFilters()
+    ST.SetFilter("info", "yes")
+    assertEqual(names(ST.View()), "Kim")
+    ST.SetFilter("info", "no")
+    assertEqual(#ST.View(), 4)
+    -- a saved search keeps them, in words
+    local e = NS.Saved.Create("Regulars", "orc", { seen = 5, info = "yes" })
+    assertEqual(NS.Saved.FiltersText(e.filters), "5 or more, Inspected")
+    -- the menu offers both
+    ST.ClearFilters()
+    local menu = NS.ContextMenu
+    local rows
+    NS.ContextMenu = function(_, r) rows = r end
+    pane.filterButton:__fire("OnClick", "LeftButton")
+    NS.ContextMenu = menu
+    local got = {}
+    for _, r in ipairs(rows) do got[r.label or ""] = r.submenu end
+    got["Times seen"][3].onClick()
+    assertEqual(ST.Filters().seen, 2)
+    got["Inspected"][3].onClick()
+    assertEqual(ST.Filters().info, "no")
+    -- the next search meets the same people again
+    ST.ClearFilters()
+    local realNow = NS.Capture.now
+    NS.Capture.now = function() return now + 60 end
+    local ok, err = pcall(function()
+        ST.Submit("troll")
+        reply()
+        NS.Window.Render()
+        assertEqual(rowOf(pane, "Bob").cells.seen:GetText(), "1×", "met by the search before")
+        assertEqual(NS.Window.Frame().foot.right:GetText(), "")
+    end)
+    NS.Capture.now = realNow
+    if not ok then error(err, 0) end
+end))
+
+test("searchtab_name_width: Name is as wide as its names and no wider, the rest to Guild and Zone", function()
+    local at = ST.ColumnLayout(800, 90)
+    assertEqual(at.name.w, 96)
+    assertTrue(at.guild.w > 1.5 * at.name.w and at.guild.w == at.zone.w)
+    assertEqual(ST.ColumnLayout(800, 400).name.w, ST.NAME_MAX, "never the whole row")
+    assertEqual(ST.ColumnLayout(800, 0).name.w, ST.NAME_MIN)
+    for _, w in ipairs({ 420, 800, 1400 }) do
+        local l = ST.ColumnLayout(w, 150)
+        assertTrue(l.info.x + l.info.w <= w, "the last column fits " .. w)
+        assertTrue(l.guild.w > 0)
+    end
+end)
+
+test("searchtab_picked: the picked row wears the black ground and outline", fresh(function()
+    local pane = searchFive()
+    local kim = rowOf(pane, "Kim")
+    kim:__fire("OnClick", "LeftButton")
+    kim = rowOf(pane, "Kim")
+    assertTrue(kim.pickMark and kim.pickMark:IsShown(), "picked")
+    local other = rowOf(pane, "Ann")
+    assertFalse(other.pickMark ~= nil and other.pickMark:IsShown(), "no other")
+    NS.MainWindow.ClearCard()
 end))
 
 test("searchtab: a row click shows that person's card", fresh(function()
@@ -374,7 +473,6 @@ test("searchtab_bar_room: the search box keeps its room at every window size, th
         local rows, box, second = ST.BarLayout(list)
         assertTrue(box >= ST.BOX_MIN, ("a box of %d in a window of %d"):format(box, width))
         assertTrue(second <= list, "the second row fits")
-        if width == K.MIN_W then assertEqual(rows, 2) end
         if width == K.WIDTH then assertEqual(rows, 1) end
     end
     NS.MainWindow.Open("search")
@@ -436,4 +534,22 @@ test("searchtab_filters_test_mode: the real search's filters come back when test
     NS.SetByPath("enabled", true)
     NS.MainWindow.Open("search")
     assertEqual(ST.Filters().class, "MAGE", "after a disable and an enable")
+end))
+
+test("searchtab_paint_state: one paint builds the runner's state once, on the start page and over results", fresh(function()
+    local real, n = Runner.State, 0
+    local function paint()
+        n = 0
+        Runner.State = function() n = n + 1; return real() end
+        local ok, err = pcall(NS.Window.Render)
+        Runner.State = real
+        assertTrue(ok, err)
+        return n
+    end
+    NS.MainWindow.Open("search")
+    NS.Window.Render()
+    assertEqual(paint(), 1, "the start page")
+    searchFive()
+    NS.Window.Render()
+    assertEqual(paint(), 1, "the results")
 end))

@@ -4,12 +4,14 @@ local _, NS = ...
 -- hover the same wherever it is drawn. Each takes its tooltip where it is made (NS.Tip).
 --
 -- THE BUTTON'S LOOK. Plain is the skin's Button. `primary` is the skin's own primary button, the next
--- step on its surface. `tone` "good" or "bad" (Continue, Stop) fills it with the skin's sem.good or
--- sem.bad WHILE IT CAN BE PRESSED, under a label in the window's own dark (win.bg, the one library
--- color that reads on both fills in every skin); disabled, it is a plain disabled button. The skin
--- keeps a remapped fill on a disabled button, so the tone is laid and taken off on OnEnable and
--- OnDisable. The skin replays a control's last paint on a switch, so a tone follows it with no
--- listener here.
+-- step on its surface. `tone` "good" or "bad" (Continue, Stop) is a see-through one WHILE IT CAN BE
+-- PRESSED: a thin wash of the skin's sem.good or sem.bad over the window's own ground (never the plain
+-- button's fill, which is red on one skin), an edge in that color, and a label halfway between it and the
+-- body text, which reads on the wash in every skin. A hover thickens the wash. Disabled, it is a plain
+-- disabled button, so the tone is laid and taken off on OnEnable and OnDisable. The wash and the label are
+-- painted here, over the skin's own button, and again after a skin switch (NS.SkinPaint).
+--
+-- AN ICON BUTTON (`icon`, a name of NS.Icon's) shows that icon in place of words, in the skin's btn.icon.
 --
 -- THE CHECKBOX is a row: a box and its label, no backdrop and no edge round them, the whole row
 -- taking the click. It paints the state it is handed (`:SetChecked(on)`); the click does not turn it.
@@ -27,11 +29,10 @@ UI.CHECK_H = 20
 UI.CHECK_BOX = 14
 
 local TONES = {
-    good = { primary = true,
-        tokens = { bg = "sem.good", border = "sem.good", text = "win.bg", hoverBg = "sem.goodAlt" } },
-    bad  = { primary = true,
-        tokens = { bg = "sem.bad", border = "sem.bad", text = "win.bg", hoverBg = "sem.badAlt" } },
+    good = { color = "sem.good", look = { tokens = { bg = "win.bg", border = "sem.good", text = "sem.good" } } },
+    bad  = { color = "sem.bad", look = { tokens = { bg = "win.bg", border = "sem.bad", text = "sem.bad" } } },
 }
+UI.TONE_REST, UI.TONE_HOVER = 0.16, 0.3   -- the wash's opacity
 
 local function label(parent, words)
     local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -45,16 +46,44 @@ local function attachTip(frame, opts)
     if opts.tip then NS.Tip.Attach(frame, opts.tip, opts.tipTitle, opts.tipPlace) end
 end
 
-local function paintTone(b)
-    NS.Skin.Button(b, b:IsEnabled() and TONES[b.tone] or nil)
+-- A tone's wash and label over the button the skin has just painted.
+local function paintWash(b)
+    local on = b:IsEnabled()
+    b.wash:SetShown(on)
+    local r, g, bl = NS.SkinColor(TONES[b.tone].color)
+    if not (on and r) then return end
+    b.wash:SetColorTexture(r, g, bl, b.hot and UI.TONE_HOVER or UI.TONE_REST)
+    local tr, tg, tb = NS.SkinColor("text.body")
+    if tr then b.text:SetTextColor((r + tr) / 2, (g + tg) / 2, (bl + tb) / 2) end
 end
+
+local function paintTone(b)
+    NS.Skin.Button(b, b:IsEnabled() and TONES[b.tone].look or nil)
+    paintWash(b)
+end
+
+local function buildTone(b, tone)
+    b.tone = tone
+    b.wash = b:CreateTexture(nil, "ARTWORK")
+    b.wash:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+    b.wash:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+    NS.SkinPaint(b, paintTone)
+    -- after the skin's own hooks, which color the label
+    b:HookScript("OnEnter", function(self) self.hot = true paintWash(self) end)
+    b:HookScript("OnLeave", function(self) self.hot = false paintWash(self) end)
+    b:HookScript("OnHide", function(self) self.hot = false paintWash(self) end)
+    b:HookScript("OnEnable", paintTone)
+    b:HookScript("OnDisable", paintTone)
+end
+
+local ICON_PAD = 8   -- an icon button's height less its icon
 
 --- A skinned push button `width` wide, its label in `b.text`.
 --- @param parent table
 --- @param width number
 --- @param words string
 --- @param onClick function onClick(b, mouseButton)
---- @param opts table|nil { height, primary, tone = "good"|"bad", tip, tipTitle, tipPlace (NS.Tip.Attach's place) }
+--- @param opts table|nil { height, primary, tone = "good"|"bad", icon, tip, tipTitle, tipPlace (NS.Tip.Attach's place) }
 --- @return table
 function UI.Button(parent, width, words, onClick, opts)
     opts = opts or {}
@@ -64,12 +93,16 @@ function UI.Button(parent, width, words, onClick, opts)
     b.text:SetPoint("LEFT", b, "LEFT", 4, 0)
     b.text:SetPoint("RIGHT", b, "RIGHT", -4, 0)
     b.text:SetJustifyH("CENTER")
+    if opts.icon then
+        local size = (opts.height or UI.BUTTON_H) - ICON_PAD
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
+        b.icon:SetSize(size, size)
+        b.icon:SetTexture(NS.Icon(opts.icon))
+    end
     b:SetScript("OnClick", onClick)
     if TONES[opts.tone] then
-        b.tone = opts.tone
-        paintTone(b)
-        b:HookScript("OnEnable", paintTone)
-        b:HookScript("OnDisable", paintTone)
+        buildTone(b, opts.tone)
     else
         b.primary = opts.primary == true
         NS.Skin.Button(b, b.primary and { primary = true } or nil)
@@ -111,6 +144,49 @@ function UI.Checkbox(parent, words, onClick, opts)
     b:SetScript("OnClick", onClick)
     attachTip(b, opts)
     return b
+end
+
+local MARK_BAR = 4   -- the picked row's left bar
+
+local function buildMark(row)
+    local m = CreateFrame("Frame", nil, row)
+    m:SetAllPoints(row)
+    m:EnableMouse(false)
+    m:SetFrameLevel(math.max(0, row:GetFrameLevel()))
+    row.pickGround = row:CreateTexture(nil, "BACKGROUND", nil, 7)
+    row.pickGround:SetAllPoints(row)
+    local function edge(a, b, w, h)
+        local t = m:CreateTexture(nil, "OVERLAY")
+        t:SetPoint(a, row, a, 0, 0)
+        t:SetPoint(b, row, b, 0, 0)
+        if w then t:SetWidth(w) end
+        if h then t:SetHeight(h) end
+        return t
+    end
+    m.edges = { edge("TOPLEFT", "BOTTOMLEFT", MARK_BAR), edge("TOPRIGHT", "BOTTOMRIGHT", 1),
+        edge("TOPLEFT", "TOPRIGHT", nil, 1), edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1) }
+    row.pickMark = m
+    NS.SkinPaint(row, function()
+        local r, g, b, a = NS.SkinColor("bw.rowSel")
+        if r then row.pickGround:SetColorTexture(r, g, b, a or 1) end
+        r, g, b = NS.SkinColor("text.accent")
+        for _, t in ipairs(m.edges) do if r then t:SetColorTexture(r, g, b, 1) end end
+    end)
+end
+
+--- Paint a list row (NS.Skin.ListRow's stripe and hover), and the picked one apart from every other: a black
+--- ground with an accent outline and a thick left edge, on which every class color still reads. Every list of
+--- the addon paints its rows here.
+--- @param row table
+--- @param state table { stripe, hover, selected }
+function UI.ListRow(row, state)
+    local on = state.selected == true
+    NS.Skin.ListRow(row, { stripe = state.stripe == true and not on, hover = state.hover == true and not on })
+    if on and not row.pickMark then buildMark(row) end
+    if row.pickMark then
+        row.pickMark:SetShown(on)
+        row.pickGround:SetShown(on)
+    end
 end
 
 --- The one centered, muted line of an empty pane ("Pick a player to see their card.").

@@ -45,6 +45,9 @@ core\Compat.lua
 # LOAD-BEARING: more of NS.Compat (a unit's title, rank, faction and rating; an inspect's talent trees and
 # PvP figures); after core\Compat.lua and before core\SimSetup.lua, which wraps every member at load.
 core\CompatInspect.lua
+# LOAD-BEARING: more of NS.Compat (another player's statistics, the talent window); after core\Compat.lua and
+# before core\SimSetup.lua, which wraps every member at load.
+core\CompatStats.lua
 # LOAD-BEARING: wraps NS.Compat's members at FILE SCOPE, so it follows every compat-family file.
 core\SimSetup.lua
 # LOAD-BEARING: NS.MediaFont, which core\Constants.lua resolves FONT_MONO from at FILE SCOPE.
@@ -88,6 +91,9 @@ core\LauncherSetup.lua
 defaults\Profile.lua
 # Conventional: NS.CAPITALS, the per-client capital cities, read by modules\Capture.lua at CALL time.
 defaults\Capitals.lua
+# Conventional: NS.STATISTICS, the per-client statistics read after an inspect, read by modules\Statistics.lua
+# at CALL time; it reads NS.L at FILE SCOPE.
+defaults\Statistics.lua
 
 # Modules
 # Conventional: NS.Store, the history store, read by the capture, /who and window modules at CALL time.
@@ -95,15 +101,30 @@ modules\Store.lua
 # LOAD-BEARING: after modules\Store.lua (Store.__parts), read at FILE SCOPE; Store.SetInspect, read by
 # modules\Inspect.lua at CALL time.
 modules\StoreInspect.lua
+# LOAD-BEARING: after modules\Store.lua (Store.__parts), read at FILE SCOPE; the statistics and the talent
+# layouts, read by modules\InspectStats.lua, modules\Statistics.lua and modules\Talents.lua at CALL time.
+modules\StoreStats.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
 # event rows and steps to at FILE SCOPE; NS.Capture, read by the /who runner at CALL time.
 modules\Capture.lua
+# LOAD-BEARING: after modules\Store.lua (Store.__parts) and core\BetterWho.lua (NS.STAND_DOWN), both read at
+# FILE SCOPE; NS.StoreClean, run from settings\PageRows.lua at CALL time.
+modules\StoreClean.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
 # event rows and steps to at FILE SCOPE; NS.Groups, read by the card at CALL time.
 modules\Groups.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
 # event rows and steps to at FILE SCOPE; installs the NotifyInspect hook at load; NS.Inspect, read by the card at CALL time.
 modules\Inspect.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
+# event rows and a step to at FILE SCOPE; installs the comparison's hooks at load; NS.InspectStats, which
+# modules\Inspect.lua hands each read player to at CALL time.
+modules\InspectStats.lua
+# Conventional: NS.Statistics, what is drawn of someone's statistics, read by the cards at CALL time.
+modules\Statistics.lua
+# Conventional: NS.Talents, the ranks' read (stepped by modules\Inspect.lua) and what is drawn of someone's
+# talents, both at CALL time.
+modules\Talents.lua
 # Conventional: NS.WhoQuery and NS.WhoPlanner (pure), read by the /who runner and the Search tab at CALL time.
 modules\WhoQuery.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
@@ -143,13 +164,25 @@ modules\CardData.lua
 # LOAD-BEARING: NS.CardView, the pieces both cards are drawn from, a file-scope upvalue of modules\Card.lua and
 # modules\Popup.lua.
 modules\CardView.lua
+# LOAD-BEARING: after modules\CardData.lua and modules\CardView.lua, its file-scope upvalues; NS.CardSections, the
+# sections both cards show and their painter, a file-scope upvalue of modules\Card.lua and modules\Popup.lua.
+modules\CardSections.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the card into at FILE SCOPE, and
-# modules\CardData.lua and modules\CardView.lua, its file-scope upvalues.
+# modules\CardData.lua, modules\CardView.lua and modules\CardSections.lua, its file-scope upvalues.
 modules\Card.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Popup, the popup
 # card the hooks open, drawn with modules\CardView.lua's pieces and modules\Card.lua's actions at CALL time.
 modules\Popup.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Modal, the small
+# windows over the cards, called at FILE SCOPE by the three files after it.
+modules\Modal.lua
+# LOAD-BEARING: after modules\Modal.lua (NS.Modal.New), modules\CardData.lua and modules\CardView.lua, read at FILE
+# SCOPE; NS.Interactions, NS.TalentWindow and NS.StatsWindow, opened by both cards at CALL time.
+modules\Interactions.lua
+modules\TalentWindow.lua
+modules\StatsWindow.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua
@@ -185,6 +218,9 @@ modules\Saved.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
 # read by settings\General.lua at FILE SCOPE; appends a NS.STAND_DOWN step at load.
 modules\Window.lua
+# Conventional: NS.SampleTalents, the sample people's talents (the game's own nodes, per client), read by
+# modules\TestData.lua and modules\SimScenario.lua at CALL time.
+modules\SampleTalents.lua
 # Conventional: NS.TestData, test mode's sample world, read by core\BetterWho.lua at CALL time.
 modules\TestData.lua
 # LOAD-BEARING: after modules\TestData.lua (NS.TestData, a file-scope upvalue) and core\SimSetup.lua

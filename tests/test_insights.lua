@@ -1,6 +1,6 @@
 -- tests/test_insights.lua — modules/Insights.lua, modules/Heatmap.lua and modules/InsightsTab.lua (BW-INS,
--- spec §7): the tiles, the sections (players by class and by level band, top zones, top guilds, by
--- source), the weekday by hour heatmap's buckets, and every figure following the tab's filter bar.
+-- spec §7): the tiles, the sections (players by class, level band and race, sources, your groups, top zones
+-- and guilds, talent trees, new players a day, your characters) and their colors, the weekday by hour heatmap's buckets, and every figure following the tab's filter bar.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
@@ -71,7 +71,21 @@ end
 
 -- ── the cases ───────────────────────────────────────────────────────────────────────────────────
 
-test("insights_tiles: sightings, players, guilds, new this week, busiest zone and hour, most seen, dinged",
+-- `name` as an inspect or a group reads them, and `n` groups with them, each an hour long.
+local function who(name, over)
+    local w = { name = name, realm = "Realm", class = "ROGUE", race = "Human" }
+    for k, v in pairs(over or {}) do w[k] = v end
+    return w
+end
+
+local function grouped(name, n, over)
+    for i = n, 1, -1 do
+        local key = Store.OpenGroup(who(name, over), BASE - i * D, { zone = "Stratholme" })
+        Store.CloseGroup(key, BASE - i * D + H)
+    end
+end
+
+test("insights_tiles: sightings, players, guilds, new this week, inspected, grouped with, busiest hour, most seen",
     fresh(function()
         local r = I.Compute(HV.Stock(), BASE)
         local t = r.tiles
@@ -79,29 +93,34 @@ test("insights_tiles: sightings, players, guilds, new this week, busiest zone an
         assertEqual(t.players, 3)
         assertEqual(t.guilds, 1, "RUNT; a blank guild is no guild")
         assertEqual(t.newThisWeek, 1, "only Stabbz was first seen in the last 7 days")
-        assertEqual(t.zone.name, "Blackrock Mountain", "a tie goes to the name first in order")
-        assertEqual(t.zone.n, 2)
         assertEqual(t.hour.hour, 21)
         assertEqual(t.hour.n, 4)
         assertEqual(t.mostSeen.name, "Stabbz")
         assertEqual(t.mostSeen.n, 4)
-        assertEqual(t.dinged, 2, "Stabbz and Adeline leveled under your eyes")
+        assertEqual(t.inspected, 0)
+        assertEqual(t.grouped, 0)
 
         -- the tiles' words, in the mockup's order
         local words = {}
         for _, tile in ipairs(I.Tiles(r)) do words[#words + 1] = tile.value .. " " .. tile.caption end
         assertEqual(table.concat(words, " | "), "7 sightings | 3 players | 1 guilds | 1 new this week"
-            .. " | Blackrock Mountain busiest zone | 21:00 to 22:00 busiest hour | Stabbz (4) most seen"
-            .. " | 2 dinged while you watched")
+            .. " | 0 inspected | 0 grouped with | 21:00 busiest hour | Stabbz most seen, 4×")
+        assertEqual(I.Tiles(r)[7].tip, "21:00 to 22:00: 4 sightings", "the hover says the whole hour and its count")
+        Store.SetInspect(who("Pom", { class = "MAGE" }), { t = BASE, ilvl = 50 })
+        grouped("Pom", 1, { class = "MAGE" })
+        grouped("Adeline", 2, { class = "DRUID" })
+        local more = I.Compute(HV.Stock(), BASE).tiles
+        assertEqual(more.inspected, 1)
+        assertEqual(more.grouped, 2, "people, not groups")
 
         -- nothing stored: every tile still says something
         Store.Attach({})
         local none = I.Compute(HV.Stock(), BASE)
         assertEqual(none.tiles.sightings, 0)
-        assertEqual(none.tiles.zone, nil)
+        assertEqual(none.tiles.hour, nil)
         local empty = {}
         for _, tile in ipairs(I.Tiles(none)) do empty[#empty + 1] = tile.value end
-        assertEqual(table.concat(empty, ","), "0,0,0,0,-,-,-,0")
+        assertEqual(table.concat(empty, ","), "0,0,0,0,0,0,-,-")
     end))
 
 test("insights_by_class_level_zone_guild_source: each section's rows, largest first", fresh(function()
@@ -160,7 +179,14 @@ test("insights_heatmap_buckets: weekday by hour, Monday first, and the shades", 
     assertEqual(HM.Shade(3, 10, 5), 2)
     assertEqual(HM.Shade(10, 10, 5), 5)
     assertEqual(HM.Shade(5, 0, 5), 0, "no data, no shade")
-    assertTrue(HM.Alpha(0, 5) < HM.Alpha(1, 5) and HM.Alpha(4, 5) < HM.Alpha(5, 5), "alpha climbs with the shade")
+    -- the color: the low one at the first step, the middle one halfway, the high one at the top
+    local ramp = { { 0, 1, 0 }, { 1, 1, 0 }, { 1, 0, 0 } }
+    local function shade(level) return table.concat(HM.Color(level, ramp, 5), ",") end
+    assertEqual(HM.Color(0, ramp, 5), nil, "an empty hour has no color")
+    assertEqual(shade(1), "0,1,0", "the least is green")
+    assertEqual(shade(2), "0.5,1,0")
+    assertEqual(shade(3), "1,1,0", "yellow halfway")
+    assertEqual(shade(5), "1,0,0", "the most is red")
 
     -- drawn: one cell per weekday and hour, each hover naming its slot and count
     IT.Set("date", "all")
@@ -174,63 +200,257 @@ test("insights_heatmap_buckets: weekday by hour, Monday first, and the shades", 
     assertTrue(tip[2]:find("2 sightings") ~= nil, tostring(tip[2]))
 end))
 
--- Make a texture behave as the client's does: SetAlpha and SetVertexColor's fourth value are ONE number
--- (the last write wins), and a color texture's own alpha multiplies it. `__seen()` answers what is drawn.
-local function clientAlpha(tex)
-    if rawget(tex, "__seen") then return end
-    local setTexture, setFlat, setVertex = tex.SetTexture, tex.SetColorTexture, tex.SetVertexColor
-    local shared, flat = 1, 1
-    rawset(tex, "SetTexture", function(self, ...) flat = 1 return setTexture(self, ...) end)
-    rawset(tex, "SetColorTexture", function(self, r, g, b, a) flat = a or 1 return setFlat(self, r, g, b, a) end)
-    rawset(tex, "SetVertexColor", function(self, r, g, b, a) shared = a or 1 return setVertex(self, r, g, b, a) end)
-    rawset(tex, "GetVertexColor", function(self)
-        local v = rawget(self, "__vertex") or { 1, 1, 1, 1 }
-        return v[1], v[2], v[3], shared
-    end)
-    rawset(tex, "SetAlpha", function(_, a) shared = a end)
-    rawset(tex, "GetAlpha", function() return shared end)
-    rawset(tex, "__seen", function() return flat * shared end)
-end
-
 local function settle()
     for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
     NS.Window.Render()
 end
 
-test("insights_heatmap_shade_drawn: each cell is as strong as its count, on the first paint and a skin switch",
+-- `fn(fills)` with each fill of a bar or a cell kept: `fills[texture]` = "r,g,b" as it was last painted.
+local function spyFills(fn)
+    local ctx, fills = IT.Drawn().ctx, {}
+    local real = ctx.barFill
+    ctx.barFill = function(tex, c, a)
+        fills[tex] = ("%.2f,%.2f,%.2f"):format(c[1], c[2], c[3])
+        return real(tex, c, a)
+    end
+    local ok, err = pcall(fn, fills)
+    ctx.barFill = real
+    if not ok then error(err, 0) end
+end
+
+local function rgb(c) return ("%.2f,%.2f,%.2f"):format(c[1], c[2], c[3]) end
+
+-- The color last given to a label (the kit's strings answer no color).
+local function textColor(fs)
+    if not rawget(fs, "__spied") then
+        rawset(fs, "__spied", true)
+        local set = fs.SetTextColor
+        rawset(fs, "SetTextColor", function(self, ...) rawset(self, "__rgb", { ... }) return set(self, ...) end)
+    end
+    local c = rawget(fs, "__rgb")
+    return c and rgb(c)
+end
+
+test("insights_heatmap_colors_drawn: green for the least, red for the most, an empty hour neutral, a skin switch too",
     fresh(function()
-        -- red under: SetAlpha before the bar fill, whose SetVertexColor(r, g, b, 1) writes over it, so
-        -- every cell drew at full strength
+        -- red under: one color at more or less strength, or a ramp read once and kept over a skin switch
         local source, skin = NS.SkinChoice()
+        for i = 1, HM.STEPS * 2 do record("Busy" .. string.char(96 + i), { t = BASE - 5 * H }) end
         NS.MainWindow.Open("insights")
         settle()
-        local function check(when)
-            local r, steps = IT.Result(), {}
+        local function check(when, fills)
+            local r, ctx = IT.Result(), IT.Drawn().ctx
+            local low, high, empty = 0, 0, 0
             for i, cell in ipairs(IT.Drawn().heatCells) do
                 local n = r.heat.cells[math.floor((i - 1) / 24) + 1][(i - 1) % 24]
-                local want = HM.Alpha(HM.Shade(n, r.heat.max))
-                local got = cell.fill.__seen()
-                assertTrue(math.abs(got - want) < 0.001,
-                    ("%s: cell %d of %d sightings drawn at %.2f, not %.2f"):format(when, i, n, got, want))
-                steps[want] = true
+                local got = fills[cell.fill]
+                if n == 0 then
+                    empty = empty + 1
+                    assertEqual(got, rgb(ctx.colors.track), when .. ": an empty hour")
+                elseif n == r.heat.max then
+                    high = high + 1
+                    assertEqual(got, rgb(ctx:paletteColor(1)), when .. ": the busiest is red")
+                elseif n == 1 then
+                    low = low + 1
+                    assertEqual(got, rgb(ctx:paletteColor(4)), when .. ": the quietest is green")
+                end
             end
-            local kinds = 0
-            for _ in pairs(steps) do kinds = kinds + 1 end
-            assertTrue(kinds >= 3, when .. ": an empty hour, a quiet one and the busiest all differ")
+            assertTrue(empty > 0 and low > 0 and high > 0, when)
         end
-        local ok, err = pcall(function()
-            for _, cell in ipairs(IT.Drawn().heatCells) do clientAlpha(cell.fill) end
+        local ok, err = pcall(spyFills, function(fills)
             IT.MarkLayout()   -- drawn again on the same pool of cells
-            check("the paint")
+            check("the paint", fills)
             NS.ApplySkinChoice("ka0s", skin == "obsidian" and "azeroth" or "obsidian")
-            check("a skin switch")
-            for _, cell in ipairs(IT.Drawn().heatCells) do cell._reskin(IT.Drawn().ctx, cell) end
-            check("a reskin")
-            assertTrue(HM.Alpha(0) > 0 and HM.Alpha(0) <= 0.1, "an empty hour is a faint stub")
+            check("a skin switch", fills)
+            local ctx = IT.Drawn().ctx
+            for _, cell in ipairs(IT.Drawn().heatCells) do
+                fills[cell.fill] = nil
+                cell._reskin(ctx, cell)
+            end
+            check("a reskin", fills)
+            local legend = ctx:Pool("heatLegend").active
+            assertEqual(#legend, HM.STEPS, "the legend shows every step")
+            assertEqual(fills[legend[1].fill], rgb(ctx:paletteColor(4)), "from green")
+            assertEqual(fills[legend[HM.STEPS].fill], rgb(ctx:paletteColor(1)), "to red")
+            local words = {}
+            for _, f in ipairs(ctx:Pool("heatLabels").active) do
+                textColor(f.text)
+                f._reskin(ctx, f)
+                words[f.text:GetText()] = textColor(f.text)
+            end
+            assertTrue(words.Fewer ~= nil and words.More ~= nil, "Fewer and More beside it")
+            assertEqual(words.Mon, rgb({ NS.SkinColor("text.highlight") }), "the days are white")
         end)
         NS.ApplySkinChoice(source, skin)
         if not ok then error(err, 0) end
     end))
+
+-- The bars of a section as drawn: { text, fill } (their colors) by the bar's label.
+local function bars(sec, fills)
+    local out = {}
+    for _, bar in ipairs(IT.Drawn().ctx:Pool(sec).active) do
+        out[bar.label:GetText()] = { text = textColor(bar.label), fill = fills[bar.fill] }
+    end
+    return out
+end
+
+test("insights_bar_colors: white labels; a level band and a source keep their color whatever their rank", fresh(function()
+    -- red under: labels in the bar's color; a color picked by rank
+    M.RAID_CLASS_COLORS = { ROGUE = { r = 1, g = 0.95, b = 0.4 }, DRUID = { r = 1, g = 0.49, b = 0.04 },
+        MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+    local realClass, realSpec = Store.CharClass, NS.Compat.SpecName
+    Store.CharClass = function(by) return by == MAGE and "MAGE" or nil end
+    NS.Compat.SpecName = function() return "Combat" end
+    Store.SetInspect(who("Stabbz"), { t = BASE, ilvl = 60, spec = 261, trees = { { name = "Combat", points = 51 } } })
+    local ok, err = pcall(function()
+        NS.MainWindow.Open("insights")
+        settle()
+        spyFills(function(fills)
+            for _, sec in ipairs({ "class", "level", "source", "zone", "guild", "race", "tree", "by" }) do bars(sec, fills) end
+            IT.MarkLayout()
+            local white = rgb({ NS.SkinColor("text.highlight") })
+            assertEqual(white, "1.00,1.00,1.00", "the token is white")
+            for _, sec in ipairs({ "class", "level", "source", "zone", "guild", "race", "tree" }) do
+                for label, b in pairs(bars(sec, fills)) do assertEqual(b.text, white, sec .. " " .. label) end
+            end
+            local rogue = bars("class", fills)[NS.Compat.ClassName("ROGUE")]
+            assertEqual(rogue.fill, "1.00,0.95,0.40", "a class bar wears its class")
+            local _, tree = next(bars("tree", fills))
+            assertEqual(tree.fill, rogue.fill, "a talent tree's bar wears its class")
+            local mage = bars("by", fills).Ka0smage
+            assertEqual(mage.fill, "0.25,0.78,0.92", "your character wears its class")
+            assertEqual(mage.text, mage.fill, "and so does its name")
+            assertEqual(bars("by", fills).Ka0sbank.text, white, "one whose class is not known is white")
+            local zone
+            for _, b in pairs(bars("zone", fills)) do
+                assertEqual(b.fill, zone or b.fill, "zones share one color")
+                zone = b.fill
+            end
+            for _, sec in ipairs({ "level", "source" }) do
+                local seen = {}
+                for label, b in pairs(bars(sec, fills)) do
+                    assertEqual(seen[b.fill], nil, sec .. " " .. label .. " has a color of its own")
+                    seen[b.fill] = label
+                end
+            end
+            local before, order = bars("source", fills), I.Rows(IT.Result(), "source")
+            IT.Set("zone", "Burning Steppes")   -- /who goes, and with it the first rank
+            settle()
+            assertTrue(I.Rows(IT.Result(), "source")[1].key ~= order[1].key, "the ranks moved")
+            for label, b in pairs(bars("source", fills)) do assertEqual(b.fill, before[label].fill, label) end
+        end)
+    end)
+    Store.CharClass, NS.Compat.SpecName, M.RAID_CLASS_COLORS = realClass, realSpec, nil
+    if not ok then error(err, 0) end
+end))
+
+test("insights_level_slots: every band of the level cap has a palette place of its own", fresh(function()
+    Store.Attach({})
+    for lv = NS.Compat.MaxLevel(), 1, -1 do
+        record("Lv" .. string.char(97 + lv % 26, 97 + math.floor(lv / 26)), { level = lv })
+    end
+    local slots, n, top = {}, 0, I.TOP_N
+    local r = I.Compute(HV.Stock(), BASE)
+    I.TOP_N = 50
+    local rows = I.Rows(r, "level")
+    I.TOP_N = top
+    for _, row in ipairs(rows) do
+        assertTrue(row.slot >= 1 and row.slot <= 21 and not slots[row.slot], row.label .. " at " .. row.slot)
+        slots[row.slot], n = true, n + 1
+    end
+    assertEqual(rows[1].slot, 1, "the cap first")
+    assertTrue(slots[2] and n >= 7, "every band")
+end))
+
+test("insights_groups: the most grouped players and guilds, ten at most, following the filters", fresh(function()
+    for i = 1, 12 do
+        local name, class = "Mate" .. string.char(96 + i), i == 12 and "MAGE" or "ROGUE"
+        record(name, { guild = i % 2 == 0 and "Even" or "Odd", class = class })
+        grouped(name, i, { class = class })
+    end
+    local r = I.Compute(HV.Stock(), BASE)
+    local rows = I.Rows(r, "groupPlayers")
+    assertEqual(#rows, 10, "ten at most")
+    assertEqual(rows[1].label .. "=" .. rows[1].value, "Matel=12")
+    assertEqual(rows[10].label, "Matec", "the fewest groups drop out")
+    assertEqual(rows[1].openKey, Store.Key("Matel", "Realm"))
+    assertEqual(rows[1].tip[2], "Grouped with you 12 times")
+    assertEqual(rowsText(I.Rows(r, "groupGuilds")), "Even=42,Odd=36", "a guild's players' groups, added up")
+    assertEqual(I.Rows(r, "groupGuilds")[1].tip[2], "Players you grouped with: 6")
+    local mages = I.Compute(with{ class = "MAGE" }, BASE)
+    assertEqual(rowsText(I.Rows(mages, "groupPlayers")), "Matel=12", "a filter keeps the people who match")
+    assertEqual(mages.tiles.grouped, 1)
+
+    -- drawn: a click on a bar opens that person's card
+    NS.MainWindow.Open("insights")
+    settle()
+    local bar = IT.Drawn().ctx:Pool("groupPlayers").active[1]
+    assertEqual(bar.label:GetText(), "Matel")
+    bar:__fire("OnMouseUp", "LeftButton")
+    assertEqual(NS.MainWindow.CardKey(), rows[1].openKey)
+    assertEqual(NS.MainWindow.ActiveTab(), "history")
+    NS.MainWindow.ClearCard()
+end))
+
+test("insights_race_days_by: races, new players a day over two weeks, and sightings by your character", fresh(function()
+    local r = I.Compute(HV.Stock(), BASE)
+    assertEqual(rowsText(I.Rows(r, "race")), "Gnome=1,Human=1,Night Elf=1")
+    assertEqual(rowsText(I.Rows(r, "by")), "Ka0smage=5,Ka0sbank=2")
+    local days = I.Rows(r, "days")
+    assertEqual(#days, 14, "a row a day, the empty ones too")
+    assertEqual(days[14].label, os.date("%d-%b", BASE), "today last")
+    assertEqual(days[11].n, 1, "Stabbz, three days ago")
+    assertEqual(days[4].n, 1, "Adeline, ten days ago")
+    assertEqual(days[1].label, os.date("%d-%b", BASE - 13 * D))
+    -- midnight is the day's own; a second before it is the day before
+    local midnight = os.time({ year = 2026, month = 12, day = 24, hour = 0 })
+    record("Late", { t = midnight - 1 })
+    record("Early", { t = midnight })
+    days = I.Rows(I.Compute(HV.Stock(), BASE), "days")
+    assertEqual(days[13].n, 1)
+    assertEqual(days[14].n, 1)
+    assertEqual(#I.Rows(I.Compute(with{ class = "MAGE" }, BASE), "days"), 0, "Pom was first seen 40 days ago")
+end))
+
+test("insights_trees: what the inspected play, the most spent tree on WoW Forever and the spec on Retail", fresh(function()
+    local real = NS.Compat.SpecName
+    NS.Compat.SpecName = function(id) return id == 64 and "Frost" or "Subtlety" end
+    local ok, err = pcall(function()
+        local function inspect(name, class, spec, points)
+            local trees = {}
+            for i, x in ipairs({ "Arcane", "Fire", "Frost" }) do trees[i] = { name = x, points = points[i] } end
+            Store.SetInspect(who(name, { class = class }), { t = BASE, ilvl = 60, spec = spec, trees = trees })
+        end
+        record("Icy", { class = "MAGE" })
+        inspect("Pom", "MAGE", 64, { 10, 0, 41 })
+        inspect("Icy", "MAGE", 64, { 5, 5, 6 })
+        inspect("Stabbz", "ROGUE", 261, { 0, 31, 31 })
+        local rows = I.Rows(I.Compute(HV.Stock(), BASE), "tree")
+        local mage, rogue = NS.Compat.ClassName("MAGE"), NS.Compat.ClassName("ROGUE")
+        local forever = NS.Compat.ForClient({ "forever" })
+        assertEqual(rowsText(rows), ("Frost (%s)=2,%s (%s)=1"):format(mage, forever and "Fire" or "Subtlety", rogue))
+        assertEqual(I.SectionTitle("tree"), forever and "Most played talent trees (inspected)"
+            or "Most played specs (inspected)")
+    end)
+    NS.Compat.SpecName = real
+    if not ok then error(err, 0) end
+end))
+
+test("insights_empty_sections: a section with no data keeps its heading over a muted line", fresh(function()
+    record("Newcomer", { t = M.time() - H })   -- the tab reads the clock, not BASE
+    NS.MainWindow.Open("insights")
+    settle()
+    local d = IT.Drawn()
+    local lines = {}
+    for _, f in ipairs(d.ctx:Pool("empty").active) do lines[f.text:GetText()] = true end
+    assertTrue(lines[I.SectionEmpty("groupPlayers")] and lines[I.SectionEmpty("groupGuilds")]
+        and lines[I.SectionEmpty("tree")], "no group and no inspect yet")
+    assertTrue(d.headers.groupPlayers:IsShown() and d.headers.tree:IsShown())
+    assertTrue(d.strip:IsShown(), "a new player in the last two weeks")
+    IT.Set("class", "MAGE")
+    settle()
+    assertFalse(d.strip:IsShown(), "none among the mages")
+end))
 
 -- The left and top of a frame or a heading laid in the tab's content: its x and y offsets.
 local function at(region)
@@ -260,7 +480,7 @@ local function atWidth(w, fn)
     if not ok then error(err, 0) end
 end
 
-test("insights_wide: no right pane; tiles in one row, the charts in two columns, the heatmap across", fresh(function()
+test("insights_wide: no right pane; tiles in one row, the heatmap across, the charts side by side", fresh(function()
     atWidth(1268, function(d)
         assertFalse(NS.Window.Frame().split.right:IsShown(), "no right pane")
         local _, top = at(d.cards[1].frame)
@@ -270,19 +490,21 @@ test("insights_wide: no right pane; tiles in one row, the charts in two columns,
             assertTrue(x > (at(d.cards[i - 1].frame)), "left to right")
         end
         local h = d.headers
-        local cx, cy = at(h.class)
-        local lx, ly = at(h.level)
-        assertEqual(cy, ly, "class and level side by side")
-        assertTrue(lx > 1268 / 2 and cx < 20)
-        local _, zy = at(h.zone)
-        local gx, gy = at(h.guild)
-        assertEqual(zy, gy, "zones and guilds side by side")
-        assertEqual(gx, lx)
-        local hx, hy = at(h.heat)
-        local _, sy = at(h.source)
-        assertEqual(hx, cx)
-        assertTrue(hy < cy and hy > zy and zy > sy, "the heatmap under class and level, over the rest")
+        local hx, last = at(h.heat)
+        assertTrue(last < top and hx < 20, "the heatmap under the tiles")
         assertTrue((at(d.heatCells[24])) > 1100, "across the width")
+        -- the mockup's order, each row's headings on one line and in from the left
+        for _, row in ipairs({ { "class", "level", "source" }, { "groupPlayers", "groupGuilds" }, { "zone", "guild" },
+            { "race", "tree" }, { "days", "by" } }) do
+            local x0, y0 = at(h[row[1]])
+            assertTrue(x0 < 20 and y0 < last, row[1] .. " under the row before")
+            for i = 2, #row do
+                local x, y = at(h[row[i]])
+                assertEqual(y, y0, row[i] .. " beside " .. row[1])
+                assertTrue(x > (at(h[row[i - 1]])) + 300, row[i] .. " in a column of its own")
+            end
+            last = y0
+        end
         for i, card in ipairs(d.cards) do assertTrue(card.frame._tip ~= nil, "tile " .. i .. " has a tooltip") end
     end)
 end))
@@ -303,18 +525,18 @@ end))
 
 test("insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it", fresh(function()
     local realWidth = IT.CaptionWidth
-    IT.CaptionWidth = function(card) return 5.5 * #card.label:GetText() end
+    IT.CaptionWidth = function(card) return 8 * #card.label:GetText() end
     local ok, err = pcall(function()
         for _, w in ipairs({ IT.WIDE_W + IT.SCROLL_W, 640 }) do
             atWidth(w, function(d)
                 local plain = NS.Charts.K.CARD_H
-                local each, dinged = d.cards[1].frame.__size[1], nil
+                local each, week = d.cards[1].frame.__size[1], nil
                 for _, card in ipairs(d.cards) do
                     assertTrue(card.label:CanWordWrap(), "a caption may wrap")
-                    if card.key == "dinged" then dinged = card end
+                    if card.key == "newThisWeek" then week = card end
                 end
-                -- red under: one line of a caption about 130 wide in a tile that has 97 for it
-                local wraps = IT.CaptionWidth(dinged) > each - 8
+                -- red under: one line of a caption 104 wide in a tile that has 97 for it
+                local wraps = IT.CaptionWidth(week) > each - 8
                 assertEqual(wraps, w > IT.WIDE_W, "the tile at " .. w)
                 for _, card in ipairs(d.cards) do
                     assertEqual(card.frame.__size[2] > plain, wraps, "every tile of the row the same height")
@@ -335,7 +557,8 @@ test("insights_narrow: the tiles wrap to two rows and the charts stack", fresh(f
         assertTrue(second < top)
         assertEqual(select(2, at(d.cards[8].frame)), second, "two rows of four")
         local last
-        for _, key in ipairs({ "class", "level", "zone", "guild", "source", "heat" }) do
+        for _, key in ipairs({ "heat", "class", "level", "source", "groupPlayers", "groupGuilds", "zone", "guild",
+            "race", "tree", "days", "by" }) do
             local x, y = at(d.headers[key])
             assertTrue(x < 20, key .. " in the one column")
             assertTrue(last == nil or y < last, key .. " under the one before")
@@ -393,11 +616,10 @@ test("insights_follows_filter: every figure follows the tab's own filter bar", f
     assertEqual(rowsText(I.Rows(druid, "class")), NS.Compat.ClassName("DRUID") .. "=1")
     local week = I.Compute(with{ date = "7d" }, BASE)
     assertEqual(week.tiles.sightings, 5, "the last 7 days drop Pom and Adeline's first")
-    assertEqual(week.tiles.dinged, 2, "Adeline's ding is read before the filters, so her 58 outside them still counts")
-    local who = I.Compute(with{ source = "who", search = "stab" }, BASE)
-    assertEqual(who.tiles.sightings, 1)
-    assertEqual(who.total, 7, "the walk still counts everything")
-    assertTrue(who.options.zone["Elwynn Forest"] ~= nil, "every menu offers what the store holds")
+    local seenWho = I.Compute(with{ source = "who", search = "stab" }, BASE)
+    assertEqual(seenWho.tiles.sightings, 1)
+    assertEqual(seenWho.total, 7, "the walk still counts everything")
+    assertTrue(seenWho.options.zone["Elwynn Forest"] ~= nil, "every menu offers what the store holds")
 
     -- through the tab: its view is its own, apart from the History tab's
     NS.MainWindow.Open("insights")
@@ -484,7 +706,7 @@ test("insights: the footer, the empty line and the export of the figures", fresh
     local sections = {}
     for _, row in ipairs(tbl.rows) do sections[tbl.columns[1].export(row)] = true end
     for _, s in ipairs({ "Players by class", "Players by level", "Top zones", "Top guilds (players seen)",
-        "By source" }) do
+        "By source", "Players by race", "Sightings by your character" }) do
         assertTrue(sections[s], s .. " exported")
     end
     local done, shown = IT.ExportView().datasets[1].prepare(1000, {})

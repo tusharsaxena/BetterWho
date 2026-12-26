@@ -40,7 +40,7 @@ end
 local function boot()
     local iNS, m = T.enableAddon{ mock = blizzard }
     local shown = {}
-    iNS.Popup = { Show = function(key) shown[#shown + 1] = key end }
+    iNS.Popup = { Key = function() return nil end, Show = function(key) shown[#shown + 1] = key end }
     return iNS, m, m.__blizzard, shown
 end
 
@@ -124,6 +124,33 @@ test("hooks_shiftclick_chat_reply_recorded: the game's /who reply printed in cha
     m.__fireEvent("CHAT_MSG_SYSTEM", "|Hplayer:Kimu|h[Kimu]|h: Level 10 Orc Warrior - Durotar")
     assertTrue(iNS.Store.Person(iNS.Store.Key("Kimu")) ~= nil, "a guildless line is read too")
     target:UnregisterAllMessages()
+end)
+
+test("hooks_open_ends_test_mode: a real player clicked in chat shows their own record, not \"never seen\"", function()
+    local iNS, m, _, shown = boot()
+    local name = linkName()
+    local key = iNS.Store.Key(name)
+    local line = "|Hplayer:" .. name .. "|h[" .. name .. "]|h: Level 53 Night Elf Hunter <Raiders> - Nethergarde Keep"
+    shiftClick(m, playerLink(name))
+    m.__fireEvent("CHAT_MSG_SYSTEM", line)
+    iNS.ToggleTestMode()
+    assertEqual(iNS.Store.Person(key), nil, "test mode hides the real people")
+    shiftClick(m, playerLink(name))
+    -- red under: a popup painted from the sample people, whatever the /who reply says
+    assertEqual(iNS.IsTestMode(), false, "the click on a real player ends it")
+    assertEqual(shown[#shown], key)
+    assertEqual(iNS.Store.Person(key).level, 53)
+    assertTrue(iNS.Sim:Start({ scenario = "who" }), "a simulation runs")
+    assertEqual(iNS.Store.Person(key), nil, "which hides them too")
+    shiftClick(m, playerLink(name))
+    assertEqual(iNS.Sim:IsActive(), false, "the click ends it as well")
+    assertEqual(iNS.Store.Person(key).level, 53)
+    -- a player first met by the click
+    iNS.ToggleTestMode()
+    local other = name:gsub("^%a+", "Newcomer")
+    shiftClick(m, playerLink(other))
+    m.__fireEvent("CHAT_MSG_SYSTEM", (line:gsub(name:match("^%a+"), "Newcomer")))
+    assertEqual((iNS.Store.Person(iNS.Store.Key(other)) or {}).level, 53, "the reply reaches the card")
 end)
 
 test("hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone", function()

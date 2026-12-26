@@ -1,7 +1,8 @@
 local _, NS = ...
 -- core/CompatInspect.lua — the compat family's second file (compat): what a player's unit shows beyond
 -- its identity (the title, the guild and its rank, the faction, the Mythic+ rating), and what an inspect
--- answers beyond the gear (the points spent in each talent tree, the PvP figures and a rank's title). The gear, the spec and
+-- answers beyond the gear (the points spent in each talent tree, every talent's rank and place, the PvP
+-- figures and a rank's title). The gear, the spec and
 -- the inspect request itself are core/Compat.lua's.
 --
 -- WHERE EACH READ COMES FROM. Blizzard's own inspect and talent windows on both clients
@@ -179,31 +180,44 @@ local function groupRows(tree)
   return rows, ids
 end
 
--- The points spent in one group's row: its id and its first currency's `spent`, or nil.
+-- The points spent in one group's row: its id and its first currency's `spent`, 0 for a row that plainly
+-- has no currency or no `spent`; nil when any of it is secret or sealed.
 local function groupSpent(info)
   info = readable(info)
   local id = info and plainNumber(info.traitNodeGroupID)
-  local list = id and readable(info.currencyInfos)
-  local first = list and readable(list[1])
-  local spent = first and plainNumber(first.spent)
+  if not id then return nil end
+  local list = info.currencyInfos
+  if list == nil then return id, 0 end
+  list = readable(list)
+  if not list then return nil end
+  if list[1] == nil then return id, 0 end
+  local first = readable(list[1])
+  if not first then return nil end
+  if first.spent == nil then return id, 0 end
+  local spent = plainNumber(first.spent)
   if not spent then return nil end
   return id, spent
 end
 
+-- WoW Forever leaves a tree nobody put a point in out of its answer (measured 2026-12-26: 13 stored splits,
+-- none with an empty tree, and 28 inspects with no split), so a tree with no row has 0 points. With no point
+-- anywhere there is no split to show.
 local function foreverTrees(config, tree)
   local rows, ids = groupRows(tree)
   if not rows then return nil end
   local infos = readable(ask(member(_G.C_Traits, "GetGroupCurrencyInfo"), config, ids))
-  local spent, out = {}, {}
+  local spent, out, total = {}, {}, 0
   for _, info in ipairs(infos or {}) do
     local id, points = groupSpent(info)
-    if id then spent[id] = points end
+    if not id then return nil end
+    spent[id] = points
   end
   for i, r in ipairs(rows) do
-    if not (r.name and spent[r.id]) then return nil end
-    out[i] = { name = r.name, icon = r.icon, points = spent[r.id] }
+    if not r.name then return nil end
+    out[i] = { name = r.name, icon = r.icon, points = spent[r.id] or 0 }
+    total = total + out[i].points
   end
-  return out
+  return total > 0 and out or nil
 end
 
 -- The tree's currencies as { id, spent } in the client's order (the class's first, then the
@@ -274,6 +288,133 @@ function Compat.InspectTrees(specID, classToken)
   if not config then return nil end
   if Compat.ForClient({ "forever" }) then return foreverTrees(config, tree) end
   return retailTrees(config, tree, plainNumber(specID), classToken)
+end
+
+-- ── the inspected player's talents, one by one ──────────────────────────────────────────────
+
+-- The numbers of a list the client answered, or nil when it or one of them cannot be read.
+local function plainList(list)
+  list = readable(list)
+  if not list then return nil end
+  local out = {}
+  for i, v in ipairs(list) do
+    v = plainNumber(v)
+    if not v then return nil end
+    out[i] = v
+  end
+  return out
+end
+
+-- Retail's trees as a read of the nodes tells them apart: the class's and the specialization's by the currency
+-- their talents cost, then each hero tree of the specialization by its id. Nil when one cannot be read.
+local function retailSource(config, tree, specID, classToken)
+  local currencies = treeCurrencies(config, tree)
+  if not currencies then return nil end
+  local out = {
+    { name = Compat.ClassName(classToken), currency = currencies[1].id },
+    { name = Compat.SpecName(specID), icon = Compat.SpecIcon(specID), currency = currencies[2].id },
+  }
+  local heroes = plainList(ask(member(_G.C_ClassTalents, "GetHeroTalentSpecsForClassSpec"), config, specID))
+  for _, id in ipairs(heroes or {}) do
+    local info = readable(ask(member(_G.C_Traits, "GetSubTreeInfo"), config, id))
+    out[#out + 1] = { name = info and plainText(info.name), sub = id }
+  end
+  return out
+end
+
+local function foreverSource(tree)
+  local rows = groupRows(tree)
+  if not rows then return nil end
+  local out = {}
+  for i, r in ipairs(rows) do out[i] = { name = r.name, icon = r.icon, group = r.id } end
+  return out
+end
+
+--- What a read of the talents of the player the client inspected LAST starts from, or nil: { key, build,
+--- config, grouped, trees, nodes }. `key` names the layout (the class token on WoW Forever, "class:specID" on
+--- Retail), `build` the game's build, `nodes` the ids of every node, `trees` { name, icon } with what its nodes
+--- have in common: `group` (WoW Forever, where `grouped` is true), `currency` or `sub`. Ask only while the
+--- inspect is known to be the player's.
+--- @param specID number|nil
+--- @param classToken string|nil
+--- @return table|nil
+function Compat.InspectTalentSource(specID, classToken)
+  local config, tree = inspectConfig()
+  classToken, specID = plainText(classToken), plainNumber(specID)
+  if not (config and classToken) then return nil end
+  local grouped, key, trees = Compat.ForClient({ "forever" }), classToken, nil
+  if grouped then
+    trees = foreverSource(tree)
+  elseif specID then
+    key, trees = ("%s:%d"):format(classToken, specID), retailSource(config, tree, specID, classToken)
+  end
+  local nodes = trees and plainList(ask(member(_G.C_Traits, "GetTreeNodes"), tree))
+  if not (nodes and nodes[1]) then return nil end
+  local ok, _, build = pcall(_G.GetBuildInfo)
+  return { key = key, build = ok and plainText(build) or nil, config = config, grouped = grouped, trees = trees,
+    nodes = nodes }
+end
+
+-- The entry a player chose on a node that offers several, false when it cannot be read, nil with no choice.
+local function chosenEntry(info, entries)
+  if #entries < 2 or info.activeEntry == nil then return nil end
+  local active = readable(info.activeEntry)
+  return active and plainNumber(active.entryID) or false
+end
+
+--- One node of the inspected player's talents: { id, rank, max, x, y, visible, entries, groups, sub, entry }.
+--- `rank` counts granted points too, `sub` is a hero tree's id, `entry` the one chosen of several. Nil when
+--- the client has no such node, false when it will not say plainly.
+--- @param config number
+--- @param id number
+--- @return table|boolean|nil
+function Compat.InspectNode(config, id)
+  local raw = ask(member(_G.C_Traits, "GetNodeInfo"), config, id)
+  if not Compat.IsSecret(raw) and raw == nil then return nil end
+  local info = readable(raw)
+  if not info then return false end
+  local out = { id = id, rank = plainNumber(info.activeRank), max = plainNumber(info.maxRanks),
+    x = plainNumber(info.posX), y = plainNumber(info.posY), entries = plainList(info.entryIDs),
+    groups = plainList(info.groupIDs) }
+  if not (out.rank and out.max and out.x and out.y and out.entries) then return false end
+  if Compat.IsSecret(info.isVisible) or Compat.IsSecret(info.subTreeID) then return false end
+  out.visible, out.sub = info.isVisible ~= false, plainNumber(info.subTreeID)
+  local entry = chosenEntry(info, out.entries)
+  if entry == false then return false end
+  out.entry = entry
+  return out
+end
+
+--- The currency a node's talent costs, or nil: free, a secret or no API.
+--- @param config number
+--- @param id number
+--- @return number|nil
+function Compat.InspectNodeCurrency(config, id)
+  local costs = readable(ask(member(_G.C_Traits, "GetNodeCost"), config, id))
+  local first = costs and readable(costs[1])
+  return first and plainNumber(first.ID) or nil
+end
+
+--- A spell's icon, or nil: a secret, none or no API.
+--- @param spell number
+--- @return number|string|nil
+function Compat.SpellIcon(spell)
+  local icon = ask(member(_G.C_Spell, "GetSpellTexture"), spell)
+  return plainNumber(icon) or plainText(icon)
+end
+
+--- The spell of one entry of a node, and its icon; nil for an entry that is no spell.
+--- @param config number
+--- @param entryID number
+--- @return number|nil spell, number|string|nil icon
+function Compat.InspectEntry(config, entryID)
+  local traits = _G.C_Traits
+  local entry = readable(ask(member(traits, "GetEntryInfo"), config, entryID))
+  local def = entry and plainNumber(entry.definitionID)
+  local info = def and readable(ask(member(traits, "GetDefinitionInfo"), def))
+  local spell = info and (plainNumber(info.spellID) or plainNumber(info.overriddenSpellID))
+  if not spell then return nil end
+  return spell, plainNumber(info.overrideIcon) or Compat.SpellIcon(spell)
 end
 
 -- ── the inspected player's PvP figures ───────────────────────────────────────────────────────

@@ -5,22 +5,28 @@ local _, NS = ...
 --
 -- THE TALLY. Every figure follows the tab's filter bar, which is a view of modules/HistoryView.lua's
 -- (the tab "insights": its own live and saved view, the same matcher as the History tab). A tally
--- (I.NewTally) takes the walker's chunks (NS.Store.Walker's: whole people, newest first), marks each
--- sighting's level-up and fills its person fields exactly as the History tab's gather does
--- (NS.HistoryView.MarkUps, Enrich: the menus offer everything stored), and counts the sightings the
--- view keeps. It holds counters only, never the rows, so a large history costs one pass and a few
+-- (I.NewTally) takes the walker's chunks (NS.Store.Walker's: whole people, newest first), fills each
+-- sighting's person fields exactly as the History tab's gather does (NS.HistoryView.Enrich: the menus
+-- offer everything stored), and counts the sightings the view keeps (NS.HistoryView.Matcher), every one
+-- of them, where the History list shows a person once. It holds counters only, never the rows, so a large history costs one pass and a few
 -- small tables. I.Run drives a tally through NS.Store.AllSightings, a step a frame
 -- (NS.Store.CHUNK_MS each); I.Compute runs one in a single call (the suites, the perf scenario).
 --
+-- PER PERSON. The groups with you, the inspect and the first seen time belong to the person, not to a
+-- sighting, so a filter keeps those of the people it keeps a sighting of.
+--
 -- THE FIGURES (I.Compute's and I.Run's result):
 --   tiles     sightings, players, guilds (distinct non-blank guilds), newThisWeek (players first
---             seen in the 7 days before `now`), zone { name, n } (the busiest zone), hour { hour, n }
---             (the busiest hour of the day), mostSeen { key, name, n }, dinged (players with a kept
---             level-up sighting; the mark is read before the filters, as on the History tab)
+--             seen in the 7 days before `now`), inspected (players with an inspect), grouped (players
+--             you grouped with), hour { hour, n } (the busiest hour of the day), mostSeen { key, name, n }
 --   sections  class (players by their class), level (players by the band of their newest kept
---             level, NS.HistoryView.Band), zone (sightings), guild (players seen in it), source
---             (sightings, as a share): I.Rows answers each as bar rows, largest first, TOP_N at most
---             (level in level order, highest first)
+--             level, NS.HistoryView.Band), source (sightings, as a share), groupPlayers (your groups
+--             with each player), groupGuilds (the same summed by the guild they are in now), zone
+--             (sightings), guild (players seen in it), race (players), tree (inspected players by the
+--             tree with most points on WoW Forever, by specialization on Retail), days (players first
+--             seen on each of the last DAYS days, oldest first), by (sightings by your own character):
+--             I.Rows answers each as bar rows, largest first, TOP_N at most (GROUP_N for the groups;
+--             level in level order, highest first)
 --   heat      { cells[weekday][hour] = sightings, max }: weekday 1 is Monday, hour 0 to 23, local time
 --   total, people    everything the walk met (the footer's "of N")
 --   shown, players   the sightings and people the view keeps
@@ -36,6 +42,8 @@ local L = NS.L
 
 local WEEK = 7 * 86400
 I.TOP_N = 8
+I.GROUP_N = 10     -- the two grouped sections' longest list
+I.DAYS = 14        -- the days the new players section covers, today among them
 I.NONE = "-"
 -- The heatmap's slot memo is keyed by quarter hours: every real time zone offset is a whole number
 -- of them, so one quarter hour never straddles two local hours.
@@ -111,20 +119,95 @@ local function noteMostSeen(acc, key, p)
     acc.best, acc.bestKey = p, key
 end
 
+-- Whether grouped player `a` ranks above `b`: more groups, then the name first in order, then the key.
+local function groupedBefore(a, b)
+    if a.n ~= b.n then return a.n > b.n end
+    if a.lower ~= b.lower then return a.lower < b.lower end
+    return a.key < b.key
+end
+
+-- A player's groups with you: the tile, the GROUP_N most grouped (kept in order as the tally goes) and
+-- their guild's sum.
+local function noteGroups(acc, key, p, person)
+    local n = person.groups and #person.groups or 0
+    if n == 0 then return end
+    acc.grouped = acc.grouped + 1
+    local row = { key = key, name = p.name or key, class = p.class, n = n }
+    row.lower = row.name:lower()
+    local top, i = acc.groupTop, #acc.groupTop
+    while i > 0 and groupedBefore(row, top[i]) do i = i - 1 end
+    if i < I.GROUP_N then
+        table.insert(top, i + 1, row)
+        top[I.GROUP_N + 1] = nil
+    end
+    if blank(person.guild) then return end
+    acc.groupGuilds[person.guild] = (acc.groupGuilds[person.guild] or 0) + n
+    bump(acc.groupMembers, person.guild)
+end
+
+-- The tree with the most points, the first of a tie; nil with none.
+local function topTree(trees)
+    local best
+    for _, tree in ipairs(trees or {}) do
+        if (tree.points or 0) > (best and best.points or 0) then best = tree end
+    end
+    return best
+end
+
+-- An inspected player: the tile, and what they play. WoW Forever's spec id is class-wide, so the tree
+-- with the most points names it there; Retail's most spent tree is the class's own, so the spec does.
+local function noteInspect(acc, p, person)
+    local ins = person.inspect
+    if not ins then return end
+    acc.inspected = acc.inspected + 1
+    local name
+    if acc.forever then
+        local tree = topTree(ins.trees)
+        name = tree and tree.name
+    else
+        name = NS.Compat.SpecName(ins.spec) or (ins.trees and ins.trees[2] and ins.trees[2].name)
+    end
+    if blank(name) then return end
+    local key = (p.class or "") .. ":" .. name
+    if not acc.treeInfo[key] then acc.treeInfo[key] = { name = name, class = p.class } end
+    bump(acc.trees, key)
+end
+
+-- When a player was first seen: this week's tile, and the day of the last DAYS it falls on.
+local function noteFirstSeen(acc, first)
+    if not first then return end
+    if first >= acc.weekAgo then acc.newThisWeek = acc.newThisWeek + 1 end
+    if first < acc.dayStarts[1] then return end
+    for i = I.DAYS, 1, -1 do
+        if first >= acc.dayStarts[i] then
+            acc.days[i] = acc.days[i] + 1
+            return
+        end
+    end
+end
+
+-- What belongs to the person, counted once, at the first of their sightings the view keeps.
+local function notePerson(acc, s, p)
+    bump(acc.classes, s.class or "")
+    bump(acc.races, s.race or "")
+    noteLevel(acc, p.level)
+    local person = NS.Store.Person(s.key)
+    if not person then return end
+    noteFirstSeen(acc, person.firstSeen)
+    noteInspect(acc, p, person)
+    noteGroups(acc, s.key, p, person)
+end
+
 -- The first sighting of a person a chunk holds is their newest: its level is the one the level
--- section counts. The class, level and guild sections and the most seen tile are counted here, as
--- the tally goes (BW-PERF: their layout at 150,000 sightings walked 30,000 players in one frame).
+-- section counts. The per player sections and the most seen tile are counted here, as the tally goes
+-- (BW-PERF: their layout at 150,000 sightings walked 30,000 players in one frame).
 local function notePlayer(acc, s)
     local p = acc.players[s.key]
     if not p then
         p = { n = 0, name = s.name, class = s.class, level = s.level }
         acc.players[s.key] = p
         acc.playerCount = acc.playerCount + 1
-        bump(acc.classes, s.class or "")
-        noteLevel(acc, p.level)
-        local person = NS.Store.Person(s.key)
-        local first = person and person.firstSeen
-        if first and first >= acc.weekAgo then acc.newThisWeek = acc.newThisWeek + 1 end
+        notePerson(acc, s, p)
     end
     p.n = p.n + 1
     noteMostSeen(acc, s.key, p)
@@ -132,7 +215,6 @@ local function notePlayer(acc, s)
         p.level = s.level
         noteLevel(acc, p.level)
     end
-    if s.up and not p.up then p.up, acc.dinged = true, acc.dinged + 1 end
     if not blank(s.guild) then
         local g = acc.guildPlayers[s.guild]
         if not g then
@@ -151,6 +233,7 @@ local function keep(acc, s)
     notePlayer(acc, s)
     if not blank(s.zone) then bump(acc.zones, s.zone) end
     if s.source then bump(acc.sources, s.source) end
+    if not blank(s.by) then bump(acc.bys, s.by) end
     local wd, hour = I.HourOf(s.t or 0)
     bump(acc.hours, hour)
     local row = acc.heat.cells[wd]
@@ -173,7 +256,6 @@ end
 local function finish(acc)
     local guilds = 0
     for _ in pairs(acc.guildPlayers) do guilds = guilds + 1 end
-    local zone, zoneN = busiest(acc.zones)
     local hour, hourN = busiest(acc.hours, function(h) return ("%02d"):format(h) end)
     local seenKey, seenN = acc.bestKey, acc.best and acc.best.n
     return {
@@ -181,15 +263,31 @@ local function finish(acc)
         options = acc.options,
         tiles = {
             sightings = acc.shown, players = acc.playerCount, guilds = guilds, newThisWeek = acc.newThisWeek,
-            zone = zone and { name = zone, n = zoneN } or nil,
+            inspected = acc.inspected, grouped = acc.grouped,
             hour = hour and { hour = hour, n = hourN } or nil,
             mostSeen = seenKey and { key = seenKey, name = acc.players[seenKey].name or seenKey, n = seenN } or nil,
-            dinged = acc.dinged,
         },
         playerList = acc.players, zones = acc.zones, sources = acc.sources, guildPlayers = acc.guildPlayers,
         heat = acc.heat, classes = acc.classes, levels = acc.levels, bands = acc.bands,
-        guildCounts = acc.guildCounts,
+        guildCounts = acc.guildCounts, cap = acc.cap, races = acc.races, bys = acc.bys, trees = acc.trees,
+        treeInfo = acc.treeInfo, groupTop = acc.groupTop, groupGuilds = acc.groupGuilds,
+        groupMembers = acc.groupMembers, days = acc.days, dayStarts = acc.dayStarts,
     }
+end
+
+-- The starts of the last DAYS days in local time, oldest first, and a zero count for each. Stepped back
+-- from noon, so a clock change never lands on the day before or after.
+local function newDays(now)
+    local starts, counts = {}, {}
+    local noon = date("*t", now)
+    noon.hour, noon.min, noon.sec, noon.isdst = 12, 0, 0, nil
+    noon = time(noon)
+    for i = 1, I.DAYS do
+        local d = date("*t", noon - (I.DAYS - i) * 86400)
+        d.hour, d.min, d.sec, d.isdst = 0, 0, 0, nil
+        starts[i], counts[i] = time(d), 0
+    end
+    return starts, counts
 end
 
 --- A tally of the sightings `view` keeps at `now`: `tally.Add(chunk)` takes one walker chunk (whole
@@ -202,15 +300,17 @@ function I.NewTally(view, now)
     local accept = NS.HistoryView.Matcher(view, now)
     local HV = NS.HistoryView
     local cap = NS.Compat.MaxLevel()
+    local dayStarts, days = newDays(now)
     local acc = {
-        total = 0, people = 0, shown = 0, playerCount = 0, newThisWeek = 0, dinged = 0,
+        total = 0, people = 0, shown = 0, playerCount = 0, newThisWeek = 0, inspected = 0, grouped = 0,
         weekAgo = now - WEEK, seen = {}, players = {}, guildPlayers = {}, zones = {}, sources = {},
         hours = {}, heat = newHeat(), options = HV.NewOptions(),
         classes = {}, levels = {}, bands = {}, guildCounts = {}, cap = cap,
+        races = {}, bys = {}, trees = {}, treeInfo = {}, groupTop = {}, groupGuilds = {}, groupMembers = {},
+        days = days, dayStarts = dayStarts, forever = NS.Compat.ForClient({ "forever" }),
     }
     local tally = {}
     function tally.Add(chunk)
-        HV.MarkUps(chunk)
         for _, s in ipairs(chunk) do
             acc.total = acc.total + 1
             if not acc.seen[s.key] then acc.seen[s.key], acc.people = true, acc.people + 1 end
@@ -263,32 +363,62 @@ I.Thousands = thousands
 --- @return table[]
 function I.Tiles(r)
     local t = r.tiles
-    local zone = t.zone and t.zone.name or I.NONE
-    local hour = t.hour and I.HourLabel(t.hour.hour) or I.NONE
-    local seen = t.mostSeen and L["%s (%d)"]:format(t.mostSeen.name, t.mostSeen.n) or I.NONE
-    local tiles = {
+    local hour, seen = t.hour, t.mostSeen
+    return {
         { key = "sightings", value = thousands(t.sightings), caption = L["sightings"] },
         { key = "players", value = thousands(t.players), caption = L["players"] },
         { key = "guilds", value = thousands(t.guilds), caption = L["guilds"] },
         { key = "newThisWeek", value = thousands(t.newThisWeek), caption = L["new this week"] },
-        { key = "zone", value = zone, caption = L["busiest zone"],
-            tip = t.zone and L["%s: %s sightings"]:format(zone, thousands(t.zone.n)) },
-        { key = "hour", value = hour, caption = L["busiest hour"],
-            tip = t.hour and L["%s: %s sightings"]:format(hour, thousands(t.hour.n)) },
-        { key = "mostSeen", value = seen, caption = L["most seen"], openKey = t.mostSeen and t.mostSeen.key },
-        { key = "dinged", value = thousands(t.dinged), caption = L["dinged while you watched"] },
+        { key = "inspected", value = thousands(t.inspected), caption = L["inspected"] },
+        { key = "grouped", value = thousands(t.grouped), caption = L["grouped with"] },
+        { key = "hour", value = hour and L["%02d:00"]:format(hour.hour) or I.NONE, caption = L["busiest hour"],
+            tip = hour and L["%s: %s sightings"]:format(I.HourLabel(hour.hour), thousands(hour.n)) },
+        { key = "mostSeen", value = seen and seen.name or I.NONE,
+            caption = seen and L["most seen, %s×"]:format(thousands(seen.n)) or L["most seen"],
+            openKey = seen and seen.key },
     }
-    return tiles
 end
 
 -- ── the sections ────────────────────────────────────────────────────────────────────────────
 
-I.SECTIONS = { "class", "level", "zone", "guild", "source" }
-I.SECTION_TITLE = {
-    class = L["Players by class"], level = L["Players by level"], zone = L["Top zones"],
-    guild = L["Top guilds (players seen)"], source = L["By source"],
+I.SECTIONS = { "class", "level", "source", "groupPlayers", "groupGuilds", "zone", "guild", "race", "tree", "days",
+    "by" }
+local SECTION_TITLE = {
+    class = L["Players by class"], level = L["Players by level"], source = L["By source"],
+    groupPlayers = L["Most grouped players (top 10)"], groupGuilds = L["Most grouped guilds (top 10)"],
+    zone = L["Top zones"], guild = L["Top guilds (players seen)"], race = L["Players by race"],
+    tree = L["Most played talent trees (inspected)"], days = L["New players per day (last 14 days)"],
+    by = L["Sightings by your character"],
+}
+-- What a section says with nothing to draw.
+local SECTION_EMPTY = {
+    groupPlayers = L["Players you group with appear here."],
+    groupGuilds = L["Guilds of the players you group with appear here."],
+    tree = L["Players you inspect appear here."],
+    days = L["No new players in the last 14 days."],
 }
 
+--- A section's heading.
+--- @param section string one of I.SECTIONS
+--- @return string
+function I.SectionTitle(section)
+    if section == "tree" and NS.Compat.ForClient({ "retail" }) then return L["Most played specs (inspected)"] end
+    return SECTION_TITLE[section]
+end
+
+--- The line a section shows in place of its bars when it has none.
+--- @param section string
+--- @return string
+function I.SectionEmpty(section) return SECTION_EMPTY[section] or L["Nothing to show."] end
+
+-- A source's place in the palette, the same whatever its rank.
+local SOURCE_SLOT = { target = 1, who = 2, inspect = 3, mouseover = 4, nameplate = 5, group = 7 }
+
+-- A level band's place in the palette, by its low end: the cap first, then each ten under it.
+local function levelSlot(lo, cap)
+    if lo >= cap then return 1 end
+    return 2 + math.floor((cap - 1) / 10) - math.floor(lo / 10)
+end
 
 local function classLabel(token)
     if token == "" then return L["Unknown"] end
@@ -300,54 +430,126 @@ local function classColor(token)
     return cr and { cr, cg, cb } or nil
 end
 
--- Counts as bar rows: largest first (a tie: the label first), TOP_N at most, the largest filling
--- the track.
-local function toRows(counts, labelOf, valueOf, colorOf, order)
-    local list = {}
-    local n = 0
+local function orUnknown(k) return k == "" and L["Unknown"] or k end
+
+local function largestFirst(a, b)
+    if a.n ~= b.n then return a.n > b.n end
+    if a.lower ~= b.lower then return a.lower < b.lower end
+    return tostring(a.key) < tostring(b.key)
+end
+
+-- `counts` as { key, n, label, lower } in `order`, and the largest count.
+local function ranked(counts, labelOf, order)
+    local list, n, top = {}, 0, 0
     for k, c in pairs(counts) do
         local label = labelOf(k)
         n = n + 1
         list[n] = { key = k, n = c, label = label, lower = label:lower() }
+        if c > top then top = c end
     end
-    table.sort(list, order or function(a, b)
-        if a.n ~= b.n then return a.n > b.n end
-        return a.lower < b.lower
-    end)
-    local top = 0
-    for _, x in ipairs(list) do if x.n > top then top = x.n end end
+    table.sort(list, order or largestFirst)
+    return list, top
+end
+
+local function none() return nil end
+
+local function plainTip(_, label, _, value) return L["%s: %s"]:format(label, value) end
+
+-- Counts as bar rows: largest first (a tie: the label first), TOP_N at most, the largest filling the
+-- track. `as` = { label = fn(key), value = fn(n), color = fn(key), slot = fn(key),
+-- tip = fn(key, label, n, value), order, limit }, each optional.
+local function toRows(counts, as)
+    local valueOf, colorOf, slotOf, tipOf = as.value or thousands, as.color or none, as.slot or none, as.tip or plainTip
+    local list, top = ranked(counts, as.label or tostring, as.order)
     local rows = {}
-    for i = 1, math.min(#list, I.TOP_N) do
+    for i = 1, math.min(#list, as.limit or I.TOP_N) do
         local x = list[i]
         local value = valueOf(x.n)
-        rows[i] = { key = x.key, label = x.label, n = x.n, value = value, frac = top > 0 and x.n / top or 0,
-            color = colorOf and colorOf(x.key) or nil, tip = L["%s: %s"]:format(x.label, value) }
+        rows[i] = { key = x.key, label = x.label, n = x.n, value = value, frac = x.n / top, color = colorOf(x.key),
+            slot = slotOf(x.key), tip = tipOf(x.key, x.label, x.n, value) }
     end
     return rows
 end
 
---- One section's bar rows (LibKa0s-Charts-1.0's renderBarSection shape, plus `key` and `n`):
---- `class`, `level`, `zone`, `guild` or `source`.
+local ROWS = {}
+
+function ROWS.class(r) return toRows(r.classes, { label = classLabel, color = classColor }) end
+
+function ROWS.level(r)
+    local bands = r.bands
+    return toRows(r.levels, { slot = function(k) return levelSlot(bands[k], r.cap) end,
+        order = function(a, b) return bands[a.key] > bands[b.key] end })
+end
+
+function ROWS.source(r)
+    return toRows(r.sources, {
+        label = function(k) return NS.HistoryView.SOURCE_LABEL[k] or k end,
+        slot = function(k) return SOURCE_SLOT[k] end,
+        value = function(n) return ("%d%%"):format(math.floor(n * 100 / math.max(1, r.shown) + 0.5)) end,
+    })
+end
+
+function ROWS.groupPlayers(r)
+    local rows, top = {}, r.groupTop[1] and r.groupTop[1].n or 0
+    for i, g in ipairs(r.groupTop) do
+        rows[i] = { key = g.key, label = g.name, n = g.n, value = thousands(g.n), frac = g.n / top,
+            color = classColor(g.class or ""), openKey = g.key,
+            tip = { g.name, g.n == 1 and L["Grouped with you once"] or L["Grouped with you %d times"]:format(g.n),
+                L["Click to open their card on the History tab."] } }
+    end
+    return rows
+end
+
+function ROWS.groupGuilds(r)
+    return toRows(r.groupGuilds, { limit = I.GROUP_N, tip = function(k, label, n)
+        return { label, L["Players you grouped with: %d"]:format(r.groupMembers[k]),
+            L["Their groups with you, added up: %d"]:format(n) }
+    end })
+end
+
+function ROWS.zone(r) return toRows(r.zones, {}) end
+
+function ROWS.guild(r) return toRows(r.guildCounts, {}) end
+
+function ROWS.race(r) return toRows(r.races, { label = orUnknown }) end
+
+function ROWS.tree(r)
+    local info = r.treeInfo
+    return toRows(r.trees, {
+        label = function(k)
+            local x = info[k]
+            return x.class and L["%s (%s)"]:format(x.name, classLabel(x.class)) or x.name
+        end,
+        color = function(k) return classColor(info[k].class or "") end,
+    })
+end
+
+function ROWS.by(r)
+    return toRows(r.bys, { label = NS.HistoryView.CharName,
+        color = function(k) return classColor(NS.Store.CharClass(k) or "") end })
+end
+
+function ROWS.days(r)
+    local rows, top = {}, 0
+    for _, n in ipairs(r.days) do top = math.max(top, n) end
+    if top == 0 then return rows end
+    for i, n in ipairs(r.days) do
+        local label = date("%d-%b", r.dayStarts[i])
+        rows[i] = { key = r.dayStarts[i], label = label, n = n, value = thousands(n), frac = n / top,
+            tip = { label, n == 1 and L["1 new player"] or L["%d new players"]:format(n) } }
+    end
+    return rows
+end
+
+--- One section's bar rows (LibKa0s-Charts-1.0's renderBarSection shape, plus `key`, `n`, `slot`, the
+--- palette place a level band or a source keeps whatever its rank, and `openKey`, the person a click
+--- opens). `days` answers a row a day, oldest first. Empty for a section with nothing to draw.
 --- @param r table a result
---- @param section string
+--- @param section string one of I.SECTIONS
 --- @return table[]
 function I.Rows(r, section)
-    if section == "class" then
-        return toRows(r.classes, classLabel, thousands, classColor)
-    elseif section == "level" then
-        local bands = r.bands
-        return toRows(r.levels, tostring, thousands, nil, function(a, b) return bands[a.key] > bands[b.key] end)
-    elseif section == "zone" then
-        return toRows(r.zones, tostring, thousands)
-    elseif section == "guild" then
-        return toRows(r.guildCounts, tostring, thousands)
-    elseif section == "source" then
-        local shown = r.shown
-        return toRows(r.sources, function(k) return NS.HistoryView.SOURCE_LABEL[k] or k end, function(n)
-            return ("%d%%"):format(math.floor(n * 100 / math.max(1, shown) + 0.5))
-        end)
-    end
-    return {}
+    local rows = ROWS[section]
+    return rows and rows(r) or {}
 end
 
 -- ── the export ──────────────────────────────────────────────────────────────────────────────
@@ -364,7 +566,7 @@ function I.ExportTable(r, title)
     end
     for _, section in ipairs(I.SECTIONS) do
         for _, bar in ipairs(I.Rows(r, section)) do
-            rows[#rows + 1] = { section = I.SECTION_TITLE[section], label = bar.label, value = bar.value }
+            rows[#rows + 1] = { section = I.SectionTitle(section), label = bar.label, value = bar.value }
         end
     end
     for wd = 1, 7 do

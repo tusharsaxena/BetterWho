@@ -1,18 +1,21 @@
 local _, NS = ...
 -- modules/HistoryView.lua — NS.HistoryView, the model under the History tab's filter bar (BW-HIST,
 -- spec §7): a VIEW (the grouping, the sort and the filters), each tab's live view and its saved one
--- with Loot History's Save / Reset / Clear, the gather that reads the sightings the view keeps, the
+-- with Loot History's Save / Reset / Clear, the gather that reads the players the view keeps, the
 -- order and grouping of what it gathered, and the export table. Pure over NS.Store; it draws nothing
 -- (modules/HistoryTab.lua draws). Kept apart from the tab so the Insights tab (BW-INS), whose figures
 -- follow the same filter bar, reads the same views and the same matcher.
 --
 -- A VIEW is { groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by,
--- search }. `groupBy` is none, player, guild, zone, day or source; `sort` one of HV.SORTS; `date` all,
+-- seen, info, search }. `groupBy` is none, guild, zone, day or source; `sort` one of HV.SORTS; `date` all,
 -- today, 7d or 30d; `source` a store source name; `class` a class token; `by` a "seen by" character
 -- key; `search` free text matched (case folded, plain) against the player's name, the guild, the
--- zone and the sub-zone. A nil filter is Any. The stock view is every sighting, newest first.
+-- zone and the sub-zone; `seen` how often the player was seen over their whole life in the store: a
+-- least count (2, 5, 10, 20) or "once"; `info` "yes" for a player with an inspect, "no" for one without.
+-- A nil filter is Any. The stock view is everyone, the last seen first.
 -- A view saved while the tab still had Date, Time and Sub-zone columns opens on the column that took
--- each in (OLD_SORT), in the same direction.
+-- each in (OLD_SORT), in the same direction; one grouped by player, which heads every row now that a
+-- player is one row, opens ungrouped.
 --
 -- THE VIEWS PER TAB (Loot History's semantics, its docs/browser.md "Saved views"). Each tab ("history",
 -- "insights") has a LIVE view, session-only, opened on its saved view or the stock one. **Save** keeps
@@ -22,13 +25,16 @@ local _, NS = ...
 -- nothing. None of the three touches another tab's view.
 --
 -- THE GATHER (HV.NewGather) walks every sighting through NS.Store.Walker, a step at a time, and keeps
--- the ones the view's filters pass, each a row { t, key, zone, subzone, level, guild, source, by,
--- name, race, class, up }. `up` is the level-up mark: a known level above the person's previous
--- sighting with a known level (read before the filters, so a filter never hides the step that makes
--- it). The gather also counts every sighting and person it walked and collects what each filter can
--- offer (the zones, classes, guilds, "seen by" characters, sources and level bands present), so a
--- filter's menu offers everything stored, not only what the other filters left. A filter change is a
--- new gather; a sort or grouping change re-orders the rows in hand (HV.Order, HV.Items).
+-- ONE ROW A PLAYER: their newest sighting the view's filters pass, { t, key, zone, subzone, level, guild,
+-- source, by, name, race, class, seen, info, up, n }. `seen` is NS.Store.SeenCount's figure, `info` when
+-- the player was inspected (nil: never), `n` how many of their sightings the filters pass. `up` is the
+-- level-up mark: a known level above the person's previous sighting with a known level (read before the
+-- filters, so a filter never hides the step that makes it). The gather also counts every sighting and
+-- person it walked and collects what each filter can offer (the zones, classes, guilds, "seen by"
+-- characters, sources and level bands present), so a filter's menu offers everything stored, not only
+-- what the other filters left. A filter change is a new gather; a sort or grouping change re-orders the
+-- rows in hand (HV.Order, HV.Items). The Insights tab counts every sighting: its tally
+-- (modules/Insights.lua) runs its own walk through HV.Matcher and HV.Enrich, never this gather.
 --
 -- THE ORDER AND THE GROUPS RUN IN STEPS TOO (BW-VFY-M5). HV.NewOrder is a stable merge sort over the
 -- rows' sort values read once each, and HV.NewItems builds the group heads and the items; both answer
@@ -68,19 +74,30 @@ local function spentEvery(start, budgetMs, ops)
 end
 
 HV.TABS = { history = true, insights = true }
-HV.GROUPS = { "none", "player", "guild", "zone", "day", "source" }
-HV.GROUP_LABEL = { none = L["None"], player = L["Player"], guild = L["Guild"], zone = L["Zone"], day = L["Day"],
+HV.GROUPS = { "none", "guild", "zone", "day", "source" }
+HV.GROUP_LABEL = { none = L["None"], guild = L["Guild"], zone = L["Zone"], day = L["Day"],
     source = L["Source"] }
 HV.DATES = { "all", "today", "7d", "30d" }
 HV.DATE_LABEL = { all = L["Any time"], today = L["Today"], ["7d"] = L["Last 7 days"], ["30d"] = L["Last 30 days"] }
 HV.SOURCES = { "who", "nameplate", "target", "mouseover", "group", "inspect" }
 HV.SOURCE_LABEL = { who = L["/who"], nameplate = L["Nameplate"], target = L["Target"], mouseover = L["Mouseover"],
     group = L["Group"], inspect = L["Inspect"] }
--- The sortable columns; `when` is the sighting's time.
-HV.SORTS = { "when", "player", "level", "race", "class", "guild", "zone", "source", "by" }
+-- What the seen and info filters take, in menu order, and each value's words.
+HV.SEEN = { "once", 2, 5, 10, 20 }
+HV.SEEN_LABEL = { once = L["Once"] }
+for _, n in ipairs(HV.SEEN) do
+    if type(n) == "number" then HV.SEEN_LABEL[n] = L["%d+"]:format(n) end
+end
+HV.INFO = { "yes", "no" }
+HV.INFO_LABEL = { yes = L["Inspected"], no = L["Not inspected"] }
+-- The sortable columns; `when` is the sighting's time, `info` the inspect's.
+HV.SORTS = { "when", "player", "level", "race", "class", "guild", "zone", "seen", "info", "source", "by" }
+-- The columns whose first click puts the largest first: the most seen, the newest inspect.
+local DESC_FIRST = { seen = true, info = true }
 -- A saved sort whose column is gone, and the one that holds it now.
 local OLD_SORT = { date = "when", time = "when", subzone = "zone" }
-HV.FILTERS = { "date", "source", "zone", "class", "level", "guild", "noGuild", "by", "search" }
+HV.FILTERS = { "date", "source", "zone", "class", "level", "guild", "noGuild", "by", "seen", "info",
+    "search" }
 
 local SORT_SET, FILTER_SET, DATE_SET = {}, {}, {}
 for _, k in ipairs(HV.SORTS) do SORT_SET[k] = true end
@@ -99,7 +116,7 @@ local function copy(v)
     return out
 end
 
---- The stock view: every sighting, newest first, ungrouped.
+--- The stock view: everyone, the last seen first, ungrouped.
 --- @return table
 function HV.Stock()
     return { groupBy = "none", sort = "when", desc = true, date = "all", search = "" }
@@ -117,6 +134,8 @@ local function sane(v)
     if type(out.level) ~= "table" or type(out.level[1]) ~= "number" or type(out.level[2]) ~= "number" then
         out.level = nil
     end
+    if not HV.SEEN_LABEL[out.seen] then out.seen = nil end
+    if not HV.INFO_LABEL[out.info] then out.info = nil end
     return out
 end
 
@@ -186,7 +205,9 @@ local function setOrder(tab, v, field, value, desc)
         v.groupBy = value
     else
         if not SORT_SET[value] then return false end
-        if desc == nil then desc = v.sort == value and not v.desc or false end
+        if desc == nil then
+            if v.sort == value then desc = not v.desc else desc = DESC_FIRST[value] == true end
+        end
         v.sort, v.desc = value, desc == true
     end
     bump(tab, "order")
@@ -202,14 +223,18 @@ local function filterValue(v, field, value)
     elseif field == "search" then
         value = type(value) == "string" and value or ""
         return value, true, value == v.search
-    elseif value == false then
+    elseif value == false or value == nil then
         return nil, true
+    elseif field == "seen" then
+        return value, HV.SEEN_LABEL[value] ~= nil
+    elseif field == "info" then
+        return value, HV.INFO_LABEL[value] ~= nil
     end
     return value, true
 end
 
 --- Set one field of the tab's live view: a filter (HV.FILTERS, nil for Any), `groupBy`, `sort` (a
---- new column ascending, the same column turned round; `desc` given wins) or `desc`. A guild and "no
+--- new column ascending, seen and info descending, the same column turned round; `desc` given wins) or `desc`. A guild and "no
 --- guild" replace each other. An unknown field or value changes nothing.
 --- @param tab string
 --- @param field string
@@ -326,13 +351,24 @@ local function levelOk(row, band)
     return type(lv) == "number" and lv >= band[1] and lv <= band[2]
 end
 
+-- The lifetime count and the inspect.
+local function knownOk(row, view)
+    local want = view.seen
+    if want == "once" then
+        if (row.seen or 0) > 1 then return false end
+    elseif want and (row.seen or 0) < want then
+        return false
+    end
+    return view.info == nil or (view.info == "yes") == (row.info ~= nil)
+end
+
 local function searchOk(row, needle)
     if needle == "" then return true end
     return contains(row.name, needle) or contains(row.guild, needle) or contains(row.zone, needle)
         or contains(row.subzone, needle)
 end
 
---- A predicate over gathered rows for `view` at `now`: `accept(row)` answers whether the view's
+--- A predicate over enriched sightings (HV.Enrich) for `view` at `now`: `accept(row)` answers whether the view's
 --- filters keep it. The Insights tab (BW-INS) runs its figures through the same predicate.
 --- @param view table
 --- @param now number|nil
@@ -346,7 +382,9 @@ function HV.Matcher(view, now)
         if view.zone and row.zone ~= view.zone then return false end
         if view.class and row.class ~= view.class then return false end
         if view.by and row.by ~= view.by then return false end
-        if not levelOk(row, view.level) or not guildOk(row, view) then return false end
+        if not levelOk(row, view.level) or not guildOk(row, view) or not knownOk(row, view) then
+            return false
+        end
         return searchOk(row, needle)
     end
 end
@@ -364,11 +402,9 @@ function HV.Band(lv, cap)
     return lo, math.min(lo - lo % 10 + 9, cap - 1)
 end
 
---- Mark each sighting's level-up (`s.up`) in a walker chunk: the chunk holds whole people, each
---- newest first, so walking it backwards meets each person's sightings oldest first. The Insights
---- tab's tally marks its chunks the same way.
---- @param chunk table
-function HV.MarkUps(chunk)
+-- Mark each sighting's level-up (`s.up`) in a walker chunk: the chunk holds whole people, each newest
+-- first, so walking it backwards meets each person's sightings oldest first.
+local function markUps(chunk)
     local key, prev
     for i = #chunk, 1, -1 do
         local s = chunk[i]
@@ -390,15 +426,22 @@ function HV.NewOptions()
     return { zone = {}, class = {}, guild = {}, by = {}, source = {}, level = {} }
 end
 
---- Fill a walked sighting's person fields (name, race, class) and note what each filter can offer
+-- The fields a sighting takes from its person's summary.
+local function personFields(s, p)
+    s.name = p and p.name or s.key:match("^[^%-]+") or s.key
+    s.race, s.class = p and p.race, p and p.class
+    -- `seen` is Store.SeenCount's figure, read off the person already in hand
+    s.seen = p and p.seen or 0
+    s.info = p and p.inspect and (p.inspect.t or 0) or nil
+end
+
+--- Fill a walked sighting's person fields (name, race, class, seen, info) and note what each filter can offer
 --- into `opts` (HV.NewOptions). The Insights tab's tally enriches its sightings the same way.
 --- @param s table
 --- @param opts table
 --- @param cap number the level cap
 function HV.Enrich(s, opts, cap)
-    local p = NS.Store.Person(s.key)
-    s.name = p and p.name or s.key:match("^[^%-]+") or s.key
-    s.race, s.class = p and p.race, p and p.class
+    personFields(s, NS.Store.Person(s.key))
     note(opts, "zone", s.zone)
     -- each label is made only for a value not yet noted (BW-PERF: a level band's pair was a new
     -- table per sighting, 150,000 a read)
@@ -413,29 +456,44 @@ function HV.Enrich(s, opts, cap)
     end
 end
 
---- A gather of the sightings `view` keeps at `now`: `job.Step(budgetMs)` walks one step (nil: to the
---- end) and answers whether it is done; `job.Result()` answers { rows, total, people, players,
---- options } once done (rows unordered: HV.Order them; `total` and `people` count everything walked,
---- `players` the people among the rows; `options[dim]` maps each value present to its label).
+-- A row of its own for a kept sighting of a reused walk, made at its final size.
+local function keepRow(s)
+    return { t = s.t, key = s.key, zone = s.zone, subzone = s.subzone, level = s.level, guild = s.guild,
+        source = s.source, by = s.by, name = s.name, race = s.race, class = s.class, seen = s.seen,
+        info = s.info, up = s.up, n = 1 }
+end
+
+--- A gather of the players `view` keeps at `now`, one row each (THE GATHER): `job.Step(budgetMs)` walks
+--- one step (nil: to the end) and answers whether it is done; `job.Result()` answers { rows, total,
+--- people, players, sightings, options } once done (rows unordered: HV.Order them; `total` and `people`
+--- count everything walked, `players` the rows and `sightings` the sightings the filters pass;
+--- `options[dim]` maps each value present to its label).
 --- @param view table
 --- @param now number|nil
 --- @return table
 function HV.NewGather(view, now)
     local accept = HV.Matcher(view, now)
-    local walker = NS.Store.Walker(nil)
-    local rows, seen, kept = {}, {}, {}
-    local total, people, players = 0, 0, 0
+    -- the walk reuses its rows (BW-PERF): only a player's newest match is copied out of it
+    local walker = NS.Store.Walker(nil, true)
+    local rows, total, people, sightings = {}, 0, 0, 0
     local opts = HV.NewOptions()
     local done, cap = false, NS.Compat.MaxLevel()
+    -- the person being walked and their row: a chunk holds whole people, each newest first
+    local key, row
     local function take(chunk)
-        HV.MarkUps(chunk)
+        markUps(chunk)
         for _, s in ipairs(chunk) do
             total = total + 1
-            if not seen[s.key] then seen[s.key], people = true, people + 1 end
+            if s.key ~= key then key, row, people = s.key, nil, people + 1 end
             HV.Enrich(s, opts, cap)
             if accept(s) then
-                rows[#rows + 1] = s
-                if not kept[s.key] then kept[s.key], players = true, players + 1 end
+                sightings = sightings + 1
+                if row then
+                    row.n = row.n + 1
+                else
+                    row = keepRow(s)
+                    rows[#rows + 1] = row
+                end
             end
         end
     end
@@ -450,18 +508,33 @@ function HV.NewGather(view, now)
     function job.Done() return done end
     function job.Result()
         if not done then return nil end
-        return { rows = rows, total = total, people = people, players = players, options = opts }
+        return { rows = rows, total = total, people = people, players = #rows, sightings = sightings, options = opts }
     end
     return job
 end
 
+-- The filters whose menu is fixed: the values in menu order, and their words.
+local FIXED = { seen = { HV.SEEN, HV.SEEN_LABEL }, info = { HV.INFO, HV.INFO_LABEL } }
+
+--- The words of a value of a fixed filter (seen, info), or nil for any other.
+--- @param dim string
+--- @param value any
+--- @return string|nil
+function HV.FixedLabel(dim, value)
+    return FIXED[dim] and FIXED[dim][2][value] or nil
+end
+
 --- What a filter's menu offers from a gather's `options`: { value, label } in label order (level
---- bands in level order).
+--- bands in level order). The seen and info filters offer the same whatever is stored.
 --- @param options table a gather result's `options`
---- @param dim string zone, class, guild, by, source or level
+--- @param dim string zone, class, guild, by, source, level, seen or info
 --- @return table[]
 function HV.Options(options, dim)
     local out = {}
+    if FIXED[dim] then
+        for i, value in ipairs(FIXED[dim][1]) do out[i] = { value = value, label = HV.FixedLabel(dim, value) } end
+        return out
+    end
     for value, label in pairs(options and options[dim] or {}) do
         if dim == "level" then
             out[#out + 1] = { value = label, label = label[1] == label[2] and tostring(label[1]) or value,
@@ -650,7 +723,6 @@ local function day(t) return date("%d-%b-%Y", t) end
 
 -- A row's group key and label under grouping `g`; nil key for the blank group.
 local function groupOf(row, g)
-    if g == "player" then return row.key, row.name end
     if g == "day" then return date("%Y-%m-%d", row.t), day(row.t) end
     if g == "source" then
         if not row.source then return nil end
@@ -663,41 +735,22 @@ end
 
 local GROUP_BLANK = { guild = L["No guild"], zone = L["Unknown zone"], source = L["Unknown source"] }
 
-local function count(n, one, many) return n == 1 and one or many:format(n) end
-
---- A group head's summary: "Name · 6 sightings · first 4 months ago · 41 to 60" for a player (first
---- seen and the level span from their summary), "Label · N sightings · M players" otherwise.
---- @param g string the grouping
---- @param key string|nil the group's key
---- @param label string
---- @param list table the group's rows
---- @param now number
---- @param players number|nil the group's players when already counted
+--- 48210 -> "48,210".
+--- @param n number|nil
 --- @return string
-function HV.GroupLabel(g, key, label, list, now, players)
-    local parts = { label, count(#list, L["1 sighting"], L["%d sightings"]) }
-    if g == "player" then
-        local p = NS.Store.Person(key)
-        local first = p and p.firstSeen
-        if not first then
-            for _, r in ipairs(list) do first = math.min(first or r.t, r.t) end
-        end
-        local age = NS.CardData.Age(first, now)
-        if age then parts[#parts + 1] = L["first %s"]:format(age) end
-        local lo, hi = p and p.firstLevel, p and p.level
-        if lo and hi and lo ~= hi then parts[#parts + 1] = L["%d to %d"]:format(lo, hi) end
-    else
-        local n = players
-        if not n then
-            local keys = {}
-            n = 0
-            for _, r in ipairs(list) do
-                if not keys[r.key] then keys[r.key], n = true, n + 1 end
-            end
-        end
-        parts[#parts + 1] = count(n, L["1 player"], L["%d players"])
-    end
-    return table.concat(parts, " · ")
+function HV.Thousands(n)
+    local s = tostring(math.floor(n or 0))
+    local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+    return (out:gsub("^,", ""))
+end
+
+--- Players, then sightings, as a group head and the footer count them: "3,683 players · 4,441 sightings".
+--- @param players number
+--- @param sightings number
+--- @return string
+function HV.CountText(players, sightings)
+    return (players == 1 and L["1 player"] or L["%s players"]:format(HV.Thousands(players))) .. " · "
+        .. (sightings == 1 and L["1 sighting"] or L["%s sightings"]:format(HV.Thousands(sightings)))
 end
 
 -- A row's group key and label under grouping `g`, as groupOf answers them. The day grouping keeps
@@ -714,26 +767,26 @@ local function groupOfCached(acc, r, g)
     return hit[1], hit[2]
 end
 
--- One row into its group (made on its first row), counting the group's players as it goes.
+-- One row into its group (made on its first row), adding up the group's sightings as it goes.
 local function bucket(acc, r, g)
     local key, label = groupOfCached(acc, r, g)
     local grp
     if key then
         grp = acc.byKey[key]
         if not grp then
-            grp = { key = key, label = label, sortLabel = label:lower(), rows = {}, seen = {}, players = 0 }
+            grp = { key = key, label = label, sortLabel = label:lower(), rows = {}, n = 0 }
             acc.byKey[key] = grp
             acc.order[#acc.order + 1] = grp
         end
     else
         grp = acc.blank
         if not grp then
-            grp = { key = "", label = GROUP_BLANK[g] or L["Unknown"], rows = {}, seen = {}, players = 0 }
+            grp = { key = "", label = GROUP_BLANK[g] or L["Unknown"], rows = {}, n = 0 }
             acc.blank = grp
         end
     end
     grp.rows[#grp.rows + 1] = r
-    if not grp.seen[r.key] then grp.seen[r.key], grp.players = true, grp.players + 1 end
+    grp.n = grp.n + (r.n or 1)
 end
 
 -- Whether group `a` heads before group `b`: days newest first, the rest in label order.
@@ -748,17 +801,15 @@ local function groupLess(g, groups)
     end
 end
 
---- The display items for ordered `rows` under the view's grouping, in steps: `job.Step(budgetMs)`
+--- The display items for ordered `rows` (one a player) under the view's grouping, in steps: `job.Step(budgetMs)`
 --- answers whether it is done, `job.Result()` the items once done (see HV.Items).
 --- @param rows table
 --- @param view table
 --- @param collapsed table|nil [groupKey] = true
---- @param now number|nil
 --- @return table { Step, Result }
-function HV.NewItems(rows, view, collapsed, now)
+function HV.NewItems(rows, view, collapsed)
     local g = view.groupBy
     local grouped = g ~= nil and g ~= "none"
-    now = now or time()
     local out, pos, done = {}, 1, false
     local acc = { byKey = {}, order = {}, blank = nil, days = {} }
     local phase = grouped and "bucket" or "emit"
@@ -771,7 +822,7 @@ function HV.NewItems(rows, view, collapsed, now)
             if ri == 1 then
                 local shut = collapsed and collapsed[grp.key] == true
                 out[#out + 1] = { kind = "group", key = grp.key, collapsed = shut,
-                    label = HV.GroupLabel(g, grp.key ~= "" and grp.key or nil, grp.label, grp.rows, now, grp.players) }
+                    label = grp.label .. " · " .. HV.CountText(#grp.rows, grp.n) }
                 ops = ops + 1
                 if shut then ri = #grp.rows + 1 end
             end
@@ -832,18 +883,39 @@ function HV.NewItems(rows, view, collapsed, now)
 end
 
 --- The display items for ordered `rows` under the view's grouping: `{ kind = "row", row }` and, when
---- grouped, `{ kind = "group", key, label, collapsed }` heads (a collapsed group's rows left out).
+--- grouped, `{ kind = "group", key, label, collapsed }` heads, the label ending in its players and their
+--- sightings (a collapsed group's rows left out).
 --- Groups in label order (days newest first), the blank group last; rows inside keep the sort. In one
 --- call (HV.NewItems run to its end).
 --- @param rows table
 --- @param view table
 --- @param collapsed table|nil [groupKey] = true
---- @param now number|nil
 --- @return table
-function HV.Items(rows, view, collapsed, now)
-    local job = HV.NewItems(rows, view, collapsed, now)
+function HV.Items(rows, view, collapsed)
+    local job = HV.NewItems(rows, view, collapsed)
     job.Step(nil)
     return job.Result()
+end
+
+-- ── the inspect ─────────────────────────────────────────────────────────────────────────────
+
+--- What is known of an inspected `person` and since when, in one line: "Inspected 26-Dec-2026: gear,
+--- item level 62, talents, PvP, statistics". Nil without an inspect.
+--- @param person table|nil
+--- @return string|nil
+function HV.InfoText(person)
+    local ins = person and person.inspect
+    if not ins then return nil end
+    local parts = {}
+    local function add(has, words) if has then parts[#parts + 1] = words end end
+    add(ins.items and next(ins.items) ~= nil, L["gear"])
+    add(ins.ilvl, L["item level %d"]:format(math.floor((ins.ilvl or 0) + 0.5)))
+    add(ins.trees or ins.talents, L["talents"])
+    add(ins.pvp, L["PvP"])
+    add(person.stats, L["statistics"])
+    local when = ins.t and day(ins.t) or L["Unknown"]
+    if #parts == 0 then return L["Inspected %s"]:format(when) end
+    return L["Inspected %s: %s"]:format(when, table.concat(parts, ", "))
 end
 
 -- ── the export ───────────────────────────────────────────────────────────────────────────────
@@ -865,27 +937,36 @@ HV.CELL = {
     subzone = function(r) return r.subzone or "" end,
     source  = function(r) return r.source and HV.SOURCE_LABEL[r.source] or "" end,
     by      = function(r) return HV.CharName(r.by) end,
+    seen    = function(r) return L["%d×"]:format(r.seen or 0) end,
 }
 
 local EXPORT_COLUMNS = {
     { "date", L["Date"] }, { "time", L["Time"] }, { "player", L["Player"] }, { "level", L["Level"] },
     { "up", L["Level up"] }, { "race", L["Race"] }, { "class", L["Class"] }, { "guild", L["Guild"] },
     { "zone", L["Zone"] }, { "subzone", L["Sub-zone"] }, { "source", L["Source"] }, { "by", L["Seen by"] },
+    { "seen", L["Seen"] }, { "info", L["Inspected"] },
 }
 
---- An Export table (LibKa0s-Export-1.0's shape) over `rows`: one row a sighting, the date as
---- year-month-day so a spreadsheet sorts it.
+local function isoDay(t) return date("%Y-%m-%d", t) end
+
+-- The export's own way with a column: a date as year-month-day, so a spreadsheet sorts it, and a count as
+-- a bare number.
+local EXPORT_CELL = {
+    date = function(r) return isoDay(r.t) end,
+    up   = function(r) return r.up and L["yes"] or "" end,
+    seen = function(r) return tostring(r.seen or 0) end,
+    info = function(r) return r.info and isoDay(r.info) or "" end,
+}
+
+--- An Export table (LibKa0s-Export-1.0's shape) over `rows`, as the list has them: one row a
+--- player, at the sighting it shows, how often they were seen and the day of their inspect.
 --- @param rows table
 --- @param title string
 --- @return table { title, columns, rows }
 function HV.ExportTable(rows, title)
     local columns = {}
     for i, c in ipairs(EXPORT_COLUMNS) do
-        local key = c[1]
-        local fn = HV.CELL[key]
-        if key == "date" then fn = function(r) return date("%Y-%m-%d", r.t) end end
-        if key == "up" then fn = function(r) return r.up and L["yes"] or "" end end
-        columns[i] = { key = key, label = c[2], export = fn }
+        columns[i] = { key = c[1], label = c[2], export = EXPORT_CELL[c[1]] or HV.CELL[c[1]] }
     end
     return { title = title, columns = columns, rows = rows }
 end

@@ -2,17 +2,21 @@ local _, NS = ...
 -- modules/InsightsTab.lua — NS.InsightsTab, the window's Insights tab (BW-INS, spec §7; approved in
 -- inputs/mockups/history-insights.html, built like Ka0s Loot History's Insights tab): the filter bar
 -- the History tab has (modules/FilterBar.lua, without Group by), eight tiles (sightings, players,
--- guilds, new this week, busiest zone, busiest hour, most seen, dinged while you watched), five bar
--- sections (players by class, players by level, top zones, top guilds, by source) and the weekday by
--- hour heatmap of sightings (modules/Heatmap.lua), every figure following the bar. The footer says
--- shown of total, players, and the database's size. The most seen tile opens that person's card, which
--- shows on the History tab: this one is `wide`, the whole window with no right pane.
+-- guilds, new this week, inspected, grouped with, busiest hour, most seen), the weekday by hour heatmap of
+-- sightings (modules/Heatmap.lua) and eleven sections (NS.Insights.SECTIONS), every figure following the
+-- bar. The footer says shown of total, players, and the database's size. The most seen tile and a most
+-- grouped player's bar open that person's card, which shows on the History tab: this one is `wide`, the
+-- whole window with no right pane.
 --
--- THE LAYOUT. From IT.WIDE_W up: the tiles in one row, players by class and by level side by side, the
--- heatmap across the width under them (so it is on screen at the stock size), top zones and top guilds side
--- by side, then by source under the shorter column. Narrower: the tiles four a row, the sections one under
--- the other, the heatmap last. A tile's caption wraps rather than being cut, and every tile grows by a line
--- when one does.
+-- THE LAYOUT (docs/superpowers/specs/2026-12-26-feedback-2-mockups.html). The tiles, the heatmap across
+-- the width, then the sections in LAYOUT's rows, whose headings line up. From IT.WIDE_W up the tiles are
+-- one row; narrower, they are four a row and the sections one under the other. A tile's caption wraps rather than being cut, and every tile grows by a line when one does. A section with nothing
+-- to draw keeps its heading over one muted line.
+--
+-- THE COLORS. A bar's label is white (text.highlight), or the class's color with its bar. A level band and a
+-- source keep a color of their own from the skin's chart.series, by what they are and never by rank; zones,
+-- guilds and races share the chart's one color. The heatmap runs from that palette's green through its
+-- yellow to its red.
 --
 -- THE MODEL IS modules/Insights.lua's (the tally and the figures); the view is modules/HistoryView.lua's,
 -- on the tab "insights", so this tab keeps its own live and saved view (Save / Reset / Clear as on
@@ -49,8 +53,14 @@ IT.RELOAD_SCALE = 3
 IT.PAD = 8
 IT.CARD_GAP = 6
 IT.SCROLL_W = 16
-IT.WIDE_W = 900     -- the least content width that takes one row of tiles and two columns
-IT.COL_GAP = 26     -- between the two columns
+IT.WIDE_W = 900     -- the least content width that takes one row of tiles and the columns
+IT.COL_GAP = 26     -- between two columns
+-- The sections side by side in a wide window, a row at a time.
+local LAYOUT = { { "class", "level", "source" }, { "groupPlayers", "groupGuilds" }, { "zone", "guild" },
+    { "race", "tree" }, { "days", "by" } }
+-- The heatmap's low, middle and high colors, as places in the chart palette: green, yellow, red.
+local RAMP = { 4, 3, 1 }
+local EMPTY_H = 16
 local SCROLL_STEP = 40
 local SECTION_GAP = 16
 -- A tile's caption, as the library's card lays it: its side margins and the room under it; and its line
@@ -222,7 +232,8 @@ function IT.FooterText()
     local r = state.result
     if not r then return state.handle and L["Reading your sightings..."] or "", "" end
     local th = NS.Insights.Thousands
-    return L["Showing %s of %s sightings · %s players"]:format(th(r.shown), th(r.total), th(r.players)),
+    return L["Showing %s of %s sightings · %s"]:format(th(r.shown), th(r.total),
+            r.players == 1 and L["1 player"] or L["%s players"]:format(th(r.players))),
         L["Database ~%s"]:format(NS.HistoryTab.Size(state.bytes))
 end
 
@@ -279,16 +290,17 @@ end
 local function buildCharts(pane)
     local ctx = NS.Charts:New(pane.content, NS.ChartsHost())
     pane.ctx, pane.cards, pane.headers = ctx, {}, {}
-    local blankFigures = { tiles = { sightings = 0, players = 0, guilds = 0, newThisWeek = 0, dinged = 0 } }
+    local blankFigures = { tiles = {} }
     for i, tile in ipairs(NS.Insights.Tiles(blankFigures)) do
         local card = ctx:card(pane.content, tile.caption)
         card.key = tile.key
         pane.cards[i] = card
     end
     for _, sec in ipairs(NS.Insights.SECTIONS) do
-        pane.headers[sec] = ctx:sectionHeader(pane.content, NS.Insights.SECTION_TITLE[sec])
+        pane.headers[sec] = ctx:sectionHeader(pane.content, NS.Insights.SectionTitle(sec))
     end
-    pane.headers.heat = ctx:sectionHeader(pane.content, L["When people are online (sightings by hour and weekday)"])
+    pane.headers.heat = ctx:sectionHeader(pane.content, L["When people are online"])
+    pane.strip = ctx:strip(pane.content)
     -- The most seen tile opens that person's card.
     for _, card in ipairs(pane.cards) do
         if card.key == "mostSeen" then
@@ -364,8 +376,11 @@ local function placeCards(pane, r, w)
     local ctx, pad, gap = pane.ctx, IT.PAD, IT.CARD_GAP
     local cols = w >= IT.WIDE_W and 8 or 4
     local each = math.floor((w - pad * 2 - gap * (cols - 1)) / cols)
+    local tiles = NS.Insights.Tiles(r)
+    -- the most seen tile's caption holds a figure
+    for i, tile in ipairs(tiles) do pane.cards[i].label:SetText(tile.caption) end
     local cardH = layCaptions(pane, each)
-    for i, tile in ipairs(NS.Insights.Tiles(r)) do
+    for i, tile in ipairs(tiles) do
         local card = pane.cards[i]
         local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
         card.frame:ClearAllPoints()
@@ -379,7 +394,13 @@ local function placeCards(pane, r, w)
     return -(pad + rows * cardH + (rows - 1) * gap + SECTION_GAP)
 end
 
-local function heatGrid(r)
+-- The bars' labels (but NAMED's) and the heatmap's days: white.
+local function white(ctx)
+    local r, g, b = NS.SkinColor("text.highlight")
+    return r and { r, g, b } or ctx.colors.body
+end
+
+local function heatGrid(ctx, r)
     local I = NS.Insights
     return {
         rows = I.WEEKDAY_SHORT, cols = 24, max = r.heat.max,
@@ -389,56 +410,99 @@ local function heatGrid(r)
             return { I.WEEKDAYS[row] .. " " .. I.HourLabel(c - 1),
                 n == 1 and L["1 sighting"] or L["%d sightings"]:format(n) }
         end,
+        ramp = function()
+            return { ctx:paletteColor(RAMP[1]), ctx:paletteColor(RAMP[2]), ctx:paletteColor(RAMP[3]) }
+        end,
+        rowColor = function() return white(ctx) end,
+        legend = { few = L["Fewer"], many = L["More"],
+            tip = { L["Sightings in an hour"], L["Red is the busiest: %d. An empty hour has no color."]:format(r.heat.max) } },
     }
 end
 
 local function hideAll(pane)
     for _, card in ipairs(pane.cards) do card.frame:Hide() end
     for _, h in pairs(pane.headers) do h:Hide() end
+    pane.strip:Hide()
 end
 
--- One bar section at the cursor `y`, `colW` wide from `x` (the library takes a width with the margin on
--- both sides); answers the cursor under it, `y` itself when the section has no bars.
-local function placeSection(pane, sec, y, x, colW)
-    local rows = NS.Insights.Rows(state.result, sec)
-    if #rows == 0 then return y end
+local function paintEmptyLine(ctx, f) ctx.paint(f.text, ctx.colors.muted) end
+
+local function makeEmptyLine(ctx, parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f.text = ctx.text(f, ctx.fonts.label, "LEFT")
+    f.text:SetAllPoints(f)
+    f._reskin = paintEmptyLine
+    paintEmptyLine(ctx, f)
+    return f
+end
+
+-- A section with nothing to draw: its heading over one muted line. `at` = { x, w }.
+local function placeEmpty(pane, sec, y, at)
     local ctx = pane.ctx
-    return ctx:renderBarSection(ctx:Pool(sec), pane.headers[sec], rows, y, colW + 2 * x, x)
+    y = ctx:placeHeader(pane.headers[sec], y, at.x)
+    local f = ctx:acquire(ctx:Pool("empty"), makeEmptyLine)
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", pane.content, "TOPLEFT", at.x, y)
+    f:SetSize(at.w, EMPTY_H)
+    f.text:SetText(NS.Insights.SectionEmpty(sec))
+    return y - EMPTY_H - SECTION_GAP
 end
 
--- The heatmap across the width at the cursor `y`; answers the cursor under it.
-local function placeHeat(pane, y, w)
-    y, pane.heatCells = NS.Heatmap.Render(pane.ctx, "heat", pane.headers.heat, heatGrid(state.result), y, w, IT.PAD)
+-- The new players' columns, one a day.
+local function placeStrip(pane, rows, y, at)
+    local buckets = {}
+    for i, row in ipairs(rows) do buckets[i] = { count = row.n, label = row.label, info = row.tip } end
+    local ctx = pane.ctx
+    return ctx:renderStrip(ctx:Pool("days"), pane.headers.days, pane.strip, buckets, y, at.w + 2 * at.x, at.x)
+end
+
+-- The sections of people: a name takes its class's color, as names do everywhere. Every other label is white.
+local NAMED = { groupPlayers = true, by = true }
+
+local function openRow(bar)
+    if bar._openKey then NS.MainWindow.ShowCard(bar._openKey) end
+end
+
+-- One section at the cursor `y` (the library takes a width with the margin on both sides); answers the
+-- cursor under it.
+local function placeSection(pane, sec, y, at)
+    local rows = NS.Insights.Rows(state.result, sec)
+    if #rows == 0 then return placeEmpty(pane, sec, y, at) end
+    if sec == "days" then return placeStrip(pane, rows, y, at) end
+    local ctx = pane.ctx
+    local label = white(ctx)
+    for _, row in ipairs(rows) do
+        row.labelColor = NAMED[sec] and row.color or label
+        if row.slot then row.color = ctx:paletteColor(row.slot) end
+    end
+    local pool = ctx:Pool(sec)
+    y = ctx:renderBarSection(pool, pane.headers[sec], rows, y, at.w + 2 * at.x, at.x)
+    if sec == "groupPlayers" then
+        for i, bar in ipairs(pool.active) do
+            bar._openKey = rows[i].openKey
+            bar:SetScript("OnMouseUp", openRow)
+        end
+    end
     return y
 end
 
--- The bar sections and the heatmap (see THE LAYOUT in the header): sections in pairs whose headings line
--- up, one left over under the shorter column; answers the cursor under them all.
+-- The heatmap across the width, then the sections (THE LAYOUT in the header); answers the cursor under them.
 local function placeSections(pane, y, w)
-    local secs, pad = NS.Insights.SECTIONS, IT.PAD
+    local pad = IT.PAD
+    y, pane.heatCells = NS.Heatmap.Render(pane.ctx, "heat", pane.headers.heat, heatGrid(pane.ctx, state.result), y, w, pad)
     if w < IT.WIDE_W then
-        for _, sec in ipairs(secs) do y = placeSection(pane, sec, y, pad, w - pad * 2) end
-        return placeHeat(pane, y, w)
+        for _, sec in ipairs(NS.Insights.SECTIONS) do y = placeSection(pane, sec, y, { x = pad, w = w - pad * 2 }) end
+        return y
     end
-    local colW = math.floor((w - pad * 2 - IT.COL_GAP) / 2)
-    local right = pad + colW + IT.COL_GAP
-    local ly, ry = y, y
-    for i = 1, #secs, 2 do
-        if secs[i + 1] then
-            y = math.min(ly, ry)
-            ly = placeSection(pane, secs[i], y, pad, colW)
-            ry = placeSection(pane, secs[i + 1], y, right, colW)
-            if i == 1 then
-                ly = placeHeat(pane, math.min(ly, ry), w)
-                ry = ly
-            end
-        elseif ly >= ry then
-            ly = placeSection(pane, secs[i], ly, pad, colW)
-        else
-            ry = placeSection(pane, secs[i], ry, right, colW)
+    for _, secs in ipairs(LAYOUT) do
+        local colW = math.floor((w - pad * 2 - IT.COL_GAP * (#secs - 1)) / #secs)
+        local low = y
+        for i, sec in ipairs(secs) do
+            low = math.min(low, placeSection(pane, sec, y, { x = pad + (i - 1) * (colW + IT.COL_GAP), w = colW }))
         end
+        y = low
     end
-    return math.min(ly, ry)
+    return y
 end
 
 local function layout(pane, w)
@@ -490,7 +554,7 @@ function IT.MarkLayout()
     if shownOnTab() then NS.Window.Render() end
 end
 
---- The drawn pane, for the suites: { pane, cards, headers, heatCells, empty, ctx }, or nil before
+--- The drawn pane, for the suites: { pane, cards, headers, heatCells, strip, empty, ctx }, or nil before
 --- the tab is built.
 --- @return table|nil
 function IT.Drawn()
@@ -498,7 +562,7 @@ function IT.Drawn()
     local pane = f and f.panes and f.panes[TAB]
     if not (pane and pane.empty) then return nil end
     return { pane = pane, cards = pane.cards, headers = pane.headers, heatCells = pane.heatCells or {},
-        empty = pane.empty, ctx = pane.ctx }
+        strip = pane.strip, empty = pane.empty, ctx = pane.ctx }
 end
 
 NS.MainWindow.RegisterTab(TAB, {

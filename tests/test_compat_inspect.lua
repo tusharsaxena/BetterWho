@@ -139,6 +139,30 @@ test("compat_trees: each client's trees in order with the points spent", fresh(f
     assertEqual(Compat.InspectTrees(nil, "WARRIOR"), nil, "the specialization is not known")
 end))
 
+test("compat_trees: WoW Forever leaves an empty tree out of its answer, which is 0 points", fresh(function()
+    if not T.forever then return T.skip("WoW Forever's talent trees") end
+    M.__inspect.trees = { { name = "Beast Mastery", points = 31 }, { name = "Marksmanship", points = 0 },
+        { name = "Survival", points = 20 } }
+    local real = M.C_Traits.GetGroupCurrencyInfo
+    local drop
+    M.C_Traits.GetGroupCurrencyInfo = function(...)
+        local out = {}
+        for i, info in ipairs(real(...)) do if not drop[i] then out[#out + 1] = info end end
+        return out
+    end
+    drop = { [2] = true }
+    local split = Compat.InspectTrees(nil, "HUNTER")
+    drop = { true, true, true }
+    local none = Compat.InspectTrees(nil, "HUNTER")
+    M.C_Traits.GetGroupCurrencyInfo = real
+    -- red under: a tree with no row dropping the whole split
+    assertTrue(split ~= nil, "the split is read")
+    assertEqual(split[1].points, 31)
+    assertEqual(split[2].points, 0)
+    assertEqual(split[3].points, 20)
+    assertEqual(none, nil, "no point anywhere is no split")
+end))
+
 test("compat_trees: one unreadable tree is no split at all, and a sealed table is never indexed", fresh(function()
     local restore = T.kit.installSecretValue(M)
     local ok, err = pcall(function()

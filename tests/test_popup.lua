@@ -72,8 +72,9 @@ test("popup_unknown_player: a player never seen, with no /who result, still gets
     assertEqual(f.header.name:GetText(), "Nobody")
     assertEqual(f.header.line:GetText(), STRANGER)
     assertEqual(f.header.initial:GetText(), "?", "no class to mark")
-    for _, part in ipairs({ "tags", "stats", "gear", "whereabouts" }) do
-        assertFalse(f[part]:IsShown(), "no " .. part)
+    assertFalse(f.tags:IsShown() or f.stats:IsShown())
+    for _, id in ipairs({ "gear", "talents", "statistics", "pvp", "whereabouts", "raiderio", "interactions" }) do
+        assertFalse(f.sections[id]:IsShown(), "no " .. id)
     end
     assertTrue(f.note:IsShown(), "a note can be written")
     local b = f.actions.buttons
@@ -103,8 +104,8 @@ test("popup_full_facts: a known player's popup shows the figures, the gear, the 
     assertEqual(f.header.line:GetText(), orcWarrior())
     assertEqual(f.stats.cells.ilvl.value:GetText(), "61")
     assertEqual(f.stats.cells.known.value:GetText(), "4 months")
-    assertEqual(f.gear.aside:GetText(), "inspected 2 d ago")
-    assertTrue(f.whereabouts:IsShown())
+    assertEqual(f.sections.gear.aside:GetText(), "inspected 2 d ago")
+    assertTrue(f.sections.whereabouts:IsShown())
     assertEqual(f.note.box:GetText(), "Good kicks, but bailed at Rend")
     for _, id in ipairs({ "open", "whisper", "invite", "more" }) do
         local b = f.actions.buttons[id]
@@ -382,27 +383,60 @@ test("popup_open_full: Open full card shows the card over a folded window and an
     assertFalse(NS.SearchBuilder.IsShown(), "no shade over it")
 end))
 
-test("popup_talents: the split on one line under the gear, the trees in its tooltip, and the height follows", fresh(function()
+test("popup_same_sections: both cards show the same sections in the same order", fresh(function()
     local key = seeDaegun()
-    Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW, ilvl = 61, items = { [16] =
-        "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" } })
+    Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW, ilvl = 61, pvp = { kills = 12 },
+        items = { [16] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" },
+        trees = { { name = "Arms", points = 31 }, { name = "Fury", points = 20 }, { name = "Protection", points = 0 } } })
+    NS.MainWindow.ShowCard(key)
     Popup.Show(key)
-    local f, h = Popup.Frame(), nil
-    assertFalse(f.talents:IsShown(), "no trees read")
-    with(f, { SetHeight = function(_, v) h = v end }, function()
-        Popup.Show(key)
-        local short = h
-        Store.Person(key).inspect.pvp = { kills = 12 }
-        Store.Person(key).inspect.trees = { { name = "Arms", points = 31 }, { name = "Fury", points = 20 },
-            { name = "Protection", points = 0 } }
-        Popup.Show(key)
-        assertTrue(f.talents:IsShown())
-        assertEqual(f.talents.value:GetText(), T.forever and "31 / 20 / 0" or "Fury · Protection")
-        assertEqual(NS.Tip.Read(f.talents), "Arms: 31 of the 51 points spent\nFury: 20 of the 51 points spent\nProtection: 0 of the 51 points spent")
-        assertEqual(h, short + NS.CardView.LINE + 6, "one line taller, and no PvP lines")
-        -- red under: an old split passed off as the last inspect's
-        Store.Person(key).inspect.treesT = NOW - 9 * DAY
-        Popup.Show(key)
-        assertEqual(f.talents.value:GetText(), (T.forever and "31 / 20 / 0" or "Fury · Protection") .. " · 9 d ago")
+    -- the ids on show, in the order of their tops at a repaint
+    local function order(card)
+        local out = {}
+        for _, sec in pairs(card.sections) do
+            rawset(sec, "SetPoint", function(self, _, _, _, _, y) self.top = y end)
+        end
+        NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, key)
+        for id, sec in pairs(card.sections) do
+            rawset(sec, "SetPoint", nil)
+            if sec:IsShown() then out[#out + 1] = { id = id, y = sec.top } end
+        end
+        table.sort(out, function(a, b) return a.y > b.y end)
+        for i, e in ipairs(out) do out[i] = e.id end
+        return table.concat(out, ",")
+    end
+    local f = Popup.Frame()
+    assertEqual(order(f), "gear,talents,pvp,whereabouts,interactions,note,actions")
+    assertEqual(order(NS.Window.Frame().cardHost.card), order(f))
+    assertEqual(f.sections.talents.head.text:GetText(),
+        T.forever and NS.Compat.ClassName("WARRIOR") .. " 31/20/0" or "Fury " .. NS.Compat.ClassName("WARRIOR"))
+    assertEqual(f.sections.talents.rows[1].name:GetText(), "Arms")
+end))
+
+test("popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person", fresh(function()
+    local key = seeDaegun()
+    Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW, ilvl = 61,
+        items = { [16] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" } })
+    Popup.Show(key)
+    local f, h, wheel = Popup.Frame(), nil, nil
+    local s = f.scroller
+    local function wheelBy(d) s.scroll:__fire("OnMouseWheel", d) end
+    with(f, { SetHeight = function(_, v) h = v end, GetScale = function() return 1 end }, function()
+        with(s.scroll, { EnableMouseWheel = function(_, on) wheel = on end }, function()
+            Popup.Show(key)
+            local whole = h
+            assertFalse(wheel, "nothing to scroll: the wheel is the world's")
+            with(M.UIParent, { GetHeight = function() return 400 end, GetWidth = function() return 800 end }, function()
+                Popup.Show(key)
+                assertTrue(whole > 400 and h <= 400, "held to the screen: " .. h)
+                assertTrue(wheel and s.thumb:IsShown())
+                for _ = 1, 50 do wheelBy(-1) end
+                assertEqual(s.scroll:GetVerticalScroll(), whole - h, "to the end and no further")
+                NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, key)
+                assertEqual(s.scroll:GetVerticalScroll(), whole - h, "a repaint keeps the place")
+                Popup.Show(Store.Key("Nobody", "Argent Dawn"))
+                assertEqual(s.scroll:GetVerticalScroll(), 0)
+            end)
+        end)
     end)
 end))

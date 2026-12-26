@@ -136,6 +136,139 @@ test("testsim_no_invented_id: every sample item link names one of the real items
     assertTrue(seen > 10, "links checked: " .. seen)
 end))
 
+-- Every sample person who was inspected, as fn(i, key, person).
+local function eachInspected(fn)
+    for _, p in ipairs(TD.People()) do
+        local key = Store.Key(TD.Who(p).name, TD.Who(p).realm)
+        local person = Store.Person(key)
+        if person and person.inspect then fn(p.i, key, person) end
+    end
+end
+
+test("testsim_talents: every rank is one of the client's own nodes, spends the split and leaves no real layout", fresh(function(real)
+    NS.ToggleTestMode()
+    local ranked, split, choices = 0, 0, 0
+    eachInspected(function(i, key, person)
+        local t = NS.Talents.For(key)
+        if i == TD.PLAIN or i == TD.OLD_INSPECT then return assertEqual(t, nil) end
+        if not t then return end   -- under the level talents start at
+        if not person.inspect.ranks then
+            split = split + 1
+            for _, tree in ipairs(t.trees) do assertEqual(#tree.nodes, 0) end
+            return
+        end
+        ranked = ranked + 1
+        local set = select(2, NS.SampleTalents.Set(person.class, person.inspect.spec))
+        local own = {}
+        for _, tree in ipairs(set) do
+            for _, n in ipairs(tree) do own[n.id] = n end
+        end
+        for id, rank, entry in person.inspect.ranks:gmatch("(%d+):(%d+):?(%d*)") do
+            local n = own[tonumber(id)]
+            assertTrue(n ~= nil and tonumber(rank) >= 1 and tonumber(rank) <= n.max, "a real node: " .. id)
+            if entry ~= "" then
+                choices = choices + 1
+                assertEqual(tonumber(entry), NS.SampleTalents.Chosen(n))
+            end
+        end
+        for at, tree in ipairs(t.trees) do
+            local spent, places = 0, {}
+            for _, n in ipairs(tree.nodes) do
+                spent = spent + n.rank
+                assertTrue(n.spell ~= nil and n.icon ~= nil, "a spell and its icon")
+                assertEqual(places[n.col .. ":" .. n.row], nil, "one talent a place")
+                places[n.col .. ":" .. n.row] = true
+            end
+            assertTrue(#tree.nodes >= 14, "the whole tree")
+            -- a hero tree's first talent is free
+            assertTrue(spent == tree.points or at == 3 and spent == tree.points + (T.forever and 0 or 1),
+                ("%s: %d of %d"):format(key, spent, tree.points))
+        end
+    end)
+    assertTrue(ranked >= 4 and split >= 3, ranked .. " with ranks, " .. split .. " without")
+    assertEqual(choices > 0, not T.forever, "a choice of two on Retail")
+    NS.ToggleTestMode()
+    -- red under: a sample layout written past the overlay
+    assertEqual(real.talentLayouts, nil)
+end))
+
+test("testsim_talents: the layouts are made once a session, and test mode's second start draws the same", fresh(function()
+    local function drawn()
+        local out, layouts = {}, {}
+        NS.ToggleTestMode()
+        eachInspected(function(i, key, person)
+            local s = Store.Statistics(key)
+            out[i] = tostring(person.inspect.ranks) .. "|" .. tostring(person.stats and person.stats.p)
+                .. "|" .. tostring(s and s.values[588])
+        end)
+        for key, layout in pairs(TD.Root().talentLayouts) do layouts[key] = layout end
+        NS.ToggleTestMode()
+        return out, layouts
+    end
+    local first, made = drawn()
+    local second, again = drawn()
+    for i, text in pairs(first) do assertEqual(second[i], text, "person " .. i) end
+    assertTrue(next(made) ~= nil)
+    -- red under: every node's icon asked for again at each start
+    for key, layout in pairs(made) do assertTrue(again[key] == layout, key) end
+end))
+
+test("testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one", fresh(function(real)
+    NS.ToggleTestMode()
+    local known, n = {}, 0
+    for _, row in ipairs(NS.Statistics.Config().rows) do
+        known[row.id] = true
+        known[row.played or row.lost or 0] = true
+    end
+    for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do known[id] = true end
+    eachInspected(function(i, key)
+        local s = Store.Statistics(key)
+        if i == TD.PLAIN or i == TD.OLD_INSPECT then return assertEqual(s, nil) end
+        n = n + 1
+        for id in pairs(s.values) do assertTrue(known[id], "a real statistic: " .. id) end
+        local shown = NS.Statistics.For(key)
+        assertTrue(#shown.summary > 0, "lines for the card: " .. i)
+        if i <= 5 then
+            assertEqual(#shown.summary, 3)
+            assertTrue(#shown.skills == 5 and #shown.combat == 5 and #shown.instances == 3)
+        end
+        assertTrue(s.values[840] == nil or s.values[840] <= s.values[839], "no more won than played")
+    end)
+    assertTrue(n > 5)
+    local people = TD.People()
+    local function sectionOf(i, id)
+        return NS.CardData.Section(NS.CardData.Build(Store.Key(TD.Who(people[i]).name, TD.Who(people[i]).realm)), id)
+    end
+    assertTrue(sectionOf(TD.SPLIT_ONLY, "statistics").age ~= nil, "one read before the gear")
+    assertEqual(sectionOf(1, "statistics").age, nil)
+    NS.ToggleTestMode()
+    for _, p in pairs(real.people) do assertEqual(p.stats, nil) end
+end))
+
+test("testsim_interactions: one person's groups and loot fill more than the window, with places and an entry without", fresh(function()
+    NS.ToggleTestMode()
+    local people = TD.People()
+    local key = Store.Key(TD.Who(people[TD.LOOTER]).name, TD.Who(people[TD.LOOTER]).realm)
+    local all = NS.CardData.Interactions(key)
+    assertEqual(all.groups, 5)
+    assertTrue(#all.rows > 25, "rows: " .. #all.rows)
+    local places, none = {}, 0
+    for _, r in ipairs(all.rows) do
+        if r.kind == "loot" and r.place then places[r.place] = true elseif r.kind == "loot" then none = none + 1 end
+    end
+    assertTrue(places[TD.DUNGEON .. " · " .. TD.DUNGEON_SUB] and places[TD.DUNGEON] and places[TD.OTHER_DUNGEON]
+        and places["Westfall · Sentinel Hill"], "zones and sub-zones")
+    assertTrue(none > 0, "an item from before places were kept")
+    NS.Interactions.Open(key)
+    -- the list's room in the 420 px window: less the title, the padding, the filters and the headings
+    local list = NS.Interactions.Frame().list
+    list.frame:__setGeom(690, 315)
+    list:Resize()
+    assertTrue(#list.rows > 10 and #list.rows < #all.rows, "the window scrolls")
+    NS.ToggleTestMode()
+    assertFalse(NS.Interactions.IsShown(), "closed with the sample")
+end))
+
 test("testsim_seen_by: \"seen by\" names the library's sample you, never the real character", fresh(function()
     NS.ToggleTestMode()
     local root = TD.Root()
@@ -264,7 +397,7 @@ test("testsim_shown: sample people wear titles and ranks, with talents, PvP figu
         assertEqual(spent, people[5].level - 9, "a point a level from the tenth")
         assertTrue(s.trees[3].points > s.trees[1].points, "a tank's")
     else
-        assertEqual(s.headline, "Protection · Mountain Thane")
+        assertEqual(s.headline, "Protection " .. NS.Compat.ClassName("WARRIOR"))
     end
     local p, m = Store.Person(keyOf(TD.PLAIN)), NS.CardData.Build(keyOf(TD.PLAIN))
     assertTrue(p.inspect ~= nil and NS.CardData.Section(m, "gear") ~= nil, "inspected all the same")
@@ -361,6 +494,13 @@ test("testsim_searches: a saved search with new names, and recent ones of severa
         several = several or #NS.Saved.Terms(r.text) > 1
     end
     assertTrue(several, "one of several terms")
+    local partial = 0
+    for _, r in ipairs(recent) do
+        -- red under: a dash under Found on every row
+        assertTrue(type(r.found) == "number", "how many it found: " .. r.text)
+        if r.partial then partial = partial + 1 end
+    end
+    assertEqual(partial, 1, "one stopped before its end")
 end))
 
 -- ── a note being typed as test mode starts or ends ──────────────────────────────────────────────
@@ -425,3 +565,103 @@ test("testsim_draft_kept: a real player's note being typed is saved before the s
     NS.Popup.Hide()
     assertEqual(real.people[REAL()].note, "a real draft")
 end))
+
+-- ── the strip on the windows of their own ───────────────────────────────────────────────────────
+
+local STRIP_H = NS.Widgets.TEST_STRIP.HEIGHT
+
+-- Give the window `f`'s strips their size (a headless frame has none until told) and keep the heights it and
+-- its body are set to.
+local function measured(f)
+    for _, strip in ipairs({ f.strip, f.simStrip }) do strip:__setGeom(400, STRIP_H) end
+    for _, part in ipairs({ f, f.body }) do
+        rawset(part, "SetHeight", function(self, h) self.tall = h end)
+    end
+    return f
+end
+
+local function unmeasured(f)
+    rawset(f, "SetHeight", nil)
+    rawset(f.body, "SetHeight", nil)
+end
+
+test("testsim_popup_strip: the popup says test mode under its title bar, makes room for it, and ends the mode", fresh(function()
+    NS.Popup.Show(REAL())
+    local f = measured(NS.Popup.Frame())
+    NS.Popup.Show(REAL())
+    assertFalse(f.strip:IsShown() or f.simStrip:IsShown(), "a real player, no strip")
+    local tall = f.tall
+    assertEqual(f.topOffset, 0)
+    NS.ToggleTestMode()
+    -- red under: an open popup painted before the mode, its made-up answer with no marker
+    assertTrue(f.strip:IsShown() and not f.simStrip:IsShown(), "the real player is a stranger here, and the strip says why")
+    NS.ToggleTestMode()
+    assertFalse(f.strip:IsShown())
+    assertEqual(f.tall .. "/" .. f.topOffset, tall .. "/0", "the room given back")
+
+    NS.ToggleTestMode()
+    local key = keysOf(TD.Root())[1]
+    NS.Popup.Show(key)
+    assertTrue(f.strip:IsShown())
+    assertEqual(f.topOffset, STRIP_H)
+    assertEqual(f.tall - f.body.tall, NS.Skin.Token("title.height") + 2 + STRIP_H, "the popup is a strip taller")
+    unmeasured(f)
+    -- the strip's own way out, the main window's
+    local rows
+    local real = M.LibStub("LibKa0s-Widgets-1.0").ContextMenu
+    M.LibStub("LibKa0s-Widgets-1.0").ContextMenu = function(_, r) rows = r end
+    f.strip:GetScript("OnMouseUp")(f.strip, "RightButton")
+    M.LibStub("LibKa0s-Widgets-1.0").ContextMenu = real
+    rows[1].onClick()
+    assertFalse(NS.IsTestMode())
+    assertFalse(NS.Popup.IsShown(), "the sample's popup went with the mode")
+    NS.Popup.Hide()
+end))
+
+test("testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it", fresh(function()
+    local function each(fn)
+        for _, id in ipairs({ "Interactions", "TalentWindow", "StatsWindow" }) do fn(NS[id], id) end
+    end
+    NS.ToggleTestMode()
+    local sample
+    each(function(win, id)
+        for _, key in ipairs(keysOf(TD.Root())) do
+            if win.Open(key) then break end
+        end
+        assertTrue(win.IsShown(), id .. " has a sample to show")
+        local f = win.Frame()
+        assertTrue(f.strip:IsShown() and not f.simStrip:IsShown(), id)
+        measured(f)
+        win.Open(win.Key())
+        assertEqual(f.topOffset, STRIP_H, id)
+        if id == "Interactions" then sample = f.tall end
+    end)
+    NS.ToggleTestMode()
+    NS.Interactions.Open(REAL())
+    local f = NS.Interactions.Frame()
+    assertFalse(f.strip:IsShown())
+    assertEqual(f.topOffset, 0)
+    assertEqual(f.tall, sample - STRIP_H, "its body keeps its height")
+    NS.Interactions.Close()
+    each(function(win) unmeasured(win.Frame()) end)
+end))
+
+test("testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy", function()
+    local Sim = M.LibStub("LibKa0s-Sim-1.0")
+    local real, draws = Sim.SampleCrowd, 0
+    local want = real(NS.SAMPLE_CLIENT, 9, 7)
+    Sim.SampleCrowd = function(...) draws = draws + 1; return real(...) end
+    local ok, a, b = pcall(function() return NS.SampleCrowd(9, 7), NS.SampleCrowd(12, 7) end)
+    NS.SampleCrowd(1, TD.SEED)
+    Sim.SampleCrowd = real
+    assertTrue(ok, a)
+    assertEqual(draws, 2, "one draw a seed")
+    assertEqual(#a, 9)
+    assertEqual(#b, 12)
+    for i, row in ipairs(want) do
+        for k, v in pairs(row) do assertEqual(a[i][k], v) end
+    end
+    a[1].name = "changed"
+    assertEqual(b[1].name, want[1].name, "another caller's copy")
+    assertEqual(NS.SampleCrowd(9, TD.SEED)[1].name, real(NS.SAMPLE_CLIENT, 1, TD.SEED)[1].name, "another seed")
+end)

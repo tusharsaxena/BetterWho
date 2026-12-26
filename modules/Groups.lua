@@ -1,15 +1,15 @@
 local _, NS = ...
 -- modules/Groups.lua — NS.Groups, Better Who's own record of the groups the player shared with
 -- other players and the loot those players received while grouped (spec §6.6). It feeds the card's
--- *Grouped N×* tag and its With-you timeline; no other addon is read (Loot History records only the
+-- *Grouped N×* tag and its Interactions; no other addon is read (Loot History records only the
 -- player's own loot, and neither it nor Drop Watcher has a read API for this, spec §13.1).
 --
 -- THE ENTRIES. A roster pass (Groups.Sync) opens an entry for each member not already open and
 -- closes the entry of each member who left; leaving the group closes them all. One entry is one
--- continuous membership: { start, stop, zone, instance, difficulty, loot }. `zone` is where the pass
--- that opened it found the player; entering an instance while grouped names the entry after the
+-- continuous membership: { start, stop, zone, sub, instance, difficulty, loot }. `zone` and `sub`
+-- (the sub-zone) are where the pass that opened it found the player; entering an instance while grouped names the entry after the
 -- instance (and its difficulty) unless it already names one, so a dungeon group formed in a city
--- reads as the dungeon. The data lives on the person, written through NS.Store's group API; this
+-- reads as the dungeon (`sub` is then the dungeon's too). The data lives on the person, written through NS.Store's group API; this
 -- module decides when, and keeps only the session's open set.
 --
 -- ACROSS A RELOAD. The logout and the stand-down stamp every open entry (Store.StampGroups). The
@@ -28,7 +28,7 @@ local _, NS = ...
 -- member, as it skips a sighting.
 --
 -- THE LOOT. While a member is open, CHAT_MSG_LOOT lines naming them add the item to their entry
--- (Store.GroupLoot, first LOOT_CAP items). The lines are read with patterns built from the client's
+-- (Store.GroupLoot, first LOOT_CAP items) with the player's zone and sub-zone. The lines are read with patterns built from the client's
 -- own LOOT_ITEM* GlobalStrings, so any client language reads its own: the self forms first (the
 -- player's own loot is never recorded), each *_MULTIPLE form before its single twin (the single
 -- form's capture would swallow the "x2"). The looter is the captured name (a player hyperlink and
@@ -71,9 +71,9 @@ end
 
 -- Where the player is now: the zone, and the instance and its difficulty when inside one.
 local function place()
-    local zone = NS.Compat.ZoneText()
+    local zone, sub = NS.Compat.ZoneText()
     local instance, difficulty = NS.Compat.InstanceInfo()
-    return { zone = zone, instance = instance, difficulty = difficulty }
+    return { zone = zone, sub = sub, instance = instance, difficulty = difficulty }
 end
 
 -- Open or keep each member's entry: answers the keys here now, and whether a loading member with no
@@ -130,8 +130,9 @@ function Groups.Sync()
 end
 
 --- The group entries with `key`, newest first, each a copy: { start, stop (nil while open), where
---- (the instance, else the zone), zone, instance, difficulty, loot = {{t, itemLink}} }. Empty for a
---- person never grouped with.
+--- (the instance, else the zone), zone, sub (the sub-zone of `where`), instance, difficulty, loot =
+--- {{t, itemLink, zone, sub}} }. Entries from before places were kept lack `sub` and the loot's places. Empty
+--- for a person never grouped with.
 --- @param key string
 --- @return table[]
 function Groups.For(key)
@@ -142,9 +143,9 @@ function Groups.For(key)
     for i = #list, 1, -1 do
         local g = list[i]
         local loot = {}
-        for j, l in ipairs(g.loot or {}) do loot[j] = { l[1], l[2] } end
+        for j, l in ipairs(g.loot or {}) do loot[j] = { l[1], l[2], l[3], l[4] } end
         out[#out + 1] = { start = g.start, stop = g.stop, where = g.instance or g.zone, zone = g.zone,
-            instance = g.instance, difficulty = g.difficulty, loot = loot }
+            sub = g.sub, instance = g.instance, difficulty = g.difficulty, loot = loot }
     end
     return out
 end
@@ -283,7 +284,8 @@ addon.OnGroupsWorld = function()
     if not Groups.Sync() then return end
     local instance, difficulty = NS.Compat.InstanceInfo()
     if not instance then return end
-    for key in pairs(open) do NS.Store.GroupPlace(key, instance, difficulty) end
+    local _, sub = NS.Compat.ZoneText()
+    for key in pairs(open) do NS.Store.GroupPlace(key, instance, difficulty, sub) end
 end
 
 -- CHAT_MSG_LOOT: text, playerName, languageName, channelName, playerName2, specialFlags,
@@ -294,7 +296,9 @@ addon.OnGroupsLoot = function(_, _, text, ...)
     local name, link = Groups.ParseLoot(text)
     if not link then return end
     local key = looterKey(name, (select(11, ...)))
-    if key and NS.Store.GroupLoot(key, Groups.now(), link) then counters.loot = counters.loot + 1 end
+    if not key then return end
+    local zone, sub = NS.Compat.ZoneText()
+    if NS.Store.GroupLoot(key, Groups.now(), link, zone, sub) then counters.loot = counters.loot + 1 end
 end
 
 addon.OnGroupsLogout = function()

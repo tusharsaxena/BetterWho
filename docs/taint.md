@@ -18,6 +18,17 @@ reads.
 `modules/Inspect.lua`) is a post-hook that only reads the time, so anyone's inspect restarts the
 cache's spacing. It cannot be removed and does nothing while stood down.
 
+## The statistics comparison (`modules/InspectStats.lua`)
+
+Another player's statistics come through the client's achievement comparison:
+`SetAchievementComparisonUnit(unit)` asks, `INSPECT_ACHIEVEMENT_READY` answers, `GetComparisonStatistic(id)`
+reads and `ClearAchievementComparisonUnit()` lets go. All four are client functions; none runs Blizzard Lua.
+Blizzard's achievement window uses the same one comparison, so Better Who asks for none, reads none and
+clears none while that window (`AchievementFrame`, or WoW Forever's `StatisticsFrame`) is open. The two frames
+are only asked whether they are shown. Two `hooksecurefunc` post-hooks, on the ask and on the
+clear (`NS.Compat.HookComparison`), tell when someone else took the comparison; they read nothing and write
+only Better Who's own flag. Nothing is asked for in combat.
+
 ## The /who hooks (`modules/WhoHook.lua`)
 
 Spec §3.1 asks a typed `/who` to run in Better Who and to keep Blizzard's Who list and the chat's
@@ -190,7 +201,16 @@ getter says yes) and `NS.Compat.OpenWhisper` (`ChatFrameUtil.SendTell`, else `Ch
 then `Insert` on the open edit box). None of them sends a chat line (events-frames-taint-§11): the
 whisper is typed and the player presses Enter.
 
-**Not yet read in source (BW-DOCS).** Unlike every touch above, these callees have not been checked
+## Escape and the windows over the cards (`modules/Modal.lua`)
+
+The client hides every frame named in `UISpecialFrames` on one Escape. While one of these windows is
+open, Better Who takes the names of its own window and its popup out of that list and puts them back when the window
+hides, so Escape closes the window over the cards alone. Only Better Who's own entries are touched. None of the
+frames is protected, so closing one in combat is allowed.
+
+## Not yet read in source (the card's actions, BW-DOCS)
+
+ Unlike every touch above, these callees have not been checked
 against `wow-ui-source` at the pinned commits. The C_ functions are client calls; `SendTell` is
 Blizzard Lua that opens the chat edit box and sets its whisper target, which is Blizzard state written
 under Better Who's taint (events-frames-taint-§10's question). Whether a protected path later reads
@@ -198,7 +218,7 @@ that state (a secure slash command typed into the same edit box, in combat) is t
 independent review (BW-REVIEW) reads the source, and smoke CARD-3 with `/console taintLog 1` is the
 in-game check.
 
-### What the owner confirms in game
+## What the owner confirms in game
 
 Probe P-WHO9 ([forever-probes.md](forever-probes.md)) on both clients: the list stays shut, no
 `/who` line prints, the hand-opened list fills and docks, and the taint log names no BetterWho line.

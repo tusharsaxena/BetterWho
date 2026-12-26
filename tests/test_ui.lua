@@ -74,28 +74,53 @@ local function rgb(r, g, b) return ("%.2f %.2f %.2f"):format(r or -1, g or -1, b
 local function fillOf(b) return rgb(b:GetBackdropColor()) end
 local function token(name) return rgb(NS.Skin.Color(name)) end
 
-test("ui_button_tone: Continue's green and Stop's red fill only while they can be pressed, on every skin", function()
+-- WCAG contrast of two { r, g, b }.
+local function contrast(a, b)
+    local function lum(c)
+        local function f(x) return x <= 0.03928 and x / 12.92 or ((x + 0.055) / 1.055) ^ 2.4 end
+        return 0.2126 * f(c[1]) + 0.7152 * f(c[2]) + 0.0722 * f(c[3])
+    end
+    local x, y = lum(a), lum(b)
+    if x < y then x, y = y, x end
+    return (x + 0.05) / (y + 0.05)
+end
+
+test("ui_button_tone: Continue and Stop are a see-through wash with a colored edge and a readable label, on every skin", function()
     local source, skin = NS.SkinChoice()
     local ok, err = pcall(function()
         for tone, name in pairs({ good = "sem.good", bad = "sem.bad" }) do
-            NS.ApplySkinChoice("ka0s", "ka0s")
             local clicks = 0
             local b = NS.UI.Button(M.UIParent, 80, "Go", function() clicks = clicks + 1 end, { tone = tone, tip = "Go on" })
             local plain = NS.UI.Button(M.UIParent, 80, "Go", function() end)
+            local painted
+            b.wash.SetColorTexture = function(_, r, g, bl, a) painted = { r, g, bl, a } end
             assertEqual(b.text:GetText(), "Go")
-            assertEqual(fillOf(b), token(name), tone .. " fills with its color")
-            assertEqual(rgb(b.text:GetTextColor()), token("win.bg"), "under a dark label")
-            b:SetEnabled(false)
-            b:__fire("OnDisable")
-            assertEqual(fillOf(b), fillOf(plain), tone .. " disabled is a plain button")
-            assertEqual(rgb(b.text:GetTextColor()), token("text.disabled"))
-            NS.ApplySkinChoice("ka0s", "obsidian")
-            assertEqual(fillOf(b), fillOf(plain), "and stays one over a skin switch")
-            b:SetEnabled(true)
-            b:__fire("OnEnable")
-            assertEqual(fillOf(b), token(name), "enabled again, in the new skin's color")
-            NS.ApplySkinChoice("ka0s", "azeroth")
-            assertEqual(fillOf(b), token(name), "an enabled one follows a skin switch")
+            for _, opt in ipairs(NS.SKIN_OPTIONS) do
+                local on = tone .. " on " .. opt.value
+                NS.ApplySkinChoice("ka0s", opt.value)
+                local c = { NS.Skin.Color(name) }
+                -- red under: the whole button filled with the color
+                for _, look in ipairs({ { "OnEnter", NS.UI.TONE_HOVER }, { "OnLeave", NS.UI.TONE_REST } }) do
+                    b:__fire(look[1])
+                    assertTrue(b.wash:IsShown() and painted[4] == look[2] and look[2] < 0.5, on .. " " .. look[1])
+                    assertEqual(rgb(painted[1], painted[2], painted[3]), token(name), on)
+                    local ground = { NS.Skin.Color("win.bg") }
+                    local under = {}
+                    for i = 1, 3 do under[i] = c[i] * look[2] + ground[i] * (1 - look[2]) end
+                    local got = contrast({ b.text:GetTextColor() }, under)
+                    assertTrue(got >= 4.5, ("%s %s: a label at %.1f to 1"):format(on, look[1], got))
+                end
+                assertEqual(fillOf(b), token("win.bg"), on .. ": over the window's ground")
+                b:SetEnabled(false)
+                b:__fire("OnDisable")
+                assertFalse(b.wash:IsShown(), on .. " disabled has no wash")
+                assertEqual(fillOf(b), fillOf(plain), on .. " disabled is a plain button")
+                assertEqual(rgb(b.text:GetTextColor()), token("text.disabled"))
+                b:SetEnabled(true)
+                b:__fire("OnEnable")
+                assertTrue(b.wash:IsShown(), "enabled again")
+            end
+            assertTrue(NS.UI.TONE_HOVER > NS.UI.TONE_REST, "a hover is stronger")
             b:__fire("OnClick", "LeftButton")
             assertEqual(clicks, 1)
             assertEqual((NS.Tip.Read(b)), "Go on", "its tooltip")
@@ -103,6 +128,12 @@ test("ui_button_tone: Continue's green and Stop's red fill only while they can b
     end)
     NS.ApplySkinChoice(source, skin)
     if not ok then error(err, 0) end
+end)
+
+test("ui_button_icon: an icon button shows its icon, smaller than the button", function()
+    local b = NS.UI.Button(M.UIParent, 18, "", function() end, { height = 18, icon = "close", tip = "Removes it" })
+    assertEqual(b.icon:GetTexture(), NS.Icon("close"))
+    assertTrue(NS.Icon("close") ~= nil)
 end)
 
 test("ui_button_primary: the next step wears the skin's own primary button", function()
@@ -125,6 +156,19 @@ test("ui_checkbox: a box and a label with no backdrop, painted by SetChecked and
     assertEqual((NS.Tip.Read(c)), "At login")
 end)
 
+test("ui_list_row: the picked row has a black ground and an accent outline, and a pooled row loses them", function()
+    local row = M.CreateFrame("Frame", nil, M.UIParent)
+    NS.UI.ListRow(row, { stripe = true })
+    assertEqual(row.pickMark, nil, "nothing is built for a row never picked")
+    NS.UI.ListRow(row, { stripe = true, selected = true })
+    -- red under: the skin's own faint selection wash
+    assertTrue(row.pickMark:IsShown() and row.pickGround:IsShown())
+    assertEqual(#row.pickMark.edges, 4)
+    NS.UI.ListRow(row, { stripe = true, hover = true })
+    assertEqual(row.pickMark:IsShown(), false)
+    assertEqual(row.pickGround:IsShown(), false)
+end)
+
 test("ui_picktext: an empty pane's line is centered and muted", function()
     local fs = NS.UI.PickText(M.CreateFrame("Frame", nil, M.UIParent), "Pick a guild")
     assertEqual(fs:GetText(), "Pick a guild")
@@ -139,6 +183,7 @@ test("ui_degraded: with no library the tooltip, the button, the checkbox and the
     b:SetEnabled(false)
     b:__fire("OnDisable")
     assertEqual(b.text:GetText(), "Stop")
+    NS2.UI.Button(M2.UIParent, 18, "", function() end, { icon = "close" })
     NS2.UI.Checkbox(M2.UIParent, "Remind me", function() end):SetChecked(true)
     assertEqual(NS2.UI.PickText(M2.UIParent, "Pick"):GetText(), "Pick")
 end)

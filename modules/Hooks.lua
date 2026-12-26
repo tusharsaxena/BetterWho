@@ -70,11 +70,15 @@ end
 local function live() return not NS.IsStoodDown() end
 
 --- Open the popup card for `key` (NS.Popup.Show, modules/Popup.lua); without it the main window opens
---- on the person's card instead. False for no key.
+--- on the person's card instead. Every way in here names a real player, and test mode and a simulation
+--- put a pretend history over the real one (the card read "never seen", owner's report of 2026-12-26), so
+--- either ends first. False for no key.
 --- @param key string|nil
 --- @return boolean
 function Hooks.Open(key)
     if type(key) ~= "string" then return false end
+    if NS.IsTestMode() then NS.ToggleTestMode() end
+    if NS.Sim and NS.Sim:IsActive() then NS.Sim:Stop() end
     local popup = NS.Popup
     if type(popup) == "table" and type(popup.Show) == "function" then
         popup.Show(key)
@@ -106,6 +110,8 @@ function Hooks.OnItemRef(link)
     if NS.Compat.ChatEditBoxOpen() or NS.Compat.NameDialogOpen() then return end
     local key = NS.Store.Key(name)
     awaiting, awaitUntil = key, GetTime() + Hooks.REPLY_WINDOW
+    NS.Debug("Hooks", "shift-click %s: test mode %s, simulation %s", key, NS.IsTestMode() and "on" or "off",
+        NS.Sim and NS.Sim:IsActive() and "on" or "off")
     Hooks.Open(key)
 end
 
@@ -115,7 +121,7 @@ function NS.addon.OnHooksSystemMessage(_, _, msg)
     local info = NS.WhoHook.ParseLine(msg)
     if not (info and NS.Store.Key(info.fullName) == awaiting) then return end
     awaiting = nil
-    NS.Capture.FromWho(info)
+    NS.Debug("Hooks", "chat reply for the clicked name: %s", NS.Capture.FromWho(info))
 end
 
 -- ── the player menus ────────────────────────────────────────────────────────────────────────

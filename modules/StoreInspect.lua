@@ -9,7 +9,13 @@ local _, NS = ...
 -- level, the spec and the talents such a read had no answer for. The talent trees and the PvP figures
 -- come from calls that name no player, so a read often may not ask (modules/Inspect.lua): one without them
 -- is incomplete there, whatever its slots say, and keeps the last ones. Trees go with a changed spec.
+-- `ranks`, each talent's rank (modules/Talents.lua), comes a few frames after the trees: a read without them
+-- keeps the last ones only while the split and the loadout string are still the same, since they would show
+-- another build. The same split alone does not prove the same build, so they keep their own date, `ranksT`.
 -- `treesT` and `pvp.t` are when each was read, so the card can say that it is older than the gear.
+--
+-- ANOTHER CHARACTER. A name can pass to someone else. An inspect keeps the GUID it was read from (`guid`), and a
+-- read of another one starts from nothing: neither the last inspect nor the statistics are theirs.
 --
 -- NEARBY. `nearby = true` marks an inspect only the nearby pass asked for. One made for any other reason
 -- clears it for good: a later nearby read refreshes that inspect and does not mark it again.
@@ -29,10 +35,12 @@ local function linkID(link)
     return tonumber(link:match("|Hitem:(%d+)"))
 end
 
+local function asTable(v) return type(v) == "table" and v or nil end
+
 -- The item links of a read that are plain item links, and whether there is one.
 local function plainLinks(given)
     local items, any = {}, false
-    for slot, link in pairs(type(given) == "table" and given or {}) do
+    for slot, link in pairs(asTable(given) or {}) do
         link = plainText(link)
         if type(slot) == "number" and link and link:find("|Hitem:", 1, true) then
             items[slot], any = link, true
@@ -43,10 +51,18 @@ end
 
 -- Whether a read names an item in some slot without its link.
 local function namesItem(data)
-    for slot, id in pairs(type(data.ids) == "table" and data.ids or {}) do
+    for slot, id in pairs(asTable(data.ids) or {}) do
         if plainNumber(id) and data.slots and data.slots[slot] == "pending" then return true end
     end
     return false
+end
+
+-- Take the link known for `slot` into `items` when it is the same item's as `id`, or `id` cannot be told.
+local function keepKnown(items, known, slot, id)
+    local old = known[slot]
+    if items[slot] or not old then return end
+    id = plainNumber(id)
+    if id == nil or linkID(old) == id then items[slot] = old end
 end
 
 -- The slot states of a read laid over the links known before (`known`): a slot whose item has no link
@@ -54,20 +70,15 @@ end
 -- state too (the shirt: `ids` alone says it holds something). Answers the states (nil for a read with
 -- none) and true when a slot was still pending as it was READ, whatever link it kept.
 local function mergeSlots(data, items, known)
-    local ids = type(data.ids) == "table" and data.ids or {}
-    local function keep(slot)
-        local id, old = plainNumber(ids[slot]), known[slot]
-        if not items[slot] and old and (id == nil or linkID(old) == id) then items[slot] = old end
-    end
-    local given = type(data.slots) == "table" and data.slots or nil
+    local ids, given = asTable(data.ids) or {}, asTable(data.slots)
     for slot in pairs(ids) do
-        if not (given and given[slot]) then keep(slot) end
+        if not (given and given[slot]) then keepKnown(items, known, slot, ids[slot]) end
     end
     if not given then return nil end
     local slots, partial = {}, nil
     for slot, state in pairs(given) do
         if state == "pending" then partial = true end
-        if state ~= "empty" then keep(slot) end
+        if state ~= "empty" then keepKnown(items, known, slot, ids[slot]) end
         slots[slot] = items[slot] and "item" or state == "empty" and "empty" or "pending"
     end
     return slots, partial
@@ -102,6 +113,33 @@ local function plainPvP(given, t)
     return out
 end
 
+-- Whether two reads' trees hold the same points.
+local function sameSplit(a, b)
+    if not (a and b) or #a ~= #b then return false end
+    for i, tree in ipairs(a) do
+        if tree.points ~= b[i].points then return false end
+    end
+    return true
+end
+
+-- A read's packed ranks and when they were read, else the ones known before while nothing in `ins` says that
+-- the build is another.
+local function ranksOf(data, ins, old)
+    local ranks, loadout = plainText(data.ranks), plainText(data.talents)
+    if ranks then return ranks, ins.t end
+    if not old.ranks or ins.spec ~= old.spec or not sameSplit(ins.trees, old.trees) then return nil end
+    if loadout and old.talents and loadout ~= old.talents then return nil end
+    return old.ranks, old.ranksT or old.treesT
+end
+
+--- Whether `read` (an inspect or statistics, nil for none) is known to be of another character than `guid`.
+--- @param read table|nil
+--- @param guid string|nil
+--- @return boolean
+function parts.isAnother(read, guid)
+    return read ~= nil and read.guid ~= nil and guid ~= nil and read.guid ~= guid
+end
+
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
 -- when this read has no answer and either read was incomplete (the client had not sent it all yet); its
 -- trees and PvP figures, each kept whenever this read has none (A PARTIAL READ). The old talents and trees
@@ -117,6 +155,7 @@ local function newInspect(data, t, items, old)
         if ins.spec == old.spec then ins.talents = ins.talents or old.talents end
     end
     if not ins.trees and ins.spec == old.spec then ins.trees, ins.treesT = old.trees, old.treesT end
+    ins.ranks, ins.ranksT = ranksOf(data, ins, old)
     if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
     return ins
 end
@@ -124,16 +163,16 @@ end
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
 --- class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
 --- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
---- icon, points }}, treesT, pvp = { honor, kills, ratings, t }, nearby }, replacing the last one, except that a
+--- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid }, replacing the last one, except that a
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
 --- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have
---- are kept always (A PARTIAL READ). `nearby` marks the inspect only while no other kind came before it.
+--- are kept always (A PARTIAL READ), but nothing of another character (ANOTHER CHARACTER). `nearby` marks the inspect only while no other kind came before it.
 --- The person is created when never seen. A secret or non-item link, and any other secret field, is
 --- dropped; a read with no item and no item level stores nothing. A read without `slots` stores none.
 --- Answers the key, or nil when nothing was stored.
 --- @param who table
---- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents?, trees?, pvp?, nearby? }
+--- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents?, trees?, ranks?, pvp?, nearby? }
 --- @return string|nil
 function Store.SetInspect(who, data)
     if type(who) ~= "table" or type(data) ~= "table" then return nil end
@@ -146,7 +185,11 @@ function Store.SetInspect(who, data)
     if not key then return nil end
     local p = parts.unitPerson(r, key, name, realm, who)
     parts.putRating(p, who.mplus, t)
-    p.inspect = newInspect(data, t, items, p.inspect or {})
+    local guid, old = plainText(who.guid), p.inspect or {}
+    if parts.isAnother(old, guid) then old = {} end
+    if parts.isAnother(p.stats, guid) then p.stats = nil end
+    p.inspect = newInspect(data, t, items, old)
+    p.inspect.guid = guid or old.guid
     parts.changed(key)
     return key
 end
@@ -174,7 +217,8 @@ function Store.Titled(person, name)
 end
 
 --- The person the capture engine knows by `guid`, else by `key`, and their stored inspect (read it, never
---- write it): nil, nil for someone unknown, nil second with no inspect. Two lookups, no walk.
+--- write it): nil, nil for someone unknown, nil second with no inspect or another character's. Two lookups, no
+--- walk.
 --- @param guid string
 --- @param key string|nil
 --- @return string|nil key, table|nil inspect
@@ -183,6 +227,7 @@ function Store.LastInspect(guid, key)
     key = r.guids[guid] or key
     local p = key and r.people[key]
     if not p then return nil, nil end
+    if parts.isAnother(p.inspect, guid) then return key, nil end
     return key, p.inspect
 end
 

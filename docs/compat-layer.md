@@ -1,7 +1,7 @@
 # Compat layer — Ka0s Better Who
 
 Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat`
-(`core/Compat.lua`, compat).
+(`core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`; compat).
 
 ## The rules
 
@@ -9,8 +9,9 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 - A value that may be a 12.0 secret is checked with the library's `IsSecret` (else one
   `issecretvalue` rung) and never answered, stored or joined.
 - A missing API answers its documented absent value and never raises.
-- `core/CompatInspect.lua` is the seam's second file, for what a unit and an inspect say past the gear; it
-  loads straight after `core/Compat.lua`, before `core/SimSetup.lua` wraps the members.
+- `core/CompatInspect.lua` is the seam's second file, for what a unit and an inspect say past the gear, and
+  `core/CompatStats.lua` its third, for another player's statistics and the game's talent window; both
+  load straight after `core/Compat.lua`, before `core/SimSetup.lua` wraps the members.
 - `core/Compat.lua` is the one file that reads a `WOW_PROJECT_*` constant or
   `RegionalUniqueNamesEnabled`; every other file asks `NS.Compat` (clients-§3).
 
@@ -55,8 +56,12 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `RequestItemData(id)` | asks the client to load an item, so its link can be read; answers whether it asked | `C_Item.RequestLoadItemDataByID` |
 | `InspectItemLevel(unit)` | the inspected unit's equipped item level, nil for 0 or a secret | `C_PaperDollInfo.GetInspectItemLevel` |
 | `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
-| `InspectTalents(unit)` | the inspected unit's loadout import string; Retail only (declared), nil on WoW Forever | `C_Traits.GenerateInspectImportString` |
-| `InspectTrees(specID, classToken)` | the inspected player's points by talent tree, `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
+| `InspectTalents(unit)` | the inspected unit's loadout import string, or nil; on WoW Forever asked for only while the client plainly holds inspect data (probe P-LOADOUT) | `C_Traits.GenerateInspectImportString`, `C_Traits.HasValidInspectData` |
+| `InspectTrees(specID, classToken)` | the inspected player's points by talent tree, `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable. On WoW Forever a tree the answer leaves out has no points and counts 0 (measured, [forever-quirks.md](forever-quirks.md)); with no point in any tree it answers nil | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
+| `InspectTalentSource(specID, classToken)` | what the inspected player's talents are read from: `{ key, build, config, grouped, trees, nodes }`, `key` the layout's (the class on WoW Forever, the class and spec on Retail), or nil; takes no unit | `C_Traits` on the inspect config, `GetBuildInfo` |
+| `InspectNode(config, id)` | one talent node: its place, rank (granted points too), most ranks, entries and the one chosen of several; nil when the client has no such node, `false` when it will not say plainly | `C_Traits.GetNodeInfo` |
+| `InspectNodeCurrency(config, id)` | the currency a node costs, which says its tree on Retail | `C_Traits.GetNodeCost` |
+| `InspectEntry(config, entryID)` | a talent entry's spell and icon | `C_Traits.GetEntryInfo`, `C_Traits.GetDefinitionInfo` |
 | `HasInspectPvP()` | whether the client has inspect PvP figures at all | `GetInspectHonorData` |
 | `InspectPvP()` | the inspected player's `{ honor, kills, ratings }`; takes no unit; the ratings on Retail only | `GetInspectHonorData`, `GetInspectArenaData`, `C_PaperDollInfo` |
 | `PvPRankTitle(rank, faction, sex)` | WoW Forever's title for a PvP rank (the full card's PvP section), nil for a side not known or a client without the strings | the `PVP_RANK_*` GlobalStrings |
@@ -80,10 +85,19 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InstanceInfo()` | the instance's name and difficulty name, each nil when blank or secret; nil, nil outside an instance | `IsInInstance`, `GetInstanceInfo` |
 | `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
 | `SpecName(id)` | a specialization id's name (the card's identity line and Gear), or nil | `GetSpecializationInfoByID` |
+| `SpellIcon(spell)` | a spell's icon (the sample people's talents), or nil | `C_Spell.GetSpellTexture` |
 | `SpecIcon(id)` | a specialization's icon (Retail's spec tree on the cards), or nil | `GetSpecializationInfoByID` |
 | `RaiderIOProfile(name, realm)` | Raider.IO's raw profile table for the card, or nil (not Retail, the addon not loaded, a raise); Retail only (declared) | `RaiderIO.GetProfile` |
 | `ItemIcon(link)` | an item link's icon (the card's gear slots), or nil | `C_Item.GetItemIconByID`, `GetItemIcon` |
 | `QualityColor(q)` | an item quality's r, g, b, the client's own, or nil | `C_Item.GetItemQualityColor`, `ITEM_QUALITY_COLORS` |
+| `HasStatistics()` | whether this client can compare statistics with another player | the comparison's functions |
+| `IsAchievementWindowShown()` | whether the achievement window, or WoW Forever's statistics window, is open | `AchievementFrame`, `StatisticsFrame` |
+| `StartComparison(unit)` | clears the last comparison and asks for `unit`'s; answers whether it asked | `ClearAchievementComparisonUnit`, `SetAchievementComparisonUnit` |
+| `ClearComparison()` | lets the client's comparison go | `ClearAchievementComparisonUnit` |
+| `HookComparison(fn)` | runs `fn("set")` or `fn("clear")` after anyone's comparison call (installed once) | `hooksecurefunc` on the two |
+| `ComparisonStatistic(id)` | the compared player's figure for statistic `id`, as the client's own text, or nil | `GetComparisonStatistic` |
+| `StatisticCount(category)`, `StatisticAt(category, i)` | how many statistics a category has, and the id of one (nil for one the client hides) | `GetCategoryNumAchievements`, `GetStatistic` |
+| `StatisticName(id)` | the client's name of a statistic (boss kills are named by it) | `GetAchievementInfo` |
 | `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |
 | `InviteByName(name)` | invites `name` to the group | `C_PartyInfo.InviteUnit`, `InviteUnit` |
 | `AddFriend(name)`, `AddIgnore(name)` | add `name` to the friends or ignore list | `C_FriendList.AddFriend`, `C_FriendList.AddIgnore` |
@@ -92,11 +106,11 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `GuildInvite(name)` | invites `name` to the player's guild | `C_GuildInfo.Invite`, else `GuildInvite` |
 
 The client and name members and `PlayerClass` are pure: the simulator never wraps them, and neither does it wrap
-`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
-`HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
+`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `SpellIcon`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
+`StatisticName`, `HookNotifyInspect`, `HookComparison`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
-through `InspectTalents`, and `core/CompatInspect.lua`'s seven and `PvPRankTitle`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
-simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
+through `InspectTalents`, the rest of `core/CompatInspect.lua` and `core/CompatStats.lua`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
+simulation can answer them (scripted `/who` replies and the players a scenario shows among them). `StartComparison` answers false there, so no statistics are asked for.
 
 ## The probed seams
 

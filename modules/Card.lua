@@ -1,15 +1,13 @@
 local addonName, NS = ...
 -- modules/Card.lua — NS.Card, the full character card in the main window's right pane (BW-CARD, spec
 -- §5; the look: docs/superpowers/specs/2026-12-26-ux-redesign-mockups.html). It draws
--- modules/CardData.lua's model with modules/CardView.lua's pieces, the popup card's own: the header, the
--- tags, the four figures, Gear, Talents (with the loadout string's Copy), PvP, Whereabouts, Raider.IO and
--- With you (PvP, Raider.IO and With you are this card's alone), then the note and the actions. A section
--- the model leaves out is hidden. Registered into the card host at FILE SCOPE (NS.MainWindow.RegisterCard),
+-- modules/CardData.lua's model through modules/CardSections.lua, the popup card's sections too; its own are
+-- the line that adds a tag and the header's Pop out button, which opens the popup for the same person.
+-- Registered into the card host at FILE SCOPE (NS.MainWindow.RegisterCard),
 -- which builds it on the first ShowCard and repaints it on every paint while it shows,
 -- NS.MSG.PERSON_UPDATED for its person included (modules/MainWindow.lua).
 --
--- THE LAYOUT is a run of CardView.Place calls inside a scroll frame (the mouse wheel scrolls a card
--- taller than the pane): every height is counted, none waits on a font string's measure.
+-- A card taller than the pane scrolls with the mouse wheel (CardView.Scroller).
 --
 -- THE NOTE is modules/CardView.lua's (its header says when a draft is saved).
 --
@@ -20,24 +18,22 @@ local addonName, NS = ...
 -- THE ACTIONS, built for both cards by Card.BuildActions. Whisper opens the chat box with the whisper
 -- ready (never sends), Invite and Add friend act at once, and More opens Ignore, Inspect (only when the
 -- person is a unit the client can inspect now: the target, focus, mouseover or a group member;
--- NS.Inspect.Request, manual), Copy name, Copy talent loadout (when the inspect cache holds one) and
+-- NS.Inspect.Request, manual), Copy name, Copy talent loadout (Retail, when the inspect cache holds one) and
 -- Forget player, which asks first (BETTERWHO_FORGET); for someone the store has no record of, Ignore and
 -- Copy name, with Inspect while they are such a unit. Every client call goes through NS.Compat.
 --
 -- LOAD ORDER. After modules/MainWindow.lua, which it registers the card into at FILE SCOPE, and
--- modules/CardView.lua and modules/CardData.lua, file-scope upvalues, and core/Bus.lua (NS.MSG,
+-- modules/CardSections.lua, modules/CardView.lua and modules/CardData.lua, file-scope upvalues, and core/Bus.lua (NS.MSG,
 -- NS.NewBusTarget), its bus target's maker.
 
 NS.Card = NS.Card or {}
 local Card = NS.Card
-local CD, CV = NS.CardData, NS.CardView
+local CD, CV, CS = NS.CardData, NS.CardView, NS.CardSections
 local L = NS.L
 
 local PAD, GAP = CV.PAD, 6
 local BTN_H, TONE_W = 22, 64
-local KEY_W, PVP_W, DAY_W = 72, 112, 48
 
-Card.SECTIONS = { "gear", "talents", "pvp", "whereabouts", "raiderio", "withYou", "note", "actions" }
 local TONE_TOKEN = CV.TONE_TOKEN
 local TONE_LABEL = { good = L["Good"], caution = L["Caution"], bad = L["Bad"] }
 local NEXT_TONE = { good = "caution", caution = "bad", bad = "good" }
@@ -137,10 +133,7 @@ local RUN = {
     friend  = function(key) return NS.Compat.AddFriend(CD.ChatName(key)) end,
     ignore  = function(key) return NS.Compat.AddIgnore(CD.ChatName(key)) end,
     copy    = function(key) return copy(CD.ChatName(key)) end,
-    talents = function(key)
-        local p = NS.Store.Person(key)
-        return copy(p and p.inspect and p.inspect.talents)
-    end,
+    talents = function(key) return copy(CD.Loadout(NS.Store.Person(key))) end,
     inspect = function(key)
         local ok, unit = canInspect(key)
         return ok and NS.Inspect.Request(unit, true) ~= nil
@@ -181,9 +174,9 @@ end
 
 -- ── the actions row, both cards' ─────────────────────────────────────────────────────────────
 
--- Why Copy talent loadout is off for someone with none stored: only Retail's inspect reads one.
+-- Why Copy talent loadout is off: only Retail can import one.
 local function noLoadout()
-    if not NS.Compat.ForClient({ "retail" }) then return L["WoW Forever has no talent loadout to copy."] end
+    if not NS.Compat.ForClient({ "retail" }) then return L["WoW Forever has no place to import a talent loadout."] end
     return L["No talent loadout known. Inspecting them may read it."]
 end
 
@@ -200,7 +193,7 @@ local function moreRows(key)
     rows[#rows + 1] = row(L["Copy name"], "copy")
     if p then
         rows[#rows + 1] = row(L["Copy talent loadout"], "talents",
-            not (p.inspect and p.inspect.talents) and noLoadout() or nil)
+            not CD.Loadout(p) and noLoadout() or nil)
         rows[#rows + 1] = { divider = true }
         rows[#rows + 1] = row(L["Forget player"], "forget")
     end
@@ -269,36 +262,6 @@ function Card.PaintActions(part, skip)
     return GAP + BTN_H + PAD
 end
 
--- ── the section painters: each fills its part from the model's section and answers its height ──
-
-local PAINT = { gear = CV.PaintGear, talents = CV.PaintTalents, whereabouts = CV.PaintWhereabouts }
-
-function PAINT.pvp(sec, s, width)
-    CV.PaintAge(sec, s)
-    return CV.PaintLines(sec, s.rows, PVP_W, width)
-end
-
-function PAINT.raiderio(sec, s, width)
-    sec.aside:SetText(L["from Raider.IO"])
-    local score = s.score and (s.role and ("%d · %s"):format(s.score, s.role) or tostring(s.score))
-    return CV.PaintLines(sec, {
-        { L["M+ score"], score }, { L["Best run"], s.best }, { L["Raid"], s.raid },
-        { L["Main"], s.main and L["M+ %d"]:format(s.main) },
-    }, KEY_W, width)
-end
-
-function PAINT.withYou(sec, s, width)
-    sec.aside:SetText(s.groups == 1 and L["1 group"] or L["%d groups"]:format(s.groups))
-    local list = {}
-    for _, r in ipairs(s.rows) do list[#list + 1] = { r.day, r.text, link = r.link } end
-    if s.more > 0 then list[#list + 1] = { "", L["and %d more"]:format(s.more) } end
-    return CV.PaintLines(sec, list, DAY_W, width)
-end
-
-function PAINT.note(sec, s, _, key) return CV.PaintNote(sec, key, s.text) end
-
-function PAINT.actions(sec) return Card.PaintActions(sec) end
-
 -- ── the line that adds a tag ────────────────────────────────────────────────────────────────
 
 local function resetTagLine(card)
@@ -345,41 +308,17 @@ end
 
 -- ── build and show ──────────────────────────────────────────────────────────────────────────
 
-local function scrollBy(card, delta)
-    local max = math.max(0, (card.contentH or 0) - card.scroll:GetHeight())
-    local cur = card.scroll:GetVerticalScroll() or 0
-    if type(cur) ~= "number" then cur = 0 end
-    card.scroll:SetVerticalScroll(math.max(0, math.min(max, cur - delta * CV.LINE * 3)))
-end
-
 --- Build the card into the right pane's card host (MainWindow's card build, on the first ShowCard).
 --- @param host table
 function Card.Build(host)
     if host.card then return end
     local card = {}
-    local scroll = CreateFrame("ScrollFrame", nil, host)
-    scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
-    scroll:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(_, delta) scrollBy(card, delta) end)
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(NS.Constants.WINDOW.CARD_W, 1)
-    scroll:SetScrollChild(content)
-    scroll:SetScript("OnSizeChanged", function(_, w) if type(w) == "number" and w > 0 then content:SetWidth(w) end end)
-    card.scroll, card.content = scroll, content
-    card.header, card.tags = CV.BuildHeader(content), CV.BuildTags(content)
+    card.scroller = CV.Scroller(host)
+    card.scroll, card.content = card.scroller.scroll, card.scroller.content
+    card.content:SetWidth(NS.Constants.WINDOW.CARD_W)
+    CS.Build(card, card.content, { owner = NS.Window, actions = { "whisper", "invite", "friend", "more" },
+        key = function() return card.key end, onPopOut = function(key) NS.Popup.Show(key) end })
     buildAddTag(card)
-    card.stats = CV.BuildStats(content)
-    card.sections = {
-        gear        = CV.BuildGear(content),
-        talents     = CV.BuildTalents(content, function() if card.key then Card.Run("talents", card.key) end end),
-        pvp         = CV.BuildSection(content, L["PvP"]),
-        whereabouts = CV.BuildWhereabouts(content),
-        raiderio    = CV.BuildSection(content, L["Raider.IO"]),
-        withYou     = CV.BuildSection(content, L["With you"]),
-        note        = CV.BuildNote(content),
-        actions     = Card.BuildActions(content, { "whisper", "invite", "friend", "more" }, function() return card.key end),
-    }
     host.card = card
 end
 
@@ -401,18 +340,7 @@ function Card.Show(host, key)
     end
     card.key = key
     card.scroll:Show()
-    local width, model = bodyWidth(card), CD.Build(key)
-    card.model = model
-    local y = CV.Place(card.header, 0, CV.PaintHeader(card.header, model.verdict, width))
-    y = CV.Place(card.tags, y, CV.PaintTags(card.tags, key, model.verdict.tags, width))
-    y = CV.Place(card.tagLine, y, card.tagLineOpen and CV.BOX_H + 6 or 0)
-    y = CV.Place(card.stats, y, CV.PaintStats(card.stats, model.stats, width))
-    for _, id in ipairs(Card.SECTIONS) do
-        local sec, s = card.sections[id], CD.Section(model, id)
-        y = CV.Place(sec, y, s and PAINT[id](sec, s, width, key) or 0)
-    end
-    card.contentH = y
-    card.content:SetHeight(math.max(1, y))
+    card.scroller:SetContentHeight(CS.Paint(card, key, CD.Build(key), bodyWidth(card)))
 end
 
 --- Take the built card down (no person picked: something else has its place). Nothing when it is down.
