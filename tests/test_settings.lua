@@ -493,7 +493,7 @@ test("settings: the Party Summary and Tooltip pages lay their rows out as the mo
         .. " | For these groups: Dungeons, Raids, Open-world parties, Battlegrounds, Shortest group to ask about (minutes)"
         .. " | Tags: Tag Tank, Healer and DPS")
     assertEqual(table.concat(outline(NS, "tooltip"), " | "),
-        "Players you know: Show in unit tooltips, Show in combat, Only while holding"
+        "When to show: Show in unit tooltips, Show in combat, Only while holding"
         .. " | Lines: Rating, Tags, Note, Groups together, Last seen, Gear and talents, Raider.IO score")
 end)
 

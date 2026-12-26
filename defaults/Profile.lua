@@ -53,7 +53,7 @@ NS.defaults = {
         -- `minMinutes` the shortest one; `roleTags` tags each member with the role they had.
         party = { enabled = true, show = "window", dungeon = true, raid = true, world = true, battleground = true,
             minMinutes = 2, roleTags = true },
-        -- The unit tooltip's block about a known player (modules/UnitTip.lua): `combat` shows it in combat too,
+        -- The unit tooltip's block about a player (modules/UnitTip.lua): `combat` shows it in combat too,
         -- `modifier` is the key it waits for ("none", "shift", "ctrl", "alt"), and the rest are its lines.
         tooltip = { enabled = true, combat = true, modifier = "none", rating = true, tags = true, note = true,
             groups = true, seen = true, gear = true, raiderio = true },
