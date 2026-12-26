@@ -268,7 +268,7 @@ end
 
 -- ── an item's or a talent's own tooltip (a gear cell, a talent) ─────────────────────────────
 
--- `frame.link`'s tooltip with its `placeLine`, or `frame.spell`'s with its `rankLine`, placed as every body
+-- `frame.link`'s tooltip, or `frame.spell`'s with its `rankLine`, placed as every body
 -- element's is.
 local function showItem(frame)
     local tip = GameTooltip
@@ -276,10 +276,6 @@ local function showItem(frame)
     tip:SetOwner(frame, TipLib and "ANCHOR_NONE" or "ANCHOR_RIGHT")
     if frame.link then
         tip:SetHyperlink(frame.link)
-        if frame.placeLine then
-            local r, g, b = NS.SkinColor("text.accent")
-            tip:AddLine(frame.placeLine, r, g, b, true)
-        end
     else
         tip:SetSpellByID(frame.spell)
         if frame.rankLine then tip:AddLine(frame.rankLine, NS.SkinColor("text.accent")) end
@@ -318,7 +314,7 @@ local function kvLine(sec, i, keyW, width)
         row:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -(TITLE + (i - 1) * LINE))
         row.k, row.v = CV.Text(row, nil, "text.muted"), CV.Text(row)
         row.k:SetPoint("LEFT", row, "LEFT", 0, 0)
-        itemTip(row, lineTip)
+        NS.Tip.Attach(row, lineTip)
         sec.kv[i] = row
     end
     row:SetWidth(width - 2 * PAD)
@@ -329,7 +325,7 @@ local function kvLine(sec, i, keyW, width)
     return row
 end
 
---- Fill a section's lines from `list` ({ key, value, tip = string|nil, link = itemLink|nil }, a line with
+--- Fill a section's lines from `list` ({ key, value, tip = string|nil }, a line with
 --- no value skipped). Answers the section's height.
 --- @param sec table
 --- @param list table[]
@@ -344,7 +340,7 @@ function CV.PaintLines(sec, list, keyW, width)
             local row = kvLine(sec, n, keyW, width)
             row.k:SetText(kv[1])
             row.v:SetText(kv[2])
-            row.tip, row.link = kv.tip, kv.link
+            row.tip = kv.tip
             row:Show()
         end
     end

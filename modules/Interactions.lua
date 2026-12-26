@@ -30,7 +30,7 @@ local FILTERS = {
 }
 
 local window
-local filter, shownKey, shown = FILTERS[1], nil, {}   -- the choice, whose it is, and the lines it leaves
+local filter, shownKey = FILTERS[1], nil   -- the choice, and whose it is
 
 local function what(r) return r.how or WHAT[r.what] end
 
@@ -77,10 +77,9 @@ local function paint(f, _, key)
     local another = key ~= shownKey
     if another then filter, shownKey = FILTERS[1], key end
     for _, d in ipairs(FILTERS) do NS.UI.SetPrimary(f.filters[d.id], d == filter) end
-    local count
-    shown, count = gather(key)
+    local rows, count = gather(key)
     f.count:SetText(count)
-    NS.ModalList.Fill(f.table, shown, filter.none, another or f.listed ~= filter.id)
+    NS.ModalList.Fill(f.table, rows, filter.none, another or f.listed ~= filter.id)
     f.listed = filter.id
 end
 
@@ -98,7 +97,3 @@ I.Open, I.Close, I.IsShown, I.Key, I.Frame = window.Open, window.Close, window.I
 --- @param n number
 --- @return string
 function I.SightingsText(n) return n == 1 and L["1 sighting"] or L["%d sightings"]:format(n) end
-
---- The lines listed now (the suites read them): the rows of CardData.Interactions or CardData.Seen the choice leaves.
---- @return table[]
-function I.Shown() return shown end
