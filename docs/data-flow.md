@@ -92,7 +92,8 @@ whose item has an id but no link yet is `pending`: the client is asked to load t
 `Inspect.RETRIES` (5) times at most, while a unit still holds the GUID, each better read stored. After
 the last read the client's inspect is
 released. No reply within `Inspect.READY_TIMEOUT` (4 s) ends the flight. The stand-down releases an
-inspect in flight and forgets the queue.
+inspect in flight and forgets the queue. `Store.Forget` and `Store.Purge` drop what was asked for of that
+player, or of everyone (`Inspect.Forget`): one already sent is ignored when it is answered.
 
 **Whose figures.** The talent trees and PvP figures come from calls that name no player: they answer for
 the client's last inspect. The trees are read only while the last `INSPECT_READY` was this player's and

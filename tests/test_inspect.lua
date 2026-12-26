@@ -58,6 +58,65 @@ local function inCombat(on)
     M.InCombatLockdown = function() return on end
 end
 
+test("inspect_forget_drops_asked: Forget and Purge drop an inspect asked for, at any stage, and a new request stores", fresh(function(tick)
+    local function seen()
+        M.__units.target = unitRow()
+        NS.Capture.FromUnit("target", "target")
+    end
+    for _, how in ipairs({ "Forget", "Purge" }) do
+        for _, stage in ipairs({ "queued", "sent", "answered", "stored" }) do
+            Inspect.Reset()
+            tick(60)
+            seen()
+            M.__units.target.items[5] = nil
+            M.__units.target.ids = { [5] = 777 }   -- a slot still loading keeps the read going
+            Inspect.Request("target", true)
+            if stage ~= "queued" then Inspect.Pump() end
+            if stage == "answered" then NS.addon.OnInspectReady(NS.addon, "INSPECT_READY", "Player-1-0A") end
+            if stage == "stored" then ready("Player-1-0A") end
+            Store[how](DAE())
+            if stage == "sent" then NS.addon.OnInspectReady(NS.addon, "INSPECT_READY", "Player-1-0A") end
+            for _ = 1, 8 do
+                tick(1)
+                M.__fireTimers()
+            end
+            -- red under: a queue and a flight that outlive the person
+            assertEqual(Store.Person(DAE()), nil, how .. " while " .. stage)
+        end
+    end
+    Inspect.Reset()
+    tick(60)
+    seen()
+    M.__units.target.ids = { [5] = 777 }
+    Inspect.Request("target", true)
+    Inspect.Pump()
+    ready("Player-1-0A")
+    Store.Forget(DAE())
+    -- red under: a request that joins the forgotten read and stores nothing
+    Inspect.Request("target", true)
+    tick(5)
+    Inspect.Pump()
+    ready("Player-1-0A")
+    assertTrue(Store.Person(DAE()).inspect ~= nil, "asked again by hand: stored")
+end))
+
+test("inspect_other_character: a sighting of another character of the same name takes the old one's inspect away", fresh(function()
+    M.__units.target = unitRow()
+    Inspect.Request("target", true)
+    Inspect.Pump()
+    ready("Player-1-0A")
+    local p = Store.Person(DAE())
+    p.stats = { t = T0, p = "gc:81", guid = "Player-1-0A" }
+    NS.Capture.FromUnit("target", "target")
+    assertTrue(p.inspect ~= nil and p.stats ~= nil, "the same character keeps them")
+    M.__units.target = unitRow{ guid = "Player-1-0C", level = 10, class = "Mage", classToken = "MAGE" }
+    NS.Capture.FromUnit("target", "target")
+    assertEqual(p.guid, "Player-1-0C")
+    -- red under: a level 10 shown in the old character's gear
+    assertEqual(p.inspect, nil)
+    assertEqual(p.stats, nil)
+end))
+
 -- ── the plan's cases ────────────────────────────────────────────────────────────────────────
 
 test("inspect_queue_throttle", fresh(function(tick)

@@ -521,6 +521,8 @@ local function updateIdentity(p, name, realm, s)
     local news = put(p, "name", name)
     if not NS.Compat.RegionalNames() then news = put(p, "realm", realm or p.realm or ownRealm()) or news end
     local guid = plainText(s.guid)
+    -- another character of this name: the old one's gear, talents and statistics are not theirs
+    if guid and p.guid and p.guid ~= guid then p.inspect, p.stats = nil, nil end
     news = put(p, "guid", guid) or news
     news = put(p, "class", plainText(s.class)) or news
     news = put(p, "race", plainText(s.race)) or news
@@ -1350,6 +1352,7 @@ end
 function Store.Forget(key)
     local r = root()
     if type(key) ~= "string" or not (r.people[key] or r.sightings[key]) then return false end
+    if NS.Inspect then NS.Inspect.Forget(r.people[key] and r.people[key].guid or key) end
     dropPerson(r, key)
     changed(key)
     return true
@@ -1361,6 +1364,7 @@ end
 --- class, sex); their history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
 function Store.Purge()
     local r = root()
+    if NS.Inspect then NS.Inspect.Forget(nil) end
     local kept = {}
     for key, p in pairs(r.people) do
         if keeps(p) then

@@ -131,6 +131,8 @@ test("statistics_store: another character of the same name starts from nothing",
     local key = put({ [588] = 289, [98] = 1204 })
     local new = { name = "Sefa", realm = "Argent Dawn", guid = "Player-1-0C", class = "HUNTER" }
     Store.Record({ name = "Sefa", realm = "Argent Dawn", guid = new.guid, zone = "Durotar", source = "who", t = T0 + 1 })
+    assertEqual(Store.Statistics(key), nil, "gone with the sighting that showed who it is")
+    Store.SetInspect(new, { t = T0 + 1, ilvl = 20 })
     Store.SetStatistics(new, { t = T0 + 2, values = { [98] = 3 } })
     local s = Store.Statistics(key)
     -- red under: the old one's kills under the new one's name

@@ -131,9 +131,8 @@ be another build, so `ranksT` is when the ranks themselves were read, and the ta
 from before the ranks were read has none. Ranks naming a node or a choice the layout does not hold (a patch
 renumbered them) are not drawn.
 
-`guid` is the character the inspect was read from. A read of another GUID under the same name keeps nothing of
-the last inspect and drops the statistics; until then that inspect does not count as the new character's, so it
-does not hold back an automatic one. Absent from an older inspect, which is taken for the same character's.
+`guid` is the character the inspect was read from. A sighting or a read of another GUID under the
+same name drops the inspect and the statistics, so a new character never shows the old one's. Absent from an older inspect, which is taken for the same character's.
 
 **`talentLayouts[key]`** (`key` the class token on WoW Forever, `class:specID` on Retail) is
 `{ build, trees = {{name, icon}}, nodes = {{id, tree, col, row, max, spell, icon, entries}} }`: where each talent

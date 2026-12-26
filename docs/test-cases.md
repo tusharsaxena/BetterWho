@@ -159,8 +159,10 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
 
-### test_inspect.lua (27)
+### test_inspect.lua (29)
 
+- inspect_forget_drops_asked: Forget and Purge drop an inspect asked for, at any stage, and a new request stores
+- inspect_other_character: a sighting of another character of the same name takes the old one's inspect away
 - inspect_queue_throttle
 - inspect_skips_in_combat
 - inspect_stores_on_person
@@ -925,7 +927,7 @@ Total.
 | test_capture.lua | 16 |
 | test_storeclean.lua | 8 |
 | test_groups.lua | 12 |
-| test_inspect.lua | 27 |
+| test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_stats.lua | 18 |
 | test_statistics.lua | 15 |
@@ -975,4 +977,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **721** |
+| **Total** | **723** |

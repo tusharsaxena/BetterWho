@@ -601,7 +601,7 @@ function Inspect.Request(unit, manual)
     if not (who and who.guid) then return nil end
     local guid = who.guid
     counters.requested = counters.requested + 1
-    local mine = inFlight and inFlight.guid == guid
+    local mine = inFlight and inFlight.guid == guid and not inFlight.dropped
     if not manual then
         local refusal = autoRefusal(who)
         -- the flight's own first read is what makes its player fresh
@@ -616,6 +616,32 @@ function Inspect.Request(unit, manual)
     end
     if enqueue(guid, unit, manual) then schedulePump(0) end
     return "queued"
+end
+
+local function without(list, guid)
+    local out = {}
+    for _, job in ipairs(list) do
+        if job.guid ~= guid then out[#out + 1] = job end
+    end
+    return out
+end
+
+--- Drop every inspect asked for of the player `guid` (nil: of everyone), for Store.Forget and Store.Purge,
+--- so none stores the person again. One sent and not answered stays in flight, `dropped`, until its
+--- INSPECT_READY or timeout, since that answer is still to come.
+--- @param guid string|nil
+function Inspect.Forget(guid)
+    queue, nearby = guid and without(queue, guid) or {}, guid and without(nearby, guid) or {}
+    for name in pairs(timers) do
+        if name == "read:" .. (guid or "") or (not guid and name:find("^read:")) then cancel(name) end
+    end
+    if not inFlight or (guid and inFlight.guid ~= guid) then return end
+    if not inFlight.readyAt then
+        inFlight.dropped = true
+        return
+    end
+    endFlight()
+    schedulePump(0)
 end
 
 --- NotifyInspect was called (the hook). Anyone's call restarts the spacing; another's call while
@@ -685,7 +711,7 @@ addon.OnInspectReady = function(_, _, guid)
         f.readyAt = f.readyAt or Inspect.now()
         cancel("ready")
     end
-    local unit = unitFor(guid, f and f.unit)
+    local unit = not (f and f.dropped) and unitFor(guid, f and f.unit)
     if not unit then
         if f then endFlight() schedulePump(0) end
         return
