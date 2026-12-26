@@ -191,6 +191,44 @@ test("testsim_group: a dungeon run opens entries, names the dungeon, records loo
     assertTrue(tank.inspect and next(tank.inspect.items) ~= nil, "the tank's gear from the inspect")
 end))
 
+test("testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
+    for _ = 1, 30 do
+        local s = NS.Sim:Step()
+        for _ = 1, 4 do
+            -- in the order the client's clock runs them: an answer before the time-out for it
+            table.sort(M.__timers, function(a, b) return (a.delay or 0) < (b.delay or 0) end)
+            M.__fireTimers()
+        end
+        if not s then break end
+    end
+    local p = NS.SimHost.World().people[5]
+    local w = NS.TestData.Who(p)
+    local key = Store.Key(w.name, w.realm)
+    local person, talents = Store.Person(key), NS.Talents.For(key)
+    assertEqual(person.inspect.pvp.kills, NS.TestData.Figures(p).pvp.kills)
+    -- the same build test mode writes by hand
+    local _, set = NS.SampleTalents.Set(p.classFile, p.specID)
+    local want = NS.SampleTalents.Layout(set, person.inspect.trees)
+    assertEqual(#Store.TalentLayout((NS.SampleTalents.Set(p.classFile, p.specID)), true).nodes, #want.nodes)
+    local at = {}
+    for _, n in ipairs(want.nodes) do at[n.id] = n end
+    for _, n in ipairs(Store.TalentLayout((NS.SampleTalents.Set(p.classFile, p.specID)), true).nodes) do
+        assertEqual(n.tree .. ":" .. n.col .. ":" .. n.row .. ":" .. n.spell,
+            at[n.id].tree .. ":" .. at[n.id].col .. ":" .. at[n.id].row .. ":" .. at[n.id].spell)
+    end
+    for i, tree in ipairs(talents.trees) do
+        assertTrue(#tree.nodes > 0, "tree " .. i)
+    end
+    local stats = Store.Statistics(key)
+    for id, n in pairs(NS.TestData.Statistics(p)) do
+        if n >= 1 then assertEqual(stats.values[id], n, "statistic " .. id) end
+    end
+    -- red under: the boss list a session read kept for the real ones
+    NS.Sim:Stop()
+    assertEqual(NS.InspectStats.Counters().queued, 0)
+end))
+
 test("testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)", session(function()
     for _, name in ipairs(NS.SimHost.SCENARIOS.names) do
         local before = dump(_G.BetterWhoDB)

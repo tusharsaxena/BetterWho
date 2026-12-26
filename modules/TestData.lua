@@ -9,7 +9,9 @@ local _, NS = ...
 -- so the Insights heatmap shades; gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
 -- inspect from before slots were kept (TD.OLD_INSPECT); titles before and after a name, one too long for
 -- the header, guild ranks, the talent split and PvP figures this client gives and on Retail a Mythic+
--- rating, with one inspected person who has none of it (TD.PLAIN); and a stranger (TD.Stranger), the last row of the
+-- rating, statistics and boss kills, with one inspected person who has none of it (TD.PLAIN); every talent's
+-- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
+-- one person with more groups and loot than the interactions window shows at once (TD.LOOTER); and a stranger (TD.Stranger), the last row of the
 -- sample search, whom the store has never seen, so their card is the short one.
 --
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
@@ -39,7 +41,9 @@ local _, NS = ...
 -- items both clients still hold, so a Gear slot's item tooltip shows the item the row names. The
 -- item levels are sample numbers per client. The talents are real trees by name (TREES on WoW Forever; on
 -- Retail the client's own class and spec, and HERO's hero tree), their points sample numbers that add up to
--- what the person's level has; so are the PvP figures. There is no loadout string: a made-up one would fail
+-- what the person's level has; so are the PvP figures. The ranks are spent over the class's own nodes (modules/SampleTalents.lua), and the
+-- statistics are the client's own ids (defaults/Statistics.lua, TD.BOSSES) with sample counts. There is no
+-- loadout string: a made-up one would fail
 -- to import.
 
 NS.TestData = NS.TestData or {}
@@ -54,7 +58,9 @@ TD.SEARCH_ROWS = 24    -- people the sample /who search found, the stranger besi
 TD.PENDING = 5         -- the person whose last inspect still waits for an item (TD.PENDING_SLOT)
 TD.PENDING_SLOT = 15
 TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states, and no figures
-TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures or rating
+TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures, rating or statistics
+TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older
+TD.LOOTER = 3          -- the person with the most groups and loot
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
 TD.GUILDS = { "Sample Company", "Mock Brigade", "Sample Wardens", "" }
@@ -84,6 +90,8 @@ TD.ZONES = {
 }
 TD.BUSY_ZONES = 6
 TD.DUNGEON = "The Deadmines"
+TD.DUNGEON_SUB = "Ironclad Cove"
+TD.OTHER_DUNGEON = "Stratholme"
 TD.DIFFICULTY = "Normal"
 
 -- The hours (local) people are seen at: mostly evenings, a few by day, none in the small hours.
@@ -135,6 +143,21 @@ local HERO = {
     [1467] = "Scalecommander", [1468] = "Chronowarden", [1473] = "Chronowarden",
 }
 TD.POINTS = { class = 34, spec = 34, hero = 13, heroFrom = 71 }   -- Retail's at the cap, and the level hero talents start
+
+-- Boss statistics of each client (defaults/Statistics.lua's `bosses` category): real ids.
+TD.BOSSES = {
+    retail = { 41293, 41294, 41295, 61215, 61273, 61277, 61281, 61285, 61289, 61293, 61297, 61301, 61475, 61650, 61656 },
+    forever = { 1092, 1094, 1095, 1096, 1098, 6137, 6140, 6142, 6143, 6144, 6786, 15028, 15030, 63570 },
+}
+-- A sample figure of each statistic at the cap, by its id (defaults/Statistics.lua; money in copper). A pair's
+-- first is the won ones.
+local FIGURE = {
+    [328] = 48127312, [98] = 1204, [1197] = 41873, [107] = 31770, [588] = 289, [840] = 41, [839] = 77,
+    [319] = 12, [320] = 9, [932] = 164, [933] = 58, [934] = 23, [64184] = 31,
+}
+-- The skills one person has: two crafts, then the three anyone can learn.
+local CRAFTS = { 1527, 1532, 1535, 1544, 1538, 1539, 1536, 1537, 1541, 1542 }
+local SECONDARY = { 1524, 281, 1519 }
 
 local QUALITY_HEX = { [3] = "ff0070dd", [4] = "ffa335ee", [5] = "ffff8000" }
 -- A sample item level per client: a base, plus one per slot worn.
@@ -230,14 +253,50 @@ local function ratings(p)
         shuffle = p.i % 3 == 0 and 1750 or nil, blitz = p.i % 5 == 0 and 1610 or nil }
 end
 
--- What an inspect of `p` answers besides the gear, laid on the read `data`, as this client gives it.
-local function figures(p, data)
-    if p.i == TD.PLAIN or p.i == TD.OLD_INSPECT then return data end
+-- Whether an inspect of `p` brought nothing but the gear.
+local function bare(p) return p.i == TD.PLAIN or p.i == TD.OLD_INSPECT end
+
+--- What an inspect of the sample person `p` answers besides the gear, as this client gives it: { trees, pvp }, the
+--- shapes of NS.Compat.InspectTrees and InspectPvP, empty for someone with none.
+--- @param p table
+--- @return table
+function TD.Figures(p)
+    if bare(p) then return {} end
     local retail = client() == "retail"
-    data.trees = (retail and retailTrees or foreverTrees)(p)
-    data.pvp = { kills = p.i * 613 % 9000, honor = retail and 10 + p.i * 13 % 400 or p.i * 3 % 15,
-        ratings = retail and ratings(p) or nil }
-    return data
+    return {
+        trees = (retail and retailTrees or foreverTrees)(p),
+        pvp = { kills = p.i * 613 % 9000, honor = retail and 10 + p.i * 13 % 400 or p.i * 3 % 15,
+            ratings = retail and ratings(p) or nil },
+    }
+end
+
+--- The statistics of the sample person `p`, { [id] = n } by this client's own ids, or nil for someone with none.
+--- @param p table
+--- @return table|nil
+function TD.Statistics(p)
+    if bare(p) then return nil end
+    local out, share = {}, p.level / NS.Compat.MaxLevel() * (60 + p.i * 17 % 70) / 100
+    for _, row in ipairs(NS.Statistics.Config().rows) do
+        for _, id in ipairs({ row.id, row.played or row.lost }) do
+            if FIGURE[id] then out[id] = math.floor(FIGURE[id] * share) end
+        end
+    end
+    local skill = math.min(300, p.level * 5)
+    for n = 0, 1 do out[CRAFTS[(p.i + n * 3) % #CRAFTS + 1]] = skill end
+    for n, id in ipairs(SECONDARY) do out[id] = math.floor(skill / n) end
+    for n, id in ipairs(TD.BOSSES[client()]) do
+        out[id] = math.floor((p.i * 7 + n * 11) % 24 * share)
+    end
+    return out
+end
+
+-- The ranks of `p`'s split `trees`, packed, their class's layout kept on the way; nil for a class with no set.
+local function ranksOf(Store, p, trees)
+    if not trees or p.i == TD.SPLIT_ONLY then return nil end
+    local key, set = NS.SampleTalents.Set(p.classFile, p.specID)
+    if not key then return nil end
+    if not Store.TalentLayout(key, true) then Store.SetTalentLayout(key, NS.SampleTalents.Layout(set, trees)) end
+    return NS.SampleTalents.Pack(set, NS.SampleTalents.Ranks(set, trees))
 end
 
 --- The sample people in order: the five protagonists, then `crowd` of the library's crowd (default
@@ -331,19 +390,38 @@ local function sightings(Store, p, now, seers)
     end
 end
 
--- The groups with you: protagonists 2 to 5 ran the dungeon twice, the crowd's first three once, and
--- each run left loot on the first members.
+-- The groups with you, oldest first: who was in each (a person's `i`), where, and how many items TD.LOOTER took;
+-- the first two members beside them took one each. `old` is an entry from before places were kept.
+local RUNS = {
+    { days = 20, members = { 3 }, place = { zone = TD.ZONES[4][1], sub = TD.ZONES[4][2] }, loot = 3 },
+    { days = 16, members = { 3, 5 }, place = { zone = TD.ZONES[12][1], instance = TD.OTHER_DUNGEON }, loot = 12 },
+    { days = 9, members = { 2, 3, 4, 5, 6, 7 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON }, loot = 1, old = true },
+    { days = 5, members = { 3, 4 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON, sub = TD.DUNGEON_SUB }, loot = 9 },
+    { days = 2, members = { 2, 3, 4, 5 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON, sub = TD.DUNGEON_SUB }, loot = 2 },
+}
+
+-- The items member number `m` of `run`, the person `i`, took while `key`'s entry is open.
+local function lootOf(Store, key, run, at, m, i)
+    local n = i == TD.LOOTER and run.loot or m <= 2 and 1 or 0
+    local where = run.old and {} or { run.place.instance or run.place.zone, run.place.sub }
+    for k = 1, n do
+        -- every third item in the entrance, outside the sub-zone
+        Store.GroupLoot(key, at + 150 * k, TD.Link(TD.GEAR[(run.days + m + k) % #TD.GEAR + 1]), where[1],
+            k % 3 ~= 0 and where[2] or nil)
+    end
+end
+
 local function groups(Store, people, now)
-    local runs = { { at = now - DAY * 9, members = { 2, 3, 4, 5, 6, 7 } }, { at = now - DAY * 2, members = { 2, 3, 4, 5 } } }
-    for r, run in ipairs(runs) do
+    for _, run in ipairs(RUNS) do
+        local at = now - DAY * run.days
         for m, i in ipairs(run.members) do
-            local p = people[i]
-            local key = Store.OpenGroup(who(p), run.at, { zone = TD.ZONES[1][1], instance = TD.DUNGEON,
-                difficulty = TD.DIFFICULTY })
-            if key and m <= 2 then
-                Store.GroupLoot(key, run.at + 900 * m, TD.Link(TD.GEAR[(r + m) % #TD.GEAR + 1]))
+            local place = { difficulty = run.place.instance and TD.DIFFICULTY or nil }
+            for k, v in pairs(run.place) do place[k] = v end
+            local key = Store.OpenGroup(who(people[i]), at, place)
+            if key then
+                lootOf(Store, key, run, at, m, i)
+                Store.CloseGroup(key, at + 2400)
             end
-            if key then Store.CloseGroup(key, run.at + 2400) end
         end
     end
 end
@@ -361,8 +439,12 @@ local function gear(Store, people, now)
             end
             if p.i == TD.PENDING then slots[TD.PENDING_SLOT] = "pending" end
             if p.i == TD.OLD_INSPECT then slots = nil end
-            Store.SetInspect(who(p, { mplus = p.mplus }), figures(p, { t = now - HOUR * (p.i % 12 + 1),
-                ilvl = base + worn, items = items, slots = slots, spec = p.specID }))
+            local t, more, stats = now - HOUR * (p.i % 12 + 1), TD.Figures(p), TD.Statistics(p)
+            Store.SetInspect(who(p, { mplus = p.mplus }), { t = t, ilvl = base + worn, items = items, slots = slots,
+                spec = p.specID, trees = more.trees, ranks = ranksOf(Store, p, more.trees), pvp = more.pvp })
+            if stats then
+                Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = stats })
+            end
         end
     end
 end
@@ -407,10 +489,16 @@ local function saved(people, now, maxLevel)
         S.SetOption(b.id, "remind", true)
     end
     local priest = NS.Compat.ClassName("PRIEST") or "Priest"
-    S.NoteRecent(('g-"%s"'):format(TD.LONG_GUILD), now - DAY * 2)
-    S.NoteRecent(('%d c-"%s"%s%d c-"%s"'):format(maxLevel, priest, S.SEP, maxLevel, mage), now - HOUR * 7)
-    S.NoteRecent(('z-"%s"'):format(TD.ZONES[4][1]), now - HOUR)
-    S.NoteRecent(('c-"%s" 40-45'):format(mage), now - 1200)
+    -- each with how many it found; the third was stopped at the cap
+    local function recent(text, t, found, partial)
+        S.NoteRecent(text, t)
+        local r = S.Recent()[1]
+        r.found, r.partial = found, partial
+    end
+    recent(('g-"%s"'):format(TD.LONG_GUILD), now - DAY * 2, 1)
+    recent(('%d c-"%s"%s%d c-"%s"'):format(maxLevel, priest, S.SEP, maxLevel, mage), now - HOUR * 7, 17)
+    recent(('z-"%s"'):format(TD.ZONES[4][1]), now - HOUR, 50, true)
+    recent(('c-"%s" 40-45'):format(mage), now - 1200, 3)
 end
 
 --- The sample /who search: rows in Runner.Results' shape (the people in the search's zone, online

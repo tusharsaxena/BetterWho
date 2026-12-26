@@ -14,8 +14,8 @@ local addonName, NS = ...
 -- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey), and the player's own class
 -- (PlayerClass), are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
--- (Classes, ClassName, ClassColor, MaxLevel), the card's item and spec reads (SpecName, SpecIcon, ItemIcon,
--- QualityColor), the menu registration (ModifyMenus), the client's GlobalStrings
+-- (Classes, ClassName, ClassColor, MaxLevel), the card's item, spec and spell reads (SpecName, SpecIcon,
+-- SpellIcon, ItemIcon, QualityColor), the menu registration (ModifyMenus), the client's GlobalStrings
 -- (GlobalString), the hooks' installs (HookNotifyInspect, HookComparison, HookSetItemRef, HookApplicantMember),
 -- the client's names of statistics (StatisticName) and Blizzard's /who surfaces
 -- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter). The /who reads (SendWho,
@@ -31,8 +31,8 @@ local addonName, NS = ...
 --
 -- GUARDED. Every outward member answers the guard while a session runs, never the client, so a
 -- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*): the /who
--- query and its routing (the scenario's provider records the query instead), the inspect request, its
--- release, the item load request and the statistics' comparison (never asked for, so none is waited for), and the card's and the recruiting view's actions, which print one line instead.
+-- query and its routing, the inspect request and the statistics' comparison (the scenario's providers answer
+-- those instead), the releases, the item load request, and the card's and the recruiting view's actions, which print one line instead.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.
@@ -50,7 +50,7 @@ local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
   RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true, PlayerClass = true,
   IsSecret = true, Classes = true, ClassName = true, ClassColor = true, MaxLevel = true, ModifyMenus = true,
-  SpecName = true, SpecIcon = true, StatisticName = true, ItemIcon = true, QualityColor = true,
+  SpecName = true, SpecIcon = true, SpellIcon = true, StatisticName = true, ItemIcon = true, QualityColor = true,
   GlobalString = true, HookNotifyInspect = true, HookComparison = true, HookSetItemRef = true, HookApplicantMember = true,
   WhoListFrames = true, SlashWho = true, SetSlashWho = true, WhoListDisabled = true, AddChatFilter = true,
 }

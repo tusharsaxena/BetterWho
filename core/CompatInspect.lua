@@ -395,6 +395,14 @@ function Compat.InspectNodeCurrency(config, id)
   return first and plainNumber(first.ID) or nil
 end
 
+--- A spell's icon, or nil: a secret, none or no API.
+--- @param spell number
+--- @return number|string|nil
+function Compat.SpellIcon(spell)
+  local icon = ask(member(_G.C_Spell, "GetSpellTexture"), spell)
+  return plainNumber(icon) or plainText(icon)
+end
+
 --- The spell of one entry of a node, and its icon; nil for an entry that is no spell.
 --- @param config number
 --- @param entryID number
@@ -406,8 +414,7 @@ function Compat.InspectEntry(config, entryID)
   local info = def and readable(ask(member(traits, "GetDefinitionInfo"), def))
   local spell = info and (plainNumber(info.spellID) or plainNumber(info.overriddenSpellID))
   if not spell then return nil end
-  local icon = plainNumber(info.overrideIcon) or ask(member(_G.C_Spell, "GetSpellTexture"), spell)
-  return spell, plainNumber(icon) or plainText(icon)
+  return spell, plainNumber(info.overrideIcon) or Compat.SpellIcon(spell)
 end
 
 -- ── the inspected player's PvP figures ───────────────────────────────────────────────────────
