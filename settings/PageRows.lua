@@ -349,7 +349,7 @@ NS.RegisterSchemaRows({
     { path = "capture.zones", page = "capture", group = PR.ZONES_TAB, type = "map", skipRender = true,
       default = C.zones,
       label = L["Never record in these zones"],
-      desc = L["The zones where nothing is recorded, by name. Default: none."] },
+      desc = L["The zones where nobody is recorded, by name. Groups with you are still kept. Default: none."] },
 
     -- Search > General: the typed /who and the search's wait (spec §3.1, §3.6, §4.2).
     { path = "hooks.who", page = "search", group = GENERAL, type = "bool", default = H.who,

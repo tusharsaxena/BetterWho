@@ -128,6 +128,36 @@ test("contacts_skipped: secrets, a game master, Battle.net, yourself and a stood
     assertEqual(#w.list(), 1)
 end))
 
+test("contacts_never_zone: nothing is kept in a zone never recorded, and a capital's choice leaves contacts alone", world(function(w)
+    local Store = w.NS.Store
+    local function all()
+        w.whisper(IN, NAME, A)
+        w.whisper(OUT, NAME, A)
+        w.m.__fireEvent("PARTY_INVITE_REQUEST", NAME, false, false, false, false, false, false, A, false)
+        w.m.__fireEvent("CHAT_MSG_SYSTEM", "You have invited " .. NAME .. " to join your group.")
+        w.m.__units.NPC = { name = "Dae'gun", realm = SECOND, guid = A, class = "Warrior", classToken = "WARRIOR" }
+        w.m.__fireEvent("TRADE_SHOW")
+        w.m.__fireEvent("DUEL_REQUESTED", NAME)
+        w.duel(NAME)
+    end
+    w.NS.SetByPath("capture.zones", { "Westfall" })
+    all()
+    -- red under: a stranger who whispers made a person of the history there
+    assertEqual(Store.Stats().people, 0)
+    w.m.__context.zone = "Durotar"
+    w.whisper(IN, NAME, A)
+    assertEqual(#w.list(), 1)
+    w.m.__context.zone = "Westfall"
+    w.tick(3600)
+    all()
+    assertEqual(#w.list(), 1, "nor of someone known")
+    w.NS.SetByPath("capture.zones", {})
+    w.NS.SetByPath("capture.cities", "lookups")
+    w.m.__context.zone = "Orgrimmar"
+    w.whisper(IN, NAME, A)
+    assertEqual(#w.list(), 2)
+end))
+
 test("contacts_invites: one sent once the client says so, one received with who sent it", world(function(w)
     w.m.__fireEvent("CHAT_MSG_SYSTEM", "You have invited " .. NAME .. " to join your group.")
     w.m.__fireEvent("CHAT_MSG_SYSTEM", "Nobody is named " .. NAME .. ".")

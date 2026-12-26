@@ -102,7 +102,7 @@ Each full pass ends with `NS.MSG.GROUP_SYNCED`, which the party summary follows.
 time, the way it went and the player's zone. What the player sends is read after the fact: the whisper's own echo, the
 client's line that an invite went out, and a post-hook on `StartDuel`. The text of a whisper is never looked at.
 Within `NS.Store.CONTACT_BURST` (5 minutes) of the last, the next whisper with the same person is counted on the same
-entry. Someone unknown is made with what the GUID tells of them, and it is no sighting: *Seen* does not rise.
+entry. In a zone never recorded nothing is kept, of anyone (`NS.Capture.IsExcludedFor`, by hand: the list alone). Someone unknown is made with what the GUID tells of them, and it is no sighting: *Seen* does not rise.
 A stood-down addon keeps none, and while a simulation runs only the scenario's own count.
 
 `NS.CardData.Interactions` puts the groups and the contacts in one list, newest first: the cards show three, and their
@@ -228,7 +228,8 @@ It is one timer, and it stops once each is read or gone, in combat, with the swi
 target is given up after `When.TARGET_LOOKS` (10), and a player whose inspects stored nothing or ended with an item still
 loading `When.MISSES` (5) times running is left to the next of those moments. A look asks for inspects alone, never for
 the statistics of someone whose inspect is fresh. A target the store does not know is not inspected by itself where a
-target is not recorded, since the inspect would make them known.
+target is not recorded, since the inspect would make them known. One made by hand makes them known, but in a zone never
+recorded it goes to `NS.Store.ShowInspect`, which holds that one player in memory for the cards and saves nothing.
 
 **Whose figures.** The talent trees and PvP figures come from calls that name no player: they answer for
 the client's last inspect. The trees are read only while the last `INSPECT_READY` was this player's and

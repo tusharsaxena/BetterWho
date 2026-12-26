@@ -661,12 +661,17 @@ end
 -- ── reads ────────────────────────────────────────────────────────────────────────────────────
 
 --- The person summary for `key`, or nil. The live table: read it, never write it (the setters below
---- are the only writers). Shape: docs/schema.md.
+--- are the only writers). Shape: docs/schema.md. For someone the history does not know it is the guest,
+--- who is shown and not kept (modules/StoreInspect.lua).
 --- @param key string
 --- @return table|nil
 function Store.Person(key)
     if type(key) ~= "string" then return nil end
-    return root().people[key]
+    local r = root()
+    local p = r.people[key]
+    if p then return p end
+    local g = Store.__parts.guestRoot(r, key)
+    return g and g.people[key] or nil
 end
 
 --- The key a GUID was last seen under, or nil.
@@ -1309,10 +1314,11 @@ end
 --- @param key string
 --- @return boolean
 function Store.Forget(key)
-    local r = root()
-    if type(key) ~= "string" or not (r.people[key] or r.sightings[key]) then return false end
-    if NS.Inspect then NS.Inspect.Forget(r.people[key] and r.people[key].guid or key) end
+    local r, p = root(), Store.Person(key)
+    if type(key) ~= "string" or not (p or r.sightings[key]) then return false end
+    if NS.Inspect then NS.Inspect.Forget(p and p.guid or key) end
     dropPerson(r, key)
+    Store.__parts.dropGuest(key)
     changed(key)
     return true
 end
@@ -1342,6 +1348,7 @@ function Store.Purge()
     rosters[r] = nil   -- rebuilt from the kept people on its next need
     pruneState = nil
     Store.__parts.dropNear(r, nil)
+    Store.__parts.dropGuest(nil)
     changed(nil)
 end
 

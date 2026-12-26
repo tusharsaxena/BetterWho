@@ -31,7 +31,7 @@ theme, and a retired number is never reused.
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
-| CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
+| CAPTURE-1..7 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps |
 | GROUPS-1..6 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..30 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
@@ -1555,6 +1555,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** In a capital city join a group, inspect a player by hand, and run a `/who` for the city.
 - **Expect:** All of them are recorded there: by default only nameplates are left out.
+- **Result:**
+
+### CAPTURE-7
+
+- **Client:** Both
+- **Do:** Add the zone you stand in to Capture > *Never record* and read the text above the list. With a player you have never met: press *Look up your target* on them, let them whisper you, trade with you and ask you for a duel. Then inspect a player you already know from their card. Look at History, `/reload`, and look again. Join a group with the first player, then take the zone off the list.
+- **Expect:** The popup shows the stranger's gear, talents and statistics a moment later. They are in no list, and after the `/reload` their card is the never-seen one, with no whisper, trade or duel. The known player's gear is up to date. Once grouped the first player is in the history with that group. The text said all of this.
 - **Result:**
 
 ## Groups

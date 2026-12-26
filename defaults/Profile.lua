@@ -31,7 +31,8 @@ NS.defaults = {
         -- Where capture is on (modules/Capture.lua, spec §6.4): `who` records /who rows, `world`
         -- every unit source (nameplates, target, mouseover, group, inspect), `cities` who
         -- of them in a capital city (defaults/Capitals.lua): "all", "skipPlates" (everyone but nameplates) or
-        -- "lookups" (only a /who and what the player asks for by hand), and `zones` lists the zones never recorded, by name.
+        -- "lookups" (only a /who and what the player asks for by hand), and `zones` lists the zones never recorded, by name
+        -- (no sighting, no contact and no stranger's inspect; groups with you are kept).
         -- `inspect` inspects the target and group members by itself, out of combat (modules/Inspect.lua;
         -- the card's Inspect asks whatever it says), and `inspectNearby`, under it, the players on
         -- nameplates and under the mouse too, when nothing else waits. `statistics` reads an inspected

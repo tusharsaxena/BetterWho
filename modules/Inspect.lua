@@ -90,7 +90,8 @@ local _, NS = ...
 -- COSTS. Memory only besides the stored read: the queue and the flight. modules/Capture.lua records
 -- the inspect's sighting from the same INSPECT_READY; this module never records sightings. The
 -- inspect of a player already known is stored whatever the sighting exclusions say (they gate sightings, as
--- for groups), but only one made by hand (ByHand) makes a new person where a target is not recorded.
+-- for groups). An automatic one of a stranger is not made where a target is not recorded; one made by hand (ByHand)
+-- makes them known, but in a zone never recorded it is only shown (Store.ShowInspect).
 --
 -- THE EDGE. INSPECT_READY, INSPECT_HONOR_UPDATE, NAME_PLATE_UNIT_ADDED,
 -- UPDATE_MOUSEOVER_UNIT and PLAYER_REGEN_ENABLED are NS.FEATURE_EVENTS rows, shared with the other modules' rows through core/BetterWho.lua's
@@ -365,15 +366,25 @@ local function noteStored(rd)
     NS.Capture.SchedulePrune()
 end
 
--- Store what the read `rd` knows so far on the player `who`.
+-- Whether the read `rd` of the player `who` is shown and not kept: a stranger's in a zone never recorded, and all of
+-- that read, wherever it ends.
+local function isGuest(rd, who)
+    if NS.Store.LastInspect(rd.guid, NS.Store.Key(who.name, who.realm)) then return false end
+    rd.guest = rd.guest or (not rd.stored and NS.Capture.IsExcludedFor((NS.Compat.ZoneText()), "inspect", true))
+    return rd.guest
+end
+
+-- Store what the read `rd` knows so far on the player `who`, or show it (isGuest).
 local function store(rd, who)
-    if rd.stored and not select(2, NS.Store.LastInspect(rd.guid)) then return end   -- FORGOTTEN MEANWHILE
-    local key = NS.Store.SetInspect(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
+    local guest = isGuest(rd, who)
+    if rd.stored and not guest and not select(2, NS.Store.LastInspect(rd.guid)) then return end   -- FORGOTTEN MEANWHILE
+    local set = guest and NS.Store.ShowInspect or NS.Store.SetInspect
+    local key = set(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
         ids = rd.ids, spec = rd.spec, talents = rd.talents, trees = rd.trees, ranks = rd.ranks, pvp = rd.pvp,
         nearby = rd.nearby })
     if key and not rd.stored then noteStored(rd) end
     NS.Debug(TAG, "read %s (try %d): %s, %d slots pending", tostring(key or rd.guid), rd.tries,
-        key and "stored" or "nothing to store", countSlots(rd.slots, "pending"))
+        key and (guest and "shown" or "stored") or "nothing to store", countSlots(rd.slots, "pending"))
 end
 
 -- Read `unit` (which holds the read's GUID) and store what is better than before.

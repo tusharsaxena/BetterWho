@@ -26,8 +26,8 @@
 | `tooltip.rating`, `tooltip.tags`, `tooltip.note`, `tooltip.groups`, `tooltip.seen`, `tooltip.gear`, `tooltip.raiderio` | `true` each | the switches under *Lines*, one a line (the Raider.IO score's row on Retail only). Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
 | `capture.who`, `capture.world` | `true`, `true` | Capture > General's two Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source |
-| `capture.cities` | `"skipPlates"` | Capture > General's *In capital cities* (`"all"` Everyone, `"skipPlates"` Everyone but nameplates, `"lookups"` Only players you look up); read by `NS.Capture.IsExcludedFor` for the zones of `defaults/Capitals.lua`. A `/who` row, a look-up and an inspect by hand are recorded there whatever it says; the zones never recorded still rule them all |
-| `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua` |
+| `capture.cities` | `"skipPlates"` | Capture > General's *In capital cities* (`"all"` Everyone, `"skipPlates"` Everyone but nameplates, `"lookups"` Only players you look up); read by `NS.Capture.IsExcludedFor` for the zones of `defaults/Capitals.lua`. A `/who` row, a look-up and an inspect by hand are recorded there whatever it says; in a zone never recorded none of them records anybody new. Contacts do not ask it |
+| `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua`. There no sighting is stored, no contact is kept (`modules/Contacts.lua`), and an inspect of a stranger is shown from memory and not kept (`NS.Store.ShowInspect`). Someone already known is still updated by an inspect, and groups with you are kept |
 | `capture.inspect` | `true` | Card > Gear's *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
 | `capture.inspectNearby` | `true` | Card > Gear's *Inspect nearby players*, under *Inspect automatically*: the players on nameplates and under the mouse too, when no other inspect waits; with `capture.inspect` and `capture.world` cached as one flag, `NS.Inspect.NEARBY_ON`, by `NS.PageRows.ApplyCache` (each row's onChange), which `NS.Inspect.Nearby` reads |
 | `capture.statistics` | `true` | Card > Gear's *Read statistics when inspecting*, under *Inspect automatically*: after each inspect, the player's statistics through the game's achievement comparison; read by `modules/InspectStats.lua` |
@@ -164,6 +164,10 @@ specialization, the split and the loadout string (where both reads have one) are
 be another build, so `ranksT` is when the ranks themselves were read, and the talents are dated by it. An inspect
 from before the ranks were read has none. Ranks naming a node or a choice the layout does not hold (a patch
 renumbered them) are not drawn.
+
+An inspect made by hand of a stranger in a zone never recorded is in no table here: the store holds the last such player
+in memory (`NS.Store.ShowInspect`, `modules/StoreInspect.lua`), with their statistics, and `NS.Store.Person` answers them
+to the cards until the next one, *Forget player*, *Purge all history* or the end of the session.
 
 `guid` is the character the inspect was read from. A sighting or a read of another GUID under the
 same name drops the inspect and the statistics, so a new character never shows the old one's. Absent from an older inspect, which is taken for the same character's.

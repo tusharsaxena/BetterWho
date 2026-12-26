@@ -15,6 +15,9 @@ local _, NS = ...
 --   duel     DUEL_REQUESTED and DUEL_TO_THE_DEATH_REQUESTED (received), and a post-hook on StartDuel (sent). A
 --            name typed after /duel counts only for someone already known: it may be misspelled.
 --
+-- WHERE NOTHING IS RECORDED. In a zone on the never-record list no contact is kept, of anyone. *In capital cities*
+-- says nothing of contacts.
+--
 -- SECRETS. A chat lockdown makes a whisper's name and GUID secret: that one is not kept. A name that is plain is
 -- enough without its GUID; the GUID adds the class, the race and, for a bare name on Retail, the realm.
 --
@@ -40,6 +43,7 @@ end
 
 local function keep(who, kind, out, knownOnly)
     local zone, sub = NS.Compat.ZoneText()
+    if NS.Capture.IsExcludedFor(zone, kind, true) then return end   -- by hand: the never-record list alone
     if NS.Store.AddContact(who, { t = NS.Groups.now(), kind = kind, out = out, zone = zone, sub = sub,
         knownOnly = knownOnly }) then
         kept = kept + 1
