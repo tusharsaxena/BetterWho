@@ -891,12 +891,13 @@ Total.
 - launcher: the menu is Enabled, Locked, Test mode, Sim mode, Show window in that order (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
 
-### test_keybinds.lua (4)
+### test_keybinds.lua (5)
 
-- keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+- keybinds: Bindings.xml is two CLICK lines in this addon's category, no header, no default
 - keybinds: the bound button is plain and runs the window's one toggle handler
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+- keybinds: Look up your target opens the target's card and inspects them, as the unit menu's entry does
 
 ### test_skinsetup.lua (5)
 
@@ -1107,7 +1108,7 @@ Total.
 | test_sim.lua | 20 |
 | test_testdata.lua | 30 |
 | test_launcher.lua | 4 |
-| test_keybinds.lua | 4 |
+| test_keybinds.lua | 5 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
@@ -1126,4 +1127,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **852** |
+| **Total** | **853** |

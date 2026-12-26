@@ -23,8 +23,13 @@ local _, NS = ...
 -- in CHAT_MENUS and UNIT_MENUS, once (Menu.ModifyMenu cannot be undone). Each callback adds a divider
 -- and a **Better Who** button when its setting is on, the addon is up and the menu names another
 -- player: a unit menu reads the unit (NS.Compat.UnitPlayer: never the player, never an NPC), a chat
--- menu the context's name and server. The button opens the card; on a unit the client can inspect it
--- also asks NS.Inspect.Request(unit, true). The player's own menu (MENU_UNIT_SELF) carries no entry.
+-- menu the context's name and server. The button opens the card; a unit is also recorded as a sighting, by hand, so
+-- *In capital cities* does not leave them out, and one the client can inspect is asked for with
+-- NS.Inspect.Request(unit, true). The player's own menu (MENU_UNIT_SELF) carries no entry.
+--
+-- THE KEY (Look up your target; modules/Window.lua makes its button) does the same for the target, in combat too:
+-- nothing here is protected, and an inspect asked for in combat waits for its end. It has no setting: without a key
+-- bound it is not there.
 --
 -- APPLICANTS (`hooks.applicant`, Retail only: NS.Compat.HookApplicantMember declines on WoW Forever).
 -- A post-hook on Blizzard's applicant row painter gives each member row one look-up button, a child
@@ -141,15 +146,29 @@ local function menuPerson(contextData)
     return NS.Store.Key(name, server), nil
 end
 
+-- What the menu's entry and the key do: open `person`'s card, and record and inspect `unit` when there is one.
+local function lookUp(person, unit)
+    Hooks.Open(person)
+    if not unit then return end
+    NS.Capture.FromUnit(unit, "target", true)
+    if NS.Compat.CanInspect(unit) then NS.Inspect.Request(unit, true) end
+end
+
+--- Look the target up, or say why not: stood down, or no other player targeted.
+function Hooks.LookUpTarget()
+    local refusal = NS.StoodDownRefusal()
+    if refusal then NS.Print(refusal) return end
+    local person, unit = menuPerson({ unit = "target" })
+    if not person then NS.Print(NS.L["Target another player first."]) return end
+    lookUp(person, unit)
+end
+
 local function addEntry(root, contextData, key)
     if not (live() and setting(key)) or type(root) ~= "table" then return end
     local person, unit = menuPerson(contextData)
     if not person then return end
     root:CreateDivider()
-    root:CreateButton(NS.Constants.BRAND_SHORT, function()
-        Hooks.Open(person)
-        if unit and NS.Compat.CanInspect(unit) then NS.Inspect.Request(unit, true) end
-    end)
+    root:CreateButton(NS.Constants.BRAND_SHORT, function() lookUp(person, unit) end)
 end
 
 --- A chat-name menu's callback (Menu.ModifyMenu's (owner, rootDescription, contextData)).

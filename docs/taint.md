@@ -7,7 +7,7 @@ source before it was used (events-frames-taint-§9): Retail at `wow-ui-source@1b
 
 ## Nothing secure
 
-The window, the key binding's button (a plain `Button`, no secure template) and the settings pages
+The window, the two key bindings' buttons (each a plain `Button`, no secure template) and the settings pages
 are insecure frames. The settings panel and Reset all settings refuse in combat through the library
 (options-ui-§2). The simulator never answers a protected call: it wraps only `NS.Compat`'s world
 reads.

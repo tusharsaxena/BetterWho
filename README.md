@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-852%2F852_passing-green)
+![Tests](https://img.shields.io/badge/Tests-853%2F853_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -31,7 +31,8 @@ Screenshots come with the first release.
 
 Type `/who` the way you always have. With Better Who on, the results open in its window instead of
 the game's Who list and the chat. You can also open it with `/bwho show`, a key bound to **Toggle
-Better Who window**, or the minimap button's menu. `/betterwho` works everywhere `/bwho` does, and so
+Better Who window**, or the minimap button's menu. A second key, **Look up your target**, opens the card of the
+player you have targeted. `/betterwho` works everywhere `/bwho` does, and so
 does `/bw`, unless another addon already has it. BigWigs does, so most raiders will be typing `/bwho`.
 If you open the game's own Who list by hand, Better Who docks beside it.
 

@@ -304,8 +304,8 @@ test("disabled 8: the launcher's clicks and the key bindings while disabled", fu
     assertEqual(checks, 5, "the menu lists Enabled, Locked, Test mode, Sim mode and Show window")
     assertEqual(#M.__svWrites(), 0, "opening the menu wrote SavedVariables")
     assertEqual(joined(newShows(shown, shownTop())), "", "opening the menu showed a frame")
-    -- The binding (Show window) refuses on one line, toggles nothing, writes nothing.
-    for _, button in ipairs({ NS.Window.__toggleButton }) do
+    -- Each binding refuses on one line, toggles nothing, writes nothing.
+    for _, button in ipairs({ NS.Window.__toggleButton, NS.Window.__lookUpButton }) do
         M.__resetPrinted()
         button:GetScript("OnClick")(button, "LeftButton")
         assertFalse(NS.Window.IsShown(), "a binding showed the window while disabled")
@@ -317,7 +317,7 @@ test("disabled 8: the launcher's clicks and the key bindings while disabled", fu
     -- Enabled, under the perf hold alone: no toggle, the capture line, never the disabled one.
     enable()
     NS.Lifecycle:Hold(NS.HOLD_PERF)
-    for _, button in ipairs({ NS.Window.__toggleButton }) do
+    for _, button in ipairs({ NS.Window.__toggleButton, NS.Window.__lookUpButton }) do
         M.__resetPrinted()
         button:GetScript("OnClick")(button, "LeftButton")
         local out = M.__printed()

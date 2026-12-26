@@ -64,6 +64,9 @@ local P = {}
 -- bytes, 342 / 338 calls); a fresh install's load shows the window over the sample world for the skin picker, and
 -- both grew (5,531,566 / 5,553,784 bytes; tests/perf.lua, windowOpen and testModeToggle). The roster it builds
 -- over the 30,000 people is the same 1,835,400 bytes.
+-- guildsOpen re-pinned 2026-12-26 by 8,200 bytes: the second key binding's button is one more frame, and at that count
+-- the mock's own list of frames (tests/_kit/mock_paint.lua) doubles inside this open, 8,192 bytes at once; any one
+-- frame more does it, and the tab itself allocates what it did (the calls are unchanged).
 -- load re-pinned again 2026-12-26, plus 2%: the sample world under the skin picker has statistics, ranks and layouts
 -- (6,165,786 / 5,905,915 bytes; tests/perf.lua, testModeToggle). insightsOpen too: most of its calls are one date
 -- for each quarter hour the first step meets, a number that moves with the time of the run (1,665 to 1,693 calls,
@@ -85,7 +88,7 @@ P.CEILINGS = {
     insightsOpen   = { bytes = 3808200, api = 1727 },
     insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
     insightsLayout = { bytes = 4362000, api = 1707 },
-    guildsOpen     = { bytes = 1098200, api = 349 },
+    guildsOpen     = { bytes = 1106400, api = 349 },
     guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
     guildsNoGuild  = { bytes = 30200000, api = 100, steps = 75 },
