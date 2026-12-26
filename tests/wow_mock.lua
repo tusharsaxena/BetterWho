@@ -137,9 +137,17 @@ return function()
     M.UnitFactionGroup = function(unit)
         local u = row(unit)
         if u then return u.faction, u.faction end
+        if unit == "player" and M.__context.faction then return M.__context.faction, M.__context.faction end
         if baseFaction then return baseFaction(unit) end
         return "Alliance", "Alliance"
     end
+    -- Whether a row says it is in the player's group (`inGroup`), or its token is a group's.
+    local function grouped(unit)
+        local u = row(unit)
+        return u ~= nil and (u.inGroup == true or unit:find("^party%d") ~= nil or unit:find("^raid%d") ~= nil)
+    end
+    M.UnitInParty = grouped
+    M.UnitInRaid = function(unit) return grouped(unit) and 1 or nil end
     M.C_PlayerInfo = M.C_PlayerInfo or {}
     M.C_PlayerInfo.GetPlayerMythicPlusRatingSummary = function(unit)
         local u = row(unit)

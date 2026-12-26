@@ -789,8 +789,10 @@ end
 
 -- The unit to read the inspect of `guid` from, answered to our flight `f` or to nobody here (nil); nil for none.
 local function unitToRead(guid, f)
-    if f then return not f.dropped and unitFor(guid, f.unit) or nil end
-    local unit = unitFor(guid)
+    if f and f.dropped then return nil end
+    local unit = unitFor(guid, f and f.unit)
+    if unit and NS.Capture.IsOtherSide(unit, NS.Compat.UnitFaction(unit)) then return nil end
+    if f then return unit end
     return unit and mayStore(guid, unit) and unit or nil
 end
 

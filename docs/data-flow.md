@@ -65,7 +65,8 @@ does not know is refused and listed under `rejected` in `/bwho diagnostics`.
 Each capture event becomes one `NS.Capture.FromUnit(unit, source)`: the unit's facts through
 `NS.Compat.UnitPlayer` (nil for a non-player, the player themself, or a secret name or GUID, which
 skips the sighting), the player's zone and sub-zone through `NS.Compat.ZoneText`, the exclusions
-(`NS.Capture.IsExcludedFor`, by zone and source: the never-record list, and in a capital what *In capital cities*,
+(`NS.Capture.IsOtherSide` first: a player of the other faction is recorded from no source unless they are in the player's group; then
+`NS.Capture.IsExcludedFor`, by zone and source: the never-record list, and in a capital what *In capital cities*,
 `capture.cities`, leaves out),
 then one `NS.Store.Record` stamped with the character that saw it (`NS.Compat.CharacterKey`). A unit
 out of sight (a group member in another zone) is skipped rather than placed in the player's zone. The

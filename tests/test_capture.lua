@@ -434,3 +434,35 @@ test("capture_prune_after_login: the stand-up runs the prune in slices", functio
     assertEqual(n, 1, "yesterday's sighting stays")
     assertEqual(m.__fireTimers(), 0, "a finished prune arms nothing more")
 end)
+
+-- ── the other faction ───────────────────────────────────────────────────────────────────────
+
+test("capture_faction: a player of the other faction is recorded from no source, unless they are in your group", fresh(function()
+    local own = NS.Compat.UnitFaction("player")
+    local other = own == "Horde" and "Alliance" or "Horde"
+    -- red under: every player in sight recorded, whatever their side
+    for _, source in ipairs({ "nameplate", "target", "mouseover", "inspect" }) do
+        M.__units.target = unitRow{ faction = other }
+        assertEqual(Capture.FromUnit("target", source, true), "otherside", source)
+    end
+    assertEqual(Store.Person(KEY()), nil, "not made known, by hand neither")
+    assertEqual(NS.Capture.Counters().otherside >= 4, true)
+    -- the own side, a neutral, and a side the client does not say
+    for i, side in ipairs({ own, "Neutral", false }) do
+        M.__units.target = unitRow{ name = "Zul" .. i, guid = "Player-1-F" .. i, faction = side or nil }
+        assertEqual(Capture.FromUnit("target", "target"), "new", tostring(side))
+    end
+    -- a group of both factions
+    M.__units.target = unitRow{ faction = other, inGroup = true }
+    assertEqual(Capture.FromUnit("target", "target"), "new", "the target is a member")
+end))
+
+test("capture_faction_neutral: a player with no side of their own yet leaves nobody out", fresh(function()
+    local real = M.UnitFactionGroup
+    M.UnitFactionGroup = function(unit) if unit == "player" then return "Neutral", "Neutral" end return real(unit) end
+    M.__units.target = unitRow{ faction = "Horde" }
+    local ok, got = pcall(Capture.FromUnit, "target", "target")
+    M.UnitFactionGroup = real
+    assertTrue(ok, tostring(got))
+    assertEqual(got, "new")
+end))

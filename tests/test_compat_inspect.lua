@@ -26,10 +26,10 @@ local function fresh(fn)
         local ctx = M.__context
         local zone = ctx.zone
         Capture.now = function() return clock end
-        ctx.zone = "Elwynn Forest"
+        ctx.zone, ctx.faction = "Elwynn Forest", "Horde"   -- the sample people's side
         local ok, err = pcall(fn, function(s) clock = clock + s end)
         for k in pairs(M.__units) do M.__units[k] = nil end
-        M.__inspect, ctx.zone, Capture.now = {}, zone, realNow
+        M.__inspect, ctx.zone, ctx.faction, Capture.now = {}, zone, nil, realNow
         Store.Attach(before)
         if not ok then error(err, 0) end
     end

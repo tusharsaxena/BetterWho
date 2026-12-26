@@ -103,7 +103,7 @@ TD.HOURS = { 20, 21, 20, 19, 13, 20, 21, 22, 18, 20, 9, 19, 21, 16, 20, 23, 12, 
 -- A race each class can be on its client (English, as /who prints it on enUS).
 local RACE = {
     WARRIOR = "Human", PALADIN = "Dwarf", HUNTER = "Night Elf", ROGUE = "Human", PRIEST = "Dwarf",
-    SHAMAN = "Orc", MAGE = "Gnome", WARLOCK = "Gnome", DRUID = "Night Elf",
+    SHAMAN = "Dwarf", MAGE = "Gnome", WARLOCK = "Gnome", DRUID = "Night Elf",
     DEATHKNIGHT = "Human", MONK = "Pandaren", DEMONHUNTER = "Night Elf", EVOKER = "Dracthyr",
 }
 
@@ -224,8 +224,9 @@ local function guildOf(i)
 end
 
 -- What `p` shows any player who sees them: the title, the guild rank, the faction and Retail's rating.
-local function dress(p)
-    p.faction = p.race == "Orc" and "Horde" or "Alliance"
+-- All are of the player's own side: the other one is never recorded (modules/Capture.lua).
+local function dress(p, faction)
+    p.faction = faction
     if p.i == TD.PLAIN then return end
     if p.i <= 5 then p.title = TD.TITLES[p.i] else p.title = TD.CROWD_TITLES[p.i % 5] end
     if p.guild ~= "" then p.guildRank = TD.RANKS[p.i % #TD.RANKS + 1] end
@@ -336,6 +337,7 @@ end
 --- @return table[]
 function TD.People(crowd)
     local out, maxLevel = {}, NS.Compat.MaxLevel()
+    local faction = NS.Compat.UnitFaction("player") or "Alliance"
     local rows = NS.SampleCharacters()
     for _, p in ipairs(NS.SampleCrowd(crowd or TD.CROWD, TD.SEED)) do rows[#rows + 1] = p end
     for i, p in ipairs(rows) do
@@ -350,7 +352,7 @@ function TD.People(crowd)
         p.guild = guildOf(i)
         p.sex = i % 2 == 0 and 3 or 2
         p.guid = ("Player-0-%08X"):format(i)
-        dress(p)
+        dress(p, faction)
         out[#out + 1] = p
     end
     return out
