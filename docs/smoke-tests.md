@@ -31,7 +31,7 @@ theme, and a retired number is never reused.
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
-| CAPTURE-1..8 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction |
+| CAPTURE-1..9 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction |
 | GROUPS-1..7 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..30 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
@@ -1583,6 +1583,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Near players of the other faction, let their nameplates show, point at one and target one. On Retail, also group with one and target them.
 - **Expect:** None of them is in History, and `other faction` in `/bwho diagnostics` grows. The one in your group is recorded.
+- **Result:**
+
+### CAPTURE-9
+
+- **Client:** WoW Forever
+- **Do:** With players of the other faction in History from before this version, log in on the character that met them and wait a minute out of combat. Search History for their races.
+- **Expect:** They are gone with their sightings. One with a note, a rating, a tag of yours, a group, an inspect or a contact is still there, and so is everyone of your own faction.
 - **Result:**
 
 ## Groups

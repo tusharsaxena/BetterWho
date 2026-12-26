@@ -86,6 +86,8 @@ local function known(p)
         or (p.groups ~= nil and #p.groups > 0)
 end
 
+parts.known = known   -- modules/StoreSides.lua asks the same
+
 -- `p`'s summary after `gone` of their sightings went, the oldest of those at `oldest` (WHO STAYS).
 local function follow(jb, p, list, gone, oldest)
     p.seen = math.max((p.seen or 0) - gone, #list, 1)

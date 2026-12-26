@@ -210,21 +210,25 @@ local RACES = {
   },
   forever = {
     { "Human", "Alliance" }, { "Dwarf", "Alliance" }, { "Night Elf", "Alliance" }, { "Gnome", "Alliance" },
+    { "High Order Skyborne", "Alliance" },
     { "Orc", "Horde" }, { "Undead", "Horde" }, { "Tauren", "Horde" }, { "Troll", "Horde" },
+    { "Windshaper Skyborne", "Horde" },   -- both Skyborne: ChrRaces 95 and 96 of 1.60.1.71619, one token
   },
 }
 
 -- A race's token (the client's own word for it, the same in every language) -> its faction.
 local raceSides
 
---- The faction the race `token` ("NightElf", "Scourge") belongs to, or nil for one either plays or not known.
+--- The faction the race `token` ("NightElf", "Scourge"), or its English name ("Night Elf", "Undead"), belongs to, or nil for one either plays or not known.
 --- @param token string|nil
 --- @return string|nil
 function Compat.RaceFaction(token)
   if not raceSides then
     raceSides = { Scourge = "Horde" }
-    for _, row in ipairs(RACES.retail) do
-      if row[2] ~= "both" then raceSides[(row[1]:gsub("[ ']", ""))] = row[2] end
+    for _, races in pairs(RACES) do
+      for _, row in ipairs(races) do
+        if row[2] ~= "both" then raceSides[row[1]], raceSides[(row[1]:gsub("[ ']", ""))] = row[2], row[2] end
+      end
     end
   end
   return token and raceSides[token] or nil

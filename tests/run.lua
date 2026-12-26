@@ -139,6 +139,7 @@ Kit.run{
         "test_store_roster",
         "test_capture",
         "test_storeclean",
+        "test_storesides",
         "test_groups",
         "test_contacts",
         "test_ratings",

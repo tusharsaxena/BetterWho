@@ -64,6 +64,9 @@ answers, and whether each race filter returns that race. Assumed: Forever has th
 `core/Compat.lua`'s seed, Pandaren, Dracthyr, Earthen and Haranir neutral; `r-"<name>"` takes the
 race's English name. A race the function lists that the seed lacks, or a filter that returns nobody,
 is a finding against the seed. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
+Since then (2026-12-27) the seed has Forever's two others too, High Order Skyborne (Alliance) and Windshaper Skyborne
+(Horde), from the client's own ChrRaces table and the owner's history. Still to read: `/who r-"High Order Skyborne"`
+on an Alliance character lists that race. Result:
 
 **P-WHO7. The class filter's names.** On Forever: `/dump GetNumClasses(), C_SpecializationInfo.GetAllClassIDs()`,
 then `/who c-"Druid"` and `/who c-"Paladin"`. Read the class count and ids, and whether each filter

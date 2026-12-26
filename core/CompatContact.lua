@@ -27,7 +27,7 @@ function Compat.PlayerFacts(guid)
   if not ok then return nil end
   if isSecret(sex) or type(sex) ~= "number" then sex = nil end
   return { class = plainText(class), race = plainText(race), sex = sex,
-    faction = Compat.RaceFaction(plainText(raceToken)),
+    faction = Compat.RaceFaction(plainText(raceToken)) or Compat.RaceFaction(plainText(race)),
     realm = not Compat.RegionalNames() and plainText(realm) or nil }
 end
 

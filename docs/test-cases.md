@@ -160,6 +160,13 @@ Total.
 - storeclean_purged_meanwhile: a purge between two slices leaves the new history alone
 - storeclean_refused: not in combat, in test mode or with the addon off, and a stand-down drops it
 
+### test_storesides.lua (4)
+
+- storesides_run: whom only the other side's characters met goes, once, with their sightings
+- storesides_alts: a second character's side finishes what the first could not tell
+- storesides_both: the Horde character's people stay, and the Alliance ones it never met too
+- storesides_wait: combat holds it, a side the client does not say starts nothing, what a unit showed outranks the race
+
 ### test_groups.lua (10)
 
 - groups_open_close
@@ -173,7 +180,7 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, world and logout events, and a stood-down addon records nothing
 
-### test_contacts.lua (14)
+### test_contacts.lua (15)
 
 - contacts_whisper: both directions of a talk are one entry with a count, and no word of it is kept
 - contacts_person: someone unknown is made with who they are, and it is no sighting
@@ -189,6 +196,7 @@ Total.
 - contacts_overlay: test mode's sample takes none of what happens meanwhile
 - contacts_other_character: what was said with an earlier one is not the new one's
 - contacts_faction: nobody of the other faction is made known by a contact, but a member of the group is
+- contacts_faction_name: a race whose token both sides share goes by its name
 
 ### test_ratings.lua (6)
 
@@ -1125,8 +1133,9 @@ Total.
 | test_store_roster.lua | 5 |
 | test_capture.lua | 22 |
 | test_storeclean.lua | 8 |
+| test_storesides.lua | 4 |
 | test_groups.lua | 10 |
-| test_contacts.lua | 14 |
+| test_contacts.lua | 15 |
 | test_ratings.lua | 6 |
 | test_partyrun.lua | 36 |
 | test_inspect.lua | 29 |
@@ -1182,4 +1191,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **904** |
+| **Total** | **909** |

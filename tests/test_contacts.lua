@@ -302,3 +302,19 @@ test("contacts_faction: nobody of the other faction is made known by a contact, 
     for _, c in ipairs(w.list()) do kinds[c.kind] = true end
     assertTrue(kinds.whisper and kinds.invite and kinds.trade and kinds.duel, "a member's are kept")
 end))
+
+test("contacts_faction_name: a race whose token both sides share goes by its name", world(function(w)
+    if not T.forever then return end
+    w.m.__context.faction = "Alliance"
+    local real = w.m.GetPlayerInfoByGUID
+    local name = "Windshaper Skyborne"
+    w.m.GetPlayerInfoByGUID = function() return "Shaman", "SHAMAN", name, "Skyborne", 2, "Dae'gun", "" end
+    w.whisper(IN, NAME, A)
+    local horde = w.NS.Store.Person(w.key)
+    name = "High Order Skyborne"
+    w.whisper(IN, NAME, A)
+    w.m.GetPlayerInfoByGUID = real
+    -- red under: a side asked of the token alone
+    assertEqual(horde, nil)
+    assertTrue(w.NS.Store.Person(w.key) ~= nil)
+end))

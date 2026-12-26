@@ -76,7 +76,8 @@ spill rule).
   another language *In capital cities* leaves nobody out until the list carries that
   language's names, and the capital clean-up, which goes by the same list, finds nothing.
 - Only the player's own faction is recorded, except a member of their group. Someone whose side the client does not
-  say is recorded all the same (a whisper or an invite from a race both sides play), and so are players of the other faction saved before 2026-12-27.
+  say is recorded all the same (a whisper or an invite from a race both sides play), and one
+  saved before 2026-12-27 stays while a character that met them has not logged in with the new version.
 - *In capital cities* leaves out nameplates by default: the crowd you walk past is in no list until something else
   meets them (a target, the mouse, a group, a look-up), and no nearby inspect comes from a nameplate there. With
   *Only players you look up* a target and the mouse add nobody either; groups with you are recorded all the same.
