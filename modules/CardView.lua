@@ -940,9 +940,10 @@ function CV.LeaveNote(sec)
 end
 
 --- Save every draft now and let go of the keys: the store is about to read another history (test mode
---- and the simulator, starting and ending).
+--- and the simulator, starting and ending). The party summary has tags being typed and a notice of its own.
 function CV.SettleDrafts()
     for sec in pairs(notes) do CV.LeaveNote(sec) end
+    NS.PartySummary.LeaveWorld()
 end
 
 --- Forget the drafts typed for `key`, unsaved (Forget player).

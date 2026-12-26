@@ -135,7 +135,8 @@ spill rule).
   match on the same map within a minute, on a client that sends no event for a finished one, counts as the first.
 - A group left before *Shortest group to ask about* (2 minutes by default), and a kind of group whose switch is off,
   is never asked about later, and `/bwho party` does not know it. The last summary is kept for the session, not saved.
-- Opening by itself waits for combat to end. `/bwho party` does not.
+- Opening by itself waits for combat to end, and for you to stop typing in a summary that is open. `/bwho party` does
+  not. Only the newest summary waits; one it replaces is gone.
 - After a logout of more than ten minutes the group is not asked about. Each character has its own.
 - On a client that sends no event for a finished run, the summary opens a minute after leaving the instance with a
   boss dead, or when the group ends (probes P-RUNDONE and P-BOSS).
@@ -147,11 +148,19 @@ spill rule).
 - The unit tooltip (builder's calls, BetterWho#5): no lines when the client hides both the name and the GUID, which
   Retail may do in an instance, and none at all on a client with neither hook (probe P-TIP; `/bwho diagnostics` then
   says `hook=none`).
-- Known is taken at its word: a stranger the nearby inspect has just read has a gear line, and a first-time group
-  member has a *Grouped* line. A role tag alone does not make anyone known.
-- *Last seen* goes by the sightings still kept. Someone whose older ones were pruned and who is in sight again has no
-  such line. Someone you have stood near for a while reads as last seen when they were first recorded, some
-  minutes ago.
+- A first-time group member has a *Grouped* line. Neither a role tag nor an inspect made in this encounter makes
+  anyone known.
+- An encounter (builder's calls) ends after five minutes without a sighting. A nameplate that stays up counts as being
+  seen. With nameplates off, someone who stands by unnoticed for longer than that reads as last seen when the mouse,
+  the target or the group last found them. A `/reload` picks the encounter up from the kept sightings, so then someone
+  met twice within the capture cooldown can count as there all along.
+- *Last seen* after a `/reload` goes by the sightings still kept. Someone whose older ones were pruned and who is in
+  sight again has no such line then.
+- Another character can take a name you know, and a character can get another GUID and stay the same player (a realm
+  transfer). Better Who cannot tell the two apart, so the tooltip shows none of the earlier note, stars, tags (a role's
+  included) and groups for the new GUID. Nothing is lost: the card, the History tab and the party summary still show
+  everything. Rate, note or tag them again and the tooltip shows it all. Someone whose GUID was not known before (a
+  `/who` row alone) is taken for the same player.
 - The Raider.IO line is that addon's score alone, never the client's own Mythic+ rating.
 - In test mode the history in view is the sample one, so real players get no lines. The simulator's `group` shows a
   sample tooltip at its last step, with only what the session recorded.

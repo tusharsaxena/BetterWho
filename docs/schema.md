@@ -68,7 +68,7 @@
 | `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (4) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
-| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact) and `modules/StoreClean.lua` (the capital clean-up's removals) |
+| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
 | `partyRun` | none (made while in a group) | the group each of the player's characters is followed in for the party summary, below; owner and only writer: `modules/PartyRun.lua`. A character's is gone once its group is over and no summary waits, or at the first login more than ten minutes after its last |
 | `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
@@ -80,7 +80,7 @@
 
 | Table | Shape |
 |---|---|
-| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone, auto}}, noAuto, rating, contacted, inspect, stats, groups, title, guildRank, faction, mplus = {score, t}` |
+| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone, auto}}, noAuto, rating, contacted, inspect, stats, groups, title, guildRank, faction, mplus = {score, t}, former = {guid, t, seen}` |
 | `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
@@ -99,6 +99,12 @@ Better Who added from a role: one a role, never beside a tag that already says i
 
 **`rating`** is 1 to 5, one a person, the last one given, nil for none. `modules/StoreNotes.lua` writes it
 (`NS.Store.SetRating`) and reads it (`NS.Store.Rating`). An older person has none, so there is no migration.
+
+**`former`** is there once the name was found on another GUID than the stored one: `guid`, whose the note, the stars, the
+tags and the groups are; `t`, since when the name is another character's; `seen`, the times seen by then (nil after a
+purge). `modules/StoreEncounter.lua` writes it, with every fact left in place, and the unit tooltip reads the person
+through it (`NS.Store.Bearer`). A new rating, note or tag of the player's removes it, and so does the earlier GUID
+coming back. Nil for everyone else, so there is no migration.
 
 **The group followed**, `partyRun[character] = { run, match, pending, seen }`, by `NS.Compat.CharacterKey`:
 - `run` is the group now: `start`, `kind` (`"dungeon"`, `"raid"`, `"battleground"` or `"world"`), `map`, `place`,
@@ -129,7 +135,7 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, ranksT, treesT, pvp, nearby, guid, first }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
@@ -160,6 +166,7 @@ renumbered them) are not drawn.
 
 `guid` is the character the inspect was read from. A sighting or a read of another GUID under the
 same name drops the inspect and the statistics, so a new character never shows the old one's. Absent from an older inspect, which is taken for the same character's.
+`first` is when that character was first inspected, there from the second inspect on.
 
 **`talentLayouts[key]`** (`key` the class token on WoW Forever, `class:specID` on Retail) is
 `{ build, trees = {{name, icon}}, nodes = {{id, tree, col, row, max, spell, icon, entries}} }`: where each talent

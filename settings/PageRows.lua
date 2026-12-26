@@ -261,7 +261,7 @@ local function thousands(n)
 end
 
 StaticPopupDialogs.BETTERWHO_CLEAN_PLATES = {
-    text         = L["Remove %s nameplate sightings in capital cities, and %s players seen nowhere else? Players with a note, a tag, a group, an inspect, or a whisper or invite from you stay. This cannot be undone."],
+    text         = L["Remove %s nameplate sightings in capital cities, and %s players seen nowhere else? Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you stay. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -502,7 +502,7 @@ NS.RegisterSchemaRows({
     { path = "global.retention.peopleDays", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.peopleDays, min = 30, max = 1825, step = 5,
       label = L["Keep people for (days)"],
-      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a note or a tag is always kept; a shorter value asks first. Shared by every character. Default: 365 days."],
+      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a rating, a note or a tag you added is always kept; a shorter value asks first. Shared by every character. Default: 365 days."],
       onChange = retentionChanged("global.retention.peopleDays") },
     { path = "global.retention.perPerson", page = "data", group = PR.HISTORY_TAB, type = "number",
       default = R.perPerson, min = 5, max = 500, step = 5,

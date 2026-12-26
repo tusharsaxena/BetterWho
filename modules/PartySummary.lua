@@ -2,10 +2,16 @@ local addonName, NS = ...
 -- modules/PartySummary.lua: NS.PartySummary, the party summary (BetterWho#6; the look:
 -- docs/superpowers/specs/2026-12-26-party-summary-mockups.html): a window to rate, tag and note the people of
 -- the group that just ended. modules/PartyRun.lua decides when and calls Ask; `/bwho party` opens the last one
--- again. What a click, Enter or leaving a box says is stored at once, so Close only closes.
+-- again. What a click, Enter or leaving a note says is stored at once; a tag still being typed is added as the
+-- window goes (Close, Escape, another summary, test mode or a simulation), so nothing typed is lost.
 --
 -- WINDOW OR NOTICE. profile.party.show: "window" opens it, "notice" shows a small notice (LibKa0s-Toast-1.0) for
--- NOTICE_SECS that opens it at a click. With no library to show one, the window opens.
+-- NOTICE_SECS that opens it at a click. With no library to show one, the window opens. The notice goes when test
+-- mode or a simulation starts or stops: its people are not in the history that comes.
+--
+-- WHILE THE PLAYER TYPES in an open summary, one that would open by itself waits (`waiting`, the newest alone):
+-- twice a second it looks whether the box has let go of the keys, the window closed, and no combat or death is
+-- on. One whose people another history hides (test mode, a simulation) waits for that to end.
 --
 -- THE ROWS. One per member, those with no rating first, then by name. The order, and what stands under the
 -- stars, are read when the window opens and stay: a row never moves as it gets its stars. Someone forgotten
@@ -14,7 +20,8 @@ local addonName, NS = ...
 --
 -- A RECYCLED ROW keeps nothing of the one before. The note is modules/CardView.lua's box: it saves a draft to the
 -- person it was typed for before it shows the next. A tag being typed is kept with its own person's item, and
--- is there again when they scroll back.
+-- is there again when they scroll back. One row alone holds an item: the row that takes it over first has the
+-- other give the words back (`release`), whichever way the list moved.
 --
 -- ITS PLACE is core/Place.lua's: the center until it is dragged, then the drop, `profile.party.point`. This file
 -- is its named owner and only writer (architecture-§5); it has no default, and Master controls' Reset position
@@ -43,6 +50,7 @@ local NAME_W, STAR_X, STAR = 200, 222, 17
 local PART_X = STAR_X + 112                  -- the tags and the note, their own inset past the gap
 local INNER_W = S.WIDTH - 2 - 2 * MARGIN
 local NOTICE_SECS, NOTICE_W, NOTICE_H = 15, 330, 52
+local WAIT = 0.5                             -- seconds between two looks at a summary that waits
 
 local KIND = { dungeon = L["Dungeon"], raid = L["Raid"], battleground = L["Battleground"], world = L["Open world"] }
 -- the header's figures: where each stands, and what is under it
@@ -52,7 +60,12 @@ local frame, spot
 local shownRun
 local items = {}      -- the people listed, in order: { key, past, adding, words, tone }
 local shownHeight = 0
+local waiting, look   -- the run that opens once the player stops typing, and the timer that looks, or nil
 local paint
+
+local function eachRow(fn)
+    for _, row in ipairs(frame and frame.list and frame.list.rows or {}) do fn(row) end
+end
 
 -- ── who is listed ───────────────────────────────────────────────────────────────────────────
 
@@ -112,7 +125,34 @@ end
 
 local function leaveRow(row)
     keepTag(row)
+    row.tagLine.box:ClearFocus()
     CV.LeaveNote(row.note)
+end
+
+-- Have the row that still shows `it` give back the tag typed there, and let go of it.
+local function release(it)
+    eachRow(function(row)
+        if row.item ~= it then return end
+        keepTag(row)
+        row.item = nil
+    end)
+end
+
+-- Whether a box of the summary has the keys.
+local function typing()
+    local on = false
+    eachRow(function(row) on = on or row.tagLine.box:HasFocus() or row.note.box:HasFocus() end)
+    return on
+end
+
+-- Save what is being typed, each to its person: the notes, then the tags of everyone listed, in view or not.
+local function settle()
+    eachRow(leaveRow)
+    for _, it in ipairs(items) do
+        local words, tone = it.words, it.tone
+        it.adding, it.words, it.tone = nil, nil, nil
+        if words and NS.Store.Person(it.key) then Card.AddTag(it.key, words, tone) end
+    end
 end
 
 local function buildName(row, p)
@@ -179,6 +219,7 @@ local function bindRow(row, index)
     local it = items[index]
     if row.item ~= it then
         keepTag(row)
+        release(it)
         row.item = it
         row.tagLine:SetTone(it.tone or "good")
         row.tagLine.box:ClearFocus()
@@ -246,14 +287,12 @@ local function build()
     NS.ApplySkin(f)
     NS.Skin.Shell(f, { noTopBar = true })
     NS.Skin.Header(f, { bars = { f.titleBar } })
-    NS.Modal.Close()   -- its name holds the last place for Escape, which this one takes
-    if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, S.NAME) end
+    NS.Modal.AddUnder(S.NAME)   -- Escape's list, with a window over the cards left open
+    f:SetScript("OnHide", function(self)
+        if not self:IsShown() then settle() end   -- hidden with the whole interface it is still open
+    end)
     f.fader = NS.Fader(f, function() return NS.GetSetting("alpha") or 1 end)
     return f
-end
-
-local function eachRow(fn)
-    for _, row in ipairs(frame and frame.list and frame.list.rows or {}) do fn(row) end
 end
 
 local function paintHead(f, scrolls)
@@ -356,7 +395,6 @@ function PS.IsShown() return frame ~= nil and NS.FadeShown(frame) end
 function PS.Open(run)
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
-    if toast then toast:Clear() end
     local open = PS.IsShown()
     if open and run == shownRun then
         frame:Raise()
@@ -364,8 +402,10 @@ function PS.Open(run)
     end
     local list = listed(run)
     if #list == 0 then return false end
+    if toast then toast:Clear() end
+    if run == waiting then waiting = nil end
     local f = frame or build()
-    eachRow(leaveRow)
+    settle()
     shownRun, items = run, list
     f:SetScale(NS.GetSetting("scale") or 1)
     paint()
@@ -378,18 +418,43 @@ function PS.Open(run)
     return true
 end
 
---- Close it, saving a note being typed.
+--- Close it, saving a note or a tag being typed.
 function PS.Hide()
     if not frame then return end
-    eachRow(leaveRow)
+    settle()
     NS.FadeHide(frame)
 end
 
---- A group is done (modules/PartyRun.lua): the window or the notice, as profile.party.show has it.
+--- The history in view is about to be another (CardView.SettleDrafts: test mode and a simulation, starting and
+--- stopping): what is being typed is saved to this one, and a notice about its people goes.
+function PS.LeaveWorld()
+    settle()
+    if toast then toast:Clear() end
+end
+
+-- Open the run that waits, or look again a little later (WHILE THE PLAYER TYPES).
+local function openWaiting()
+    look = nil
+    if not waiting then return end
+    local Compat = NS.Compat
+    local held = Compat.InCombatLockdown() or Compat.PlayerDead() or PS.IsShown() and typing()
+    if not held and (PS.Open(waiting) or not (NS.IsTestMode() or NS.Sim:IsActive())) then
+        waiting = nil
+        return
+    end
+    look = NS.addon:ScheduleTimer(openWaiting, WAIT)
+end
+
+--- A group is done (modules/PartyRun.lua): the window or the notice, as profile.party.show has it. The window
+--- waits while the player types in an open one.
 --- @param run table
 function PS.Ask(run)
     local shell = NS.db.profile.party.show == "notice" and notice()
-    if not shell then return PS.Open(run) end
+    if not shell then
+        if not (PS.IsShown() and typing()) then return PS.Open(run) end
+        waiting, look = run, look or NS.addon:ScheduleTimer(openWaiting, WAIT)
+        return
+    end
     shell:Clear()
     shell:Show(run)
 end
@@ -434,6 +499,7 @@ if NS.Skin and NS.Skin.OnLooksChanged then
 end
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    waiting, look = nil, nil   -- the stand-down cancels every timer
     PS.Hide()
     if toast then toast:Clear() end
 end

@@ -78,6 +78,15 @@ local function fresh(fn)
     end
 end
 
+-- Better Who after a /reload, on the same history.
+local function reload()
+    local r = Store.Attach({})
+    local copy = {}
+    for k, v in pairs(r) do copy[k] = v end
+    Store.Attach(copy)
+    UnitTip.ApplySettings()
+end
+
 test("unittip_known: every line in the mockup's order, under a spacer", fresh(function(tip)
     sighting(T0 - 2 * HOUR, "Azshara")
     sighting(T0, "Durotar")
@@ -123,7 +132,167 @@ test("unittip_encounter: in a group, last seen is from before the group began; p
     sighting(T0, "Durotar")
     Store.Prune(T0, nil)
     UnitTip.ApplySettings()
-    assertEqual(hover(tip), "", "the only older sighting was pruned")
+    -- the encounter remembers when they were last seen before it, the pruned sighting or not
+    assertTrue(hover(tip):find("Last seen|Westfall, 3 months ago", 1, true) ~= nil, hover(tip))
+    reload()
+    assertEqual(hover(tip), "", "after a /reload nothing says when")
+end))
+
+-- The mouse on Sefa at `at` seconds after T0, as the client does it: a sighting, then a fill.
+local function point(tip, at, over)
+    NS.CardData.now = function() return T0 + at end
+    sighting(T0 + at, "Durotar", over)
+    return hover(tip, { guid = over and over.guid or GUID })
+end
+
+test("unittip_inspect_new: an inspect made in this encounter makes nobody known, an earlier one does", fresh(function(tip)
+    local who = { name = "Sefa", realm = "Argent Dawn", guid = GUID, class = "WARRIOR" }
+    assertEqual(point(tip, 0), "")
+    Store.SetInspect(who, { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
+    -- red under: the addon's own nearby inspect gives a stranger a block two seconds later
+    assertEqual(point(tip, 3), "")
+    Store.SetInspect(who, { t = T0 + 4, ilvl = 61, items = {} })
+    assertEqual(point(tip, 5), "", "whoever asked for it")
+    assertTrue(point(tip, DAY):find("Item level 61", 1, true) ~= nil, "a day later they are known")
+
+    -- known from an inspect alone (no sighting was recorded there), read again now
+    Store.Attach({})
+    UnitTip.ApplySettings()
+    Store.SetInspect(who, { t = T0 - DAY, ilvl = 60, items = {} })
+    NS.CardData.now = function() return T0 end
+    assertTrue(hover(tip) ~= "")
+    Store.SetInspect(who, { t = T0, ilvl = 61, items = {} })
+    -- red under: a second read that takes the first one's date with it
+    assertTrue(hover(tip) ~= "", "they were inspected before")
+end))
+
+test("unittip_stand_together: a stranger stays one while they keep being seen, last seen is the time before", fresh(function(tip)
+    for at = 0, 40 * MIN, MIN do
+        -- red under: "Last seen 6 min ago" about someone who never left
+        assertEqual(point(tip, at), "", at / MIN .. " min")
+    end
+    reload()
+    assertEqual(point(tip, 41 * MIN), "", "a /reload does not make them known")
+    assertEqual(point(tip, 45 * MIN), "")
+    -- gone for ten minutes: the last time is when they were last there, not when they were first recorded
+    assertTrue(point(tip, 55 * MIN):find("Last seen|Durotar, 10 min ago", 1, true) ~= nil, hover(tip))
+    assertTrue(point(tip, 58 * MIN):find("Last seen|Durotar, 13 min ago", 1, true) ~= nil, hover(tip))
+end))
+
+test("unittip_who_row: a /who row is no meeting, and does not start or stretch one", fresh(function(tip)
+    sighting(T0 - 3 * DAY, "Westfall")
+    for at = 0, 10 * MIN, 2 * MIN do sighting(T0 + at, "Orgrimmar", { source = "who", guid = false }) end
+    local text = point(tip, 12 * MIN)
+    assertTrue(text:find("Last seen|Orgrimmar, 12 min ago", 1, true) ~= nil, text)
+    assertEqual(Store.Encounter(KEY, T0 + 12 * MIN), T0 + 12 * MIN)
+end))
+
+test("unittip_plate: a nameplate that stays up is standing together, unhovered", fresh(function(tip)
+    local addon, realNow, zone = NS.addon, NS.Capture.now, M.__context.zone
+    local at = 0
+    NS.Capture.now = function() return T0 + at end
+    NS.CardData.now = NS.Capture.now
+    M.__context.zone = "Durotar"
+    local ok, err = pcall(function()
+        local function plate(up)
+            M.__units.nameplate3 = { name = "Sefa", realm = "Argent Dawn", guid = GUID, class = "Warrior", classToken = "WARRIOR", level = 60 }
+            if up then addon:OnCaptureNameplate("NAME_PLATE_UNIT_ADDED", "nameplate3")
+            else addon:OnCapturePlateGone("NAME_PLATE_UNIT_REMOVED", "nameplate3") end
+        end
+        local function mouse()
+            M.__units.mouseover = M.__units.nameplate3
+            addon:OnCaptureMouseover()
+            return hover(tip)
+        end
+        plate(true)
+        at = 20 * MIN
+        -- red under: one sighting as the nameplate appears, so twenty minutes side by side are a gap
+        assertEqual(mouse(), "")
+        at = 40 * MIN
+        plate(false)
+        at = 42 * MIN
+        plate(true)
+        assertEqual(mouse(), "", "out of view for two minutes")
+        at = 60 * MIN
+        plate(false)
+        at = 80 * MIN
+        assertTrue(mouse():find("Last seen|Durotar, 20 min ago", 1, true) ~= nil, hover(tip))
+    end)
+    NS.Capture.now, M.__context.zone = realNow, zone
+    if not ok then error(err, 0) end
+end))
+
+test("unittip_forgotten: forgetting someone forgets the encounter too", fresh(function(tip)
+    sighting(T0 - DAY, "Westfall")
+    assertTrue(point(tip, 0) ~= "")
+    Store.Forget(KEY)
+    assertEqual(point(tip, 1), "")
+    Store.SetRating(KEY, 3)
+    -- red under: "Last seen Westfall" about a person the player had deleted
+    assertEqual(hover(tip), " \nBetter Who|*****")
+end))
+
+test("unittip_name_taken: another character of the name never wears the earlier one's words", fresh(function(tip)
+    local NEW = { guid = "Player-1-0B", class = "PRIEST" }
+    local old = { name = "Sefa", realm = "Argent Dawn", guid = GUID }
+    sighting(T0 - 90 * DAY, "Westfall")
+    Store.SetRating(KEY, 1)
+    Store.SetNote(KEY, "Left mid-boss")
+    Store.AddTag(KEY, "Rude", "bad")
+    Store.OpenGroup(old, T0 - 90 * DAY, { zone = "Westfall" })
+    Store.CloseGroup(KEY, T0 - 89 * DAY)
+    -- red under: one star and the note under a stranger, once the pointer has recorded them
+    assertEqual(point(tip, 0, NEW), "")
+    for i = 1, 5 do assertEqual(point(tip, i, NEW), "", "however often they are recorded") end
+    assertEqual(point(tip, 2 * DAY + 5, NEW), " \nBetter Who\nLast seen|Durotar, 2 d ago · 2×", "their own past alone")
+    local p = Store.Person(KEY)
+    assertEqual(p.rating, 1, "nothing is deleted")
+    assertEqual(p.note, "Left mid-boss")
+    assertEqual(p.tags[1].text, "Rude")
+    assertEqual(#p.groups, 1)
+    reload()
+    assertEqual(hover(tip, NEW):find("Left", 1, true), nil, "nor after a /reload")
+    -- a group with the new one is theirs
+    local new = { name = "Sefa", realm = "Argent Dawn", guid = NEW.guid }
+    Store.OpenGroup(new, T0 + 2 * DAY, { zone = "Durotar" })
+    Store.AddRoleTag(KEY, "TANK")
+    assertTrue(hover(tip, NEW):find("Grouped 1×", 1, true) ~= nil, hover(tip, NEW))
+    assertEqual(hover(tip, NEW):find("Rude", 1, true), nil)
+    -- clearing the earlier one's note says nothing about this one
+    Store.SetNote(KEY, nil)
+    Store.SetRating(KEY, 0)
+    assertEqual(hover(tip, NEW):find("Rude", 1, true), nil)
+    Store.SetRating(KEY, 5)
+    assertTrue(hover(tip, NEW):find("Better Who|*****", 1, true) ~= nil)
+    assertTrue(hover(tip, NEW):find("Rude", 1, true) ~= nil, "rated under that name again")
+end))
+
+test("unittip_name_back: a note or a tag speaks for the new one, the earlier one coming back is known at once", fresh(function(tip)
+    local NEW = { guid = "Player-1-0B" }
+    for _, say in ipairs({ function() Store.SetNote(KEY, "Fine") end, function() Store.AddTag(KEY, "Fine", "good") end }) do
+        Store.Attach({})
+        UnitTip.ApplySettings()
+        sighting(T0 - DAY, "Westfall")
+        Store.SetRating(KEY, 1)
+        assertEqual(point(tip, 0, NEW), "")
+        say()
+        assertTrue(hover(tip, NEW):find("Fine", 1, true) ~= nil)
+    end
+    Store.Attach({})
+    UnitTip.ApplySettings()
+    sighting(T0 - DAY, "Westfall")
+    Store.SetRating(KEY, 1)
+    assertEqual(point(tip, 0, NEW), "")
+    assertEqual(point(tip, 1, { guid = "Player-1-0C" }), "", "a third one")
+    Store.Purge()
+    assertEqual(point(tip, 2, NEW), "", "Purge keeps the words, and whose they are")
+    assertTrue(point(tip, 3) ~= "", "the one they were said of")
+    -- a GUID never known is taken for the same person
+    Store.Attach({})
+    UnitTip.ApplySettings()
+    sighting(T0 - DAY, "Westfall", { guid = false, source = "who" })
+    Store.SetRating(KEY, 4)
+    assertTrue(point(tip, 0) ~= "")
 end))
 
 test("unittip_switches: each line has its switch, and with nothing left there is no header", fresh(function(tip, cfg)
@@ -210,8 +379,8 @@ end))
 
 test("unittip_kept: a repeat hover reads no history; a change, the settings and a minute make the lines again", fresh(function(tip)
     sighting(T0 - 2 * DAY, "Durotar")
-    local real, reads = Store.SeenCount, 0
-    Store.SeenCount = function(...) reads = reads + 1 return real(...) end
+    local real, reads = Store.Encounter, 0   -- asked each time the lines are made
+    Store.Encounter = function(...) reads = reads + 1 return real(...) end
     local ok, err = pcall(function()
         for _ = 1, 5 do assertTrue(hover(tip) ~= "") end
         -- red under: lines made again at every fill, five times a second
@@ -229,7 +398,7 @@ test("unittip_kept: a repeat hover reads no history; a change, the settings and 
         hover(tip)
         assertEqual(reads, 5)
     end)
-    Store.SeenCount = real
+    Store.Encounter = real
     if not ok then error(err, 0) end
 end))
 

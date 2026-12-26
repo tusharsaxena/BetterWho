@@ -179,7 +179,7 @@ function PR.HistoryTail(ctx)
     H.TextRow(ctx, L["Nameplates in capital cities can fill your history with people who only walked past. The clean-up removes what they saved before. It counts first, then asks."],
         { gapBelow = true })
     actionLine(scroll, L["Clean up capital nameplates"],
-        L["Count the nameplate sightings recorded in capital cities, on every character, then remove them after a confirmation, with the players seen nowhere else. Players with a note, a tag, a group, an inspect, or a whisper or invite from you are kept."],
+        L["Count the nameplate sightings recorded in capital cities, on every character, then remove them after a confirmation, with the players seen nowhere else. Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you are kept."],
         function() PR.AskClean() end)
     actionLine(scroll, L["Purge history…"],
         L["Delete every sighting, group and inspect on every character, and the recent searches, after a confirmation. Ratings, notes, tags and saved searches are kept."],

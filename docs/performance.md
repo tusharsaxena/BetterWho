@@ -71,6 +71,11 @@ so the Insights open read 1.25 to 1.91 MB across runs and went over a ceiling pi
 held still, its figures are the step's worst case and the same on any machine. In the client the step
 still stops at its time budget first, so it spends no more than this.
 
+**Encounters (BetterWho#5, 2026-12-26)** moved two ceilings. A new player near you starts one, a table of four and its
+places in three maps (`modules/StoreEncounter.lua`): `nameplate_burst_capital_new` went from 1,445,000 bytes to 1,504,000
+(measured 1,474,577 for 300 new players, no call more). A player already met makes nothing new. `load_150k` went from
+6,289,200 to 6,433,000 (measured 6,307,389). A repeat hover asks for none of it.
+
 **The party summary, the stars and the unit tooltip (2026-12-26)** moved two ceilings. History's open went from
 2,602,000 bytes and 208 calls to 2,633,000 and 220 (measured 2,551,541 and 214 on Retail) for the Rating menu and
 column. `reportDiagnostics` went from 69,600 bytes to 71,200 (measured 70,457) for the report's two new lines. Both

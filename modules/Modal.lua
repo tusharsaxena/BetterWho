@@ -21,7 +21,8 @@ local _, NS = ...
 --
 -- ESCAPE closes it alone. The client's walk over UISpecialFrames hides every name there at once, so while a
 -- modal is open the window's, the popup's and the party summary's names stand aside there (UNDER), its own in the last one's place:
--- they are back once it hides, behind the walk that hid it.
+-- they are back once it hides, behind the walk that hid it. One built while a modal is open joins the list
+-- already standing aside (AddUnder).
 --
 -- TEST MODE AND A SIMULATION: the Better Who window's strips under the title bar (NS.Window.AddStrips), the
 -- frame as much taller, so `body` keeps its height.
@@ -168,6 +169,12 @@ function Modal.New(spec)
     function m.Key() return m.key end
     function m.Frame() return m.frame end
     return m
+end
+
+--- Put the window `name` in Escape's list, once, as it is built: standing aside while a modal is open.
+--- @param name string
+function Modal.AddUnder(name)
+    if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, current and UNDER .. name or name) end
 end
 
 --- Close the open window, if any.

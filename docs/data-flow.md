@@ -16,6 +16,7 @@
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat stops a simulation, then ends test mode |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnCaptureNameplate` | A player's nameplate is a sighting (`modules/Capture.lua`) |
+| `NAME_PLATE_UNIT_REMOVED` | `addon:OnCapturePlateGone` | The player of that nameplate was near until now: their encounter lasts to here (`modules/StoreEncounter.lua`) |
 | `PLAYER_TARGET_CHANGED` | `addon:OnCaptureTarget` | The player's target, when another player |
 | `UPDATE_MOUSEOVER_UNIT` | `addon:OnCaptureMouseover` | The player under the mouse |
 | `GROUP_ROSTER_UPDATE` | `addon:OnCaptureRoster` | One pass over the group's members, a second after a burst settles |
@@ -129,6 +130,16 @@ tags and the note are saved at once through the store (`SetRating`, `AddTag`, `R
 only closes. A click on a name opens the popup card. `/bwho party` (`PartySummary.Reopen`) opens the session's last
 one again, in combat too, or test mode's sample.
 
+**What is being typed** is never lost. A tag's words stay with their person as the list scrolls or a row goes. The
+note is saved and a tag that is not blank is added when the window closes (Close or Escape), when another summary opens
+in it, and before test mode or a simulation swaps the history (`CardView.SettleDrafts`, `PartySummary.LeaveWorld`).
+Escape pressed in the tag's own box drops that tag, as its tooltip says.
+
+**It opens by itself**, so it takes nothing from the player. A window open over the cards stays, and Escape closes that
+one first (`NS.Modal.AddUnder`). While the player types in an open summary the next one waits, the newest alone, until
+the box lets go of the keys or the window closes, out of combat and alive. The notice goes when test mode or a
+simulation starts or stops.
+
 ## The unit tooltip
 
 `modules/UnitTip.lua` adds its lines when the client has filled a unit tooltip: from a tooltip data post call
@@ -137,10 +148,20 @@ both. Only `GameTooltip` gets them. The player is looked up by the GUID in the t
 else by the unit's name; a creature, the player's own character and an unreadable name with an unreadable GUID get
 nothing, and neither does a name whose stored GUID is another character's.
 
-**Whom you know.** Someone grouped with, inspected, rated, noted, tagged by hand, or first seen before this encounter.
-An encounter starts five minutes ago (`UnitTip.ENCOUNTER`), or that long before the open group with them began. *Last
-seen* is the newest sighting before it, so it never says "now" about the player under the mouse. *Grouped* counts
-every group and names the last one that ended, or the open one when it is the first.
+**Whom you know.** Someone grouped with, rated, noted, tagged by hand, or first seen or first inspected before this
+encounter. The inspect that pointing at a stranger brings about makes nobody known.
+
+**An encounter** (`modules/StoreEncounter.lua`) lasts while they keep being seen near you: a sighting from a unit less
+than five minutes after the one before (`Store.ENCOUNTER`), or a nameplate that stays up. A `/who` row is no meeting.
+`NS.Store.Record` keeps it per person for the session, with when they were last seen before it, so a stranger stays one
+for as long as you stand together, and *Last seen* names the last time before that. After a `/reload` a running
+encounter is picked up from the kept sightings. In a group it goes back to where the group began. *Grouped* counts every
+group and names the last one that ended, or the open one when it is the first.
+
+**Another character of the name.** A unit whose GUID is not the stored one took the name over. The store marks whose the
+note, the stars, the tags and the groups are (`person.former`, [schema.md](schema.md)) and deletes none of them. The
+tooltip shows the new character only what came after (`NS.Store.Bearer`), until the player rates, notes or tags under
+that name again.
 
 **The lines kept.** The client fills a tooltip several times a second, so a person's lines are kept and only added
 again. They are dropped when that person changes (`PERSON_UPDATED`; everyone's on nil), a Tooltip setting, the
