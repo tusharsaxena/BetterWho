@@ -118,3 +118,24 @@ test("database: v4 raises a small stored window to 1280 x 740 in every profile, 
     iNS:RunMigrations()
     assertEqual(P.Small.window.size[1], 700)
 end)
+
+test("database: v5 deletes the saved loot of every group and leaves the rest of the entry", function()
+    local iNS = T.enableAddon()
+    local g = iNS.db.global
+    g.people = {
+        Two = { key = "Two", groups = { { start = 1, stop = 2, zone = "Westfall", loot = { { 1, "an item" } } },
+            { start = 3, zone = "Durotar", sub = "Razor Hill", loot = {} } } },
+        Bare = { key = "Bare", groups = { { start = 5, stop = 6 } } },
+        None = { key = "None" },
+    }
+    g.schemaVersion = 4
+    iNS:RunMigrations()
+    local two = g.people.Two.groups
+    assertEqual(two[1].loot, nil)
+    assertEqual(two[2].loot, nil)
+    assertEqual(two[1].stop .. two[1].zone .. two[2].sub, "2WestfallRazor Hill")
+    assertEqual(g.people.Bare.groups[1].start, 5)
+    assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
+    iNS.Store.OpenGroup({ name = "Newcomer", realm = "Argent Dawn" }, 9, { zone = "Westfall" })
+    assertEqual(g.people[iNS.Store.Key("Newcomer", "Argent Dawn")].groups[1].loot, nil, "and none is made again")
+end)

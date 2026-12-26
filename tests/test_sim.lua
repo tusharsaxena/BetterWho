@@ -171,7 +171,7 @@ test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, 
     assertTrue(ups >= 1, "the level-up is on the person")
 end))
 
-test("testsim_group: a dungeon run opens entries, names the dungeon, records loot and gear", session(function()
+test("testsim_group: a dungeon run opens entries, names the dungeon, records a whisper, a trade and gear", session(function()
     assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
     playAll()
     local people = NS.SimHost.World().people
@@ -185,8 +185,16 @@ test("testsim_group: a dungeon run opens entries, names the dungeon, records loo
         assertEqual(p.groups[1].instance, NS.TestData.DUNGEON, "named after the dungeon")
         assertTrue(p.groups[1].stop ~= nil, "closed when the group broke up")
     end
-    assertEqual(#person(4).groups[1].loot, 1, "the healer's loot")
-    assertEqual(#person(3).groups[1].loot, 1, "the mage's loot")
+    local function contact(i)
+        local c = Store.Contacts(person(i).key)
+        assertEqual(#c, 1)
+        return c[1].kind .. c[1].sent .. c[1].received
+    end
+    assertEqual(contact(4), "whisper01", "the healer's")
+    assertEqual(contact(3), "trade10", "the mage's")
+    -- red under: what really happens meanwhile, written into the session
+    M.__fireEvent("CHAT_MSG_WHISPER", "a word", "Zul", "", "", "Zul", "", 0, 0, "", 0, 1, nil, 0)
+    assertEqual(Store.Person(Store.Key("Zul")), nil)
     local tank = person(5)
     assertTrue(tank.inspect and next(tank.inspect.items) ~= nil, "the tank's gear from the inspect")
 end))

@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 4
+NS.SCHEMA_VERSION = 5
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -47,12 +47,22 @@ local function redesign(sv)
     end
 end
 
+-- 4 -> 5 (the owner's ruling of 2026-12-26): the loot kept on each group entry is deleted, on every person of
+-- the account. One walk, a field cleared an entry.
+local function dropLoot(sv)
+    local g = sv and sv.global or NS.db.global
+    for _, p in pairs(g.people or {}) do
+        for _, entry in ipairs(p.groups or {}) do entry.loot = nil end
+    end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
     { to = 2, run = function(sv) NS.Store.EnsureTables(sv and sv.global or NS.db.global) end },
     { to = 3, run = liftRetention },
     { to = 4, run = redesign },
+    { to = 5, run = dropLoot },
 }
 
 function NS:InitDB()

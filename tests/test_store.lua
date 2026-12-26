@@ -438,6 +438,9 @@ test("store_stats_inspect: the size estimate counts a stored inspect", fresh(fun
     local link = "|cffa335ee|Hitem:19019::::::::60:::::|h[Crown]|h|r"
     Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = T0, items = { [1] = link } })
     assertTrue(Store.Stats().bytes >= before + #link, "the link's bytes are in it")
+    before = Store.Stats().bytes
+    Store.AddContact({ name = "Dae'gun", realm = "Argent Dawn" }, { t = T0, kind = "trade", out = true })
+    assertTrue(Store.Stats().bytes > before, "and a contact's")
 end))
 
 test("store_charclass_person: a character that never logged in with the addon takes the class it was seen with", fresh(function()

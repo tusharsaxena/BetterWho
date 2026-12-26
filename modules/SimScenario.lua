@@ -8,7 +8,7 @@ local _, NS = ...
 -- the client would fire through NS.Sim:Fire, which modules/Sim.lua's `deliver` hands to the same
 -- handlers the client's registration calls. The real engine decides the rest: NS.Capture records (or
 -- dedupes) each sighting, NS.WhoRunner merges each reply and NS.WhoPlanner splits it, NS.Groups opens,
--- places and closes the group entries and reads the loot lines, NS.Inspect sends the inspect and reads the
+-- places and closes the group entries, NS.Contacts keeps the contacts, NS.Inspect sends the inspect and reads the
 -- gear, the talents and the PvP figures, NS.InspectStats the statistics after it. Nothing here
 -- calls a NS.Store writer. Everything lands in the session's scratch root (modules/Sim.lua, H4).
 --
@@ -18,8 +18,8 @@ local _, NS = ...
 --          Continue) and fires the reply the server would send for the query actually sent.
 --   world  a nameplate burst in a capital: a crowd arrives, part of it again inside the cooldown
 --          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another city.
---   group  a dungeon run with loot: a group forms, enters the dungeon (the entry takes its name),
---          the tank is inspected (gear, talents, PvP figures, then statistics), two members receive loot, the group breaks up,
+--   group  a dungeon run with contacts: a group forms, enters the dungeon (the entry takes its name),
+--          the tank is inspected (gear, talents, PvP figures, then statistics), one member whispers, one trades, the group breaks up,
 --          and a tooltip of our own stands in for the game's over the tank, with the block under it
 --          (NS.UnitTip.ShowSample): what the session recorded, so the player may rate or note them first.
 --   party  a dungeon run that ends in the party summary: a group forms with its roles, enters the dungeon,
@@ -31,7 +31,7 @@ local _, NS = ...
 -- queries ahead with the same planner the runner uses, so the panel lists every step from the start.
 --
 -- THE PEOPLE are the sample people of modules/TestData.lua (LibKa0s-Sim-1.0's, rule 6); the places are
--- real ones on both clients and the dungeon one both clients hold; the loot and the gear are TestData's
+-- real ones on both clients and the dungeon one both clients hold; the gear is TestData's
 -- real items, so no invented id reaches the client. Without the library there are no people and the
 -- simulator is the inert stub anyway.
 
@@ -92,6 +92,14 @@ function P.UnitGUID(_, unit)
     local w = Host.World()
     local u = w and w.units[unit]
     return u and u.guid or nil
+end
+
+-- Who a sample GUID is, as the client answers for a whisper's.
+function P.PlayerFacts(_, guid)
+    for _, p in ipairs((Host.World() or {}).people or {}) do
+        if p.guid == guid then return { class = p.classFile, race = p.race, sex = p.sex, realm = TD.Who(p).realm } end
+    end
+    return nil
 end
 
 function P.UnitLoading() return false end
@@ -471,13 +479,20 @@ function OPS.inspect(step, w)
     return L["%d items"]:format(worn)
 end
 
-function OPS.loot(step, w)
+-- What a member's whisper and a trade window with one bring (no word is said, for none is read).
+function OPS.whisper(step, w)
     local p = w.people[step.person]
-    local fmt = NS.Compat.GlobalString("LOOT_ITEM") or "%s receives loot: %s."
-    local link = TD.Link(TD.GEAR[step.item])
-    NS.Sim:Fire("CHAT_MSG_LOOT", fmt:format(p.fullName, link), p.fullName, "", "", p.fullName, "", 0, 0, "",
-        0, 0, p.guid)
-    return TD.GEAR[step.item][3]
+    local u = TD.Who(p)
+    local name = u.realm and u.name .. "-" .. u.realm or u.name   -- as chat names them on this client
+    NS.Sim:Fire("CHAT_MSG_WHISPER", "", name, "", "", name, "", 0, 0, "", 0, 0, p.guid)
+    return p.fullName
+end
+
+function OPS.trade(step, w)
+    w.units.NPC = unitOf(w.people[step.person])   -- what the client calls the unit traded with
+    NS.Sim:Fire("TRADE_SHOW")
+    w.units.NPC = nil
+    return w.people[step.person].fullName
 end
 
 function OPS.leave(step, w)
@@ -559,7 +574,7 @@ SC.defs.world = {
 }
 
 SC.defs.group = {
-    label = L["A dungeon run with loot"],
+    label = L["A dungeon run with a whisper and a trade"],
     people = function() return TD.People(Host.WORLD_CROWD) end,
     timeline = function()
         local city = TD.ZONES[1]
@@ -570,10 +585,9 @@ SC.defs.group = {
                 { instance = TD.DUNGEON, sub = TD.DUNGEON_SUB }),
             step("inspect", L["Inspect the tank"], L["The tank's gear goes on the card, then the talents, the PvP figures and the statistics."],
                 { unit = "party4", person = 5, slots = 8 }),
-            step("loot", L["The healer receives loot"], L["The loot line goes on the healer's group entry."],
-                { person = 4, item = 7 }),
-            step("loot", L["The mage receives loot"], L["The loot line goes on the mage's group entry."],
-                { person = 3, item = 9 }),
+            step("whisper", L["The healer whispers you"], L["The whisper goes on the healer's card, without its words."],
+                { person = 4 }),
+            step("trade", L["You trade with the mage"], L["The trade goes on the mage's card."], { person = 3 }),
             step("leave", L["The group breaks up"], L["Every entry closes when you leave the dungeon alone."],
                 { zone = city }),
             step("hover", L["Point at the tank"], L["A sample of the game's tooltip shows the tank, with what you know under it."],

@@ -140,6 +140,7 @@ Kit.run{
         "test_capture",
         "test_storeclean",
         "test_groups",
+        "test_contacts",
         "test_ratings",
         "test_partyrun",
         "test_inspect",

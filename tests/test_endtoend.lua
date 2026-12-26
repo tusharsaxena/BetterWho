@@ -208,9 +208,7 @@ test("endtoend_two_inspects: two inspects one after the other keep each player's
     assertFalse(one.talents == two.talents, "and the talents too")
 end))
 
--- ── a player's inspect, a group's loot and the clean-up, to every place that shows them ──────────
-
-local BLADE = "|cff0070dd|Hitem:11815::::::::60:::::|h[Hand of Justice]|h|r"
+-- ── a player's inspect, their contacts and the clean-up, to every place that shows them ──────────
 
 -- The warrior's talents as the client answers them one by one, the first two trees' first talents.
 local function talentNode(id, tree, x, y, rank, max)
@@ -266,7 +264,7 @@ end
 
 local GOLD = "Total gold acquired=4,812g,Honorable kills=289,Battlegrounds won / played=41 / 77 · 53%"
 
-test("endtoend_everywhere: one inspect reaches both cards, the three windows and History's tooltip", world(function(w)
+test("endtoend_everywhere: one inspect reaches both cards, their windows and History's tooltip", world(function(w)
     w.units.target = known()
     w.fire("PLAYER_TARGET_CHANGED")
     w.settle()
@@ -299,7 +297,7 @@ test("endtoend_everywhere: one inspect reaches both cards, the three windows and
     assertTrue(st.character:IsShown() and st.combat:IsShown() and st.skills:IsShown())
     assertFalse(st.bosses:IsShown(), "no kill was answered")
     assertTrue(NS.Interactions.Open(k))
-    assertEqual(NS.Interactions.Frame().empty:GetText(), "No groups with this player yet")
+    assertEqual(NS.Interactions.Frame().empty:GetText(), "No groups or contact with this player yet")
     -- History
     local row = history(w).list.rows[1]
     assertEqual(row.item.row.key, k)
@@ -308,30 +306,31 @@ test("endtoend_everywhere: one inspect reaches both cards, the three windows and
     assertTrue(tip:find("gear, item level 61, talents, PvP, statistics", 1, true) ~= nil, tip)
 end))
 
-test("endtoend_loot_place: an item a member loots is a line of the Interactions window with its place", world(function(w)
+test("endtoend_contact: a whisper, a trade and a group reach the card and the Interactions window with their place", world(function(w)
     local ctx, NS = w.m.__context, w.NS
     NS.SetByPath("capture.inspect", false)
+    ctx.zone, ctx.subZone = "Westfall", "Sentinel Hill"
+    local name = T.forever and "Dae'gun Sunforge" or "Dae'gun-ArgentDawn"
+    w.fire("CHAT_MSG_WHISPER", "a word", name, "", "", name, "", 0, 0, "", 0, 1, A, 0)
+    w.tick(60)
     w.units.party1 = daegun()
     ctx.inGroup, ctx.inRaid, ctx.groupSize = true, false, 2
-    ctx.zone, ctx.subZone = "Westfall", "Sentinel Hill"
     w.fire("GROUP_ROSTER_UPDATE")
     w.settle()
-    w.tick(60)
-    ctx.subZone = "Moonbrook"
-    local name = T.forever and "Dae'gun Sunforge" or "Dae'gun-ArgentDawn"
-    w.fire("CHAT_MSG_LOOT", ("%s receives loot: %s."):format(name, BLADE), "", "", "", "", "", 0, 0, "", 0, 1, A)
     fullCard(w, daegun())
     local sec = NS.Window.Frame().cardHost.card.sections.interactions
-    assertEqual(sec.kv[1].v:GetText(), "Received " .. BLADE .. " · Westfall")
+    assertEqual(sec.aside:GetText(), "1 group · 1 contact")
+    assertEqual(sec.kv[2].v:GetText(), "Whisper: 1 received")
     sec.link:__fire("OnClick", "LeftButton")
     local rows = sized(NS.Interactions.Frame()).list.rows
-    assertEqual(rows[1].cells[2]:GetText() .. "|" .. rows[1].cells[3]:GetText() .. "|" .. rows[1].cells[4]:GetText(),
-        "Loot|" .. BLADE .. "|Westfall · Moonbrook")
-    assertEqual(rows[2].cells[2]:GetText() .. "|" .. rows[2].cells[4]:GetText(), "Grouped|Westfall · Sentinel Hill")
+    local function line(i) return rows[i].cells[2]:GetText() .. "|" .. rows[i].cells[3]:GetText() .. "|" .. rows[i].cells[4]:GetText() end
+    assertEqual(line(2), "Whisper|1 received|Westfall · Sentinel Hill")
     -- the next one while the window is open
     w.tick(60)
-    w.fire("CHAT_MSG_LOOT", ("%s receives loot: %s."):format(name, HELM), "", "", "", "", "", 0, 0, "", 0, 1, A)
-    assertEqual(rows[1].cells[3]:GetText(), HELM)
+    ctx.subZone = "Moonbrook"
+    w.units.NPC = daegun()
+    w.fire("TRADE_SHOW")
+    assertEqual(line(1), "Trade|Trade opened|Westfall · Moonbrook")
 end))
 
 test("endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates", world(function(w)

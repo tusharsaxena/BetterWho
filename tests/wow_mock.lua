@@ -318,19 +318,15 @@ return function()
         GetInspectRatedBGBlitzData = "blitz" }) do
         M.C_PaperDollInfo[name] = function() return { rating = M.__inspect[key] or 0 } end
     end
-    -- The enUS loot lines modules/Groups.lua reads CHAT_MSG_LOOT with (GlobalStrings).
-    M.LOOT_ITEM = "%s receives loot: %s."
-    M.LOOT_ITEM_MULTIPLE = "%s receives loot: %sx%d."
-    M.LOOT_ITEM_SELF = "You receive loot: %s."
-    M.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
-    M.LOOT_ITEM_PUSHED = "%s receives item: %s."
-    M.LOOT_ITEM_PUSHED_MULTIPLE = "%s receives item: %sx%d."
-    M.LOOT_ITEM_PUSHED_SELF = "You receive item: %s."
-    M.LOOT_ITEM_PUSHED_SELF_MULTIPLE = "You receive item: %sx%d."
-    M.LOOT_ITEM_BONUS_ROLL = "%s receives bonus loot: %s."
-    M.LOOT_ITEM_BONUS_ROLL_MULTIPLE = "%s receives bonus loot: %sx%d."
-    M.LOOT_ITEM_BONUS_ROLL_SELF = "You receive bonus loot: %s."
-    M.LOOT_ITEM_BONUS_ROLL_SELF_MULTIPLE = "You receive bonus loot: %sx%d."
+    -- What tells of a contact (core/CompatContact.lua): the invite's line, a player's facts by GUID
+    -- (`M.__players[guid]` = { class, token, race, sex, name, realm }) and the duel's call.
+    M.ERR_INVITE_PLAYER_S = "You have invited %s to join your group."
+    M.__players = {}
+    M.GetPlayerInfoByGUID = function(guid)
+        local p = M.__players[guid]
+        if p then return p.class, p.token, p.race, p.race, p.sex, p.name, p.realm end
+    end
+    M.StartDuel = function() end
     -- The enUS /who chat lines modules/WhoHook.lua keeps quiet while a search waits (GlobalStrings).
     M.WHO_LIST_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s - %s"
     M.WHO_LIST_GUILD_FORMAT = "|Hplayer:%s|h[%s]|h: Level %d %s %s <%s> - %s"

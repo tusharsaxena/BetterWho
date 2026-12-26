@@ -623,7 +623,7 @@ function Compat.InstanceInfo()
   return plainText(name), plainText(difficulty)
 end
 
---- The client's GlobalString `name` (a LOOT_ITEM* line), raw, read at call time, so a string another
+--- The client's GlobalString `name` (ERR_INVITE_PLAYER_S, a WHO_LIST* line), raw, read at call time, so a string another
 --- addon rewrites at run time is read as it now stands; nil for a non-string name. The caller treats
 --- a secret or empty answer as absent.
 --- @param name string

@@ -28,7 +28,7 @@ local function state(out)
     out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s off=%s", c.seen, c.new, c.deduped,
         c.skipped, c.excluded, c.off)
     local g = NS.Groups.Counters()
-    out:add(TAG, "groups open=%s lootLines=%s loot=%s", g.open, g.lines, g.loot)
+    out:add(TAG, "groups open=%s contacts=%s", g.open, NS.Contacts.Count())
     local r = NS.PartyRun.Counters()
     out:add(TAG, "party run=%s members=%s asked=%s skipped=%s held=%s", r.kind, r.members, r.asked, r.skipped, r.held)
     local i, q = NS.Inspect.Counters(), NS.Inspect.QueueState()
