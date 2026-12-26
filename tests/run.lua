@@ -153,6 +153,7 @@ Kit.run{
         "test_searchtab",
         "test_card",
         "test_popup",
+        "test_endtoend",
         "test_lettermenu",
         "test_filterbar",
         "test_history",

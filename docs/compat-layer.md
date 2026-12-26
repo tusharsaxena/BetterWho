@@ -80,6 +80,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InstanceInfo()` | the instance's name and difficulty name, each nil when blank or secret; nil, nil outside an instance | `IsInInstance`, `GetInstanceInfo` |
 | `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the loot lines) | `_G` |
 | `SpecName(id)` | a specialization id's name (the card's identity line and Gear), or nil | `GetSpecializationInfoByID` |
+| `SpecIcon(id)` | a specialization's icon (Retail's spec tree on the cards), or nil | `GetSpecializationInfoByID` |
 | `RaiderIOProfile(name, realm)` | Raider.IO's raw profile table for the card, or nil (not Retail, the addon not loaded, a raise); Retail only (declared) | `RaiderIO.GetProfile` |
 | `ItemIcon(link)` | an item link's icon (the card's gear slots), or nil | `C_Item.GetItemIconByID`, `GetItemIcon` |
 | `QualityColor(q)` | an item quality's r, g, b, the client's own, or nil | `C_Item.GetItemQualityColor`, `ITEM_QUALITY_COLORS` |
@@ -91,10 +92,10 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `GuildInvite(name)` | invites `name` to the player's guild | `C_GuildInfo.Invite`, else `GuildInvite` |
 
 The client and name members and `PlayerClass` are pure: the simulator never wraps them, and neither does it wrap
-`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
+`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
 `HookNotifyInspect`, the hook installs `HookSetItemRef` and `HookApplicantMember`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
-through `InspectTalents`, and `core/CompatInspect.lua`'s eight), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
+through `InspectTalents`, and `core/CompatInspect.lua`'s seven and `PvPRankTitle`), `Races`, the four sighting reads, `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them).
 
 ## The probed seams

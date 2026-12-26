@@ -7,7 +7,9 @@ local _, NS = ...
 -- WHAT IT SHOWS OFF. More guilds and zones than one menu lists, so the Guild and Zone filters open by
 -- letter; a guild and a player with names as long as the game allows; a week with quiet and busy hours,
 -- so the Insights heatmap shades; gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
--- inspect from before slots were kept (TD.OLD_INSPECT); and a stranger (TD.Stranger), the last row of the
+-- inspect from before slots were kept (TD.OLD_INSPECT); titles before and after a name, one too long for
+-- the header, guild ranks, the talent split and PvP figures this client gives and on Retail a Mythic+
+-- rating, with one inspected person who has none of it (TD.PLAIN); and a stranger (TD.Stranger), the last row of the
 -- sample search, whom the store has never seen, so their card is the short one.
 --
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
@@ -35,7 +37,10 @@ local _, NS = ...
 --
 -- THE GEAR names real items only (preview-mode, *MUST NOT hand an invented game-content id*): old
 -- items both clients still hold, so a Gear slot's item tooltip shows the item the row names. The
--- item levels are sample numbers per client.
+-- item levels are sample numbers per client. The talents are real trees by name (TREES on WoW Forever; on
+-- Retail the client's own class and spec, and HERO's hero tree), their points sample numbers that add up to
+-- what the person's level has; so are the PvP figures. There is no loadout string: a made-up one would fail
+-- to import.
 
 NS.TestData = NS.TestData or {}
 local TD = NS.TestData
@@ -48,7 +53,8 @@ TD.SEED = 1
 TD.SEARCH_ROWS = 24    -- people the sample /who search found, the stranger besides
 TD.PENDING = 5         -- the person whose last inspect still waits for an item (TD.PENDING_SLOT)
 TD.PENDING_SLOT = 15
-TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states
+TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states, and no figures
+TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures or rating
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
 TD.GUILDS = { "Sample Company", "Mock Brigade", "Sample Wardens", "" }
@@ -98,6 +104,38 @@ TD.GEAR = {
     { 10, 15063, "Devilsaur Gauntlets", 3 }, { 13, 11815, "Hand of Justice", 3 },
     { 14, 13965, "Blackhand's Breadth", 3 }, { 16, 19019, "Thunderfury, Blessed Blade of the Windseeker", 5 },
 }
+-- What people wear and do (docs/schema.md: a title is a pattern, %s the name). The first person's title is
+-- too long for the header, over the long guild name.
+TD.TITLES = { [1] = "%s, Defender of a Shattered World", [2] = "Sergeant %s", [3] = "%s the Explorer", [5] = "Knight %s" }
+TD.CROWD_TITLES = { [0] = "Private %s", [2] = "%s the Patient", [3] = "Corporal %s" }   -- by i % 5; the rest wear none
+TD.RANKS = { "Officer", "Veteran", "Member", "Initiate" }
+
+-- WoW Forever's three trees of each class in the client's order: { name, icon }.
+local TREES = {
+    WARRIOR = { { "Arms", "Ability_Rogue_Eviscerate" }, { "Fury", "Ability_Warrior_InnerRage" }, { "Protection", "INV_Shield_06" } },
+    PALADIN = { { "Holy", "Spell_Holy_HolyBolt" }, { "Protection", "Spell_Holy_DevotionAura" }, { "Retribution", "Spell_Holy_AuraOfLight" } },
+    HUNTER = { { "Beast Mastery", "Ability_Hunter_BeastTaming" }, { "Marksmanship", "Ability_Marksmanship" }, { "Survival", "Ability_Hunter_SwiftStrike" } },
+    ROGUE = { { "Assassination", "Ability_Rogue_Eviscerate" }, { "Combat", "Ability_BackStab" }, { "Subtlety", "Ability_Stealth" } },
+    PRIEST = { { "Discipline", "Spell_Holy_WordFortitude" }, { "Holy", "Spell_Holy_HolyBolt" }, { "Shadow", "Spell_Shadow_ShadowWordPain" } },
+    SHAMAN = { { "Elemental", "Spell_Nature_Lightning" }, { "Enhancement", "Spell_Nature_LightningShield" }, { "Restoration", "Spell_Nature_MagicImmunity" } },
+    MAGE = { { "Arcane", "Spell_Holy_MagicalSentry" }, { "Fire", "Spell_Fire_FireBolt02" }, { "Frost", "Spell_Frost_FrostBolt02" } },
+    WARLOCK = { { "Affliction", "Spell_Shadow_DeathCoil" }, { "Demonology", "Spell_Shadow_Metamorphosis" }, { "Destruction", "Spell_Shadow_RainOfFire" } },
+    DRUID = { { "Balance", "Spell_Nature_StarFall" }, { "Feral", "Ability_Racial_BearForm" }, { "Restoration", "Spell_Nature_HealingTouch" } },
+}
+-- One hero tree each Retail specialization can take, by its id.
+local HERO = {
+    [71] = "Colossus", [72] = "Slayer", [73] = "Mountain Thane", [65] = "Herald of the Sun", [66] = "Lightsmith",
+    [70] = "Templar", [253] = "Pack Leader", [254] = "Sentinel", [255] = "Sentinel", [259] = "Deathstalker",
+    [260] = "Trickster", [261] = "Deathstalker", [256] = "Voidweaver", [257] = "Archon", [258] = "Voidweaver",
+    [250] = "Deathbringer", [251] = "Rider of the Apocalypse", [252] = "San'layn", [262] = "Stormbringer",
+    [263] = "Stormbringer", [264] = "Farseer", [62] = "Sunfury", [63] = "Sunfury", [64] = "Frostfire",
+    [265] = "Hellcaller", [266] = "Diabolist", [267] = "Diabolist", [268] = "Shado-Pan", [269] = "Shado-Pan",
+    [270] = "Conduit of the Celestials", [102] = "Elune's Chosen", [103] = "Druid of the Claw",
+    [104] = "Druid of the Claw", [105] = "Wildstalker", [577] = "Aldrachi Reaver", [581] = "Aldrachi Reaver",
+    [1467] = "Scalecommander", [1468] = "Chronowarden", [1473] = "Chronowarden",
+}
+TD.POINTS = { class = 34, spec = 34, hero = 13, heroFrom = 71 }   -- Retail's at the cap, and the level hero talents start
+
 local QUALITY_HEX = { [3] = "ff0070dd", [4] = "ffa335ee", [5] = "ffff8000" }
 -- A sample item level per client: a base, plus one per slot worn.
 TD.ILVL = { retail = 236, forever = 58 }
@@ -150,9 +188,57 @@ local function guildOf(i)
     return TD.SMALL_GUILDS[(i - TD.SMALL_FROM) % #TD.SMALL_GUILDS + 1]
 end
 
+-- What `p` shows any player who sees them: the title, the guild rank, the faction and Retail's rating.
+local function dress(p)
+    p.faction = p.race == "Orc" and "Horde" or "Alliance"
+    if p.i == TD.PLAIN then return end
+    if p.i <= 5 then p.title = TD.TITLES[p.i] else p.title = TD.CROWD_TITLES[p.i % 5] end
+    if p.guild ~= "" then p.guildRank = TD.RANKS[p.i % #TD.RANKS + 1] end
+    if client() == "retail" and p.level == NS.Compat.MaxLevel() then p.mplus = 1200 + p.i * 97 % 1900 end
+end
+
+-- WoW Forever: a point a level from the tenth, most in the person's own tree and the rest in the next.
+local function foreverTrees(p)
+    local out, spent = {}, math.max(0, p.level - 9)
+    local main = math.min(spent, 30 + p.i % 6)
+    for n, tree in ipairs(TREES[p.classFile] or {}) do
+        out[n] = { name = tree[1], icon = "Interface\\Icons\\" .. tree[2], points = 0 }
+    end
+    local own = out[p.tree or 1]
+    if not own or spent == 0 then return nil end
+    own.points = main
+    out[(p.tree or 1) % #out + 1].points = spent - main
+    return out
+end
+
+local function retailTrees(p)
+    local C, P = NS.Compat, TD.POINTS
+    local grown = math.min(1, math.max(0, (p.level - 9) / (C.MaxLevel() - 9)))
+    if grown == 0 then return nil end
+    local out = {
+        { name = C.ClassName(p.classFile), points = math.ceil(P.class * grown) },
+        { name = C.SpecName(p.specID) or p.spec, icon = C.SpecIcon(p.specID), points = math.ceil(P.spec * grown) },
+    }
+    if p.level >= P.heroFrom and HERO[p.specID] then out[3] = { name = HERO[p.specID], points = P.hero } end
+    return out
+end
+
+-- What an inspect of `p` answers besides the gear, laid on the read `data`, as this client gives it.
+local function figures(p, data)
+    if p.i == TD.PLAIN or p.i == TD.OLD_INSPECT then return data end
+    local retail = client() == "retail"
+    data.trees = (retail and retailTrees or foreverTrees)(p)
+    data.pvp = { kills = p.i * 613 % 9000, honor = retail and 10 + p.i * 13 % 400 or p.i * 3 % 15 }
+    if retail and p.i % 2 == 1 then
+        data.pvp.ratings = { v2 = 1400 + p.i * 31 % 900, shuffle = p.i % 3 == 0 and 1750 or nil, rbg = p.i == 1 and 1520 or nil,
+            v3 = p.i == 1 and 1688 or nil, blitz = p.i % 5 == 0 and 1610 or nil }
+    end
+    return data
+end
+
 --- The sample people in order: the five protagonists, then `crowd` of the library's crowd (default
---- TD.CROWD), each a copy of the library's row plus this file's level, race,
---- guild, sex, guid and `i`. The simulator's scenarios read the same people.
+--- TD.CROWD), each a copy of the library's row plus this file's level, race, guild, sex, guid, title,
+--- guild rank, faction, rating and `i`. The simulator's scenarios read the same people.
 --- @param crowd number|nil
 --- @return table[]
 function TD.People(crowd)
@@ -171,6 +257,7 @@ function TD.People(crowd)
         p.guild = guildOf(i)
         p.sex = i % 2 == 0 and 3 or 2
         p.guid = ("Player-0-%08X"):format(i)
+        dress(p)
         out[#out + 1] = p
     end
     return out
@@ -183,7 +270,8 @@ end
 --- @return table
 function TD.Who(p, over)
     local s = { name = p.name, realm = p.realm, guid = p.guid, level = p.level, guild = p.guild,
-        race = p.race, class = p.classFile, sex = p.sex }
+        race = p.race, class = p.classFile, sex = p.sex, title = p.title, guildRank = p.guildRank,
+        faction = p.faction }
     if NS.Compat.RegionalNames() then s.name, s.realm = p.fullName, nil end
     for k, v in pairs(over or {}) do s[k] = v end
     return s
@@ -191,6 +279,17 @@ end
 local who = TD.Who
 
 local SOURCES = { "who", "nameplate", "target", "mouseover", "group", "who" }
+
+-- A sighting as its source gives it: a /who row names no title, rank or faction, and only a target and a
+-- group member are asked for their rating (modules/Capture.lua).
+local function asSource(p, s)
+    if s.source == "who" then
+        s.title, s.guildRank, s.faction = nil, nil, nil
+    elseif s.source == "target" or s.source == "group" then
+        s.mplus = p.mplus
+    end
+    return s
+end
 
 -- The time of a sighting `days` before `now`, at one of the sample hours, `pick` choosing which. A day
 -- or more back, so never in the future.
@@ -219,12 +318,12 @@ local function sightings(Store, p, now, seers)
         })
         if j > 1 and p.i % 4 == 0 and p.level > 1 then s.level = p.level - 1 end
         if j > 1 and p.i % 7 == 0 then s.guild = "Mock Brigade" end
-        Store.Record(s)
+        Store.Record(asSource(p, s))
     end
     if p.i % 7 == 0 then
         -- the newest sighting shows them guildless, so the guild above is the one they left
-        Store.Record(who(p, { guild = "", zone = TD.ZONES[1][1], subzone = TD.ZONES[1][2], source = "who",
-            t = now - HOUR * 2, by = seers.you }))
+        Store.Record(asSource(p, who(p, { guild = "", zone = TD.ZONES[1][1], subzone = TD.ZONES[1][2],
+            source = "who", t = now - HOUR * 2, by = seers.you })))
     end
 end
 
@@ -245,7 +344,7 @@ local function groups(Store, people, now)
     end
 end
 
--- Gear from an inspect on the five and every fifth of the crowd: what the sample gear leaves bare is
+-- Gear and figures from an inspect on the five and every fifth of the crowd: what the sample gear leaves bare is
 -- empty, one slot of one person is not loaded yet, and one inspect has no slot states at all.
 local function gear(Store, people, now)
     local base = ILVL[client()] or ILVL.retail
@@ -258,8 +357,8 @@ local function gear(Store, people, now)
             end
             if p.i == TD.PENDING then slots[TD.PENDING_SLOT] = "pending" end
             if p.i == TD.OLD_INSPECT then slots = nil end
-            Store.SetInspect(who(p), { t = now - HOUR * (p.i % 12 + 1), ilvl = base + worn, items = items,
-                slots = slots, spec = p.specID })
+            Store.SetInspect(who(p, { mplus = p.mplus }), figures(p, { t = now - HOUR * (p.i % 12 + 1),
+                ilvl = base + worn, items = items, slots = slots, spec = p.specID }))
         end
     end
 end

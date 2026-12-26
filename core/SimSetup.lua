@@ -14,7 +14,7 @@ local addonName, NS = ...
 -- a name (RegionalNames, UnitCharacterName, CharacterKey, RealmKey), and the player's own class
 -- (PlayerClass), are facts of the install, not of
 -- the simulated world. So are the secret guard (IsSecret), the client's classes and level cap
--- (Classes, ClassName, ClassColor, MaxLevel), the card's item and spec reads (SpecName, ItemIcon,
+-- (Classes, ClassName, ClassColor, MaxLevel), the card's item and spec reads (SpecName, SpecIcon, ItemIcon,
 -- QualityColor), the menu registration (ModifyMenus), the client's GlobalStrings
 -- (GlobalString), the hooks' installs (HookNotifyInspect, HookSetItemRef, HookApplicantMember) and Blizzard's /who surfaces
 -- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter). The /who reads (SendWho,
@@ -48,7 +48,7 @@ local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
   RegionalNames = true, UnitCharacterName = true, CharacterKey = true, RealmKey = true, PlayerClass = true,
   IsSecret = true, Classes = true, ClassName = true, ClassColor = true, MaxLevel = true, ModifyMenus = true,
-  SpecName = true, ItemIcon = true, QualityColor = true,
+  SpecName = true, SpecIcon = true, ItemIcon = true, QualityColor = true,
   GlobalString = true, HookNotifyInspect = true, HookSetItemRef = true, HookApplicantMember = true,
   WhoListFrames = true, SlashWho = true, SetSlashWho = true, WhoListDisabled = true, AddChatFilter = true,
 }

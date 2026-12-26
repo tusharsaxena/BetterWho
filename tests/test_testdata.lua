@@ -231,6 +231,49 @@ test("testsim_gear_slots: a sample person's gear says which slots are empty, one
     NS.ToggleTestMode()
 end))
 
+-- What one sample person's record and card carry of the newer facts, added into `n`.
+local function tallyShown(n, key)
+    local p, v = Store.Person(key), NS.CardData.Build(key)
+    if p.title and p.title:find("^%%s") then n.suffix = n.suffix + 1 elseif p.title then n.prefix = n.prefix + 1 end
+    if v.verdict.guildRank then n.ranks[v.verdict.guildRank] = true end
+    if p.faction then n.faction = n.faction + 1 end
+    local talents, pvp = NS.CardData.Section(v, "talents"), NS.CardData.Section(v, "pvp")
+    if talents then n.trees[#talents.trees] = (n.trees[#talents.trees] or 0) + 1 end
+    if pvp then n.pvp = n.pvp + 1 end
+    for _, t in ipairs(v.verdict.tags) do if t.kind == "mplus" then n.mplus = n.mplus + 1 end end
+end
+
+test("testsim_shown: sample people wear titles and ranks, with talents, PvP figures and a rating for this client, and one has none of it", fresh(function()
+    NS.ToggleTestMode()
+    local n = { prefix = 0, suffix = 0, ranks = {}, faction = 0, trees = {}, pvp = 0, mplus = 0 }
+    for _, key in ipairs(keysOf(TD.Root())) do tallyShown(n, key) end
+    -- red under: a sample world from before the titles
+    assertTrue(n.prefix > 3 and n.suffix > 3, "titles before and after the name")
+    local ranks = 0
+    for _ in pairs(n.ranks) do ranks = ranks + 1 end
+    assertTrue(ranks > 2 and n.faction > 30, "ranks and factions")
+    assertTrue((n.trees[3] or 0) > 5 and n.pvp > 5, "talents and PvP figures")
+    assertEqual(n.mplus > 3, not T.forever, "an M+ rating on Retail alone")
+
+    local people = TD.People()
+    local function keyOf(i) return Store.Key(TD.Who(people[i]).name, TD.Who(people[i]).realm) end
+    local s = NS.CardData.Section(NS.CardData.Build(keyOf(5)), "talents")
+    if T.forever then
+        assertEqual(s.trees[1].name .. "," .. s.trees[2].name .. "," .. s.trees[3].name, "Arms,Fury,Protection")
+        local spent = s.trees[1].points + s.trees[2].points + s.trees[3].points
+        assertEqual(spent, people[5].level - 9, "a point a level from the tenth")
+        assertTrue(s.trees[3].points > s.trees[1].points, "a tank's")
+    else
+        assertEqual(s.headline, "Protection · Mountain Thane")
+    end
+    local p, m = Store.Person(keyOf(TD.PLAIN)), NS.CardData.Build(keyOf(TD.PLAIN))
+    assertTrue(p.inspect ~= nil and NS.CardData.Section(m, "gear") ~= nil, "inspected all the same")
+    for _, field in ipairs({ "title", "guildRank", "mplus" }) do assertEqual(p[field], nil, field) end
+    assertEqual(NS.CardData.Section(m, "talents"), nil)
+    assertEqual(NS.CardData.Section(m, "pvp"), nil)
+    assertEqual(Store.Person(keyOf(TD.OLD_INSPECT)).inspect.trees, nil, "nor has an inspect from before")
+end))
+
 test("testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get", fresh(function()
     NS.ToggleTestMode()
     local guilds, zones, longGuild, longName = {}, {}, 0, 0

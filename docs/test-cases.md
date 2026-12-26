@@ -397,6 +397,14 @@ Total.
 - popup_open_full: Open full card shows the card over a folded window and an open search builder
 - popup_talents: the split on one line under the gear, the trees in its tooltip, and the height follows
 
+### test_endtoend.lua (5)
+
+- endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
+- endtoend_target: a target is inspected and both cards show the talents, the full one the PvP figures
+- endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect
+- endtoend_nearby: a player only ever seen on a nameplate gets a full card from the nearby pass
+- endtoend_two_inspects: two inspects one after the other keep each player's figures their own
+
 ### test_lettermenu.lua (6)
 
 - lettermenu_flat: up to 20 options stay plain rows, in case-insensitive order
@@ -559,7 +567,7 @@ Total.
 - testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (21)
+### test_testdata.lua (22)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -574,6 +582,7 @@ Total.
 - testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by
 - testsim_seers_class: test mode's "seen by" characters carry a class, and the real store gets none of them
 - testsim_gear_slots: a sample person's gear says which slots are empty, one is still loading, one is old
+- testsim_shown: sample people wear titles and ranks, with talents, PvP figures and a rating for this client, and one has none of it
 - testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get
 - testsim_heatmap: the sample week has quiet and busy hours, every sighting in the past
 - testsim_stranger: the sample search's last person has no history, and is still a sample
@@ -783,6 +792,7 @@ Total.
 | test_searchtab.lua | 11 |
 | test_card.lua | 28 |
 | test_popup.lua | 16 |
+| test_endtoend.lua | 5 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 4 |
 | test_history.lua | 22 |
@@ -793,7 +803,7 @@ Total.
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 15 |
 | test_sim.lua | 16 |
-| test_testdata.lua | 21 |
+| test_testdata.lua | 22 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -814,4 +824,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **584** |
+| **Total** | **590** |

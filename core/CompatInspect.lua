@@ -239,7 +239,10 @@ local function heroTree(config, specID, currencies)
   return nil
 end
 
-local function specIcon(specID)
+--- A specialization's icon (the spec tree's on the cards), or nil: no such spec, no icon, a raise or no API.
+--- @param specID number|nil
+--- @return number|string|nil
+function Compat.SpecIcon(specID)
   local fn = _G.GetSpecializationInfoByID
   if type(fn) ~= "function" then return nil end
   local ok, _, _, _, icon = pcall(fn, specID)
@@ -252,7 +255,7 @@ local function retailTrees(config, tree, specID, classToken)
   if not currencies then return nil end
   local out = {
     { name = Compat.ClassName(classToken), points = currencies[1].spent },
-    { name = Compat.SpecName(specID), icon = specIcon(specID), points = currencies[2].spent },
+    { name = Compat.SpecName(specID), icon = Compat.SpecIcon(specID), points = currencies[2].spent },
   }
   out[3] = heroTree(config, specID, currencies)
   return out
