@@ -190,6 +190,28 @@ the row's name; the row-to-button map is Better Who's own weak-keyed table, so n
 Blizzard's frame and nothing of Blizzard's is hidden, moved or reassigned. The name is read with
 `C_LFGList.GetApplicantMemberInfo` (a getter); a secret or missing name shows no button.
 
+## The unit tooltip (`modules/UnitTip.lua`)
+
+Better Who adds lines to the game's unit tooltip for a player you know. What it touches:
+
+- **The way in.** `TooltipDataProcessor.AddTooltipPostCall` for units, Blizzard's own way for an addon to add to a
+  tooltip, through LibKa0s-TooltipBlock-1.0. On a client without it, a `HookScript` on `GameTooltip`'s
+  `OnTooltipSetUnit`, which runs after Blizzard's handler. No script and no function is replaced.
+- **What is written.** `AddLine` and `AddDoubleLine` on `GameTooltip` alone, and one thin rule: textures LibKa0s
+  makes on the tooltip once and hangs from the block's first line. To put the rule away it also hooks the
+  tooltip's `OnShow`, `OnHide` and `OnTooltipCleared` with `HookScript`. A forbidden tooltip is left alone.
+- **What is read.** The GUID in the tooltip's data, else the tooltip's unit and its GUID or name, each tested for a
+  secret value first. No line's text, size or place is read by Better Who. LibKa0s reads the tooltip's scale, to make
+  the rule one pixel high.
+- **In combat** the lines are added too, unless *Show in combat* is off.
+
+**Filling the tooltip again.** With *Only while holding* set to a key, pressing or letting go of it while a known
+player's tooltip is up has the client fill it again: `GameTooltip:RefreshData()`, else `SetUnit` with the unit it shows
+(`NS.Compat.RefreshUnitTooltip`), from Better Who's own `MODIFIER_STATE_CHANGED` handler. This is Blizzard code run
+from addon code, so it runs under Better Who's taint, and on Retail in combat it may meet secret values. The call is in
+a `pcall`, which hides an error and not taint. It has not been read in Blizzard's source and not been seen in game. With
+the setting at *No key*, the default, the call is never made.
+
 ## The card's and the Guilds tab's actions (`core/Compat.lua`)
 
 The card's Whisper, Invite, Add friend and Ignore and the recruiting view's Whisper and Guild invite
@@ -204,7 +226,7 @@ whisper is typed and the player presses Enter.
 ## Escape and the windows over the cards (`modules/Modal.lua`)
 
 The client hides every frame named in `UISpecialFrames` on one Escape. While one of these windows is
-open, Better Who takes the names of its own window and its popup out of that list and puts them back when the window
+open, Better Who takes the names of its own window, its popup and the party summary out of that list and puts them back when the window
 hides, so Escape closes the window over the cards alone. Only Better Who's own entries are touched. None of the
 frames is protected, so closing one in combat is allowed.
 
@@ -222,6 +244,6 @@ in-game check.
 
 Probe P-WHO9 ([forever-probes.md](forever-probes.md)) on both clients: the list stays shut, no
 `/who` line prints, the hand-opened list fills and docks, and the taint log names no BetterWho line.
-Probes P-SHIFT and P-MENU2 and smoke HOOKS-1..4 cover the popup card's ways in, the last with the
+Probe P-TIP and smoke UNITTIP-5 and UNITTIP-8, with the taint log on, cover the unit tooltip. Probes P-SHIFT and P-MENU2 and smoke HOOKS-1..4 cover the popup card's ways in, the last with the
 taint log on. Smoke CARD-3 covers the card's actions; run it once with `/console taintLog 1`, then type
 a secure slash command such as `/target` in combat, and read `Logs\taint.log`.

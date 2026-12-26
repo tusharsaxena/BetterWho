@@ -23,7 +23,7 @@ if t0 then Perf.Note("windowRender", debugprofilestop() - t0) end
 `tests/perf.lua` (outside the gate, performance-§9) runs the frame-budget checks through
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first open, a repaint, the fold,
 test mode's start and end, the diagnostics report, and `unitTipHover`, a repeat fill of a known player's
-tooltip (640 bytes and 14 calls on both clients, 2026-12-26: the client asks for one several times a second, so no line
+tooltip (640 bytes and 13 calls on both clients, 2026-12-26, held to 700 and 15: the client asks for one several times a second, so no line
 is made again). Each prints one `budget:` line, held to the
 owner's budgets (50 ms first open, 16 ms a repaint or transition or frame, 5 ms a step) times the
 kit's machine factor (2), and to the deterministic ceilings in the file. Then the 150k scenarios
@@ -71,6 +71,13 @@ so the Insights open read 1.25 to 1.91 MB across runs and went over a ceiling pi
 held still, its figures are the step's worst case and the same on any machine. In the client the step
 still stops at its time budget first, so it spends no more than this.
 
+**The party summary, the stars and the unit tooltip (2026-12-26)** moved two ceilings. History's open went from
+2,602,000 bytes and 208 calls to 2,633,000 and 220 (measured 2,551,541 and 214 on Retail) for the Rating menu and
+column. `reportDiagnostics` went from 69,600 bytes to 71,200 (measured 70,457) for the report's two new lines. Both
+prune rows kept their ceilings: the prune asks of every person whether the player's own words keep them
+(`keeps`, `modules/Store.lua`), and that makes no table for someone with no tags. All 26 checks are under on both
+clients.
+
 Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
 frame's, and no longer the export's).
 
@@ -90,7 +97,7 @@ size the database loads, prunes and renders inside the budgets on both clients. 
 sightings only. The person summaries have their own: `Store.PEOPLE_CAP`, **30,000 people** (BetterWho#3,
 builder's call: the count every scenario above measures). Keep people for (365 days) bounds them by time;
 in a people-heavy year the prune also drops the people last met longest ago, whole days at a time, until
-they fit, never one with a note or a tag. When both caps are over in one pass, that pass drops people
+they fit, never one the player rated, noted or tagged. When both caps are over in one pass, that pass drops people
 and a fresh pass trims the sightings, so the sightings of the people dropped are not counted twice. The
 over database (32,000 people) exercises it: 29,888 people are left.
 

@@ -14,7 +14,7 @@ limit get split into smaller ones, so you can keep going until you've seen every
 It also remembers. Every player you run into, through `/who` or out in the world, goes into a
 history on your account. The next time a name looks familiar, shift-click it in chat and a small card
 tells you when you last saw them, at what level, in which guild, and whether you've grouped before.
-You can leave yourself a note and a tag or two. Group applicants get the same look-up button on
+You can give them up to five stars, and leave yourself a note and a tag or two. Group applicants get the same look-up button on
 Retail.
 
 Everything is set up under **Settings → AddOns → Ka0s Better Who**, or with `/bwho`.
@@ -72,7 +72,7 @@ many times you've grouped. Below that come the gear, item level, talents, statis
 from your last inspect, where they've been, and the groups and loot you shared. **See talents** opens their
 talent trees, and **See all** every statistic (gold, kills, boss kills and more) or every group and
 item. Figures kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
-score if you run that addon. Click the note line to write a note, and use **+ tag** to mark someone good,
+score if you run that addon. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
 caution or bad. Whisper, Invite and Add friend are at the bottom, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for the same
@@ -82,8 +82,15 @@ note right on it, and **Open full card** takes you to the big one.
 ### After a group
 
 When a dungeon, raid or battleground is done, or your group breaks up, a window lists the people you were with.
-Give each one to five stars, add a tag, write a note. It never opens in combat, and `/bwho party` brings
-the last one back.
+Give each one to five stars, add a tag, write a note. Better Who also tags them Tank, Healer or DPS when it can tell.
+The window waits until you're out of combat, and `/bwho party` brings the last one back. The **Party Summary** page
+turns it off for some kinds of group, or swaps it for a small notice.
+
+### In the game's tooltip
+
+Point at a player you know and the game's own tooltip also shows your stars, tags and note, when you last
+grouped, where you last saw them, and their gear and talents. The **Tooltip** page picks the lines, or shows them only
+while you hold a key.
 
 ### Guilds
 
@@ -96,7 +103,7 @@ your recruit message into the chat box for you to send.
 ### History and Insights
 
 **History** lists everyone you've seen, with when and where you last did. Filter it by date, source, zone,
-class, level, guild, how often you've seen them or which of your characters did; a filter that's on gets an outline. You can group the rows, save the view you
+class, level, guild, your stars, how often you've seen them or which of your characters did; a filter that's on gets an outline. You can group the rows, save the view you
 like, or export it as CSV.
 
 **Insights** turns the same filters into charts: who you see and group with most, the busiest zones and guilds, and a
@@ -127,7 +134,7 @@ addons and never sends anything over the addon channel.
   between.
 - Sightings are kept for 30 days and a player's summary for a year after you last saw them, for up to
   30,000 players (past that, the ones you met longest ago go first). You can change both times on the
-  Data page, and the change applies to every character. Anyone you gave a note or a tag stays for good.
+  Data page, and the change applies to every character. Anyone you gave stars, a note or a tag stays for good.
   Old entries are cleared a little at a time after you log in, so you won't feel it.
 - Titles and guild ranks come from players you can see, so someone you only know from `/who` won't have
   one yet.
@@ -135,7 +142,7 @@ addons and never sends anything over the addon channel.
   inspects your target and group members from time to time to keep their gear, talents and statistics current, then
   players nearby when it has nothing else to do, one every ten seconds at most. Untick **Inspect nearby
   players** on the Card page if you'd rather it didn't.
-- History, notes, tags and saved searches belong to your account, so every character sees them.
+- History, stars, notes, tags and saved searches belong to your account, so every character sees them.
   Settings follow your profile.
 
 ## FAQ

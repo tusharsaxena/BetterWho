@@ -18,6 +18,12 @@
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
 | `search.replyTimeout` | `5` | Search > General's *Reply timeout (seconds)* (2 to 30); cached on `NS.WhoRunner.TIMEOUT` (seconds before a reply counts as lost) and `NS.Hooks.REPLY_WINDOW` (that plus 2) by `NS.PageRows.ApplyCache` |
 | `recruit.message` | `"Hi {name}! My guild is recruiting. Would you like an invite?"` | Recruit > Message's *Recruit message*; read by `modules/Guilds.lua`: what the recruiting view's Whisper types into the chat box, `{name}` standing for the player's name; never sent by itself |
+| `party.enabled`, `party.show` | `true`, `"window"` | Party Summary > General's *Show the party summary* and *Show as* (`"window"` or `"notice"`); read by `modules/PartyRun.lua` as a summary is asked for, and by `modules/PartySummary.lua` as it shows |
+| `party.dungeon`, `party.raid`, `party.world`, `party.battleground` | `true` each | Party Summary > General's four switches under *For these groups*; read by `modules/PartyRun.lua` as a summary is asked for |
+| `party.minMinutes` | `2` | *Shortest group to ask about (minutes)* (0 to 30, 0 asks about every group): a shorter group is not asked about, and a player who was in the group for less is left off the list |
+| `party.roleTags` | `true` | *Tag Tank, Healer and DPS*: the members a summary lists get an automatic tag for their role (`NS.Store.AddRoleTag`) |
+| `tooltip.enabled`, `tooltip.combat`, `tooltip.modifier` | `true`, `true`, `"none"` | Tooltip > General's *Show in unit tooltips*, *Show in combat* and *Only while holding* (`"none"`, `"shift"`, `"ctrl"` or `"alt"`); read by `modules/UnitTip.lua` at each tooltip |
+| `tooltip.rating`, `tooltip.tags`, `tooltip.note`, `tooltip.groups`, `tooltip.seen`, `tooltip.gear`, `tooltip.raiderio` | `true` each | the switches under *Lines*, one a line (the Raider.IO score's row on Retail only). Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
 | `capture.who`, `capture.world`, `capture.capitals` | `true`, `true`, `true` | Capture > General's three Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source, sightings in capital cities (`defaults/Capitals.lua`) |
 | `capture.skipCapitalPlates` | `true` | Capture > General's *Ignore nameplates in capital cities*, under *Record in capital cities*; read by `NS.Capture.IsExcludedFor`: a nameplate in a capital records nobody, while a target, a group member, the player under the mouse, an inspect and a `/who` row there still count. With `capture.capitals` off nothing at all is recorded there, whatever this says |
@@ -41,11 +47,14 @@
   default (no `popup` table: it opens at the screen's center). A place off the screen is moved onto it as
   the popup opens, never in storage. Owner and only writer: `modules/Popup.lua` (a title-bar drag's end,
   Reset position).
+- `profile.party.point`: the party summary's place, in the same shape as the popup card's, no default (it opens at
+  the screen's center). Owner and only writer: `modules/PartySummary.lua` (a title-bar drag's end, Reset
+  position). `core/Place.lua` reads and applies both places.
 - `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
   `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, seen, info,
-  search }`, no default (a tab without one opens on the stock view: every sighting, newest first); `seen` is
-  Times seen (`"once"`, or 2, 5, 10 or 20 for that many and more) and `info` Inspected (`"yes"` or `"no"`), a
-  damaged value of either dropped; `sort` is one of `NS.HistoryView.SORTS` (a stored `date` or `time` opens as
+  rating, search }`, no default (a tab without one opens on the stock view: every sighting, newest first); `seen` is
+  Times seen (`"once"`, or 2, 5, 10 or 20 for that many and more) `info` Inspected (`"yes"` or `"no"`) and `rating` the least number of stars (5 to 1, or `"none"` for not rated), a
+  damaged value of any of them dropped; `sort` is one of `NS.HistoryView.SORTS` (a stored `date` or `time` opens as
   `when`, `subzone` as `zone`); `groupBy` is `none`, `guild`, `zone`, `day` or `source` (a stored `player`, from
   before the list had one row a player, opens as `none`); the table goes
   when its last slot does. Owner and only writer: `modules/HistoryView.lua` (Save and Reset; test mode
@@ -59,7 +68,8 @@
 | `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (4) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
-| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics) and `modules/StoreClean.lua` (the capital clean-up's removals) |
+| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact) and `modules/StoreClean.lua` (the capital clean-up's removals) |
+| `partyRun` | none (made while in a group) | the group followed for the party summary, below; owner and only writer: `modules/PartyRun.lua`. Gone once the group is over and no summary waits |
 | `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
 | `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
@@ -83,7 +93,21 @@ stored, none for a report inside the cooldown. The per-person cap, the prune and
 never lower it; *Forget player* and *Purge all history* take it. A person never seen (met only by an
 inspect or a group, or bare with a note) has none.
 
-**`tags`** is nil until the first tag.
+**`tags`** is nil until the first tag. `auto` on one is the role token (`"TANK"`, `"HEALER"`, `"DAMAGER"`) of a tag
+Better Who added from a role: one a role, never beside a tag that already says it. Removing it by hand sets
+`noAuto[token]`, and it is not added again.
+
+**`rating`** is 1 to 5, one a person, the last one given, nil for none. `modules/StoreNotes.lua` writes it
+(`NS.Store.SetRating`) and reads it (`NS.Store.Rating`). An older person has none, so there is no migration.
+
+**The group followed**, `partyRun = { run, pending, seen }`:
+- `run` is the group now: `start`, `kind` (`"dungeon"`, `"raid"`, `"battleground"` or `"world"`), `map`, `place`,
+  `members = { [key] = { joined, left, role } }`, the bosses killed on each visit (`bosses`) and what tells a way out
+  from a corpse run (`entered`, `visit`, `out`, `done`, `asked`, `alone`, `stop`).
+- `pending` is a summary that waits for combat, death or test mode to end: `{ start, stop, kind, place, members }`.
+- `seen` is the logout's or the stand-down's stamp. More than ten minutes later all of it is dropped unasked.
+
+A person purged or forgotten meanwhile is not listed. Which summary was last shown is not saved.
 
 **What a unit shows** (the UX redesign's X1): `title`, `guildRank`, `faction` and `mplus` come from units
 the client shows (a target, a nameplate, the mouse, a group member, an inspect); a `/who` row knows none
@@ -208,7 +232,7 @@ removes the sightings made from a nameplate in a capital city (`defaults/Capital
 through the roster a slice a frame and waits while the player is in combat. A person's `seen` drops by the number
 removed, never under what is left or under 1. `firstSeen` moves only when the first meeting was one of those
 removed, `lastSeen` and `lastZone` only while `lastZone` is a capital. A person left with no sighting goes, unless
-they have a rating, a note, a tag, a group with you, an inspect or a contacted mark.
+they have a rating, a note, a tag of your own, a group with you, an inspect or a contacted mark.
 
 ## Migrations
 

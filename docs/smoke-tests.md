@@ -16,28 +16,30 @@ theme, and a retired number is never reused.
 | SLASH-1..3 | Slash | Both | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
 | WINDOW-1..14 | Window | Both | Toggle, position, size, lock, fold, the key binding, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size |
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
-| SEARCH-1..15 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page |
+| SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..26 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents |
-| HIST-1..18 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row |
+| CARD-1..29 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars |
+| HIST-1..20 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too) |
 | INS-1..12 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
 | SAVED-1..15 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
-| SETTINGS-1..19 | Feature pages | Both | Capture, Search, Card, Hooks, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch |
-| TEST-1..16 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the popup and the windows over the cards |
-| SIM-1..9 | Simulator | Both | The simulator's panel, the Sim mode row, the three scenarios, the refusals, a forgotten player, a stop on the start page |
+| SETTINGS-1..23 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's |
+| TEST-1..18 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the popup and the windows over the cards, the sample party summary and stars |
+| SIM-1..10 | Simulator | Both | The simulator's panel, the Sim mode row, the four scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..1 | State | Both | Disable and enable |
 | COMBAT-1..1 | Combat | Both | The panel in combat |
 | PROFILE-1..1 | Profile | Both | A profile switch |
 | CAPTURE-1..6 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city |
 | GROUPS-1..3 | Groups | Both | Groups with you: entries opened and closed, loot other members receive, where each happened |
+| PARTY-1..17 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..19 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
-| POPUP-1..9 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen |
+| POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
 | HOOKS-1..6 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
-| TIP-1..5 | Tooltips | Both | Every control of the window, the cards and the Build window answers a hover |
+| TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
+| UNITTIP-1..11 | Unit tooltip | Both | What the game's tooltip adds about a known player, who gets no lines, the key, combat, each line's switch, the hook on each client |
 | DIAG-1..2 | Diagnostics | Both | The report and the perf workflow |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
 
@@ -346,6 +348,13 @@ theme, and a retired number is never reused.
 - **Expect:** Save opens the Build window with the search filled in, asking for a name. The mark takes that one row away at once. Clear all asks; No keeps the list and Yes empties it. The saved searches stay.
 - **Result:**
 
+### SEARCH-16
+
+- **Client:** Both
+- **Do:** Rate a player who comes up in a search, then hover their row. Rate someone with no guild and hover their row in Guilds > No guild.
+- **Expect:** Each tooltip says "Your rating: 4 stars" with the number you gave.
+- **Result:**
+
 ## Build window
 
 ### BUILD-1
@@ -410,7 +419,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have grouped with and inspected. On Retail do it with Raider.IO loaded.
-- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Statistics; PvP; Whereabouts; Raider.IO (Retail only); Interactions; Your note; the buttons. A part with nothing to show is left out; Interactions says so when there are none.
+- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank, the stars; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Statistics; PvP; Whereabouts; Raider.IO (Retail only); Interactions; Your note; the buttons. A part with nothing to show is left out; Interactions says so when there are none.
 - **Result:**
 
 ### CARD-2
@@ -588,13 +597,34 @@ theme, and a retired number is never reused.
 - **Expect:** Opening the window for the first time closes the See all window. The Escape closes the See all window alone; the popup and the Better Who window stay.
 - **Result:**
 
+### CARD-27
+
+- **Client:** Both
+- **Do:** Open the full card of a player with no stars. Move the pointer along the stars under the name, then click the fourth. `/reload` and open the card again. Click the fourth star again.
+- **Expect:** The stars light up under the pointer. Four turn to the accent color at once and are there after the reload. The second click clears them.
+- **Result:**
+
+### CARD-28
+
+- **Client:** Both
+- **Do:** At the least window size open the cards of a player with a guild, one with none, and one with a long title.
+- **Expect:** The stars sit under the last line of text, clear of the tags. The class mark's top is still level with the name's capitals.
+- **Result:**
+
+### CARD-29
+
+- **Client:** Both
+- **Do:** With a rated player's card and History open, switch skins with `/bwho skin`.
+- **Expect:** The stars on the card and in the list take the new skin's accent color.
+- **Result:**
+
 ## History tab
 
 ### HIST-1
 
 - **Client:** Both
 - **Do:** After some play, `/bwho show`, History tab. Click a row.
-- **Expect:** Each player once, last seen first: Last seen (date and time), Player, Lvl, Race, Class, Guild, Zone with the sub-zone after it in a muted color, Seen, Info. A level gained since the sighting before has a green up mark. The footer counts players, then sightings, and the database size. The click shows the card.
+- **Expect:** Each player once, last seen first: Last seen (date and time), Player, Lvl, Race, Class, Guild, Zone with the sub-zone after it in a muted color, Rating, Seen, Info. A level gained since the sighting before has a green up mark. The footer counts players, then sightings, and the database size. The click shows the card.
 - **Result:**
 
 ### HIST-2
@@ -628,14 +658,14 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Right-click a row: try Open card, Whisper and Forget player (answer No). Press Export, pick Current view and CSV, then All data and TSV.
-- **Expect:** Open card shows the card; Whisper opens the chat box with the whisper ready and sends nothing; Forget player asks first. Export opens the export window over Better Who and its copy window holds one line for each player on show (or for everyone with All data) under a header line, with Seen and Inspected among the columns.
+- **Expect:** Open card shows the card; Whisper opens the chat box with the whisper ready and sends nothing; Forget player asks first. Export opens the export window over Better Who and its copy window holds one line for each player on show (or for everyone with All data) under a header line, with Rating (1 to 5, empty for none), Seen and Inspected among the columns.
 - **Result:**
 
 ### HIST-6
 
 - **Client:** Both
 - **Do:** At the default window size, read down the History columns with your own data.
-- **Expect:** Dates, names (on WoW Forever, "First Surname"), levels, races and classes are not cut. Only a long guild or zone may end in dots.
+- **Expect:** Dates, names (on WoW Forever, "First Surname"), levels, races and classes are not cut. Only a long guild or zone, or the sub-zone after it, may end in dots.
 - **Result:**
 
 ### HIST-7
@@ -720,6 +750,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Right-click a player seen more than once and pick **Delete the sighting of** them.
 - **Expect:** The player stays, now at the sighting before that one. The footer's sightings drop by one.
+- **Result:**
+
+### HIST-19
+
+- **Client:** Both
+- **Do:** With a few players rated, look at History at its least size (1200 x 660). Click the Rating header twice. Then widen the window.
+- **Expect:** Rating stands before Seen and five stars are not cut. The first click puts the most stars first, the second the fewest; players with none are last both times. When the window is wider the sub-zone shows after the zone again.
+- **Result:**
+
+### HIST-20
+
+- **Client:** Both
+- **Do:** On History pick each choice of the Rating menu, press Save, then change it and press **Clear**. Do the same on Insights.
+- **Expect:** Each choice narrows the list, or the figures: 5 stars, 4 and up down to 1 and up, and Not rated. The button is outlined, and Clear brings the saved choice back. Note whether the button's words are cut.
 - **Result:**
 
 ## Insights tab
@@ -1055,8 +1099,8 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the settings panel and walk the sidebar.
-- **Expect:** The pages run General, Capture, Search, Card, Hooks, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Popup card (on WoW Forever without *Show the applicant look-up button*); Recruit Message; Data History. Every row's tooltip ends with its default. No Lua error.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** The pages run General, Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Popup card (on WoW Forever without *Show the applicant look-up button*); Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with Players you know and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
+- **Result:**
 
 ### SETTINGS-2
 
@@ -1132,7 +1176,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Data > History: read the readout under the three rows; the clean-up's line and button stand between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
-- **Expect:** The readout shows people, sightings and the database size. The question says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with a note or a tag, and their notes and tags are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
+- **Expect:** The readout shows people, sightings and the database size. The question says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note or a tag of your own, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
 - **Result:**
 
 ### SETTINGS-13
@@ -1160,7 +1204,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Data > History, with nameplate sightings from a capital in your history (SETTINGS-15 leaves some): press **Clean up capital nameplates**, answer No, press it again and answer Yes. Press it a third time.
-- **Expect:** After a moment a question names the sightings and the players. No changes nothing. Yes prints how many went and the readout drops; players with a note, a tag, a group, an inspect or a contacted mark stay. The third press says there is nothing to clean up and asks nothing.
+- **Expect:** After a moment a question names the sightings and the players. No changes nothing. Yes prints how many went and the readout drops; players with stars, a note, a tag of your own, a group, an inspect or a contacted mark stay. The third press says there is nothing to clean up and asks nothing.
 - **Result:**
 
 ### SETTINGS-17
@@ -1182,6 +1226,34 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Card > Gear: untick *Read statistics when inspecting*, target a player not inspected in the last hour, wait ten seconds and read `/bwho diagnostics`. Tick it and target another.
 - **Expect:** Unticked, `statistics asked` does not grow and the card has gear and no Statistics. Ticked, it grows by one.
+- **Result:**
+
+### SETTINGS-20
+
+- **Client:** Both
+- **Do:** Party Summary: untick *Show the party summary*, then tick it.
+- **Expect:** Every other row on the page grays at once, and comes back.
+- **Result:**
+
+### SETTINGS-21
+
+- **Client:** Both
+- **Do:** Party Summary: untick *Open-world parties*. Group in the open world for more than two minutes and leave. Tick it and do it again.
+- **Expect:** Nothing opens the first time, and `/bwho party` does not show that group. The summary opens the second time.
+- **Result:**
+
+### SETTINGS-22
+
+- **Client:** Both
+- **Do:** Change several rows on Party Summary and on Tooltip and press each page's **Defaults**. Change them again and press Reset all settings. Then change them on one profile, switch to another and back.
+- **Expect:** Each reset puts the defaults back, and each profile keeps its own values.
+- **Result:**
+
+### SETTINGS-23
+
+- **Client:** Both
+- **Do:** Type `/bwho set tooltip.modifier alt`, `/bwho set tooltip.modifier sideways` and `/bwho set party.minMinutes 99`. Set both back afterwards.
+- **Expect:** The first applies, the second is refused, and the third never goes past 30.
 - **Result:**
 
 ## Test mode
@@ -1300,14 +1372,28 @@ theme, and a retired number is never reused.
 - **Expect:** While test mode is on the popup has the test strip and the player reads as never seen. Off again, the strip is gone and the player's own figures are back.
 - **Result:**
 
+### TEST-17
+
+- **Client:** Both
+- **Do:** `/bwho test`, then `/bwho party`. Turn test mode off.
+- **Expect:** The summary shows four sample players, with the test strip under its title bar. It closes with test mode.
+- **Result:**
+
+### TEST-18
+
+- **Client:** Both
+- **Do:** In test mode look at the Rating column of History and open the card of a player with five stars.
+- **Expect:** Players with five, four and one star, and many with none. The card has a Tank tag in the info color beside the other tags.
+- **Result:**
+
 ## Simulator
 
 ### SIM-1
 
 - **Client:** Both
 - **Do:** `/bwho sim`.
-- **Expect:** The sim panel opens listing the scenarios who, world and group; `/bwho sim stop` says nothing is running.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** The sim panel opens listing the scenarios who, world, group and party; `/bwho sim stop` says nothing is running.
+- **Result:**
 
 ### SIM-2
 
@@ -1334,8 +1420,8 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** `/bwho sim start group` and let it play; open a member's card.
-- **Expect:** Four members get a group entry named The Deadmines, the tank's card shows Gear after the inspect step, the healer and the mage each show one item looted, and every entry closes at the last step. After the stop none of it is in your history. Try Purge history… during the run: it refuses with one line.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Expect:** Four members get a group entry named The Deadmines, the tank's card shows Gear after the inspect step, the healer and the mage each show one item looted, and every entry closes when the group breaks up. The last step shows a sample of the game's tooltip over the window with the tank and Better Who's lines, gone when the simulation stops. After the stop none of it is in your history. Try Purge history… during the run: it refuses with one line.
+- **Result:**
 
 ### SIM-6
 
@@ -1363,6 +1449,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** `/bwho sim start who`, open a simulated player's card, press **Pop out** and then **See all** on the popup.
 - **Expect:** The popup and the See all window have the cyan sim strip under the title bar. After `/bwho sim stop` both are closed.
+- **Result:**
+
+### SIM-10
+
+- **Client:** Both
+- **Do:** `/bwho sim start party` and let it play to the end. Wait a few seconds, then `/bwho sim stop`.
+- **Expect:** The summary opens by itself a few seconds after the last step, with the sim strip, The Deadmines and about 72 minutes. It closes with the simulation, and none of its players is in your history.
 - **Result:**
 
 ## State
@@ -1457,6 +1550,127 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Form a group in a city, enter a dungeon together, and have another member loot an item. Open their card and Interactions' See all.
 - **Expect:** The group's line names the dungeon and the sub-zone, and the item's line the zone and sub-zone it dropped in.
+- **Result:**
+
+## Party summary
+
+### PARTY-1
+
+- **Client:** Both
+- **Do:** Finish a dungeon with a group, kill the last boss, walk out together and stay out for a minute without leaving the group.
+- **Expect:** The party summary opens once, by itself: the dungeon, when you started, how long you were together and how many players. Leaving the group afterwards opens nothing more.
+- **Result:**
+
+### PARTY-2
+
+- **Client:** Both
+- **Do:** In a dungeon kill a boss, die to a later one, release and run back in.
+- **Expect:** No summary opens on the way.
+- **Result:**
+
+### PARTY-3
+
+- **Client:** Both
+- **Do:** Group up in the open world, stay together for more than two minutes and leave. Then do it again and leave within two minutes.
+- **Expect:** The first time the summary opens a few seconds later, headed by the zone and Open world. The second time nothing opens.
+- **Result:**
+
+### PARTY-4
+
+- **Client:** Both
+- **Do:** Leave a group of more than two minutes while you are in combat.
+- **Expect:** Nothing opens in combat. The summary opens when combat ends.
+- **Result:**
+
+### PARTY-5
+
+- **Client:** Both
+- **Do:** In a dungeon kill a boss, `/reload`, then leave the dungeon and the group.
+- **Expect:** The summary opens once, with the start time from before the reload.
+- **Result:**
+
+### PARTY-6
+
+- **Client:** Both
+- **Do:** Log out in a group. Come back more than ten minutes later, no longer in it.
+- **Expect:** No summary opens.
+- **Result:**
+
+### PARTY-7
+
+- **Client:** Both
+- **Do:** Finish one dungeon, then a different one with the same group.
+- **Expect:** Each gets its own summary, with its own place and start.
+- **Result:**
+
+### PARTY-8
+
+- **Client:** Both
+- **Do:** Play a battleground to its end, then a second one.
+- **Expect:** One summary for each, with the players of your side in that match.
+- **Result:**
+
+### PARTY-9
+
+- **Client:** Retail
+- **Do:** Finish a dungeon from the group finder, and a keystone.
+- **Expect:** The summary opens as soon as the run is complete and you are out of combat (probe P-RUNDONE).
+- **Result:**
+
+### PARTY-10
+
+- **Client:** Both
+- **Do:** In a summary give stars, add a tag, take it off, add another, and type a note. Press **Close** without pressing Enter. Open that player's card.
+- **Expect:** No row moved while you did it. The stars, the last tag and the note are on the card.
+- **Result:**
+
+### PARTY-11
+
+- **Client:** Both
+- **Do:** In a summary of more than four people type a note, scroll down and back, and read the cards of the people you passed.
+- **Expect:** The note is on the person it was typed for and nobody else. The list and its bar move smoothly, and the footer says how many are shown.
+- **Result:**
+
+### PARTY-12
+
+- **Client:** Both
+- **Do:** In a summary click a name. Press Escape until nothing is open.
+- **Expect:** The popup card opens above the summary. Escape closes both.
+- **Result:**
+
+### PARTY-13
+
+- **Client:** Both
+- **Do:** Set Party Summary > *Show as* to Small notice. End a group and click the notice. End another and leave the notice alone. Set it back to Window.
+- **Expect:** A notice says **Rate your group** with the place and the players. The click opens the summary. Left alone, the notice goes after 15 seconds.
+- **Result:**
+
+### PARTY-14
+
+- **Client:** Both
+- **Do:** Drag the summary, close it, and type `/bwho party`. With it open, press **Reset position** in General.
+- **Expect:** It opens where you dropped it, and goes back to the center at once.
+- **Result:**
+
+### PARTY-15
+
+- **Client:** Both
+- **Do:** After logging in, before any group has ended, type `/bwho party`.
+- **Expect:** One chat line says there is no party summary yet, and nothing opens.
+- **Result:**
+
+### PARTY-16
+
+- **Client:** Both
+- **Do:** Group with players whose role you know: on Retail with roles set, on WoW Forever with roles set if the client has them, else with a Mage, Warlock, Hunter or Rogue. After the summary hover the role tag, remove it, and group with that player again.
+- **Expect:** Each has one Tank, Healer or DPS tag. Its tooltip says it came from the role they had. The removed one does not come back (probes P-ROLE and P-TREES).
+- **Result:**
+
+### PARTY-17
+
+- **Client:** Both
+- **Do:** Look closely at a summary with long names, long guilds and several tags on one player, in each skin you use.
+- **Expect:** Nothing overlaps or runs over an edge. Tags that do not fit become a chip like "+2" whose tooltip names them.
 - **Result:**
 
 ## Inspect
@@ -1689,6 +1903,13 @@ theme, and a retired number is never reused.
 - **Expect:** It is no taller than the screen. The wheel scrolls to the last button and a thin mark shows where you are. It opens where it was dropped, at the top of the card.
 - **Result:**
 
+### POPUP-10
+
+- **Client:** Both
+- **Do:** Pop a card out and give stars on the popup, with the full card still open. Then do it on the popup of someone you have never seen.
+- **Expect:** Both cards show the same stars at once. The stranger keeps theirs after a `/reload`.
+- **Result:**
+
 ## Popup hooks
 
 ### HOOKS-1
@@ -1768,6 +1989,92 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Hover every field and button of the Build window, then the Search bar's grayed Save with the box empty and nothing searched.
 - **Expect:** Each has a tooltip, the grayed Save too.
+- **Result:**
+
+### TIP-6
+
+- **Client:** Both
+- **Do:** Hover everything in the party summary: a name, the stars, each tag, **+ tag** and its line, the note, Close.
+- **Expect:** Each has a tooltip, never running off the screen.
+- **Result:**
+
+## Unit tooltip
+
+### UNITTIP-1
+
+- **Client:** Both
+- **Do:** Point at a player you have rated, tagged, noted, grouped with and inspected.
+- **Expect:** Under the game's lines and a thin rule: Better Who with the stars, then the tags in their colors, the note, *Grouped*, *Last seen*, and the item level with the talents.
+- **Result:**
+
+### UNITTIP-2
+
+- **Client:** Both
+- **Do:** With Card > *Inspect automatically* off, point at a player you have never met.
+- **Expect:** No Better Who lines, and never "Last seen" with the present moment.
+- **Result:**
+
+### UNITTIP-3
+
+- **Client:** Both
+- **Do:** Point at someone you last saw on another day.
+- **Expect:** *Last seen* gives that place and how long ago it was.
+- **Result:**
+
+### UNITTIP-4
+
+- **Client:** Both
+- **Do:** Hover the same known player in the world, on a party or raid frame and on a nameplate, a few seconds each.
+- **Expect:** The lines are there once each time, never doubled, and do not flicker.
+- **Result:**
+
+### UNITTIP-5
+
+- **Client:** Both
+- **Do:** Type `/console taintLog 1` and `/reload`. Set Tooltip > *Only while holding* to Shift, with no other reload. Point at a known player and press and let go of Shift, out of combat and in combat. Read `Logs\taint.log`, then set it back to No key.
+- **Expect:** The lines come and go with the key. No Lua error, no blocked action, and no BetterWho line in the log.
+- **Result:**
+
+### UNITTIP-6
+
+- **Client:** Both
+- **Do:** Untick Tooltip > *Show in combat* and point at a known player in combat, then after it.
+- **Expect:** No lines in combat. They are back when it ends.
+- **Result:**
+
+### UNITTIP-7
+
+- **Client:** Both
+- **Do:** Untick each entry under Tooltip > *Lines* in turn while you check a well-known player, then all of them.
+- **Expect:** Only that line goes each time. With none left the Better Who header goes too.
+- **Result:**
+
+### UNITTIP-8
+
+- **Client:** Retail
+- **Do:** With `/console taintLog 1` on, hover group members and enemy players in a dungeon or raid in combat for a minute. Then read `/bwho diagnostics` and `Logs\taint.log`.
+- **Expect:** No Lua error and no BetterWho line in the log. The `unit tooltip` line counts the lines drawn and the hidden names (`secret`).
+- **Result:**
+
+### UNITTIP-9
+
+- **Client:** Retail
+- **Do:** With Raider.IO loaded, point at a known player who has a score.
+- **Expect:** A Raider.IO line with that addon's score.
+- **Result:**
+
+### UNITTIP-10
+
+- **Client:** Both
+- **Do:** `/bwho disable`, point at a known player, then `/bwho enable` and point again.
+- **Expect:** No lines while it is off. They are back after.
+- **Result:**
+
+### UNITTIP-11
+
+- **Client:** Both
+- **Do:** `/bwho diagnostics`, on each client.
+- **Expect:** The `unit tooltip` line says `hook=postcall` or `hook=script`. Write down which one WoW Forever says (probe P-TIP).
 - **Result:**
 
 ## Diagnostics
