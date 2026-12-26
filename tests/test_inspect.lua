@@ -49,6 +49,7 @@ local function fresh(fn)
 end
 
 local function ready(guid)
+    NS.addon.OnInspectHonor(NS.addon, "INSPECT_HONOR_UPDATE")   -- the PvP figures are in: no flight waits
     NS.addon.OnInspectReady(NS.addon, "INSPECT_READY", guid)
     M.__fireTimers()   -- the read waits READ_DELAY for the links to settle
 end
@@ -292,7 +293,8 @@ test("inspect_events_wired: the events are registered, and a stood-down addon in
     for _, r in ipairs(m.__registrations()) do
         if r.kind ~= "message" then registered[r.event] = true end
     end
-    for _, event in ipairs({ "INSPECT_READY", "PLAYER_TARGET_CHANGED", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED" }) do
+    for _, event in ipairs({ "INSPECT_READY", "INSPECT_HONOR_UPDATE", "PLAYER_TARGET_CHANGED", "GROUP_ROSTER_UPDATE",
+        "PLAYER_REGEN_ENABLED", "NAME_PLATE_UNIT_ADDED", "UPDATE_MOUSEOVER_UNIT" }) do
         assertTrue(registered[event], event .. " is registered")
     end
     m.__units.target = unitRow()

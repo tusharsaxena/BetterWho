@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (17)
+### test_settings.lua (18)
 
 - settings: the pages register General, the six feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -37,6 +37,7 @@ Total.
 - settings: the applicant row is Retail's alone
 - settings: Reply timeout reaches the runner and the shift-click's wait, on every route
 - settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
+- settings: Inspect nearby players sits under Inspect automatically and depends on it
 - settings: the capture switches reach the capture
 - settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
 - settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
@@ -168,6 +169,24 @@ Total.
 - inspect_partial_kept_link: a read with a slot not loaded is incomplete, even when a kept link fills it
 - inspect_extra_slots: the shirt and the tabard keep a known link and take one that loads on a retry
 - inspect_partial_carries: an incomplete read keeps the level, spec and talents it has no answer for
+
+### test_inspect_nearby.lua (15)
+
+- inspect_figures: our own flight stores the trees and, once the honor update has come, the PvP figures
+- inspect_figures: an honor update before INSPECT_READY counts, and one that never comes ends the hold
+- inspect_figures: another inspect over ours, or a late update of an earlier one, never lands on the wrong player
+- inspect_figures: someone else's inspect gives its player's trees, never PvP figures
+- inspect_figures: a read without them keeps the last, and a changed specialization drops the trees
+- inspect_rating: an inspect brings the Mythic+ rating, from a unit no sighting asked
+- nearby: a nameplate is inspected when nothing waits, marked, and once inside the delay
+- nearby: ten seconds after any inspect, and behind everything queued
+- nearby: gone players are dropped, far ones wait, and the note stays small
+- nearby: never with a switch off, in combat, in an unrecorded zone, or for a creature
+- nearby: a fight parks it, and its end takes it up again
+- nearby: any other inspect clears the mark for good, also one that takes the flight over
+- nearby: Blizzard's inspect window is never taken over, and a stood-down addon notes nobody
+- nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
+- nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
 
 ### test_who.lua (13)
 
@@ -733,7 +752,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 17 |
+| test_settings.lua | 18 |
 | test_locale.lua | 5 |
 | test_database.lua | 7 |
 | test_bus.lua | 3 |
@@ -742,6 +761,7 @@ Total.
 | test_capture.lua | 14 |
 | test_groups.lua | 11 |
 | test_inspect.lua | 27 |
+| test_inspect_nearby.lua | 15 |
 | test_who.lua | 13 |
 | test_whohook.lua | 7 |
 | test_hooks.lua | 8 |
@@ -785,4 +805,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **559** |
+| **Total** | **575** |

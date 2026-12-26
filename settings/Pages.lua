@@ -5,7 +5,7 @@ local addonName, NS = ...
 --   Capture   General (the three Record switches, Sighting cooldown) and Never record, a host tab
 --             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
 --   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
---   Card      Gear: Inspect automatically, Re-inspect delay.
+--   Card      Gear: Inspect automatically, Inspect nearby players, Re-inspect delay.
 --   Hooks     Popup card: shift-click, the two menu entries, the applicant button (Retail).
 --   Recruit   Message: the recruit message.
 --   Data      History: the three retention rows, then the storage readout and Purge history… last
@@ -181,7 +181,7 @@ local PAGES = {
     { key = "search", title = L["Search"],
       tip = L["Restore every Search setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
     { key = "card", title = L["Card"],
-      tip = L["Restore every Card setting on this profile to its default: Inspect automatically and Re-inspect delay."] },
+      tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players and Re-inspect delay."] },
     { key = "hooks", title = L["Hooks"],
       tip = L["Restore every Hooks setting on this profile to its default: the popup card's ways in."] },
     { key = "recruit", title = L["Recruit"],

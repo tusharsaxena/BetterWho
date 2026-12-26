@@ -14,10 +14,12 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 local FEATURE_PAGES = { "capture", "search", "card", "hooks", "recruit", "data" }
 
 -- Every feature row's path and the value the addon used before the row existed (§26): the literal
--- the code held, or the defaults tree's value the modules already read.
+-- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
+-- its feature, on by the owner's request (the UX redesign, 2026-12-26).
 local TODAY = {
     ["capture.who"] = true, ["capture.world"] = true, ["capture.capitals"] = true,
     ["capture.cooldown"] = 3600, ["capture.inspect"] = true, ["capture.reinspect"] = 3600,
+    ["capture.inspectNearby"] = true,
     ["search.replyTimeout"] = 5,
     ["hooks.who"] = true, ["hooks.whoFrame"] = true, ["hooks.shiftClick"] = true, ["hooks.chatMenu"] = true,
     ["hooks.unitMenu"] = true, ["hooks.applicant"] = true,
@@ -80,7 +82,7 @@ test("settings: every feature row defaults to what the addon did before the row 
     end
     local zones = NS.FindSchemaRow("capture.zones")
     assertTrue(zones ~= nil and type(zones.default) == "table" and #zones.default == 0, "the zone list starts empty")
-    assertEqual(seen, 17)
+    assertEqual(seen, 18)
 end)
 
 test("settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number", function()
@@ -165,6 +167,24 @@ test("settings: Re-inspect delay reaches the inspect cache's wait, and grays whi
     assertTrue(inspect.disabledIf(inspect), "Inspect automatically grays while Record in the open world is off")
     NS.SetByPath("capture.world", true)
     NS.SetByPath("capture.reinspect", 3600)
+end)
+
+test("settings: Inspect nearby players sits under Inspect automatically and depends on it", function()
+    local NS = T.enableAddon()
+    local row = NS.FindSchemaRow("capture.inspectNearby")
+    assertTrue(row ~= nil, "the row")
+    assertEqual(row.default, true)
+    local paths = {}
+    for _, r in ipairs(rowsOn(NS, "card")) do paths[#paths + 1] = r.path end
+    assertEqual(table.concat(paths, ","), "capture.inspect,capture.inspectNearby,capture.reinspect")
+    assertTrue(tipOf(row):find("Needs Inspect automatically.", 1, true) ~= nil, "the Needs tail")
+    assertFalse(row.disabledIf(row))
+    NS.SetByPath("capture.inspect", false)
+    assertTrue(row.disabledIf(row), "grayed while Inspect automatically is off")
+    NS.SetByPath("capture.inspect", true)
+    NS.SetByPath("capture.world", false)
+    assertTrue(row.disabledIf(row), "and while Record in the open world is off")
+    NS.SetByPath("capture.world", true)
 end)
 
 test("settings: the capture switches reach the capture", function()

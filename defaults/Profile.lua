@@ -32,10 +32,11 @@ NS.defaults = {
         -- every unit source (nameplates, target, mouseover, group, inspect), `capitals` the capital
         -- cities (defaults/Capitals.lua), and `zones` lists the zones never recorded, by name.
         -- `inspect` inspects the target and group members by itself, out of combat (modules/Inspect.lua;
-        -- the card's Inspect asks whatever it says). `reinspect`: seconds before an automatic inspect
+        -- the card's Inspect asks whatever it says), and `inspectNearby`, under it, the players on
+        -- nameplates and under the mouse too, when nothing else waits. `reinspect`: seconds before an automatic inspect
         -- asks for the same person again (modules/Inspect.lua's TTL).
         capture = { cooldown = 3600, who = true, world = true, capitals = true, zones = {}, inspect = true,
-            reinspect = 3600 },
+            inspectNearby = true, reinspect = 3600 },
         -- The ways in that hook the game (spec §3, modules/WhoHook.lua and modules/Hooks.lua; each its own switch, spec §3's
         -- last line). `who` is *Replace /who output*: a typed /who runs in Better Who, and Blizzard's Who
         -- list and the chat's /who lines stay quiet while Better Who searches; off, Blizzard's /who is

@@ -5,7 +5,8 @@ local _, NS = ...
 --
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
 -- what the modules read before the rows existed; the two new knobs, Reply timeout and Re-inspect
--- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s).
+-- delay, default to the literals they replace (WhoRunner's 5 s, Inspect's 3600 s). Inspect nearby players
+-- is a new feature's switch, on by the owner's request (2026-12-26).
 --
 -- THE CACHES (options-ui-§29). Reply timeout and Re-inspect delay are read on timers and events, so
 -- they are cached on the modules' own fields (NS.WhoRunner.TIMEOUT, NS.Hooks.REPLY_WINDOW,
@@ -295,6 +296,10 @@ NS.RegisterSchemaRows({
       label = L["Inspect automatically"],
       desc = L["Inspect your target and your group members by yourself, out of combat, for the card's gear and item level. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
       disabledIf = function() return off("capture.world") end },
+    { path = "capture.inspectNearby", page = "card", group = GEAR, type = "bool", default = C.inspectNearby,
+      label = L["Inspect nearby players"],
+      desc = L["Inspect the players on nameplates and under your mouse too, when no other inspect is waiting: at most one every 10 seconds, out of combat, and never where sightings are not recorded. Default: on. Needs Inspect automatically."],
+      disabledIf = function() return off("capture.inspect") or off("capture.world") end },
     { path = "capture.reinspect", page = "card", group = GEAR, type = "number", default = C.reinspect,
       min = 300, max = 86400, step = 300,
       label = L["Re-inspect delay (seconds)"],

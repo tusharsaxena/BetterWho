@@ -140,6 +140,7 @@ Kit.run{
         "test_capture",
         "test_groups",
         "test_inspect",
+        "test_inspect_nearby",
         "test_who",
         "test_whohook",
         "test_hooks",
