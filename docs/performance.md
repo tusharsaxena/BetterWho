@@ -48,11 +48,11 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `nameplate_burst_nearby` | frame (16) | 2.0-2.2 ms (2026-12-26) | the inspect's row for 300 nameplates: each noted for a nearby inspect, the oldest note pushed out |
 | `nameplate_event` | step (5) | 0.2 ms | one nameplate (the event budget) |
 | `walker_snapshot`, `peoplewalker_snapshot`, `statswalker_snapshot` | step (5) | under 0.03 ms | making a walk: the roster, no copy (below) |
-| `history_render_150k_open` | open (50) | 9.8-12.7 ms | the History tab's first paint, the read's first step in it (walked to its count bound, below) |
-| `history_render_150k` | step (5) | 6.8-7.6 ms, 509-532 steps | the read a step a frame: gather, order, items, size |
+| `history_render_150k_open` | open (50) | 12.6 ms (2026-12-26) | the History tab's first paint, the read's first step in it (walked to its count bound, below) |
+| `history_render_150k` | step (5) | 6.6 ms, 353 steps (2026-12-26) | the read a step a frame, one row a player: gather, order, items, size |
 | `history_render_150k_repaint` | repaint (16) | 1.4-1.7 ms | a paint once it landed |
 | `insights_compute_150k_open` | open (50) | 16.6-18.5 ms | the Insights tab's first paint (walked to its count bound, below) |
-| `insights_compute_150k` | step (5) | 6.8-9.0 ms, 368-395 steps | the tally a step a frame, then the size |
+| `insights_compute_150k` | step (5) | 7.1 / 8.5 ms (2026-12-26) | the tally a step a frame, then the size |
 | `insights_layout_150k` | frame (16) | 14.6-22.2 ms | the tiles, bars and heatmap laid out (the mock frames' cost; 6.7 ms at 50 people, 8 ms at 30,000) |
 | `guilds_read_150k_open` | open (50) | 7.6-8.8 ms | the Guilds tab's first paint (walked to its count bound, below) |
 | `guilds_read_150k` | step (5) | 4.5-6.1 ms, 82-87 steps | the tally of the people, then the guild list, a step a frame |
@@ -100,9 +100,12 @@ over database (32,000 people) exercises it: 29,888 people are left.
   10 to 70 ms steps. Insights' walk reuses its rows (`Store.Walker(filter, true)`, the tally keeps
   counters only): 137 MB a tally before, 25 MB after.
 - **Insights** counts its class, level and guild sections and the most seen player as the tally goes;
-  the layout walked every player in one frame (29 ms for the level section alone). The size starts a
+  the layout walked every player in one frame (29 ms for the level section alone). The sections feedback 2 added
+  (groups, race, talents, new players, seen by) are counted the same way. The size starts a
   frame after the tally's last step, the layout paints a frame after the landing, and the export, before
   the first tally lands, tallies a step at a time (`prepare`) instead of `Insights.Compute`.
+- **History's one row a player** (feedback 2) keeps a row for each person instead of each sighting: 34.9 MB a read
+  at 150k where it was 163.5 MB.
 - **The Guilds list** is read a step at a time (`NS.Guilds.NewList`) after the tally lands; reading
   every member of every guild in that frame was 30 to 58 ms.
 - **The recruiting view and a guild's detail** (BetterWho#2) are read the same way (`NS.Guilds.NewRecruits`,

@@ -38,23 +38,28 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_groups` | groups with you: entries opened, continued and closed, the instance, other members' loot, the counts |
 | `test_inspect` | the inspect cache: the throttled queue, combat, the TTL, what lands on the person, items that load late and the slot states, foreign inspects, the timeout, the events |
 | `test_inspect_nearby` | whose talents and PvP figures a read may take, the wait for the honor event, the nearby pass behind the queue and its cap, its O(1) handler |
+| `test_inspect_stats` | the statistics read: one comparison at a time and whose answer it is, a takeover, the achievement window, combat, the timeout, the boss list, secret answers, the stand-down |
+| `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the sections and the boss kills, each client's list |
+| `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |
+| `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
+| `test_modal` | the windows over the cards: one at a time, Escape, the repaint, the stand-down, and what Interactions, the talents and the statistics draw |
 | `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner and its reply timeout |
 | `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |
 | `test_hooks` | the popup card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
 | `test_slash` | `NS.COMMANDS`, the reserved verbs, `slash_bw_claim_free`, `slash_bw_claim_taken` |
-| `test_ui` | the shared controls: a control's tooltip and its placement, the button's tones and primary look over a skin switch, the checkbox row, the empty pane's line, all without the library too |
-| `test_window` | the window's chrome, lock, position, size (the default, the cut to the screen and beside the Who list), test mode, the sim strip, the fold |
+| `test_ui` | the shared controls: a control's tooltip and its placement, the button's tones, icon and primary look over a skin switch, a list's rows, the checkbox row, the empty pane's line, all without the library too |
+| `test_window` | the window's chrome, lock, position, size (the default and the least, the cut to the screen and beside the Who list), test mode, the sim strip, the fold |
 | `test_mainwindow` | the window's body: the tab strip and its order, the two panes and their widths, the remembered tab, the tab and card registries, `Open`, `ShowCard`, `Toggle`, the fold over the body |
 | `test_searchbuilder` | the Build a search window: the form's text, the menus and suggestions, the keys, Save and Edit, its title and layer, every way it closes; a query in words |
-| `test_searchstart` | the Search tab's start page: the saved and recent tables, what a click runs or shows, the ways back to it, the recent searches' rules, which button is the next step |
-| `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, the footer, the filters put back after test mode |
-| `test_card` | the card's model and the full card: the sections in order, the header's title, rank and faction, the four figures, the gear's slot states, the talents, the PvP lines, the tags, Raider.IO on Retail, the note, the actions, the Forget question across test mode, and the pieces both cards share |
-| `test_popup` | the popup card: what it shows, the talents on one line, its place (the center, the drop, a smaller screen, Reset position), the note typed in it, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
+| `test_searchstart` | the Search tab's start page: the saved and recent tables, their rows' buttons, what a click runs or shows, the ways back to it, the recent searches' rules, which button is the next step |
+| `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, Clear, Seen and Info, the Name column's width, the footer, the filters put back after test mode |
+| `test_card` | the card's model and the full card: the sections in order, the header's title, rank and faction, the four figures, the gear's slot states, the talents, the statistics, the PvP lines, the interactions, the tags, Raider.IO on Retail, the note, the actions, the Forget question across test mode, and the pieces both cards share |
+| `test_popup` | the popup card: the full card's sections, a tall one scrolled, its place (the center, the drop, a smaller screen, Reset position), the note typed in it, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
 | `test_endtoend` | a nameplate, a target, a group member and a nearby player from the client's event through the capture, the store and the inspect to both cards, on each client's own answers, nothing written by hand; two inspects in a row |
 | `test_lettermenu` | a long menu cut by first letter: the groups and their sharing, accents, digits and other alphabets, a long letter split again, the tick on the way to the picked row |
 | `test_filterbar` | the filter bar History and Insights share: a filter in force outlined, class colors in its menus and buttons |
-| `test_history` | the History tab: each filter, the columns and their widths, class colors, a cut cell's tooltip, the group heads, Save / Reset / Clear, a view saved with the old columns, export, the level-up mark, the row menu, the footer, the stale re-read |
-| `test_insights` | the Insights tab: the tiles, the sections, the wide and narrow layouts, the heatmap's buckets and shades, every figure following the filter bar |
+| `test_history` | the History tab: one row a player, each filter, the columns and their widths, class colors, a cut cell's tooltip, the group heads, Save / Reset / Clear, a view saved with the old columns, export, the level-up mark, the row menu, the footer, the stale re-read |
+| `test_insights` | the Insights tab: the tiles, the sections, the wide and narrow layouts, the heatmap's buckets, colors and legend, every figure following the filter bar |
 | `test_guilds` | the Guilds tab: the guild list and its counts, the left rule, the recruiting view, Whisper and Guild invite, /who all of |
 | `test_saved` | the saved searches: create, edit, rename, delete, several terms merged, what changed since the last run and its cap, the login reminder, the pin, one search's detail in the right pane |
 | `test_tips` | every control has a tooltip: each view of the window, both cards and the search builder walked in a recording client, every control on show hovered, a bare one named; what is off says why; column heads placed beside the window |

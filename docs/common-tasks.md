@@ -25,11 +25,31 @@
 
 ## Add a control to a window
 
+- A list's row takes `NS.UI.ListRow` for its stripe, hover and picked look.
 - Make it with `NS.UI.Button` or `NS.UI.Checkbox` (`core/UI.lua`), with its `tip` in the options. The
   surface's next step takes `primary = true`; Continue and Stop take `tone`.
 - Anything else a player can hover (a box, a header, a row) takes `NS.Tip.Attach(frame, text, title,
   place)`, `place` `"chrome"` for a bar's or a modal's control.
 - A player's name takes `NS.Compat.ClassColor`; everything else a skin token.
+
+## Add a section to the cards
+
+- Put its model in `modules/CardData.lua`'s `Build`, left out without data.
+- Add its id to `CS.ORDER` in `modules/CardSections.lua`, with a line that builds it and one that paints it from
+  `NS.CardView`'s pieces (`BuildSection`, `PaintLines`, `PaintPairs`, `AddLink`). Both cards show it.
+- Give it sample data (below), and cover it in `tests/test_card.lua` and `tests/test_popup.lua`.
+
+## Add a window over the cards
+
+- `NS.Modal.New{ name, title, width, height, build, paint }` from a file of its own that loads after
+  `modules/Modal.lua`; its header has the contract. Open it from a control on a card, never by itself: that keeps
+  it a companion window (standalone-windows), with the close mark alone.
+
+## Add a statistic
+
+- Add a row to this client's list in `defaults/Statistics.lua` (its id, section and label), and the label to
+  `locales/enUS.lua`. An id that exists on one client only goes in that client's list. The read, the store and
+  the window need nothing else; `tests/test_statistics.lua` holds each row whole and once.
 
 ## Add a tab or its right pane
 

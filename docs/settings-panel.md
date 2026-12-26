@@ -4,12 +4,12 @@
 |---|---|
 | Ka0s Better Who (landing) | The logo, the tagline and the slash commands |
 | General | Master controls, the window fade, the skin and the key binding |
-| Capture | Where sightings are recorded: the three Record switches, the sighting cooldown, the never-record zones |
+| Capture | Where sightings are recorded: the three Record switches, nameplates in capital cities, the sighting cooldown, the never-record zones |
 | Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
-| Card | The inspect cache behind the card's Gear section |
+| Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
 | Hooks | The popup card's ways in: shift-click, the two menu entries, Retail's applicant button |
 | Recruit | The recruit message the Guilds tab's Whisper types |
-| Data | The retention, the storage readout and *Purge history…* |
+| Data | The retention, the storage readout, *Clean up capital nameplates* and *Purge history…* |
 | Profiles | AceDB profiles |
 
 ## The tree
@@ -23,7 +23,8 @@
   - *Keybindings*: Toggle Better Who window.
 - **Capture** (`settings/PageRows.lua`, `settings/Pages.lua`)
   - *General*: Record from /who (`capture.who`), Record in the open world (`capture.world`), Record in
-    capital cities (`capture.capitals`), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
+    capital cities (`capture.capitals`), Ignore nameplates in capital cities (`capture.skipCapitalPlates`, on by
+    default, grayed while Record in capital cities or Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
     step 300).
   - *Never record*: a host tab over `capture.zones`: the add box (Enter adds a typed zone), Add current
     zone, then one line per zone with Remove. The writer is `NS.PageRows.AddZone`, `AddCurrentZone` and
@@ -36,7 +37,7 @@
 - **Card**
   - *Gear*: Inspect automatically (`capture.inspect`, grayed while Record in the open world is off),
     Inspect nearby players (`capture.inspectNearby`, grayed while Inspect automatically or Record in the
-    open world is off), Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
+    open world is off), Read statistics when inspecting (`capture.statistics`, grayed the same way), Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
     automatically is off).
 - **Hooks**
   - *Popup card*: Shift-click a name in chat (`hooks.shiftClick`), Show Better Who on chat name menus
@@ -49,7 +50,10 @@
   - *History*: Keep sightings for (days) (`global.retention.sightingsDays`, 1 to 365), Keep people for (days)
     (`global.retention.peopleDays`, 30 to 1825, step 5), Maximum sightings per person
     (`global.retention.perPerson`, 5 to 500, step 5), each shared by every character; then the storage readout (people, sightings, the database size; read when the tab
-    draws and after a purge) and **Purge history…** last (options-ui-§21). A row change that lowers a
+    draws and after a purge or a clean-up), **Clean up capital nameplates** under a line saying what it does, and
+    **Purge history…** last (options-ui-§21). The clean-up counts first, says so when there is nothing to clean,
+    else asks with the numbers (`BETTERWHO_CLEAN_PLATES`), and prints what it removed; the press and the accept
+    refuse in combat, in test mode, in a simulation and while one is still working. A row change that lowers a
     retention asks first (`BETTERWHO_SHORTEN`): Yes starts the chunked prune, No or Escape writes the
     last confirmed value back. The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
     would lower a retention, and refuses in combat on the press and the accept; one that only raises
@@ -86,7 +90,12 @@
 | The nearby pass's pacing | `modules/Inspect.lua` `NEARBY_SPACING`, `NEARBY_QUEUE`, `HONOR_WAIT` | 10 seconds, 8 players, 1.5 seconds | Client limits on inspect traffic shared with every addon; the pass must never be felt | The client relaxes its inspect throttle | 2026-12-26, UX redesign X1 |
 | The nearby inspects kept | `modules/Store.lua` `Store.NEARBY_CAP` | 500 inspects | Keeps the saved file and its load small in a crowded city; anyone with a note, a tag, a group with you or a fuller inspect is not counted | Players ask for more | 2026-12-26, UX redesign X1 |
 | The inspect queue's pacing | `modules/Inspect.lua` `SPACING`, `READY_TIMEOUT`, `READ_DELAY`, `QUEUE_CAP` | 2 seconds, 4 seconds, 0.2 seconds, 40 jobs | Client limits on inspect traffic shared with every addon | The client relaxes its inspect throttle | 2026-12-25, BW-SETTINGS |
-| Group entries and loot per person | `modules/Store.lua` `GROUPS_CAP`, `LOOT_CAP` | 50 groups, 30 items a group | A storage bound with no player meaning | A player asks for a longer With you timeline | 2026-12-25, BW-SETTINGS |
+| The statistics read's pacing | `modules/InspectStats.lua` `SPACING`, `READY_TIMEOUT`, `QUEUE_CAP`, `STEP` | 1 second, 5 seconds, 10 players, 40 figures a frame | The client has one comparison, shared with its own window and every addon; the read must never be felt | The client relaxes it | 2026-12-26, feedback 2 (builder's call) |
+| The talents read a frame | `modules/Talents.lua` | 40 nodes | A frame-budget value with no player meaning | The perf budgets change | 2026-12-26, feedback 2 (builder's call) |
+| The statistics read, and the three rows on the cards | `defaults/Statistics.lua`, `modules/Statistics.lua` | this client's list; the first three a player has of gold, honorable kills, battlegrounds, dungeons, kills, quests, duels, creatures | A chosen list; the window has all of it | A player asks for another statistic | 2026-12-26, feedback 2 |
+| Interactions shown on the cards | `modules/CardData.lua` `INTERACTION_ROWS` | 3 | Complex window geometry (options-ui-§25); See all has the rest | The cards gain a compact mode | 2026-12-26, feedback 2 |
+| The window's least size | `core/Constants.lua` `C.WINDOW` | 1200 x 660 | Below it the columns and a card no longer fit side by side; a smaller screen still wins | The window gains a compact mode | 2026-12-26, feedback 2 |
+| Group entries and loot per person | `modules/Store.lua` `GROUPS_CAP`, `LOOT_CAP` | 50 groups, 30 items a group | A storage bound with no player meaning | A player asks for a longer Interactions list | 2026-12-25, BW-SETTINGS |
 | Names listed in a saved search's change line | `modules/Saved.lua` `S.NAMES_SHOWN` | 8 | Complex window geometry (options-ui-§25): the tooltips of a saved search's three figures | A player asks for more names | 2026-12-25, BW-SETTINGS |
 | Recent searches kept | `modules/Saved.lua` `S.RECENT_CAP` | 10 | A short list beside the saved ones; what matters is saved | A player asks for more | 2026-12-26, UX redesign |
 | *My level*'s span in the Build window | `modules/SearchBuilder.lua` `B.MY_LEVEL` | 5 levels either side | A starting point; both level boxes can be typed over | A player asks for another span | 2026-12-26, UX redesign (builder's call) |
