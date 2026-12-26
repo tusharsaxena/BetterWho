@@ -355,6 +355,12 @@ local function placeOf(guid)
     return nil
 end
 
+-- Whether the player with `guid` was read or asked so short ago that only a request by hand asks again (WHEN).
+local function isRecent(guid)
+    local last = readAt(guid)
+    return isSilent(guid) or (last ~= nil and NS.Inspect.stamp() - last < NS.Inspect.TTL)
+end
+
 --- The inspect of the player with `guid`, last seen as `unit`, is read and over: read their statistics next
 --- (WHEN).
 --- @param guid string
@@ -362,8 +368,7 @@ end
 --- @param byHand boolean|nil the inspect was asked for by hand: read them however new the stored ones are, before all others
 function IS.After(guid, unit, byHand)
     if NS.IsStoodDown() or not isOn() or not NS.Compat.HasStatistics() then return end
-    local last = not byHand and readAt(guid)
-    if last and NS.Inspect.stamp() - last < NS.Inspect.TTL then return end
+    if not byHand and isRecent(guid) then return end
     if flight and flight.job.guid == guid then
         flight.job.byHand = flight.job.byHand or byHand   -- should this read be lost
         return
@@ -374,7 +379,6 @@ function IS.After(guid, unit, byHand)
         job.unit, job.at = unit, now()
         return
     end
-    if not byHand and isSilent(guid) then return end
     if job then table.remove(queue, at) end
     enqueue({ guid = guid, unit = unit, at = now(), byHand = byHand })
     after("pump", 0, pump)
