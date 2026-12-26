@@ -217,10 +217,11 @@ Total.
 - whohook: the Who list loaded after login is hooked on its ADDON_LOADED
 - whohook: Compat's /who seams answer nothing without Blizzard's side
 
-### test_hooks.lua (8)
+### test_hooks.lua (9)
 
 - hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the popup card
 - hooks_shiftclick_chat_reply_recorded: the game's /who reply printed in chat refreshes the clicked person (M3 review)
+- hooks_open_ends_test_mode: a real player clicked in chat shows their own record, not "never seen"
 - hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone
 - hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better Who entry
 - hooks_applicant_retail_only: a look-up button on each Group Finder applicant, on Retail only
@@ -788,7 +789,7 @@ Total.
 | test_inspect_nearby.lua | 17 |
 | test_who.lua | 13 |
 | test_whohook.lua | 7 |
-| test_hooks.lua | 8 |
+| test_hooks.lua | 9 |
 | test_slash.lua | 9 |
 | test_ui.lua | 8 |
 | test_window.lua | 17 |
@@ -830,4 +831,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **596** |
+| **Total** | **597** |
