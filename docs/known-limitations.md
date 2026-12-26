@@ -129,12 +129,14 @@ spill rule).
 ## The party summary and the unit tooltip
 
 - The party summary (builder's calls, BetterWho#6): one a run, not one a group. The same people in a second dungeon
-  get a second summary. Going back into the same instance after a reset is only known by a boss that dies twice or
-  the client saying complete twice; until then it is one long run.
+  get a second summary, and so does whoever joined after the first and stayed. Going back into the same instance after
+  a reset is only known by a boss that dies twice or the client saying complete twice; until then it is one long run.
+- A battleground is asked about by itself, and the party that went in is asked about again when it ends. A second
+  match on the same map within a minute, on a client that sends no event for a finished one, counts as the first.
 - A group left before *Shortest group to ask about* (2 minutes by default), and a kind of group whose switch is off,
   is never asked about later, and `/bwho party` does not know it. The last summary is kept for the session, not saved.
 - Opening by itself waits for combat to end. `/bwho party` does not.
-- After a logout of more than ten minutes the group is not asked about.
+- After a logout of more than ten minutes the group is not asked about. Each character has its own.
 - On a client that sends no event for a finished run, the summary opens a minute after leaving the instance with a
   boss dead, or when the group ends (probes P-RUNDONE and P-BOSS).
 - A role comes from the group, else the inspect, else the class when it can only deal damage. A Warrior, Paladin,

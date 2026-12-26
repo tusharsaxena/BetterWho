@@ -69,7 +69,7 @@
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact) and `modules/StoreClean.lua` (the capital clean-up's removals) |
-| `partyRun` | none (made while in a group) | the group followed for the party summary, below; owner and only writer: `modules/PartyRun.lua`. Gone once the group is over and no summary waits |
+| `partyRun` | none (made while in a group) | the group each of the player's characters is followed in for the party summary, below; owner and only writer: `modules/PartyRun.lua`. A character's is gone once its group is over and no summary waits, or at the first login more than ten minutes after its last |
 | `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
 | `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
@@ -100,12 +100,15 @@ Better Who added from a role: one a role, never beside a tag that already says i
 **`rating`** is 1 to 5, one a person, the last one given, nil for none. `modules/StoreNotes.lua` writes it
 (`NS.Store.SetRating`) and reads it (`NS.Store.Rating`). An older person has none, so there is no migration.
 
-**The group followed**, `partyRun = { run, pending, seen }`:
+**The group followed**, `partyRun[character] = { run, match, pending, seen }`, by `NS.Compat.CharacterKey`:
 - `run` is the group now: `start`, `kind` (`"dungeon"`, `"raid"`, `"battleground"` or `"world"`), `map`, `place`,
-  `members = { [key] = { joined, left, role } }`, the bosses killed on each visit (`bosses`) and what tells a way out
-  from a corpse run (`entered`, `visit`, `out`, `done`, `asked`, `alone`, `stop`).
+  `members = { [key] = { joined, left, role, asked } }`, the bosses killed on each visit (`bosses`) and what tells a
+  way out from a corpse run and a reset from a pause (`entered`, `visit`, `out`, `since`, `done`, `completed`, `asked`,
+  `alone`, `stop`).
+- `match` is the battleground the player is in or just left, the same shape; `run` waits meanwhile.
 - `pending` is a summary that waits for combat, death or test mode to end: `{ start, stop, kind, place, members }`.
-- `seen` is the logout's or the stand-down's stamp. More than ten minutes later all of it is dropped unasked.
+- `seen` is the stamp of the logout, the stand-down or a simulation's start. A session's first roster pass drops every
+  character's entry with a stamp more than ten minutes old, or with none, unasked.
 
 A person purged or forgotten meanwhile is not listed. Which summary was last shown is not saved.
 
