@@ -124,7 +124,7 @@ Total.
 - store_roster_compacts_in_slices_and_loses_nobody
 - store_roster_purge_rebuilds
 
-### test_capture.lua (18)
+### test_capture.lua (20)
 
 - capture_cities_plates: by default a nameplate in a capital is dropped and every other source counts
 - capture_cities_all: Everyone records the nameplates too
@@ -144,6 +144,8 @@ Total.
 - capture_inspect_ready: the inspected unit is found by its GUID
 - capture_events_wired: the five events reach the handlers, and a stood-down addon records nothing
 - capture_prune_after_login: the stand-up runs the prune in slices
+- capture_faction: a player of the other faction is recorded from no source, unless they are in your group
+- capture_faction_neutral: a player with no side of their own yet leaves nobody out
 
 ### test_storeclean.lua (8)
 
@@ -687,10 +689,11 @@ Total.
 - summary_modal_stays: the first automatic summary leaves a window over the cards open
 - summary_notice_world: the notice goes when test mode or a simulation starts or stops
 
-### test_endtoend.lua (8)
+### test_endtoend.lua (9)
 
 - endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
 - endtoend_target: a target is inspected and both cards show the talents, and the PvP figures
+- endtoend_faction: the other faction's player is not recorded, inspected by hand or not
 - endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect
 - endtoend_nearby: a player only ever seen on a nameplate gets a full card from the nearby pass
 - endtoend_two_inspects: two inspects one after the other keep each player's figures their own
@@ -1104,7 +1107,7 @@ Total.
 | test_bus.lua | 3 |
 | test_store.lua | 27 |
 | test_store_roster.lua | 5 |
-| test_capture.lua | 18 |
+| test_capture.lua | 20 |
 | test_storeclean.lua | 8 |
 | test_groups.lua | 10 |
 | test_contacts.lua | 10 |
@@ -1131,7 +1134,7 @@ Total.
 | test_modal.lua | 15 |
 | test_unittip.lua | 30 |
 | test_partysummary.lua | 25 |
-| test_endtoend.lua | 8 |
+| test_endtoend.lua | 9 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
 | test_history.lua | 31 |
@@ -1163,4 +1166,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **885** |
+| **Total** | **888** |

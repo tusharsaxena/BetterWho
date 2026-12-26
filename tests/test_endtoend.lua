@@ -56,7 +56,7 @@ local function world(fn)
         NS.Inspect.now = function() return clock end
         local function stamp() return T0 + clock end
         NS.Inspect.stamp, NS.Capture.now, NS.CardData.now, NS.Groups.now = stamp, stamp, stamp, stamp
-        m.__context.zone = "Elwynn Forest"
+        m.__context.zone, m.__context.faction = "Elwynn Forest", "Horde"   -- the sample people's side
         local w = { NS = NS, m = m, units = m.__units, fire = m.__fireEvent }
         function w.tick(s) clock = clock + s end
         function w.settle()
@@ -161,6 +161,18 @@ test("endtoend_target: a target is inspected and both cards show the talents, an
     w.tick(7200)
     w.fire("PLAYER_TARGET_CHANGED")
     assertEqual(fullCard(w, daegun()).line, full.line)
+end))
+
+test("endtoend_faction: the other faction's player is not recorded, inspected by hand or not", world(function(w)
+    w.m.__context.faction = "Alliance"
+    w.units.target = daegun()
+    w.fire("PLAYER_TARGET_CHANGED")
+    w.settle()
+    -- red under: an inspect that makes known whom the sighting left out
+    w.m.InspectFrame = { unit = "target", IsShown = function() return true end }
+    answer(w, A, WARRIOR)
+    assertEqual(w.NS.Store.Person(key(w, daegun())), nil)
+    assertEqual(w.NS.Capture.Counters().new, 0)
 end))
 
 test("endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect", world(function(w)

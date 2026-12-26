@@ -25,8 +25,8 @@ local function state(out)
     out:add(TAG, "window shown=%s testMode=%s locked=%s minimized=%s", NS.Window.IsShown(), NS.IsTestMode(),
         NS.GetSetting("locked"), NS.GetSetting("window.minimized"))
     local c = NS.Capture.Counters()
-    out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s off=%s", c.seen, c.new, c.deduped,
-        c.skipped, c.excluded, c.off)
+    out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s other faction=%s off=%s", c.seen, c.new, c.deduped,
+        c.skipped, c.excluded, c.otherside, c.off)
     local g = NS.Groups.Counters()
     out:add(TAG, "groups open=%s contacts=%s", g.open, NS.Contacts.Count())
     local r = NS.PartyRun.Counters()

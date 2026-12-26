@@ -25,6 +25,10 @@ local _, NS = ...
 -- its key, an inspect) are recorded there. An excluded sighting stores nothing, not even last seen.
 -- The zone tested is the sighting's: the player's for a unit, the row's for /who.
 --
+-- YOUR OWN SIDE ONLY (the owner's ruling of 2026-12-27). A player of the other faction is recorded from no source,
+-- by hand neither, unless they are in the player's group (Retail groups both). A side the client does not say, a
+-- neutral one or the player's own not chosen yet leaves nobody out. /who lists the own faction only.
+--
 -- A NAMEPLATE THAT STAYS UP is reported once, as it appears. When it came and went goes to the store too
 -- (Store.PlateUp, Store.PlateDown), so someone standing by all along is one encounter (modules/StoreEncounter.lua),
 -- also where a nameplate is no sighting.
@@ -49,10 +53,10 @@ Capture.PRUNE_STEP  = 0    -- seconds between slices (AceTimer floors it at a fr
 --- @return number
 function Capture.now() return time() end
 
-local counters = { seen = 0, new = 0, deduped = 0, skipped = 0, excluded = 0, off = 0 }
+local counters = { seen = 0, new = 0, deduped = 0, skipped = 0, excluded = 0, otherside = 0, off = 0 }
 
 --- A copy of the capture counters since load (or the last reset): `seen` handler calls, and one
---- count per outcome (new, deduped, skipped, excluded, off).
+--- count per outcome (new, deduped, skipped, excluded, otherside, off).
 --- @return table
 function Capture.Counters()
     local out = {}
@@ -145,6 +149,17 @@ function Capture.IsExcludedFor(zone, source, byHand)
     return choice == "lookups" or (source == "nameplate" and choice ~= "all")
 end
 
+local SIDE = { Alliance = "Horde", Horde = "Alliance" }
+
+--- Whether `unit`, of `faction`, is left out as a player of the other side (YOUR OWN SIDE ONLY).
+--- @param unit string
+--- @param faction string|nil
+--- @return boolean
+function Capture.IsOtherSide(unit, faction)
+    local other = faction and SIDE[faction]
+    return other ~= nil and NS.Compat.UnitFaction("player") == other and not NS.Compat.UnitInGroup(unit)
+end
+
 -- ── the sources ──────────────────────────────────────────────────────────────────────────────
 
 --- Record one /who row (Compat.WhoInfo's shape: name, realm, guild, level, race, classToken, zone,
@@ -176,7 +191,7 @@ local RATED = { target = true, group = true, inspect = true }
 
 --- Record the player `unit` shows, from `source` (nameplate, target, mouseover, group, inspect), in
 --- the player's zone and sub-zone. `byHand` says the player asked for it (IsExcludedFor). Answers the outcome as FromWho does; "skipped" for no unit, a
---- non-player, the player themself, a secret name or GUID, or a unit out of sight.
+--- non-player, the player themself, a secret name or GUID, or a unit out of sight; "otherside" for the other faction.
 --- @param unit string
 --- @param source string
 --- @param byHand boolean|nil
@@ -186,6 +201,7 @@ function Capture.FromUnit(unit, source, byHand)
     if NS.IsStoodDown() or setting("world") == false then return outcome("off") end
     local u = NS.Compat.UnitPlayer(unit)
     if not (u and u.visible) then return outcome("skipped") end
+    if Capture.IsOtherSide(unit, u.faction) then return outcome("otherside") end
     local t = Capture.now()
     if source == "nameplate" then NS.Store.PlateUp(unit, u.guid, t) end
     local zone, subzone = NS.Compat.ZoneText()

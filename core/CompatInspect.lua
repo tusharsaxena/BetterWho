@@ -145,6 +145,18 @@ function Compat.UnitFaction(unit)
   return plainText((UnitFactionGroup(unit)))
 end
 
+--- Whether `unit` is in the player's party or raid; false when the client does not say (no API, a secret).
+--- @param unit string
+--- @return boolean
+function Compat.UnitInGroup(unit)
+  if not plainText(unit) then return false end
+  for _, inGroup in ipairs({ UnitInParty or false, UnitInRaid or false }) do
+    local answer = inGroup and inGroup(unit)
+    if answer and not Compat.IsSecret(answer) then return true end
+  end
+  return false
+end
+
 --- `unit`'s Mythic+ rating this season (C_PlayerInfo.GetPlayerMythicPlusRatingSummary), or nil: 0 (no
 --- rating, or not loaded), a secret, a raise or no API. Retail's alone, a declaration (clients-§4): WoW
 --- Forever has the function and no Mythic+. The client builds a table of every run for each call, so it
