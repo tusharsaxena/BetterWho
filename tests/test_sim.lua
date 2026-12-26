@@ -294,6 +294,10 @@ test("testsim_inspect: the tank's inspect brings talents, PvP figures and statis
     for id, n in pairs(NS.TestData.Statistics(p)) do
         if n >= 1 then assertEqual(stats.values[id], n, "statistic " .. id) end
     end
+    -- red under: a sample tank with no profession or no raid kill to show
+    local shown = NS.Statistics.For(key)
+    assertTrue(#shown.primary == 2 and #shown.secondary == 3 and shown.battlegrounds ~= nil)
+    for _, id in ipairs(T.forever and { 63580, 1098 } or { 61277 }) do assertTrue((stats.values[id] or 0) > 0, "raid kills " .. id) end
     -- red under: the boss list a session read kept for the real ones
     NS.Sim:Stop()
     assertEqual(NS.InspectStats.Counters().queued, 0)

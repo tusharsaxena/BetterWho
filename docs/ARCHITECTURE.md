@@ -183,7 +183,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`, `core/CompatTooltip.lua` and `core/CompatContact.lua` hold more than three function members |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics, hidden boss kills, each talent's rank, the unit tooltip, group roles, a finished run, a boss kill and the order of the talent trees are unanswered (BW-PROBES) |
+| `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics, boss kills the client hides, each talent's rank, the unit tooltip, group roles, a finished run, a boss kill and the order of the talent trees are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Six messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (BW-DOCS spilled it); the hub keeps the summary |
 | `taint.md` | Present | The `/who` hooks' reasoning and Blizzard source citations (the execution plan names this file, BW-WHOHOOK); the hub's Taint Notes is the summary |

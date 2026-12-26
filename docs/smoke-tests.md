@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..31 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars |
+| CARD-1..33 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions |
 | HIST-1..20 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too) |
 | INS-1..12 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
@@ -426,7 +426,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have grouped with and inspected. On Retail do it with Raider.IO loaded.
-- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank, the stars; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Statistics; PvP; Whereabouts; Raider.IO (Retail only); Interactions; Your note; the buttons. A part with nothing to show is left out; Interactions says so when there are none.
+- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank, the stars; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Professions; Statistics; PvE; PvP; Whereabouts; Raider.IO (Retail only); Interactions; Your note; the buttons. A part with nothing to show is left out; Interactions says so when there are none.
 - **Result:**
 
 ### CARD-2
@@ -503,7 +503,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have targeted in range out of combat, someone who plays PvP. Compare the PvP section with the PvP tab of the game's inspect window.
-- **Expect:** Retail: honor level, lifetime kills and each rating they have, none at 0. WoW Forever: the rank with its title, like "5 · Sergeant", and lifetime kills. The figures match the game's window (probe P-PVP). The popup has the same lines.
+- **Expect:** Retail: honor level, lifetime kills and each rating they have, none at 0. WoW Forever: the rank with its title, like "5 · Sergeant", and lifetime kills. Both: battlegrounds won / played, from the statistics; honorable kills are there once, as Lifetime kills. The figures match the game's window (probe P-PVP). The popup has the same lines.
 - **Result:**
 
 ### CARD-13
@@ -573,7 +573,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On the card of an inspected player press **See all** beside Statistics.
-- **Expect:** The card has up to three lines, none of them in its PvE or PvP section. The window has Character, Combat, and Dungeons and raids on the left, and on the right Skills, Dungeon bosses and Raid bosses, a place's bosses together, each with its count, only lines there are. A long list scrolls with the wheel, and the foot says when they were inspected.
+- **Expect:** The card has total gold acquired, quests completed, total kills and creatures killed. The window has Character, Combat (the two kill counts), PvP (honorable kills, battlegrounds, duels), and Dungeons and raids on the left, and on the right Professions (Primary, then Secondary, the highest skill first) and the boss kills, a place's bosses together. WoW Forever: a section each for 5-player dungeons, 20-player and 40-player raids, "No kills known" in one with none, and 10-player raids only with a kill; the highest dungeon first, Upper Blackrock Spire before Lower. Retail: dungeon, raid and other bosses, the most killed place first. A long list scrolls with the wheel, and the foot says when they were inspected.
 - **Result:**
 
 ### CARD-23
@@ -635,8 +635,22 @@ theme, and a retired number is never reused.
 ### CARD-31
 
 - **Client:** Both
-- **Do:** Open the card of a player inspected after a dungeon run, then the popup of the same player. Hover a row of **PvE** and press its **See all**. Then open the card of a low-level player with no dungeon.
-- **Expect:** PvE stands between Statistics and PvP on both: dungeons and raids entered, and boss kills where the game has them (on WoW Forever none for the 20-player raids). The hover names the most killed bosses. See all opens the statistics window. The low-level player has no PvE section.
+- **Do:** Open the card of a player inspected after a dungeon run, then the popup of the same player. Hover each row of **PvE** and press its **See all**. Then open the card of a low-level player with no dungeon.
+- **Expect:** PvE stands between Statistics and PvP on both. WoW Forever: 5-player, 20-player raid and 40-player raid boss kills, 0 too, for the low-level player as well; a hover gives the dungeons or raids entered and the most killed bosses, and for the raids that only The Wild King or Onyxia is counted. Retail: dungeons and raids entered, and this expansion's boss kills, only those there are, so the low-level player has no PvE section. See all opens the statistics window. No label is cut, in the window at its least width either.
+- **Result:**
+
+### CARD-32
+
+- **Client:** Both
+- **Do:** Look at the four boxes under the tags on a card and at the three of a saved search with a last run, next to a figure box of Ka0s Loot History's Farm Session. Switch through the skins.
+- **Expect:** Each box has a muted label on top and a larger white figure under it, both centered, on the skin's card. Only the new players' figure is green. Label and figure do not touch, in any skin.
+- **Result:**
+
+### CARD-33
+
+- **Client:** Both
+- **Do:** Open the card and the popup of an inspected player with professions, and of one with none. Hover both lines. Do it once with the window at its least width.
+- **Expect:** Professions stands over Statistics: Primary and Secondary, each on one line, the highest skill first, cut with an ellipsis when too long. The hover names all of them, and for the primary ones says a profession they gave up may still be listed. A line with nothing is left out, and with neither the section is too.
 - **Result:**
 
 ## History tab
@@ -1304,7 +1318,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Turn test mode on and visit every tab: Search, Guilds (and No guild), History, Insights. Click a few people.
-- **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show titles, guild ranks, gear, talents and PvP figures as this client has them (Retail: an M+ tag too), Deadmines runs, whispers and trades, a note and tags. "Seen by" shows Sampleself, never your character.
+- **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show titles, guild ranks, gear, talents, professions and PvP figures as this client has them (Retail: an M+ tag too; WoW Forever: 20-player and 40-player raid boss kills), Deadmines runs, whispers and trades, a note and tags. "Seen by" shows Sampleself, never your character.
 - **Result:**
 
 ### TEST-4
@@ -1959,7 +1973,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Inspect a player you know has killed dungeon bosses, then read `/bwho diagnostics`.
-- **Expect:** The `boss kills in the last statistics` line gives how many figures came of those asked for. On WoW Forever write the numbers down (probe P-BOSSKILLS). With 0 the card still looks right: no boss kills and no empty heading.
+- **Expect:** The `boss kills in the last statistics` line gives how many figures came of those asked for. On WoW Forever write the numbers down (probe P-BOSSKILLS). With 0 the card still looks right: on WoW Forever each boss kill line reads 0 and its hover says the game may not have shown them, on Retail there is no such line.
 - **Result:**
 
 ### INSPECT-26

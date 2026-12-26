@@ -173,16 +173,16 @@ player, and each figure is the client's own text ("31,770", or "--" for none) (`
 `Compat.ComparisonStatistic`, `IS.READY_TIMEOUT`). If it never comes, the cards have no Statistics section and
 nothing else changes. Result:
 
-**P-BOSSKILLS. The hidden boss kills.** On Forever, set up as for P-STATS, on a player who has killed dungeon bosses
+**P-BOSSKILLS. Boss kills one's own character has not made.** On Forever, set up as for P-STATS, on a player who has killed dungeon bosses
 (your group after a run is best), type
 `/run local f,G=CreateFrame("Frame"),GetComparisonStatistic f:RegisterEvent("INSPECT_ACHIEVEMENT_READY") f:SetScript("OnEvent",function() for _,i in ipairs{932,1095,1098,6137,63570} do print(i,G(i)) end end) SetAchievementComparisonUnit("target")`.
-The first is dungeons entered, which is not hidden; the others are kills of Thaurissan, Onyxia, Aku'mai and VanCleef, which
-`GetStatistic` marks hidden. Then read the `boss kills in the last statistics` line of `/bwho diagnostics`. Assumed:
-the server answers for them as for any other statistic, since the client's own comparison window lists them
-(`Compat.ComparisonStatistic`, `defaults/Statistics.lua`). If each is "--" or empty for someone who surely has kills, the PvE
-section shows the dungeons and raids entered alone and the window has no boss lists. Also read which raid *The Wild King*
-(63580) and *Sonya Darkhallow* (63581) belong to and how many players it takes: they stand under *Other raids* until
-that is known. Result:
+The first is dungeons entered; the others are kills of Thaurissan, Onyxia, Aku'mai and VanCleef. Then read
+`/dump GetStatistic(1095)`: a second value `true` is the client's hidden mark on that boss. Do it on a character that has
+the kill and on one that does not, and read the `boss kills in the last statistics` line of `/bwho diagnostics`. Known: 1095
+answers for another player (the owner, 2026-12-26), and of 76 players in the owner's data seven had a boss kill, for ten
+bosses out of 34. Assumed, not proven: the client hides a boss's statistic until one's own character has the kill
+(`Compat.ComparisonStatistic`, `defaults/Statistics.lua`). If that holds, others' kills of that boss read as none, the cards' lines
+count too few, and their hover says so where a line reads 0. Result:
 
 **P-GOLD. How the client writes gold.** Right after P-STATS, on the same target, type
 `/run print((GetComparisonStatistic(328):gsub("|","||")))`. Read the raw text of *Total gold acquired*: how the

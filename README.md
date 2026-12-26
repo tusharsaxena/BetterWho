@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-876%2F876_passing-green)
+![Tests](https://img.shields.io/badge/Tests-885%2F885_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -69,8 +69,8 @@ Filter menu. It never runs on its own.
 
 Click any player to see their card on the right. It starts with who they are, title and guild rank
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
-many times you've grouped. Below that come the gear, item level, talents, statistics, dungeons and
-raids, and PvP figures from your last inspect, where they've been, and the groups, whispers, invites,
+many times you've grouped. Below that come the gear, item level, talents, professions, statistics, dungeon and
+raid boss kills, and PvP figures from your last inspect, where they've been, and the groups, whispers, invites,
 trades and duels you shared. **See talents** opens their talent trees, and **See all** every statistic
 (gold, kills, boss kills and more), every place you saw them or everything you did together. Figures
 kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO

@@ -254,7 +254,7 @@ runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then
 naming that GUID, while the unit still holds it. The figures are then read 40 a frame, each text turned into a number
 (`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
 (`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are a fixed list on
-WoW Forever (`defaults/Statistics.lua`), where the client marks them hidden. On Retail they are listed from the client's
+WoW Forever (`defaults/Statistics.lua`), where the client can mark one hidden, likely until your own character has the kill (not proven). On Retail they are listed from the client's
 own category once a session, as its comparison window lists them, less the titles that name no place. Someone read with an
 older list (`NS.STATISTICS_REV`) counts as not read, so they are asked for once more at the next chance, at the same pace
 as anyone. Nothing is asked for in combat, with the achievement or statistics window open, or while
@@ -363,16 +363,16 @@ the panel's buttons use the game's.
 ## The character card
 
 `modules/CardData.lua` reads one person through `NS.Store.Person`, `NS.Store.SeenCount` (the *seen*
-figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (Interactions, *Grouped N×*), `NS.Statistics.For` (Statistics and PvE), `NS.Talents.For` (Talents), `NS.SearchTab.Known`
+figure) and `NS.Store.Sightings` (Whereabouts' *Often in* and the last sub-zone), `NS.Groups.For` and `NS.Groups.Count` (Interactions, *Grouped N×*), `NS.Statistics.For` (Professions, Statistics, PvE, and PvP's battlegrounds and, where the inspect brought none, its kills), `NS.Talents.For` (Talents), `NS.SearchTab.Known`
 (*New to you*: not seen before today) and, on Retail with Raider.IO loaded, `NS.Compat.RaiderIOProfile`; it writes nothing. The header's name wears
 the stored title through `NS.Store.Titled`, the only reader of one, and falls back to the plain name where the
 two do not fit. Under the guild stand five stars (`NS.Stars`, `core/Stars.lua`): a click saves that many through
-`NS.Store.SetRating`, and a click on the last one lit clears them. Talents and PvP come from the last inspect's `trees`, `ranks`, `talents` and `pvp`, each with its own date when it was
+`NS.Store.SetRating`, and a click on the last one lit clears them. Talents and the rest of PvP come from the last inspect's `trees`, `ranks`, `talents` and `pvp`, each with its own date when it was
 kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
 whereabouts, the note) and `modules/CardSections.lua` stacks them in one order for both cards: the gear, the
-talents, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
+talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open full card among the actions. Both write only through the store's setters
 (`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires

@@ -125,11 +125,14 @@ spill rule).
   within *Re-inspect delay* before statistics were read gets them at the inspect after it. A figure the client
   writes in words Better Who does not know is left out, never guessed. A boss's name and place are cut from the
   client's own title, and only English's " kills" is taken off it. Retail's boss kills cover this expansion only.
-  WoW Forever hides its boss kill statistics from its own list, so Better Who asks for them by id, and whether the
-  server answers is not known (probe P-BOSSKILLS): with no answer the cards show the dungeons and raids entered and the
-  window no boss lists. It has one boss kill statistic for the 40-player raids (Onyxia), none for the 20-player ones, two
-  for raids whose size is not known, and two for Baron Rivendare, shown as one row with the higher count. A figure is as old as the date beside the section, and a read never takes away
-  one already known.
+  WoW Forever can mark a boss's statistic hidden, likely until your own character has the kill (not proven, probe
+  P-BOSSKILLS), so Better Who asks for them by id. It gets answers for other players, but maybe not for every boss: a 0
+  on the card can be a kill the game did not show, and its tooltip says so. The game counts one boss for each raid
+  size there: The Wild King (20 players), Onyxia (40) and Sonya Darkhallow (10, in the statistics window alone). Kills in
+  Molten Core and the like are not counted. It has two statistics for Baron Rivendare, shown as one row with the higher
+  count. A profession's figure is the highest skill ever reached, so one given up may still be listed; the tooltip says
+  so. Retail's places have no level in Better Who's data, so they are listed by kills. A figure is as old as the date
+  beside the section, and a read never takes away one already known.
 - Nearby inspects (X1) are kept for 500 players at most, the newest, one every ten seconds at most, so in a
   crowd most people pass without one. A player further than inspect range is skipped until they come closer.
 - Not read at all: achievements and achievement points, and a guild's member count.
@@ -209,7 +212,7 @@ spill rule).
   loadout string is not readable text, so the Talents section offers to copy it, and the More menu too. Inspect is offered only
   while the person is the target, focus, mouseover or a group member the client can inspect. Forget
   player asks first (`BETTERWHO_FORGET`) and closes the card. Interactions shows the newest
-  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics its first three; **See all** opens the rest. Whereabouts' **See all** lists every sighting still
+  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics four; **See all** opens the rest. Whereabouts' **See all** lists every sighting still
   kept, so it goes back no further than *Keep sightings for* and the cap per player.
 - The gear grid shows the sixteen slots that count (seventeen on WoW Forever, with the ranged slot); the
   shirt and the tabard are left out. An item the client had not loaded shows dim with dots and counts as

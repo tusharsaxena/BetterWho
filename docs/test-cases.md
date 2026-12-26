@@ -323,7 +323,7 @@ Total.
 - inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
 - inspect_stats: the stand-down lets the comparison go and forgets who waited
 
-### test_statistics.lua (20)
+### test_statistics.lua (25)
 
 - statistics_parse: counts, with any language's separators
 - statistics_parse: blanks and what is no count answer nothing
@@ -336,11 +336,16 @@ Total.
 - statistics_store: the prune keeps a recent person and drops them with a capped nearby inspect
 - statistics_store: the size estimate counts them
 - statistics_for: sections in order, pairs on one row, blanks left out
+- statistics_summary: gold, quests and the two kill counts, and nothing the card says elsewhere
+- statistics_professions: primary and secondary apart, the highest skill first
 - statistics_for: a pair with one side blank, and amounts under a gold
 - statistics_for: boss kills by count, the boss and the place out of the client's title
-- statistics_for: each boss kill by its kind; a place's bosses together, the most killed place first
+- statistics_bosses: a section for each kind of place, a place's bosses together
+- statistics_bosses: WoW Forever's dungeons by level, equal ones by name, Upper Blackrock Spire over Lower
+- statistics_bosses: a stored figure that names no place and is on no list is no boss
 - statistics_for: two statistics of one title are one boss, with the higher count
-- statistics_pve: raids and dungeons entered with their boss kills, only where there is a figure
+- statistics_pve: WoW Forever's three lines, a 0 shown, and what the game counts in the tooltip
+- statistics_pve: Retail's lines, the entered ones and this expansion's kills, each only with a figure
 - statistics_pve: the tooltip names the five most killed
 - statistics_for: nobody, nothing read, and nothing to show
 - statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it
@@ -536,7 +541,7 @@ Total.
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 - searchtab_paint_state: one paint builds the runner's state once, on the start page and over results
 
-### test_card.lua (40)
+### test_card.lua (43)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -551,6 +556,7 @@ Total.
 - card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
 - card_age_text: ages read now, minutes, hours, days, months
 - card_stats: seen, last seen, known for and item level, an unknown figure left out
+- card_known_for: a first date that came from a contact says met, and no level of a later day
 - card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending
 - card_gear_old_inspect: an inspect stored before the slot states draws its items and calls nothing empty
 - card_header: the class mark, and no specialization in brackets when it is the class's name
@@ -571,6 +577,8 @@ Total.
 - card_links: Whereabouts' See all needs a sighting, and no link has a line under it
 - card_statistics: the summary lines between Talents and PvP, and nothing read hides the section
 - card_pve: its own section between Statistics and PvP on both cards, gone with no figure
+- card_professions: two lines over Statistics on both cards, each only with something to say
+- card_pvp_statistics: battlegrounds in PvP, and the honorable kills once, the inspect's first
 - card_talents_reader: NS.Talents' split and trees come first, and give See talents
 - card_header_top: the class mark's top is level with the top of the name's capitals
 - card_pop_out: the header's button opens the popup for the same person
@@ -925,13 +933,14 @@ Total.
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 - keybinds: Look up your target opens the target's card and inspects them, as the unit menu's entry does
 
-### test_skinsetup.lua (5)
+### test_skinsetup.lua (6)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
 - skin: the picker's preview is the test mode (skinning-§10)
 - skin: /bwho skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+- skin: every figure box has the one look (skinning-§12)
 
 ### test_perf.lua (2)
 
@@ -1105,7 +1114,7 @@ Total.
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 16 |
 | test_inspect_stats.lua | 19 |
-| test_statistics.lua | 20 |
+| test_statistics.lua | 25 |
 | test_talents.lua | 12 |
 | test_who.lua | 14 |
 | test_whohook.lua | 7 |
@@ -1117,7 +1126,7 @@ Total.
 | test_searchbuilder.lua | 18 |
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 15 |
-| test_card.lua | 40 |
+| test_card.lua | 43 |
 | test_popup.lua | 18 |
 | test_modal.lua | 15 |
 | test_unittip.lua | 30 |
@@ -1136,7 +1145,7 @@ Total.
 | test_testdata.lua | 31 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 5 |
+| test_skinsetup.lua | 6 |
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
@@ -1154,4 +1163,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **876** |
+| **Total** | **885** |
