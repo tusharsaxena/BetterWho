@@ -581,16 +581,18 @@ test("settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, 
     NS.Helpers.RestoreDefaults("tooltip")
     assertTrue(calls > 0 and seen == true, "the page's Defaults")
     local own = NS.db:GetCurrentProfile()
-    for name, act in pairs({
-        switch = function() NS.db:SetProfile("Other") end,
-        reset = function() NS.ResetProfileCounted(NS.db) end,
-        copy = function() NS.db:CopyProfile(own) end,
-    }) do
-        calls = 0
-        act()
+    local function reached(name)
         -- red under: PR.ApplyCache leaving the unit tooltip out
         assertTrue(calls > 0, "a profile " .. name)
+        calls = 0
     end
+    calls = 0
+    NS.db:SetProfile("Other")
+    reached("switch")
+    NS.db:CopyProfile(own)
+    reached("copy")
+    NS.ResetProfileCounted(NS.db)
+    reached("reset")
     NS.UnitTip = real
 end)
 
