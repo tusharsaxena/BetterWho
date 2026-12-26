@@ -161,7 +161,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 on 2026-12-24) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua` and `core/CompatStats.lua` hold more than three function members (88 on 2026-12-26) |
+| `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua` and `core/CompatGroup.lua` hold more than three function members |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics and each talent's rank are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Five messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |

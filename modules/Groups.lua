@@ -126,7 +126,16 @@ function Groups.Sync()
         if not current[key] then Store.CloseGroup(key, t) end
     end
     open = current
+    NS.bus:SendMessage(NS.MSG.GROUP_SYNCED)
     return true
+end
+
+--- The keys of the members in the group at the last full pass, as a set of the caller's own.
+--- @return table<string, boolean>
+function Groups.Open()
+    local out = {}
+    for key in pairs(open) do out[key] = true end
+    return out
 end
 
 --- The group entries with `key`, newest first, each a copy: { start, stop (nil while open), where

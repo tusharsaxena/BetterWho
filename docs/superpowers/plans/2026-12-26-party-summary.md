@@ -36,7 +36,7 @@ checkout is the live game folder: never touch it. No merge to `master` without t
 - Unrated players first, then rated ones, each by name. Edits save at once; there is no submit.
 - `/bwho party` reopens the last summary of the session.
 - A rating counts as the owner's own words, as a note does: Purge and the prune keep it.
-- A role tag the owner removed is not added again.
+- A role tag the owner removed is not added again. A role tag alone keeps nobody from the prune or Purge.
 - The tooltip block needs a person known before this encounter: grouped, inspected, rated, tagged, noted, or
   last seen before the current sighting. It reads one stored person by GUID or name and never writes.
 - An unreadable (secret) name and GUID means no block, never an error.
@@ -53,8 +53,8 @@ checkout is the live game folder: never touch it. No merge to `master` without t
 | # | Item | Status |
 |---|---|---|
 | B0 | Issue #4 closed, questions answered, worktree, mockups, this plan | done |
-| B1 | Owner approves the mockups | todo |
-| L1 | Store: ratings, automatic tags, the last group's record, Compat reads (role, boss kill, run complete) | todo |
+| B1 | Owner approves the mockups | done |
+| L1 | Store: ratings, automatic tags, stars, defaults, `GROUP_SYNCED`, Compat reads (role, instance kind) | done |
 | L2 | Party summary window, notice, triggers, `/bwho party` | todo |
 | L3 | Unit tooltip block | todo |
 | L4 | Stars on both cards, History column and filter | todo |

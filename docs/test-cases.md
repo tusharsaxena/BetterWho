@@ -159,6 +159,15 @@ Total.
 - groups: purge and forget drop the entries
 - groups_events_wired: the roster, loot, world and logout events, and a stood-down addon records nothing
 
+### test_ratings.lua (6)
+
+- ratings_set: one to five whole stars, cleared with none, anything else refused
+- ratings_kept: a rating survives Purge and the prune, a role tag alone does neither
+- role_tags: once per role, never beside the same word, never again once removed
+- stars_row: a click rates, a click on the last star clears, a hover previews
+- compat_group: a role, a spec's role and the sort of instance, plain values only
+- groups_synced: a full pass tells who is in the group, one still loading does not
+
 ### test_inspect.lua (29)
 
 - inspect_forget_drops_asked: Forget and Purge drop an inspect asked for, at any stage, and a new request stores
@@ -925,6 +934,7 @@ Total.
 | test_capture.lua | 16 |
 | test_storeclean.lua | 8 |
 | test_groups.lua | 12 |
+| test_ratings.lua | 6 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_stats.lua | 18 |
@@ -975,4 +985,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **721** |
+| **Total** | **727** |

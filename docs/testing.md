@@ -35,6 +35,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_store` | the person key, the record and its cooldown, retention and the caps, forget, purge, the encoding |
 | `test_store_roster` | the store's roster: the key list every walk and prune takes without a copy, kept by every write, compacted by the prune |
 | `test_capture` | the sighting sources, the exclusions, the secret skips, the O(1) handler, the after-login prune |
+| `test_ratings` | star ratings, automatic role tags and what they keep, the row of stars, the group reads, the roster message |
 | `test_groups` | groups with you: entries opened, continued and closed, the instance, other members' loot, the counts |
 | `test_inspect` | the inspect cache: the throttled queue, combat, the TTL, what lands on the person, items that load late and the slot states, foreign inspects, the timeout, the events |
 | `test_inspect_nearby` | whose talents and PvP figures a read may take, the wait for the honor event, the nearby pass behind the queue and its cap, its O(1) handler |

@@ -70,7 +70,7 @@
 
 | Table | Shape |
 |---|---|
-| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone}}, contacted, inspect, stats, groups, title, guildRank, faction, mplus = {score, t}` |
+| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone, auto}}, noAuto, rating, contacted, inspect, stats, groups, title, guildRank, faction, mplus = {score, t}` |
 | `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
@@ -187,9 +187,9 @@ known "no guild" and does.
 
 **Retention.** `NS.Store.Prune(now, budgetMs)` runs in slices: sightings older than
 `retention.sightingsDays`, then the per-person cap, then people not seen for `retention.peopleDays`
-(never one with a note or a tag), the oldest inspects only the nearby pass made past
-`NS.Store.NEARBY_CAP` (500; the person stays, their statistics go with the inspect, and a note, a tag or a group with you keeps both), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
-recently met first, whole days, never one with a note or a tag; BetterWho#3) and the global cap
+(never one the player rated, noted or tagged), the oldest inspects only the nearby pass made past
+`NS.Store.NEARBY_CAP` (500; the person stays, their statistics go with the inspect, and a rating, a note, a tag or a group with you keeps both), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
+recently met first, whole days, never one the player rated, noted or tagged; BetterWho#3) and the global cap
 (`NS.Store.GLOBAL_CAP`, 150,000 sightings, kept at that by BW-PERF's scenarios,
 [performance.md](performance.md)), dropping whole hours, oldest first, until the total fits (with both
 caps over, a pass drops people and the next trims sightings), then the roster's compaction when a quarter of it is gone.
@@ -198,8 +198,9 @@ caps over, a pass drops people and the next trims sightings), then the roster's 
 sighting list, kept by the store's writes and built on the loading screen (`NS.Store.Warm`). Walks and
 prune passes read it as their snapshot. *Purge
 all history* empties `sightings`, `guids`, `intern`, `groupsOpen` and `recentSearches` and every summary (groups with
-you included), and leaves the saved searches; a person with a note or
-a tag keeps the note, the tags and their identity. The interned lists only grow between purges
+you included), and leaves the saved searches; a person the player
+rated, noted or tagged keeps that and their identity. An automatic tag (`auto`, the role token they had in a group with
+you) keeps nobody; one the player removed is listed in `noAuto` and never added again. The interned lists only grow between purges
 (zone names are bounded; guild names grow slowly).
 
 **The capital clean-up** (`NS.StoreClean`, Data > History's *Clean up capital nameplates*, run by hand only)
@@ -207,7 +208,7 @@ removes the sightings made from a nameplate in a capital city (`defaults/Capital
 through the roster a slice a frame and waits while the player is in combat. A person's `seen` drops by the number
 removed, never under what is left or under 1. `firstSeen` moves only when the first meeting was one of those
 removed, `lastSeen` and `lastZone` only while `lastZone` is a capital. A person left with no sighting goes, unless
-they have a note, a tag, a group with you, an inspect or a contacted mark.
+they have a rating, a note, a tag, a group with you, an inspect or a contacted mark.
 
 ## Migrations
 

@@ -47,7 +47,7 @@ end
 test("docs_message_bus: every NS.MSG constant and its wire name is in docs/message-bus.md", function()
     local doc = mustRead("docs/message-bus.md")
     local n = 0
-    for _, key in ipairs({ "TEST_MODE_CHANGED", "PERSON_UPDATED", "WHO_PROGRESS", "WHO_RESULTS", "WHO_DONE" }) do
+    for _, key in ipairs({ "TEST_MODE_CHANGED", "PERSON_UPDATED", "WHO_PROGRESS", "WHO_RESULTS", "WHO_DONE", "GROUP_SYNCED" }) do
         local wire = NS.MSG[key]
         assertTrue(doc:find(key, 1, true) ~= nil, "docs/message-bus.md does not name " .. key)
         assertTrue(doc:find(wire, 1, true) ~= nil, "docs/message-bus.md does not name " .. wire)

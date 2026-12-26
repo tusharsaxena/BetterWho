@@ -27,6 +27,7 @@ Every wire name is `Ka0s_BetterWho_<Event>`, the event PascalCase and named for 
 | `WHO_PROGRESS` | `Ka0s_BetterWho_WhoProgress` | `modules/WhoRunner.lua` after each `/who` send, reply and timeout | `i` (queries sent), `n` (queries known so far), `found` (people merged) | `modules/SearchTab.lua` (the progress line, Continue and Stop; a search that just started clears the right pane); `modules/WhoHook.lua` (opens and closes the chat's quiet window around a search) |
 | `WHO_RESULTS` | `Ka0s_BetterWho_WhoResults` | `modules/WhoRunner.lua` after a reply is merged into the results | none | `modules/SearchTab.lua` (repaints the results list of an open window on the Search tab) |
 | `WHO_DONE` | `Ka0s_BetterWho_WhoDone` | `modules/WhoRunner.lua` when the search runs out of queries or is stopped | `floorHit` (boolean: a query still at the cap could not be split further) | `modules/SearchTab.lua` (the final progress line, "50+ (could not split further)" on a floor hit); `modules/Saved.lua` (stamps the recent search with what it found, and the saved search's run when the runner serial is that run's) |
+| `GROUP_SYNCED` | `Ka0s_BetterWho_GroupSynced` | `modules/Groups.lua` after a roster pass that knew who is in the group (never one with a member still loading) | none; `NS.Groups.Open()` lists them | the party summary (`modules/PartyRun.lua`) |
 
 ## Adding one
 

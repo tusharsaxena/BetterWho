@@ -2,7 +2,7 @@ local addonName, NS = ...
 -- core/SimSetup.lua — the simulator's answer seam, on LibKa0s-Sim-1.0 (library-stack-§7; the host
 -- contract H1-H10 is in libs/LibKa0s's docs/api/Sim/), the Sim mode pair and the sample characters.
 --
--- THE SEAM. At load, straight after core/Compat.lua, core/CompatInspect.lua and core/CompatStats.lua, and before any other file can read a member
+-- THE SEAM. At load, straight after core/Compat.lua, core/CompatInspect.lua, core/CompatStats.lua and core/CompatGroup.lua, and before any other file can read a member
 -- (the LOAD-BEARING TOC slot, host contract H2), Sim:NewSeam wraps every NS.Compat function member
 -- in place, once, except the PURE ones below. While a simulation session runs, a wrapped member asks
 -- the simulator's provider first; idle, it calls straight through to the live member, so the whole

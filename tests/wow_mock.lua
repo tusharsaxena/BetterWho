@@ -161,7 +161,11 @@ return function()
     -- `M.__context.instanceName` and `.difficultyName`, read only while IsInInstance answers true.
     M.GetInstanceInfo = function()
         local ctx = M.__context
-        return ctx.instanceName, ctx.instanceType, ctx.difficultyID or 0, ctx.difficultyName
+        return ctx.instanceName, ctx.instanceType, ctx.difficultyID or 0, ctx.difficultyName, 0, 0, false, ctx.instanceMapID
+    end
+    M.UnitGroupRolesAssigned = function(unit)
+        local u = M.__units[unit]
+        return u and u.role or "NONE"
     end
     -- The inspect reads (modules/Inspect.lua through core/Compat.lua): a unit row's `items`
     -- ({[slot] = link}), `ids` ({[slot] = item id}, for an item whose link the client has not loaded; a

@@ -1,7 +1,7 @@
 # Compat layer — Ka0s Better Who
 
 Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat`
-(`core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`; compat).
+(`core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`; compat).
 
 ## The rules
 
@@ -10,7 +10,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
   `issecretvalue` rung) and never answered, stored or joined.
 - A missing API answers its documented absent value and never raises.
 - `core/CompatInspect.lua` is the seam's second file, for what a unit and an inspect say past the gear, and
-  `core/CompatStats.lua` its third, for another player's statistics and the game's talent window; both
+  `core/CompatStats.lua` its third, for another player's statistics, and `core/CompatGroup.lua` its fourth, for
+  what the client says of a group and its instance; all
   load straight after `core/Compat.lua`, before `core/SimSetup.lua` wraps the members.
 - `core/Compat.lua` is the one file that reads a `WOW_PROJECT_*` constant or
   `RegionalUniqueNamesEnabled`; every other file asks `NS.Compat` (clients-§3).
@@ -98,6 +99,9 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ComparisonStatistic(id)` | the compared player's figure for statistic `id`, as the client's own text, or nil | `GetComparisonStatistic` |
 | `StatisticCount(category)`, `StatisticAt(category, i)` | how many statistics a category has, and the id of one (nil for one the client hides) | `GetCategoryNumAchievements`, `GetStatistic` |
 | `StatisticName(id)` | the client's name of a statistic (boss kills are named by it) | `GetAchievementInfo` |
+| `UnitRole(unit)` | the role given in the group (`TANK`, `HEALER`, `DAMAGER`), or nil | `UnitGroupRolesAssigned` |
+| `SpecRole(id)` | the role of a specialization, Retail only, or nil | `GetSpecializationRoleByID` |
+| `InstanceKind()` | `dungeon` (a scenario too), `raid` or `battleground` (an arena too) and the map id; nil outside | `IsInInstance`, `GetInstanceInfo` |
 | `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |
 | `InviteByName(name)` | invites `name` to the group | `C_PartyInfo.InviteUnit`, `InviteUnit` |
 | `AddFriend(name)`, `AddIgnore(name)` | add `name` to the friends or ignore list | `C_FriendList.AddFriend`, `C_FriendList.AddIgnore` |
