@@ -109,7 +109,7 @@ P.CEILINGS = {
     guildsNoGuild  = { bytes = 30200000, api = 284, steps = 75 },
     prune          = { bytes = 46000, api = 3, steps = 70 },
     pruneCap       = { bytes = 88500, api = 3, steps = 350 },
-    load           = { bytes = 6433000 },
+    load           = { bytes = 6446000 },   -- 6 KB more with the defaults, the event and the guild look of who is kept (modules/StoreKeep.lua)
 }
 
 local DAY = 86400
