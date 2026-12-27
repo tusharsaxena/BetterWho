@@ -2,17 +2,12 @@
 
 ## The owner, a decision
 
-
 - **W2.** Three open enhancements, all Retail: #11, #8, #7. None holds up a WoW Forever release.
 
-## The bump
+## The owner, on the release
 
-- B4's battery, B12 and B15: `/dev-copilot:bump-version 2.2.0`.
-
-## After the bump is merged and pushed
-
-- B14: `/dev-copilot:wow-update-curseforge-project apply`, which also seeds docs/curseforge.json. The live summary has a
-  typo, "Bettwer Who". Then run this check again.
+- Push master, then tag `2.2.0-release`.
+- CurseForge shows the project to nobody until a moderator approves it.
 
 ## Later, waived or deferred for this release
 

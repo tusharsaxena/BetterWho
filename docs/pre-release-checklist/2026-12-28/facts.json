@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/BetterWho",
   "addon": "BetterWho",
-  "head": "98da0278e15c57a9cea2ffab68b5a4e546187690",
+  "head": "5e6ef40482a60fc3ed208ba5161acc06f6b67da3",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -11,11 +11,9 @@
     "current": "master",
     "default": "master",
     "dirty": [],
-    "record": [
-      "?? docs/pre-release-checklist/"
-    ],
+    "record": [],
     "upstream": "origin/master",
-    "ahead": 0,
+    "ahead": 1,
     "behind": 0,
     "note": "ahead/behind are as of the last fetch; the command fetches first"
   },
@@ -5934,10 +5932,10 @@
     "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
   },
   "version": {
-    "toc": "0.1.0",
+    "toc": "2.2.0",
     "at_tag": null,
-    "readme_top": "0.1.0",
-    "readme_top_date": "unreleased"
+    "readme_top": "2.2.0",
+    "readme_top_date": "2026-12-28"
   },
   "proposal": {
     "level": null,
