@@ -9,7 +9,8 @@ local _, NS = ...
 -- so the Insights heatmap shades; gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
 -- inspect from before slots were kept (TD.OLD_INSPECT); titles before and after a name, one too long for
 -- the header, guild ranks, the talent split and PvP figures this client gives and on Retail a Mythic+
--- rating, statistics and boss kills, with one inspected person who has none of it (TD.PLAIN); every talent's
+-- rating, statistics and boss kills, with one inspected person who has none of it (TD.PLAIN), so the
+-- full card says in each block's place that nothing is known; every talent's
 -- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
 -- one person with more groups and contacts than the interactions window shows at once, of every kind (TD.REGULAR);
 -- one known by a whisper alone (TD.Whisperer), next to last in the sample search; players rated

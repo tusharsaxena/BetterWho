@@ -222,13 +222,16 @@ spill rule).
   loadout string is not readable text, so the Talents section offers to copy it, and the More menu too. Inspect is offered only
   while the person is the target, focus, mouseover or a group member the client can inspect. Forget
   player asks first (`BETTERWHO_FORGET`) and closes the card. Interactions shows the newest
-  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics four; **See all** opens the rest. Whereabouts' **See all** lists every sighting still
+  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics four; **See all** opens the rest. PvE has no **See all** of its own: the one beside Statistics opens the same window. Whereabouts' **See all** lists every sighting still
   kept, so it goes back no further than *Keep sightings for* and the cap per player.
 - The gear grid shows the sixteen slots that count (seventeen on WoW Forever, with the ranged slot); the
   shirt and the tabard are left out. An item the client had not loaded shows dim with dots and counts as
   not loaded in "15 of 16 slots"; Better Who reads it again five times over three seconds, then leaves it
   for the next inspect. An inspect stored before the slots were kept shows a question mark on each slot it
   has no item for, until that player is inspected again.
+- A section's line and a talent's or profession's bar are sized in screen pixels when they are painted or shown
+  (`NS.UI.Rule`, `NS.UI.WholePixels`). After a change of the game's own UI scale an open window keeps the old size until it is
+  painted again or reopened: Better Who listens to no scale event.
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
   search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
   Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
@@ -237,8 +240,8 @@ spill rule).
   second look takes over the open one where it stands. It opens at the screen's center until it is
   dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
   fits there; *Reset position* puts it back at the center. It hangs from its top, so a player with more to
-  show makes it taller downward. With something for two columns it is 560 wide and not 400, and one that widens as an
-  inspect lands moves left when it would leave the screen, unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
+  show makes it taller downward. It is 560 wide, its blocks two abreast, for anyone but a stranger, whose card is 400, and one that widens as the
+  first sighting lands, or taller as the inspect does, is moved when it would leave the screen (one never dragged is centered again), unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
   hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections

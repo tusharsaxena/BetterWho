@@ -79,7 +79,10 @@ local function watch()
     return f
 end
 
-test("fullcard_two_columns: gear across, two columns under it, the note and the buttons across", fresh(function()
+-- Both columns' blocks, row by row.
+local ROWS = { { "talents", "statistics" }, { "professions", "pve", "pvp" }, { "whereabouts", "interactions" } }
+
+test("fullcard_two_columns: rows of two blocks, each row level at its top, the gear, the note and the buttons across", fresh(function()
     local key = seen()
     inspect(TREES)
     Store.SetStatistics(ME, { t = NOW, values = SKILLS })
@@ -88,18 +91,22 @@ test("fullcard_two_columns: gear across, two columns under it, the note and the 
     local at, half = places(f, key), (C.POPUP.WIDE - 2) / 2
     assertEqual(f.w, C.POPUP.WIDE)
     for _, id in ipairs({ "gear", "note", "actions" }) do assertTrue(at[id].spans and at[id].x == 0, id .. " spans") end
-    for _, id in ipairs({ "talents", "professions", "whereabouts" }) do
-        assertEqual(("%s %s %s"):format(id, at[id].x, tostring(at[id].w)), ("%s 0 %s"):format(id, half))
+    local under = at.gear.y + at.gear.h
+    for _, row in ipairs(ROWS) do
+        local left, right, foot = at[row[1]], at[row[2]], 0
+        assertEqual(("%s %s"):format(left.x, tostring(left.w)), "0 " .. half, row[1])
+        -- red under: the right column run on its own, its blocks at the height of the ones over them
+        assertEqual(left.y, right.y, row[1] .. " and " .. row[2] .. " start together")
+        assertTrue(left.y >= under, row[1] .. " is under the row before")
+        for i, id in ipairs(row) do
+            if i > 1 then assertEqual(("%s %s"):format(at[id].x, tostring(at[id].w)), half .. " " .. half, id) end
+            foot = math.max(foot, at[id].y + at[id].h)
+        end
+        under = foot
     end
-    for _, id in ipairs({ "statistics", "interactions" }) do
-        assertEqual(("%s %s %s"):format(id, at[id].x, tostring(at[id].w)), ("%s %s %s"):format(id, half, half))
-    end
-    -- red under: the right column started under the left one, or the note over the longer column's end
-    assertEqual(at.talents.y, at.statistics.y, "both start together")
-    assertTrue(at.talents.y < at.professions.y and at.professions.y < at.whereabouts.y)
-    for _, id in ipairs({ "whereabouts", "interactions" }) do
-        assertTrue(at.note.y >= at[id].y + at[id].h, "the note is under " .. id)
-    end
+    assertTrue(at.pvp.y >= at.pve.y + at.pve.h, "PvP under PvE")
+    assertTrue(at.note.y >= under)
+    assertEqual(f.sections.pve.link, nil, "one See all, beside Statistics")
     -- the gear on one line
     local xs, ys, across, down = {}, {}, 0, 0
     for _, b in ipairs(f.sections.gear.cells) do
@@ -114,24 +121,105 @@ test("fullcard_two_columns: gear across, two columns under it, the note and the 
     assertEqual(across, #NS.Inspect.GEAR_SLOTS, "each slot in its own place")
 end))
 
-test("fullcard_narrow: with one column's worth to show it is one column, and widens as the inspect lands", fresh(function()
+-- Every block's place under the gear's top, and its height.
+local function laid(key)
+    local out, at = {}, places(Popup.Frame(), key)
+    for id, p in pairs(at) do out[id] = ("%s %s %s"):format(p.x, p.y - at.gear.y, p.h) end
+    return out
+end
+
+test("fullcard_places: an inspected player's blocks keep their places, an empty one saying nothing is known", fresh(function()
     local key = seen()
+    inspect(TREES)
+    Store.SetStatistics(ME, { t = NOW, values = SKILLS })
+    Popup.Show(key)
+    local f = Popup.Frame()
+    local full, sections = laid(key), f.sections
+    assertFalse(sections.professions.none ~= nil and sections.professions.none:IsShown())
+    Store.Attach({})
+    seen()
+    inspect({ items = {}, slots = { [16] = "empty" } })
+    local bare = laid(key)
+    for id, place in pairs(full) do
+        -- red under: a block left out, and those after it moved up
+        assertEqual(bare[id], place, id)
+    end
+    for id, words in pairs({ talents = "No talents known", statistics = "No statistics known", pve = "No PvE figures known",
+        professions = "No professions known", pvp = "No PvP figures known" }) do
+        local sec = sections[id]
+        assertTrue(sec.none:IsShown(), id)
+        assertEqual(sec.none:GetText(), words)
+        assertFalse(sec.link ~= nil and sec.link:IsShown(), id .. " opens nothing")
+        for _, r in ipairs(sec.rows or sec.pairs or {}) do
+            -- red under: the last player's figures under the line
+            assertFalse(r:IsShown(), id)
+        end
+    end
+    inspect(TREES)
+    Store.SetStatistics(ME, { t = NOW, values = SKILLS })
+    for _, id in ipairs({ "talents", "professions", "statistics" }) do
+        assertFalse(sections[id].none:IsShown(), id)
+        assertTrue((sections[id].rows or sections[id].pairs)[1]:IsShown(), id)
+    end
+    assertTrue(sections.talents.link:IsShown() and sections.statistics.link:IsShown())
+end))
+
+test("fullcard_no_gear: an inspect that read no gear keeps the gear's place too", fresh(function()
+    local key = seen()
+    inspect(TREES)
+    Popup.Show(key)
+    local gear = places(Popup.Frame(), key).gear
+    Store.Person(key).inspect.items = nil
+    local at = places(Popup.Frame(), key)
+    assertEqual(at.gear.h, gear.h)
+    assertEqual(Popup.Frame().sections.gear.none:GetText(), "No gear known")
+    for _, b in ipairs(Popup.Frame().sections.gear.cells) do assertFalse(b:IsShown()) end
+end))
+
+test("fullcard_long_block: more than a block's place holds moves the next row down and overlaps nothing", fresh(function()
+    local key = seen()
+    inspect(TREES)
+    Store.SetStatistics(ME, { t = NOW, values = SKILLS })
+    Popup.Show(key)
+    local before = places(Popup.Frame(), key)
+    local more = { [1527] = 300, [1532] = 300, [1538] = 300, [1540] = 300 }
+    for id, n in pairs(SKILLS) do more[id] = more[id] or n end
+    Store.SetStatistics(ME, { t = NOW, values = more })
+    local at = places(Popup.Frame(), key)
+    assertEqual(at.professions.y, before.professions.y)
+    assertTrue(at.professions.h > before.professions.h, "the case holds more than the place")
+    -- red under: every row at a fixed height
+    assertTrue(at.whereabouts.y >= at.professions.y + at.professions.h)
+    assertEqual(at.interactions.y, at.whereabouts.y)
+end))
+
+test("fullcard_not_inspected: only the blocks with something, still two abreast; a stranger's stays narrow", fresh(function()
+    local key = Store.Key(ME.name, ME.realm)
     Popup.Show(key)
     local f = watch()
-    assertTrue(places(f, key).whereabouts.spans)
-    assertEqual(f.w, C.POPUP.WIDTH, "not inspected")
-    -- red under: half a card left empty for a player with talents alone
-    inspect(TREES)
-    assertEqual(f.w, C.POPUP.WIDTH, "talents and nothing to stand beside them")
-    Store.SetStatistics(ME, { t = NOW, values = SKILLS })
-    assertEqual(f.w, C.POPUP.WIDE, "open, and read in full")
-    Popup.Show(Store.Key("Nobody", ME.realm))
-    assertEqual(f.w, C.POPUP.WIDTH, "a stranger")
-    assertTrue(places(f, Popup.Key()).note.spans)
+    assertTrue(places(f, key).note.spans, "a stranger")
+    assertEqual(f.w, C.POPUP.WIDTH)
+    seen()
+    local at = places(f, key)
+    assertEqual(f.w, C.POPUP.WIDE, "seen")
+    -- red under: one column until an inspect, or rows of nothing
+    assertEqual(at.whereabouts.y, at.interactions.y)
+    assertEqual(at.interactions.x, (C.POPUP.WIDE - 2) / 2)
+    for _, id in ipairs({ "gear", "talents", "statistics", "professions", "pve", "pvp" }) do assertEqual(at[id], nil, id) end
+    inspect()
+    assertTrue(places(f, key).talents ~= nil, "the places open as the inspect lands")
+end))
+
+test("fullcard_lone_block: a row with one block has it across the card", fresh(function()
+    local key = Store.AddContact({ name = ME.name, realm = ME.realm, class = "WARRIOR" }, { t = NOW - 60, kind = "whisper" })
+    Popup.Show(key)
+    local at = places(Popup.Frame(), key)
+    assertEqual(at.whereabouts, nil)
+    assertTrue(at.interactions.spans and at.interactions.x == 0)
 end))
 
 test("fullcard_widens_on_screen: one that grows wide at the screen's right edge is moved back onto it", fresh(function()
-    local key = seen()
+    local key = Store.Key(ME.name, ME.realm)
     NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", 1500, 700 } }
     local w, h = rawget(M.UIParent, "GetWidth"), rawget(M.UIParent, "GetHeight")
     rawset(M.UIParent, "GetWidth", function() return 1920 end)
@@ -143,8 +231,7 @@ test("fullcard_widens_on_screen: one that grows wide at the screen's right edge 
         rawset(f, "GetScale", function() return 1 end)
         Popup.Show(key)
         assertEqual(f.x, 1500)
-        inspect(TREES)
-        Store.SetStatistics(ME, { t = NOW, values = SKILLS })
+        seen()
         -- red under: a wide card hanging off the screen
         assertEqual(f.x, 1920 - C.POPUP.WIDE)
         assertEqual(NS.db.profile.popup.point[3], 1500, "where it was dropped is kept")
@@ -155,14 +242,32 @@ test("fullcard_widens_on_screen: one that grows wide at the screen's right edge 
     if not ok then error(err, 0) end
 end))
 
-test("fullcard_drag: one that widens while it is dragged is left under the cursor", fresh(function()
+test("fullcard_opens_places: one whose places open as the inspect lands is placed again for its new height", fresh(function()
     local key = seen()
+    Popup.Show(key)
+    local f, top, tall, placed = Popup.Frame(), nil, nil, 0
+    rawset(f, "SetHeight", function(_, h) tall = h end)
+    rawset(f, "SetPoint", function(_, _, _, _, _, y) top, placed = y, placed + 1 end)
+    local ok, err = pcall(function()
+        inspect(TREES)
+        -- red under: a card already wide left where the short one stood, its foot off the screen
+        assertEqual(placed, 1)
+        assertEqual(top, tall / 2, "centered at its new height")
+        Store.SetStatistics(ME, { t = NOW, values = SKILLS })
+        assertEqual(placed, 1, "the places were open: it stays where it stands")
+    end)
+    rawset(f, "SetPoint", nil)
+    rawset(f, "SetHeight", nil)
+    if not ok then error(err, 0) end
+end))
+
+test("fullcard_drag: one that widens while it is dragged is left under the cursor", fresh(function()
+    local key = Store.Key(ME.name, ME.realm)
     Popup.Show(key)
     local f = watch()
     f.titleBar:__fire("OnDragStart")
     rawset(f, "x", nil)
-    inspect(TREES)
-    Store.SetStatistics(ME, { t = NOW, values = SKILLS })
+    seen()
     assertEqual(f.w, C.POPUP.WIDE)
     -- red under: the card put back at its old place in the middle of a drag
     assertEqual(f.x, nil)
@@ -236,17 +341,108 @@ test("profession_rows: icon, name, rank and skill on both cards, the learned one
             and "Engineering Journeyman=135 / 300, Enchanting Apprentice=60 / 300, First Aid Artisan=300 / 300, "
                 .. "Cooking Expert=225 / 300, Fishing Journeyman=150 / 300"
             or "Engineering=135, Enchanting=60, First Aid=300, Cooking=225, Fishing=150", name)
-        assertEqual(#(sec.rows[1].marks or {}), T.forever and 3 or 0, "a mark at each rank's end")
         local tip = NS.Tip.Read(sec.rows[1])
         assertTrue(tip:find("Engineering", 1, true) and tip:find("may still be listed", 1, true) ~= nil, tip)
     end
 end))
 
-test("profession_none: with no profession learned the section is left out", fresh(function()
+-- `fn` with a frame's scale `scale` and a screen `lines` pixels high.
+local function onScreen(lines, frame, scale, fn)
+    local real = M.PixelUtil
+    M.PixelUtil = { GetPixelToUIUnitFactor = function() return 768 / lines end }
+    rawset(frame, "GetEffectiveScale", function() return scale end)
+    local ok, err = pcall(fn, 768 / lines / scale)
+    rawset(frame, "GetEffectiveScale", nil)
+    M.PixelUtil = real
+    if not ok then error(err, 0) end
+end
+
+test("bar_rows: capitals level with the icon's top, the bar 2 high and level with its foot, uncut", fresh(function()
+    local sec = NS.CardView.BuildSection(M.UIParent, "Bars")
+    local list = { { name = "Arms", icon = 1, points = 31, share = 0.5 }, { name = "Fury", icon = 2, points = 20, share = 0 } }
+    NS.CardView.PaintBars(sec, list, NS.CardView.TITLE, 300, 28)
+    local r = sec.rows[1]
+    local iconY, iconH = select(5, r.icon:GetPoint()), r.icon:GetHeight()
+    assertEqual((r.icon:GetPoint()), "TOPLEFT")
+    for _, size in ipairs({ 10, 14 }) do
+        for _, fs in ipairs({ r.name, r.points }) do rawset(fs, "GetFont", function() return "face", size end) end
+        NS.CardView.PaintBars(sec, list, NS.CardView.TITLE, 300, 28)
+        for _, fs in ipairs({ r.name, r.points }) do
+            -- red under: the words hung 2 under the row's top whatever their size
+            assertEqual(select(5, fs:GetPoint()) - math.floor(size * 0.2 + 0.5), iconY, "the capitals' top at " .. size)
+        end
+    end
+    assertEqual(r.track:GetHeight(), 2)
+    assertEqual(r.fill:GetHeight(), 2)
+    local point, _, rel, _, y = r.track:GetPoint()
+    -- red under: the bar under the icon's foot
+    assertEqual(point .. " " .. rel .. " " .. y, "BOTTOMLEFT TOPLEFT " .. iconY - iconH, "level with the icon's foot")
+    assertEqual(r.marks, nil, "no cuts")
+    assertTrue(r.fill:IsShown())
+    assertFalse(sec.rows[2].fill:IsShown(), "nothing of it full")
+end))
+
+test("bar_rows_pixels: a bar is a whole number of screen pixels at any scale, never none", fresh(function()
+    local sec = NS.CardView.BuildSection(M.UIParent, "Bars")
+    for _, at in ipairs({ { 1440, 1, 4 }, { 1080, 1, 3 }, { 1080, 0.71, 2 }, { 768, 0.2, 1 } }) do
+        onScreen(at[1], sec, at[2], function(px)
+            NS.CardView.PaintBars(sec, { { name = "Arms", points = 31, share = 0.5 } }, 22, 300, 28)
+            -- red under: a height of 2 units, drawn 2 pixels here and 3 there
+            assertEqual(sec.rows[1].track:GetHeight(), at[3] * px, at[1] .. " at " .. at[2])
+        end)
+    end
+end))
+
+test("bar_rows_new_scale: a bar painted before its window took its scale is sized again as it is shown", fresh(function()
+    local sec = NS.CardView.BuildSection(M.UIParent, "Bars")
+    NS.CardView.PaintBars(sec, { { name = "Arms", points = 31, share = 0.5 } }, 22, 300, 28)
+    local r = sec.rows[1]
+    local function check(px, pixels, when)
+        assertTrue(math.abs(r.track:GetHeight() - pixels * px) < 1e-9, when .. ": the track")
+        assertEqual(r.fill:GetHeight(), r.track:GetHeight(), when .. ": the fill")
+    end
+    onScreen(1080, r, 0.71, function(px)
+        r:GetScript("OnShow")(r)
+        -- red under: a window over the cards, painted first and scaled after, with bars of 2 pixels and of 3
+        check(px, 2, "shown")
+    end)
+    onScreen(1440, r, 1.3, function(px)
+        NS.UI.FitRules()
+        -- red under: the scale slider sizing the section lines alone
+        check(px, 5, "the scale moved")
+    end)
+end))
+
+test("section_line: one screen pixel at any scale, on the pixel grid, in every section and after a new scale", fresh(function()
+    local key = seen()
+    inspect(TREES)
+    NS.MainWindow.ShowCard(key)
+    local card = NS.Window.Frame().cardHost.card
+    for id, sec in pairs(card.sections) do
+        if sec.rule then
+            for _, scale in ipairs({ 0.71, 1, 1.3 }) do
+                onScreen(1440, sec, scale, function(px)
+                    NS.CardView.Place(sec, 0, 40)
+                    -- red under: a line one unit high, 1 pixel or 2 by where its section stands
+                    assertEqual(sec.rule:GetHeight(), px, id .. " painted at " .. scale)
+                end)
+                onScreen(1440, sec, scale * 2, function(px)
+                    sec:GetScript("OnShow")(sec)
+                    assertEqual(sec.rule:GetHeight(), px, id .. " shown again at " .. scale)
+                end)
+            end
+            assertTrue(sec.rule.__snap, id .. " off the grid")
+        end
+    end
+end))
+
+test("profession_none: with no profession learned the window's card leaves the section out, the full card says so", fresh(function()
     local key = seen()
     inspect()
     Store.SetStatistics(ME, { t = NOW, values = { [1532] = 0, [1519] = 0, [1197] = 12 } })
+    NS.MainWindow.ShowCard(key)
     Popup.Show(key)
-    assertFalse(Popup.Frame().sections.professions:IsShown())
+    assertFalse(NS.Window.Frame().cardHost.card.sections.professions:IsShown())
+    assertTrue(Popup.Frame().sections.professions.none:IsShown())
     assertTrue(Popup.Frame().sections.statistics:IsShown())
 end))

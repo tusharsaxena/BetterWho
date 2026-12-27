@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..34 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions |
+| CARD-1..36 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..13 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
@@ -36,7 +36,7 @@ theme, and a retired number is never reused.
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..31 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
-| POPUP-1..15 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens |
+| POPUP-1..17 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
 | UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
@@ -559,7 +559,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the window card and the full card of a player you have inspected and grouped with. Compare them from top to bottom.
-- **Expect:** The same sections with the same figures: one under the other in the window card, in two columns in the full card. Only the window card has **+ tag**.
+- **Expect:** The same sections with the same figures: one under the other in the window card, two abreast in the full card. Only the window card has **+ tag**, and only the full card says so where nothing is known.
 - **Result:**
 
 ### CARD-18
@@ -656,8 +656,8 @@ theme, and a retired number is never reused.
 ### CARD-31
 
 - **Client:** Both
-- **Do:** Open the card of a player inspected after a dungeon run, then the full card of the same player. Hover each row of **PvE** and press its **See all**. Then open the card of a low-level player with no dungeon.
-- **Expect:** PvE stands between Statistics and PvP on both. WoW Forever: 5-player, 20-player raid and 40-player raid boss kills, 0 too, for the low-level player as well; a hover gives the dungeons or raids entered and the most killed bosses, and for the raids that only The Wild King or Onyxia is counted. Retail: dungeons and raids entered, and this expansion's boss kills, only those there are, so the low-level player has no PvE section. See all opens the statistics window. No label is cut, in the window at its least width either.
+- **Do:** Open the card of a player inspected after a dungeon run, then the full card of the same player. Hover each row of **PvE**. Press **See all** beside Statistics. Then open the card of a low-level player with no dungeon.
+- **Expect:** PvE stands between Statistics and PvP on the window card, and over PvP beside Professions on the full card. WoW Forever: 5-player, 20-player raid and 40-player raid boss kills, 0 too, for the low-level player as well; a hover gives the dungeons or raids entered and the most killed bosses, and for the raids that only The Wild King or Onyxia is counted. Retail: dungeons and raids entered, and this expansion's boss kills, only those there are, so the low-level player has no PvE section on the window card. PvE itself has no See all; the one beside Statistics opens the statistics window. No label is cut, in the window at its least width either.
 - **Result:**
 
 ### CARD-32
@@ -671,7 +671,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the card and the full card of an inspected player with professions, and of one with none. Hover each row. Do it once with the window at its least width.
-- **Expect:** Professions has a row for each profession learned and none for the others, the two crafts first: the game's own icon with no frame around it and the name. On WoW Forever the rank stands after the name in gray, the skill reads like 135 / 300, and the bar has a mark at 75, 150 and 225. On Retail the number stands alone, with no rank and no bar. The hover says a craft they gave up may still be listed. With no profession the section is left out.
+- **Expect:** Professions has a row for each profession learned and none for the others, the two crafts first: the game's own icon with no frame around it and the name. On WoW Forever the rank stands after the name in gray, the skill reads like 135 / 300, and the bar runs under both in one piece, with no cuts. On Retail the number stands alone, with no rank and no bar. The hover says a craft they gave up may still be listed. With no profession the section is left out of the window card, and the full card says none are known.
 - **Result:**
 
 ### CARD-34
@@ -679,6 +679,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Target a player up close, open their window card and press Rescan. Press it with nobody targeted, with them far away, and in combat.
 - **Expect:** Up close, chat says they are being rescanned, and changed gear, talents and statistics show within seconds even when the last inspect was a moment ago. With nobody targeted or too far away, chat says to target them up close. In combat it says it waits for the end of the fight, and it does.
+- **Result:**
+
+### CARD-35
+
+- **Client:** Both
+- **Do:** Look closely at the talents and, on WoW Forever, the professions of an inspected player on the window card, the full card and the statistics window. Switch through the skins, then set the window's scale to 80% and to 120%.
+- **Expect:** The top of the capitals is level with the top of the icon and the bar's foot with the icon's foot. The bar is thin, close under the words, in one piece, and every bar is equally high.
+- **Result:**
+
+### CARD-36
+
+- **Client:** Both
+- **Do:** Compare the lines under the section titles on the window card, the full card, the statistics window and a guild's detail. Drag the full card about, scroll the window card, and change the window's scale and the game's UI scale (after the UI scale, close and open the windows).
+- **Expect:** Every line is exactly one screen pixel high, all the time. None is thicker than another and none disappears.
 - **Result:**
 
 ## History tab
@@ -2327,15 +2341,15 @@ theme, and a retired number is never reused.
 ### POPUP-12
 
 - **Client:** Both
-- **Do:** Open the full card of a player you have inspected, with professions and statistics. Then open one of a player you have only seen, and target that player up close with the card open.
-- **Expect:** The first is wide: the gear on one line, then talents, professions and whereabouts on the left beside statistics, PvE, PvP and interactions on the right, with the note and the buttons across the bottom. Nothing overlaps or is cut. The second is one narrow column and widens by itself as the inspect lands.
+- **Do:** Open the full card of a player you have inspected, with professions and statistics. Then shift-click the name of someone you have never seen.
+- **Expect:** The first is wide: the gear on one line, then Talents beside Statistics, Professions beside PvE with PvP under it, and Whereabouts beside Interactions, both parts of a row starting on the same line, with the note and the buttons across the bottom. Nothing overlaps or is cut. The second is one narrow column and widens by itself when the `/who` reply lands.
 - **Result:**
 
 ### POPUP-13
 
 - **Client:** Both
-- **Do:** Drag the full card of a player you have only seen to the right edge of the screen, then inspect them.
-- **Expect:** As it widens it moves left so that all of it is on the screen. Closed and opened again on a player seen but never inspected, it opens where you dropped it.
+- **Do:** Close the full card. Shift-click someone never seen, and drag the narrow card to the right edge of the screen before the `/who` reply lands (or use a name that is not found and is then seen in the world).
+- **Expect:** As it widens it moves left so that all of it is on the screen. Closed and opened again on someone else never seen, it opens where you dropped it.
 - **Result:**
 
 ### POPUP-14
@@ -2348,8 +2362,22 @@ theme, and a retired number is never reused.
 ### POPUP-15
 
 - **Client:** Both
-- **Do:** Open the full card of a player up close whom you have never inspected and start dragging it at once. Keep the button down for a few seconds, then let go.
-- **Expect:** The card widens under the cursor as the inspect lands and does not jump back to its old place. It stays where you let go, all of it on the screen.
+- **Do:** Shift-click someone never seen and start dragging the narrow card at once. Keep the button down until the `/who` reply lands, then let go.
+- **Expect:** The card widens under the cursor and does not jump back to its old place. It stays where you let go, all of it on the screen.
+- **Result:**
+
+### POPUP-16
+
+- **Client:** Both
+- **Do:** With the full card open and left where it is, look at three players you have inspected: one with everything known, one with a single profession, one low level with no talents. Then at someone with more professions than five, a craft given up among them, if you have one.
+- **Expect:** Talents, Statistics, Professions, PvE, PvP, Whereabouts and Interactions stand the same way under the gear for all three. A part with nothing says so in gray, such as "No talents known", with no link beside it. More professions than five push Whereabouts and Interactions down together, and nothing overlaps.
+- **Result:**
+
+### POPUP-17
+
+- **Client:** Both
+- **Do:** Open the full card of a player you have seen but never inspected, standing out of reach. Then of a player up close whom you have never inspected.
+- **Expect:** The first is as wide as any other but short: Whereabouts beside Interactions right under the figures, then the note and the buttons, with no empty part. The second starts the same way, and the other parts open in their places when the inspect lands; the whole card is still on the screen then, centered again if you never dragged it.
 - **Result:**
 
 ## Popup hooks

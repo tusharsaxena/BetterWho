@@ -15,6 +15,9 @@ local _, NS = ...
 -- THE CLASS MARK hangs from MARK_TOP, and the name's glyphs start level with its top edge: a font string's
 -- own top is above its capitals by about CAP_INSET of the font's size, measured on the skins' faces.
 --
+-- A ROW WITH A BAR (a talent tree, a profession) stands beside its icon: the capitals level with the icon's top, the
+-- bar close under the words and level with the icon's foot, a whole number of screen pixels high.
+--
 -- THE HEADER'S NAME wears its title while the title, and the realm after it, fit; else it is the plain name, cut
 -- when even that is too long. The header's tooltip has all of it, the guild's rank and the faction with it.
 --
@@ -54,7 +57,8 @@ local MARK_TOP, CAP_INSET, POP_W = 10, 0.2, 18
 local CHIP_H, CHIP_GAP, CHIP_MIN = 18, 5, 24
 local MORE_W = CHIP_MIN + 2 * CHIP_GAP   -- kept free for the chip that counts the tags left out
 local STAT_H, STAT_GAP = 40, 1
-local HEAD_H, TREE_H, TREE_ICON, SHARE_H = 20, 22, 16, 3
+local HEAD_H, BAR_ROW, BAR_ICON, BAR_H = 20, 22, 15, 2
+local ICON_TOP = 3   -- a bar row's icon under the row's top
 local CELL_GAP, CELL_EDGE, CELL_MAX = 4, 2, 44
 local COPY_W, POINTS_W, SKILL_W = 50, 28, 62
 local KEY_W = 72   -- the key column of the whereabouts
@@ -115,6 +119,12 @@ local function textWidth(fs)
     return not NS.Compat.IsSecret(w) and type(w) == "number" and w or 0
 end
 
+-- How far the capitals of `fs` stand under its own top (THE CLASS MARK), at `size` where its font tells none.
+local function capInset(fs, size)
+    local _, own = fs:GetFont()
+    return math.floor((tonumber(own) or size) * CAP_INSET + 0.5)
+end
+
 -- Fill `tex` with the skin's color `token`; hidden when the skin has none.
 local function fill(tex, token)
     local r, g, b, a = NS.SkinColor(token)
@@ -150,12 +160,18 @@ end
 function CV.Place(part, y, h, x, w)
     part:SetShown(h > 0)
     if h <= 0 then return y end
+    if part.rule then NS.UI.FitRule(part.rule) end
     part:ClearAllPoints()
     part:SetPoint("TOPLEFT", part.host, "TOPLEFT", x or 0, -y)
     if w then part:SetWidth(w) else part:SetPoint("TOPRIGHT", part.host, "TOPRIGHT", 0, -y) end
     part:SetHeight(h)
     return y + h
 end
+
+--- The height of a section of `n` lines.
+--- @param n number
+--- @return number
+function CV.LinesHeight(n) return TITLE + n * LINE + 6 end
 
 --- A titled part: `title` over a rule, and `aside` (muted, on the right). Its content starts CV.TITLE
 --- under its top.
@@ -170,12 +186,42 @@ function CV.BuildSection(parent, title)
     sec.aside = CV.Text(sec, nil, "text.muted")
     sec.aside:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -4)
     sec.aside:SetJustifyH("RIGHT")
-    sec.rule = sec:CreateTexture(nil, "ARTWORK")
-    sec.rule:SetHeight(1)
+    sec.rule = NS.UI.Rule(sec)
     sec.rule:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE + 3)
     sec.rule:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -TITLE + 3)
-    NS.Skin.Divider(sec.rule, { token = "tab.rule" })
     return sec
+end
+
+--- One muted line in `sec` in place of its content, `words`; taken away by nil. Answers the section's height with it.
+--- @param sec table
+--- @param words string|nil
+--- @return number
+function CV.ShowNone(sec, words)
+    if words and not sec.none then
+        sec.none = CV.Text(sec, nil, "text.muted")
+        sec.none:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE)
+        sec.none:SetPoint("RIGHT", sec, "RIGHT", -PAD, 0)
+    end
+    if sec.none then
+        sec.none:SetShown(words ~= nil)
+        sec.none:SetText(words or "")
+    end
+    return CV.LinesHeight(1)
+end
+
+--- Empty `sec`, whatever it showed, but for `words` (CV.ShowNone). Answers its height.
+--- @param sec table
+--- @param words string
+--- @return number
+function CV.PaintNone(sec, words)
+    for _, kind in ipairs({ "kv", "pairs", "rows", "cells" }) do
+        for _, r in ipairs(sec[kind] or {}) do r:Hide() end
+    end
+    for _, control in ipairs({ "link", "head", "copy" }) do
+        if sec[control] then sec[control]:Hide() end
+    end
+    sec.aside:SetText("")
+    return CV.ShowNone(sec, words)
 end
 
 -- ── a section's link, and a scrolling region ────────────────────────────────────────────────
@@ -357,7 +403,7 @@ function CV.PaintLines(sec, list, keyW, width)
         end
     end
     for i = n + 1, #(sec.kv or {}) do sec.kv[i]:Hide() end
-    return TITLE + n * LINE + 6
+    return CV.LinesHeight(n)
 end
 
 -- A pair's words on hover: its own `tip`, else its whole label when the row cuts it short.
@@ -395,7 +441,7 @@ function CV.PaintPairs(sec, list, width)
         row:Show()
     end
     for i = #list + 1, #sec.pairs do sec.pairs[i]:Hide() end
-    return TITLE + #list * LINE + 6
+    return CV.LinesHeight(#list)
 end
 
 -- ── the header ──────────────────────────────────────────────────────────────────────────────
@@ -513,8 +559,7 @@ end
 -- Hang the name, the lines and the stars `x` in. Answers the header's height.
 local function layHeader(h, guild, x)
     -- the capitals' top level with the mark's (THE CLASS MARK)
-    local _, size = h.name:GetFont()
-    local y = -MARK_TOP + math.floor((tonumber(size) or 16) * CAP_INSET + 0.5)
+    local y = -MARK_TOP + capInset(h.name, 16)
     h.name:ClearAllPoints()
     h.name:SetPoint("TOPLEFT", h, "TOPLEFT", x, y)
     y = y - NAME_H
@@ -752,6 +797,19 @@ local function paintCell(b, cell)
     b:Show()
 end
 
+-- The grid of `n` slots in `lines` rows `width` wide: its height with the title, a cell's size, the slots in a row.
+local function gearGrid(n, width, lines)
+    local perRow = math.ceil(n / lines)
+    local size = math.floor((width - 2 * PAD - (perRow - 1) * CELL_GAP) / perRow)
+    size = math.max(8, math.min(CELL_MAX, size))
+    return TITLE + 2 + lines * (size + CELL_GAP) + 4, size, perRow
+end
+
+--- The height of the gear section on one line, `width` wide.
+--- @param width number
+--- @return number
+function CV.GearHeight(width) return (gearGrid(#NS.Inspect.GEAR_SLOTS, width, 1)) end
+
 --- Paint the model's gear section `s` in `lines` rows (two without it) as wide as the body lets them be.
 --- @param sec table
 --- @param s table|nil nil: no gear known, nothing drawn
@@ -760,16 +818,13 @@ end
 --- @return number
 function CV.PaintGear(sec, s, width, lines)
     if not s then return 0 end
-    lines = lines or 2
     local age = s.age or ""
     if s.pending > 0 then
         sec.aside:SetText(L["%d of %d slots · inspected %s"]:format(s.loaded, #s.slots, age))
     else
         sec.aside:SetText(L["inspected %s"]:format(age))
     end
-    local perRow = math.ceil(#s.slots / lines)
-    local size = math.floor((width - 2 * PAD - (perRow - 1) * CELL_GAP) / perRow)
-    size = math.max(8, math.min(CELL_MAX, size))
+    local h, size, perRow = gearGrid(#s.slots, width, lines or 2)
     for i, cell in ipairs(s.slots) do
         local b = sec.cells[i] or newCell(sec)
         sec.cells[i] = b
@@ -779,7 +834,7 @@ function CV.PaintGear(sec, s, width, lines)
         b:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD + col * (size + CELL_GAP), -(TITLE + 2 + row * (size + CELL_GAP)))
         paintCell(b, cell)
     end
-    return TITLE + 2 + lines * (size + CELL_GAP) + 4
+    return h
 end
 
 --- Say on `sec`'s right how long ago its data was read, when it is older than the gear (the model's `age`).
@@ -819,45 +874,29 @@ end
 
 local function newBar(sec)
     local r = CreateFrame("Frame", nil, sec)
-    r:SetHeight(TREE_H)
-    r.marks = {}
+    r:SetHeight(BAR_ROW)
     r.icon = r:CreateTexture(nil, "ARTWORK")
-    r.icon:SetSize(TREE_ICON, TREE_ICON)
-    r.icon:SetPoint("LEFT", r, "LEFT", 0, 0)
+    r.icon:SetSize(BAR_ICON, BAR_ICON)
+    r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 0, -ICON_TOP)
     r.name, r.points = CV.Text(r), CV.Text(r, nil, "text.heading")
-    r.points:SetPoint("TOPRIGHT", r, "TOPRIGHT", 0, -2)
     r.points:SetJustifyH("RIGHT")
     r.track, r.fill = r:CreateTexture(nil, "BACKGROUND"), r:CreateTexture(nil, "ARTWORK")
-    r.track:SetHeight(SHARE_H)
-    r.fill:SetHeight(SHARE_H)
     r.fill:SetPoint("TOPLEFT", r.track, "TOPLEFT", 0, 0)
+    NS.UI.KeepPixels(r, r.track, BAR_H)
+    NS.UI.KeepPixels(r, r.fill, BAR_H)
     NS.Tip.Attach(r, function(self) return self.tip end)
     return r
 end
 
--- The cuts in a bar `x` in and `room` wide, one at each share of `marks`, `px` (a screen pixel) wide.
-local function paintMarks(r, marks, x, room, px)
-    for i, at in ipairs(marks) do
-        local m = r.marks[i] or r:CreateTexture(nil, "OVERLAY")
-        r.marks[i] = m
-        m:SetSize(px, SHARE_H)
-        m:ClearAllPoints()
-        m:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", x + math.floor(room * at), 1)
-        fill(m, "win.bg")
-        m:Show()
-    end
-    for i = #marks + 1, #r.marks do r.marks[i]:Hide() end
-end
-
--- The bar under the words, `x` in and `room` wide: `e.share` of it full, cut at each of `e.marks`. None without a share.
-local function paintShare(r, e, x, room, px)
+-- The bar under the words, `x` in, `room` wide and `h` high: `e.share` of it full. None without a share.
+local function paintShare(r, e, x, room, h)
     r.track:SetShown(e.share ~= nil)
     r.fill:SetShown(e.share ~= nil and e.share > 0)
-    paintMarks(r, e.marks or {}, x, room, px)
     if not e.share then return end
     r.track:ClearAllPoints()
-    r.track:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", x, 1)
-    r.track:SetWidth(room)
+    r.track:SetPoint("BOTTOMLEFT", r, "TOPLEFT", x, -ICON_TOP - BAR_ICON)
+    r.track:SetSize(room, h)
+    r.fill:SetHeight(h)
     fill(r.track, "divider")
     if e.share > 0 then
         fill(r.fill, "text.accent")
@@ -866,7 +905,7 @@ local function paintShare(r, e, x, room, px)
 end
 
 -- One row, `y` down its section and `width` wide, its words `x` in (past the icons, when any row has one).
-local function paintBar(r, e, x, y, width, valueW, px)
+local function paintBar(r, e, x, y, width, valueW, barH)
     r.tip = e.tip
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", r:GetParent(), "TOPLEFT", PAD, -y)
@@ -874,17 +913,30 @@ local function paintBar(r, e, x, y, width, valueW, px)
     r.icon:SetShown(e.icon ~= nil)
     if e.icon then NS.SetIcon(r.icon, e.icon) end
     r.name:ClearAllPoints()
-    r.name:SetPoint("TOPLEFT", r, "TOPLEFT", x, -2)
+    r.name:SetPoint("TOPLEFT", r, "TOPLEFT", x, capInset(r.name, 10) - ICON_TOP)
+    r.points:ClearAllPoints()
+    r.points:SetPoint("TOPRIGHT", r, "TOPRIGHT", 0, capInset(r.points, 10) - ICON_TOP)
     r.name:SetWidth(math.max(1, width - x - valueW - 4))
     r.name:SetText(e.note and e.name .. " " .. CV.Tinted("text.muted", e.note) or e.name)
     r.points:SetWidth(valueW)
     r.points:SetText(e.value or tostring(e.points))
-    paintShare(r, e, x, width - x, px)
+    paintShare(r, e, x, width - x, barH)
     r:Show()
 end
 
+--- The height of a section with `n` rows of bars from `top` down.
+--- @param n number
+--- @param top number
+--- @return number
+function CV.BarsHeight(n, top) return top + n * BAR_ROW + 6 end
+
+--- Where the talents' rows start under their section's top: `loadout`, with the line that copies the string over them.
+--- @param loadout boolean
+--- @return number
+function CV.TreesTop(loadout) return TITLE + (loadout and HEAD_H or 0) end
+
 --- Fill `sec` from `top` down with a row for each of `list`: { name, note?, value or points, icon?, tip?, share?
---- (0 to 1, its bar), marks? (shares the bar is cut at) }. `valueW` is kept for the value. Answers the section's height.
+--- (0 to 1, its bar) }. `valueW` is kept for the value. Answers the section's height.
 --- @param sec table
 --- @param list table[]
 --- @param top number
@@ -892,15 +944,15 @@ end
 --- @param valueW number
 --- @return number
 function CV.PaintBars(sec, list, top, width, valueW)
-    local x, px = 0, list[1] and list[1].marks and NS.PixelSize(sec, 1)   -- read once: it asks the client
+    local x, barH = 0, NS.UI.WholePixels(sec, BAR_H)   -- read once: it asks the client
     sec.rows = sec.rows or {}
-    for _, e in ipairs(list) do if e.icon then x = TREE_ICON + 6 end end
+    for _, e in ipairs(list) do if e.icon then x = BAR_ICON + 6 end end
     for i, e in ipairs(list) do
         sec.rows[i] = sec.rows[i] or newBar(sec)
-        paintBar(sec.rows[i], e, x, top + (i - 1) * TREE_H, width - 2 * PAD, valueW, px)
+        paintBar(sec.rows[i], e, x, top + (i - 1) * BAR_ROW, width - 2 * PAD, valueW, barH)
     end
     for i = #list + 1, #sec.rows do sec.rows[i]:Hide() end
-    return top + #list * TREE_H + 6
+    return CV.BarsHeight(#list, top)
 end
 
 --- Paint the model's professions `s`: a row each (see CardData's skillRow).
@@ -926,7 +978,7 @@ function CV.PaintTalents(sec, s, width)
     sec.head:SetShown(s.loadout)
     sec.head:SetWidth(width - 2 * PAD - COPY_W - 4)
     sec.head.tip = s.tip
-    return CV.PaintBars(sec, s.trees, TITLE + (s.loadout and HEAD_H or 0), width, POINTS_W)
+    return CV.PaintBars(sec, s.trees, CV.TreesTop(s.loadout), width, POINTS_W)
 end
 
 -- ── the whereabouts ─────────────────────────────────────────────────────────────────────────
