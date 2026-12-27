@@ -12,6 +12,9 @@ local _, NS = ...
 -- known here (no name in the game holds one) each stop the search: Fill answers why, in words for the player, and
 -- leaves the word as it was written.
 --
+-- ONE PAINT, ONE READ. The start page asks for the words of every saved search, twice a row, each time it is painted.
+-- Inside W.ReadingOnce a value is read once and a search filled in once; nothing is kept after it.
+--
 -- LOAD ORDER. Conventional: pure but for the player's own facts, read through NS.Compat at CALL time.
 
 NS.SearchWords = NS.SearchWords or {}
@@ -52,15 +55,42 @@ local function levelNow(offset)
     return lv and math.max(1, math.min(NS.Compat.MaxLevel(), lv + offset))
 end
 
+-- Inside W.ReadingOnce: `values[word]` a value or false, `fills[terms]` W.Fill's answers. Made at the first word read, so a
+-- paint with no search in it makes no table (BW-PERF).
+local reading, once = false, nil
+local function kept()
+    if reading and not once then once = { values = {}, fills = {} } end
+    return once
+end
+
+--- Run `fn(...)`, reading each value once however often it is asked for (see ONE PAINT, ONE READ). An error in it is
+--- raised again.
+--- @param fn function
+function W.ReadingOnce(fn, ...)
+    reading = true
+    local ok, err = pcall(fn, ...)
+    reading, once = false, nil
+    if not ok then error(err, 0) end
+end
+
 -- The value of the word `word` now (nil for none), and whether it is a word at all. /who has no escape, so a quote
 -- in a value is dropped, as Format drops it.
-local function valueOf(word)
+local function readValue(word)
     local offset, field = W.LevelOffset(word), W.FieldOf(word)
     if offset then return levelNow(offset), true end
     if not field then return nil, false end
     local v = READ[field]()
     v = v and v:gsub('"', "")
     return v ~= "" and v or nil, true
+end
+
+local function valueOf(word)
+    local k = kept()
+    local had = k and k.values[word]
+    if had ~= nil then return had or nil, true end
+    local v, known = readValue(word)
+    if k and known then k.values[word] = v or false end
+    return v, known
 end
 
 --- The player's value for `field` (guild, zone, class or race) now, or nil.
@@ -124,9 +154,14 @@ end
 --- @param terms string[]
 --- @return table[] filled, string|nil why, boolean unknown
 function W.FillTerms(terms)
+    local k = kept()
+    local had = k and k.fills[terms]
+    if had then return had[1], had[2], had[3] end
     local specs = {}
     for i, t in ipairs(terms) do specs[i] = NS.WhoQuery.Parse(t) end
-    return W.Fill(specs)
+    local filled, why, unknownWord = W.Fill(specs)
+    if k then k.fills[terms] = { filled, why, unknownWord } end
+    return filled, why, unknownWord
 end
 
 --- Whether any of the /who texts holds a word.

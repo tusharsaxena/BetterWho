@@ -349,6 +349,11 @@ local function paintTable(t)
     end
 end
 
+local function paintTables(saved, recent)
+    paintTable(saved)
+    paintTable(recent)
+end
+
 --- One paint of the page (the Search tab's paint while no search is in hand).
 --- @param host table
 function P.Refresh(host)
@@ -357,8 +362,7 @@ function P.Refresh(host)
     laySaved(host)
     saved.hintText:SetShown(#saved.items > 0)
     recent.clearButton:SetShown(#recent.items > 0)
-    paintTable(saved)
-    paintTable(recent)
+    NS.SearchWords.ReadingOnce(paintTables, saved, recent)
 end
 
 --- The footer's line: "4 saved searches", "1 saved search", or empty with none.
