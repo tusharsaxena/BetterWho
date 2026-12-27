@@ -75,10 +75,10 @@ sightings, the GUID index, the interned names and the open-group index; each per
 
 ## Message Bus
 
-Six AceEvent messages in `NS.MSG` (`core/Bus.lua`, strict, so a misspelled constant raises), each
+Seven AceEvent messages in `NS.MSG` (`core/Bus.lua`, strict, so a misspelled constant raises), each
 `Ka0s_BetterWho_<Event>` on the wire (architecture-§4): `TEST_MODE_CHANGED` (test mode on or off),
 `PERSON_UPDATED` (a person changed in the store, or many at once after a prune, a purge or a scratch
-root swap), `GROUP_SYNCED` (a roster pass that knew who is in the group), and the `/who` runner's `WHO_PROGRESS`, `WHO_RESULTS` and `WHO_DONE`. One publisher target
+root swap), `GROUP_SYNCED` (a roster pass that knew who is in the group), `FACTS_READY` (the item levels and guild members were counted, or you are in another place, `modules/PersonFacts.lua`), and the `/who` runner's `WHO_PROGRESS`, `WHO_RESULTS` and `WHO_DONE`. One publisher target
 (`NS.bus`); every receiver registers on its own target (`NS.NewBusTarget`), and the stand-down holds
 them. Senders, payloads and receivers: [message-bus.md](message-bus.md).
 
@@ -100,7 +100,7 @@ sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMO
 `PARTY_INVITE_REQUEST`, `CHAT_MSG_SYSTEM`, `TRADE_SHOW`, `DUEL_REQUESTED`, `DUEL_TO_THE_DEATH_REQUESTED`); the party summary's in `modules/PartyRun.lua` (the run is complete: `LFG_COMPLETION_REWARD`,
 `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE`; a boss died: `ENCOUNTER_END`, `BOSS_KILL`; and
 `PLAYER_ENTERING_WORLD`, `PLAYER_ROLES_ASSIGNED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST`,
-`PLAYER_LOGOUT`, which `modules/PartySummary.lua` hears too); the unit tooltip's modifier key, `MODIFIER_STATE_CHANGED` (`modules/UnitTip.lua`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
+`PLAYER_LOGOUT`, which `modules/PartySummary.lua` hears too); the unit tooltip's modifier key, `MODIFIER_STATE_CHANGED`, and the place you enter (`modules/UnitTip.lua`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
 `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`, `PLAYER_REGEN_ENABLED`); what sets off an automatic inspect, in
 `modules/InspectWhen.lua` (`PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `PLAYER_REGEN_ENABLED`, `READY_CHECK`,
 `ENCOUNTER_END`, `BOSS_KILL`, the three run-complete events, `TRADE_SHOW`, `DUEL_REQUESTED`); the statistics read in `modules/InspectStats.lua`
@@ -194,7 +194,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`, `core/CompatTooltip.lua`, `core/CompatContact.lua` and `core/CompatModel.lua` hold more than three function members |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics, boss kills the client hides, each talent's rank, the unit tooltip, group roles, a finished run, a boss kill and the order of the talent trees are unanswered (BW-PROBES) |
-| `message-bus.md` | Present | Six messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
+| `message-bus.md` | Present | Seven messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (BW-DOCS spilled it); the hub keeps the summary |
 | `taint.md` | Present | The `/who` hooks' reasoning and Blizzard source citations (the execution plan names this file, BW-WHOHOOK); the hub's Taint Notes is the summary |
 

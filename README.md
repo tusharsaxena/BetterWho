@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1146%2F1146_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1196%2F1196_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -98,8 +98,8 @@ turns it off for some kinds of group, or swaps it for a small notice.
 ### In the game's tooltip
 
 Point at a player and the game's own tooltip also shows what Better Who has on them: your stars, tags and note, when you
-last grouped, where you last saw them, and their gear and talents. The **Tooltip** page picks the lines, or shows them only
-while you hold a key.
+last grouped, where you last saw them, their class, talents and item level, and their boss kills and PvP. The **Tooltip** page
+puts the lines in your order and shows each one always, only while you hold Shift, or never.
 
 ### Guilds
 

@@ -46,14 +46,14 @@ test("compat: the simulator wraps every member that is not a fact of the install
     for _, k in ipairs(seam:Keys()) do wrapped[k] = true end
     for _, k in ipairs({ "InCombatLockdown", "IsInInstance", "IsInGroup", "SendWho", "WhoCount", "WhoInfo",
         "CanInspect", "Races", "InstanceInfo", "InInspectRange", "NotifyInspect", "ClearInspectPlayer",
-        "IsInspectFrameShown", "InventoryItemLink", "InventoryItemID", "RequestItemData", "InspectItemLevel", "InspectSpecID", "InspectTalents",
+        "IsInspectFrameShown", "InventoryItemLink", "InventoryItemID", "RequestItemData", "InspectItemLevel", "PlayerItemLevel", "InspectSpecID", "InspectTalents",
         "InspectTrees", "InspectPvP", "HasInspectPvP", "InspectTalentSource", "InspectNode", "StartComparison",
         "ClearComparison", "ComparisonStatistic", "IsAchievementWindowShown", "UnitTitle", "UnitGuild", "UnitFaction", "MythicPlusRating",
         "DefaultWhoQuery", "RequestGuildRoster", "GuildRosterCount", "GuildMember" }) do
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
     for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "PlayerClass", "IsSecret", "Classes", "ClassName",
-        "ClassColor", "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect", "HookComparison", "StatisticName", "HookSetItemRef", "HookApplicantMember",
+        "ClassColor", "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect", "HookComparison", "StatisticName", "ItemKind", "HookSetItemRef", "HookApplicantMember",
         "WhoListFrames", "SlashWho", "SetSlashWho",
         "WhoListDisabled", "AddChatFilter", "RemoveChatFilter" }) do
         assertTrue(type(NS.Compat[k]) == "function", k .. " is a member")

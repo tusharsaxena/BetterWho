@@ -37,7 +37,8 @@ local _, NS = ...
 -- closes it (UISpecialFrames), and the stand-down closes it with the addon.
 --
 -- REPAINTS. NS.MSG.PERSON_UPDATED for the shown person, or for everyone (a nil key: prune, purge),
--- repaints an open popup; a closed one is not painted. A skin switch repaints it too.
+-- repaints an open popup, and so does NS.MSG.FACTS_READY (the counts over everyone are there, or you are in another
+-- place, modules/PersonFacts.lua); a closed one is not painted. A skin switch repaints it too.
 --
 -- TEST MODE AND A SIMULATION. The same strips the Better Who window has stand under the title bar
 -- (NS.Window.AddStrips): the people shown then are made up, and a real one reads as never seen.
@@ -223,6 +224,7 @@ if Popup.__ev then
     Popup.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
         if Popup.IsShown() and (key == nil or key == shownKey) then paint() end
     end)
+    Popup.__ev:RegisterMessage(NS.MSG.FACTS_READY, function() if Popup.IsShown() then paint() end end)
 end
 
 -- The stand-down: the popup comes down with the addon (slash-commands-§7).

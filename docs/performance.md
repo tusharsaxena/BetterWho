@@ -132,6 +132,11 @@ trades and duels and the one more person known by a whisper alone.
 busy machine: 96 to 117 on a quiet one, up to 214 beside thirteen copies of the scenario, with the same bytes. Its step ceiling is 350, three
 times the slowest quiet run, and only catches a pass that never gets on.
 
+**The tooltip's lines in the player's order (2026-12-27).** `unitTipHover` kept its ceilings (640 bytes, 11 calls). The new
+`unitTipHoverFull` draws every line there is, 20 of them, for the same 640 bytes and 69 calls: the library reads each
+line's colors at every fill. What the lines say is read once and kept; the counts over everybody, for the item level's
+color and the guild's members met, are made in slices outside a hover (`modules/PersonFacts.lua` through `modules/Reads.lua`).
+
 Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
 frame's, and no longer the export's).
 

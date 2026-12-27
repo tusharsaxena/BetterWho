@@ -56,7 +56,8 @@
 | `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `addon:OnPartyFree` | A summary that waited for combat or death to end; back to life, the minute outside starts again |
 | `PLAYER_LOGOUT` | `addon:OnSummaryLogout`, `addon:OnCaptureLogout` | Saves a note or a tag being typed (`CardView.SettleDrafts`); moves the last time seen of everyone whose nameplate is up (`Store.PlatesNear`) |
 | `PLAYER_LOGOUT` | `addon:OnPartyLogout` | Stamps the saved group, so the next session can tell an old one |
-| `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`); otherwise one comparison |
+| `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`), and Shift does where a line waits for it; otherwise one comparison |
+| `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnFactsPlace` | Another place: `FACTS_READY` goes out, so the open cards are painted again and the kept tooltip lines dropped, since they may name its bosses (`modules/PersonFacts.lua`) |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
 | `GUILD_ROSTER_UPDATE` | `addon:OnGuildRosterUpdate` | The guild list came: taken when a search for one's own guild waits for it (`modules/WhoRunner.lua`); otherwise one clock read |
 | `PLAYER_GUILD_UPDATE` | `addon:OnKeepGuild` | The guild of the character logged in is written down for *In your guild*, at each stand-up too; a few seconds later, before the prune, one in no guild is taken off (`modules/StoreKeep.lua`) |
@@ -182,8 +183,20 @@ else by the unit's name; a creature, the player's own character and an unreadabl
 nothing, and neither does a name whose stored GUID is another character's.
 
 **Who gets lines.** Every player there is something to show of, one met just now too: their gear once an inspect has read
-it, a role tag, a note. A line with nothing to show is left out, and with none there is no block. Each line is a bullet, its label in the
-title's gold and its value in the body color, as in Better Who's own tooltips; the tags keep their tones.
+it, a role tag, a note. A line with nothing to show is left out, and with none there is no block. The block opens with the
+header all Ka0s tooltip blocks share (LibKa0s-TooltipBlock-1.0's `Header`), the stars on its right. The lines under it are the game's
+kind, a muted label and its value, with no bullets, which are for Better Who's own windows; the tags keep their tones.
+
+**Which lines, and in what order.** `modules/TipLines.lua` lists them all with their defaults and reads the player's order and
+choices. A line is *Always*, *With Shift* or *Never*. Those that wait for Shift are counted on the block's last line, only the
+ones with something to say. A line about dungeons, PvP or the character stands under a small heading, which comes again for a line
+dragged away from the others. What `modules/UnitTip.lua` cannot read off the person it asks of `modules/PersonFacts.lua`: how the item
+level ranks among the people you inspected, how it compares with yours, empty slots and missing enchants, the guild's members
+you met, and the bosses of the place you are in.
+
+**The item level's color.** The share of inspected players of the same level whose item level is lower: gray under a tenth,
+then white, green, yellow, orange, and red from 95 in a hundred. White while fewer than 20 were inspected. The counts are made
+in slices outside a hover and kept up to date as inspects land (`FACTS_READY` when they are first there).
 
 **Filled again, and what comes while it is up.** Each fill of the tooltip, whoever asks for it, runs the hook and gets
 the block; a mark on a tooltip with fewer lines than the block left it with no longer counts. When something of the
@@ -424,7 +437,7 @@ friend and Ignore go through `NS.Compat` and store nothing.
 The header stands still on both cards and the rest scrolls under it (`CardView.Scroller`'s `SetHead`).
 
 **See talents** is a link the game opens itself (`modules/TalentLink.lua`) when `NS.CardData` has a stored build no older than
-the trees shown, `NS.Compat.TalentBuildLink` finds it written in the version this client reads, and there is no fight. Otherwise,
+the trees shown, `NS.Compat.TalentBuildLink` finds it written in the version this client reads and for the talent trees of now (the hash it carries), and there is no fight. Otherwise,
 as in test mode, a simulation, or for a build kept from an older inspect, it opens Better Who's own window.
 
 **See all**, **See gear** and that **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
@@ -434,6 +447,11 @@ group; never the mouse's), else one's own character in the stored items. The sta
 adds `NS.Statistics.Sheet`, what no card shows: WoW Forever's reputation, gear, collection, duels and battlegrounds. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).
+
+**What `NS.PersonFacts` knows** is on both cards as in the tooltip: the item level's color and yours beside it, the gaps on the gear's
+slots and counted in its heading, the guild's members met, the guild they left, the bosses of the place you are in first in
+PvE, and your past in one line over the interactions. What has nothing to say takes no room. An open card is painted again on
+`FACTS_READY`: when the counts are there, and when you enter another place.
 
 ## The History tab
 
@@ -525,7 +543,7 @@ tab pick and the stand-down, and when the store's root is swapped under it.
 `NS.WhoRunner.Start` fills them in once, field by field, before anything is sent: the `/who` and Recent have the values
 (`State().asSent`), the search in hand the words (`State().search`). A word with no value now, or a `$` that belongs to no
 word, refuses the search and says why: in chat for a typed one, in the tooltip of a **Run** or **Search** that is off for
-the others. A saved search with words keeps what its last run sent (`ran`); a run that sends something else is a first run.
+the others. A saved search with words keeps what its last run sent (`ran`) and on which realm and side (`ranAt`); a run that sends something else, or is sent elsewhere, is a first run.
 
 The five default searches are put after the saved ones once per history (`NS.Saved.AddDefaults`): by the schema's step 7
 for the real one, and as test mode and a simulation build theirs.

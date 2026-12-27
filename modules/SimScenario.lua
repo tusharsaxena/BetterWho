@@ -137,7 +137,7 @@ end
 
 function P.InstanceKind()
     local w = Host.World()
-    if w and w.instance then return "dungeon", nil end
+    if w and w.instance then return "dungeon", w.instance == TD.DUNGEON and TD.DUNGEON_MAP or nil end
     return nil
 end
 
@@ -253,6 +253,8 @@ function P.InspectItemLevel(_, unit)
     local g = w and w.gear[unit]
     return g and g.ilvl or nil
 end
+
+function P.PlayerItemLevel() return TD.OWN_ILVL[NS.SAMPLE_CLIENT] end
 
 function P.InspectSpecID(_, unit)
     local w = Host.World()

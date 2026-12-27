@@ -84,6 +84,26 @@ function NS.MakeSearchBox(parent, width, opts)
     return W.SearchBox(parent, width, o)
 end
 
+--- A list whose rows are dragged into order by a handle (the library's W.ReorderPool, options-ui-§18), in this addon's
+--- skin, or nil when the library is absent: then there is no settings page to draw it on either. It owns its rows, made
+--- once by `opts.create(row, rl)` and filled by `opts.bind(row, index, rl)` at every `rl:Refresh()`.
+--- @param parent table the frame its rows stack on, from the top edge
+--- @param opts table W.ReorderPool's opts; `owner` is always this addon
+--- @return table|nil
+function NS.MakeReorderPool(parent, opts)
+    if not W or type(W.ReorderPool) ~= "function" then return nil end
+    local o = {}
+    for k, v in pairs(opts or {}) do o[k] = v end
+    o.owner = addonName
+    return W.ReorderPool(parent, o)
+end
+
+--- How wide the handle's gutter at the left of each of those rows is (W.ROW_BOX.HANDLE_W), 0 without the library.
+--- @return number
+function NS.ReorderGutter()
+    return W and W.ROW_BOX and W.ROW_BOX.HANDLE_W or 0
+end
+
 --- A window footer (the library's W.Footer, Widgets minor 27; standalone-windows' *The footer*): no
 --- fill, a hairline in the skin's `divider` along its top, `FOOTER.HEIGHT` tall across `parent`'s
 --- bottom edge, born shown, painted for this addon's skin owner. Nil when the library is absent.

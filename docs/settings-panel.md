@@ -61,9 +61,11 @@
   - *General*
     - *When to show*: Show in unit tooltips (`tooltip.enabled`), Show in combat (`tooltip.combat`), Only
       while holding (`tooltip.modifier`, a dropdown: No key `none`, Shift `shift`, Ctrl `ctrl`, Alt `alt`).
-    - *Lines*: Rating (`tooltip.rating`), Tags (`tooltip.tags`), Note (`tooltip.note`), Groups together
-      (`tooltip.groups`), Last seen (`tooltip.seen`), Gear and talents (`tooltip.gear`), Raider.IO score
-      (`tooltip.raiderio`, Retail only: the row carries `clients = { "retail" }`).
+    - *Lines, in the order they are shown*: Rating (`tooltip.rating`), then the list of lines
+      (`settings/TipLinesPage.lua`), the control of `tooltip.order` and `tooltip.when`: a row a line with a handle to drag it
+      by, its name, a few words on what it is, and Always, With Shift or Never. A line set to Never is dimmed, and the whole
+      list while *Show in unit tooltips* is off. WoW Forever does not list Raider.IO. The list is LibKa0s-Widgets-1.0's
+      `ReorderPool` (`NS.MakeReorderPool`), its rows made once a session.
 - **Recruit**
   - *Message*: Recruit message (`recruit.message`, an edit box at full width).
 - **Data**

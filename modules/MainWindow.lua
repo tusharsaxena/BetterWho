@@ -30,7 +30,8 @@ local _, NS = ...
 --
 -- ASKED FOR IS ON SHOW. ShowCard, and Open with a tab, expand a window folded to its title bar; ShowCard closes
 -- the search builder, whose shade would cover the card.
--- The shown card repaints on NS.MSG.PERSON_UPDATED for its person, or for everyone (a nil key).
+-- The shown card repaints on NS.MSG.PERSON_UPDATED for its person, or for everyone (a nil key), and on
+-- NS.MSG.FACTS_READY (modules/PersonFacts.lua).
 --
 -- STATE. The active tab is `profile.window.tab` (written here alone, by a tab click and Open(tab);
 -- docs/schema.md). The card's key is session-only.
@@ -367,4 +368,5 @@ if MW.__ev then
     MW.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
         if cardKey and (key == nil or key == cardKey) then NS.Window.Render() end
     end)
+    MW.__ev:RegisterMessage(NS.MSG.FACTS_READY, function() if cardKey then NS.Window.Render() end end)
 end

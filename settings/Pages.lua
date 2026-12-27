@@ -10,7 +10,8 @@ local addonName, NS = ...
 --   Hooks     Full card: shift-click, the two menu entries, the applicant button (Retail).
 --   Party Summary  General: the switch and Window or Small notice, the groups it asks about and the shortest
 --             one, Tag Tank, Healer and DPS.
---   Tooltip   General: the switch, Show in combat and the key it waits for, then a switch per line (Raider.IO score on Retail).
+--   Tooltip   General: the switch, Show in combat and the key it waits for, then the stars and the list of lines, which are
+--             dragged into order and shown always, with Shift or never (settings/TipLinesPage.lua).
 --   Recruit   Message: the recruit message.
 --   Data      History: How long to keep (the three retention rows), Never delete (who the clean-up passes over, and how
 --             many they are), then Stored history: the storage readout, Clean up capital nameplates and Purge history… last
@@ -245,7 +246,9 @@ local PAGES = {
     { key = "party", title = L["Party Summary"],
       tip = L["Restore every Party Summary setting on this profile to its default: how the summary shows, the groups it asks about and the role tags."] },
     { key = "tooltip", title = L["Tooltip"],
-      tip = L["Restore every Tooltip setting on this profile to its default: when the lines show, and which ones."] },
+      tip = L["Restore every Tooltip setting on this profile to its default: when the lines show, which ones, and their order."],
+      before = function() PR.CancelLines() end,
+      afterGroup = { [L["General"]] = function(ctx) PR.LinesList(ctx) end } },
     { key = "recruit", title = L["Recruit"],
       tip = L["Restore every Recruit setting on this profile to its default: the recruit message."] },
     { key = "data", title = L["Data"],
@@ -265,6 +268,7 @@ local function builder(page)
         ctx.panel.defaultsOnClick = page.defaults or function() H.RestoreDefaults(page.key, ctx) end
         local opts = { tabs = page.tabs, afterSubgroup = page.afterSubgroup }
         H.SetRenderer(ctx, function(c)
+            if page.before then page.before() end
             H.ClearScroll(c)
             H.RenderTabbedSchema(c, page.key, page.afterGroup, nil, opts)
         end)

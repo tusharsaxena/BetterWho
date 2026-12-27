@@ -93,6 +93,19 @@ local function valueOf(word)
     return v, known
 end
 
+--- Whose /who it is: the player's realm and side, which answer it whatever its text ("Realm/Alliance"). Nil when
+--- either cannot be read.
+--- @return string|nil
+function W.Side()
+    local k = kept()
+    local had = k and k.values.side
+    if had ~= nil then return had or nil end
+    local realm, faction = NS.Compat.RealmKey(), NS.Compat.UnitFaction("player")
+    local side = realm and faction and realm .. "/" .. faction or nil
+    if k then k.values.side = side or false end
+    return side
+end
+
 --- The player's value for `field` (guild, zone, class or race) now, or nil.
 --- @param field string
 --- @return string|nil

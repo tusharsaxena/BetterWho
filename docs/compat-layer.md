@@ -63,6 +63,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InventoryItemLink(unit, slot)` | the inspected unit's item link in `slot`, or nil (empty, secret) | `GetInventoryItemLink` |
 | `InventoryItemID(unit, slot)` | the id of the item in `slot`, known before its link; nil for an empty slot, and nil with a second value of true for a secret id | `GetInventoryItemID` |
 | `RequestItemData(id)` | asks the client to load an item, so its link can be read; answers whether it asked | `C_Item.RequestLoadItemDataByID` |
+| `PlayerItemLevel()` | the player's own equipped item level, nil for 0 or a secret | `GetAverageItemLevel` |
+| `ItemKind(link)` | what kind of item a link is (`weapon`, `ranged`, `thrown`, `wand`, `pole`, `shield`, `held`, `other`) and whether it takes both hands; nil for one the client does not know | `C_Item.GetItemInfoInstant`, `GetItemInfoInstant` |
 | `InspectItemLevel(unit)` | the inspected unit's equipped item level, nil for 0 or a secret | `C_PaperDollInfo.GetInspectItemLevel` |
 | `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
 | `InspectTalents(unit)` | the inspected unit's loadout import string, or nil; on WoW Forever asked for only while the client plainly holds inspect data (probe P-LOADOUT) | `C_Traits.GenerateInspectImportString`, `C_Traits.HasValidInspectData` |
@@ -139,7 +141,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `GuildInvite(name)` | invites `name` to the player's guild | `C_GuildInfo.Invite`, else `GuildInvite` |
 
 The client and name members and `PlayerClass` are pure: the simulator never wraps them, and neither does it wrap
-`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `SpellIcon`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
+`IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `SpellIcon`, `ItemIcon`, `ItemKind` and `QualityColor`, `ModifyMenus`, `GlobalString`,
 `StatisticName`, `HookNotifyInspect`, `HookComparison`, the hook installs `HookSetItemRef`, `HookApplicantMember` and `HookStartDuel`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`, `RemoveChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the guild list's (`GuildRosterCount`, `GuildMember`), the inspect reads (`CanInspect`
 through `InspectTalents`, the rest of `core/CompatInspect.lua` and `core/CompatStats.lua`), `Races`, the four sighting reads, what a contact is read from (`PlayerFacts`, `TradePartner`, `DuelerGUID`, `InvitedName`), `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a

@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..23 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
-| CARD-1..44 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
+| CARD-1..51 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..14 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
@@ -39,7 +39,7 @@ theme, and a retired number is never reused.
 | POPUP-1..18 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..10 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
-| UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
+| UNITTIP-1..21 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
 | DIAG-1..3 | Diagnostics | Both | The report and the perf workflow, the history's load line |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
 
@@ -805,6 +805,55 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** With a card open whose **See talents** opens the game's window, look at the link and hover it, scroll the card until it is half under the header, and shift-click it with a chat box open. Then start a fight, press it, and end the fight.
 - **Expect:** It has the color, the place and the hover of **See gear**, and a tooltip that names the game's window, never an error or an empty box. It is cut with the card and cannot be clicked where it is hidden. Shift puts a link in the chat box. In the fight it opens Better Who's own window, and after the fight the game's again.
+- **Result:**
+
+### CARD-45
+
+- **Client:** Both
+- **Do:** Turn test mode on and go through the sample people on the window card and on the full card. Hover the item level.
+- **Expect:** The item level has a color from gray over white, green, yellow and orange to red, and "+4 over you", "4 under you" or "same as you" under it, with the other figures level beside it. The tooltip says how many you inspected at that level and how many of them are lower. With your own item level not known the boxes are as low as before.
+- **Result:**
+
+### CARD-46
+
+- **Client:** Both
+- **Do:** In test mode look at the gear of several sample people on both cards, in the lightest and the darkest skin. Hover the heading, a marked slot and a marked item.
+- **Expect:** An empty slot has a red dashed edge, even on all four sides; an item that could be enchanted and is not has a round orange dot with a dark rim at its bottom right, never a square. The heading reads like "1 empty · 3 not enchanted" in orange beside See gear, and fits the narrow card. Its tooltip names the slots and when they were inspected. See gear shows no marks.
+- **Result:**
+
+### CARD-47
+
+- **Client:** Both
+- **Do:** Inspect players under the level cap (60 on WoW Forever) and at it, one with a two-handed weapon, one with all their gear enchanted.
+- **Expect:** Under the cap no item has a dot. The empty off hand beside a two-handed weapon has no red edge. The one with everything has the heading as before, "inspected 1 min ago". The dots match the items' own tooltips.
+- **Result:**
+
+### CARD-48
+
+- **Client:** Both
+- **Do:** Open the cards of a player whose guild you met others of, of one who changed guild since you first met, and of one who left theirs.
+- **Expect:** After the guild stands "12 members met", muted. Under Guilds stands the present guild, or "No guild", and under it "left Sample Marauders 5 d ago", muted; the tooltip has every guild. A long guild name is cut and the header's tooltip has all of it.
+- **Result:**
+
+### CARD-49
+
+- **Client:** Both
+- **Do:** With a card open enter a dungeon whose bosses the game counts (the Deadmines on WoW Forever, Windrunner Spire on Retail) with someone inspected, then leave it. Do it once with the full card open.
+- **Expect:** Inside, PvE starts with a line like "The Deadmines, this dungeon" and "5 of 8 bosses"; outside it is gone, both without opening the card again. Nothing else on the card moves out of its place and no error shows.
+- **Result:**
+
+### CARD-50
+
+- **Client:** Both
+- **Do:** Open the cards of someone you have known for days, grouped with and whispered, and of someone met a minute ago.
+- **Expect:** Over the interactions stands one line like "Known for 12 d · grouped 2× · whispered"; for the new one there is none and no empty room for it.
+- **Result:**
+
+### CARD-51
+
+- **Client:** Both
+- **Do:** After a `/reload` open the card of an inspected player at once and watch the item level.
+- **Expect:** It is white for a moment and takes its color by itself, without a flicker of the rest.
 - **Result:**
 
 ### CARD-60
@@ -2754,7 +2803,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Point at a player you have rated, tagged, noted, grouped with and inspected.
-- **Expect:** Under the game's lines and a thin rule: Better Who with the stars, then a line each, with a bullet and a gold label: the tags in their colors, the note, *Grouped*, *Last seen*, and the item level with the talents.
+- **Expect:** Under the game's lines and a thin line: Better Who in gold and a little larger, the stars on its right. Then the class icon with the class and talents in the class's color, the item level on the right, the tags in their colors, the note, *Last seen* and *Grouped*, and boss kills and PvP under small gold headings. No bullets.
 - **Result:**
 
 ### UNITTIP-2
@@ -2795,8 +2844,8 @@ theme, and a retired number is never reused.
 ### UNITTIP-7
 
 - **Client:** Both
-- **Do:** Untick each entry under Tooltip > *Lines* in turn while you check a well-known player, then all of them.
-- **Expect:** Only that line goes each time. With none left the Better Who header goes too.
+- **Do:** On Tooltip, set each line to Never in turn while you check a well-known player, then all of them, and untick Rating.
+- **Expect:** Only that line goes each time and its row in the list is dimmed. With none left the Better Who header goes too.
 - **Result:**
 
 ### UNITTIP-8
@@ -2853,6 +2902,48 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** With EllesmereUI's tooltip on (or another tooltip skin), point at known and new players, and hold the mouse still for ten seconds.
 - **Expect:** The Better Who lines are there once, readable in that skin, and stay while the skin adds its own lines (its item level, for one). Lines that find the skin's under them come at the next hover.
+- **Result:**
+
+### UNITTIP-16
+
+- **Client:** Both
+- **Do:** On Tooltip, drag lines up and down by their handles, one of them the whole way, and point at a well-known player after each. Click Defaults.
+- **Expect:** The list follows the drag, and the tooltip has the new order at the next hover. A PvE or PvP line moved away from its group has its heading over it again. Defaults puts back the order and every choice.
+- **Result:**
+
+### UNITTIP-17
+
+- **Client:** Both
+- **Do:** Point at a well-known player and hold Shift, then let go. Set *Only while holding* to Ctrl and try Ctrl, Shift and both. Set it to Shift and try Shift.
+- **Expect:** *Hold Shift for N more* names as many lines as Shift then adds. With Ctrl set, Ctrl shows the block and both keys all of it. With Shift set, Shift shows all of it at once.
+- **Result:**
+
+### UNITTIP-18
+
+- **Client:** Both
+- **Do:** With more than 20 players of one level inspected, point at a weakly and a well geared one, and at one of a level you inspected few of.
+- **Expect:** The item level is gray or white for the weak one, orange or red for the strong one, and white for the last. The first hover after login may be white until the counts are there.
+- **Result:**
+
+### UNITTIP-19
+
+- **Client:** Both
+- **Do:** Set every line to Always. Point at someone inspected at the level cap with an empty slot or an item with no enchant, at someone of a guild you met others of, at someone who switched guilds, and at someone in a dungeon with you.
+- **Expect:** Each line says what the card and the item tooltips say. A slot that takes no enchant is not counted. *Bosses in this dungeon* is there only where the game counts them.
+- **Result:**
+
+### UNITTIP-20
+
+- **Client:** Both
+- **Do:** Before updating, untick Note and Gear and talents under Tooltip > *Lines* and set *Only while holding* to Alt. Update and log in.
+- **Expect:** *Your note* and *Class, talents and item level* are at Never, the other lines as they come, and the key is still Alt.
+- **Result:**
+
+### UNITTIP-21
+
+- **Client:** Both
+- **Do:** With Loot History and Search Master on, compare their tooltip headers with Better Who's. Do it with EllesmereUI's tooltip too, and after a skin switch.
+- **Expect:** The same thin line, title size and gold in all three. Our stars keep the size of the lines.
 - **Result:**
 
 ## Diagnostics

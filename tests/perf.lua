@@ -80,6 +80,28 @@ do
     -- call stack the depth it has under the check's own calls (its one growth is 2,112 bytes, and no hover's).
     PB.new{ print = function() end }:frame("unitTipHover warm-up", hover, { iters = 5 })
     B:frame("unitTipHover", hover, { iters = 500, ceilings = { bytes = 700, api = 15 } })
+    -- unitTipHoverFull: the same hover with every line there is on, of someone inspected with statistics, groups and a past.
+    -- No byte more than the short one (640), so nothing is made for a line. The calls grow with the lines drawn, three or
+    -- four a line, the library's reads of its colors: 69 for 20 lines (measured 2026-12-27), plus a little.
+    local TD, tooltip = NS.TestData, NS.db.profile.tooltip
+    local sampled = TD.People(8)[5]
+    local who = { name = "Sampletip", realm = "Samplerealm", guid = data.guid, class = "WARRIOR", level = 60 }
+    NS.Store.OpenGroup(who, held - 7200, { zone = "Westfall" })
+    NS.Store.CloseGroup(key, held - 3600)
+    NS.Store.SetInspect(who, { t = held, ilvl = 61, items = {}, slots = { [1] = "empty" }, pvp = TD.Figures(sampled).pvp })
+    NS.Store.SetStatistics(who, { t = held, rev = NS.STATISTICS_REV, values = TD.Statistics(sampled) })
+    for _, line in ipairs(NS.TipLines.CATALOG) do tooltip.when[line.id] = "always" end
+    NS.UnitTip.ApplySettings()
+    local fullLines = 0
+    tip.AddLine = function() fullLines = fullLines + 1 end
+    tip.AddDoubleLine = tip.AddLine
+    hover()
+    print(("unitTipHoverFull: %d lines"):format(fullLines))
+    tip.AddLine, tip.AddDoubleLine = function() end, function() end
+    PB.new{ print = function() end }:frame("unitTipHoverFull warm-up", hover, { iters = 5 })
+    B:frame("unitTipHoverFull", hover, { iters = 500, ceilings = { bytes = 700, api = 75 } })
+    for _, line in ipairs(NS.TipLines.CATALOG) do tooltip.when[line.id] = nil end
+    NS.UnitTip.ApplySettings()
     NS.CardData.now = now
 end
 if NS.IsTestMode() then NS.ToggleTestMode() end

@@ -243,7 +243,7 @@ test("card_interactions_and_whereabouts: the interactions list groups and contac
     assertEqual(plain(where.guildsTip), "RUNT: since 2 d ago")
     seeDaegun(NOW - DAY, { guild = "Hush", zone = "Blackrock Spire" })
     for _, s in ipairs(CD.Build(key).sections) do
-        if s.id == "whereabouts" then assertEqual(s.guilds, "Hush · RUNT before") end
+        if s.id == "whereabouts" then assertEqual(s.guilds .. "|" .. tostring(s.left):match("^left RUNT"), "Hush|left RUNT") end
     end
 end))
 
@@ -514,7 +514,8 @@ test("card_gear_slots: every gear slot is drawn with its state, and the heading 
 
     NS.MainWindow.ShowCard(key)
     local sec = NS.Window.Frame().cardHost.card.sections.gear
-    assertEqual(sec.aside:GetText(), ("%d of %d slots · inspected 2 min ago"):format(total - 2, total))
+    -- the empty ones are news before the count, which the heading's tooltip has
+    assertTrue(NS.Tip.Read(sec.gapTip):find(("Slots read: %d of %d"):format(total - 2, total), 1, true) ~= nil)
     local shown = 0
     for _, b in ipairs(sec.cells) do if b:IsShown() then shown = shown + 1 end end
     -- red under: a grid of the worn items alone
@@ -534,7 +535,7 @@ test("card_gear_slots: every gear slot is drawn with its state, and the heading 
     assertEqual(asked, SWORD)
 
     inspect({ [16] = SWORD })
-    assertEqual(sec.aside:GetText(), "inspected 2 min ago", "nothing pending: no count")
+    assertEqual(NS.Tip.Read(sec.gapTip):find("Slots read", 1, true), nil, "nothing pending: no count")
 end))
 
 test("card_gear_old_inspect: an inspect stored before the slot states draws its items and calls nothing empty", fresh(function()

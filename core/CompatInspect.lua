@@ -523,16 +523,71 @@ function Compat.PvPRankTitle(rank, faction, sex)
   return sex == 3 and plainText(_G[key .. "_FEMALE"]) or plainText(_G[key])
 end
 
+--- The player's own equipped item level (GetAverageItemLevel's second answer), or nil: 0, a secret answer or no API.
+--- @return number|nil
+function Compat.PlayerItemLevel()
+  local fn = _G.GetAverageItemLevel
+  if type(fn) ~= "function" then return nil end
+  local ok, _, equipped = pcall(fn)
+  equipped = ok and plainNumber(equipped)
+  return equipped and equipped > 0 and equipped or nil
+end
+
+-- The weapons that are not simply "weapon", by subclass: bows, guns and crossbows, thrown, wands, fishing poles.
+local WEAPON_KIND = { [2] = "ranged", [3] = "ranged", [18] = "ranged", [16] = "thrown", [19] = "wand", [20] = "pole" }
+local ARMOR_KIND = { INVTYPE_SHIELD = "shield", INVTYPE_HOLDABLE = "held" }
+
+--- What kind of item a link is, by the client's own item data (C_Item.GetItemInfoInstant, then GetItemInfoInstant): "weapon",
+--- "ranged", "thrown", "wand", "pole", "shield", "held" or "other", and whether it takes both hands. Nil for no link, a
+--- secret, or an item the client does not know.
+--- @param link string
+--- @return string|nil kind, boolean|nil both
+function Compat.ItemKind(link)
+  link = plainText(link)
+  local fn = member(_G.C_Item, "GetItemInfoInstant") or _G.GetItemInfoInstant
+  if not link or type(fn) ~= "function" then return nil end
+  local ok, _, _, _, equip, _, class, sub = pcall(fn, link)
+  if not ok or not plainNumber(class) then return nil end
+  equip = plainText(equip)
+  if class ~= 2 then return ARMOR_KIND[equip or ""] or "other", false end
+  local kind = WEAPON_KIND[plainNumber(sub) or 0] or "weapon"
+  return kind, kind == "ranged" or equip == "INVTYPE_2HWEAPON" or kind == "pole"
+end
+
 -- ── a link to a stored build (docs/taint.md, probe P-TALENTLINK) ───────────────────────────────
 
 local BUILD_LINK = "talentbuild"
 local LINK_TEMPLATE = "InlineHyperlinkFrameTemplate"
 local BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
--- The version a build's text was written in: its first eight bits, six to a character, the lowest first.
-local function buildVersion(text)
-  local a, b = BASE64:find(text:sub(1, 1), 1, true), BASE64:find(text:sub(2, 2), 1, true)
-  return a and b and (a - 1) + ((b - 1) % 4) * 64
+local HEADER_BITS, HASH_BYTES = 152, 16   -- what a build's text starts with: version 8, specialization 16, hash 16 x 8
+
+-- The number in the `width` bits of the build `text` from bit `at` (0 the first) on, six to a character, the lowest first.
+local function bitsOf(text, at, width)
+  local v = 0
+  for i = 0, width - 1 do
+    local pos = at + i
+    local c = math.floor(pos / 6) + 1
+    local six = (BASE64:find(text:sub(c, c), 1, true) or 1) - 1
+    v = v + math.floor(six / 2 ^ (pos % 6)) % 2 * 2 ^ i
+  end
+  return v
+end
+
+-- Whether the build `text` was made for the talent trees its specialization has now, by the hash of them it carries. The
+-- game asks this when a build is imported and not when one is looked at, where another patch's build shows wrong
+-- talents. A build with no hash (all zero) passes, as it does there; a client that cannot say does not.
+local function isOfTheseTrees(text)
+  local tree = plainNumber(ask(member(_G.C_ClassTalents, "GetTraitTreeForSpec"), bitsOf(text, 8, 16)))
+  local now = tree and ask(member(_G.C_Traits, "GetTreeHash"), tree)
+  if type(now) ~= "table" then return false end
+  local same, empty = true, true
+  for i = 1, HASH_BYTES do
+    local byte = bitsOf(text, 24 + (i - 1) * 8, 8)
+    same = same and byte == plainNumber(now[i])
+    empty = empty and byte == 0
+  end
+  return same or empty
 end
 
 --- A frame in `parent` whose links the game opens itself, made from Blizzard's template, or nil on a client without
@@ -544,8 +599,16 @@ function Compat.NewLinkFrame(parent)
   return ok and type(frame) == "table" and frame or nil
 end
 
+-- Whether `text` is a build this client would open as it was saved.
+local function isReadable(text)
+  if #text * 6 < HEADER_BITS or text:find("[^%w+/=]") then return false end
+  local version = plainNumber(ask(member(_G.C_Traits, "GetLoadoutSerializationVersion")))
+  return version ~= nil and bitsOf(text, 0, 8) == version and isOfTheseTrees(text)
+end
+
 --- `words` as a link to the talent build `text` of a player of `level`, or nil when the client would not open it: no
---- such link type, a text that is no build, or one written in another version than the client reads. The words carry no
+--- such link type, a text that is no build or cut short, or one written in another version than the client reads or for
+--- other talent trees than today's. The words carry no
 --- color, so they take their font string's.
 --- @param text string
 --- @param level number
@@ -553,10 +616,9 @@ end
 --- @return string|nil
 function Compat.TalentBuildLink(text, level, words)
   text, level = plainText(text), plainNumber(level)
-  if not (text and level) or #text < 2 or text:find("[^%w+/=]") then return nil end
+  if not (text and level) then return nil end
   if ask(member(_G.LinkUtil, "IsLinkHandlerRegistered"), BUILD_LINK) ~= true then return nil end
-  local version = plainNumber(ask(member(_G.C_Traits, "GetLoadoutSerializationVersion")))
-  if not version or buildVersion(text) ~= version then return nil end
+  if not isReadable(text) then return nil end
   return ("|H%s:0:%d:%s|h%s|h"):format(BUILD_LINK, level, text, words)
 end
 
