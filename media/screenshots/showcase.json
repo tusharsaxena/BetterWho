@@ -566,5 +566,79 @@
   "capture": {
     "commit": "5133dee6a190a383b5221b3971151d323d280fc4",
     "date": "2026-12-28"
+  },
+  "published": {
+    "curseforge": {
+      "projectId": 1909695,
+      "date": "2026-12-28",
+      "images": [
+        {
+          "id": 2516005,
+          "file": "showcase.webp",
+          "title": "Better Who: A better /who that remembers everyone you meet",
+          "url": "https://media.forgecdn.net/attachments/2516/5/betterwho-showcase-webp.webp"
+        },
+        {
+          "id": 2516006,
+          "file": "01-hero.jpg",
+          "title": "Who was that player, and have we met?",
+          "url": "https://media.forgecdn.net/attachments/2516/6/betterwho-showcase-01-jpg.jpg"
+        },
+        {
+          "id": 2516007,
+          "file": "02-history.jpg",
+          "title": "Everyone you have met, in one list",
+          "url": "https://media.forgecdn.net/attachments/2516/7/betterwho-showcase-02-jpg.jpg"
+        },
+        {
+          "id": 2516008,
+          "file": "03-card.jpg",
+          "title": "Everything you know about one player",
+          "url": "https://media.forgecdn.net/attachments/2516/8/betterwho-showcase-03-jpg.jpg"
+        },
+        {
+          "id": 2516009,
+          "file": "04-gear.jpg",
+          "title": "Every slot, enchants included",
+          "url": "https://media.forgecdn.net/attachments/2516/9/betterwho-showcase-04-jpg.jpg"
+        },
+        {
+          "id": 2516010,
+          "file": "05-talents.jpg",
+          "title": "Their build, point by point",
+          "url": "https://media.forgecdn.net/attachments/2516/10/betterwho-showcase-05-jpg.jpg"
+        },
+        {
+          "id": 2516011,
+          "file": "06-statistics.jpg",
+          "title": "What they have done, boss by boss",
+          "url": "https://media.forgecdn.net/attachments/2516/11/betterwho-showcase-06-jpg.jpg"
+        },
+        {
+          "id": 2516012,
+          "file": "07-tooltip.jpg",
+          "title": "Point at a player, know who they are",
+          "url": "https://media.forgecdn.net/attachments/2516/12/betterwho-showcase-07-jpg.jpg"
+        },
+        {
+          "id": 2516013,
+          "file": "08-party.jpg",
+          "title": "Good group? Remember them",
+          "url": "https://media.forgecdn.net/attachments/2516/13/betterwho-showcase-08-jpg.jpg"
+        },
+        {
+          "id": 2516014,
+          "file": "09-insights.jpg",
+          "title": "See your server at a glance",
+          "url": "https://media.forgecdn.net/attachments/2516/14/betterwho-showcase-09-jpg.jpg"
+        },
+        {
+          "id": 2516015,
+          "file": "10-skins.jpg",
+          "title": "Nine skins, one click",
+          "url": "https://media.forgecdn.net/attachments/2516/15/betterwho-showcase-10-jpg.jpg"
+        }
+      ]
+    }
   }
 }

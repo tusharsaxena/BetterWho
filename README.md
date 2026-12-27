@@ -7,6 +7,8 @@
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
 ![Tests](https://img.shields.io/badge/Tests-1238%2F1238_passing-green)
 
+![Better Who: A better /who that remembers everyone you meet](https://media.forgecdn.net/attachments/2516/5/betterwho-showcase-webp.webp)
+
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
 limit get split into smaller ones, so you can keep going until you've seen everyone.
@@ -22,7 +24,45 @@ WoW Forever only. A Retail version is planned for later.
 
 ## Screenshots
 
-There are no screenshots yet.
+**_Who was that player, and have we met?_**
+
+![Who was that player, and have we met?](https://media.forgecdn.net/attachments/2516/6/betterwho-showcase-01-jpg.jpg)
+
+**_Everyone you have met, in one list_**
+
+![Everyone you have met, in one list](https://media.forgecdn.net/attachments/2516/7/betterwho-showcase-02-jpg.jpg)
+
+**_Everything you know about one player_**
+
+![Everything you know about one player](https://media.forgecdn.net/attachments/2516/8/betterwho-showcase-03-jpg.jpg)
+
+**_Every slot, enchants included_**
+
+![Every slot, enchants included](https://media.forgecdn.net/attachments/2516/9/betterwho-showcase-04-jpg.jpg)
+
+**_Their build, point by point_**
+
+![Their build, point by point](https://media.forgecdn.net/attachments/2516/10/betterwho-showcase-05-jpg.jpg)
+
+**_What they have done, boss by boss_**
+
+![What they have done, boss by boss](https://media.forgecdn.net/attachments/2516/11/betterwho-showcase-06-jpg.jpg)
+
+**_Point at a player, know who they are_**
+
+![Point at a player, know who they are](https://media.forgecdn.net/attachments/2516/12/betterwho-showcase-07-jpg.jpg)
+
+**_Good group? Remember them_**
+
+![Good group? Remember them](https://media.forgecdn.net/attachments/2516/13/betterwho-showcase-08-jpg.jpg)
+
+**_See your server at a glance_**
+
+![See your server at a glance](https://media.forgecdn.net/attachments/2516/14/betterwho-showcase-09-jpg.jpg)
+
+**_Nine skins, one click_**
+
+![Nine skins, one click](https://media.forgecdn.net/attachments/2516/15/betterwho-showcase-10-jpg.jpg)
 
 ## Usage
 
