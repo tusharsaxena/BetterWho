@@ -8,10 +8,16 @@ local addonName, NS = ...
 -- ACCOUNT-WIDE. The list lives in the history store's root (BetterWhoDB.global.saved, reached through
 -- NS.Store.SavedSearches), so every character shares it and a scratch root (the suites, test and sim
 -- mode) has its own. Each entry: { id, name, terms = {text...}, filters|nil, remind, pin, created,
--- lastRun|nil, found|nil, queries|nil, partial|nil, last|nil = { [key] = level }, delta|nil = { new = {key...},
+-- lastRun|nil, found|nil, queries|nil, partial|nil, ran|nil, last|nil = { [key] = level }, delta|nil = { new = {key...},
 -- gone = {key...}, ups = {{ key, from, to }...}, counts|nil = { [list] = how many } } } (docs/schema.md).
 -- Each of the delta's lists is kept to DELTA_CAP people; `counts` has the whole number of a list that was
 -- cut. Prune and purge never touch it.
+--
+-- THE DEFAULTS (AddDefaults, feedback round 5): five searches whose words fill themselves in at each run
+-- (NS.SearchWords), so one list serves every character. Put after whatever is there, once per history root: the
+-- schema's step 7 does it for the real one, a simulation and test mode for theirs. `defaults` on the saved table says
+-- it was done, so one that was deleted stays away. /who cannot ask for players without a guild: *No guild* is that
+-- filter, saved with the search.
 --
 -- RECENT (`recentSearches`, the same root). Every search that really started, a typed /who included
 -- (NS.WhoRunner.Start calls Saved.NoteRecent): its text and when, newest first, each text once, at most
@@ -36,6 +42,10 @@ local addonName, NS = ...
 -- the filters now leave out (moved zone, dinged out of the level band) is not "not online now"; they
 -- drop out of the search's people, and a level that went up still counts as a level-up.
 --
+-- THE SAME SEARCH ONLY. A search with words is another search on another character or in another zone. `ran` is
+-- what its last run really sent: a run that sends something else is a first run, and until it runs again the figures
+-- of the last one are not shown as this one's (IsElsewhere). A search with no words keeps no `ran`.
+--
 -- A FLOOR HIT IS PARTIAL. A run that ends with WHO_DONE(floorHit) listed only the first fifty of a
 -- part it could not split (docs/ARCHITECTURE.md), so its people are not everyone online: it is stamped
 -- (`partial`, when, how many found, the queries) and compared with nothing, and the last full run's
@@ -55,7 +65,7 @@ local addonName, NS = ...
 -- LOAD ORDER. After modules/SearchTab.lua, whose AddMenuSource it calls at FILE SCOPE, core/Bus.lua
 -- (NS.MSG, NS.NewBusTarget), its bus target's maker, and core/BetterWho.lua (NS.STAND_UP, NS.STAND_DOWN),
 -- which it appends steps to at FILE SCOPE. modules/Store.lua, modules/WhoRunner.lua, modules/WhoQuery.lua,
--- modules/SearchBuilder.lua and modules/MainWindow.lua are reached at call time.
+-- modules/SearchWords.lua, modules/SearchBuilder.lua and modules/MainWindow.lua are reached at call time.
 
 NS.Saved = NS.Saved or {}
 local S = NS.Saved
@@ -99,10 +109,51 @@ function S.Get(id)
     return nil
 end
 
---- A search's terms as /who text, for its tooltip: "g-\"RUNT\" · n-\"Pom\"".
+local TERM_SEP = " · "   -- between the terms in a tooltip
+
+-- /who specs written out, joined by `sep`.
+local function written(specs, sep)
+    local out = {}
+    for i, spec in ipairs(specs) do out[i] = NS.WhoQuery.Format(spec) end
+    return table.concat(out, sep)
+end
+
+--- What a run of search `e` would send now, its words filled in and its terms joined by " + "; nil, and why, when it
+--- cannot run.
 --- @param e table
---- @return string
-function S.SearchText(e) return table.concat(e and e.terms or {}, " · ") end
+--- @return string|nil text, string|nil why
+function S.AsSent(e)
+    local specs, why = NS.SearchWords.FillTerms(e.terms)
+    if why then return nil, why end
+    return written(specs, S.SEP)
+end
+
+--- Why search `e` cannot run now (a word with nothing to fill in), or nil.
+--- @param e table
+--- @return string|nil
+function S.WhyNot(e)
+    if not NS.SearchWords.In(e.terms) then return nil end
+    return (select(2, S.AsSent(e)))
+end
+
+--- Whether the last run of search `e` was of something else than it would send now (see THE SAME SEARCH ONLY).
+--- @param e table
+--- @return boolean
+function S.IsElsewhere(e) return e.ran ~= nil and e.ran ~= S.AsSent(e) end
+
+--- A saved row's tooltip: what it sends; for a search with words what it sends now, or why it cannot run, and what it
+--- is saved as.
+--- @param e table
+--- @return table  a list for NS.Tip
+function S.TipText(e)
+    local Tip = NS.Tip
+    local own = table.concat(e.terms, TERM_SEP)
+    local hint = Tip.Hint(L["Click for what changed since its last run."])
+    if not NS.SearchWords.In(e.terms) then return { Tip.Fact(L["Sends"], own), hint } end
+    local specs, why = NS.SearchWords.FillTerms(e.terms)
+    return { why and Tip.Line(why, "sem.warn") or Tip.Fact(L["Sends"], written(specs, TERM_SEP)),
+        Tip.Fact(L["Saved as"], own), hint }
+end
 
 --- The run in flight that Saved.Run started, or nil.
 --- @return number|nil
@@ -136,13 +187,12 @@ function S.Terms(input)
     return out
 end
 
---- /who terms in words: "Guild: RUNT", "Priest, Druid · 55-60" (NS.WhoQuery.Words).
+--- /who terms in words: "Guild: RUNT", "Priest, Druid · 55-60" (NS.WhoQuery.Words), the words that fill themselves in
+--- with their values of now.
 --- @param terms string[]
 --- @return string
 function S.WordsOf(terms)
-    local specs = {}
-    for i, t in ipairs(terms) do specs[i] = NS.WhoQuery.Parse(t) end
-    return NS.WhoQuery.Words(specs)
+    return NS.WhoQuery.Words((NS.SearchWords.FillTerms(terms)))
 end
 
 local FILTER_KEYS = { "level", "class", "race", "zone", "guild", "noGuild", "seen", "info" }
@@ -175,7 +225,7 @@ local function sameFilters(a, b)
 end
 
 local function forgetRun(e)
-    e.lastRun, e.found, e.queries, e.last, e.delta, e.partial = nil, nil, nil, nil, nil, nil
+    e.lastRun, e.found, e.queries, e.last, e.delta, e.partial, e.ran = nil, nil, nil, nil, nil, nil, nil
 end
 
 local function levelWords(v)
@@ -211,7 +261,11 @@ end
 --- @param e table
 --- @return string
 function S.WhatText(e)
-    local s, f = S.WordsOf(e.terms), S.FiltersText(e.filters)
+    local s, rest = S.WordsOf(e.terms), copyFilters(e.filters)
+    if rest and rest.noGuild then
+        s, rest.noGuild = s .. " · " .. L["only without a guild"], nil
+    end
+    local f = S.FiltersText(rest)
     if f then s = s .. " · " .. L["filtered: %s"]:format(f) end
     return s
 end
@@ -242,7 +296,7 @@ function S.StampRecent()
     if st.sample or not st.search or NS.TestData.IsShown() then return end
     if st.stopped and st.found == 0 then return end
     for _, r in ipairs(S.Recent()) do
-        if r.text == st.search then
+        if r.text == st.asSent then
             r.found, r.partial = st.found, (st.stopped or st.floorHit) and true or nil
             return
         end
@@ -273,6 +327,15 @@ end
 
 -- ── making and changing ─────────────────────────────────────────────────────────────────────
 
+-- A new entry at the end of `d`, the saved searches' table.
+local function add(d, name, terms, filters)
+    local e = { id = d.nextId, name = name, terms = terms, filters = copyFilters(filters), remind = false,
+        pin = false, created = time() }
+    d.nextId = d.nextId + 1
+    d.list[#d.list + 1] = e
+    return e
+end
+
 --- Save a search: `terms` (see Saved.Terms) and the Search tab's filters `filters` (optional). A blank
 --- name is the search itself. Nil, with nothing saved, when no term is left.
 --- @param name string|nil
@@ -284,13 +347,26 @@ function S.Create(name, terms, filters)
     if #list == 0 then return nil end
     name = not isSecret(name) and trim(name) or ""
     if name == "" then name = table.concat(list, S.SEP) end
-    local d = data()
-    local e = { id = d.nextId, name = name, terms = list, filters = copyFilters(filters), remind = false,
-        pin = false, created = time() }
-    d.nextId = d.nextId + 1
-    d.list[#d.list + 1] = e
+    local e = add(data(), name, list, filters)
     changed()
     return e
+end
+
+local DEFAULTS = {
+    { L["My guild"], 'g-"$myguild$"' },
+    { L["My zone"], 'z-"$myzone$"' },
+    { L["No guild, in my zone"], 'z-"$myzone$"', { noGuild = true } },
+    { L["Around my level"], "$mylevel-3$-$mylevel+3$" },
+    { L["No guild, around my level"], "$mylevel-3$-$mylevel+3$", { noGuild = true } },
+}
+
+--- Put the default searches at the end of `saved`, a history root's saved searches, once (see THE DEFAULTS). Nothing
+--- there is touched.
+--- @param saved table
+function S.AddDefaults(saved)
+    if saved.defaults then return end
+    saved.defaults = true
+    for _, d in ipairs(DEFAULTS) do add(saved, d[1], { d[2] }, d[3]) end
 end
 
 --- Give the search new terms and filters (Edit). New terms or filters forget the last run (see EDIT).
@@ -422,28 +498,42 @@ local function capped(d)
     return d
 end
 
+--- What changed at the last run of search `e`, or nil: nothing to compare, or a run of something else (see THE SAME
+--- SEARCH ONLY).
+--- @param e table|nil
+--- @return table|nil
+function S.DeltaOf(e)
+    if not (e and e.delta) or S.IsElsewhere(e) then return nil end
+    return e.delta
+end
+
 --- How many people the last run's delta has in `which`: new, gone or ups.
 --- @param e table
 --- @param which string
 --- @return number
 function S.DeltaCount(e, which)
-    local d = e and e.delta
+    local d = S.DeltaOf(e)
     if not d then return 0 end
     return d.counts and d.counts[which] or #(d[which] or {})
 end
 
 --- Stamp a finished run on the search: the delta against its last run, the people found, when, and how
 --- many queries it took. A `partial` run (a floor hit, see A FLOOR HIT IS PARTIAL) is stamped with no
---- delta and keeps the last full run's people.
+--- delta and keeps the last full run's people. `asSent` is what the run sent; people found by anything else are not
+--- compared with (see THE SAME SEARCH ONLY).
 --- @param id number
 --- @param rows table[]
 --- @param now number
 --- @param queries number|nil
 --- @param partial boolean|nil
+--- @param asSent string|nil
 --- @return boolean
-function S.Commit(id, rows, now, queries, partial)
+function S.Commit(id, rows, now, queries, partial, asSent)
     local e = S.Get(id)
     if not e then return false end
+    local ran = NS.SearchWords.In(e.terms) and asSent or nil
+    if ran ~= e.ran then e.last = nil end
+    e.ran = ran
     local d, last, found = S.Delta(e.last, rows, e.filters)
     if partial then
         e.delta, e.partial = nil, true
@@ -480,6 +570,9 @@ end
 --- @return table
 function S.DeltaLines(e)
     local d = e and e.delta
+    if e and S.IsElsewhere(e) then
+        return { first = L["Its last run was another search (%s), so nothing is compared."]:format(e.ran) }
+    end
     if e and e.partial then
         return { first = L["Partial run: a part over %d could not be split, so nothing is compared."]:format(
             NS.WhoRunner.CAP) }
@@ -502,11 +595,11 @@ function S.DeltaLines(e)
 end
 
 --- How many players the last run of a saved or a recent search found: "143", "50+" for a partial run, ""
---- when it is not known.
+--- when it is not known, or was the count of another search (see THE SAME SEARCH ONLY).
 --- @param e table
 --- @return string
 function S.FoundText(e)
-    if not (e and e.found) then return "" end
+    if not (e and e.found) or (e.ran and S.IsElsewhere(e)) then return "" end
     if e.partial then return L["%d+"]:format(e.found) end
     return tostring(e.found)
 end
@@ -547,13 +640,15 @@ local function applyFilters(f)
 end
 
 --- Run the search (see A RUN IS A CLICK): MUST be called from a hardware-event path. False for no such
---- search, a stood-down addon or a query the client refuses.
+--- search, a stood-down addon, a query the client refuses or a word with nothing to fill in, which chat says.
 --- @param id number
 --- @return boolean
 function S.Run(id)
     local e = S.Get(id)
     if not e or NS.IsStoodDown() then return false end
-    if not NS.WhoRunner.Start(e.terms) then return false end
+    local sent, why = NS.WhoRunner.Start(e.terms)
+    if why then NS.Print(why) end
+    if not sent then return false end
     -- the root the search lives in: test mode's sample root or the real one (BW-RVW-02)
     pending = { id = id, run = NS.WhoRunner.State().run, root = data() }
     applyFilters(e.filters)
@@ -573,7 +668,7 @@ function S.OnDone()
     -- test mode came or went since the run started: the search it ran is not in the list shown now, and
     -- the same id there names another search (BW-RVW-02)
     if p.root ~= data() then return end
-    S.Commit(p.id, NS.WhoRunner.Results(), time(), st.i, st.floorHit == true)
+    S.Commit(p.id, NS.WhoRunner.Results(), time(), st.i, st.floorHit == true, st.asSent)
 end
 
 -- ── the login reminder ──────────────────────────────────────────────────────────────────────
@@ -622,8 +717,8 @@ function S.MenuRows()
     local rows = {}
     for _, e in ipairs(data().list) do
         if e.pin then
-            local id = e.id
-            rows[#rows + 1] = { label = e.name, keepOpen = true, onClick = function()
+            local id, why = e.id, S.WhyNot(e)
+            rows[#rows + 1] = { label = e.name, keepOpen = true, disabled = why ~= nil, tooltip = why, onClick = function()
                 S.Run(id)
                 NS.CloseMenu()
             end }

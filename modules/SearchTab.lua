@@ -639,7 +639,9 @@ function ST.Submit(text, pane)
         return false
     end
     local terms = NS.Saved.Terms(text)
-    if not NS.WhoRunner.Start(#terms > 1 and terms or text) then return false end
+    local sent, why = NS.WhoRunner.Start(#terms > 1 and terms or text)
+    if why then NS.Print(why) end
+    if not sent then return false end
     if pane then
         pane.ranText, pane.ranRun = text, NS.WhoRunner.State().run
         ST.PaintBar(pane)   -- the start's own paint did not know the text yet
@@ -774,7 +776,7 @@ local function syntaxTip()
     local Fact = NS.Tip.Fact
     return { L["Type a name, a guild, a zone or levels like 10-20. The full /who syntax works too:"],
         Fact(L["Name"], 'n-"..."'), Fact(L["Guild"], 'g-"..."'), Fact(L["Class"], 'c-"..."'), Fact(L["Race"], 'r-"..."'),
-        Fact(L["Zone"], 'z-"..."'), Fact(L["Level"], "10-20") }
+        Fact(L["Zone"], 'z-"..."'), Fact(L["Level"], "10-20"), NS.SearchBuilder.WORDS_TIP }
 end
 
 -- The search box, its Enter and its clear mark.

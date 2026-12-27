@@ -9,6 +9,9 @@ local addonName, NS = ...
 --
 -- ONE TERM, ONE FORM. A field per filter /who takes (Name, Guild, Class, Race, Zone, Level from and to,
 -- Other words), and under them the text the form sends, rewritten on every key (NS.WhoQuery.Format).
+-- THE WORDS THAT FILL THEMSELVES IN (NS.SearchWords: `$myguild$`, `$mylevel-3$`) stand in the fields as they are
+-- written, and *My class* and *My race* head their menus; what is kept has the words. The line under the form shows
+-- the values a press would send, or why it cannot: Search is then off, and so is Save for a word that is not known.
 -- SEVERAL TERMS joined by " + " (a saved search run in turn) have no one form: they are edited as text,
 -- in one box, so none is lost.
 --
@@ -48,9 +51,10 @@ local B = NS.SearchBuilder
 local L, C = NS.L, NS.Constants
 local M, WIN = C.BUILDER, C.WINDOW
 
-local PAD, GAP, ROW_H, LABEL_W, LEVEL_W = 14, 8, 22, 84, 52
+local PAD, GAP, ROW_H, LABEL_W, LEVEL_W = 14, 8, 22, 84, 84
 B.MY_LEVEL = 5      -- *My level*: this many levels either side of the player's
 B.SUGGESTIONS = 8   -- names one suggestion list shows
+B.WORDS_TIP = L["Words that fill themselves in: $myguild$, $myzone$, $mylevel$, $myclass$, $myrace$, $mylevel-3$, $mylevel+3$."]
 
 local frame         -- built on the first Open
 local state = {}    -- root (the saved searches' table it was opened on), savedId, entryTerms, original (the one term as it was), multi, naming, class, race, name, filters
@@ -120,16 +124,28 @@ local function field(key)
     return v ~= "" and v or nil
 end
 
+-- A level field as a spec holds it: a number, or a word that fills itself in; nil for anything else.
 local function level(key)
-    local v = tonumber(field(key))
-    return v and v > 0 and math.floor(v) or nil
+    local text = field(key)
+    local v = tonumber(text)
+    if v then return v > 0 and math.floor(v) or nil end
+    return NS.SearchWords.LevelOffset(text) and text or nil
+end
+
+-- The first level field that holds what is no level.
+local function notALevel()
+    for _, key in ipairs({ "minLevel", "maxLevel" }) do
+        local text = field(key)
+        if text and not tonumber(text) and not level(key) then return text end
+    end
+    return nil
 end
 
 --- The spec the form reads as now (NS.WhoQuery's shape), the levels put in order.
 --- @return table
 function B.Spec()
     local lo, hi = level("minLevel"), level("maxLevel")
-    if lo and hi and lo > hi then lo, hi = hi, lo end
+    if type(lo) == "number" and type(hi) == "number" and lo > hi then lo, hi = hi, lo end
     return { name = field("name"), guild = field("guild"), class = state.class, race = state.race,
         zone = field("zone"), minLevel = lo, maxLevel = hi, free = field("free") }
 end
@@ -160,6 +176,15 @@ local function specsOf(terms)
     return out
 end
 
+-- What a press of Search would send, in the text's form; why it cannot, else nil; and whether it never could.
+local function asSent()
+    local odd = not state.multi and notALevel()
+    if odd then return "", L["%s is not a level."]:format(odd), true end
+    local specs, why, unknown = NS.SearchWords.Fill(specsOf(B.Terms()))
+    for i, spec in ipairs(specs) do specs[i] = NS.WhoQuery.Format(spec) end
+    return table.concat(specs, NS.Saved.SEP), why, unknown
+end
+
 -- ── the paint ───────────────────────────────────────────────────────────────────────────────
 
 local FORM_ROWS = { "name", "guild", "class", "race", "zone", "level", "free" }
@@ -177,9 +202,27 @@ local function classToken(name)
     return nil
 end
 
+-- What the menu row for the player's own class or race says, and the word it picks.
+local MINE = {
+    class = { word = "$myclass$", plain = L["My class"], named = L["My class (%s)"] },
+    race = { word = "$myrace$", plain = L["My race"], named = L["My race (%s)"] },
+}
+
+local function mineLabel(key)
+    local v = NS.SearchWords.Value(key)
+    return v and MINE[key].named:format(v) or MINE[key].plain
+end
+
+local function isMine(key) return state[key] ~= nil and state[key]:lower() == MINE[key].word end
+
+local function pickedLabel(key)
+    if isMine(key) then return mineLabel(key) end
+    return state[key]
+end
+
 local function paintPickers()
     local r, g, b = NS.SkinColor("text.muted")
-    local class, race = state.class, state.race
+    local class, race = pickedLabel("class"), pickedLabel("race")
     frame.classButton.text:SetText(class and colored(class, NS.Compat.ClassColor(classToken(class)))
         or colored(L["Any class"], r, g, b))
     frame.raceButton.text:SetText(race or colored(L["Any race"], r, g, b))
@@ -207,11 +250,13 @@ end
 -- What follows every key: the text it sends, and whether there is anything to search for or save.
 local function paintText()
     if not frame.searchButton then return end   -- still being built
-    local text = B.Text()
-    frame.sends:SetText(text ~= "" and text or L["Fill in at least one field."])
-    NS.Skin.Text(frame.sends, text ~= "" and "text.heading" or "text.muted")
-    frame.searchButton:SetEnabled(text ~= "")
-    frame.saveButton:SetEnabled(text ~= "")
+    local text, why, never = asSent()
+    frame.whyNot, frame.neverRuns = why, never
+    local ready = text ~= "" and not why
+    frame.sends:SetText(why or ready and text or L["Fill in at least one field."])
+    NS.Skin.Text(frame.sends, ready and "text.heading" or "text.muted")
+    frame.searchButton:SetEnabled(ready)
+    frame.saveButton:SetEnabled(text ~= "" and not never)
 end
 
 local function paint()
@@ -244,13 +289,13 @@ local function orphaned()
 end
 
 --- Search for what the window holds and close it. MUST run from a hardware-event path (see THE SEARCH IS
---- A CLICK). False, the window kept, for an empty form or a search the client refuses; false, closed, once
+--- A CLICK). False, the window kept, for an empty form, a word with nothing to fill in or a search the client refuses; false, closed, once
 --- its searches are gone (see ONE WORLD).
 --- @return boolean
 function B.Search()
     if orphaned() then return false end
     local terms = B.Terms()
-    if #terms == 0 then return false end
+    if #terms == 0 or select(2, asSent()) then return false end
     local sent
     if state.savedId and table.concat(terms, "\n") == state.entryTerms then
         sent = NS.Saved.Run(state.savedId)
@@ -277,7 +322,7 @@ end
 function B.Save()
     if orphaned() then return nil end
     local terms = B.Terms()
-    if #terms == 0 then return nil end
+    if #terms == 0 or select(3, asSent()) then return nil end
     if not state.naming then
         askName()
         return nil
@@ -329,7 +374,9 @@ end
 
 local function pickRows(key, any, names, colorOf)
     local now = state[key]
-    local rows = { { label = any, radio = true, selected = now == nil, onClick = function() B.Pick(key, nil) end } }
+    local rows = { { label = any, radio = true, selected = now == nil, onClick = function() B.Pick(key, nil) end },
+        { label = mineLabel(key), radio = true, selected = isMine(key),
+            onClick = function() B.Pick(key, MINE[key].word) end } }
     for _, name in ipairs(names) do
         rows[#rows + 1] = { label = name, radio = true, selected = now ~= nil and now:lower() == name:lower(),
             color = colorOf and colorOf(name) or nil, onClick = function() B.Pick(key, name) end }
@@ -337,7 +384,7 @@ local function pickRows(key, any, names, colorOf)
     return rows
 end
 
---- The Class menu's rows: any class, then this client's, each in its color.
+--- The Class menu's rows: any class, the player's own at each run, then this client's, each in its color.
 --- @return table[]
 function B.ClassRows()
     local names, colors = {}, {}
@@ -349,7 +396,7 @@ function B.ClassRows()
     return pickRows("class", L["Any class"], names, function(name) return colors[name] end)
 end
 
---- The Race menu's rows: any race, then the ones the player's /who can return.
+--- The Race menu's rows: any race, the player's own at each run, then the ones the player's /who can return.
 --- @return table[]
 function B.RaceRows() return pickRows("race", L["Any race"], NS.Compat.Races()) end
 
@@ -482,16 +529,21 @@ local function pickerRow(key, label, tip, rowsOf)
     return b
 end
 
+-- A Level box's tooltip: `text`, then the words it takes.
+local function levelTip(text)
+    return { text, NS.Tip.Fact("$mylevel$", L["Your own level at each run."]),
+        NS.Tip.Fact("$mylevel-3$, $mylevel+3$", L["Levels around your own."]) }
+end
+
 local function levelRow()
     local row = newRow("level", L["Level"])
     local lo = editBox(row, "minLevel", { hint = L["Any"], clear = false, title = L["Level"],
-        tip = L["The lowest level to find. Leave it empty for any."] })
+        tip = levelTip(L["The lowest level to find. Leave it empty for any."]) })
     local hi = editBox(row, "maxLevel", { hint = L["Any"], clear = false, title = L["Level"],
-        tip = L["The highest level to find. Leave it empty for any."] })
+        tip = levelTip(L["The highest level to find. Leave it empty for any."]) })
     for _, box in ipairs({ lo, hi }) do
         box:SetWidth(LEVEL_W)
-        box:SetNumeric(true)
-        box:SetMaxLetters(3)
+        box:SetMaxLetters(14)
     end
     local to = text(row, "text.muted")
     to:SetText(L["to"])
@@ -510,7 +562,9 @@ local function buttonRow()
             { height = ROW_H, primary = primary, tip = tip, tipPlace = "chrome" })
     end
     -- the words of a button that waits for a field, off until then
-    local function filled(b, words) return b:IsEnabled() and words or L["Fill in at least one field first."] end
+    local function filled(b, words)
+        return b:IsEnabled() and words or frame.whyNot or L["Fill in at least one field first."]
+    end
     frame.searchButton = make(L["Search"], 80, function() B.Search() end,
         function(b) return filled(b, L["Closes this window and searches. Enter does the same."]) end, true)
     frame.saveButton = make(L["Save…"], 80, function() B.Save() end, function(b)
@@ -525,11 +579,13 @@ end
 local function buildRows()
     boxRow("name", L["Name"], { hint = L["Any name"], tip = L["Part of a character's name."] })
     boxRow("guild", L["Guild"], { hint = L["Any guild"], suggest = "guild",
-        tip = L["Part of a guild's name. Guilds you have seen are suggested as you type."] })
+        tip = { L["Part of a guild's name. Guilds you have seen are suggested as you type."],
+            NS.Tip.Fact("$myguild$", L["Your own guild at each run."]) } })
     frame.classButton = pickerRow("class", L["Class"], L["Pick a class, or any."], B.ClassRows)
     frame.raceButton = pickerRow("race", L["Race"], L["Pick a race, or any."], B.RaceRows)
     boxRow("zone", L["Zone"], { hint = L["Any zone"], suggest = "zone",
-        tip = L["Part of a zone's name. Zones you have seen players in are suggested as you type."] })
+        tip = { L["Part of a zone's name. Zones you have seen players in are suggested as you type."],
+            NS.Tip.Fact("$myzone$", L["The zone you are in at each run."]) } })
     levelRow()
     boxRow("free", L["Other words"], { hint = L["Optional"],
         tip = L["Extra words /who should match, in a name, a guild, a class, a race or a zone."] })

@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 6
+NS.SCHEMA_VERSION = 7
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -68,6 +68,14 @@ local function oneCitySetting(_, profile)
     capture.capitals, capture.skipCapitalPlates = nil, nil
 end
 
+-- 6 -> 7 (feedback round 5): the five default searches go after the saved ones, once per history. NS.Saved marks the
+-- history, so a second run adds nothing, even when they were deleted since.
+local function defaultSearches(sv)
+    local g = sv and sv.global or NS.db.global
+    NS.Store.EnsureTables(g)
+    NS.Saved.AddDefaults(g.saved)
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
@@ -76,6 +84,7 @@ local STEPS = {
     { to = 4, run = redesign },
     { to = 5, run = dropLoot },
     { to = 6, perProfile = true, run = oneCitySetting },
+    { to = 7, run = defaultSearches },
 }
 
 function NS:InitDB()
