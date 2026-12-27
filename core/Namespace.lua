@@ -7,7 +7,7 @@ NS.name = addonName
 
 -- The version fallback. NS.Version() (core/EnvSetup.lua) prefers the TOC's ## Version and only
 -- answers this when the manifest cannot be read.
-NS.version = "0.1.0"
+NS.version = "2.2.0"
 
 -- The mandatory cyan chat tag, the initials of Better Who (slash-commands-§4).
 NS.PREFIX = "|cff00ffff[BW]|r"

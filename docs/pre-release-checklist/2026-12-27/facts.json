@@ -1,0 +1,5974 @@
+{
+  "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/BetterWho",
+  "addon": "BetterWho",
+  "head": "dee007c8f8f0be71e97fca2b9a23e77774546b73",
+  "roster": {
+    "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
+    "clients": "forever",
+    "slug": "tusharsaxena/BetterWho"
+  },
+  "branch": {
+    "current": "chore/2026-12-27-release-prep",
+    "default": "master",
+    "dirty": [],
+    "record": [
+      "?? docs/pre-release-checklist/"
+    ],
+    "upstream": null,
+    "ahead": null,
+    "behind": null,
+    "note": "ahead/behind are as of the last fetch; the command fetches first"
+  },
+  "tag": null,
+  "commits_since_tag": null,
+  "smoke": {
+    "file": "docs/smoke-tests.md",
+    "checks": 417,
+    "since_tag": [
+      {
+        "id": "INSTALL-1",
+        "line": 53,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSTALL-2",
+        "line": 60,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSTALL-3",
+        "line": 67,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSTALL-4",
+        "line": 74,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSTALL-5",
+        "line": 81,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSTALL-6",
+        "line": 88,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SLASH-1",
+        "line": 97,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SLASH-2",
+        "line": 104,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SLASH-3",
+        "line": 111,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-1",
+        "line": 120,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-2",
+        "line": 127,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-3",
+        "line": 134,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-4",
+        "line": 141,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-5",
+        "line": 148,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-6",
+        "line": 155,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-7",
+        "line": 162,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-8",
+        "line": 169,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-9",
+        "line": 176,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-10",
+        "line": 183,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-11",
+        "line": 190,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-12",
+        "line": 197,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-13",
+        "line": 204,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-14",
+        "line": 211,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-15",
+        "line": 218,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-16",
+        "line": 225,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-17",
+        "line": 232,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WINDOW-18",
+        "line": 239,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WAYS-1",
+        "line": 248,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WAYS-2",
+        "line": 255,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WAYS-3",
+        "line": 262,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-1",
+        "line": 271,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-2",
+        "line": 278,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-3",
+        "line": 285,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-4",
+        "line": 295,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-5",
+        "line": 302,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-6",
+        "line": 309,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-7",
+        "line": 316,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-8",
+        "line": 323,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-9",
+        "line": 330,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-10",
+        "line": 337,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-11",
+        "line": 344,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-12",
+        "line": 351,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-13",
+        "line": 358,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-14",
+        "line": 365,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-15",
+        "line": 372,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-16",
+        "line": 379,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-17",
+        "line": 386,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-18",
+        "line": 393,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-19",
+        "line": 400,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-20",
+        "line": 407,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-21",
+        "line": 414,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-22",
+        "line": 421,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SEARCH-23",
+        "line": 428,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-1",
+        "line": 437,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-2",
+        "line": 444,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-3",
+        "line": 451,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-4",
+        "line": 458,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-5",
+        "line": 465,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-6",
+        "line": 472,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-7",
+        "line": 479,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-8",
+        "line": 486,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "BUILD-9",
+        "line": 493,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-1",
+        "line": 502,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-2",
+        "line": 509,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-3",
+        "line": 516,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-4",
+        "line": 523,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-5",
+        "line": 530,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-6",
+        "line": 537,
+        "state": "retired",
+        "results": [
+          {
+            "label": null,
+            "value": "retired (2026-12-27, with the Retail client)",
+            "state": "retired",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-7",
+        "line": 544,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-8",
+        "line": 551,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-9",
+        "line": 558,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-10",
+        "line": 565,
+        "state": "retired",
+        "results": [
+          {
+            "label": null,
+            "value": "retired (2026-12-27, with the Retail client)",
+            "state": "retired",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-11",
+        "line": 572,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-12",
+        "line": 579,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-13",
+        "line": 586,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-14",
+        "line": 593,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-15",
+        "line": 600,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-16",
+        "line": 607,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-17",
+        "line": 614,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-18",
+        "line": 621,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-19",
+        "line": 628,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-20",
+        "line": 635,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-21",
+        "line": 642,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-22",
+        "line": 649,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-23",
+        "line": 656,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-24",
+        "line": 663,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-25",
+        "line": 670,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-26",
+        "line": 677,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-27",
+        "line": 684,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-28",
+        "line": 691,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-29",
+        "line": 698,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-30",
+        "line": 705,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-31",
+        "line": 712,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-32",
+        "line": 719,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-33",
+        "line": 726,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-34",
+        "line": 733,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-35",
+        "line": 740,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-36",
+        "line": 747,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-37",
+        "line": 754,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-38",
+        "line": 761,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-39",
+        "line": 768,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-40",
+        "line": 775,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-41",
+        "line": 782,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-42",
+        "line": 789,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-43",
+        "line": 796,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-44",
+        "line": 803,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-45",
+        "line": 810,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-46",
+        "line": 817,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-47",
+        "line": 824,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-48",
+        "line": 831,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-49",
+        "line": 838,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-50",
+        "line": 845,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-51",
+        "line": 852,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-52",
+        "line": 859,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-53",
+        "line": 866,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-54",
+        "line": 873,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-55",
+        "line": 880,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-56",
+        "line": 887,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-57",
+        "line": 894,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-58",
+        "line": 901,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CARD-59",
+        "line": 908,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-1",
+        "line": 917,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-2",
+        "line": 924,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-3",
+        "line": 934,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-4",
+        "line": 941,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-5",
+        "line": 951,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-6",
+        "line": 958,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-7",
+        "line": 965,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-8",
+        "line": 972,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-9",
+        "line": 979,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-10",
+        "line": 986,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-11",
+        "line": 993,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-12",
+        "line": 1000,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-13",
+        "line": 1007,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-14",
+        "line": 1014,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-15",
+        "line": 1021,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-16",
+        "line": 1028,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-17",
+        "line": 1035,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-18",
+        "line": 1042,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-19",
+        "line": 1049,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-20",
+        "line": 1056,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HIST-21",
+        "line": 1063,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-1",
+        "line": 1072,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-2",
+        "line": 1079,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-3",
+        "line": 1089,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-4",
+        "line": 1096,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-5",
+        "line": 1107,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-6",
+        "line": 1114,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-7",
+        "line": 1121,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-8",
+        "line": 1128,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-9",
+        "line": 1135,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-10",
+        "line": 1142,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-11",
+        "line": 1149,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-12",
+        "line": 1156,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-13",
+        "line": 1163,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INS-14",
+        "line": 1170,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-1",
+        "line": 1179,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-2",
+        "line": 1190,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-3",
+        "line": 1201,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-4",
+        "line": 1210,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-5",
+        "line": 1222,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-6",
+        "line": 1234,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-7",
+        "line": 1244,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-8",
+        "line": 1251,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-9",
+        "line": 1258,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GLD-10",
+        "line": 1265,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-1",
+        "line": 1274,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-2",
+        "line": 1281,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-3",
+        "line": 1288,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-4",
+        "line": 1295,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-5",
+        "line": 1302,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-6",
+        "line": 1309,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-7",
+        "line": 1316,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-8",
+        "line": 1323,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-9",
+        "line": 1330,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-10",
+        "line": 1337,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-11",
+        "line": 1344,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-12",
+        "line": 1351,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-13",
+        "line": 1358,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-14",
+        "line": 1365,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-15",
+        "line": 1372,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-16",
+        "line": 1379,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-17",
+        "line": 1386,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-18",
+        "line": 1393,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-19",
+        "line": 1400,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-20",
+        "line": 1407,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-21",
+        "line": 1414,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SAVED-22",
+        "line": 1421,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "LAUNCH-1",
+        "line": 1430,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "LAUNCH-2",
+        "line": 1437,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PANEL-1",
+        "line": 1446,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PANEL-2",
+        "line": 1453,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PANEL-3",
+        "line": 1460,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-1",
+        "line": 1469,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-2",
+        "line": 1476,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-3",
+        "line": 1483,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-4",
+        "line": 1490,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-5",
+        "line": 1497,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-6",
+        "line": 1504,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-7",
+        "line": 1511,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-8",
+        "line": 1518,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-9",
+        "line": 1525,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-10",
+        "line": 1532,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-11",
+        "line": 1539,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-12",
+        "line": 1546,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-13",
+        "line": 1553,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-14",
+        "line": 1560,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-15",
+        "line": 1567,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-16",
+        "line": 1574,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-17",
+        "line": 1581,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-18",
+        "line": 1588,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-19",
+        "line": 1595,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-20",
+        "line": 1602,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-21",
+        "line": 1609,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-22",
+        "line": 1616,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-23",
+        "line": 1623,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-24",
+        "line": 1630,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-25",
+        "line": 1637,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-26",
+        "line": 1644,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-27",
+        "line": 1651,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-28",
+        "line": 1658,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-29",
+        "line": 1665,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-30",
+        "line": 1672,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-31",
+        "line": 1679,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-32",
+        "line": 1686,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SETTINGS-33",
+        "line": 1693,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-1",
+        "line": 1702,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-2",
+        "line": 1709,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-3",
+        "line": 1716,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-4",
+        "line": 1723,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-5",
+        "line": 1730,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-6",
+        "line": 1737,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-7",
+        "line": 1746,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-8",
+        "line": 1753,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-9",
+        "line": 1760,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-10",
+        "line": 1767,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-11",
+        "line": 1774,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-12",
+        "line": 1781,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-13",
+        "line": 1788,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-14",
+        "line": 1795,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-15",
+        "line": 1802,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-16",
+        "line": 1809,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-17",
+        "line": 1816,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-18",
+        "line": 1823,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-19",
+        "line": 1830,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-20",
+        "line": 1837,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TEST-21",
+        "line": 1844,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-1",
+        "line": 1853,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-2",
+        "line": 1860,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-3",
+        "line": 1867,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-4",
+        "line": 1874,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-5",
+        "line": 1881,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-6",
+        "line": 1888,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-7",
+        "line": 1895,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-8",
+        "line": 1902,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-9",
+        "line": 1909,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-10",
+        "line": 1916,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "SIM-11",
+        "line": 1923,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "STATE-1",
+        "line": 1932,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "STATE-2",
+        "line": 1939,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "STATE-3",
+        "line": 1946,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "STATE-4",
+        "line": 1953,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "COMBAT-1",
+        "line": 1962,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "COMBAT-2",
+        "line": 1969,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "COMBAT-3",
+        "line": 1976,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "COMBAT-4",
+        "line": 1983,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "COMBAT-5",
+        "line": 1990,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "COMBAT-6",
+        "line": 1997,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "COMBAT-7",
+        "line": 2004,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PROFILE-1",
+        "line": 2013,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-1",
+        "line": 2022,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-2",
+        "line": 2029,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-3",
+        "line": 2036,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-4",
+        "line": 2043,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-5",
+        "line": 2050,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-6",
+        "line": 2057,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-7",
+        "line": 2064,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-8",
+        "line": 2071,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-9",
+        "line": 2078,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "CAPTURE-10",
+        "line": 2085,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GROUPS-1",
+        "line": 2094,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GROUPS-2",
+        "line": 2101,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GROUPS-3",
+        "line": 2108,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GROUPS-4",
+        "line": 2115,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GROUPS-5",
+        "line": 2122,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GROUPS-6",
+        "line": 2129,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "GROUPS-7",
+        "line": 2136,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-1",
+        "line": 2145,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-2",
+        "line": 2152,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-3",
+        "line": 2159,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-4",
+        "line": 2167,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-5",
+        "line": 2174,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-6",
+        "line": 2181,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-7",
+        "line": 2188,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-8",
+        "line": 2195,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-9",
+        "line": 2202,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-10",
+        "line": 2209,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-11",
+        "line": 2216,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-12",
+        "line": 2223,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-13",
+        "line": 2230,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-14",
+        "line": 2237,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-15",
+        "line": 2244,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-16",
+        "line": 2251,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-17",
+        "line": 2258,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-18",
+        "line": 2265,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-19",
+        "line": 2272,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-20",
+        "line": 2279,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-21",
+        "line": 2286,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-22",
+        "line": 2293,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-23",
+        "line": 2300,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-24",
+        "line": 2307,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-25",
+        "line": 2314,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "PARTY-26",
+        "line": 2321,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-1",
+        "line": 2330,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-2",
+        "line": 2337,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-3",
+        "line": 2344,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-4",
+        "line": 2351,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-5",
+        "line": 2358,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-6",
+        "line": 2365,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-7",
+        "line": 2372,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-8",
+        "line": 2379,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-9",
+        "line": 2386,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-10",
+        "line": 2393,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-11",
+        "line": 2400,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-12",
+        "line": 2407,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-13",
+        "line": 2414,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-14",
+        "line": 2421,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-15",
+        "line": 2428,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-16",
+        "line": 2435,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-17",
+        "line": 2442,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-18",
+        "line": 2449,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-19",
+        "line": 2456,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-20",
+        "line": 2463,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-21",
+        "line": 2470,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-22",
+        "line": 2477,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-23",
+        "line": 2484,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-24",
+        "line": 2491,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-25",
+        "line": 2498,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-26",
+        "line": 2505,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-27",
+        "line": 2512,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-28",
+        "line": 2519,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-29",
+        "line": 2526,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-30",
+        "line": 2533,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-31",
+        "line": 2540,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "INSPECT-32",
+        "line": 2547,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WHOHOOK-1",
+        "line": 2556,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WHOHOOK-2",
+        "line": 2563,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WHOHOOK-3",
+        "line": 2570,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WHOHOOK-4",
+        "line": 2577,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "WHOHOOK-5",
+        "line": 2584,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-1",
+        "line": 2593,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-2",
+        "line": 2600,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-3",
+        "line": 2607,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-4",
+        "line": 2614,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-5",
+        "line": 2621,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-6",
+        "line": 2628,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-7",
+        "line": 2635,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-8",
+        "line": 2642,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-9",
+        "line": 2649,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-10",
+        "line": 2656,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-11",
+        "line": 2663,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-12",
+        "line": 2670,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-13",
+        "line": 2677,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-14",
+        "line": 2684,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-15",
+        "line": 2691,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-16",
+        "line": 2698,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-17",
+        "line": 2705,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-18",
+        "line": 2712,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "POPUP-19",
+        "line": 2719,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HOOKS-1",
+        "line": 2728,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HOOKS-2",
+        "line": 2735,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HOOKS-3",
+        "line": 2742,
+        "state": "retired",
+        "results": [
+          {
+            "label": null,
+            "value": "retired (2026-12-27, with the Retail client)",
+            "state": "retired",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HOOKS-4",
+        "line": 2749,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HOOKS-5",
+        "line": 2756,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HOOKS-6",
+        "line": 2763,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "HOOKS-7",
+        "line": 2770,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-1",
+        "line": 2779,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-2",
+        "line": 2786,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-3",
+        "line": 2793,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-4",
+        "line": 2800,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-5",
+        "line": 2807,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-6",
+        "line": 2814,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-7",
+        "line": 2821,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-8",
+        "line": 2828,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-9",
+        "line": 2835,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-10",
+        "line": 2842,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-11",
+        "line": 2849,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-12",
+        "line": 2856,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "TIP-13",
+        "line": 2863,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-1",
+        "line": 2872,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-2",
+        "line": 2879,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-3",
+        "line": 2886,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-4",
+        "line": 2893,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-5",
+        "line": 2900,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-6",
+        "line": 2907,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-7",
+        "line": 2914,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-8",
+        "line": 2921,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-9",
+        "line": 2928,
+        "state": "retired",
+        "results": [
+          {
+            "label": null,
+            "value": "retired (2026-12-27, with the Retail client)",
+            "state": "retired",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-10",
+        "line": 2935,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-11",
+        "line": 2942,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-12",
+        "line": 2949,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-13",
+        "line": 2956,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-14",
+        "line": 2963,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-15",
+        "line": 2970,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-16",
+        "line": 2977,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-17",
+        "line": 2984,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-18",
+        "line": 2991,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-19",
+        "line": 2998,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-20",
+        "line": 3005,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-21",
+        "line": 3012,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-22",
+        "line": 3019,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-23",
+        "line": 3026,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "UNITTIP-24",
+        "line": 3033,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "DIAG-1",
+        "line": 3042,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "DIAG-2",
+        "line": 3049,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "DIAG-3",
+        "line": 3056,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-27)",
+            "state": "cleared",
+            "date": "2026-12-27"
+          }
+        ],
+        "why": "no release tag"
+      },
+      {
+        "id": "DEGRADED-1",
+        "line": 3065,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "no release tag"
+      }
+    ],
+    "blocking": [],
+    "older_open": [],
+    "note": "States are releasing-§2's (cleared, failed, retired, blank) read from each Result line's opening words. B8 blocks on blocking (every Result line cleared or retired); W1 lists older_open. A check with no Result line is no-result-line; retired_mark says its id line marks it retired, which counts only once a `Result: retired` line records it."
+  },
+  "libka0s": {
+    "vendored": "1.146.0",
+    "line": "CLAUDE.md:57",
+    "newest": "1.146.0",
+    "current": true
+  },
+  "standard": {
+    "places": {
+      "toc_x_standard": true,
+      "readme_badge": true,
+      "claude_md": true
+    },
+    "quirks": [
+      {
+        "file": "docs/midnight-quirks.md",
+        "present": false,
+        "expected": false,
+        "stamp": null
+      },
+      {
+        "file": "docs/forever-quirks.md",
+        "present": true,
+        "expected": true,
+        "stamp": "2.146.1"
+      }
+    ],
+    "current": "2.146.1",
+    "stamps_current": true
+  },
+  "interface": {
+    "tocs": [
+      {
+        "file": "BetterWho.toc",
+        "numbers": [
+          16001
+        ],
+        "clients": [
+          "forever"
+        ]
+      }
+    ],
+    "readme_badges": [
+      {
+        "label": "Forever",
+        "version": "1.60.1",
+        "client": "forever"
+      }
+    ],
+    "badges_match": true,
+    "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
+  },
+  "version": {
+    "toc": "0.1.0",
+    "at_tag": null,
+    "readme_top": "0.1.0",
+    "readme_top_date": "unreleased"
+  },
+  "proposal": {
+    "level": null,
+    "version": null,
+    "note": "no release tag: the first version is the owner's (releasing-§2 terms)"
+  },
+  "hot_paths": {
+    "newest_bundle": null,
+    "base": null,
+    "files": [],
+    "note": "no release tag and no perf bundle: nothing to measure from"
+  },
+  "schema": {
+    "changed": null,
+    "note": "no release tag: B10 does not apply"
+  },
+  "screenshots": {
+    "last_commit_date": null,
+    "visual_candidates": []
+  },
+  "pkgmeta": {
+    "ignore": [
+      ".luacheckrc",
+      ".pkgmeta",
+      ".gitignore",
+      ".gitattributes",
+      "CLAUDE.md",
+      "DEPENDENCIES.md",
+      "docs",
+      "tests",
+      "tools",
+      "media/logos/*.png",
+      "media/logos/*.jpg",
+      "_dev",
+      "*.bak"
+    ]
+  },
+  "curseforge": {
+    "project_ids": {
+      "BetterWho.toc": "1909695"
+    },
+    "comments": {
+      "BetterWho.toc": null
+    },
+    "published": true,
+    "note": "published = a TOC carries ## X-Curse-Project-ID (toc-file-§1); not published: releasing-§2.B14 is n/a, citing the TOC's comment"
+  }
+}
