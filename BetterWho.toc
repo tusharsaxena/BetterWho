@@ -112,6 +112,9 @@ defaults\Statistics.lua
 # Modules
 # Conventional: NS.Store, the history store, read by the capture, /who and window modules at CALL time.
 modules\Store.lua
+# LOAD-BEARING: after modules\Store.lua (Store.__parts), read at FILE SCOPE; the walks over the whole history and
+# its size, stepped by the window's tabs and the export at CALL time.
+modules\StoreWalk.lua
 # LOAD-BEARING: after modules\Store.lua (Store.__parts), read at FILE SCOPE; Store.SetInspect, read by
 # modules\Inspect.lua at CALL time.
 modules\StoreInspect.lua
