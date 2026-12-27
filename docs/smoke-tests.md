@@ -39,7 +39,7 @@ theme, and a retired number is never reused.
 | POPUP-1..19 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
 | HOOKS-1..7 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
-| UNITTIP-1..24 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
+| UNITTIP-1..25 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
 | DIAG-1..3 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
@@ -3035,6 +3035,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Point at an inspected player with boss kills and professions. Then turn on *20-player raid bosses* under Tooltip > *Lines*.
 - **Expect:** PvE has "Dungeon bosses" and one "Raid bosses" over every size. Under *Primary professions* stands *Secondary professions* with Cooking, Fishing and First Aid. The size turned on has a line of its own as well.
+- **Result:**
+
+### UNITTIP-25
+
+- **Client:** WoW Forever
+- **Do:** Point at a known player with something waiting for Shift, then at one with only a rating. Compare with Loot History's and Search Master's tooltips.
+- **Expect:** A small gap under "Better Who" and the same one over "Hold Shift for N more", as in the other two; that line is a little smaller than the rest. Under a header with stars alone there is nothing. Never a whole blank line and never two gaps in a row.
 - **Result:**
 
 ## Diagnostics

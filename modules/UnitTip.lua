@@ -363,13 +363,14 @@ local function lay(rows, lines, withShift, last)
     return last
 end
 
-local function moreRow(n) return { left = L["Hold Shift for %d more"]:format(n), lt = "gtip.muted" } end
+-- The line that closes a block with something waiting for Shift: LibKa0s' key hint, the small gap over it.
+local function moreHint(n) return L["Hold Shift for %d more"]:format(n) end
 
--- The block's rows under its header: the lines, and what Shift would add.
+-- The block's rows under its header, and `hint`, what Shift would add.
 local function build(got, withShift)
     local rows = {}
     lay(rows, got.lines, withShift, nil)
-    if got.more > 0 and not withShift then rows[#rows + 1] = moreRow(got.more) end
+    if got.more > 0 and not withShift then rows.hint = moreHint(got.more) end
     return rows
 end
 
@@ -484,13 +485,18 @@ local function addMissing(tip, on, got, rows, full)
     end
     if #missing == 0 then return false end
     last = lay(add, missing, true, last)
-    if got.more > 0 and not full and on.got.more == 0 then add[#add + 1] = moreRow(got.more) end
+    -- the gap under the header, which a block of stars alone was drawn without
+    if not (on.rows[1] or on.rows.hint) then block:Gap(tip) end
     if not block:AppendRows(tip, add) then return false end
+    if got.more > 0 and not full and on.got.more == 0 then block:Hint(tip, moreHint(got.more)) end
     for _, line in ipairs(missing) do has[line.id] = true end
     has.section = last
     noteDrawn(tip, rows, got, full, has)
     return true
 end
+
+-- The header with no row under it: no gap of its own (nothing follows the stars alone, and the hint brings its own).
+local BARE = { gap = false }
 
 local function draw(tip, data, cfg)
     local key, p = personOf(tip, data)
@@ -501,8 +507,9 @@ local function draw(tip, data, cfg)
     local on = drawnOn(tip, key)
     if on then return addMissing(tip, on, entry.got, rows, full) end
     -- the header every tooltip block of ours has, LibKa0s' own; with stars alone nothing follows it
-    if not block:Header(tip, NS.Constants.BRAND_SHORT, entry.got.stars) then return false end
+    if not block:Header(tip, NS.Constants.BRAND_SHORT, entry.got.stars, not rows[1] and BARE or nil) then return false end
     if rows[1] then block:AppendRows(tip, rows) end
+    if rows.hint then block:Hint(tip, rows.hint) end
     block:Mark(tip, key)
     noteDrawn(tip, rows, entry.got, full, nil)
     counters.drawn = counters.drawn + 1
