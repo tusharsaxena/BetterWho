@@ -10,10 +10,10 @@ a history of every player sighting (from `/who` and the open world, one per play
 pruned after 30 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a full card on the game's player names and menus, a summary of each finished group to rate its players in,
 a few lines about the player you point at under the game's unit tooltip, and four tabs: Search (which also keeps the saved
 and recent searches), Guilds, History and Insights. Around them: the settings (General and eight feature
-pages), the slash commands, the launcher, test mode with its sample world, the simulator's four
+pages), the slash commands, the launcher, test mode with its sample world, the simulator's five
 scenarios and the diagnostics report.
 
-It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.145.0, vendored
+It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.147.0, vendored
 whole into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a
 degradation stub (library-stack-§7). Every read that depends on the client goes through `core/Compat.lua`
 (clients-§3, [compat-layer.md](compat-layer.md)).
@@ -65,7 +65,7 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   `modules/SimScenario.lua`) and the diagnostics sections (`modules/Diagnostics.lua`).
 
 `settings/` holds the schema, the slash dispatcher and the pages; `defaults/` the one defaults tree and
-the per-client capital cities and statistics; `locales/` the enUS strings. Load order and every file's job:
+the per-client capital cities and statistics, and the facts the cards add (`defaults/Facts.lua`); `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md).
 
 ## Settings Schema
@@ -234,7 +234,7 @@ Frozen and generated material is out of the map and named once per directory (do
 
 ### Files over the 1500-line cap
 
-Nothing is over the cap today. On notice, between 1000 and 1500 lines (2026-12-27): `tests/test_card.lua`, `modules/Store.lua`, `modules/SearchTab.lua`, `modules/GuildsTab.lua`, `core/Compat.lua`, `modules/CardView.lua`, `modules/HistoryView.lua`, `tests/test_partyrun.lua`.
+Nothing is over the cap today. On notice, between 1000 and 1500 lines (2026-12-27): `tests/test_card.lua`, `modules/Store.lua`, `modules/SearchTab.lua`, `modules/GuildsTab.lua`, `core/Compat.lua`, `modules/CardView.lua`, `modules/HistoryView.lua`, `locales/enUS.lua`, `tests/test_partyrun.lua`, `tests/test_unittip.lua`.
 The store's walks, its writes of inspects, statistics and the player's own words, and its clean-up already live in the other
 `modules/Store*.lua` files, and the Search tab's start page in `modules/SearchStart.lua`. The counts are
 the automated-test record's ([automated-tests/RESULTS.md](automated-tests/RESULTS.md)).

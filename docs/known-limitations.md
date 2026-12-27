@@ -276,7 +276,7 @@ spill rule).
   known to the client; it asks for what it lacks, some 80 at a time, so the colors can come a few seconds after the window. A simulation never shows another player's own picture.
 - See talents (feedback 5, `modules/TalentLink.lua`) opens the game's own talent window only for a stored build of the
   version this client reads, read with or after the points on the card, and outside a fight. In a fight, in test mode, after a patch
-  that changes the format, and for someone last inspected before this version it opens Better Who's own window instead.
+  that changes the format or the talent trees, and for someone last inspected before this version it opens Better Who's own window instead.
   The game's window does not close with the card, and Better Who cannot tell when it is open.
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
   search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
@@ -286,8 +286,8 @@ spill rule).
   second look takes over the open one. Every card opens at the screen's center (feedback 6); where it is dragged holds only while
   it shows that person, and *Reset position* centers an open one. It hangs from its top, so a player with more to
   show makes it taller downward. It is 560 wide, its blocks two abreast, for anyone but a stranger, whose card is 400, and one that widens as the
-  first sighting lands, or taller as the inspect does, is moved when it would leave the screen (one never dragged is centered again), unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
-  on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
+  first sighting lands, or taller as the inspect does, is moved when it would leave the screen (one never dragged is centered again), unless it is being dragged. It opens from Blizzard's chat and unit menus, and also from the window
+  card's Pop out and a party summary row, but stands by itself, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
   hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window), raised in it each time a card is asked for; a window of a higher layer (a dialog, a
   full-screen window) still covers it. It has the window card's sections
@@ -312,7 +312,7 @@ spill rule).
 
 - The History tab (builder's calls, BW-HIST; one row a player from feedback 2): a row is the player's newest
   sighting that passes the filters, so a zone filter shows when they were last seen *there*, at the level they had.
-  Older sightings are not listed anywhere one by one; the row menu's *Delete the sighting of …* deletes the one
+  The tab does not list older sightings one by one (the card's Interactions and Whereabouts windows do); the row menu's *Delete the sighting of …* deletes the one
   shown, and the next newest takes its place. A view saved while the list could be grouped by player opens
   ungrouped. Source and Seen by have columns only when all of them fit. At the least window size the Zone column holds a zone's
   name and the sub-zone is cut; the row's tooltip has it, and a wider window gives Zone its room first. Stars given
@@ -432,8 +432,8 @@ spill rule).
   real planner splits it; each step sends the runner's next query and fires the reply the server would
   send for the query actually sent. `guild` searches the player's own guild, whose list comes at the next step, then
   another guild with `/who`, whose second query gets no reply. A step's query skips the gap on the session's own clock. `world` is a nameplate burst in a town outside the capitals (twelve
-  new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone). `group` is a
-  Deadmines run (a group forms, enters, the tank is inspected, one member whispers and one trades, the group
+  new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone, a crowd in a capital that is left out by default, one player inspected, and a sample tooltip). `group` is a
+  Deadmines run (a group forms, enters, the tank is inspected, a ready check finds the healer too far away, who is inspected once closer, one member whispers and one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72
   minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches

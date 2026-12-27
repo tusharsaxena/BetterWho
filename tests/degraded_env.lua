@@ -6,7 +6,7 @@ return function()
     Loader.addonName = "BetterWho"
     local mocks2, NS2 = buildMocks(), {}
     -- The kit's AceDB fake resolves a SavedVariables NAME against the real _G, so the last fresh
-    -- instance's saved tables (tests/loader.lua) would otherwise be adopted by this load.
+    -- instance's saved tables (tests/_kit/loader.lua) would otherwise be adopted by this load.
     _G.BetterWhoDB, _G.BetterWhoPerfDB = nil, nil
     -- The stubs' chat lines go to the recorder, not the terminal running the suite.
     mocks2.__quiet = {}

@@ -20,7 +20,7 @@ report and the dump out of the panel.
 
 ## Capture index
 
-No capture has been taken yet. Nobody has played the addon, so there is nothing to record.
+No capture has been taken yet. The owner waived it for the first release (2026-12-27); one is owed after it.
 
 | Stamp | Addon version | Label | What it measured | Bundle |
 |---|---|---|---|---|

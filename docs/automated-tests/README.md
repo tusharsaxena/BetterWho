@@ -10,7 +10,7 @@ then rolls the run into `RESULTS.md`, one file overwritten in place whose git hi
 ~/.claude/dev-copilot/bin/ka0s-bounded bash tests/_kit/run-automated-tests.sh --suite lint --suite tests --no-bundle
 ```
 
-Better Who ships on both clients, so the runner's tests suite runs both kit profiles. The second form
+Better Who ships on WoW Forever only, so the runner's tests suite runs the Forever kit profile (`tests/client_pin.lua`). The second form
 is the commit gate's shape and writes nothing.
 
 ## What gates, and what only records
