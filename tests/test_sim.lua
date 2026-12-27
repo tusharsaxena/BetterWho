@@ -319,13 +319,12 @@ test("testsim_talent_source: a tree is its own group on WoW Forever, its own cur
     local key, set = NS.SampleTalents.Set(p.classFile, p.specID)
     assertEqual(src.key .. "/" .. src.build .. "/" .. src.config, key .. "/sample/0")
     assertEqual(src.grouped, T.forever)
+    -- red under: a hero tree given a currency, or a group on Retail
+    local kinds = T.forever and { { group = 1 }, { group = 2 }, { group = 3 } } or { { currency = 1 }, { currency = 2 }, { sub = 3 } }
     local ids, ranks = {}, NS.SampleTalents.Ranks(set, trees)
     for i, tree in ipairs(src.trees) do
         assertEqual(tree.name .. tree.icon, trees[i].name .. trees[i].icon)
-        -- red under: a hero tree given a currency, or a group on Retail
-        assertEqual(tree.group, T.forever and i or nil)
-        assertEqual(tree.currency, ({ not T.forever and 1 or nil, not T.forever and 2 or nil })[i])
-        assertEqual(tree.sub, not T.forever and i == 3 and 3 or nil)
+        for _, field in ipairs({ "group", "currency", "sub" }) do assertEqual(tree[field], kinds[i][field], field) end
         for _, n in ipairs(set[i]) do
             ids[#ids + 1] = n.id
             assertEqual(NS.Compat.InspectNodeCurrency(0, n.id), i)

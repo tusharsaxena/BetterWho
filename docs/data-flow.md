@@ -154,7 +154,7 @@ that, or with no stamp, unasked.
 `modules/PartySummary.lua` opens the window, or with *Show as* on *Small notice* a LibKa0s toast for 15 seconds
 whose click opens it. It lists those with no stars first, then by name, and that order stays while it is open. Stars,
 tags and the note are saved at once through the store (`SetRating`, `AddTag`, `RemoveTag`, `SetNote`), so **Close**
-only closes. A click on a name opens the popup card. `/bwho party` (`PartySummary.Reopen`) opens the session's last
+only closes. A click on a name opens the full card. `/bwho party` (`PartySummary.Reopen`) opens the session's last
 one again, in combat too, or test mode's sample.
 
 **What is being typed** is never lost. A tag's words stay with their person as the list scrolls or a row goes. The
@@ -314,7 +314,7 @@ one) in which one `CHAT_MSG_SYSTEM` filter drops the chat's `/who` result lines 
 from the client's own GlobalStrings. The list's OnShow with `hooks.whoFrame` on opens Better Who
 docked beside the list's window (`NS.Window.DockBeside`); the dock is never saved.
 
-## The popup card's ways in
+## The full card's ways in
 
 `modules/Hooks.lua` (spec §3.2 to §3.5; the taint reasoning in [taint.md](taint.md)). Every hook
 turns a name into a person key (`NS.Store.Key`) and calls `NS.Popup.Show(key)` (`modules/Popup.lua`; the main
@@ -348,7 +348,7 @@ Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: every 
 registration dropped, the sim stopped and its panel closed, test mode ended, the window hidden, and
 the open group entries stamped (`NS.Store.StampGroups`) and the session's open set forgotten, the party
 summary closed and the group it followed stamped, the unit tooltip's post call taken out and its kept lines dropped, and
-Blizzard's Who list given its `WHO_LIST_UPDATE` back, the chat filter taken out (the typed `/who` passes straight to Blizzard). The
+Blizzard's Who list given its `WHO_LIST_UPDATE` back, the chat filter taken out (the typed `/who` is sent to the game as typed, never through Blizzard's handler). The
 stand-up replays the bus record and re-registers from current state (slash-commands-§7).
 
 ## Test mode and the simulator
@@ -356,7 +356,7 @@ stand-up replays the bus record and re-registers from current state (slash-comma
 `/bwho test` turns test mode on: `NS.TestData.Enter` builds the sample world into a scratch root,
 lays it over the store (`NS.Store.Overlay`) and a sample search over the runner (`NS.WhoRunner.Preview`),
 and says `PERSON_UPDATED(nil)`, so every tab re-reads; the window opens with the test strip under its
-title bar. The popup card and the windows over the cards show the same strip while they are open
+title bar. The full card and the windows over the cards show the same strip while they are open
 (`NS.Window.AddStrips`, `ShowStrips`). The capture engine (`Record`, `SetInspect`, the group writes, `Prune`) keeps writing the
 real root underneath. Combat, the stand-down, a second `/bwho test` or a real
 player opened from chat or a menu ends it: `NS.TestData.Exit` takes
@@ -387,7 +387,7 @@ Raider.IO, else the person's own `mplus`.
 whereabouts, the note) and `modules/CardSections.lua` stacks them in one order for both cards: the gear, the
 talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
-out; `modules/Popup.lua` in the popup, its own Open full card among the actions. Both write only through the store's setters
+out; `modules/Popup.lua` in the popup, its own Open in History among the actions. Both write only through the store's setters
 (`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
 `NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note still being typed is
 saved to the person it was typed for when the card shows someone else or goes away, and before test mode

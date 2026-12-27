@@ -4,10 +4,10 @@
 |---|---|
 | Ka0s Better Who (landing) | The logo, the tagline and the slash commands |
 | General | Master controls, the window fade, the skin and the key bindings |
-| Capture | Where sightings are recorded: the three Record switches, who counts in capital cities, the sighting cooldown, the never-record zones |
+| Capture | Where sightings are recorded: the two Record switches, who counts in capital cities, the sighting cooldown, the never-record zones |
 | Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
 | Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
-| Hooks | The popup card's ways in: shift-click, the two menu entries, Retail's applicant button |
+| Hooks | The full card's ways in: shift-click, the two menu entries, Retail's applicant button |
 | Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
 | Tooltip | What the game's unit tooltip adds about a player: when it shows, and which lines |
 | Recruit | The recruit message the Guilds tab's Whisper types |
@@ -19,7 +19,7 @@
 - **Ka0s Better Who**: the landing page (options-ui-§5).
 - **General**
   - *Master controls*: Enable Ka0s Better Who, Scale, Opacity, Lock frame, Minimap button, Test mode,
-    Sim mode, Debug console; then Reset position (the window, the popup card and the party summary) and Reset all settings.
+    Sim mode, Debug console; then Reset position (the window, the full card and the party summary) and Reset all settings.
   - *Window*: Fade windows, Fade in, Fade out (options-ui-§24).
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
   - *Keybindings*: Toggle Better Who window, Look up your target (`NS.BINDINGS`, `modules/Window.lua`).
@@ -42,7 +42,7 @@
     open world is off), Read statistics when inspecting (`capture.statistics`, grayed the same way), Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
     automatically is off).
 - **Hooks**
-  - *Popup card*: Shift-click a name in chat (`hooks.shiftClick`), Show Better Who on chat name menus
+  - *Full card*: Shift-click a name in chat (`hooks.shiftClick`), Show Better Who on chat name menus
     (`hooks.chatMenu`), Show Better Who on unit menus (`hooks.unitMenu`), Show the applicant look-up
     button (`hooks.applicant`, Retail only: the row carries `clients = { "retail" }`). Each calls
     `NS.Hooks.Sync`.
@@ -87,7 +87,7 @@
 - The spec's six pages, and the two the party summary and the unit tooltip added (#6, #5), are sidebar pages, each with its own tab strip, so a player finds a subject by
   its page name.
 - *Replace /who output* and *Open beside the Who list* sit on the Search page, beside the search's own
-  reply timeout: both change what a typed `/who` does. The Hooks page holds the popup card's four ways in.
+  reply timeout: both change what a typed `/who` does. The Hooks page holds the full card's four ways in.
 - Two knobs became settings in this item, each defaulting to the literal it replaced (options-ui-§26):
   *Reply timeout* (`NS.WhoRunner.TIMEOUT`, 5 seconds; the shift-click's wait, `NS.Hooks.REPLY_WINDOW`,
   stays the timeout plus 2) and *Re-inspect delay* (`NS.Inspect.TTL`, 3600 seconds). Both are cached
