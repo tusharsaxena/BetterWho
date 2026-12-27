@@ -1876,14 +1876,14 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho sim start world` and let it play; watch the History tab.
 - **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, who asks for a duel, the mouseover, whom you invite (nobody is really asked), one level-up (marked in History), the same player in another guild, and six in another zone. Then one of the town's players is inspected and a sample of the game's tooltip shows them with Better Who's gear line, though they were just met. The last step shows the tooltip of the one who leveled up. The duel and the invite are on those two players' cards. After `/bwho sim stop` none of them is in your history.
-- **Result:**
+- **Result:** owner reported pass (2026-12-28)
 
 **SIM-5.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho sim start group` and let it play; open a member's card.
 - **Expect:** Four members get a group entry named The Deadmines, the tank's card shows Gear after the inspect step, the tank's Interactions show the invite you got, the healer shows one talk with a whisper each way and the mage one trade, and every entry closes when the group breaks up. The last step shows a sample of the game's tooltip over the window with the tank and Better Who's lines, gone when the simulation stops. After the stop none of it is in your history. Try Purge history… during the run: it refuses with one line.
-- **Result:**
+- **Result:** owner reported pass (2026-12-28)
 
 **SIM-6.**
 
@@ -3042,7 +3042,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Point at a known player with something waiting for Shift, then at one with only a rating. Compare with Loot History's and Search Master's tooltips.
 - **Expect:** A small gap under "Better Who" and the same one over "Hold Shift for N more", as in the other two; that line is a little smaller than the rest. Under a header with stars alone there is nothing. Never a whole blank line and never two gaps in a row.
-- **Result:**
+- **Result:** owner reported pass (2026-12-28)
 
 ## Diagnostics
 
