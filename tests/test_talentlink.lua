@@ -35,6 +35,10 @@ local function fresh(fn)
             if w.noTemplate then error("Couldn't find inherited node: " .. template) end
             local f = real.create(kind, name, parent, nil, ...)
             local made = { frame = f, scripts = {}, keys = {} }
+            f:SetScript("OnHyperlinkEnter", function() error("the template's own hover ran") end)
+            f:SetScript("OnHyperlinkLeave", function() error("the template's own hover ran") end)
+            local all = f.SetAllPoints
+            rawset(f, "SetAllPoints", function(self, on, ...) made.over = on; return all(self, on, ...) end)
             for k in pairs(f) do made.keys[k] = true end
             for _, how in ipairs({ "SetScript", "HookScript" }) do
                 local was = f[how]
@@ -93,7 +97,10 @@ test("talentlink_text: with a build kept, See talents is the game's own link to 
     -- in the button's place, inside the section, so it scrolls and is cut with the card
     local e = TL.Of(section())
     assertEqual(e.frame:GetParent(), section())
-    assertEqual(e.frame:GetWidth(), section().link:GetWidth())
+    -- red under: the link placed anywhere but over the button
+    local over
+    for _, made in ipairs(w.made) do if made.frame == e.frame then over = made.over end end
+    assertEqual(over, section().link)
 end))
 
 test("talentlink_click: no code of the addon is on the link's click, and nothing is written on its frame", fresh(function(w)
