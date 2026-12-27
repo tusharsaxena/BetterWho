@@ -367,6 +367,20 @@ test("keep_less_declined: the question a newer one puts away starts no count, an
     w.known("the group still keeps this one")
 end)
 
+test("keep_less_damaged: a stored rule of the wrong type is measured as its default, and asks", function()
+    for path, bad in pairs({ [MIN] = "1", [GROUPED] = "yes" }) do
+        local w = startKept()
+        w.NS.db.global.retention.keep[path:match("[^%.]+$")] = bad
+        w.NS.PageRows.ApplyCache()
+        w.set(path, path == MIN and 3 or false)
+        -- red under: text taken for a value nothing is less than, and Zul deleted unasked
+        assertTrue(w.m.__popup(KQ) ~= nil, path)
+        w.answerKept(false)
+        w.prune()
+        w.known(path)
+    end
+end)
+
 test("keep_less_clean_up: the capital clean-up's question goes when a rule changes under it", function()
     local w = start()
     w.set(OFTEN, true)

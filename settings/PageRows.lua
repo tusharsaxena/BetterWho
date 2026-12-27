@@ -86,7 +86,11 @@ function PR.ApplyCache()
         if not NS.Inspect.IsAuto() then NS.Inspect.DropAutomatic() end
     end
     for _, path in ipairs(RETENTION) do
-        if not asks[path] then confirmed[path] = NS.GetSetting(path) end
+        if not asks[path] then
+            -- a damaged one counts as its default, as modules/StoreKeep.lua reads it
+            local value, row = NS.GetSetting(path), NS.FindSchemaRow(path)
+            confirmed[path] = row and type(value) ~= type(row.default) and row.default or value
+        end
     end
     applyUnitTip()
 end

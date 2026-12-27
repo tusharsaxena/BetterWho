@@ -64,7 +64,7 @@ Total.
 - settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
 - retention texts: what keeps a player is a rating, a note or a tag the player added
 
-### test_retention.lua (21)
+### test_retention.lua (22)
 
 - retention_two_limits: a second question declines the first, and answers only for itself
 - retention_same_limit_twice: Yes keeps the newest value, No the one confirmed before either
@@ -85,6 +85,7 @@ Total.
 - keep_less_two_rules: a question is counted again once another rule goes, and Yes deletes what it says
 - keep_less_while_counting: rules turned off, or days accepted, before a count ends start it again
 - keep_less_declined: the question a newer one puts away starts no count, and the newer one is answered
+- keep_less_damaged: a stored rule of the wrong type is measured as its default, and asks
 - keep_less_clean_up: the capital clean-up's question goes when a rule changes under it
 - keep_less_defaults: Defaults asks when the defaults keep fewer, and not otherwise
 
@@ -1456,7 +1457,7 @@ Total.
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
 | test_settings.lua | 34 |
-| test_retention.lua | 21 |
+| test_retention.lua | 22 |
 | test_locale.lua | 6 |
 | test_database.lua | 10 |
 | test_bus.lua | 3 |
@@ -1532,4 +1533,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1206** |
+| **Total** | **1207** |

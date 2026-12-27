@@ -155,7 +155,7 @@ local keptLine, keptText, keptPage
 -- Count who is kept again, into the line while it is drawn (NS.StoreKeep.Count, a slice a frame).
 local function countKept()
     keptText = nil
-    if not keptLine or keptPage and not keptPage:IsShown() then return end   -- the next show counts
+    if not keptLine or keptPage and not keptPage:IsVisible() then return end   -- the next show counts
     NS.StoreKeep.Count(function(kept, people)
         keptText = PR.KeptText(kept, people)
         if keptLine then keptLine:SetText(keptText) end
