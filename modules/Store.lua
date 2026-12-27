@@ -468,12 +468,25 @@ end
 
 -- ── the record ───────────────────────────────────────────────────────────────────────────────
 
+local held = {}   -- a retention limit's name -> the confirmed value, while a lower one is being asked about
+
+--- Go by `value` for the retention limit `name` (sightingsDays, peopleDays, perPerson) whatever is stored, or
+--- with nil by the stored one again. settings/PageRows.lua holds a limit while its question is open, so neither
+--- the prune nor a new sighting deletes by a value nobody confirmed.
+--- @param name string
+--- @param value number|nil
+function Store.HoldLimit(name, value) held[name] = value end
+
+local function limit(ret, name)
+    return held[name] or ret[name] or NS.defaults.global.retention[name]
+end
+
 local function config()
     local p, g = NS.db and NS.db.profile, NS.db and NS.db.global
-    local d, dr = NS.defaults.profile, NS.defaults.global.retention
-    local cap, ret = p and p.capture or d.capture, g and g.retention or dr
-    return cap.cooldown or d.capture.cooldown, ret.sightingsDays or dr.sightingsDays,
-        ret.peopleDays or dr.peopleDays, ret.perPerson or dr.perPerson
+    local d = NS.defaults.profile
+    local cap, ret = p and p.capture or d.capture, g and g.retention or NS.defaults.global.retention
+    return cap.cooldown or d.capture.cooldown, limit(ret, "sightingsDays"), limit(ret, "peopleDays"),
+        limit(ret, "perPerson")
 end
 
 -- A person with every fact a /who row and a sighting give is sixteen fields, which is one table size: a

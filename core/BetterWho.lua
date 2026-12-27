@@ -220,6 +220,9 @@ function addon:OnInitialize()
         NS.Debug("Set", "reset profile '%s' to defaults", db:GetCurrentProfile())
         reloadProfile()
     end)
+    -- A logout or /reload with a shorter retention still being asked about counts as No. AceDB's own event, not a
+    -- PLAYER_LOGOUT row: it comes before the save while the addon is disabled too, with no event of ours registered.
+    db.RegisterCallback(addon, "OnDatabaseShutdown", function() NS.PageRows.DeclineOpen() end)
     NS.ApplySkinChoice()
     NS.RegisterSlash()
     NS.CreateOptionsPanel()     -- eager category, lazy body (options-ui-§1, §5)

@@ -75,7 +75,8 @@
     else asks with the numbers (`BETTERWHO_CLEAN_PLATES`), and prints what it removed; the press and the accept
     refuse in combat, in test mode, in a simulation and while one is still working. A row change that lowers a
     retention asks first (`BETTERWHO_SHORTEN`): Yes starts the chunked prune, No or Escape writes the
-    last confirmed value back. The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
+    last confirmed value back, and so do a question about another limit, a Yes in combat, turning the addon off
+    and a logout or `/reload`; until the answer, `NS.Store` keeps to the confirmed value (`Store.HoldLimit`). The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
     would lower a retention, and refuses in combat on the press and the accept; one that only raises
     or keeps them resets at once. Reset all settings asks its own confirmation. Either bulk write then
     starts the prune. Purge history… confirms (`BETTERWHO_PURGE`), takes the recent searches too, keeps ratings, notes, tags and saved searches, and refuses in combat on the press and the accept.

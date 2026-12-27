@@ -22,8 +22,11 @@ local _, NS = ...
 -- A SHORTER RETENTION ASKS (BETTERWHO_SHORTEN). Lowering Keep sightings for, Keep people for or
 -- Maximum sightings per person deletes history at the next prune, so a row change that lowers one
 -- asks first: Yes starts the prune now, No (or Escape) writes the last confirmed value back through
--- the seam. A bulk write (a page's Defaults, Reset all settings) never asks here; it starts the
--- prune. Each has its own confirmation first: the Data page's Defaults asks (BETTERWHO_DATA_DEFAULTS,
+-- the seam. The library stores the value before the answer, so while the question is open NS.Store goes by
+-- the confirmed one (Store.HoldLimit), and every way out but Yes counts as No: another limit's question, a Yes
+-- in combat, the addon turned off, a logout or /reload (core/BetterWho.lua). Each question carries its own
+-- record as the dialog's data, for the client hides a visible dialog before it shows the name again.
+-- A bulk write (a page's Defaults, Reset all settings) never asks here; it starts the prune. Each has its own confirmation first: the Data page's Defaults asks (BETTERWHO_DATA_DEFAULTS,
 -- settings/Pages.lua) whenever PR.DefaultsShortens says it would lower a retention, and Reset all
 -- settings always asks. Raising a value deletes nothing and asks nothing.
 --
@@ -55,6 +58,7 @@ local function off(path) return NS.GetSetting(path) == false end
 
 local RETENTION = { "global.retention.sightingsDays", "global.retention.peopleDays", "global.retention.perPerson" }
 local confirmed = {}   -- path -> the retention value last confirmed (account-wide, re-read on every profile event)
+local asks = {}        -- path -> the open question about it, { path, value, old }; its value is not confirmed
 
 -- The unit tooltip re-reads its settings (modules/UnitTip.lua).
 local function applyUnitTip()
@@ -73,7 +77,9 @@ function PR.ApplyCache()
         NS.Inspect.NEARBY_ON = not (off("capture.inspectNearby") or off("capture.inspect") or off("capture.world"))
         if not NS.Inspect.IsAuto() then NS.Inspect.DropAutomatic() end
     end
-    for _, path in ipairs(RETENTION) do confirmed[path] = NS.GetSetting(path) end
+    for _, path in ipairs(RETENTION) do
+        if not asks[path] then confirmed[path] = NS.GetSetting(path) end
+    end
     applyUnitTip()
 end
 
@@ -139,9 +145,6 @@ end
 
 -- ── a shorter retention asks (BETTERWHO_SHORTEN) ─────────────────────────────────────────────
 
-local pending     -- { path, value, old } while the confirmation is up
-local restoring = false
-
 local function prune()
     if NS.Capture and NS.Capture.SchedulePrune then NS.Capture.SchedulePrune(0) end
 end
@@ -158,35 +161,63 @@ StaticPopupDialogs.BETTERWHO_SHORTEN = {
     timeout      = 0,
     whileDead    = true,
     hideOnEscape = true,
-    OnAccept     = function() PR.AcceptShorten() end,
+    OnAccept     = function(_, ask)
+        -- The popup sits at DIALOG, above the page's combat cover, so the accept asks too; refused is No.
+        if refusedInCombat("shorten", "history") then return PR.DeclineShorten(ask) end
+        PR.AcceptShorten(ask)
+    end,
     -- No, Escape and a dialog pushed off screen all end here: anything not accepted is declined.
-    OnHide       = function() PR.DeclineShorten() end,
+    OnHide       = function(_, ask) PR.DeclineShorten(ask) end,
 }
 
+local function limitName(path) return path:match("[^%.]+$") end
+
+local function open(ask)
+    asks[ask.path] = ask
+    NS.Store.HoldLimit(limitName(ask.path), ask.old)
+end
+
+-- Close `ask`. True once, and only for the newest question about its limit.
+local function take(ask)
+    if not ask or asks[ask.path] ~= ask then return false end
+    asks[ask.path] = nil
+    NS.Store.HoldLimit(limitName(ask.path), nil)
+    return true
+end
+
 --- Yes: keep the shorter value and start the prune.
-function PR.AcceptShorten()
-    local p = pending
-    pending = nil
-    if not p then return end
-    confirmed[p.path] = p.value
+--- @param ask table the question's record
+function PR.AcceptShorten(ask)
+    if not take(ask) then return end
+    confirmed[ask.path] = ask.value
     prune()
 end
 
---- No: write the last confirmed value back through the seam.
-function PR.DeclineShorten()
-    local p = pending
-    pending = nil
-    if not p then return end
-    restoring = true
-    NS.SetByPath(p.path, p.old)
-    restoring = false
+--- No: write the last confirmed value back through the seam, and have an open page read it.
+--- @param ask table the question's record
+function PR.DeclineShorten(ask)
+    if not take(ask) then return end
+    NS.SetByPath(ask.path, ask.old)   -- no lower than the confirmed value, so it asks nothing
+    if NS.Helpers.RefreshScalars then NS.Helpers.RefreshScalars() end
 end
 
---- Whether restoring the Data page's defaults would lower a retention (and so delete history).
+--- Answer every open question No and take the dialog down.
+function PR.DeclineOpen()
+    for _, path in ipairs(RETENTION) do
+        if asks[path] then
+            PR.DeclineShorten(asks[path])
+            StaticPopup_Hide("BETTERWHO_SHORTEN")
+        end
+    end
+end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() PR.DeclineOpen() end
+
+--- Whether restoring the Data page's defaults would lower a retention (and so delete history), measured from
+--- the confirmed value while a lower one is being asked about.
 --- @return boolean
 function PR.DefaultsShortens()
     for _, path in ipairs(RETENTION) do
-        local row, value = NS.FindSchemaRow(path), NS.GetSetting(path)
+        local row, value = NS.FindSchemaRow(path), asks[path] and asks[path].old or NS.GetSetting(path)
         if row and type(value) == "number" and type(row.default) == "number" and value > row.default then
             return true
         end
@@ -194,19 +225,28 @@ function PR.DefaultsShortens()
     return false
 end
 
+-- A value that asks nothing: it is the confirmed one, and a question still open about its limit is settled.
+local function settle(path, value)
+    confirmed[path] = value
+    if take(asks[path]) then StaticPopup_Hide("BETTERWHO_SHORTEN") end
+end
+
 local function retentionChanged(path)
     return function(value)
-        if restoring then return end
         local old = confirmed[path]
+        local lower = type(old) == "number" and type(value) == "number" and value < old
         local inBulk = NS.SchemaRuntime.InBulk and NS.SchemaRuntime.InBulk()
-        if type(old) ~= "number" or type(value) ~= "number" or value >= old or inBulk
-            or type(StaticPopup_Show) ~= "function" then
-            confirmed[path] = value
-            if type(old) == "number" and type(value) == "number" and value < old then prune() end
+        if not lower or inBulk or type(StaticPopup_Show) ~= "function" then
+            settle(path, value)
+            if lower then prune() end
             return
         end
-        pending = { path = path, value = value, old = old }
-        StaticPopup_Show("BETTERWHO_SHORTEN", retentionLabel(path), tostring(value))
+        local ask = { path = path, value = value, old = old }
+        open(ask)
+        -- No dialog to spare: nobody can say Yes.
+        if not StaticPopup_Show("BETTERWHO_SHORTEN", retentionLabel(path), tostring(value), ask) then
+            PR.DeclineShorten(ask)
+        end
     end
 end
 

@@ -132,6 +132,7 @@ Kit.run{
         "test_loadorder",
         "test_schema",
         "test_settings",
+        "test_retention",
         "test_locale",
         "test_database",
         "test_bus",

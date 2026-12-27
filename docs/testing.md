@@ -29,6 +29,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
 | `test_schema` | every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
 | `test_settings` | the eight feature pages (Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data): each row's default, range and effect, the zone list, the confirms, Purge history…, the readout, the Party Summary and Tooltip rows' layout, graying and choices, and the tooltip's re-read |
+| `test_retention` | the question a shorter retention asks: two limits, one limit twice, Defaults, combat, a logout, the addon turned off, and no deletion before the answer |
 | `test_locale` | enUS carries every routed key and nothing the addon's files no longer read |
 | `test_database` | the migration runner, the store's own name, the per-client default skin |
 | `test_bus` | the message catalog |
