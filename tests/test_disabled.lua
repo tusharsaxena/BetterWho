@@ -497,6 +497,12 @@ local READS = {
         i.HistoryTab.ToggleGroup("RUNT")
     end, function(i) return i.HistoryTab.Loading() end },
     { "the figures", function(i) i.MainWindow.Open("insights") end, function(i) return i.InsightsTab.Loading() end },
+    { "the guilds", function(i) i.MainWindow.Open("guilds") end, function(i) return i.GuildsTab.Loading() end },
+    { "a guild's detail", function(i, m)
+        i.MainWindow.Open("guilds")
+        settle(m)
+        i.GuildsTab.Select("RUNT")
+    end, function(i) return i.GuildsTab.Loading() end },
 }
 
 for _, read in ipairs(READS) do
@@ -527,7 +533,7 @@ for _, read in ipairs(READS) do
 end
 
 test("disabled 4f: a read that waits out a fight does not wake once the addon is off", function()
-    for _, tab in ipairs({ "history", "insights" }) do
+    for _, tab in ipairs({ "history", "insights", "guilds" }) do
         local iNS, m = lone()
         iNS.Store.CHUNK_PEOPLE = 1
         m.InCombatLockdown = function() return true end

@@ -15,6 +15,7 @@
 | Event | Handler | Why |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat stops a simulation, then ends test mode |
+| `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED` | `addon:OnReadsFight`, `addon:OnReadsFightOver` | The tabs' large reads wait out a fight; an open window repaints at both edges (`modules/Reads.lua`) |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnCaptureNameplate` | A player's nameplate is a sighting (`modules/Capture.lua`) |
 | `NAME_PLATE_UNIT_REMOVED` | `addon:OnCapturePlateGone` | The player of that nameplate was near until now: their encounter lasts to here (`modules/StoreEncounter.lua`) |
 | `PLAYER_TARGET_CHANGED` | `addon:OnCaptureTarget` | The player's target, when another player |
@@ -404,7 +405,7 @@ its card is in closes or folds (`NS.Modal.OwnerGone`).
 Player, Lvl, Race, Class, Guild, Zone (the sub-zone after it), Rating (your stars), Seen (the lifetime count), Info (an eye once
 inspected) and, in a window wide enough for both, Source and Seen by, the last in the class color `NS.Store.CharClass` has for that
 character. It reads every sighting through `NS.HistoryView.NewGather`, which steps
-`NS.Store.Walker` one slice a frame (`NS.Store.CHUNK_MS`, `C_Timer.After` between slices), marks each
+`NS.Store.Walker` one slice a frame (*How a tab reads*, below), marks each
 level-up before the filters, keeps each player's newest sighting the live view's filters pass, counts the rest, and collects what each filter
 menu can offer (the Guild and Zone menus open by letter past twenty names, `NS.LetterMenu.Rows`); then the rows are sorted (`NewOrder`), grouped (`NewItems`) and the store sized
 (`NS.Store.StatsWalker`) in steps of their own, and only then does the read land. A filter change starts
@@ -416,10 +417,30 @@ player through the card's `BETTERWHO_FORGET` confirm) and `NS.Compat.SendTell`; 
 `profile.savedViews.history` (`modules/HistoryView.lua`). Export hands LibKa0s-Export-1.0's modal the
 players on show, or a stepped gather of everyone; nothing leaves the player's own clipboard.
 
+## How a tab reads
+
+The History, Insights and Guilds tabs read a large history through `NS.Reads.New` (`modules/Reads.lua`), over
+LibKa0s-Stepper-1.0: one step of `NS.Store.CHUNK_MS` a frame, the first in the frame after the paint that asked.
+What fits one step (`NS.Reads.FitsOneStep`, `NS.Store.CHUNK_PEOPLE` people) is read inside that paint. A pane with no
+rows yet shows the library's loading state (`NS.SetLoading`, `W.LoadingState`), and the repaint with the rows takes it
+down.
+
+- **In a fight** no large read runs. `PLAYER_REGEN_DISABLED` and `PLAYER_REGEN_ENABLED` repaint an open window
+  (`addon:OnReadsFight`, `OnReadsFightOver`). A tab whose rows answer its filters keeps them and puts any re-read off
+  until after; one without them says "Paused while you are in combat" and what comes when the fight ends. A read under
+  way when the fight starts goes on from where it was. History still sorts, groups and folds the rows in hand, and a
+  sighting deleted or a player forgotten leaves them; the guild list still sorts, a guild that fits one step still opens,
+  and a recruit just contacted leaves the recruits. Cards, the popup, tooltips, capture, `/who` results and the exports
+  do not go through here and work as ever.
+- **Off screen** nothing is read: a tab's pane going out of sight stops its read, and coming back goes on with it.
+- **Test mode or a simulation** starting or ending changes what the store reads (`NS.Store.World`): each tab drops what
+  it read from the other one at its next paint, so a fight that ends test mode leaves no sample rows behind.
+- **The stand-down** cancels every read, the ones waiting out a fight too.
+
 ## The Insights tab
 
-`modules/InsightsTab.lua` tallies the figures through `NS.Insights.Run`, which walks the store with
-`NS.Store.AllSightings` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
+`modules/InsightsTab.lua` tallies the figures through `NS.Insights.NewFigures`, which walks the store with
+`NS.Store.Walker` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
 person fields as the History gather reads them (`NS.HistoryView.Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`, the Rating filter included) keeps. The
 tally keeps no rows. Sightings are counted one by one; what belongs to a person (their groups with you,
 their trees or spec, the day first seen) counts once each. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
@@ -433,7 +454,7 @@ grouped player's card opens on the History tab. The tab writes nothing but
 
 ## The Guilds tab
 
-`modules/GuildsTab.lua` tallies the guilds through `NS.Guilds.Run`, which walks the person summaries with
+`modules/GuildsTab.lua` tallies the guilds through `NS.Guilds.NewWalk`, which walks the person summaries with
 `NS.Store.PeopleWalker` one slice a frame: each guild's member keys, its first seen, how many of them grouped with you,
 where most were last seen, and who joined and left in the last 30 days. The list, the selected guild's detail and the recruiting view's rows are read
 from that tally and the members' live summaries at paint time (`NS.Guilds.List`, `Detail`, `Recruits`),

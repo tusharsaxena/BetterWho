@@ -5,7 +5,7 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 
 local PAUSED = { history = "Your history shows when the fight ends.", insights = "Your figures show when the fight ends.",
     guilds = "Your guilds show when the fight ends." }
-local TABS = { "history", "insights" }
+local TABS = { "history", "insights", "guilds" }
 
 local function settle(m)
     for _ = 1, 400 do if m.__fireTimers() == 0 then return end end
@@ -265,6 +265,16 @@ test("reads: a filter changed in a fight takes the other filter's rows down unti
     iNS.Window.Render()
     assertEqual(iNS.InsightsTab.Result().tiles.players, 1)
     assertTrue(pane(iNS, "insights").cards[1].frame:IsShown())
+
+    iNS.MainWindow.Open("guilds")
+    settle(m)
+    fight(m, true)
+    iNS.GuildsTab.SetListFilter("text", "alp")
+    assertEqual(#iNS.GuildsTab.Drawn().items, 0)
+    assertEqual(words(iNS, "guilds"), "Paused while you are in combat. " .. PAUSED.guilds)
+    fight(m, false)
+    settle(m)
+    assertEqual(iNS.GuildsTab.Drawn().items[2].name, "Alpha")
 end)
 
 test("reads: a sighting deleted, and a player forgotten, go from the rows in a fight", function()
@@ -292,6 +302,49 @@ test("reads: a sighting deleted, and a player forgotten, go from the rows in a f
     assertEqual(rows(iNS), "Anna,Dora,Emma,Fay")
     assertEqual(HT.Result().players, 4)
     assertEqual(walked.n, n, "without reading the history")
+end)
+
+test("reads: the Guilds tab in a fight sorts its list, opens a small guild and lets a contacted recruit go", function()
+    local iNS, m = world()
+    local GT = iNS.GuildsTab
+    iNS.MainWindow.Open("guilds")
+    settle(m)
+    local function guilds()
+        local out = {}
+        for i, it in ipairs(GT.Drawn().items) do out[i] = it.name end
+        return table.concat(out, ",")
+    end
+    assertEqual(guilds(), "No guild,Alpha,RUNT", "most seen first")
+    fight(m, true)
+    GT.SetListFilter("sort", "name")
+    assertEqual(guilds(), "No guild,Alpha,RUNT")
+    GT.SetListFilter("sort", "name")
+    -- red under: a sort that counts every member of every guild again
+    assertEqual(guilds(), "No guild,RUNT,Alpha", "turned round, in the fight")
+
+    -- the list waits to be read again; a guild of three fits one step
+    iNS.Store.SetNote(iNS.Store.Key("Anna", "Realm"), "hello")
+    iNS.Window.Render()
+    assertTrue(GT.Loading(), "precondition: the list waits")
+    iNS.Store.CHUNK_PEOPLE = 3
+    GT.Select("Alpha")
+    -- red under: a small guild's detail put behind the reads that wait
+    assertTrue(GT.Drawn().detail.body:IsShown(), "its detail is read at once")
+    iNS.Store.CHUNK_PEOPLE = 2
+    GT.Select("RUNT")
+    iNS.Store.CHUNK_PEOPLE = 1
+    GT.Select("Alpha")
+    local host = GT.Drawn().detail
+    assertFalse(host.body:IsShown() or host.placeholder:IsShown(), "a larger one waits")
+    assertEqual(host.loading.label:GetText(), "Paused while you are in combat. This guild shows when the fight ends.")
+
+    iNS.Store.CHUNK_PEOPLE = 3
+    GT.Select("")
+    assertEqual(#GT.Drawn().items, 1, "precondition: Fay has no guild")
+    iNS.Store.CHUNK_PEOPLE = 0
+    iNS.Store.MarkContacted(iNS.Store.Key("Fay", "Realm"), m.time())
+    -- red under: a recruit just whispered still listed for the whole fight
+    assertEqual(#GT.Drawn().items, 0, "whispered, so off the list")
 end)
 
 -- The rows of the export's Current view, prepared a step at a time.
