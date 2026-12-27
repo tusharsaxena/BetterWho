@@ -191,8 +191,9 @@ and its line in the window is still right. Result:
 
 **P-RACEBODY. A race's own body in someone's items.** Answered 2026-12-27, WoW Forever 1.60.1: no. A `DressUpModel` given a race's
 display (`SetDisplayInfo`, ChrModel's DisplayID) shows a body all white, items too, weapons apart: those displays carry no texture in
-the client's CreatureDisplayInfo, for any race. Someone far away is drawn on your own character. Still open: whether a creature of the race,
-whose display has a baked skin (its ExtendedDisplayInfoID), can be undressed and dressed. Result:
+the client's CreatureDisplayInfo, for any race. Nor does a creature of the race do, whose display has a skin: its clothes are
+painted into that skin, so `Undress` took only the skirt's shape off and neither the robe nor the shoulders of `TryOn` showed. Someone
+far away is drawn on your own character. Result: 2026-12-27, WoW Forever 1.60.1 (owner): neither can be dressed.
 
 ## Statistics
 

@@ -26,6 +26,11 @@ local _, NS = ...
 -- a finding in one place, never a crash. The class and race lists are per-client seed data, two
 -- lists picked once by ClientKey (clients-§5), never one Retail list filtered at run time.
 --
+-- RETAIL IS DEAD CODE FOR NOW. The addon ships on WoW Forever alone since 2026-12-27 and its TOC keeps it off Retail, so no
+-- branch or data list for Retail ever runs, here or in any file: `ForClient({ "retail" })`, IsRetail, `clients = { "retail" }`
+-- and every `retail = ` list. They wait for the port (BetterWho#11), are tested by nothing, and are marked
+-- "RETAIL, DEAD CODE (#11)" where they are more than a word. What to do about them: CLAUDE.md, "Retail code is dead code".
+--
 -- THE SECOND FILE. core/CompatInspect.lua adds what a unit shows beyond its identity and what an inspect
 -- answers beyond the gear, under the same rules.
 --
@@ -189,6 +194,7 @@ end
 -- Class tokens (classFile). Forever's class ids skip 6 and 10 (forever-quirks-§5), so the list is a
 -- declaration, never a 1..GetNumClasses() loop (probe P-CLASS).
 local CLASSES = {
+  -- RETAIL, DEAD CODE (#11)
   retail = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE",
              "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" },
   forever = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" },
@@ -197,6 +203,7 @@ local CLASSES = {
 -- Race names as /who's r-"…" filter takes them (enUS), with the faction that can see them. "both" is
 -- a neutral race either faction plays. /who lists the player's own faction only (probe P-WHO5).
 local RACES = {
+  -- RETAIL, DEAD CODE (#11)
   retail = {
     { "Human", "Alliance" }, { "Dwarf", "Alliance" }, { "Night Elf", "Alliance" }, { "Gnome", "Alliance" },
     { "Draenei", "Alliance" }, { "Worgen", "Alliance" }, { "Void Elf", "Alliance" },
@@ -234,6 +241,7 @@ function Compat.RaceFaction(token)
   return token and raceSides[token] or nil
 end
 
+-- RETAIL, DEAD CODE (#11): the `retail` level below.
 -- The level cap when the client cannot answer (probe P-LEVEL): Midnight's on Retail, vanilla's on Forever.
 local MAX_LEVEL = { retail = 90, forever = 60 }
 
@@ -451,6 +459,7 @@ end
 -- LFGParentFrame (Blizzard_GroupFinder_VanillaStyle), which hears the event itself. Either one shows
 -- its window on every reply. Names per client, picked once by ClientKey (clients-§5).
 local WHO_LIST = {
+  -- RETAIL, DEAD CODE (#11)
   retail  = { events = "FriendsFrame", list = "WhoFrame", dock = "FriendsFrame" },
   forever = { events = "LFGWhoListFrame", list = "LFGWhoListFrame", dock = "LFGParentFrame" },
 }
@@ -975,6 +984,7 @@ end
 
 local APPLICANT_PAINTER = "LFGListApplicationViewer_UpdateApplicantMember"
 
+-- RETAIL, DEAD CODE (#11): the function below answers false on WoW Forever.
 --- Run `fn(member, applicantID, memberIdx, ...)` after Blizzard paints each Group Finder applicant
 --- member row (hooksecurefunc on LFGListApplicationViewer_UpdateApplicantMember; never removed).
 --- Retail's alone, a declaration (clients-§4): the owner keeps WoW Forever's applicants out for now.
@@ -1019,6 +1029,7 @@ function Compat.SpecName(id)
   return plainText(name)
 end
 
+-- RETAIL, DEAD CODE (#11): the function below answers nil on WoW Forever.
 --- Raider.IO's profile for a character (RaiderIO.GetProfile, the addon's public API), the raw table
 --- for modules/CardData.lua to read, or nil: not Retail (Raider.IO is Retail's alone, a declaration,
 --- clients-§4; spec §2), the addon not loaded, a raise or no profile.

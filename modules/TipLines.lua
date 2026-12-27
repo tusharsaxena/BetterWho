@@ -45,6 +45,7 @@ TL.CATALOG = {
     { id = "raid20", section = "pve", when = "never", clients = { "forever" }, label = L["20-player raid bosses"] },
     { id = "raid40", section = "pve", when = "never", clients = { "forever" }, label = L["40-player raid bosses"] },
     { id = "otherbosses", section = "pve", when = "always", label = L["Other bosses"], sub = L["Bosses that are of neither"] },
+    -- RETAIL, DEAD CODE (#11)
     { id = "raiderio", section = "pve", when = "always", clients = { "retail" }, label = L["Raider.IO score"],
         sub = L["With the Raider.IO addon"] },
     { id = "here", section = "pve", when = "never", label = L["Bosses in this dungeon"], sub = L["Only inside one the game counts"] },

@@ -5,7 +5,8 @@ local _, NS = ...
 -- THE MODEL is the client's DressUpModel, a frame of this addon's own: nothing here opens or fills one of Blizzard's
 -- windows, and no item is touched. The client can show a unit it draws now, and the player's own character in any
 -- items; no documented way was found to show someone of another race who is not there. A race's own display (ChrModel's
--- DisplayID, by SetDisplayInfo) is a body with no skin: it was all white in game (WoW Forever 1.60.1, 2026-12-27). Each call may raise or refuse
+-- DisplayID, by SetDisplayInfo) is a body with no skin: it was all white in game (WoW Forever 1.60.1, 2026-12-27).
+-- A creature of the race has a skin with its clothes painted in, and takes no items (P-RACEBODY). Each call may raise or refuse
 -- (a unit of hidden identity), so each runs in a pcall and answers whether it was done.
 --
 -- LOAD ORDER. LOAD-BEARING: after core/Compat.lua, whose NS.Compat it adds to, and before core/SimSetup.lua,

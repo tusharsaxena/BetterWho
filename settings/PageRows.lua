@@ -573,6 +573,7 @@ NS.RegisterSchemaRows({
       label = L["Show Better Who on unit menus"],
       desc = L["Show a Better Who entry on the right-click menus of unit frames: you, your target, your focus, your party and your raid. Default: on."],
       onChange = syncHooks },
+    -- RETAIL, DEAD CODE (#11)
     { path = "hooks.applicant", page = "hooks", group = POPUP, type = "bool", default = H.applicant,
       clients = { "retail" },
       label = L["Show the applicant look-up button"],

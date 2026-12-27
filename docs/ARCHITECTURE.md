@@ -20,8 +20,8 @@ degradation stub (library-stack-§7). Every read that depends on the client goes
 
 **Clients: WoW Forever only, by owner decision (2026-12-27, clients-§2, clients-§9).** It ran on both clients until then;
 the owner wants it right on WoW Forever first. The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelot` and
-`## ExcludeLoadGameType: standard`. The Retail port is BetterWho#11. The Retail branches are still in the code, where
-nothing reaches them.
+`## ExcludeLoadGameType: standard`. The Retail port is BetterWho#11. The Retail branches are still in the code as
+dead code: nothing reaches or tests them, and `CLAUDE.md` says how to treat them.
 
 Templates: the infrastructure files come from Ka0s Item Search, the dual-client Compat and the
 simulator host from Ka0s Bank Ledger, each adapted rather than copied.
@@ -229,6 +229,7 @@ Frozen and generated material is out of the map and named once per directory (do
 |---|---|---|---|---|
 | slash-commands-§1 (2-3 lowercase characters as the primary verb) | When another addon holds `/bw` at login (BigWigs, on most raiders' installs), the primary is `/bwho`, four characters. `/bw` is claimed only when free (`NS.ClaimBW`, `settings/Slash.lua`; `tests/test_slash.lua` `slash_bw_claim_free` and `slash_bw_claim_taken`) | The owner's ruling of 2026-12-24 ("/bw /bwho and /betterwho"), with `/bw` known to clash with BigWigs: taking `/bw` over another addon would break that addon, and no free 2-3 character verb was chosen | 2026-12-24 | The standard adds a clash rule for a taken short verb, or the owner picks another short verb |
 | anti-patterns #63 (a mark the shared icon catalog has is drawn from it) | The buttons under the gear window's picture wear the game's own art, `common-icon-zoomin` and its like, as the game's character window does (`modules/ModelView.lua`) | The owner's ruling of 2026-12-27: the controls should be the ones players know from there | 2026-12-27 | The client drops or restyles that art |
+| clients-§9 (a Forever-only addon carries no Retail branch, seed list or `clients = { "retail" }`; and it is one because its core does not exist on Retail) | The Retail code of the dual-client build stays, never run and marked `RETAIL, DEAD CODE (#11)`; the addon would work on Retail | The owner's ruling of 2026-12-27: WoW Forever only for now, and the port brings the code back (BetterWho#11). `CLAUDE.md` says how to treat it | 2026-12-27 | The port, or a decision not to port |
 | options-ui-§7 (a heading over more than one row, a SHOULD) | The Party Summary page's *Tags* heading holds one row, the automatic role tags | The owner's ruling of 2026-12-26: it reads clearly there, and no other section is about tags | 2026-12-26 | A second setting about tags, or a rework of the page |
 
 ### Files over the 1500-line cap

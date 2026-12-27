@@ -7,6 +7,7 @@ local _, NS = ...
 -- case. A sub-zone never matters: the capital is the zone.
 
 NS.CAPITALS = {
+    -- RETAIL, DEAD CODE (#11)
     retail = {
         -- the faction capitals
         "Stormwind City", "Ironforge", "Darnassus", "The Exodar", "Gilneas City",

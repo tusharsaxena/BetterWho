@@ -163,6 +163,7 @@ TD.POINTS = { class = 34, spec = 34, hero = 13, heroFrom = 71 }   -- Retail's at
 -- Boss statistics of each client (defaults/Statistics.lua's `bosses`), some of every kind: real ids. WoW Forever's
 -- two for Baron Rivendare (1097, 15031) are one line.
 TD.BOSSES = {
+    -- RETAIL, DEAD CODE (#11)
     retail = { 41293, 41294, 41295, 61215, 61273, 61277, 61281, 61285, 61289, 61293, 61297, 61301, 61475, 61650, 61656 },
     forever = { 1092, 1093, 1094, 1095, 1096, 1097, 1098, 6137, 6140, 6142, 6143, 6144, 6786, 15028, 15030, 15031, 63570,
         63580, 63581 },
@@ -266,6 +267,7 @@ local function foreverTrees(p)
     return out
 end
 
+-- RETAIL, DEAD CODE (#11): the function below.
 local function retailTrees(p)
     local C, P = NS.Compat, TD.POINTS
     local grown = math.min(1, math.max(0, (p.level - 9) / (C.MaxLevel() - 9)))
@@ -278,6 +280,7 @@ local function retailTrees(p)
     return out
 end
 
+-- RETAIL, DEAD CODE (#11): the function below.
 -- Retail's rated brackets for every other person, not the same ones for each.
 local function ratings(p)
     if p.i % 2 == 0 then return nil end

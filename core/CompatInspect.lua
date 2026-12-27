@@ -184,6 +184,7 @@ function Compat.UnitInGroup(unit)
   return hidden and Compat.GUIDInGroup(Compat.UnitGUID(unit))
 end
 
+-- RETAIL, DEAD CODE (#11): the function below answers nil on WoW Forever.
 --- `unit`'s Mythic+ rating this season (C_PlayerInfo.GetPlayerMythicPlusRatingSummary), or nil: 0 (no
 --- rating, or not loaded), a secret, a raise or no API. Retail's alone, a declaration (clients-§4): WoW
 --- Forever has the function and no Mythic+. The client builds a table of every run for each call, so it
@@ -319,6 +320,7 @@ function Compat.SpecIcon(specID)
   return ok and (plainNumber(icon) or plainText(icon)) or nil
 end
 
+-- RETAIL, DEAD CODE (#11): the function below.
 local function retailTrees(config, tree, specID, classToken)
   if not specID then return nil end
   local currencies = treeCurrencies(config, tree)
@@ -361,6 +363,7 @@ local function plainList(list)
   return out
 end
 
+-- RETAIL, DEAD CODE (#11): the function below.
 -- Retail's trees as a read of the nodes tells them apart: the class's and the specialization's by the currency
 -- their talents cost, then each hero tree of the specialization by its id. Nil when one cannot be read.
 local function retailSource(config, tree, specID, classToken)
@@ -489,6 +492,7 @@ local function rating(v)
   return v
 end
 
+-- RETAIL, DEAD CODE (#11): the function below answers nil on WoW Forever.
 -- Retail's rated brackets, each left out at 0; nil with none.
 local function ratings()
   if not Compat.ForClient({ "retail" }) then return nil end

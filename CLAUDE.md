@@ -40,6 +40,18 @@ on load, `luacheck` loads no kit, so it runs through the bounded runner, testing
 `.lua` over 1500 lines (layout-§1). Never edit `libs/` or `tests/_kit/` (vendored; re-vendor instead).
 Never auto-stage/commit/push and never bump the version without an explicit instruction.
 
+## Retail code is dead code (for now)
+
+The addon ships on WoW Forever alone, and its TOC keeps Retail from listing it. The Retail branches and data are still here
+on purpose, for the port (BetterWho#11). **None of it runs, and no test covers it.** It is every `ForClient({ "retail" })`,
+`IsRetail`, `clients = { "retail" }` and `retail = ` list; the larger pieces are marked, so `grep -rn "RETAIL, DEAD CODE"`
+finds them.
+
+- **Do not** extend it, fix it, test it or tune it, and do not add new Retail branches: build for WoW Forever.
+- **Do not** delete it either: the owner keeps it until the port (`docs/ARCHITECTURE.md` -> `## Documented deviations`).
+- When a change breaks the shape it depends on, change it the least that keeps it loading, and note it on #11.
+- Do not trust it: it last ran on Retail at `392f8a3`. The port re-checks all of it.
+
 ## Vendored LibKa0s — the provenance line
 
 Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.146.0 (MIT).
