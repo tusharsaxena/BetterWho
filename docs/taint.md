@@ -9,14 +9,14 @@ source before it was used (events-frames-taint-§9): Retail at `wow-ui-source@1b
 
 The window, the two key bindings' buttons (each a plain `Button`, no secure template) and the settings pages
 are insecure frames. The settings panel and Reset all settings refuse in combat through the library
-(options-ui-§2). The simulator never answers a protected call: it wraps only `NS.Compat`'s world
-reads.
+(options-ui-§2). The simulator never makes a protected call: it wraps every `NS.Compat`
+member but the pure ones, and while one runs the outward members answer without calling the client.
 
 ## The inspect hook
 
 `hooksecurefunc("NotifyInspect")` (`NS.Compat.HookNotifyInspect`, installed once by
-`modules/Inspect.lua`) is a post-hook that only reads the time, so anyone's inspect restarts the
-cache's spacing. It cannot be removed and does nothing while stood down.
+`modules/Inspect.lua`) is a post-hook that calls nothing of Blizzard's: it notes the time, so anyone's inspect
+restarts the cache's spacing, and that the client's inspect is no longer ours. It cannot be removed and does nothing while stood down.
 
 ## The duel hook
 

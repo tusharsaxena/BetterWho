@@ -2,8 +2,9 @@
 
 AceDB-3.0 profiles are user-visible: the Profiles page (`settings/Profiles.lua`) draws AceDBOptions.
 
-- Every setting except the Minimap button lives in the profile. The Minimap button is per installation
-  (`global.minimap`, launcher-§3), so a profile switch never moves or hides it.
+- Every setting except the Minimap button and Data > History's limits and *Never delete* rules lives in the profile.
+  The Minimap button is per installation (`global.minimap`, launcher-§3) and those are account-wide
+  (`global.retention`), so a profile switch never changes them.
 - A switch, copy or reset re-runs the migrations, moves the `disabled` hold to the new `enabled`,
   applies the profile's skin, re-applies the window's scale, opacity, lock and position, refreshes
   open panels and shows the first-run skin picker if that profile has not closed it yet.

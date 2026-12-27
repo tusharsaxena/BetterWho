@@ -3,7 +3,7 @@
 -- Each case reads the files from disk, so a doc that drifts from the code goes red here rather than
 -- waiting for the next sync-docs pass: every message is in docs/message-bus.md, every docs/ page is
 -- in the hub's Documentation map (and every row there exists), the hub's sections stay under the
--- spill threshold, every smoke check has a blank-ready Result line and the index counts them, and
+-- spill threshold, every smoke check opens with its bold id and has a Result line, and the index counts them, and
 -- the README keeps its canonical shape and a tests badge equal to the inventory's Total.
 
 local T = _G.BW_TEST
@@ -99,12 +99,12 @@ test("docs_hub_spill: no ARCHITECTURE.md content section passes the spill thresh
     assertTrue(#lines(hub) <= 400, "docs/ARCHITECTURE.md is over 400 lines")
 end)
 
-test("docs_smoke: every check has Do, Expect and Result, the index counts each theme, no Result is filled by the build", function()
+test("docs_smoke: every check has Do, Expect and Result, and the index counts each theme", function()
     local doc = mustRead("docs/smoke-tests.md")
     local ids, order = {}, {}
     local cur
     for _, line in ipairs(lines(doc)) do
-        local id = line:match("^### ([A-Z]+%-%d+)$")
+        local id = line:match("^%*%*([A-Z]+%-%d+)%.%*%*$")
         if id then
             assertTrue(not ids[id], "smoke check " .. id .. " appears twice")
             cur = { id = id }

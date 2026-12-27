@@ -16,7 +16,7 @@ Better Who is a better `/who`. Three questions, one window:
   and the statistics the game lets players compare (gold, kills, battlegrounds, boss kills; on WoW Forever also reputation, epic items, mounts and pets), of the target, the group and, when nothing else waits, the players nearby. The
   History tab lists it, one row a player (BW-HIST).
 - **What do I know about them?** The character card (BW-CARD) and the full card opened from a
-  shift-clicked name, a player menu or a Group Finder applicant (BW-POPUP, BW-HOOKS), with one to five stars, notes and
+  shift-clicked name or a player menu (BW-POPUP, BW-HOOKS), with one to five stars, notes and
   tags; the Guilds tab reads the history by guild, with a recruiting view (BW-GUILDS); the Insights tab
   draws it as tiles, bars and a weekday-by-hour heatmap (BW-INS). History has the stars in a column, and both
   tabs can be filtered by them.

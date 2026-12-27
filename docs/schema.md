@@ -1,7 +1,8 @@
 # Schema — Ka0s Better Who
 
 `BetterWhoDB` (AceDB-3.0) and `BetterWhoPerfDB` (LibKa0s-Perf-1.0's captures). Every default lives in
-`defaults/Profile.lua`; every write goes through `NS.SetByPath` (`settings/Schema.lua`).
+`defaults/Profile.lua`; every setting is written through `NS.SetByPath` (`settings/Schema.lua`); state a
+module owns is written by the owner named below.
 
 ## Profile
 
@@ -15,7 +16,7 @@
 | `window.minimized` | `false` | the minimize mark (`modules/Window.lua`) |
 | `window.tab` | `"search"` | the window's active tab, one of `NS.MainWindow.TABS`: a tab click and `NS.MainWindow.Open(tab)` (`modules/MainWindow.lua`, its only writer); an unknown value reads as Search |
 | `search.sort`, `search.desc`, `search.groupBy` | `"name"`, `false`, `"none"` | the Search tab's column headers and its Group by menu (`modules/SearchTab.lua`, the only writer of these three): the sort column (one of `NS.SearchTab.COLUMNS`' keys), its direction, and the grouping (none, guild, zone or class); an unknown value reads as the default |
-| `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
+| `skin.*` | `source` `"ka0s"`, `skin` the library's per-client default, `ignorePanel` `true`, `ignoreFonts` `false`, `font` `""`, `texture` `""`, `outline` `"hud"`, `pickerSeen` `false` | the Skin tab and the first-run picker |
 | `search.replyTimeout` | `5` | Search > General's *Reply timeout (seconds)* (2 to 30); cached on `NS.WhoRunner.TIMEOUT` (seconds before a reply counts as lost) and `NS.Hooks.REPLY_WINDOW` (that plus 2) by `NS.PageRows.ApplyCache` |
 | `recruit.message` | `"Hi {name}! My guild is recruiting. Would you like an invite?"` | Recruit > Message's *Recruit message*; read by `modules/Guilds.lua`: what the recruiting view's Whisper types into the chat box, `{name}` standing for the player's name; never sent by itself |
 | `party.enabled`, `party.show` | `true`, `"window"` | Party Summary > General's *Show the party summary* and *Show as* (`"window"` or `"notice"`); read by `modules/PartyRun.lua` as a summary is asked for, and by `modules/PartySummary.lua` as it shows |
@@ -68,7 +69,7 @@
 | `retention.keep.grouped`, `.groupedMin`, `.contact`, `.guild`, `.inspected`, `.often`, `.oftenMin` | `true`, `1`, `true`, `false`, `false`, `false`, `10` | who the prune never deletes, however long unseen (the owner's ruling of 2026-12-27), account-wide like the limits; Data > History's *Never delete* (1 to 50 groups, 2 to 200 times seen; keeping fewer asks first when it would delete someone, `BETTERWHO_KEEP_LESS`); read by `modules/StoreKeep.lua`. Added with defaults alone, no migration |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `sides` | none (made by `NS.StoreSides`) | the faction of each of the player's characters, by the key a sighting's `by` has; a character listed has had its clean-up of the other faction |
-| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`), `modules/StoreContacts.lua` (`contacts`), `modules/StoreKeep.lua` (who is kept, and `charGuild`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
+| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`), `modules/StoreContacts.lua` (`contacts`), `modules/StoreKeep.lua` (who is kept, and `charGuild`), `modules/StoreClean.lua` (the capital clean-up's removals) and `modules/StoreSides.lua` (the clean-up of the other faction's players) |
 | `partyRun` | none (made while in a group) | the group each of the player's characters is followed in for the party summary, below; owner and only writer: `modules/PartyRun.lua`. A character's is gone once its group is over and no summary waits, or at the first login more than ten minutes after its last |
 | `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
@@ -77,11 +78,11 @@
 
 ## The history store (`BetterWhoDB.global`, account-wide)
 
-`modules/Store.lua` owns these five tables; every other module goes through its API (`NS.Store`).
+`modules/Store.lua` owns these tables; every other module goes through its API (`NS.Store`).
 
 | Table | Shape |
 |---|---|
-| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone, auto}}, noAuto, rating, kept, contacted, inspect, stats, groups, title, guildRank, faction, mplus = {score, t}, former = {guid, t, seen}` |
+| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone, auto}}, noAuto, rating, kept, contacted, inspect, stats, groups, contacts, title, guildRank, faction, mplus = {score, t}, former = {guid, t, seen}` |
 | `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
@@ -108,7 +109,7 @@ otherwise. `NS.Store.SetKept` writes it; it outlives the prune, the caps and *Pu
 **`former`** is there once the name was found on another GUID than the stored one: `guid`, whose the note, the stars, the
 tags and the groups are; `t`, since when the name is another character's; `seen`, the times seen by then (nil after a
 purge). `modules/StoreEncounter.lua` writes it, with every fact left in place, and the unit tooltip reads the person
-through it (`NS.Store.Bearer`). A new rating, note or tag of the player's removes it, and so does the earlier GUID
+through it (`NS.Store.Bearer`). A new rating, note, tag or *Always keep* mark of the player's removes it, and so does the earlier GUID
 coming back. Nil for everyone else, so there is no migration.
 
 **The group followed**, `partyRun[character] = { run, match, pending, seen }`, by `NS.Compat.CharacterKey`:
@@ -140,7 +141,7 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, ranks, ranksT, treesT, pvp, level, nearby, guid }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
@@ -279,7 +280,7 @@ they have a rating, a note, a tag of your own, a group with you, a contact, an i
 ## Migrations
 
 `core/Database.lua` runs every step above the stored version, in order, once. Version 1 is a no-op
-that stamps a fresh store. Version 2 makes the history store's four tables (`NS.Store.EnsureTables`).
+that stamps a fresh store. Version 2 makes the history store's tables (`NS.Store.EnsureTables`: `people`, `sightings`, `guids`, `groupsOpen`, `saved`, `intern`).
 Version 3 moves the retention from every profile to `global.retention`: each value becomes the longest any
 stored profile held (a profile with no stored value counts at the default), so the move deletes nothing,
 and the profile copies are removed. Version 4 starts each person's `seen` from the sightings still kept (at
@@ -297,3 +298,6 @@ Version 8 puts `tooltip.when` in the place of the unit tooltip's switches, in ev
 `raiderio` stored as off become *Never* for the line of that name, and `gear` off *Never* for the line of the class, talents and item
 level (`class`). A choice already in `when` stands, the six old keys are removed, and `rating`, `modifier`, `enabled` and `combat` stay as
 they were. A line that was on takes the new default.
+Version 9 removes the full card's stored place (`popup`) from every profile. Version 10 puts `dungeons`, `raids` and `otherbosses`
+in the place of the unit tooltip's one line `bosses`, in every profile: each takes its choice in `tooltip.when` unless it has one, and
+they stand where it stood in `tooltip.order`.

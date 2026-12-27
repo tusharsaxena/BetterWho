@@ -36,7 +36,8 @@ does `/bw`, unless another addon already has it. BigWigs does, so most raiders w
 If you open the game's own Who list by hand, Better Who docks beside it.
 
 Drag the window by its title bar, resize it from the corner, and click the padlock to lock it. The
-minimize mark folds it down to its title bar. If you're not sure what a button or a column is for,
+minimize mark folds it down to its title bar. `/bwho lock` and `/bwho unlock` do the padlock's job, and `/bwho hide` or
+`/bwho toggle` puts the window away. To switch the whole addon off for a while, type `/bwho disable`, then `/bwho enable`. If you're not sure what a button or a column is for,
 hover over it.
 
 ### The Search tab
@@ -83,7 +84,7 @@ kept from an earlier inspect show how old they are. Click a star under the name 
 caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again while they are your target or in your group and close by, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for the same
-card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. Drag it once and it opens there from then on. You can write your
+card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. You can drag it where you like; the next one opens in the middle again. You can write your
 note right on it, and **Open in History** shows them on the History tab.
 
 ### After a group
@@ -124,7 +125,7 @@ on something real-looking; **Apply** keeps your pick, and closing without it put
 simulator that plays a busy `/who`, a walk through town, a dungeon run or a group to rate. Neither one touches your real
 history.
 
-Everything else is under **Settings → AddOns → Ka0s Better Who**, and `/bwho help` (or `/betterwho
+Everything else is under **Settings → AddOns → Ka0s Better Who** (`/bwho` or `/bwho config`), and `/bwho help` (or `/betterwho
 help`) lists every command.
 
 ## How Better Who works
@@ -168,7 +169,7 @@ addons and never sends anything over the addon channel.
 | Symptom | Fix |
 | ------- | --- |
 | The window won't open | Check the addon is on with `/bwho enable`. Test mode and the simulator won't start in combat. |
-| The window is off screen | Open the settings and press **Reset position** under Master controls. It puts the small card back in the middle too. |
+| The window is off screen | Open the settings and press **Reset position** under Master controls. It puts an open full card back in the middle too. |
 | Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player and pick **Inspect** in the card's More menu. |
 | A search says it's not complete | The server left a part unanswered. Press **Try again**. |
 | Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. In capital cities only players you look up count, unless you pick another choice under **In capital cities** there. |
@@ -193,7 +194,7 @@ lives.
 
 | Version | Date | Highlights |
 | ------- | ---- | ---------- |
-| 0.1.0 | unreleased | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes and tags<br>- The character card and the full card from chat, player menus and Group Finder applicants<br>- Saved searches you can run again with one click<br>- Search, Guilds, History and Insights tabs<br>- Settings, skins, test mode and the simulator |
+| 0.1.0 | unreleased | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes and tags<br>- The character card and the full card from chat and player menus<br>- Saved searches you can run again with one click<br>- Search, Guilds, History and Insights tabs<br>- Settings, skins, test mode and the simulator |
 
 ## Credits
 

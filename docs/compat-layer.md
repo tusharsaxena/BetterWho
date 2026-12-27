@@ -60,7 +60,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ClearInspectPlayer()` | releases the client's inspect target | `ClearInspectPlayer` |
 | `IsInspectFrameShown()` | whether Blizzard's inspect window, or its talent window over an inspected player, is open | `InspectFrame`, `PlayerSpellsFrame` |
 | `TalentWindowShown()` | whether the game's talent window is open | `PlayerSpellsFrame` |
-| `MouseHeld()` | whether the left mouse button is down | `IsMouseButtonDown` |
+| `MouseHeld(button)` | whether a mouse button is down, `button` alone when given | `IsMouseButtonDown` |
 | `HookNotifyInspect(fn)` | runs `fn` after anyone's `NotifyInspect` (installed once) | `hooksecurefunc` |
 | `InventoryItemLink(unit, slot)` | the inspected unit's item link in `slot`, or nil (empty, secret) | `GetInventoryItemLink` |
 | `InventoryItemID(unit, slot)` | the id of the item in `slot`, known before its link; nil for an empty slot, and nil with a second value of true for a secret id | `GetInventoryItemID` |
@@ -71,7 +71,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
 | `InspectTalents(unit)` | the inspected unit's loadout import string, or nil; on WoW Forever asked for only while the client plainly holds inspect data (probe P-LOADOUT) | `C_Traits.GenerateInspectImportString`, `C_Traits.HasValidInspectData` |
 | `NewLinkFrame(parent)` | a frame whose links the game opens itself, or nil without the template; set no script for its click and no field on it ([taint.md](taint.md)) | `CreateFrame` with `InlineHyperlinkFrameTemplate` |
-| `TalentBuildLink(text, level, words)` | `words` as a link to a stored build, or nil when the client has no such link or the build is written in another version (probe P-TALENTLINK) | `LinkUtil.IsLinkHandlerRegistered`, `C_Traits.GetLoadoutSerializationVersion` |
+| `TalentBuildLink(text, level, words)` | `words` as a link to a stored build, or nil when the client has no such link or the build is cut short, written in another version or made for other talent trees than today's (probe P-TALENTLINK) | `LinkUtil.IsLinkHandlerRegistered`, `C_Traits.GetLoadoutSerializationVersion`, `C_Traits.GetTreeHash`, `C_ClassTalents.GetTraitTreeForSpec` |
 | `InspectTrees(specID, classToken)` | the inspected player's points by talent tree, `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable. On WoW Forever a tree the answer leaves out has no points and counts 0 (measured, [forever-quirks.md](forever-quirks.md)); with no point in any tree it answers nil | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
 | `InspectTalentSource(specID, classToken)` | what the inspected player's talents are read from: `{ key, build, config, grouped, trees, nodes }`, `key` the layout's (the class on WoW Forever, the class and spec on Retail), or nil; takes no unit | `C_Traits` on the inspect config, `GetBuildInfo` |
 | `InspectNode(config, id)` | one talent node: its place, rank (granted points too), most ranks, entries and the one chosen of several; nil when the client has no such node, `false` when it will not say plainly | `C_Traits.GetNodeInfo` |
@@ -80,6 +80,10 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `HasInspectPvP()` | whether the client has inspect PvP figures at all | `GetInspectHonorData` |
 | `InspectPvP()` | the inspected player's `{ honor, kills, ratings }`; takes no unit; the ratings on Retail only | `GetInspectHonorData`, `GetInspectArenaData`, `C_PaperDollInfo` |
 | `PvPRankTitle(rank, faction, sex)` | WoW Forever's title for a PvP rank (the window card's PvP section), nil for a side not known or a client without the strings | the `PVP_RANK_*` GlobalStrings |
+| `UnitLevel(unit)` | a unit's level, nil when the client hides it or it is secret | `UnitLevel` |
+| `InspectWindowGUID()` | the GUID of the player Blizzard's inspect window was opened on, or nil | `InspectFrame.unit` |
+| `GUIDInGroup(guid)` | whether that player is in the player's party or raid | `UnitGUID` |
+| `UnitInGroup(unit)` | whether the unit is in the player's party or raid | `UnitInParty`, `UnitInRaid`, `UnitGUID` |
 | `UnitTitle(unit, name)` | the unit's title as a pattern with `%s` for the name, `false` for plainly none, nil for unknown or secret | `UnitPVPName` |
 | `InGuild()` | whether the player is in a guild, whatever its name says yet; nil when unknown or secret | `IsInGuild` |
 | `UnitGuild(unit)` | the unit's guild and rank, each nil when unknown or secret | `GetGuildInfo` |
@@ -94,13 +98,14 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ClassIcon(token)` | a class's icon as an atlas name, for the class mark on both cards, or nil (the card then draws the class's initial) | `C_Texture.GetAtlasInfo` |
 | `ApplicantMemberName(id, idx)` | an applicant member's name, plain, or nil (loading, secret, a raise) | `C_LFGList.GetApplicantMemberInfo` |
 | `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
-| `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, visible }`, or nil (no unit, not a player, the player, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitIsVisible` |
+| `RaceFaction(token)` | the faction a race belongs to, nil for one either side plays or an unknown one | none: the race list per client |
+| `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, guildRank, title, faction, visible }`, or nil (no unit, not a player, the player, a name still loading, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitTitle`, `UnitFaction`, `UnitIsVisible` |
 | `UnitLoading(unit)` | `true, guid` for another player who is there but `UnitPlayer` cannot read yet (a name still "Unknown", or secret); the GUID is nil when missing or secret. False for no unit, the player or a plain non-player | `UnitExists`, `UnitGUID`, `UnitIsPlayer` |
 | `ZoneText()` | the player's zone and sub-zone, each nil when blank or secret | `GetRealZoneText`, `GetSubZoneText` |
 | `GroupUnits()` | the group's unit tokens: `raid1..N`, or `party1..N-1` | `GetNumGroupMembers`, `IsInRaid` |
 | `InstanceInfo()` | the instance's name and difficulty name, each nil when blank or secret; nil, nil outside an instance | `IsInInstance`, `GetInstanceInfo` |
 | `GlobalString(name)` | the client's GlobalString `name`, raw, read at call time (the invite line, the `/who` lines) | `_G` |
-| `PlayerFacts(guid)` | who a GUID is, as `{ class, race, sex, realm }`, each nil when unknown or secret; the realm nil on the player's own and with regional names; nil for a GUID the client has not met | `GetPlayerInfoByGUID` |
+| `PlayerFacts(guid)` | who a GUID is, as `{ class, race, sex, realm, faction }`, each nil when unknown or secret; the realm nil on the player's own and with regional names; nil for a GUID the client has not met | `GetPlayerInfoByGUID` |
 | `TradePartner()` | the player the open trade window trades with, as `UnitPlayer`, or nil | the unit `"NPC"` |
 | `DuelerGUID()` | the GUID of whoever asked for the open duel, or nil (WoW Forever has no answer) | `C_DuelInfo.GetDuelerInfo` |
 | `InvitedName(text)` | the name in the system message that the player invited someone, without its codes; nil for any other or secret line | `ERR_INVITE_PLAYER_S` |
