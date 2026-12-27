@@ -209,6 +209,17 @@ local function bare(link, takes)
     return enchant ~= nil and (tonumber(enchant) or 0) == 0
 end
 
+-- What is missing in `slot` of the inspect `ins`: "empty", "bare" or nil. `enchant` = the slots that can have one, nil for
+-- someone whose enchants are not looked at.
+local function gapAt(ins, slot, enchant)
+    local state = ins.slots[slot]
+    if state == "empty" then
+        return not (slot == OFF_HAND and handsFull(ins)) and "empty" or nil
+    end
+    if state ~= "item" or not enchant then return nil end
+    return bare(ins.items and ins.items[slot], enchant[slot]) and "bare" or nil
+end
+
 --- The gaps in `key`'s gear at the last inspect: { empty, bare, at, checked }. `empty` and `bare` count the empty slots and
 --- the items without an enchant, `at` = { [slot] = "empty"|"bare" }. A missing enchant counts only when they were of the
 --- level cap then (`checked`), in a slot that can have one (defaults/Facts.lua). A slot still loading is no gap, nor is an
@@ -222,12 +233,7 @@ function PF.Gaps(key)
     local cfg = config()
     local out = { empty = 0, bare = 0, at = {}, checked = (ins.level or 0) >= (cfg.enchantLevel or NS.Compat.MaxLevel()) }
     for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do
-        local state, gap = ins.slots[slot], nil
-        if state == "empty" then
-            gap = not (slot == OFF_HAND and handsFull(ins)) and "empty" or nil
-        elseif state == "item" and out.checked then
-            gap = bare(ins.items and ins.items[slot], cfg.enchant[slot]) and "bare" or nil
-        end
+        local gap = gapAt(ins, slot, out.checked and cfg.enchant or nil)
         if gap then out.at[slot], out[gap] = gap, out[gap] + 1 end
     end
     return out
@@ -283,6 +289,14 @@ end
 
 -- ── you and them ─────────────────────────────────────────────────────────────────────────────
 
+-- Whether a whisper is among `contacts`, not counting those before `from`.
+local function whispered(contacts, from)
+    for _, c in ipairs(contacts) do
+        if c.kind == "whisper" and (not from or c.t >= from) then return true end
+    end
+    return false
+end
+
 --- Your history with `key` in short: { since, grouped, whispered }: when they were first known, how many groups, and
 --- whether you have whispered, either way. Nil for someone never recorded.
 --- @param key string
@@ -291,12 +305,9 @@ function PF.History(key)
     local p = NS.Store.Person(key)
     if not p then return nil end
     local from = p.former and p.former.t or nil
-    local out = { since = from or p.firstSeen, grouped = 0, whispered = false }
+    local out = { since = from or p.firstSeen, grouped = 0, whispered = whispered(NS.Store.Contacts(key), from) }
     for _, g in ipairs(p.groups or {}) do
         if not from or g.start >= from then out.grouped = out.grouped + 1 end
-    end
-    for _, c in ipairs(NS.Store.Contacts(key)) do
-        if c.kind == "whisper" and (not from or c.t >= from) then out.whispered = true end
     end
     return (out.since or out.grouped > 0 or out.whispered) and out or nil
 end

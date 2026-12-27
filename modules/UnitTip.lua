@@ -304,8 +304,17 @@ end
 
 local HEADING = { pve = L["PvE"], pvp = L["PvP"], character = L["Character"] }
 
--- What the block can say of a person: { stars (nil for none), lines = { { id, section, shift, rows } } in the player's order, more = how
--- many of them wait for Shift }, or false for nothing at all.
+-- The line `id` as it goes on the block, { id, section, shift, rows }, or nil: switched off, or nothing to show.
+local function lineOf(id, c, cfg)
+    local when = NS.TipLines.When(id, cfg)
+    local rows = when ~= "never" and LINES[id](c)
+    if not rows then return nil end
+    if rows.left then rows = { rows } end
+    return rows[1] and { id = id, section = NS.TipLines.Line(id).section, shift = when == "shift", rows = rows } or nil
+end
+
+-- What the block can say of a person: { stars (nil for none), lines (lineOf) in the player's order, more = how many of them
+-- wait for Shift }, or false for nothing at all.
 local function gather(key, p, cfg, now)
     local Store = NS.Store
     local start, t, zone = Store.Encounter(key, now)
@@ -317,14 +326,9 @@ local function gather(key, p, cfg, now)
     local stars = cfg.rating and NS.Stars.Text(Store.RatingOf(p), STAR_SIZE) or ""
     if stars ~= "" then out.stars = stars end
     for _, id in ipairs(NS.TipLines.Shown(cfg)) do
-        local when = NS.TipLines.When(id, cfg)
-        local rows = when ~= "never" and LINES[id](c)
-        if rows and rows.left then rows = { rows } end
-        if rows and rows[1] then
-            local shift = when == "shift"
-            out.lines[#out.lines + 1] = { id = id, section = NS.TipLines.Line(id).section, shift = shift, rows = rows }
-            if shift then out.more = out.more + 1 end
-        end
+        local line = lineOf(id, c, cfg)
+        out.lines[#out.lines + 1] = line
+        if line and line.shift then out.more = out.more + 1 end
     end
     return (out.lines[1] or out.stars) and out
 end

@@ -811,7 +811,7 @@ Total.
 - talentlink_combat: a fight puts the button there and its end the link, on a card already open
 - talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down
 
-### test_unittip.lua (42)
+### test_unittip.lua (43)
 
 - unittip_known: every line in the mockup's order, under a spacer
 - unittip_now: someone met just now has the lines there are, and no Last seen
@@ -834,6 +834,7 @@ Total.
 - unittip_class: talents read a day or more before the gear say when, and a build alone stands
 - unittip_bosses: kills and how many bosses, each size on its own line
 - unittip_lines: each of the other lines, as the mockup has them
+- unittip_guildmet: nothing about a guild they are the only one you met of
 - unittip_here: the bosses of the place you are in, made again when you enter another
 - unittip_order: the player's own order, and a heading again for a line dragged away from its section
 - unittip_shift: lines that wait for Shift are counted, and a press shows them
@@ -1432,7 +1433,7 @@ Total.
 | test_personfacts.lua | 17 |
 | test_gearwindow.lua | 8 |
 | test_talentlink.lua | 8 |
-| test_unittip.lua | 42 |
+| test_unittip.lua | 43 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
@@ -1467,4 +1468,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1149** |
+| **Total** | **1150** |

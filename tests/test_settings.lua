@@ -584,14 +584,15 @@ test("settings: the Tooltip page lists the lines in their order, each with Alway
     assertEqual(NS.TipLines.When("gold"), "shift")
     assertEqual(NS.db.profile.tooltip.when.gold, "shift")
     -- a drag, a write from elsewhere and a profile switch all land on the rows, on the same frames
-    local rows = #NS.PageRows.LineRows()
+    local rows, row = #NS.PageRows.LineRows(), NS.PageRows.LineRows()[1]
     NS.TipLines.Move(2, 1)
     NS.PageRows.PaintLines()
     assertEqual(lineList(NS)[1], "Tags=always")
-    showPage(NS, "tooltip")
+    NS.Helpers.RefreshPanel(NS.Helpers.__panelFor("tooltip"), true)   -- drawn again, as a tab or a skin does
     assertEqual(lineList(NS)[1], "Tags=always")
     -- red under: a set of frames for each time the page is drawn
     assertEqual(#NS.PageRows.LineRows(), rows)
+    assertTrue(NS.PageRows.LineRows()[1] == row, "the same frame")
 end)
 
 test("settings: the lines' list grays with the page's first switch, and Defaults puts order and choices back", function()

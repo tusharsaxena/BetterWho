@@ -538,6 +538,15 @@ test("unittip_lines: each of the other lines, as the mockup has them", fresh(fun
     M.GetAverageItemLevel = own
 end))
 
+test("unittip_guildmet: nothing about a guild they are the only one you met of", fresh(function(tip, cfg)
+    sighting(T0, "Westfall", { guild = "Sample Loners" })
+    NS.PersonFacts.Ready()
+    for _ = 1, 50 do M.__fireTimers() end
+    assertEqual(NS.PersonFacts.GuildMet(KEY).n, 1, "they are counted")
+    -- red under: "you have met 1", which is them
+    assertEqual(only(tip, cfg, "guildmet"), "")
+end))
+
 test("unittip_here: the bosses of the place you are in, made again when you enter another", fresh(function(tip, cfg)
     local ctx, was = M.__context, {}
     for k, v in pairs(ctx) do was[k] = v end
