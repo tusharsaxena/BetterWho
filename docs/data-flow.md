@@ -16,6 +16,9 @@
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat stops a simulation, then ends test mode |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED` | `addon:OnReadsFight`, `addon:OnReadsFightOver` | The tabs' large reads wait out a fight; an open window repaints at both edges (`modules/Reads.lua`) |
+| `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED` | `addon:OnTalentLinkFight`, `addon:OnTalentLinkFightOver` | See talents is the game's own link outside a fight and Better Who's button in one, on every card painted (`modules/TalentLink.lua`) |
+| `PLAYER_TARGET_CHANGED` | `addon:OnGearTarget` | An open gear window shows the player while they are there, and the player's own character once they are not (`modules/GearWindow.lua`); otherwise one check |
+| `ITEM_DATA_LOAD_RESULT` | `addon:OnGearItem` | An item the open gear window waits for has loaded: its level is written and it is put on; otherwise one check |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnCaptureNameplate` | A player's nameplate is a sighting (`modules/Capture.lua`) |
 | `NAME_PLATE_UNIT_REMOVED` | `addon:OnCapturePlateGone` | The player of that nameplate was near until now: their encounter lasts to here (`modules/StoreEncounter.lua`) |
 | `PLAYER_TARGET_CHANGED` | `addon:OnCaptureTarget` | The player's target, when another player |
@@ -415,8 +418,16 @@ saved to the person it was typed for when the card shows someone else or goes aw
 or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, Invite, Add
 friend and Ignore go through `NS.Compat` and store nothing.
 
-**See all** and **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
-`modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. The statistics window
+The header stands still on both cards and the rest scrolls under it (`CardView.Scroller`'s `SetHead`).
+
+**See talents** is a link the game opens itself (`modules/TalentLink.lua`) when `NS.CardData` has a stored build no older than
+the trees shown, `NS.Compat.TalentBuildLink` finds it written in the version this client reads, and there is no fight. Otherwise,
+as in test mode, a simulation, or for a build kept from an older inspect, it opens Better Who's own window.
+
+**See all**, **See gear** and that **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
+`modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/GearWindow.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`.
+The gear window draws `NS.CardData.Gear` and a picture: the player while they are a unit the client draws (target, focus or
+group; never the mouse's), else one's own character in the stored items. The statistics window
 adds `NS.Statistics.Sheet`, what no card shows: WoW Forever's reputation, gear, collection, duels and battlegrounds. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).

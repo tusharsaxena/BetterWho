@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..23 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..38 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size |
+| CARD-1..43 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the header that stays, See gear, See talents in the game's own window |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..14 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
@@ -36,7 +36,7 @@ theme, and a retired number is never reused.
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..32 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
-| POPUP-1..17 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect |
+| POPUP-1..18 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
 | UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
@@ -225,8 +225,8 @@ theme, and a retired number is never reused.
 ### WINDOW-16
 
 - **Client:** Both
-- **Do:** Open the Better Who window, pop a player's card out, and from the popup open See talents, then Statistics, Interactions and Whereabouts. Open `/bwho party` after a group. Drag each over the others.
-- **Expect:** The full card is over the Better Who window and the party summary, each of the four windows is over the full card, and in the talents window every talent icon and its rank is drawn over its tree's panel.
+- **Do:** Open the Better Who window, pop a player's card out, and from the popup open See gear, then Statistics, Interactions and Whereabouts, and in a fight or in test mode See talents. Open `/bwho party` after a group. Drag each over the others.
+- **Expect:** The full card is over the Better Who window and the party summary, each of the five windows is over the full card, and in the talents window every talent icon and its rank is drawn over its tree's panel.
 - **Result:**
 
 ### WINDOW-17
@@ -621,21 +621,21 @@ theme, and a retired number is never reused.
 ### CARD-19
 
 - **Client:** Both
-- **Do:** Inspect a player whose talents you can also see in the game's own window, and press **See talents**. On Retail take one with a hero tree and one of a class with a wide tree.
+- **Do:** Inspect a player whose talents you can also see in the game's own window, and press **See talents** in a fight, which opens Better Who's own. On Retail take one with a hero tree and one of a class with a wide tree.
 - **Expect:** Each tree stands beside the others with its talents where the game's window has them, rank over most ranks, the ones not taken dimmed, and each talent's own tooltip. The ranks match. Retail: the class, the specialization and the hero tree in use, the right one of each choice, no other specialization's talents, all inside the window (WoW Forever: probe P-NODES).
 - **Result:**
 
 ### CARD-20
 
 - **Client:** Both
-- **Do:** With the Better Who window showing a card and a full card open beside it: press **See all** on the window's card and close the full card, then close the window. Open both again, press **See all** on the full card and close the window, then close the full card. Last, press **See talents** on the window's card and fold the window.
-- **Expect:** Each window over the cards closes with the window its card is in, and stays when the other one closes. Folding the Better Who window closes the talents.
+- **Do:** With the Better Who window showing a card and a full card open beside it: press **See all** on the window's card and close the full card, then close the window. Open both again, press **See all** on the full card and close the window, then close the full card. Last, press **See gear** on the window's card and fold the window.
+- **Expect:** Each window over the cards closes with the window its card is in, and stays when the other one closes. Folding the Better Who window closes the gear.
 - **Result:**
 
 ### CARD-21
 
 - **Client:** Both
-- **Do:** Open See talents for a player last inspected before this version. Then inspect them and look again. Have them change talents within the same specialization, inspect them again and look once more.
+- **Do:** Open See talents for a player last inspected before this version. Then inspect them and look again, in a fight, so that Better Who's own window opens. Have them change talents within the same specialization, inspect them again and look once more.
 - **Expect:** At first each tree has its points and one line says the talents are read at the next inspect. After the inspect the talents are there, in the open window too. After the change the new talents show, or that line, never the old ones under the new date.
 - **Result:**
 
@@ -649,7 +649,7 @@ theme, and a retired number is never reused.
 ### CARD-23
 
 - **Client:** Both
-- **Do:** Open the Better Who window, a full card, and from the full card **See all**. Press Escape three times. Then open See talents, See all of another section, and the Build window in turn.
+- **Do:** Open the Better Who window, a full card, and from the full card **See all**. Press Escape three times. Then open See gear, See all of another section, and the Build window in turn.
 - **Expect:** The first Escape closes the See all window alone; the next ones close what is under it. Opening one of these windows closes the one before.
 - **Result:**
 
@@ -756,6 +756,41 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Open the statistics window at the default *Scale*, then with *Scale* as high as it goes, then on a small screen (or a small game window). Scroll with the wheel and drag it. In test mode open it for several sample players, and switch the skin with it open.
 - **Expect:** The window is always whole on the screen, drawn smaller where it would not fit, and the wheel reaches its last line. Among the sample players on WoW Forever one has figures that read "not known", and some have never played Darkspear Islands. The bars and gray words take the new skin's colors at once.
+- **Result:**
+
+### CARD-39
+
+- **Client:** Both
+- **Do:** In a short Better Who window open the card of a player with a lot on it, and scroll it with the wheel, once with the mouse over the colored header.
+- **Expect:** The header with the name, the guild, the stars and Pop out stands still and the rest scrolls under it, cut cleanly at its edge, with the bar on the right starting below it. Nothing shows through the header.
+- **Result:**
+
+### CARD-40
+
+- **Client:** Both
+- **Do:** Press **See gear** on the card of an inspected player who is not near, on both cards. Then on one who is your target, and clear the target with the window open. Hover some items. Hide the game's interface (Alt-Z) and show it again.
+- **Expect:** Every slot has its place with its item's name in its quality's color and its level; an item not loaded yet fills in after a moment. Away: your own character in their items alone, none of yours, with "Shown on your character" under it. Near: the player as they look, and your character once the target is cleared. Each item has the game's tooltip. The picture is still there after Alt-Z (probe P-MODEL).
+- **Result:**
+
+### CARD-41
+
+- **Client:** Both
+- **Do:** With `/console taintLog 1`, open and close **See gear** in a fight, with an action bar in use, then fight on.
+- **Expect:** The window opens and closes, no "action blocked" message shows, the action bars work, and `Logs\taint.log` names no BetterWho line for them.
+- **Result:**
+
+### CARD-42
+
+- **Client:** Both
+- **Do:** With `/console taintLog 1` and after a `/reload`, inspect a player, let them go, and click **See talents** on their card. Close the game's window, then fight for a while with every action bar in use. Do it again from the full card.
+- **Expect:** The game's talent window opens in front of the card with that player's build. In the fight no "action blocked" message shows and every action bar button works (probe P-TALENTLINK).
+- **Result:**
+
+### CARD-43
+
+- **Client:** Both
+- **Do:** With a card open whose **See talents** opens the game's window, look at the link and hover it, scroll the card until it is half under the header, and shift-click it with a chat box open. Then start a fight, press it, and end the fight.
+- **Expect:** It has the color, the place and the hover of **See gear**, and a tooltip that names the game's window, never an error or an empty box. It is cut with the card and cannot be clicked where it is hidden. Shift puts a link in the chat box. In the fight it opens Better Who's own window, and after the fight the game's again.
 - **Result:**
 
 ## History tab
@@ -1578,8 +1613,8 @@ theme, and a retired number is never reused.
 ### TEST-15
 
 - **Client:** Both
-- **Do:** In test mode press **Pop out** on a sample player's card, then on the full card **See all** beside Whereabouts, Interactions and Statistics, and **See talents**. Right-click the strip of the last one and choose **End test**. Do the same with the full card's strip.
-- **Expect:** The full card and each of the four windows have the amber test strip right under the title bar, its words readable, nothing under it cut off. Its menu opens over the window. End test ends test mode and closes the windows that showed sample players.
+- **Do:** In test mode press **Pop out** on a sample player's card, then on the full card **See all** beside Whereabouts, Interactions and Statistics, **See gear** and **See talents**. Right-click the strip of the last one and choose **End test**. Do the same with the full card's strip.
+- **Expect:** The full card and each of the five windows have the amber test strip right under the title bar, its words readable, nothing under it cut off. Its menu opens over the window. End test ends test mode and closes the windows that showed sample players.
 - **Result:**
 
 ### TEST-16
@@ -2478,6 +2513,13 @@ theme, and a retired number is never reused.
 - **Expect:** The first is as wide as any other but short: Whereabouts beside Interactions right under the figures, then the note and the buttons, with no empty part. The second starts the same way, and the other parts open in their places when the inspect lands; the whole card is still on the screen then, centered again if you never dragged it.
 - **Result:**
 
+### POPUP-18
+
+- **Client:** Both
+- **Do:** On a small screen, or with a high *Scale*, open the full card of a player with more to show than fits, and scroll it. Then of one that fits.
+- **Expect:** The header stands still at the top and the rest scrolls under it to the last button. The card that fits has no scroll bar and does not move under the wheel.
+- **Result:**
+
 ## Popup hooks
 
 ### HOOKS-1
@@ -2555,7 +2597,7 @@ theme, and a retired number is never reused.
 ### TIP-4
 
 - **Client:** Both
-- **Do:** Hover everything on a window card and on the full card: tags, figures, gear, talents, statistics, Whereabouts, Interactions, the links, Pop out, the note, the buttons. Then hover everything in the windows See talents and See all open.
+- **Do:** Hover everything on a window card and on the full card: tags, figures, gear, talents, statistics, Whereabouts, Interactions, the links, Pop out, the note, the buttons. Then hover everything in the windows See gear, See talents (in a fight) and See all open.
 - **Expect:** Each has a tooltip. A tag's says where it comes from, a figure's what it counts, a cut line's shows it whole.
 - **Result:**
 

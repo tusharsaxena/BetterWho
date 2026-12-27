@@ -178,6 +178,8 @@ Blizzard code that writes Blizzard state.
   event handler of Better Who's own (`CHAT_MSG_SYSTEM`) reads the clicked name's result line for a
   few seconds after the click. Reading an event's text calls nothing of Blizzard's.
   A secret link is never read.
+- A `talentbuild` link (See talents, below) passes both readers untouched: the hook looks for a player link, the saved
+  searches for their own, and it runs after the game has opened the build.
 - The same one post-hook hands every link to `NS.Saved.OnItemRef` (BW-SAVED). Only Better Who's own
   `addon:BetterWho:saved:<id>` link (the saved-search login reminder's) does anything: it starts that
   search's first `/who` inside the click (P-WHO1, probe P-LINK). No second hook is installed.
@@ -251,6 +253,39 @@ The client hides every frame named in `UISpecialFrames` on one Escape. While one
 open, Better Who takes the names of its own window, its popup and the party summary out of that list and puts them back when the window
 hides, so Escape closes the window over the cards alone. Only Better Who's own entries are touched. None of the
 frames is protected, so closing one in combat is allowed.
+
+## The game's talent and inspect windows (`modules/TalentLink.lua`, `modules/GearWindow.lua`)
+
+**The block.** On 2026-12-27, on WoW Forever, the owner opened a stored build with a typed script, in the
+game's own talent window. The build showed, and in the next fight an action bar failed: `ADDON_ACTION_BLOCKED`,
+`MultiBar6Button1:SetShown()`. That window's OnShow and OnHide write `showAllButtons` on every action bar, and written
+while addon code runs the field is tainted; the bars read it before they show a button (events-frames-taint-§10).
+
+**The clean way.** The same day the owner clicked a `talentbuild:0:<level>:<build>` link on a frame made from Blizzard's
+`InlineHyperlinkFrameTemplate`. The same build opened, and after the window closed
+`issecurevariable(MultiBar6, "showAllButtons")` answered `true nil`: nothing tainted. The click runs the template's own
+script, `InlineHyperlinkFrame_OnClick`, then `SetItemRef` and the game's link handler, all Blizzard's.
+
+So **See talents** is that link, and Better Who keeps off the click:
+
+- no `SetScript` or `HookScript` for `OnHyperlinkClick`, and no field written on the frame (the click reads
+  `hasIconHyperlinks`, which is not there). `talentlink_click` checks both, and `gearwindow_never_the_games` that no file
+  names the click's script, `PlayerSpellsUtil`, `ShowUIPanel`, `InspectUnit` or `InspectFrame_Show`;
+- the two hover scripts are Better Who's. The template's hand the link to `GameTooltip:SetHyperlink`, and a talent build
+  has no tooltip: the client may raise an error or show an empty one. They run apart from the click;
+- the link is there only for a build this client can read, no older than the trees shown, and outside a fight. Otherwise the
+  words are a button to Better Who's own window. Neither frame is protected, so the two change places in combat freely.
+
+**A modified click** is the game's to handle. With the chat-link key (shift) and a chat box open, the link goes into the
+box, as "See talents" and in the game's pink; with no box open the build opens. The dress-up key (ctrl) finds nothing to
+dress and is expected to open the build too. Whether the server lets that chat link through is not known.
+
+**The inspect window** stays shut. `InspectUnit` from an addon writes `InspectFrame.unit`, which that window's own Talents
+button hands to the talent window: the same problem one step on. **See gear** opens a window of Better Who's own. Its
+picture is a `DressUpModel` frame that Better Who made and calls (`SetUnit`, `Undress`, `TryOn`): no Blizzard Lua runs,
+nothing of Blizzard's is written, and the frame is not protected, so it opens and closes in combat.
+
+Smoke CARD-41 and CARD-42 are the checks in a fight, with the taint log on.
 
 ## Not yet read in source (the card's actions, BW-DOCS)
 

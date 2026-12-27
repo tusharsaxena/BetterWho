@@ -49,6 +49,8 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |
 | `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
 | `test_storesides` | the one-time clean-up of the other faction's players: who goes, alts of either side, once a character, combat |
+| `test_gearwindow` | the gear window: every slot's place, name and level, whose picture it shows, items that load late, no model, its link and owner, test mode and a simulation, and that no file opens the game's own inspect or talent window |
+| `test_talentlink` | See talents as the game's own link: its text on both cards, no code of the addon on its click, its hover, each case that leaves the button there, a build older than the trees, both edges of a fight |
 | `test_modal` | the windows over the cards: one at a time, Escape, the owner each closes with, the repaint, the stand-down, and what Interactions, Whereabouts, the talents and the statistics draw |
 | `test_partysummary` | the party summary: its rows and their fixed order, the stars, tags and notes given there, forty people in four rows with no draft crossing over or lost, a typed tag kept as the window goes, one summary waiting while the player types, someone forgotten, the notice, `/bwho party`, test mode, its place, the stand-down |
 | `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner, the gap between two sends, its reply timeout and the parts without an answer |

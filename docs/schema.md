@@ -136,14 +136,15 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
 the client had not loaded. An inspect stored before the states were kept has no `slots`. `partial` is
 `true` when a slot was still pending as it was read, a kept link or not: such an inspect is asked for
 again after a minute, and keeps the last `ilvl`, `spec` and `talents` it had no answer for. `spec` is the
-specialization id and `talents` the loadout string (on WoW Forever only where the client makes one). `modules/Inspect.lua`
+specialization id and `talents` the loadout string (on WoW Forever only where the client makes one), read at `talentsT`. One stored before
+`talentsT` was kept has no known age, so **See talents** does not open it in the game's window until the next inspect. `modules/Inspect.lua`
 decides when to inspect; `NS.Store.SetInspect` writes. Each read replaces the last, except that a pending
 slot keeps the link already known for the same item (and is then `item`); a slot whose item changed or
 went takes the new state. A secret field is dropped; a read with neither an item nor an item level stores

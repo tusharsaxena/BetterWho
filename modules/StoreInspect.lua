@@ -149,6 +149,14 @@ function parts.isAnother(read, guid)
     return read ~= nil and read.guid ~= nil and guid ~= nil and read.guid ~= guid
 end
 
+-- A read's loadout string and when it was read, else, for a read in pieces (`partial`), the one known before.
+local function loadoutOf(data, ins, old, partial)
+    local text = plainText(data.talents)
+    if text then return text, ins.t end
+    if partial and ins.spec == old.spec then return old.talents, old.talentsT end
+    return nil
+end
+
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
 -- when this read has no answer and either read was incomplete (the client had not sent it all yet); its
 -- trees and PvP figures, each kept whenever this read has none (A PARTIAL READ). The old talents and trees
@@ -156,14 +164,13 @@ end
 local function newInspect(data, t, items, old)
     local slots, partial = mergeSlots(data, items, old.items or {})
     local ins = { t = t, ilvl = plainNumber(data.ilvl), items = items, slots = slots, partial = partial,
-        spec = plainNumber(data.spec), talents = plainText(data.talents), trees = plainTrees(data.trees),
+        spec = plainNumber(data.spec), trees = plainTrees(data.trees),
         pvp = plainPvP(data.pvp, t) or old.pvp }
     if ins.trees then ins.treesT = t end
-    if ins.talents then ins.talentsT = t end
     if partial or old.partial then
         ins.ilvl, ins.spec = ins.ilvl or old.ilvl, ins.spec or old.spec
-        if ins.spec == old.spec and not ins.talents then ins.talents, ins.talentsT = old.talents, old.talentsT end
     end
+    ins.talents, ins.talentsT = loadoutOf(data, ins, old, partial or old.partial)
     if not ins.trees and ins.spec == old.spec then ins.trees, ins.treesT = old.trees, old.treesT end
     ins.ranks, ins.ranksT = ranksOf(data, ins, old)
     if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
