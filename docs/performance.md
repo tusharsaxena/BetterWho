@@ -153,7 +153,11 @@ over database (32,000 people) exercises it: 29,888 people are left.
 ## Large data
 
 Better Who reads no ForeverDB data and declares `LibKa0s forever: no`. Its own large data is the
-history store (spec §6.5): the 150k scenarios above.
+history store (spec §6.5): the 150k scenarios above. At its caps (30,000 people, 150,000 sightings) it is about
+19 MB on disk and 55 MB in memory. The client loads it with the addon. The one build over it at login is the roster
+(`NS.Store.Warm`, from `OnInitialize`, on the loading screen): 6.8 to 7.8 ms and 1.8 MB at the caps, measured headless on
+2026-12-27. The diagnostics report has its line on the player's own machine: `history load: moment=loading screen; 7.5 ms
++1.8 MB (Store.Warm, 30000 people)`.
 
 ## Taking an in-game capture
 
