@@ -3,6 +3,9 @@ local _, NS = ...
 -- right one moves it, the wheel zooms, and a row of buttons does the same and puts it all back. The gear window's
 -- picture has it.
 --
+-- THE BUTTONS are drawn with the game's own art, as its character window has them, in its order (the owner's ruling of
+-- 2026-12-27, a documented deviation).
+--
 -- THE VIEW is { turn, near, x, y }: the angle, the camera's distance as a share of its own, and how far the model stands
 -- aside and up. A client puts some of it back as a model loads, so the host calls Apply after each picture. Nothing
 -- is stored.
@@ -13,29 +16,47 @@ NS.ModelView = NS.ModelView or {}
 local MV = NS.ModelView
 local L = NS.L
 
-MV.BUTTON = 22
-local GAP = 4
+MV.BUTTON = 32
+local ICON, LAP, DIM = 16, 6, 0.5             -- the character window's: a mark, how far two buttons lap, a row not pointed at
 local STEP, TURN = math.pi / 6, 0.012         -- a press of a button, and a pixel of a drag, as an angle
 local ZOOM, NEAREST, FARTHEST = 1.15, 0.35, 2 -- one step of the wheel, and the ends
 local UNIT, FAR_ASIDE = 130, 1.5              -- pixels of a drag to one of the model's units, and how far it goes
 
 local function clamp(v, low, high) return math.max(low, math.min(high, v)) end
 
+-- The game's own button of its character window (its ModelSceneControlButtonTemplate, whose clicks need a ModelScene).
+local function newButton(bar, atlas, tip, click)
+    local b = CreateFrame("Button", nil, bar)
+    b:SetSize(MV.BUTTON, MV.BUTTON)
+    b:SetHitRectInsets(4, 4, 4, 4)
+    b:SetNormalAtlas("common-button-square-gray-up")
+    b:SetPushedAtlas("common-button-square-gray-down")
+    b.atlas, b.icon = atlas, b:CreateTexture(nil, "OVERLAY")
+    b.icon:SetSize(ICON, ICON)
+    b.icon:SetPoint("CENTER")
+    b.icon:SetAtlas(atlas)
+    b:SetScript("OnClick", click)
+    b:HookScript("OnEnter", function() bar:SetAlpha(1) end)
+    b:HookScript("OnLeave", function() bar:SetAlpha(DIM) end)
+    NS.Tip.Attach(b, tip)
+    return b
+end
+
 local function buttons(view, host)
     local rows = {
-        { "arrow-circle-left", L["Turn left"], function() view.Turn(-STEP) end },
-        { "arrow-circle-right", L["Turn right"], function() view.Turn(STEP) end },
-        { "zoom-in", L["Zoom in"], function() view.Zoom(1) end },
-        { "zoom-out", L["Zoom out"], function() view.Zoom(-1) end },
-        { "reset", L["Reset view"], function() view.Reset() end },
+        { "common-icon-zoomin", L["Zoom in"], function() view.Zoom(1) end },
+        { "common-icon-zoomout", L["Zoom out"], function() view.Zoom(-1) end },
+        { "common-icon-rotateleft", L["Turn left"], function() view.Turn(-STEP) end },
+        { "common-icon-rotateright", L["Turn right"], function() view.Turn(STEP) end },
+        { "common-icon-undo", L["Reset view"], function() view.Reset() end },
     }
     local bar = CreateFrame("Frame", nil, host)
-    bar:SetSize(#rows * MV.BUTTON + (#rows - 1) * GAP, MV.BUTTON)
+    bar:SetSize(#rows * MV.BUTTON - (#rows - 1) * LAP, MV.BUTTON)
+    bar:SetAlpha(DIM)
     bar.buttons = {}
     for i, r in ipairs(rows) do
-        local b = NS.UI.Button(bar, MV.BUTTON, "", r[3], { height = MV.BUTTON, icon = r[1], tip = r[2] })
-        b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (MV.BUTTON + GAP), 0)
-        bar.buttons[i] = b
+        bar.buttons[i] = newButton(bar, r[1], r[2], r[3])
+        bar.buttons[i]:SetPoint("LEFT", bar, "LEFT", (i - 1) * (MV.BUTTON - LAP), 0)
     end
     return bar
 end

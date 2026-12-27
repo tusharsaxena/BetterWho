@@ -347,29 +347,33 @@ test("gearwindow_near: while the client draws them the picture is them, and it f
     assertEqual(said(w), "", "shut: nothing to do")
 end))
 
-test("gearwindow_race: someone away is drawn as one of their race and sex, not as the player's", fresh(function(w)
-    local f, p, real = GW.Frame(), Store.Person(w.key), M.C_CreatureInfo
-    M.C_CreatureInfo = { GetRaceInfo = function(id) return ({ [6] = { raceName = "Tauren" }, [95] = { raceName = "High Order Skyborne" } })[id] end }
-    rawset(f.model, "SetDisplayInfo", function(_, id) w.log[#w.log + 1] = "body " .. id end)
-    local ok, err = pcall(function()
-        p.race, p.sex = "High Order Skyborne", 3
+test("gearwindow_kept: a picture of them outlives the window, where the client keeps it, and no other person gets it", fresh(function(w)
+    local f = GW.Frame()
+    M.__units.target = near()
+    GW.Open(w.key)
+    GW.Close()
+    M.__units.target = nil
+    said(w)
+    for _, kept in ipairs({ true, false }) do
+        f.kept = kept
         GW.Open(w.key)
-        -- red under: a Skyborne drawn as a Human
-        assertEqual(said(w), "body 139408, undress, wear 12640")
-        assertEqual(f.caption:GetText(), "Their race, not their face")
-        assertTrue(NS.Tip.Read(f.middle):find("Someone of their race", 1, true) ~= nil)
+        f.model:__fire("OnShow")
+        -- red under: someone inspected a moment ago, drawn as your own character once they walk off
+        assertEqual(f.caption:GetText(), kept and "" or OWN)
+        assertEqual(said(w):find("unit player", 1, true) == nil, kept)
         GW.Close()
-        for _, race in ipairs({ "Murloc", (M.UnitRace("player")) }) do
-            p.race, p.sex, f.posed = race, M.UnitSex("player"), nil
-            GW.Open(w.key)
-            assertEqual(said(w), "unit player, undress, wear 12640", race)
-            assertEqual(f.caption:GetText(), OWN)
-            GW.Close()
-        end
-    end)
+    end
+end))
+
+test("gearwindow_away: another race is drawn on the player's character, never by a bare race body", fresh(function(w)
+    local f, p, asked = GW.Frame(), Store.Person(w.key), 0
+    rawset(f.model, "SetDisplayInfo", function() asked = asked + 1 end)
+    p.race, p.sex = "High Order Skyborne", 3
+    GW.Open(w.key)
     rawset(f.model, "SetDisplayInfo", nil)
-    M.C_CreatureInfo = real
-    if not ok then error(err, 0) end
+    -- red under: a race's own display, which has no skin of its own and comes out white (seen in game 2026-12-27)
+    assertEqual(asked, 0)
+    assertEqual(f.caption:GetText(), OWN)
 end))
 
 test("gearwindow_view: the picture turns, moves and zooms by the mouse and by buttons, and goes back", fresh(function(w)
@@ -406,11 +410,18 @@ test("gearwindow_view: the picture turns, moves and zooms by the mouse and by bu
         assertTrue(got.turn > 0 and got.near < 1, "kept")
         local b = f.view.bar.buttons
         assertEqual(#b, 5)
-        for i, words in ipairs({ "Turn left", "Turn right", "Zoom in", "Zoom out", "Reset view" }) do assertEqual(NS.Tip.Read(b[i]), words) end
+        for i, words in ipairs({ "Zoom in", "Zoom out", "Turn left", "Turn right", "Reset view" }) do assertEqual(NS.Tip.Read(b[i]), words) end
+        -- the game's own marks, as its character window has them, dim until the mouse is on them
+        for i, atlas in ipairs({ "zoomin", "zoomout", "rotateleft", "rotateright", "undo" }) do assertEqual(b[i].atlas, "common-icon-" .. atlas) end
+        assertEqual(f.view.bar:GetAlpha(), 0.5)
+        b[1]:__fire("OnEnter")
+        assertEqual(f.view.bar:GetAlpha(), 1)
+        b[1]:__fire("OnLeave")
+        assertEqual(f.view.bar:GetAlpha(), 0.5)
         b[5]:__fire("OnClick", "LeftButton")
         assertTrue(rest(), "at rest 2")
-        b[2]:__fire("OnClick", "LeftButton")
         b[4]:__fire("OnClick", "LeftButton")
+        b[2]:__fire("OnClick", "LeftButton")
         assertTrue(got.turn > 0 and got.near > 1, "by buttons")
         -- let go outside the game's window
         at = { 200, 200 }

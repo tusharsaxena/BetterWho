@@ -113,7 +113,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `QualityColor(q)` | an item quality's r, g, b, the client's own, or nil | `C_Item.GetItemQualityColor`, `ITEM_QUALITY_COLORS` |
 | `NewDressModel(parent)` | a model frame that can be dressed (the gear window's), or nil on a client without one | `CreateFrame("DressUpModel")` |
 | `ShowUnitModel(model, unit)`, `ShowOwnModel(model)` | puts a unit, or the player's own character, on the model; answers whether the client did (probe P-MODEL). Never a unit in a simulation | the model's `SetUnit` |
-| `ShowRaceModel(model, race, sex)` | puts the default body of a race on the model, by the race's name in the client's language; false for the player's own race and sex, or one the client has no body for (probe P-RACEBODY) | `C_CreatureInfo.GetRaceInfo`, the model's `SetDisplayInfo` |
+| `KeepModel(model)` | the model holds what it shows while it is hidden; false on a client that cannot | the model's `SetKeepModelOnHide` |
 | `SetModelView(model, turn, near, x, y)` | how the model is looked at | the model's `SetFacing`, `SetCamDistanceScale`, `SetPosition` |
 | `CursorPosition(frame)` | where the mouse is, in the frame's units | `GetCursorPosition` |
 | `UndressModel(model)`, `TryOnModel(model, link, hand)` | takes everything off the model, or puts an item on it, a weapon in `hand` | the model's `Undress`, `TryOn` |

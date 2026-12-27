@@ -10,8 +10,7 @@ fills a result.
 Each probe says what the code assumes and which `NS.Compat` member reads it
 ([`compat-layer.md`](compat-layer.md)), so a different answer is a finding in one place, not a crash.
 A recorded result that contradicts the assumption becomes a finding in the own section of
-[`forever-quirks.md`](forever-quirks.md) (or [`midnight-quirks.md`](midnight-quirks.md) for a Retail
-answer).
+[`forever-quirks.md`](forever-quirks.md).
 
 Type each `/run` line in the chat box: a typed line is a hardware event, so it may send a `/who`. A
 line run from a timer is not, and P-WHO1 uses that difference on purpose.
@@ -190,10 +189,10 @@ it print for one far away. Assumed: an item goes on once its data is loaded, wha
 `Undress` leaves nothing of your own (`Compat.TryOnModel`, `modules/GearWindow.lua`). If an item is refused, the picture lacks it
 and its line in the window is still right. Result:
 
-**P-RACEBODY. A race's own body in someone's items.** Open **See gear** on an inspected player of another race who is far away
-(CARD-58). Read whether the body is of their race and sex, whether it wears the items and nothing else, and whether hands, feet and
-head show without gaps. Assumed: a `DressUpModel` given a race's display (`SetDisplayInfo`, ids from ChrModel) can be dressed
-(`Compat.ShowRaceModel`). If the items do not go on, the picture goes back to your own character. Result:
+**P-RACEBODY. A race's own body in someone's items.** Answered 2026-12-27, WoW Forever 1.60.1: no. A `DressUpModel` given a race's
+display (`SetDisplayInfo`, ChrModel's DisplayID) shows a body all white, items too, weapons apart: those displays carry no texture in
+the client's CreatureDisplayInfo, for any race. Someone far away is drawn on your own character. Still open: whether a creature of the race,
+whose display has a baked skin (its ExtendedDisplayInfoID), can be undressed and dressed. Result:
 
 ## Statistics
 

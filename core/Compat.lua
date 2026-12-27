@@ -832,7 +832,7 @@ function Compat.InventoryItemLink(unit, slot)
 end
 
 --- The id of the item the inspected `unit` wears in slot `slot`, which the client knows before the
---- item's link (midnight-quirks §3): nil for an empty slot, no unit or no API. A secret id is never
+--- item's link (forever-quirks-§2): nil for an empty slot, no unit or no API. A secret id is never
 --- answered; the second value is then true, so the slot is known to hold something.
 --- @param unit string
 --- @param slot number

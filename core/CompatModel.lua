@@ -4,7 +4,8 @@ local _, NS = ...
 --
 -- THE MODEL is the client's DressUpModel, a frame of this addon's own: nothing here opens or fills one of Blizzard's
 -- windows, and no item is touched. The client can show a unit it draws now, and the player's own character in any
--- items; no documented way was found to show someone of another race who is not there. Each call may raise or refuse
+-- items; no documented way was found to show someone of another race who is not there. A race's own display (ChrModel's
+-- DisplayID, by SetDisplayInfo) is a body with no skin: it was all white in game (WoW Forever 1.60.1, 2026-12-27). Each call may raise or refuse
 -- (a unit of hidden identity), so each runs in a pcall and answers whether it was done.
 --
 -- LOAD ORDER. LOAD-BEARING: after core/Compat.lua, whose NS.Compat it adds to, and before core/SimSetup.lua,
@@ -32,6 +33,11 @@ function Compat.NewDressModel(parent)
   return model
 end
 
+--- Have `model` hold what it shows while it is hidden. False on a client that cannot.
+--- @param model table
+--- @return boolean
+function Compat.KeepModel(model) return did(model, "SetKeepModelOnHide", true) end
+
 --- Show `unit`, as they look now, on `model`. False when the client cannot draw them.
 --- @param model table
 --- @param unit string
@@ -45,30 +51,6 @@ end
 --- @param model table
 --- @return boolean
 function Compat.ShowOwnModel(model) return did(model, "SetUnit", "player") end
-
--- The body (NS.RACE_MODELS) of the race the client calls `race`, for `sex` in UnitSex's numbering, or nil.
-local function bodyOf(race, sex)
-  local fn = C_CreatureInfo and C_CreatureInfo.GetRaceInfo
-  if type(fn) ~= "function" or type(race) ~= "string" then return nil end
-  for id, body in pairs(NS.RACE_MODELS or {}) do
-    local ok, info = pcall(fn, id)
-    if ok and type(info) == "table" and info.raceName == race then return body[sex == 3 and 2 or 1] end
-  end
-  return nil
-end
-
---- Show the body of `race` (its name in the client's language) and `sex` on `model`, with a face of the client's. False
---- where it is the player's own, whose own character is the better picture, or the client cannot.
---- @param model table
---- @param race string|nil
---- @param sex number|nil UnitSex's numbering (3 is female)
---- @return boolean
-function Compat.ShowRaceModel(model, race, sex)
-  local mine, own = UnitRace("player"), UnitSex("player")
-  if isSecret(mine) or isSecret(own) or (race == mine and (sex or own) == own) then return false end
-  local body = bodyOf(race, sex)
-  return body ~= nil and did(model, "SetDisplayInfo", body)
-end
 
 --- Look at `model` turned by `turn` (an angle), from `near` times its usual distance, moved aside by `x` and up by `y`.
 --- @param model table

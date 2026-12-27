@@ -33,9 +33,9 @@ Start here, then read the docs:
   lists every page under `docs/` and says which conditional ones do not apply here (documentation-§3).
 - **`DEPENDENCIES.md`** — the toolchain contract: what to install to build, run, test or release.
 
-**Retail and WoW Forever** (roster Clients `Retail · Forever`, clients-§2). Green gate before every
-commit: `lua tests/run.lua` and `KA0S_KIT_CLIENT=forever lua tests/run.lua` (both 0 failed;
-clients-§6), and `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0; the kit bounds the suite
+**WoW Forever only** (roster Clients `Forever`, clients-§9; the owner's decision of 2026-12-27, a Retail port later).
+Green gate before every commit: `KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6; pinned in-repo by
+`tests/client_pin.lua`, so a bare run is Forever too), and `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0; the kit bounds the suite
 on load, `luacheck` loads no kit, so it runs through the bounded runner, testing-§15), and no authored
 `.lua` over 1500 lines (layout-§1). Never edit `libs/` or `tests/_kit/` (vendored; re-vendor instead).
 Never auto-stage/commit/push and never bump the version without an explicit instruction.
@@ -43,7 +43,7 @@ Never auto-stage/commit/push and never bump the version without an explicit inst
 ## Vendored LibKa0s — the provenance line
 
 Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.146.0 (MIT).
-LibKa0s icons: arrow-circle-left, arrow-circle-right, chevron-down, chevron-right, chevron-up, clear, close, confirm, copy, expand, export, external-link, eye, info, lock, minimise, move, reset, search, segment, settings, sort-down, sort-up, star, unlock, volume-high, zoom-in, zoom-out.
+LibKa0s icons: chevron-down, chevron-right, chevron-up, clear, close, confirm, copy, expand, export, external-link, eye, info, lock, minimise, move, reset, search, segment, settings, sort-down, sort-up, star, unlock, volume-high.
 LibKa0s forever: no.
 
 That line is the single answer to "which LibKa0s does this build carry?", and it is machine-read:

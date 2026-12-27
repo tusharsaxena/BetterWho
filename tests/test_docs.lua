@@ -144,7 +144,7 @@ test("docs_readme: canonical section order, no placeholder or numbered list, tes
     end
     assertTrue(table.concat(got, " | ") == table.concat(want, " | "),
         "README sections are: " .. table.concat(got, " | "))
-    assertTrue(readme:match("^# Better Who %(Retail and Forever%)\n") ~= nil, "README H1 is not the canonical one")
+    assertTrue(readme:match("^# Better Who %(Forever%)\n") ~= nil, "README H1 is not the canonical one")
     for _, line in ipairs(lines(readme)) do
         assertTrue(not line:match("^%s*%d+%. "), "README carries a numbered list: " .. line)
         local stripped = line:gsub("<br>", "")

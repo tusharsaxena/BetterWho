@@ -267,11 +267,11 @@ spill rule).
   (`NS.UI.Rule`, `NS.UI.WholePixels`). After a change of the game's own UI scale an open window keeps the old size until it is
   painted again or reopened: Better Who listens to no scale event.
 - The gear window (feedback 5, `modules/GearWindow.lua`): the client draws another player only while they are near, so
-  for everyone else the picture is the game's standard body of their race and sex in their items, not their face or hair, and it says so; it
-  is your own character for one of your own race and sex, or a race the client has no body for. It
+  for everyone else the picture is your own character, with your race and face, in their items, and it says so. The game's
+  bodies of the other races have no skin of their own: they come out white. It
   shows the items as they are, not a changed look the other player chose. The neck, the rings, the trinkets and WoW
-  Forever's ranged weapon are listed but not on the picture. Once it is the player themselves it stays so while the window shows them,
-  though they leave. An item no longer in the game
+  Forever's ranged weapon are listed but not on the picture. Once it is the player themselves it stays so when they leave,
+  until another player's gear is opened or you reload. An item no longer in the game
   keeps its name and has no level. A slot's level has a rank's color only once 20 items of that slot, worn at that level, are
   known to the client; it asks for what it lacks, some 80 at a time, so the colors can come a few seconds after the window. A simulation never shows another player's own picture.
 - See talents (feedback 5, `modules/TalentLink.lua`) opens the game's own talent window only for a stored build of the

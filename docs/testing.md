@@ -3,13 +3,12 @@
 ## The headless suite
 
 ```sh
-lua tests/run.lua                               # the Retail profile (the default)
-KA0S_KIT_CLIENT=forever lua tests/run.lua       # the WoW Forever profile
+KA0S_KIT_CLIENT=forever lua tests/run.lua       # the suite, under the WoW Forever profile
 lua tests/run.lua --list                        # the case inventory, written to docs/test-cases.md
 ```
 
-Better Who ships on Retail and WoW Forever, so **both profiles are the commit gate** (clients-§6):
-each run must end with 0 failed. Long runs go through the bounded runner,
+Better Who ships on WoW Forever only, so **the Forever profile is the commit gate** (clients-§6): the run must end
+with 0 failed. `tests/client_pin.lua` pins it, so a bare `lua tests/run.lua` is Forever too, and asking for Retail raises. Long runs go through the bounded runner,
 `~/.claude/dev-copilot/bin/ka0s-bounded lua tests/run.lua`.
 
 The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.145.0; never edited: a
@@ -26,7 +25,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 
 | Suite | Covers |
 |---|---|
-| `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
+| `test_loadorder` | the runner's load lists, the TOC's Forever-only shape, the client read in Compat alone |
 | `test_schema` | every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
 | `test_settings` | the eight feature pages (Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data): each row's default, range and effect, the zone list, the confirms, Purge history…, the readout, the Party Summary and Tooltip rows' layout, graying and choices, and the tooltip's re-read |
 | `test_retention` | the question a shorter retention asks: two limits, one limit twice, Defaults, combat, a logout, the addon turned off, and no deletion before the answer; the same for a rule of Never delete that keeps fewer |

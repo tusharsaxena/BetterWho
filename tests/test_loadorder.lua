@@ -25,12 +25,15 @@ test("loadorder: NS.Print is reclaimed from AceConsole and is the same object as
     assertTrue(NS.Print == NS.Util.print, "NS.Print and NS.Util.print diverged (architecture-§2)")
 end)
 
-test("toc: the dual-client shape (clients-§9): one Interface line with both numbers, no load gating", function()
+test("toc: the Forever-only shape (clients-§9): Forever's number alone, and the pair that keeps it off Retail", function()
     local toc = read("BetterWho.toc")
     local lines = {}
     for line in toc:gmatch("[^\n]+") do lines[#lines + 1] = line end
-    assertEqual(lines[1], "## Interface: 120107, 16001")
-    assertTrue(not toc:find("LoadGameType", 1, true), "no AllowLoadGameType / ExcludeLoadGameType line")
+    assertEqual(lines[1], "## Interface: 16001")
+    -- red under: a Retail client that lists the addon
+    assertEqual(lines[2], "## AllowLoadGameType: camelot")
+    assertEqual(lines[3], "## ExcludeLoadGameType: standard")
+    assertTrue(toc:find("## X-Curse-Project-ID: 1909695\n", 1, true) ~= nil, "the CurseForge project")
     assertTrue(toc:find("## Title: Ka0s Better Who\n", 1, true) ~= nil, "Title")
     assertTrue(toc:find("## SavedVariables: BetterWhoDB, BetterWhoPerfDB\n", 1, true) ~= nil, "SavedVariables")
     assertTrue(toc:find("## IconTexture: Interface\\AddOns\\BetterWho\\media\\logos\\betterwho.logo.128.tga\n",

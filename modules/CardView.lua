@@ -557,6 +557,22 @@ local function headerTipTitle(h)
     return vm.realm and name .. " - " .. vm.realm or name
 end
 
+-- The guild's name in the header, which opens it on the Guilds tab; its tooltip is the header's with that added.
+local function buildGuildLink(h)
+    local b = CreateFrame("Button", nil, h)
+    b:SetHeight(LINE)
+    b:SetPoint("LEFT", h.guild, "LEFT", 0, 0)
+    b:SetScript("OnClick", function() if h.vm and h.vm.guild then NS.GuildsTab.Open(h.vm.guild) end end)
+    b:HookScript("OnEnter", function() NS.Skin.Text(h.guild, "text.accent") end)
+    b:HookScript("OnLeave", function() NS.Skin.Text(h.guild, "text.heading") end)
+    NS.Tip.Attach(b, function()
+        local out = headerTip(h)
+        out[#out + 1] = NS.Tip.Hint(L["Click to open the guild on the Guilds tab"])
+        return out
+    end, function() return headerTipTitle(h) end)
+    return b
+end
+
 -- The mark that opens the popup, on the header's right; words where the icon set is not there.
 local function buildPopOut(h, onPopOut)
     local art, tip = NS.Icon("external-link"), L["Pop out: this card in a small window of its own"]
@@ -628,6 +644,7 @@ function CV.BuildHeader(parent, onPopOut, onRate)
     end
     h.realm:SetPoint("RIGHT", h, "RIGHT", -h.inset, 0)
     h.line, h.guild = CV.Text(h), CV.Text(h, nil, "text.heading")
+    h.guildLink = buildGuildLink(h)
     h.stars = NS.Stars.New(h, STAR, onRate)
     h.lock = buildLock(h)
     NS.Tip.Attach(h, headerTip, headerTipTitle)
@@ -692,6 +709,14 @@ local function layHeader(h, guild, x)
     return math.max(HEADER_H, STAR + PAD - y)
 end
 
+-- Lay the guild's link over its name alone, in a line `room` wide.
+local function layGuildLink(h, vm, room)
+    h.guildLink:SetShown(vm.guild ~= nil)
+    if not vm.guild then return end
+    h.guild:SetText("<" .. vm.guild .. ">")
+    h.guildLink:SetWidth(math.max(1, math.min(room, textWidth(h.guild))))
+end
+
 -- "<Guild> · Officer 12 members met", the last part muted; "" without a guild.
 local function guildLine(vm)
     if not vm.guild then return "" end
@@ -717,8 +742,9 @@ function CV.PaintHeader(h, vm, width)
     paintMark(h, vm.classToken, r, g, b)
     h.line:SetText(vm.line or "")
     NS.Skin.Text(h.line, vm.classToken and "text.body" or "text.muted")
-    h.guild:SetText(guildLine(vm))
     local x = PAD + 2 + MARK + 12
+    layGuildLink(h, vm, width - x - (h.side or PAD))
+    h.guild:SetText(guildLine(vm))
     paintName(h, vm, math.max(1, width - x - h.inset))
     h.stars:Set(vm.rating)
     h.lock.key = vm.kept

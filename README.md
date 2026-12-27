@@ -1,11 +1,11 @@
-# Better Who (Retail and Forever)
+# Better Who (Forever)
 
-![Interface](https://img.shields.io/badge/Midnight-12.1.7-purple)
 ![Interface](https://img.shields.io/badge/Forever-1.60.1-brown)
+![CurseForge Version](https://img.shields.io/curseforge/v/1909695)
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1235%2F1235_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1236%2F1236_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -14,12 +14,11 @@ limit get split into smaller ones, so you can keep going until you've seen every
 It also remembers. Every player you run into, through `/who` or out in the world, goes into a
 history on your account. The next time a name looks familiar, shift-click it in chat and a small card
 tells you when you last saw them, at what level, in which guild, and whether you've grouped before.
-You can give them up to five stars, and leave yourself a note and a tag or two. Group applicants get the same look-up button on
-Retail.
+You can give them up to five stars, and leave yourself a note and a tag or two.
 
 Everything is set up under **Settings → AddOns → Ka0s Better Who**, or with `/bwho`.
 
-Supports Retail and WoW Forever.
+WoW Forever only. A Retail version is planned for later.
 
 ## Screenshots
 
@@ -80,8 +79,7 @@ many times you've grouped. Below that come the gear, item level, talents, profes
 raid boss kills, and PvP figures from your last inspect, where they've been, and the groups, whispers, invites,
 trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic
 (gold, kills, boss kills and more), every place you saw them or everything you did together. Figures
-kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
-score if you run that addon. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
+kept from an earlier inspect show how old they are. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
 caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again while they are your target or in your group and close by, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for the same
@@ -163,7 +161,7 @@ addons and never sends anything over the addon channel.
 | Can I get the old `/who` back? | Untick **Replace /who output** on the Search page and `/who` behaves as it did without Better Who. Everything it finds is still recorded. |
 | Does it share my history with anyone? | No. Nothing leaves your client, and no other player's addon is asked about anyone. |
 | Why does a search keep asking me to click Continue? | The game only sends a `/who` when you click or press a key, so each part of a split search waits for you. It counts down first because a `/who` sent too soon gets no answer. |
-| Does it work on WoW Forever? | Yes, the same download runs on Retail and WoW Forever. Mythic+ ratings, Raider.IO, rated PvP and the Group Finder applicant button are Retail only. |
+| Does it work on Retail? | Not yet. Better Who is for WoW Forever for now, and a Retail version is planned for later. |
 
 ## Troubleshooting
 

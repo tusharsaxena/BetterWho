@@ -1,9 +1,10 @@
 -- tests/run.lua — Ka0s Better Who's headless runner: the load list, the lifecycle kick and the
--- suite list, on the vendored kit (tests/_kit/). Run from the repo root, once per client profile
--- (clients-§6): `lua tests/run.lua` (Retail) and `KA0S_KIT_CLIENT=forever lua tests/run.lua`.
+-- suite list, on the vendored kit (tests/_kit/). Run from the repo root, under the Forever profile
+-- only (clients-§6): `KA0S_KIT_CLIENT=forever lua tests/run.lua`.
 
 local Kit        = dofile("tests/_kit/framework.lua")
 local Loader     = dofile("tests/_kit/loader.lua")
+dofile("tests/client_pin.lua")(Loader)   -- Forever-only: every run is the Forever profile (clients-§9)
 local buildMocks = dofile("tests/wow_mock.lua")
 
 local mocks = buildMocks()
@@ -83,8 +84,8 @@ _G.BW_TEST = Kit.expose{
     loadedLibFiles   = LIB_FILES,
     -- the fresh-instance factories
     newAddon = newAddon, bootAddon = bootAddon, enableAddon = enableAddon,
-    -- the client profile this run loads (clients-§6): both run, one per invocation.
-    forever = os.getenv("KA0S_KIT_CLIENT") == "forever",
+    -- the client profile, WoW Forever's in every run (tests/client_pin.lua)
+    forever = true,
     root = ".",
     secret = Kit.secret, isSecret = Kit.isSecret,
 }
@@ -106,6 +107,8 @@ Kit.skinValues = {
     rows  = {
         { file = "modules/CardView.lua", substring = "TempPortraitAlphaMask", category = "white base for tinting",
             why = "a white disc for the dot of an item without an enchant, colored by two skin tokens where it is drawn" },
+        { file = "modules/ModelView.lua", substring = "common-button-square-gray", cause = "A7",
+            why = "the picture's buttons wear the game's own art, as its character window does (owner, 2026-12-27; docs/ARCHITECTURE.md)" },
     },
 }
 
