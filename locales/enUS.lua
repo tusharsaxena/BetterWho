@@ -656,6 +656,7 @@ L["The zone most of them were last seen in."] = true
 L["The zone they were in, then the place in it."] = true
 L["The zones where nobody is recorded, by name. Groups with you are still kept. Default: none."] = true
 L["Their groups with you, added up: %d"] = true
+L["Their talents, in the game's own talent window"] = true
 L["Their statistics were last read before Better Who asked for this one. Inspect them again to fill it in."] = true
 L["Times seen"] = true
 L["Too far away"] = true

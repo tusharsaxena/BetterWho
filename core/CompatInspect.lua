@@ -2,7 +2,7 @@ local _, NS = ...
 -- core/CompatInspect.lua — the compat family's second file (compat): what a player's unit shows beyond
 -- its identity (the title, the guild and its rank, the faction, the Mythic+ rating), and what an inspect
 -- answers beyond the gear (the points spent in each talent tree, every talent's rank and place, the PvP
--- figures and a rank's title). The gear, the spec and
+-- figures and a rank's title), and a link to a stored build that the game opens itself. The gear, the spec and
 -- the inspect request itself are core/Compat.lua's.
 --
 -- WHERE EACH READ COMES FROM. Blizzard's own inspect and talent windows on both clients
@@ -512,6 +512,43 @@ function Compat.PvPRankTitle(rank, faction, sex)
   if not side then return nil end
   local key = ("PVP_RANK_%d_%d"):format(rank + 4, side)
   return sex == 3 and plainText(_G[key .. "_FEMALE"]) or plainText(_G[key])
+end
+
+-- ── a link to a stored build (docs/taint.md, probe P-TALENTLINK) ───────────────────────────────
+
+local BUILD_LINK = "talentbuild"
+local LINK_TEMPLATE = "InlineHyperlinkFrameTemplate"
+local BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+-- The version a build's text was written in: its first eight bits, six to a character, the lowest first.
+local function buildVersion(text)
+  local a, b = BASE64:find(text:sub(1, 1), 1, true), BASE64:find(text:sub(2, 2), 1, true)
+  return a and b and (a - 1) + ((b - 1) % 4) * 64
+end
+
+--- A frame in `parent` whose links the game opens itself, made from Blizzard's template, or nil on a client without
+--- it. Set no script for its click and write no field on it: either would put this addon on the click's path.
+--- @param parent table
+--- @return table|nil
+function Compat.NewLinkFrame(parent)
+  local ok, frame = pcall(CreateFrame, "Frame", nil, parent, LINK_TEMPLATE)
+  return ok and type(frame) == "table" and frame or nil
+end
+
+--- `words` as a link to the talent build `text` of a player of `level`, or nil when the client would not open it: no
+--- such link type, a text that is no build, or one written in another version than the client reads. The words carry no
+--- color, so they take their font string's.
+--- @param text string
+--- @param level number
+--- @param words string
+--- @return string|nil
+function Compat.TalentBuildLink(text, level, words)
+  text, level = plainText(text), plainNumber(level)
+  if not (text and level) or #text < 2 or text:find("[^%w+/=]") then return nil end
+  if ask(member(_G.LinkUtil, "IsLinkHandlerRegistered"), BUILD_LINK) ~= true then return nil end
+  local version = plainNumber(ask(member(_G.C_Traits, "GetLoadoutSerializationVersion")))
+  if not version or buildVersion(text) ~= version then return nil end
+  return ("|H%s:0:%d:%s|h%s|h"):format(BUILD_LINK, level, text, words)
 end
 
 --- The PvP figures of the player the client inspected LAST, once INSPECT_HONOR_UPDATE has come:

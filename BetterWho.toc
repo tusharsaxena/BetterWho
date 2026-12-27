@@ -212,6 +212,9 @@ modules\CardData.lua
 # LOAD-BEARING: NS.CardView, the pieces both cards are drawn from, a file-scope upvalue of modules\Card.lua and
 # modules\Popup.lua.
 modules\CardView.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its events and a
+# step to at FILE SCOPE; NS.TalentLink, See talents as a link the game opens, called by modules\CardView.lua at CALL time.
+modules\TalentLink.lua
 # LOAD-BEARING: after modules\CardData.lua and modules\CardView.lua, its file-scope upvalues; NS.CardSections, the
 # sections both cards show and their painter, a file-scope upvalue of modules\Card.lua and modules\Popup.lua.
 modules\CardSections.lua

@@ -12,6 +12,9 @@ local addonName, NS = ...
 -- (centered above it); nil for everything else, a list's column heads included, the body (beside the
 -- window, level with the control, else above it). Without the library, the client's own tooltip above the control.
 --
+-- `NS.Tip.AttachLink(frame, text)` is the same for a frame of the client's hyperlink template (modules/TalentLink.lua): it
+-- takes the place of the template's two hover scripts, and leaves its click and its mouse as they are.
+--
 -- `NS.Tip.Read(frame)` answers what a hover would show now, for the suites.
 --
 -- LOAD ORDER. Conventional: every window file calls it at CALL time.
@@ -85,4 +88,13 @@ function Tip.Attach(frame, text, title, place)
     if frame.SetMotionScriptsWhileDisabled then frame:SetMotionScriptsWhileDisabled(true) end
     frame:HookScript("OnEnter", onEnter)
     frame:HookScript("OnLeave", onLeave)
+end
+
+--- Give the links of `frame` a tooltip, in place of the template's own (see the header).
+--- @param frame table
+--- @param text string|function
+function Tip.AttachLink(frame, text)
+    specs[frame] = { text = text }
+    frame:SetScript("OnHyperlinkEnter", onEnter)
+    frame:SetScript("OnHyperlinkLeave", onLeave)
 end

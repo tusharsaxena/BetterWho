@@ -12,6 +12,7 @@ local _, NS = ...
 -- `ranks`, each talent's rank (modules/Talents.lua), comes a few frames after the trees: a read without them
 -- keeps the last ones only while the split and the loadout string are still the same, since they would show
 -- another build. The same split alone does not prove the same build, so they keep their own date, `ranksT`.
+-- `talentsT` is when the loadout string was read: a card opens it only while it is no older than the trees it shows.
 -- `treesT` and `pvp.t` are when each was read, so the card can say that it is older than the gear.
 --
 -- ANOTHER CHARACTER. A name can pass to someone else. An inspect keeps the GUID it was read from (`guid`), and a
@@ -158,9 +159,10 @@ local function newInspect(data, t, items, old)
         spec = plainNumber(data.spec), talents = plainText(data.talents), trees = plainTrees(data.trees),
         pvp = plainPvP(data.pvp, t) or old.pvp }
     if ins.trees then ins.treesT = t end
+    if ins.talents then ins.talentsT = t end
     if partial or old.partial then
         ins.ilvl, ins.spec = ins.ilvl or old.ilvl, ins.spec or old.spec
-        if ins.spec == old.spec then ins.talents = ins.talents or old.talents end
+        if ins.spec == old.spec and not ins.talents then ins.talents, ins.talentsT = old.talents, old.talentsT end
     end
     if not ins.trees and ins.spec == old.spec then ins.trees, ins.treesT = old.trees, old.treesT end
     ins.ranks, ins.ranksT = ranksOf(data, ins, old)
@@ -190,7 +192,7 @@ end
 
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
 --- level?, class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
---- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
+--- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, talentsT, trees = {{ name,
 --- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid, level }, replacing the last one, except that a
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and

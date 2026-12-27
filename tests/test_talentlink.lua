@@ -1,0 +1,218 @@
+-- tests/test_talentlink.lua: modules/TalentLink.lua, See talents as a link the game itself opens, with its two calls in
+-- core/CompatInspect.lua: the link's text, each case that leaves today's button in its place, a fight, and that no
+-- code of the addon stands on the link's click.
+local T = _G.BW_TEST
+local NS, M = T.NS, T.mocks
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+local Store, CD, TL, Compat, Tip = NS.Store, NS.CardData, NS.TalentLink, NS.Compat, NS.Tip
+local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 12 })
+local PLAYER = { name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR" }
+local BUILD = "CMdBLekO+/A="   -- a made-up build whose first eight bits are 2
+local TREES = { { name = "Arms", points = 31 }, { name = "Fury", points = 20 } }
+local LINK = "|Htalentbuild:0:60:" .. BUILD .. "|hSee talents|h"
+
+local function inspect(over)
+    local d = { t = NOW - 120, ilvl = 60, talents = BUILD, trees = TREES }
+    for k, v in pairs(over or {}) do d[k] = v end
+    Store.SetInspect(PLAYER, d)
+end
+
+-- Each case: a fresh store with Dae'gun inspected in it, a client that knows the link and whose builds are of version
+-- `w.version`, and a log of the frames made from the template with the scripts set on them (`w.made`).
+local function fresh(fn)
+    return function()
+        local before, realNow, realGroups = Store.Attach({}), CD.now, NS.Groups.now
+        local real = { link = M.LinkUtil, version = M.C_Traits.GetLoadoutSerializationVersion, create = M.CreateFrame,
+            combat = M.InCombatLockdown }
+        local w = { key = Store.Key("Dae'gun", "Argent Dawn"), version = 2, known = true, made = {} }
+        CD.now = function() return NOW end
+        NS.Groups.now = CD.now
+        M.LinkUtil = { IsLinkHandlerRegistered = function(kind) return w.known and kind == "talentbuild" end }
+        M.C_Traits.GetLoadoutSerializationVersion = function() return w.version end
+        M.CreateFrame = function(kind, name, parent, template, ...)
+            if template ~= "InlineHyperlinkFrameTemplate" then return real.create(kind, name, parent, template, ...) end
+            if w.noTemplate then error("Couldn't find inherited node: " .. template) end
+            local f = real.create(kind, name, parent, nil, ...)
+            local made = { frame = f, scripts = {}, keys = {} }
+            for k in pairs(f) do made.keys[k] = true end
+            for _, how in ipairs({ "SetScript", "HookScript" }) do
+                local was = f[how]
+                rawset(f, how, function(self, script, ...)
+                    made.scripts[#made.scripts + 1] = script
+                    return was(self, script, ...)
+                end)
+                made.keys[how] = true
+            end
+            w.made[#w.made + 1] = made
+            return f
+        end
+        for k in pairs(TL.__links) do TL.__links[k] = nil end
+        inspect()
+        local ok, err = pcall(fn, w)
+        NS.addon.OnTalentLinkFightOver()
+        NS.Popup.Hide()
+        NS.TalentWindow.Close()
+        NS.Window.Hide()
+        NS.MainWindow.ClearCard()
+        for k in pairs(TL.__links) do TL.__links[k] = nil end
+        M.LinkUtil, M.C_Traits.GetLoadoutSerializationVersion, M.CreateFrame = real.link, real.version, real.create
+        M.InCombatLockdown = real.combat
+        CD.now, NS.Groups.now = realNow, realGroups
+        Store.Attach(before)
+        if not ok then error(err, 0) end
+    end
+end
+
+local function section() return NS.Popup.Frame().sections.talents end
+
+-- What stands in the section's corner: "link" with the link's text, "button", or "none".
+local function corner(sec)
+    local e = TL.Of(sec)
+    local link = e and e.frame:IsShown()
+    assertFalse(link and sec.link:IsShown() or false, "never both")
+    if link then return "link", e.text:GetText() end
+    return sec.link:IsShown() and "button" or "none"
+end
+
+local function show(w)
+    NS.Popup.Show(w.key)
+    return corner(section())
+end
+
+test("talentlink_text: with a build kept, See talents is the game's own link to it, on both cards", fresh(function(w)
+    -- red under: the button left there, or the build and the level in another order
+    local what, words = show(w)
+    assertEqual(what, "link")
+    assertEqual(words, LINK)
+    NS.Window.Show()
+    NS.MainWindow.ShowCard(w.key)
+    what, words = corner(NS.Window.Frame().cardHost.card.sections.talents)
+    assertEqual(what, "link")
+    assertEqual(words, LINK)
+    -- in the button's place, inside the section, so it scrolls and is cut with the card
+    local e = TL.Of(section())
+    assertEqual(e.frame:GetParent(), section())
+    assertEqual(e.frame:GetWidth(), section().link:GetWidth())
+end))
+
+test("talentlink_click: no code of the addon is on the link's click, and nothing is written on its frame", fresh(function(w)
+    show(w)
+    assertEqual(#w.made, 1)
+    -- red under: a script of ours on the click, which taints what the game opens from it
+    for _, script in ipairs(w.made[1].scripts) do
+        assertTrue(script == "OnHyperlinkEnter" or script == "OnHyperlinkLeave", script)
+    end
+    for k in pairs(w.made[1].frame) do
+        assertTrue(type(k) ~= "string" or w.made[1].keys[k] or k:sub(1, 1) == "_", "a field of ours: " .. tostring(k))
+    end
+    -- the hook on SetItemRef lets it pass: no card, no search, no error
+    local opened, ran, realOpen, realRun = 0, 0, NS.Hooks.Open, NS.Saved.Run
+    local realClick = Compat.IsChatLinkClick
+    NS.Hooks.Open = function() opened = opened + 1 end
+    NS.Saved.Run = function() ran = ran + 1 end
+    Compat.IsChatLinkClick = function() return true end
+    NS.Hooks.OnItemRef("talentbuild:0:60:" .. BUILD)
+    NS.Saved.OnItemRef("talentbuild:0:60:" .. BUILD)
+    NS.Hooks.Open, NS.Saved.Run, Compat.IsChatLinkClick = realOpen, realRun, realClick
+    assertEqual(opened + ran, 0)
+end))
+
+test("talentlink_hover: the link lights up and says what it does, in place of the template's own tooltip", fresh(function(w)
+    show(w)
+    local e = TL.Of(section())
+    -- red under: the template's hover left on, which hands the client's tooltip a link it cannot show
+    local enter, leave = e.frame:GetScript("OnHyperlinkEnter"), e.frame:GetScript("OnHyperlinkLeave")
+    assertTrue(enter ~= nil and leave ~= nil)
+    assertEqual(Tip.Read(e.frame), "Their talents, in the game's own talent window")
+    local colors, real = {}, NS.Skin.Text
+    NS.Skin.Text = function(fs, token) if fs == e.text then colors[#colors + 1] = token end return real(fs, token) end
+    local ok, err = pcall(function()
+        enter(e.frame, "talentbuild:0:60:" .. BUILD, LINK, e.text, 0, 0, 10, 10)
+        leave(e.frame)
+    end)
+    NS.Skin.Text = real
+    assertTrue(ok, err)
+    assertEqual(table.concat(colors, " "), "text.accent sem.info")
+end))
+
+test("talentlink_fallback: without a build the game would open, the words are the button to Better Who's own window", fresh(function(w)
+    local function is(want, why)
+        NS.Popup.Hide()
+        assertEqual((show(w)), want, why)
+    end
+    is("link", "as it starts")
+    -- red under: any of the checks left out of CardData's build or Compat.TalentBuildLink
+    w.version = 3
+    is("button", "a build of another version")
+    w.version = nil
+    is("button", "a client that names no version")
+    w.version, w.known = 2, false
+    is("button", "a client without the link")
+    w.known = true
+    M.LinkUtil = nil
+    is("button", "a client without links")
+    M.LinkUtil = { IsLinkHandlerRegistered = function() return true end }
+    Store.Person(w.key).inspect.talents = "CM|hbad"
+    is("button", "not a build's text")
+    Store.Person(w.key).inspect.talents = nil
+    is("button", "no build")
+    section().link:GetScript("OnClick")(section().link)
+    assertTrue(NS.TalentWindow.IsShown(), "today's window")
+end))
+
+test("talentlink_no_template: a client without the template keeps the button, and is asked once", fresh(function(w)
+    w.noTemplate = true
+    -- red under: CreateFrame outside a pcall
+    assertEqual((show(w)), "button")
+end))
+
+test("talentlink_older: a build older than the trees on the card is not the one opened", fresh(function(w)
+    local function at() return Store.Person(w.key).inspect end
+    assertEqual(at().talentsT, NOW - 120)
+    -- a read in pieces: new trees, no build
+    inspect({ t = NOW - 60, talents = false, trees = { { name = "Arms", points = 51 } }, slots = { [1] = "pending" } })
+    assertEqual(at().talents, BUILD, "kept")
+    -- red under: the kept build under the new read's time
+    assertEqual(at().talentsT, NOW - 120)
+    assertEqual((show(w)), "button")
+    NS.Popup.Hide()
+    inspect({ t = NOW - 30 })
+    assertEqual((show(w)), "link")
+    NS.Popup.Hide()
+    -- an inspect stored before the build had a time of its own
+    at().talentsT = nil
+    assertEqual((show(w)), "button")
+end))
+
+test("talentlink_combat: a fight puts the button there and its end the link, on a card already open", fresh(function(w)
+    assertEqual((show(w)), "link")
+    -- red under: no swap at the edges of a fight; the client says "in combat" only after the first one
+    NS.addon.OnTalentLinkFight()
+    assertEqual((corner(section())), "button")
+    NS.Popup.Show(w.key)
+    assertEqual((corner(section())), "button", "painted in the fight")
+    NS.addon.OnTalentLinkFightOver()
+    local what, words = corner(section())
+    assertEqual(what, "link")
+    assertEqual(words, LINK)
+    -- a card opened in a fight whose start was not heard
+    NS.Popup.Hide()
+    M.InCombatLockdown = function() return true end
+    assertEqual((show(w)), "button")
+    -- no talents: neither
+    M.InCombatLockdown = function() return false end
+    Store.SetInspect({ name = "Sefa", realm = "Argent Dawn", level = 60, class = "HUNTER" }, { t = NOW, ilvl = 60 })
+    -- red under: the last person's link left standing over "No talents known"
+    NS.Popup.Show(Store.Key("Sefa", "Argent Dawn"))
+    assertEqual((corner(section())), "none")
+    NS.addon.OnTalentLinkFightOver()
+    assertEqual((corner(section())), "none", "an edge shows nothing the card did not have")
+end))
+
+test("talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down", function()
+    local seen = {}
+    for _, row in ipairs(NS.FEATURE_EVENTS) do seen[row[2]] = row[1] end
+    assertEqual(seen.OnTalentLinkFight, "PLAYER_REGEN_DISABLED")
+    assertEqual(seen.OnTalentLinkFightOver, "PLAYER_REGEN_ENABLED")
+end)

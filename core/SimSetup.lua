@@ -30,7 +30,7 @@ local addonName, NS = ...
 -- and actions (RaiderIOProfile, SendTell, InviteByName, AddFriend, AddIgnore) and the recruiting view's
 -- (OpenWhisper, CanGuildInvite, GuildInvite) are wrapped, so a simulation can script /who replies, the
 -- players it sees, their gear and the group's whereabouts. The gear window's (core/CompatModel.lua) are wrapped too and answer
--- live: the player's own character in the sample items, whose data is asked for as ever.
+-- live: the player's own character in the sample items, whose data is asked for as ever. So does the link to a stored build (NewLinkFrame, TalentBuildLink), which sends nothing.
 --
 -- GUARDED. Every outward member answers the guard while a session runs, never the client, so a
 -- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*): the /who

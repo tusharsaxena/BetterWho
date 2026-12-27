@@ -220,6 +220,7 @@ function CV.PaintNone(sec, words)
     for _, control in ipairs({ "link", "head", "copy" }) do
         if sec[control] then sec[control]:Hide() end
     end
+    NS.TalentLink.Paint(sec, false)
     sec.aside:SetText("")
     return CV.ShowNone(sec, words)
 end
@@ -887,7 +888,7 @@ end
 --- button, only where there is one to copy, and See talents.
 --- @param parent table
 --- @param onCopy function called at a click on Copy
---- @param onOpen function called at a click on See talents
+--- @param onOpen function called at a click on See talents, where the game does not open the build itself (modules/TalentLink.lua)
 --- @return table
 function CV.BuildTalents(parent, onCopy, onOpen)
     local sec = CV.BuildSection(parent, L["Talents"])
@@ -1011,6 +1012,7 @@ function CV.PaintTalents(sec, s, width)
     if not s then return 0 end
     CV.PaintAge(sec, s)
     CV.ShowLink(sec, s.open == true)
+    NS.TalentLink.Paint(sec, s.open == true, s.build)
     sec.copy:SetShown(s.loadout)
     sec.head:SetShown(s.loadout)
     sec.head:SetWidth(width - 2 * PAD - COPY_W - 4)

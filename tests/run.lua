@@ -223,6 +223,7 @@ Kit.run{
         "test_fullcard",
         "test_modal",
         "test_gearwindow",
+        "test_talentlink",
         "test_unittip",
         "test_partysummary",
         "test_endtoend",

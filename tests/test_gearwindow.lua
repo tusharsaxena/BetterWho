@@ -302,7 +302,7 @@ end))
 
 test("gearwindow_never_the_games: no file calls the game's inspect or talent window, or opens a panel of the game's", function()
     -- red under: InspectUnit(unit) behind See gear, or PlayerSpellsUtil behind See talents: the action bars then fail in combat
-    local names = { "InspectUnit", "InspectFrame_Show", "PlayerSpellsUtil", "ShowUIPanel" }
+    local names = { "InspectUnit", "InspectFrame_Show", "PlayerSpellsUtil", "ShowUIPanel", "OnHyperlinkClick" }
     local toc = assert(io.open("BetterWho.toc", "rb")):read("*a")
     local n = 0
     for path in toc:gmatch("[^\r\n]+") do
