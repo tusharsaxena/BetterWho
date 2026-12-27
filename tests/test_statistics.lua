@@ -360,21 +360,27 @@ test("statistics_for: nobody, nothing read, and nothing to show", fresh(function
     assertEqual(Statistics.For(put({ [77777] = 9 })), nil)
 end))
 
-test("statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it", function()
+-- Every id `client`'s rows read, as a set, each row checked on the way: a known section, a label, no id twice.
+local function rowIds(client, rows)
     local sections = { character = true, combat = true, pvp = true, instances = true, primary = true, secondary = true }
     local sheet = { reputation = true, gear = true, collection = true, duels = true, battlegrounds = true }
-    for client, config in pairs(NS.STATISTICS) do
-        local seen = {}
-        for _, r in ipairs(config.rows) do
-            assertTrue(sections[r.section] or client == "forever" and sheet[r.section], client .. " " .. tostring(r.section))
-            assertTrue(type(r.label) == "string" and r.label ~= "", client .. " label")
-            local ids = { r.id, r.played or r.lost }
-            for _, c in ipairs(r.counts or {}) do ids[#ids + 1] = c.id end
-            for _, id in ipairs(ids) do
-                assertTrue(not seen[id], client .. " reads " .. id .. " twice")
-                seen[id] = true
-            end
+    local seen = {}
+    for _, r in ipairs(rows) do
+        assertTrue(sections[r.section] or client == "forever" and sheet[r.section], client .. " " .. tostring(r.section))
+        assertTrue(type(r.label) == "string" and r.label ~= "", client .. " label")
+        local ids = { r.id, r.played or r.lost }
+        for _, c in ipairs(r.counts or {}) do ids[#ids + 1] = c.id end
+        for _, id in ipairs(ids) do
+            assertTrue(not seen[id], client .. " reads " .. id .. " twice")
+            seen[id] = true
         end
+    end
+    return seen
+end
+
+test("statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it", function()
+    for client, config in pairs(NS.STATISTICS) do
+        local seen = rowIds(client, config.rows)
         for _, r in ipairs(config.pve) do
             assertTrue(r.kills and type(r.label) == "string" or r.entered ~= nil, client .. " pve row")
             assertTrue(not r.entered or seen[r.entered], client .. " shows " .. tostring(r.entered) .. " unread")

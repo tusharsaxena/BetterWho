@@ -4,4 +4,4 @@
 - **For free:** the chart bars reach close to their names and numbers.
 - **Owed in game:** smoke row INS-14, not run yet.
 - **Adopted / declined:** nothing to decide; the release adds no member.
-- **Gate:** GATE
+- **Gate:** `lua tests/run.lua` 1078,0,2 (passed, failed, skipped) on Retail, 1078,0,1 on WoW Forever; luacheck 0/0.
