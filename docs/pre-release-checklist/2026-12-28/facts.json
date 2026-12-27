@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/BetterWho",
   "addon": "BetterWho",
-  "head": "5e6ef40482a60fc3ed208ba5161acc06f6b67da3",
+  "head": "c613058b48ebd0e2374f0585a15e1d6a5d5f0a80",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -13,7 +13,7 @@
     "dirty": [],
     "record": [],
     "upstream": "origin/master",
-    "ahead": 1,
+    "ahead": 0,
     "behind": 0,
     "note": "ahead/behind are as of the last fetch; the command fetches first"
   },
@@ -5953,7 +5953,7 @@
     "note": "no release tag: B10 does not apply"
   },
   "screenshots": {
-    "last_commit_date": null,
+    "last_commit_date": "2026-12-28",
     "visual_candidates": []
   },
   "pkgmeta": {
@@ -5969,6 +5969,7 @@
       "tools",
       "media/logos/*.png",
       "media/logos/*.jpg",
+      "media/screenshots",
       "_dev",
       "*.bak"
     ]
