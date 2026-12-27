@@ -432,8 +432,8 @@ spill rule).
   real planner splits it; each step sends the runner's next query and fires the reply the server would
   send for the query actually sent. `guild` searches the player's own guild, whose list comes at the next step, then
   another guild with `/who`, whose second query gets no reply. A step's query skips the gap on the session's own clock. `world` is a nameplate burst in a town outside the capitals (twelve
-  new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone, a crowd in a capital that is left out by default, one player inspected, and a sample tooltip). `group` is a
-  Deadmines run (a group forms, enters, the tank is inspected, a ready check finds the healer too far away, who is inspected once closer, one member whispers and one trades, the group
+  new, then six again inside the cooldown, a target who asks for a duel, a mouseover you invite, a level-up, the same player's change of guild, six in the next zone, a crowd in a capital that is left out by default, one player inspected, and a sample tooltip of that player and of the one who changed). `group` is a
+  Deadmines run (the tank invites you, a group forms, enters, the tank is inspected, a ready check finds the healer too far away, who is inspected once closer, one member whispers and is answered, one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72
   minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches

@@ -1217,12 +1217,12 @@ Total.
 - testsim_guarded: nothing outward reaches the client while a session runs
 - testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
 - testsim_guild: one's own guild comes from the list, another guild loses a reply and is said not complete
-- testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
-- testsim_group: a dungeon run opens entries, names the dungeon, records a whisper, a trade and gear
+- testsim_world: a nameplate burst, the cooldown, a level-up, a change of guild, a duel and an invite
+- testsim_group: a dungeon run opens entries, names the dungeon, records an invite, a talk, a trade and gear
 - testsim_party: a dungeon run ends in the party summary, through the real engine
 - testsim_party_waits: a real group's summary held as a session starts is shown once it stops
 - testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
-- testsim_tooltip: every line can be seen in the dungeon run, and Shift fills the sample again
+- testsim_tooltip: the lines of an inspected player can be seen in the dungeon run, and Shift fills the sample again
 - testsim_talent_source: a tree is its own group on WoW Forever, its own currency or hero tree on Retail
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
 - testsim_purge_refused: Purge history refuses while a session runs
@@ -1365,7 +1365,7 @@ Total.
 - docs_message_bus: every NS.MSG constant and its wire name is in docs/message-bus.md
 - docs_map: every docs/ page is in the Documentation map and every row names a file that exists
 - docs_hub_spill: no ARCHITECTURE.md content section passes the spill threshold (~60 lines)
-- docs_smoke: every check has Do, Expect and Result, the index counts each theme, no Result is filled by the build
+- docs_smoke: every check has Do, Expect and Result, and the index counts each theme
 - docs_readme: canonical section order, no placeholder or numbered list, tests badge equals the inventory
 
 ### test_diagnostics_contract.lua (9)
