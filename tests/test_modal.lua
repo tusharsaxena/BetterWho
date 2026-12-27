@@ -522,6 +522,11 @@ test("statswindow_sheet: reputation and collection on the left, duels and battle
         assertTrue(fs:GetNumPoints() == 2)
         for n = 1, 2 do assertTrue((fs:GetPoint(n)):find("TOP", 1, true) == 1, tostring((fs:GetPoint(n)))) end
     end
+    -- red under: a smaller line with no bar over it running into the row below
+    w.sheet = { battlegrounds = { { label = "Warsong Gulch", text = "8 won", won = "8 won", note = "12 flags captured" } } }
+    placed(s, function() placed(rows, function() NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key) end) end)
+    local _, _, _, _, noteTop = rows[1].note:GetPoint(1)
+    assertTrue(rows[1].size[2] + noteTop >= NS.CardView.LINE, rows[1].size[2] .. " high, its note at " .. noteTop)
     -- red under: another player's rows left standing
     w.sheet = { battlegrounds = { { label = "All battlegrounds", text = "4 won", won = "4 won" } } }
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)

@@ -25,7 +25,7 @@ local _, NS = ...
 -- did not ask for (core/CompatStats.lua). It is kept from hearing from our first question on, for an answer may come
 -- late, until anyone else compares or the addon stands down.
 --
--- THE READ takes STEP statistics a frame, some 60 on WoW Forever and 130 on Retail. The ids of the boss kills are a
+-- THE READ takes STEP statistics a frame, some 90 on WoW Forever and 130 on Retail. The ids of the boss kills are a
 -- fixed list on WoW Forever; on Retail the client lists them, once a session, in the same steps, and one whose
 -- title names no place is no boss's.
 --
