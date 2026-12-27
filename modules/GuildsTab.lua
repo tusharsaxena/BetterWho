@@ -106,7 +106,7 @@ local MEMBER_COLUMNS = {
 local function stockState()
     return {
         job = nil, world = nil, result = nil, resultSerial = 0, stale = false, lastLoad = 0, timerPending = false,
-        mode = "list", selected = nil,
+        mode = "list", selected = nil, reveal = nil,
         list = { text = "", within = 30, sort = "seen", desc = true },
         recruit = { level = nil, classes = {}, within = 0, showContacted = false, text = "" },
     }
@@ -259,13 +259,24 @@ function GT.Select(guild)
     NS.MainWindow.SelectTab(TAB)
 end
 
---- Show the window on `guild`'s detail, from a card: the full card and a gear window would stand over it, so they shut.
+-- Take the words out of the list's filter box: they may leave the guild out.
+local function unfilter()
+    local f = NS.Window.Frame()
+    local pane = f and f.panes and f.panes[TAB]
+    if state.list.text == "" then return end
+    GT.SetListFilter("text", "")
+    if pane and pane.listView then pane.listView.box:SetText("") end
+end
+
+--- Show the window on `guild`'s detail, from a card, its row in view in the list: the full card and a gear window would stand over it, so they shut.
 --- @param guild string
 --- @return boolean shown
 function GT.Open(guild)
     if type(guild) ~= "string" or not NS.MainWindow.Open(TAB) then return false end
     NS.Popup.Hide()
     NS.GearWindow.Close()
+    unfilter()
+    state.mode, state.reveal = "list", guild
     GT.Select(guild)
     return true
 end
@@ -700,6 +711,26 @@ local function buildListView(pane)
     return v
 end
 
+-- Bring the guild a card opened (`state.reveal`) into view, in the middle, once the list has it. One the period hides is
+-- looked for at any time instead: answers true then, for the list to be read again. A tally on its way may bring it still.
+local function reveal(v, key)
+    local guild = state.reveal
+    if not guild or not v.list then return false end
+    if guild ~= state.selected then state.reveal = nil return false end   -- another was picked since
+    for i, it in ipairs(v.items) do
+        if it.guild == guild then
+            state.reveal = nil
+            local first, last = v.list:Visible()
+            if not first or i <= first or i >= last then v.list:SetOffset(i - math.ceil((v.list:Stats().capacity or 0) / 2)) end
+            return false
+        end
+    end
+    if list.done ~= key or state.job or state.stale then return false end
+    if state.list.within == 0 or not state.result.guilds[guild] then state.reveal = nil return false end
+    state.list.within, filters.list, version = 0, filters.list + 1, version + 1
+    return true
+end
+
 local function paintListView(pane, v)
     v.seenButton.text:SetText(L["Seen: %s"]:format(WINDOW_LABEL[state.list.within or 0]))
     v.layout = layHeader(v.header)
@@ -709,6 +740,7 @@ local function paintListView(pane, v)
     pane.items, pane.total = v.items, nil
     NS.SetLoading(v.host, waiting(list) and NS.Reads.WaitText(PAUSED.list) or nil)
     if v.list then v.list:Refresh() end
+    if reveal(v, key) then return paintListView(pane, v) end
 end
 
 -- ── the recruiting view ─────────────────────────────────────────────────────────────────────

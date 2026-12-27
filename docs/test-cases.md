@@ -1057,7 +1057,7 @@ Total.
 - insights: the footer, the empty line and the export of the figures
 - insights: a re-read sizes the store in steps, never in the frame the tally lands
 
-### test_guilds.lua (24)
+### test_guilds.lua (25)
 
 - guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
 - guilds_list_grouped_zone: how many members you grouped with and where they are most often seen; both sort
@@ -1073,6 +1073,7 @@ Total.
 - guilds_recruits_steps: the recruiting view is read a step at a time and lands G.Recruits' rows (BetterWho#2)
 - guilds_detail_steps: a guild's detail is read a step at a time and lands G.Detail's (BetterWho#2)
 - guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)
+- guilds_open: a guild opened from a card is scrolled to and marked in the list, whatever hides it there
 - guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
 - guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
 - guilds: with no guild picked the right pane is the pick text alone, every heading and line hidden
@@ -1541,7 +1542,7 @@ Total.
 | test_filterbar.lua | 6 |
 | test_history.lua | 31 |
 | test_insights.lua | 21 |
-| test_guilds.lua | 24 |
+| test_guilds.lua | 25 |
 | test_reads.lua | 34 |
 | test_saved.lua | 14 |
 | test_tips.lua | 14 |
@@ -1570,4 +1571,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1236** |
+| **Total** | **1237** |

@@ -461,6 +461,65 @@ test("guilds: the tab reads the recruiting view and the detail in steps, and lan
         assertTrue(d.detail.placeholder ~= nil and not d.detail.placeholder:IsShown(), "the detail landed too")
     end))
 
+test("guilds_open: a guild opened from a card is scrolled to and marked in the list, whatever hides it there", fresh(function()
+    for i = 1, 60 do record("Bulk" .. i, { guild = ("Guild %02d"):format(i), t = NOW - i * 60 }) end
+    record("Longago", { guild = "Old Guard", t = NOW - 60 * D })
+    -- the list twelve rows high
+    local function landed(guild)
+        for _ = 1, 50 do if not GT.Loading() then break end M.__fireTimers() end
+        local d = GT.Drawn()
+        for _, row in ipairs(d.rows) do
+            if row.item.guild == guild then return row, d end
+        end
+        return nil, d
+    end
+    NS.MainWindow.Open("guilds")
+    local _, d = landed()
+    local frame = d.list.frame
+    local height = rawget(frame, "GetHeight")
+    rawset(frame, "GetHeight", function() return 12 * GT.ROW_H end)
+    d.list:Resize()
+    GT.SetListFilter("sort", "name")
+    if d.items[2].name > d.items[3].name then GT.SetListFilter("sort", "name") end
+    local ok, err = pcall(function()
+        assertEqual(landed("Guild 40"), nil, "far down the list")
+        GT.Open("Guild 40")
+        local row, now = landed("Guild 40")
+        -- red under: the detail alone, the list where it was
+        assertTrue(row ~= nil and row.pickMark:IsShown(), "in view and marked")
+        local at = now.list:GetOffset()
+        assertTrue(at > 0)
+        -- a guild in view already moves nothing, and a scroll of the player's own stands
+        GT.Open("Guild 41")
+        landed()
+        assertEqual(now.list:GetOffset(), at)
+        now.list:SetOffset(0)
+        NS.Window.Render()
+        assertEqual(now.list:GetOffset(), 0, "once, not at every paint")
+        -- words in the filter box, and the recruiting view, that leave it out
+        now.pane.listView.box:SetText("Storm")
+        GT.SetListFilter("text", "Storm")
+        GT.Open("Guild 40")
+        assertTrue(landed("Guild 40") ~= nil, "unfiltered")
+        assertEqual(now.pane.listView.box:GetText(), "")
+        GT.Select("")
+        GT.Open("Guild 40")
+        assertTrue(landed("Guild 40") ~= nil, "back from the recruits")
+        -- nobody of it seen in the period
+        GT.Open("Old Guard")
+        row, now = landed("Old Guard")
+        assertTrue(row ~= nil and row.pickMark:IsShown(), "found at any time")
+        assertEqual(now.pane.listView.seenButton.text:GetText(), "Seen: Any time")
+        -- one no tally has
+        GT.Open("Nowhere")
+        assertEqual(landed("Nowhere"), nil)
+    end)
+    rawset(frame, "GetHeight", height)
+    d.list:Resize()
+    d.pane.listView.box:SetText("")
+    if not ok then error(err, 0) end
+end))
+
 test("guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)",
     fresh(function()
         for i = 1, 300 do record("Bulk" .. i, { guild = "", t = NOW - i * 60 }) end

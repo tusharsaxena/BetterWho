@@ -2720,7 +2720,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Click the guild's name in the header of the full card, then of the window card and of the gear window.
-- **Expect:** The name lights up under the mouse. The window shows the Guilds tab with that guild open on the right, and the full card and the gear window are shut.
+- **Expect:** The name lights up under the mouse. The window shows the Guilds tab with that guild open on the right and marked in the list, scrolled to it (also with other words in the filter box, or a guild last seen before the period), and the full card and the gear window are shut.
 - **Result:**
 
 ## Popup hooks
