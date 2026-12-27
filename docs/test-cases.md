@@ -892,7 +892,7 @@ Total.
 - talentlink_keeps_open: the game's talent window opens beside our windows, and they are Escape's again once it closes
 - talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down
 
-### test_unittip.lua (45)
+### test_unittip.lua (46)
 
 - unittip_known: every line in the mockup's order, under a spacer
 - unittip_now: someone met just now has the lines there are, and no Last seen
@@ -920,6 +920,7 @@ Total.
 - unittip_order: the player's own order inside each section, the sections always General, PvE, PvP, Social
 - unittip_shift: lines that wait for Shift are counted, and a press shows them
 - unittip_late_section: a late line of another section brings its heading, one of the same section does not
+- unittip_late_gap: a line that comes under the stars alone brings the header's gap with it
 - unittip_header: the one header of our tooltip blocks opens it, the stars at its right, nothing made for it
 - tiplines: every line has a section, and the catalog lists them General, PvE, PvP, Social
 - unittip_labels: a label is the client's true gray, its value the skin's
@@ -1535,7 +1536,7 @@ Total.
 | test_gearwindow.lua | 19 |
 | test_everytip.lua | 2 |
 | test_talentlink.lua | 10 |
-| test_unittip.lua | 45 |
+| test_unittip.lua | 46 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
@@ -1571,4 +1572,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1237** |
+| **Total** | **1238** |
