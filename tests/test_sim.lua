@@ -303,6 +303,39 @@ test("testsim_inspect: the tank's inspect brings talents, PvP figures and statis
     assertEqual(NS.InspectStats.Counters().queued, 0)
 end))
 
+test("testsim_talent_source: a tree is its own group on WoW Forever, its own currency or hero tree on Retail", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "world" }), "started")
+    local w = NS.SimHost.World()
+    local p = w.people[1]
+    local function source(class) return NS.Compat.InspectTalentSource(p.specID, class or p.classFile) end
+    w.inspected = nil
+    assertEqual(source(), nil, "nobody inspected")
+    w.inspected = { ilvl = 60 }
+    assertEqual(source(), nil, "an inspect with no talents")
+    local trees = { { name = "One", icon = 11, points = 6 }, { name = "Two", icon = 12, points = 2 }, { name = "Three", icon = 13, points = 1 } }
+    w.inspected = { trees = trees }
+    assertEqual(source("NOBODY"), nil, "a class with no sample talents")
+    local src = source()
+    local key, set = NS.SampleTalents.Set(p.classFile, p.specID)
+    assertEqual(src.key .. "/" .. src.build .. "/" .. src.config, key .. "/sample/0")
+    assertEqual(src.grouped, T.forever)
+    -- red under: a hero tree given a currency, or a group on Retail
+    local kinds = T.forever and { { group = 1 }, { group = 2 }, { group = 3 } } or { { currency = 1 }, { currency = 2 }, { sub = 3 } }
+    local ids, ranks = {}, NS.SampleTalents.Ranks(set, trees)
+    for i, tree in ipairs(src.trees) do
+        assertEqual(tree.name .. tree.icon, trees[i].name .. trees[i].icon)
+        for _, field in ipairs({ "group", "currency", "sub" }) do assertEqual(tree[field], kinds[i][field], field) end
+        for _, n in ipairs(set[i]) do
+            ids[#ids + 1] = n.id
+            assertEqual(NS.Compat.InspectNodeCurrency(0, n.id), i)
+            assertEqual(NS.Compat.InspectNode(0, n.id).rank, ranks[n.id] or 0)
+            for _, c in ipairs(n.choice or {}) do assertEqual((NS.Compat.InspectEntry(0, c.entry)), c.spell) end
+        end
+    end
+    assertEqual(#src.trees, 3)
+    assertEqual(table.concat(src.nodes, ","), table.concat(ids, ","), "every node, tree by tree")
+end))
+
 test("testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)", session(function()
     for _, name in ipairs(NS.SimHost.SCENARIOS.names) do
         local before = dump(_G.BetterWhoDB)

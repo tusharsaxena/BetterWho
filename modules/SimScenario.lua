@@ -250,8 +250,27 @@ function P.InspectPvP()
     return g and g.pvp
 end
 
--- The talents one by one, from modules/SampleTalents.lua: a tree is its own group on WoW Forever and its own
--- currency or hero tree on Retail, by its number.
+-- Tree `i` as the client tells it from the others: its own group on WoW Forever, and on Retail its own
+-- currency or, the third, its own hero tree; each by its number.
+local function treeSource(tree, i, forever)
+    local out = { name = tree.name, icon = tree.icon }
+    if forever then out.group = i
+    elseif i < 3 then out.currency = i
+    elseif i == 3 then out.sub = i end
+    return out
+end
+
+-- Keep the talents `nodes` of tree `i` on the inspected figures `g`, where InspectNode and InspectEntry look
+-- them up, and add their ids to `ids`.
+local function keepNodes(g, i, nodes, ranks, ids)
+    for _, node in ipairs(nodes) do
+        ids[#ids + 1] = node.id
+        g.nodes[node.id] = { tree = i, node = node, rank = ranks[node.id] or 0 }
+        for _, c in ipairs(node.choice or {}) do g.entries[c.entry] = c.spell end
+    end
+end
+
+-- The talents one by one, from modules/SampleTalents.lua.
 function P.InspectTalentSource(_, specID, class)
     local g = inspected()
     local key, set = NS.SampleTalents.Set(class, specID)
@@ -261,13 +280,8 @@ function P.InspectTalentSource(_, specID, class)
     g.nodes, g.entries = {}, {}
     local ranks = NS.SampleTalents.Ranks(set, g.trees)
     for i, tree in ipairs(g.trees) do
-        out.trees[i] = { name = tree.name, icon = tree.icon, group = forever and i or nil,
-            currency = not forever and i < 3 and i or nil, sub = not forever and i == 3 and i or nil }
-        for _, node in ipairs(set[i]) do
-            out.nodes[#out.nodes + 1] = node.id
-            g.nodes[node.id] = { tree = i, node = node, rank = ranks[node.id] or 0 }
-            for _, c in ipairs(node.choice or {}) do g.entries[c.entry] = c.spell end
-        end
+        out.trees[i] = treeSource(tree, i, forever)
+        keepNodes(g, i, set[i], ranks, out.nodes)
     end
     return out
 end

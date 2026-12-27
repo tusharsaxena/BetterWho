@@ -12,6 +12,9 @@ local function identity(out)
     out:add(TAG, "profile=%s", db:GetCurrentProfile())
     out:add(TAG, "enabled=%s stoodDown=%s", NS.GetSetting("enabled"), NS.IsStoodDown())
     out:joined(TAG, "holds", LC:Holds())
+    local l = NS.Store.LoadStats()
+    out:add(TAG, "history load: moment=loading screen; %s", l
+        and ("%.1f ms +%.1f MB (Store.Warm, %d people)"):format(l.ms, l.mb, l.people) or "not built")
 end
 
 local function settings(out)

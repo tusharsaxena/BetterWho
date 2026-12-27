@@ -1,5 +1,5 @@
--- tests/test_popup.lua — modules/Popup.lua (BW-POPUP, spec §5's popup card and the UX redesign): the
--- header, figures, gear, whereabouts, note and buttons it shares with the full card; a stranger's short
+-- tests/test_popup.lua — modules/Popup.lua (BW-POPUP, spec §5's full card and the UX redesign): the
+-- header, figures, gear, whereabouts, note and buttons it shares with the window card; a stranger's short
 -- form (RF1); its place, dropped once and kept; the note typed into it; the inspect it asks for; the
 -- repaint on NS.MSG.PERSON_UPDATED; the stand-down.
 local T = _G.BW_TEST
@@ -107,7 +107,7 @@ test("popup_full_facts: a known player's popup shows the figures, the gear, the 
     assertEqual(f.sections.gear.aside:GetText(), "inspected 2 d ago")
     assertTrue(f.sections.whereabouts:IsShown())
     assertEqual(f.note.box:GetText(), "Good kicks, but bailed at Rend")
-    for _, id in ipairs({ "open", "whisper", "invite", "more" }) do
+    for _, id in ipairs({ "open", "whisper", "invite", "rescan", "more" }) do
         local b = f.actions.buttons[id]
         assertTrue(b:IsShown() and NS.Tip.Read(b) ~= nil, id .. " with a tooltip")
     end
@@ -298,18 +298,18 @@ test("popup_inspects: opening it asks for an inspect of a unit the client can in
     if not ok then error(err, 0) end
 end))
 
-test("popup_open_in_main: Open full card shows the full card in the main window and closes the popup", fresh(function()
+test("popup_open_in_main: Open in History shows the player in the main window and closes the card", fresh(function()
     local key = seeDaegun()
     assertTrue(Popup.Show(key))
     local open = Popup.Frame().actions.buttons.open
-    assertEqual(open.text:GetText(), "Open full card")
+    assertEqual(open.text:GetText(), "Open in History")
     click(open)
     assertTrue(NS.Window.IsShown(), "the main window opened")
     assertEqual(NS.MainWindow.CardKey(), key, "on the person's card")
     assertFalse(Popup.IsShown(), "the popup closed")
 end))
 
-test("popup_more: More opens the full card's menu, and a stranger's has only what can be done to a name", fresh(function()
+test("popup_more: More opens the window card's menu, and a stranger's has only what can be done to a name", fresh(function()
     local real, labels = NS.ContextMenu, nil
     NS.ContextMenu = function(_, rows)
         labels = {}
@@ -364,7 +364,7 @@ test("popup_reset_position: Master controls' Reset position puts the popup back 
     assertEqual(at[3], "CENTER", "and a closed one opens there")
 end))
 
-test("popup_open_full: Open full card shows the card over a folded window and an open search builder", fresh(function()
+test("popup_open_full: Open in History shows the card over a folded window and an open search builder", fresh(function()
     local key = seeDaegun()
     local function open()
         Popup.Show(key)
@@ -383,7 +383,7 @@ test("popup_open_full: Open full card shows the card over a folded window and an
     assertFalse(NS.SearchBuilder.IsShown(), "no shade over it")
 end))
 
-test("popup_same_sections: both cards show the same sections in the same order", fresh(function()
+test("popup_same_sections: both cards show the same sections, in the same order down each column", fresh(function()
     local key = seeDaegun()
     Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW, ilvl = 61, pvp = { kills = 12 },
         items = { [16] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" },
@@ -406,8 +406,10 @@ test("popup_same_sections: both cards show the same sections in the same order",
         return table.concat(out, ",")
     end
     local f = Popup.Frame()
-    assertEqual(order(f), "gear,talents,pvp,whereabouts,interactions,note,actions")
-    assertEqual(order(NS.Window.Frame().cardHost.card), order(f))
+    assertEqual(order(NS.Window.Frame().cardHost.card), "gear,talents,pvp,whereabouts,interactions,note,actions")
+    local two = order(f)   -- talents and PvP start side by side
+    assertTrue(two == "gear,talents,pvp,whereabouts,interactions,note,actions" or #two == #order(
+        NS.Window.Frame().cardHost.card) and two:match("^gear,.*talents.*whereabouts.*,note,actions$") ~= nil, two)
     assertEqual(f.header.line:GetText():find("(31/20/0)", 1, true) ~= nil, T.forever == true)
     assertEqual(f.sections.talents.rows[1].name:GetText(), "Arms")
 end))

@@ -18,7 +18,8 @@ local addonName, NS = ...
 -- is being sized the page is laid out again once a frame, from the rows in hand (standalone-windows,
 -- *Resizing*); the searches are read by the paint that follows the release (modules/Window.lua).
 --
--- LOAD ORDER. Conventional: called by modules/SearchTab.lua at CALL time.
+-- LOAD ORDER. After core/BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE; the rest is
+-- called by modules/SearchTab.lua at CALL time.
 
 NS.SearchStart = NS.SearchStart or {}
 local P = NS.SearchStart
@@ -56,15 +57,10 @@ local function text(parent, template, token)
     return fs
 end
 
-local function barInset()
-    local V = NS.Widgets.VIRTUAL_LIST
-    return V and (V.BAR_W + V.BAR_GAP) or 0
-end
-
 local function buildHeader(host, columns)
     local head = CreateFrame("Frame", nil, host)
     head:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -P.TITLE_H)
-    head:SetPoint("TOPRIGHT", host, "TOPRIGHT", -barInset(), -P.TITLE_H)
+    head:SetPoint("TOPRIGHT", host, "TOPRIGHT", -NS.Shared.BarInset(), -P.TITLE_H)
     head:SetHeight(P.HEADER_H)
     head.cols, head.columns = {}, columns
     local texts, arrows = {}, {}
@@ -289,15 +285,17 @@ local function relay(host)
     end
 end
 
--- However many size changes a frame brings, one relay on the next.
+local relayDue = false   -- a relay is timed
+
+-- However many size changes a frame brings, one relay on the next. The addon's own timer, so the stand-down
+-- cancels it (slash-commands-§7); a size changed while stood down is laid out by the next paint.
 local function onSize(host)
-    if host.relayDue then return end
-    if not (C_Timer and C_Timer.After) then return relay(host) end
-    host.relayDue = true
-    C_Timer.After(0, function()
-        host.relayDue = nil
+    if relayDue or NS.IsStoodDown() then return end
+    relayDue = true
+    NS.addon:ScheduleTimer(function()
+        relayDue = false
         relay(host)
-    end)
+    end, 0)
 end
 
 --- Build the page into `host`, the Search tab's list area.
@@ -356,3 +354,7 @@ function P.FooterText()
     if n == 1 then return L["1 saved search"] end
     return L["%d saved searches"]:format(n)
 end
+
+-- The stand-down cancels every timer after its steps run (core/BetterWho.lua), so the timed relay only needs
+-- forgetting, or no later drag would lay the page out.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() relayDue = false end

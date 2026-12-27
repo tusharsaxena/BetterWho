@@ -15,6 +15,7 @@
 | Event | Handler | Why |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat stops a simulation, then ends test mode |
+| `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED` | `addon:OnReadsFight`, `addon:OnReadsFightOver` | The tabs' large reads wait out a fight; an open window repaints at both edges (`modules/Reads.lua`) |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnCaptureNameplate` | A player's nameplate is a sighting (`modules/Capture.lua`) |
 | `NAME_PLATE_UNIT_REMOVED` | `addon:OnCapturePlateGone` | The player of that nameplate was near until now: their encounter lasts to here (`modules/StoreEncounter.lua`) |
 | `PLAYER_TARGET_CHANGED` | `addon:OnCaptureTarget` | The player's target, when another player |
@@ -153,7 +154,7 @@ that, or with no stamp, unasked.
 `modules/PartySummary.lua` opens the window, or with *Show as* on *Small notice* a LibKa0s toast for 15 seconds
 whose click opens it. It lists those with no stars first, then by name, and that order stays while it is open. Stars,
 tags and the note are saved at once through the store (`SetRating`, `AddTag`, `RemoveTag`, `SetNote`), so **Close**
-only closes. A click on a name opens the popup card. `/bwho party` (`PartySummary.Reopen`) opens the session's last
+only closes. A click on a name opens the full card. `/bwho party` (`PartySummary.Reopen`) opens the session's last
 one again, in combat too, or test mode's sample.
 
 **What is being typed** is never lost. A tag's words stay with their person as the list scrolls or a row goes. The
@@ -313,7 +314,7 @@ one) in which one `CHAT_MSG_SYSTEM` filter drops the chat's `/who` result lines 
 from the client's own GlobalStrings. The list's OnShow with `hooks.whoFrame` on opens Better Who
 docked beside the list's window (`NS.Window.DockBeside`); the dock is never saved.
 
-## The popup card's ways in
+## The full card's ways in
 
 `modules/Hooks.lua` (spec §3.2 to §3.5; the taint reasoning in [taint.md](taint.md)). Every hook
 turns a name into a person key (`NS.Store.Key`) and calls `NS.Popup.Show(key)` (`modules/Popup.lua`; the main
@@ -333,7 +334,8 @@ test mode, or stops a running simulation, before the popup opens (`Hooks.Open`; 
 
 Every stand-up (login included) arms `NS.Capture.SchedulePrune`: ten seconds later
 `NS.Store.Prune(now, 4)` runs one slice a frame until it answers done (spec §6.5). The stand-down's
-`CancelAllTimers` stops it; the next stand-up resumes the same pass.
+`CancelAllTimers` stops it; the next stand-up resumes the same pass. In combat no slice runs, the first or a
+later one: the prune looks again every five seconds and goes on where it was.
 
 The capital clean-up (`modules/StoreClean.lua`) is the player's own: Data > History's button counts first, asks,
 then steps through everyone a slice a frame, waiting out combat, and says `PERSON_UPDATED(nil)` once at the end.
@@ -346,7 +348,7 @@ Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: every 
 registration dropped, the sim stopped and its panel closed, test mode ended, the window hidden, and
 the open group entries stamped (`NS.Store.StampGroups`) and the session's open set forgotten, the party
 summary closed and the group it followed stamped, the unit tooltip's post call taken out and its kept lines dropped, and
-Blizzard's Who list given its `WHO_LIST_UPDATE` back (the typed `/who` passes straight to Blizzard). The
+Blizzard's Who list given its `WHO_LIST_UPDATE` back, the chat filter taken out (the typed `/who` is sent to the game as typed, never through Blizzard's handler). The
 stand-up replays the bus record and re-registers from current state (slash-commands-§7).
 
 ## Test mode and the simulator
@@ -354,7 +356,7 @@ stand-up replays the bus record and re-registers from current state (slash-comma
 `/bwho test` turns test mode on: `NS.TestData.Enter` builds the sample world into a scratch root,
 lays it over the store (`NS.Store.Overlay`) and a sample search over the runner (`NS.WhoRunner.Preview`),
 and says `PERSON_UPDATED(nil)`, so every tab re-reads; the window opens with the test strip under its
-title bar. The popup card and the windows over the cards show the same strip while they are open
+title bar. The full card and the windows over the cards show the same strip while they are open
 (`NS.Window.AddStrips`, `ShowStrips`). The capture engine (`Record`, `SetInspect`, the group writes, `Prune`) keeps writing the
 real root underneath. Combat, the stand-down, a second `/bwho test` or a real
 player opened from chat or a menu ends it: `NS.TestData.Exit` takes
@@ -382,10 +384,11 @@ two do not fit. Under the guild stand five stars (`NS.Stars`, `core/Stars.lua`):
 kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
-whereabouts, the note) and `modules/CardSections.lua` stacks them in one order for both cards: the gear, the
+whereabouts, the note) and `modules/CardSections.lua` stacks them: one column (`CS.ORDER`) in the window card and in a full card
+with little to show, two (`CS.COLUMNS`) in a full card with something for both (`CS.IsWide`); a new section goes in both lists. In one column: the gear, the
 talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
-out; `modules/Popup.lua` in the popup, its own Open full card among the actions. Both write only through the store's setters
+out; `modules/Popup.lua` in the popup, its own Open in History among the actions. Both write only through the store's setters
 (`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
 `NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note still being typed is
 saved to the person it was typed for when the card shows someone else or goes away, and before test mode
@@ -403,7 +406,7 @@ its card is in closes or folds (`NS.Modal.OwnerGone`).
 Player, Lvl, Race, Class, Guild, Zone (the sub-zone after it), Rating (your stars), Seen (the lifetime count), Info (an eye once
 inspected) and, in a window wide enough for both, Source and Seen by, the last in the class color `NS.Store.CharClass` has for that
 character. It reads every sighting through `NS.HistoryView.NewGather`, which steps
-`NS.Store.Walker` one slice a frame (`NS.Store.CHUNK_MS`, `C_Timer.After` between slices), marks each
+`NS.Store.Walker` one slice a frame (*How a tab reads*, below), marks each
 level-up before the filters, keeps each player's newest sighting the live view's filters pass, counts the rest, and collects what each filter
 menu can offer (the Guild and Zone menus open by letter past twenty names, `NS.LetterMenu.Rows`); then the rows are sorted (`NewOrder`), grouped (`NewItems`) and the store sized
 (`NS.Store.StatsWalker`) in steps of their own, and only then does the read land. A filter change starts
@@ -415,10 +418,30 @@ player through the card's `BETTERWHO_FORGET` confirm) and `NS.Compat.SendTell`; 
 `profile.savedViews.history` (`modules/HistoryView.lua`). Export hands LibKa0s-Export-1.0's modal the
 players on show, or a stepped gather of everyone; nothing leaves the player's own clipboard.
 
+## How a tab reads
+
+The History, Insights and Guilds tabs read a large history through `NS.Reads.New` (`modules/Reads.lua`), over
+LibKa0s-Stepper-1.0: one step of `NS.Store.CHUNK_MS` a frame, the first in the frame after the paint that asked.
+What fits one step (`NS.Reads.FitsOneStep`, `NS.Store.CHUNK_PEOPLE` people) is read inside that paint. A pane with no
+rows yet shows the library's loading state (`NS.SetLoading`, `W.LoadingState`), and the repaint with the rows takes it
+down.
+
+- **In a fight** no large read runs. `PLAYER_REGEN_DISABLED` and `PLAYER_REGEN_ENABLED` repaint an open window
+  (`addon:OnReadsFight`, `OnReadsFightOver`). A tab whose rows answer its filters keeps them and puts any re-read off
+  until after; one without them says "Paused while you are in combat" and what comes when the fight ends. A read under
+  way when the fight starts goes on from where it was. History still sorts, groups and folds the rows in hand, and a
+  sighting deleted or a player forgotten leaves them; the guild list still sorts, a guild that fits one step still opens,
+  and a recruit just contacted leaves the recruits. Cards, the popup, tooltips, capture, `/who` results and the exports
+  do not go through here and work as ever.
+- **Off screen** nothing is read: a tab's pane going out of sight stops its read, and coming back goes on with it.
+- **Test mode or a simulation** starting or ending changes what the store reads (`NS.Store.World`): each tab drops what
+  it read from the other one at its next paint, so a fight that ends test mode leaves no sample rows behind.
+- **The stand-down** cancels every read, the ones waiting out a fight too.
+
 ## The Insights tab
 
-`modules/InsightsTab.lua` tallies the figures through `NS.Insights.Run`, which walks the store with
-`NS.Store.AllSightings` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
+`modules/InsightsTab.lua` tallies the figures through `NS.Insights.NewFigures`, which walks the store with
+`NS.Store.Walker` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
 person fields as the History gather reads them (`NS.HistoryView.Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`, the Rating filter included) keeps. The
 tally keeps no rows. Sightings are counted one by one; what belongs to a person (their groups with you,
 their trees or spec, the day first seen) counts once each. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
@@ -432,7 +455,7 @@ grouped player's card opens on the History tab. The tab writes nothing but
 
 ## The Guilds tab
 
-`modules/GuildsTab.lua` tallies the guilds through `NS.Guilds.Run`, which walks the person summaries with
+`modules/GuildsTab.lua` tallies the guilds through `NS.Guilds.NewWalk`, which walks the person summaries with
 `NS.Store.PeopleWalker` one slice a frame: each guild's member keys, its first seen, how many of them grouped with you,
 where most were last seen, and who joined and left in the last 30 days. The list, the selected guild's detail and the recruiting view's rows are read
 from that tally and the members' live summaries at paint time (`NS.Guilds.List`, `Detail`, `Recruits`),

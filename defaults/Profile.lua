@@ -19,7 +19,7 @@ NS.defaults = {
         -- mark's state, stored like the lock and written by modules/Window.lua alone). `tab` is the
         -- window's active tab (modules/MainWindow.lua's MW.TABS), written by modules/MainWindow.lua alone.
         window = { minimized = false, tab = "search" },
-        -- The popup card's drop point is drag-only state too (`popup.point`), written by
+        -- The full card's drop point is drag-only state too (`popup.point`), written by
         -- modules/Popup.lua alone, with no default: it opens at the screen's center.
         -- The Search tab (modules/SearchTab.lua, the only writer of these three): the results' sort column (one of
         -- NS.SearchTab.COLUMNS' keys), its direction, and the grouping (none, guild, zone or class).
@@ -42,7 +42,7 @@ NS.defaults = {
         -- The ways in that hook the game (spec §3, modules/WhoHook.lua and modules/Hooks.lua; each its own switch, spec §3's
         -- last line). `who` is *Replace /who output*: a typed /who runs in Better Who, and Blizzard's Who
         -- list and the chat's /who lines stay quiet while Better Who searches; off, Blizzard's /who is
-        -- untouched. `whoFrame` opens Better Who beside the Who list the player opens by hand. The popup
+        -- untouched. `whoFrame` opens Better Who beside the Who list the player opens by hand. The full
         -- card's ways in (modules/Hooks.lua): `shiftClick` a shift-clicked player name in chat,
         -- `chatMenu` and `unitMenu` the Better Who entry on the chat-name and unit-frame menus,
         -- `applicant` the look-up button on Group Finder applicants (Retail only).

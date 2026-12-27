@@ -8,16 +8,81 @@ local installBindings = dofile("tests/_kit/mock_bindings.lua")
 local installLayers   = dofile("tests/_kit/mock_layers.lua")
 local installPaint    = dofile("tests/_kit/mock_paint.lua")
 
+-- Blizzard's confirmation dialogs as Blizzard_StaticPopup/StaticPopup.lua runs them: one visible dialog a
+-- name, hidden before the name is shown again, so its OnHide runs with the OLD data; OnAccept, OnCancel and
+-- OnHide handed the dialog and its data; a pressed button hides the dialog unless its handler answers true.
+-- `__popups` and `__popupsHidden` list the names asked to show and to hide. `__popupsFull` = true stands for a
+-- client with no dialog to spare: StaticPopup_Show answers nil and shows nothing.
+local function installPopups(M)
+    local shown = {}   -- name -> the visible dialog
+    M.StaticPopupDialogs = {}
+    M.__popups, M.__popupsHidden = {}, {}
+    local function hide(dialog)
+        if not dialog or shown[dialog.which] ~= dialog then return end
+        shown[dialog.which] = nil
+        local info = M.StaticPopupDialogs[dialog.which]
+        if info.OnHide then info.OnHide(dialog, dialog.data) end
+    end
+    M.StaticPopup_Show = function(which, a, b, data)
+        local info = M.StaticPopupDialogs[which]
+        if not info then error("Dialog " .. tostring(which) .. " does not exist.") end
+        M.__popups[#M.__popups + 1] = which
+        local old = shown[which]
+        if old then
+            hide(old)
+            if info.OnCancel then info.OnCancel(old, old.data, "override") end
+        end
+        if M.__popupsFull then return nil end
+        local dialog = { which = which, text_arg1 = a, text_arg2 = b, data = data }
+        shown[which] = dialog
+        if info.OnShow then info.OnShow(dialog, data) end
+        return dialog
+    end
+    M.StaticPopup_Hide = function(which)
+        M.__popupsHidden[#M.__popupsHidden + 1] = which
+        hide(shown[which])
+    end
+    -- The visible dialog of that name, or nil.
+    M.__popup = function(which) return shown[which] end
+    -- Press Yes (true) or No (false) on the visible dialog of that name.
+    M.__answerPopup = function(which, yes)
+        local dialog = shown[which]
+        if not dialog then error("no " .. tostring(which) .. " dialog is up to answer", 2) end
+        local info = M.StaticPopupDialogs[which]
+        local keep
+        if yes then
+            keep = info.OnAccept and info.OnAccept(dialog, dialog.data)
+        else
+            keep = info.OnCancel and info.OnCancel(dialog, dialog.data, "clicked")
+        end
+        if not keep then hide(dialog) end
+    end
+end
+
+-- The kit's AceDB fake has no logout. The library's own handler fires OnDatabaseShutdown while the defaults
+-- are still in place, then strips them and the client saves; `M.__logout()` does the first half.
+local function installLogout(M)
+    local lib, saved = M.__libs["AceDB-3.0"], {}
+    local new = lib.New
+    lib.New = function(...)
+        local db = new(...)
+        local register = db.RegisterCallback
+        db.RegisterCallback = function(target, event, fn)
+            if event == "OnDatabaseShutdown" then saved[#saved + 1] = function() fn(event, db) end end
+            return register(target, event, fn)
+        end
+        return db
+    end
+    M.__logout = function() for _, fn in ipairs(saved) do fn() end end
+end
+
 return function()
     local M = base()
     M.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
     M.UISpecialFrames = {}
     M.YES, M.NO = "Yes", "No"
-    M.StaticPopupDialogs = {}
-    M.__popups = {}
-    M.StaticPopup_Show = function(name) M.__popups[#M.__popups + 1] = name end
-    M.__popupsHidden = {}
-    M.StaticPopup_Hide = function(name) M.__popupsHidden[#M.__popupsHidden + 1] = name end
+    installPopups(M)
+    installLogout(M)
     -- The TOC fields the addon reads through NS.Meta.
     M.__metadata = {
         Version = "0.1.0",

@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/CardView.lua — NS.CardView, the pieces the full card (modules/Card.lua) and the popup card
+-- modules/CardView.lua — NS.CardView, the pieces the window card (modules/Card.lua) and the full card
 -- (modules/Popup.lua) are both drawn from, through modules/CardSections.lua: the header (the class-colored
 -- band and mark, the name, the identity line, the guild, the stars), the tag chips, the four figures, the gear grid,
 -- the talents, the whereabouts lines and the note. They draw modules/CardData.lua's model. The windows
@@ -56,7 +56,7 @@ local MORE_W = CHIP_MIN + 2 * CHIP_GAP   -- kept free for the chip that counts t
 local STAT_H, STAT_GAP = 40, 1
 local HEAD_H, TREE_H, TREE_ICON, SHARE_H = 20, 22, 16, 3
 local CELL_GAP, CELL_EDGE, CELL_MAX = 4, 2, 44
-local COPY_W, POINTS_W = 50, 28
+local COPY_W, POINTS_W, SKILL_W = 50, 28, 62
 local KEY_W = 72   -- the key column of the whereabouts
 local SCROLL_STEP, SCROLL_BAR, THUMB_MIN = LINE * 3, 3, 16
 local WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -78,7 +78,7 @@ local SLOT_TIP = {
 }
 local SLOT_MARK = { pending = "...", unknown = "?" }
 
-local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local trim = NS.Shared.Trim
 
 -- ── small builders ──────────────────────────────────────────────────────────────────────────
 
@@ -122,6 +122,16 @@ local function fill(tex, token)
     if r then tex:SetColorTexture(r, g, b, a) end
 end
 
+--- `words` in the skin's color `token`, for a part of a line.
+--- @param token string
+--- @param words string
+--- @return string
+function CV.Tinted(token, words)
+    local r, g, b = NS.SkinColor(token)
+    if not r then return words end
+    return ("|cff%02x%02x%02x%s|r"):format(r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5, words)
+end
+
 local function newPart(parent)
     local part = CreateFrame("Frame", nil, parent)
     part.host = parent
@@ -130,17 +140,19 @@ local function newPart(parent)
 end
 
 --- Hang `part` `y` under its parent's top, `h` high, across its width; hidden for a height of 0.
---- Answers the `y` under it.
+--- Answers the `y` under it. With `w`, it is a column's: `w` wide and `x` in.
 --- @param part table
 --- @param y number
 --- @param h number
+--- @param x number|nil
+--- @param w number|nil
 --- @return number
-function CV.Place(part, y, h)
+function CV.Place(part, y, h, x, w)
     part:SetShown(h > 0)
     if h <= 0 then return y end
     part:ClearAllPoints()
-    part:SetPoint("TOPLEFT", part.host, "TOPLEFT", 0, -y)
-    part:SetPoint("TOPRIGHT", part.host, "TOPRIGHT", 0, -y)
+    part:SetPoint("TOPLEFT", part.host, "TOPLEFT", x or 0, -y)
+    if w then part:SetWidth(w) else part:SetPoint("TOPRIGHT", part.host, "TOPRIGHT", 0, -y) end
     part:SetHeight(h)
     return y + h
 end
@@ -544,7 +556,7 @@ end
 
 -- ── the tag chips ───────────────────────────────────────────────────────────────────────────
 
---- The chips' row; `tail`, a control kept behind the last chip (the full card's "+ tag"), or nil.
+--- The chips' row; `tail`, a control kept behind the last chip (the window card's "+ tag"), or nil.
 --- @param parent table
 --- @return table
 function CV.BuildTags(parent)
@@ -740,20 +752,22 @@ local function paintCell(b, cell)
     b:Show()
 end
 
---- Paint the model's gear section `s` in two rows as wide as the body lets them be.
+--- Paint the model's gear section `s` in `lines` rows (two without it) as wide as the body lets them be.
 --- @param sec table
 --- @param s table|nil nil: no gear known, nothing drawn
 --- @param width number
+--- @param lines number|nil
 --- @return number
-function CV.PaintGear(sec, s, width)
+function CV.PaintGear(sec, s, width, lines)
     if not s then return 0 end
+    lines = lines or 2
     local age = s.age or ""
     if s.pending > 0 then
         sec.aside:SetText(L["%d of %d slots · inspected %s"]:format(s.loaded, #s.slots, age))
     else
         sec.aside:SetText(L["inspected %s"]:format(age))
     end
-    local perRow = math.ceil(#s.slots / 2)
+    local perRow = math.ceil(#s.slots / lines)
     local size = math.floor((width - 2 * PAD - (perRow - 1) * CELL_GAP) / perRow)
     size = math.max(8, math.min(CELL_MAX, size))
     for i, cell in ipairs(s.slots) do
@@ -765,7 +779,7 @@ function CV.PaintGear(sec, s, width)
         b:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD + col * (size + CELL_GAP), -(TITLE + 2 + row * (size + CELL_GAP)))
         paintCell(b, cell)
     end
-    return TITLE + 2 + 2 * (size + CELL_GAP) + 4
+    return TITLE + 2 + lines * (size + CELL_GAP) + 4
 end
 
 --- Say on `sec`'s right how long ago its data was read, when it is older than the gear (the model's `age`).
@@ -801,16 +815,18 @@ function CV.BuildTalents(parent, onCopy, onOpen)
     return sec
 end
 
-local function newTreeRow(sec)
+-- ── a row with a bar: a talent tree, a profession ───────────────────────────────────────────
+
+local function newBar(sec)
     local r = CreateFrame("Frame", nil, sec)
     r:SetHeight(TREE_H)
+    r.marks = {}
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(TREE_ICON, TREE_ICON)
     r.icon:SetPoint("LEFT", r, "LEFT", 0, 0)
     r.name, r.points = CV.Text(r), CV.Text(r, nil, "text.heading")
     r.points:SetPoint("TOPRIGHT", r, "TOPRIGHT", 0, -2)
     r.points:SetJustifyH("RIGHT")
-    r.points:SetWidth(POINTS_W)
     r.track, r.fill = r:CreateTexture(nil, "BACKGROUND"), r:CreateTexture(nil, "ARTWORK")
     r.track:SetHeight(SHARE_H)
     r.fill:SetHeight(SHARE_H)
@@ -819,26 +835,82 @@ local function newTreeRow(sec)
     return r
 end
 
--- One tree's row, `y` down its section and `width` wide, its words `x` in (past the icons, when any tree has one).
-local function paintTree(r, t, x, y, width)
-    r.tip = t.tip
+-- The cuts in a bar `x` in and `room` wide, one at each share of `marks`, `px` (a screen pixel) wide.
+local function paintMarks(r, marks, x, room, px)
+    for i, at in ipairs(marks) do
+        local m = r.marks[i] or r:CreateTexture(nil, "OVERLAY")
+        r.marks[i] = m
+        m:SetSize(px, SHARE_H)
+        m:ClearAllPoints()
+        m:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", x + math.floor(room * at), 1)
+        fill(m, "win.bg")
+        m:Show()
+    end
+    for i = #marks + 1, #r.marks do r.marks[i]:Hide() end
+end
+
+-- The bar under the words, `x` in and `room` wide: `e.share` of it full, cut at each of `e.marks`. None without a share.
+local function paintShare(r, e, x, room, px)
+    r.track:SetShown(e.share ~= nil)
+    r.fill:SetShown(e.share ~= nil and e.share > 0)
+    paintMarks(r, e.marks or {}, x, room, px)
+    if not e.share then return end
+    r.track:ClearAllPoints()
+    r.track:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", x, 1)
+    r.track:SetWidth(room)
+    fill(r.track, "divider")
+    if e.share > 0 then
+        fill(r.fill, "text.accent")
+        r.fill:SetWidth(math.max(1, room * e.share))
+    end
+end
+
+-- One row, `y` down its section and `width` wide, its words `x` in (past the icons, when any row has one).
+local function paintBar(r, e, x, y, width, valueW, px)
+    r.tip = e.tip
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", r:GetParent(), "TOPLEFT", PAD, -y)
     r:SetWidth(width)
-    r.icon:SetShown(t.icon ~= nil)
-    if t.icon then NS.SetIcon(r.icon, t.icon) end
+    r.icon:SetShown(e.icon ~= nil)
+    if e.icon then NS.SetIcon(r.icon, e.icon) end
     r.name:ClearAllPoints()
     r.name:SetPoint("TOPLEFT", r, "TOPLEFT", x, -2)
-    r.name:SetWidth(math.max(1, width - x - POINTS_W - 4))
-    r.name:SetText(t.name)
-    r.points:SetText(tostring(t.points))
-    r.track:ClearAllPoints()
-    r.track:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", x, 1)
-    r.track:SetWidth(width - x)
-    fill(r.track, "divider")
-    fill(r.fill, "text.accent")
-    if t.share > 0 then r.fill:SetWidth(math.max(1, (width - x) * t.share)) else r.fill:Hide() end
+    r.name:SetWidth(math.max(1, width - x - valueW - 4))
+    r.name:SetText(e.note and e.name .. " " .. CV.Tinted("text.muted", e.note) or e.name)
+    r.points:SetWidth(valueW)
+    r.points:SetText(e.value or tostring(e.points))
+    paintShare(r, e, x, width - x, px)
     r:Show()
+end
+
+--- Fill `sec` from `top` down with a row for each of `list`: { name, note?, value or points, icon?, tip?, share?
+--- (0 to 1, its bar), marks? (shares the bar is cut at) }. `valueW` is kept for the value. Answers the section's height.
+--- @param sec table
+--- @param list table[]
+--- @param top number
+--- @param width number
+--- @param valueW number
+--- @return number
+function CV.PaintBars(sec, list, top, width, valueW)
+    local x, px = 0, list[1] and list[1].marks and NS.PixelSize(sec, 1)   -- read once: it asks the client
+    sec.rows = sec.rows or {}
+    for _, e in ipairs(list) do if e.icon then x = TREE_ICON + 6 end end
+    for i, e in ipairs(list) do
+        sec.rows[i] = sec.rows[i] or newBar(sec)
+        paintBar(sec.rows[i], e, x, top + (i - 1) * TREE_H, width - 2 * PAD, valueW, px)
+    end
+    for i = #list + 1, #sec.rows do sec.rows[i]:Hide() end
+    return top + #list * TREE_H + 6
+end
+
+--- Paint the model's professions `s`: a row each (see CardData's skillRow).
+--- @param sec table
+--- @param s table
+--- @param width number
+--- @return number
+function CV.PaintProfessions(sec, s, width)
+    CV.PaintAge(sec, s)
+    return CV.PaintBars(sec, s.rows, TITLE, width, SKILL_W)
 end
 
 --- Paint the model's talents section `s`: a row a tree, under the loadout string's Copy where there is one.
@@ -848,21 +920,13 @@ end
 --- @return number
 function CV.PaintTalents(sec, s, width)
     if not s then return 0 end
-    local inner, x = width - 2 * PAD, 0
     CV.PaintAge(sec, s)
     CV.ShowLink(sec, s.open == true)
     sec.copy:SetShown(s.loadout)
     sec.head:SetShown(s.loadout)
-    sec.head:SetWidth(inner - COPY_W - 4)
+    sec.head:SetWidth(width - 2 * PAD - COPY_W - 4)
     sec.head.tip = s.tip
-    local top = TITLE + (s.loadout and HEAD_H or 0)
-    for _, t in ipairs(s.trees) do if t.icon then x = TREE_ICON + 6 end end
-    for i, t in ipairs(s.trees) do
-        sec.rows[i] = sec.rows[i] or newTreeRow(sec)
-        paintTree(sec.rows[i], t, x, top + (i - 1) * TREE_H, inner)
-    end
-    for i = #s.trees + 1, #sec.rows do sec.rows[i]:Hide() end
-    return top + #s.trees * TREE_H + 6
+    return CV.PaintBars(sec, s.trees, TITLE + (s.loadout and HEAD_H or 0), width, POINTS_W)
 end
 
 -- ── the whereabouts ─────────────────────────────────────────────────────────────────────────
@@ -891,7 +955,7 @@ end
 
 -- ── the note ────────────────────────────────────────────────────────────────────────────────
 
-local notes = setmetatable({}, { __mode = "k" })   -- every note part built (the full card's, the popup's, the party summary's rows')
+local notes = setmetatable({}, { __mode = "k" })   -- every note part built (the window card's, the popup's, the party summary's rows')
 
 -- The hint shows while the box is empty and has no keys.
 local function syncHint(part)

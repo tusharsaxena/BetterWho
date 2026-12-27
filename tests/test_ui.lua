@@ -169,6 +169,27 @@ test("ui_list_row: the picked row has a black ground and an accent outline, and 
     assertEqual(row.pickGround:IsShown(), false)
 end)
 
+test("ui_list_row_pixel: the picked row's four edges are one screen pixel at any scale, and follow a new scale", function()
+    local row = M.CreateFrame("Frame", nil, M.UIParent)
+    local scale, real = 0.71, M.PixelUtil
+    row.GetEffectiveScale = function() return scale end
+    M.PixelUtil = { GetPixelToUIUnitFactor = function() return 768 / 1440 end }
+    local ok, err = pcall(function()
+        for _, s in ipairs({ 0.71, 1, 1.3 }) do
+            scale = s
+            NS.UI.ListRow(row, { selected = true })
+            local e, px = row.pickMark.edges, 768 / 1440 / s
+            -- red under: a left bar 4 units wide, the others one UI unit
+            assertEqual(e[1]:GetWidth(), px, "left at " .. s)
+            assertEqual(e[2]:GetWidth(), px, "right at " .. s)
+            assertEqual(e[3]:GetHeight(), px, "top at " .. s)
+            assertEqual(e[4]:GetHeight(), px, "bottom at " .. s)
+        end
+    end)
+    M.PixelUtil = real
+    if not ok then error(err, 0) end
+end)
+
 test("ui_picktext: an empty pane's line is centered and muted", function()
     local fs = NS.UI.PickText(M.CreateFrame("Frame", nil, M.UIParent), "Pick a guild")
     assertEqual(fs:GetText(), "Pick a guild")

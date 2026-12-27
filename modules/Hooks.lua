@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/Hooks.lua — NS.Hooks, the popup card's ways in (spec §3.2 to §3.5): a shift-clicked player
+-- modules/Hooks.lua — NS.Hooks, the full card's ways in (spec §3.2 to §3.5): a shift-clicked player
 -- name in chat, a Better Who entry on the chat-name and unit-frame player menus, and (Retail) a
 -- look-up button on each Group Finder applicant. Each has its own setting (`hooks.<name>`), and each
 -- opens NS.Popup.Show(key) for the person key NS.Store.Key gives the name, seen or not (the popup
@@ -84,7 +84,7 @@ local function endSimulation()
     return true
 end
 
---- Open the popup card for `key` (NS.Popup.Show, modules/Popup.lua); without it the main window opens
+--- Open the full card for `key` (NS.Popup.Show, modules/Popup.lua); without it the main window opens
 --- on the person's card instead. Every way in here names a real player, and test mode and a simulation
 --- put a pretend history over the real one (the card read "never seen", owner's report of 2026-12-26), so
 --- either ends first. False for no key.

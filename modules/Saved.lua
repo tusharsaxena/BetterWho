@@ -25,9 +25,9 @@ local addonName, NS = ...
 -- line and Continue are. It MUST be called from a hardware-event path: the start page's and the detail's Run buttons, the
 -- pinned row in the Search tab's Filter menu, or a click on the login reminder's link.
 --
--- THE DELTA. When the runner says WHO_DONE for the search Saved.Run started (the same runner serial, not
--- stopped), the results that pass the saved filters are compared with the last run's people: new (not
--- there last time), not online now (there last time, not now) and level-ups (a known level that went
+-- THE DELTA. When the runner says WHO_DONE for the search Saved.Run started (the same runner `run`, which
+-- test mode's sample leaves alone, not stopped), the results that pass the saved filters are
+-- compared with the last run's people: new (not there last time), not online now (there last time, not now) and level-ups (a known level that went
 -- up). A first run has nothing to compare with. A stopped run changes nothing (a partial result would
 -- call everyone not reached "not online"), and neither does one whose list went away meanwhile (test mode
 -- turned on or off: the same id names another search there). An unread level never counts as a change and
@@ -67,11 +67,11 @@ S.OPTIONS = { remind = true, pin = true }
 S.DELTA_CAP = 50       -- people kept per delta list
 S.RECENT_CAP = 10      -- recent searches kept
 
-local pending          -- { id, serial, root }: the run Saved.Run started, until its WHO_DONE
+local pending          -- { id, run, root }: the run Saved.Run started, until its WHO_DONE
 local reminded = false -- the login reminder printed this session
 
 local function isSecret(v) return NS.Compat.IsSecret(v) end
-local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local trim = NS.Shared.Trim
 
 local function data() return NS.Store.SavedSearches() end
 
@@ -555,7 +555,7 @@ function S.Run(id)
     if not e or NS.IsStoodDown() then return false end
     if not NS.WhoRunner.Start(e.terms) then return false end
     -- the root the search lives in: test mode's sample root or the real one (BW-RVW-02)
-    pending = { id = id, serial = NS.WhoRunner.State().serial, root = data() }
+    pending = { id = id, run = NS.WhoRunner.State().run, root = data() }
     applyFilters(e.filters)
     NS.MainWindow.Open("search")
     NS.SearchTab.ShowSearch()
@@ -569,7 +569,7 @@ function S.OnDone()
     pending = nil
     if not p then return end
     local st = NS.WhoRunner.State()
-    if st.serial ~= p.serial or st.stopped then return end
+    if st.run ~= p.run or st.stopped then return end
     -- test mode came or went since the run started: the search it ran is not in the list shown now, and
     -- the same id there names another search (BW-RVW-02)
     if p.root ~= data() then return end

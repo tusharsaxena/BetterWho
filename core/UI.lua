@@ -16,7 +16,7 @@ local addonName, NS = ...
 -- THE CHECKBOX is a row: a box and its label, no backdrop and no edge round them, the whole row
 -- taking the click. It paints the state it is handed (`:SetChecked(on)`); the click does not turn it.
 --
--- THE TITLE BAR of a small window (the popup card, the windows over the cards, the party summary) is made here
+-- THE TITLE BAR of a small window (the full card, the windows over the cards, the party summary) is made here
 -- too: the bar it is dragged by, its title, its marks and the mode strips under it.
 --
 -- Without the skin library the builders make the same controls unpainted (core/SkinSetup.lua's inert
@@ -149,8 +149,6 @@ function UI.Checkbox(parent, words, onClick, opts)
     return b
 end
 
-local MARK_BAR = 4   -- the picked row's left bar
-
 local function buildMark(row)
     local m = CreateFrame("Frame", nil, row)
     m:SetAllPoints(row)
@@ -158,16 +156,15 @@ local function buildMark(row)
     m:SetFrameLevel(math.max(0, row:GetFrameLevel()))
     row.pickGround = row:CreateTexture(nil, "BACKGROUND", nil, 7)
     row.pickGround:SetAllPoints(row)
-    local function edge(a, b, w, h)
+    local function edge(a, b)
         local t = m:CreateTexture(nil, "OVERLAY")
         t:SetPoint(a, row, a, 0, 0)
         t:SetPoint(b, row, b, 0, 0)
-        if w then t:SetWidth(w) end
-        if h then t:SetHeight(h) end
+        t:SetSnapToPixelGrid(true)
         return t
     end
-    m.edges = { edge("TOPLEFT", "BOTTOMLEFT", MARK_BAR), edge("TOPRIGHT", "BOTTOMRIGHT", 1),
-        edge("TOPLEFT", "TOPRIGHT", nil, 1), edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 1) }
+    m.edges = { edge("TOPLEFT", "BOTTOMLEFT"), edge("TOPRIGHT", "BOTTOMRIGHT"),
+        edge("TOPLEFT", "TOPRIGHT"), edge("BOTTOMLEFT", "BOTTOMRIGHT") }
     row.pickMark = m
     NS.SkinPaint(row, function()
         local r, g, b, a = NS.SkinColor("bw.rowSel")
@@ -177,8 +174,18 @@ local function buildMark(row)
     end)
 end
 
+-- The outline is one SCREEN pixel on every side: one UI unit draws as one or two, by the scale and by where
+-- the row stands. Sized at every paint, so it follows a new scale.
+local function sizeMark(row)
+    local px, e = NS.PixelSize(row, 1), row.pickMark.edges
+    e[1]:SetWidth(px)
+    e[2]:SetWidth(px)
+    e[3]:SetHeight(px)
+    e[4]:SetHeight(px)
+end
+
 --- Paint a list row (NS.Skin.ListRow's stripe and hover), and the picked one apart from every other: a black
---- ground with an accent outline and a thick left edge, on which every class color still reads. Every list of
+--- ground with a one-pixel accent outline, on which every class color still reads. Every list of
 --- the addon paints its rows here.
 --- @param row table
 --- @param state table { stripe, hover, selected }
@@ -186,6 +193,7 @@ function UI.ListRow(row, state)
     local on = state.selected == true
     NS.Skin.ListRow(row, { stripe = state.stripe == true and not on, hover = state.hover == true and not on })
     if on and not row.pickMark then buildMark(row) end
+    if on then sizeMark(row) end
     if row.pickMark then
         row.pickMark:SetShown(on)
         row.pickGround:SetShown(on)
@@ -224,9 +232,13 @@ function UI.TitleBar(f, opts)
     bar:SetHeight(UI.TitleHeight())
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function() f:StartMoving() end)
+    bar:SetScript("OnDragStart", function()
+        f.dragging = true   -- a repaint leaves it under the cursor (modules/Popup.lua)
+        f:StartMoving()
+    end)
     bar:SetScript("OnDragStop", function()
         f:StopMovingOrSizing()
+        f.dragging = false
         if opts.dropped then opts.dropped() end
     end)
     f.titleBar = bar

@@ -33,11 +33,7 @@ local function build(f, body)
 end
 
 -- `words` in the skin's color `token`, as markup.
-local function tinted(token, words)
-    local r, g, b = NS.SkinColor(token)
-    if not r then return words end
-    return ("|cff%02x%02x%02x%s|r"):format(r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5, words)
-end
+local function tinted(token, words) return CV.Tinted(token, words) end
 
 local function bossRows(bosses)
     local out = {}

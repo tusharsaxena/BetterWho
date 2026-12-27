@@ -443,7 +443,7 @@ end
 
 local function build()
     local f = CreateFrame("Frame", WIN.NAME, UIParent, "BackdropTemplate")
-    f:SetFrameStrata(C.LAYERS.STRATA.WINDOW)
+    f:SetFrameStrata(C.LAYERS.STRATA.WINDOW_PERSISTENT)
     f:SetToplevel(true)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
@@ -636,6 +636,6 @@ do
     W.__toggleButton = bind(W.TOGGLE_BUTTON, L["Toggle Better Who window"], L["Shows or hides the Better Who window."],
         function() W.Toggle() end)
     W.__lookUpButton = bind(W.LOOK_UP_BUTTON, L["Look up your target"],
-        L["Opens your target's popup card and inspects them, as Better Who on their right-click menu does."],
+        L["Opens your target's full card and inspects them, as Better Who on their right-click menu does."],
         function() NS.Hooks.LookUpTarget() end)
 end

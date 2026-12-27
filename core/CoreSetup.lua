@@ -36,6 +36,7 @@ if not lib then
     NS.MakeResizable   = function() return nil end   -- no corner grip: the window keeps its size
     NS.RaiseStaticPopups = function() return 0 end
     NS.SetIcon         = function(tex, icon) tex:SetTexture(icon) return false end   -- uncropped
+    NS.PixelSize       = function(_, n) return n or 1 end   -- UI units: no screen pixel is known
 
     local function reject(rejected, event)
         if type(rejected) ~= "table" then return end
@@ -97,6 +98,9 @@ NS.RaiseStaticPopups = lib.RaiseStaticPopups
 
 -- An icon into a texture: game icon art cropped past its bevel, a glyph whole (skinning-§11).
 NS.SetIcon = lib.SetIcon
+
+-- `n` screen pixels (1 by default) in the UI units of a frame, whatever its scale.
+NS.PixelSize = lib.PixelSize
 
 -- WRAPPED, and that is a MUST (standalone-windows, anti-patterns #64/#65): the third argument is the
 -- folder the close mark is drawn from, which a vendored library cannot infer. Every close control

@@ -326,19 +326,13 @@ end
 
 local function blank(x) return x == nil or x == "" end
 
-local function dayStart(now)
-    local d = date("*t", now)
-    d.hour, d.min, d.sec = 0, 0, 0
-    return time(d)
-end
-
 --- The earliest time the view's date filter keeps (0 for any time).
 --- @param view table
 --- @param now number
 --- @return number
 function HV.Cutoff(view, now)
     local d = view.date
-    if d == "today" then return dayStart(now) end
+    if d == "today" then return NS.Shared.DayStart(now) end
     if d == "7d" then return now - 7 * DAY end
     if d == "30d" then return now - 30 * DAY end
     return 0
@@ -528,6 +522,29 @@ function HV.NewGather(view, now)
         return { rows = rows, total = total, people = people, players = #rows, sightings = sightings, options = opts }
     end
     return job
+end
+
+--- `key`'s row for `view` at `now`, as a gather makes it: their newest sighting the filters keep, with `n` how
+--- many they keep. Nil for none. One person's sightings are read, so it is safe in a fight.
+--- @param view table
+--- @param key string
+--- @param now number|nil
+--- @return table|nil
+function HV.PersonRow(view, key, now)
+    local accept, opts, cap = HV.Matcher(view, now), HV.NewOptions(), NS.Compat.MaxLevel()
+    local seen, row = {}, nil
+    for s in NS.Store.Sightings(key) do
+        s.key = key
+        seen[#seen + 1] = s
+    end
+    markUps(seen)
+    for _, s in ipairs(seen) do
+        HV.Enrich(s, opts, cap)
+        if accept(s) then
+            if row then row.n = row.n + 1 else row = keepRow(s) end
+        end
+    end
+    return row
 end
 
 -- The filters whose menu is fixed: the values in menu order, and their words.

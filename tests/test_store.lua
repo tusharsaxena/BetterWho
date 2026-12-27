@@ -372,13 +372,17 @@ test("store: a secret name or an unknown source is skipped, a secret field is dr
     assertEqual(p.guild, nil)
 end))
 
-test("store: AllSightings walks every person in chunks and reports done", fresh(function()
+test("store: a walk stepped by the library visits every person in chunks and reports done", fresh(function()
     for i = 1, 5 do Store.Record(sighting{ name = "P" .. string.char(96 + i), t = T0 + i }) end
     Store.Record(sighting{ name = "Pa", t = T0 + 9000, zone = "Durotar" })
-    local seen, total = 0, nil
-    Store.AllSightings(function(s) return s.zone == "Orgrimmar" end,
-        function(chunk) seen = seen + #chunk end,
-        function(n) total = n end)
+    local seen, kept, total = 0, 0, nil
+    local walker = Store.Walker(function(s) return s.zone == "Orgrimmar" end)
+    NS.Reads.New({ name = "test", step = function(budgetMs)
+        local chunk, done = walker.Process(budgetMs, function(c) seen = seen + #c end)
+        kept = kept + #chunk
+        return done
+    end, done = function() total = kept end }).Start()
+    assertEqual(total, nil, "never a step in the frame that asked")
     for _ = 1, 20 do if total then break end T.mocks.__fireTimers() end
     assertEqual(total, 5)
     assertEqual(seen, 5)

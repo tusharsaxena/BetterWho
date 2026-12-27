@@ -28,10 +28,10 @@ local addonName, NS = ...
 -- is its named owner and only writer (architecture-§5); it has no default, and Master controls' Reset position
 -- clears it (ResetPosition).
 --
--- THE MARKS. It opens by itself, not from a control on a Better Who window, so like the popup card it is no
+-- THE MARKS. It opens by itself, not from a control on a Better Who window, so like the full card it is no
 -- companion window: settings and close, no lock and no minimize. Escape closes it.
 --
--- A NAME'S CLICK opens the popup card with NS.Popup.Show, as NS.Hooks.Open does for a real player. Hooks.Open
+-- A NAME'S CLICK opens the full card with NS.Popup.Show, as NS.Hooks.Open does for a real player. Hooks.Open
 -- itself would end test mode or the simulation, and the people listed with it.
 --
 -- LOAD ORDER. After modules/CardView.lua, modules/CardData.lua and modules/Card.lua, its file-scope upvalues, core/Bus.lua (NS.MSG,
@@ -259,7 +259,7 @@ end
 
 local function build()
     local f = CreateFrame("Frame", S.NAME, UIParent, "BackdropTemplate")
-    f:SetFrameStrata(C.LAYERS.STRATA.WINDOW)
+    f:SetFrameStrata(C.LAYERS.STRATA.WINDOW_PERSISTENT)
     f:SetToplevel(true)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
@@ -451,9 +451,10 @@ local function openWaiting()
 end
 
 --- A group is done (modules/PartyRun.lua): the window or the notice, as profile.party.show has it. It waits
---- while another one is up.
+--- while another one is up. Nothing comes up while stood down.
 --- @param run table
 function PS.Ask(run)
+    if NS.IsStoodDown() then return false end
     if not busy() then return show(run) end
     waiting, look = run, look or NS.addon:ScheduleTimer(openWaiting, WAIT)
 end

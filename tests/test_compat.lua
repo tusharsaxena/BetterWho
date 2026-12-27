@@ -55,7 +55,8 @@ test("compat: the simulator wraps every member that is not a fact of the install
     for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "PlayerClass", "IsSecret", "Classes", "ClassName",
         "ClassColor", "MaxLevel", "ModifyMenus", "GlobalString", "HookNotifyInspect", "HookComparison", "StatisticName", "HookSetItemRef", "HookApplicantMember",
         "WhoListFrames", "SlashWho", "SetSlashWho",
-        "WhoListDisabled", "AddChatFilter" }) do
+        "WhoListDisabled", "AddChatFilter", "RemoveChatFilter" }) do
+        assertTrue(type(NS.Compat[k]) == "function", k .. " is a member")
         assertTrue(not wrapped[k], k .. " is pure and never wrapped")
     end
 end)

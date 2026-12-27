@@ -17,8 +17,12 @@ Every entry says what needs it and how that is known.
 - **Optional: EllesmereUI.** A third-party addon, not required and not vendored. `## OptionalDeps:`
   also names it so it loads first when installed; with it present, the General page's Skin source
   can take this addon's look from EllesmereUI instead of a Ka0s skin (`core/SkinSetup.lua`).
-- **Large data: none** (performance-§14). Better Who reads no ForeverDB data; its CLAUDE.md declares
-  no `LibKa0s forever:` line, which means no.
+- **Large data: the history** (performance-§14), the addon's own SavedVariables table `BetterWhoDB`. At its caps
+  (30,000 people, 150,000 sightings) it is about 19 MB on disk and 55 MB in memory (measured headless, 2026-12-27).
+  The client loads it with the addon, so no setting picks its moment. The one build over it at login is the key list
+  (`NS.Store.Warm`, from `OnInitialize`, on the loading screen): 7 to 8 ms and 1.8 MB at the caps; `/bwho diagnostics`
+  prints the player's own figures. Combat rule: the login build runs before the world is entered, and the prune armed
+  after login waits for combat to end. Better Who reads no ForeverDB data; its CLAUDE.md declares `LibKa0s forever: no.`
 
 The addon is not published on CurseForge yet: the TOC carries the project id line as a comment.
 

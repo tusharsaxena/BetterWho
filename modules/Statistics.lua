@@ -65,12 +65,12 @@ local function pairText(won, all)
         L["%s lost"]:format(thousands(all - won))
 end
 
--- One row of the list as { label, text, tip, n }, or nil when it is blank.
+-- One row of the list as { label, text, tip, n, icon }, or nil when it is blank.
 local function drawn(row, values)
     local n = values[row.id]
     local all = row.played and values[row.played]
     if row.lost and (n or values[row.lost]) then all = (n or 0) + (values[row.lost] or 0) end
-    local r = { label = row.label, n = n }
+    local r = { label = row.label, n = n, icon = row.icon }
     if all then
         r.text, r.tip = pairText(n, all)
     elseif not n then
@@ -83,12 +83,34 @@ local function drawn(row, values)
     return r
 end
 
+--- The rank a profession's skill `n` is of and the highest skill there is; nothing on a client without ranks.
+--- @param n number|nil
+--- @return string|nil rank, number|nil highest
+function Statistics.Rank(n)
+    local ranks = Statistics.Config().ranks
+    if not (ranks and n) then return nil end
+    local last = ranks[#ranks]
+    for _, r in ipairs(ranks) do
+        if n <= r[1] then return r[2], last[1] end
+    end
+    return last[2], last[1]
+end
+
+--- Where each rank but the last ends, as shares of the highest skill; nil on a client without ranks.
+--- @return number[]|nil
+function Statistics.RankEnds()
+    local ranks, out = Statistics.Config().ranks, {}
+    if not ranks then return nil end
+    for i = 1, #ranks - 1 do out[i] = ranks[i][1] / ranks[#ranks][1] end
+    return out
+end
+
 --- A boss statistic's title as the boss and the place: "Onyxia kills (Onyxia's Lair)" is Onyxia, Onyxia's Lair.
 --- A title with no place keeps its whole name.
 --- @param title string
 --- @return string name, string|nil place
 function Statistics.BossTitle(title)
-    title = title:gsub("\239\188\136", "("):gsub("\239\188\137", ")")   -- the full-width brackets
+    title = title:gsub("\239\188\136", "("):gsub("\239\188\137", ")")   -- the full-width brackets; glyph: data
     local name, place = title:match("^(.-)%s*%(([^()]+)%)%s*$")
     if not name or name == "" then name, place = title, nil end
     return (name:gsub("%s+[Kk]ills$", "")), place
@@ -240,7 +262,7 @@ end
 
 --- Someone's statistics as they are drawn, or nil with nothing to show: { t, character, combat, pvp, instances,
 --- primary, secondary, summary, pve, honorable, battlegrounds, bosses, bossSections }. Each list is
---- { { label, text, tip? } } and may be empty, but the bosses': `bosses` is { { name, place?, n, kind, level?, first? } },
+--- { { label, text, tip?, icon? } } and may be empty, but the bosses': `bosses` is { { name, place?, n, kind, level?, first? } },
 --- the most killed first, and `bossSections` the same ones as the window lists them, { { kind, label, bosses } }.
 --- `primary` and `secondary` are the professions, the highest skill first, `summary` and `pve` the cards' lines, and
 --- `honorable` and `battlegrounds` two of `pvp`'s rows, nil while not known.

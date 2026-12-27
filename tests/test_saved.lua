@@ -592,6 +592,37 @@ test("saved_run_root_crossing: a run started over test mode's sample root never 
     if not ok then error(err, 0) end
 end))
 
+-- F-002 (review of 2026-12-27): a player looked at test mode while a saved search waited for its reply.
+-- red under: S.OnDone matching the runner's `serial`, which test mode's sample moves, not its `run`
+test("saved_run_spans_test_mode: a run that ends after test mode came and went is stamped", fresh(function()
+    local e = S.Create("Bob", "Bob")
+    local ok, err = pcall(function()
+        install(function() return { row("Bob", { level = 30 }) } end)
+        assertTrue(S.Run(e.id))
+        Store.Overlay({})
+        Runner.Preview({ { key = "Sample-Realm", name = "Sample" } }, "sample")
+        Runner.Preview(nil)
+        Store.Overlay(nil)
+        reply()
+        assertTrue(S.Get(e.id).lastRun ~= nil, "the run is stamped")
+        assertEqual(S.Get(e.id).found, 1, "with what it found")
+        assertEqual(S.Pending(), nil, "and is over")
+    end)
+    Runner.Preview(nil)
+    Store.Overlay(nil)
+    if not ok then error(err, 0) end
+end))
+
+-- red under: S.OnDone without its check of the runner's run (another search's end stamped on the saved one)
+test("saved_run_replaced: a search started over a saved one's run never stamps it", fresh(function()
+    install(function() return { row("Bob", { level = 30 }) } end)
+    local e = S.Create("Bob", "Bob")
+    assertTrue(S.Run(e.id))
+    assertTrue(Runner.Start("Zul"))
+    reply()
+    assertEqual(S.Get(e.id).lastRun, nil, "the saved search did not run to its end")
+end))
+
 -- red under: a row the menu hides before its onClick (WoW Forever blocks a /who sent from a hidden button)
 test("saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after", fresh(function()
     install(function() return {} end)

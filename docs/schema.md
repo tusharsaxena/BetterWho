@@ -32,7 +32,7 @@
 | `capture.inspectNearby` | `true` | Card > Gear's *Inspect nearby players*, under *Inspect automatically*: the players on nameplates and under the mouse too, when no other inspect waits; with `capture.inspect` and `capture.world` cached as one flag, `NS.Inspect.NEARBY_ON`, by `NS.PageRows.ApplyCache` (each row's onChange), which `NS.Inspect.Nearby` reads |
 | `capture.statistics` | `true` | Card > Gear's *Read statistics when inspecting*, under *Inspect automatically*: after each inspect, the player's statistics through the game's achievement comparison; read by `modules/InspectStats.lua` |
 | `capture.reinspect` | `3600` | Card > Gear's *Re-inspect delay (seconds)* (300 to 86400); cached on `NS.Inspect.TTL` by `NS.PageRows.ApplyCache`: an automatic inspect inside this many seconds of the person's last one is not sent |
-| `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | Hooks > Popup card's four rows (the applicant row on Retail only), each calling `NS.Hooks.Sync`; read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the popup card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
+| `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | Hooks > Full card's four rows (the applicant row on Retail only), each calling `NS.Hooks.Sync`; read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the full card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
 | `hooks.who`, `hooks.whoFrame` | `true`, `true` | Search > General's two switches, each calling `NS.WhoHook.Sync`; read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
 
 ## Named non-setting state
@@ -43,11 +43,11 @@
   Blizzard's Who list when it opens docked beside it, never in storage; with less than 1200 of room there it
   opens at its own place). Owner and only writer: `modules/Window.lua`
   (a title-bar drag's end, a resize's end, which stores only the axis it moved, Reset position).
-- `profile.popup.point`: the popup card's place, `{ "TOPLEFT", "BOTTOMLEFT", x, y }` in its own scale, no
+- `profile.popup.point`: the full card's place, `{ "TOPLEFT", "BOTTOMLEFT", x, y }` in its own scale, no
   default (no `popup` table: it opens at the screen's center). A place off the screen is moved onto it as
   the popup opens, never in storage. Owner and only writer: `modules/Popup.lua` (a title-bar drag's end,
   Reset position).
-- `profile.party.point`: the party summary's place, in the same shape as the popup card's, no default (it opens at
+- `profile.party.point`: the party summary's place, in the same shape as the full card's, no default (it opens at
   the screen's center). Owner and only writer: `modules/PartySummary.lua` (a title-bar drag's end, Reset
   position). `core/Place.lua` reads and applies both places.
 - `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each

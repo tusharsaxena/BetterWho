@@ -6,7 +6,7 @@ local _, NS = ...
 -- the members list), the "left" rule, the No guild recruiting view's rows and filters, and its two
 -- actions, Whisper and Guild invite. modules/GuildsTab.lua draws it.
 --
--- THE TALLY walks the person summaries (NS.Store.PeopleWalker), a step a frame through G.Run or in one
+-- THE TALLY walks the person summaries (NS.Store.PeopleWalker), in steps through G.NewWalk or in one
 -- call through G.Compute. Per guild it keeps the members' keys (a person is in the guild their newest
 -- known guild says; "" is No guild; a person whose guild was never read is in no list), the guild's
 -- first seen (the earliest entry naming it in anyone's guild history), and who joined and who left in
@@ -167,37 +167,22 @@ function G.NewTally(now)
     return tally
 end
 
+--- The tally at `now`, in steps: `job.Step(budgetMs)` takes the next people (nil: everyone) and answers whether
+--- the walk is done; `job.Result()` answers the tally once it is.
+--- @param now number|nil
+--- @return table { Step, Result }
+function G.NewWalk(now)
+    local tally, walker = G.NewTally(now), NS.Store.PeopleWalker()
+    return { Step = function(budgetMs) return walker.Step(budgetMs, tally.Add) end, Result = tally.Result }
+end
+
 --- The tally at `now`, in one call (every person walked at once).
 --- @param now number|nil
 --- @return table
 function G.Compute(now)
-    local tally = G.NewTally(now)
-    NS.Store.PeopleWalker().Step(nil, tally.Add)
-    return tally.Result()
-end
-
--- Run `fn` next frame (C_Timer.After), or now with no timer API.
-local function later(fn)
-    if C_Timer and C_Timer.After then return C_Timer.After(0, fn) end
-    return fn()
-end
-
---- The tally at `now`, a step a frame (NS.Store.CHUNK_MS each); `onDone(result)` once the walk ends.
---- The handle's Cancel() stops it, and `onDone` never runs.
---- @param now number|nil
---- @param onDone function
---- @return table handle { Cancel, stopped }
-function G.Run(now, onDone)
-    local tally, walker = G.NewTally(now), NS.Store.PeopleWalker()
-    local handle = { stopped = false }
-    function handle.Cancel() handle.stopped = true end
-    local function step()
-        if handle.stopped then return end
-        if not walker.Step(NS.Store.CHUNK_MS, tally.Add) then return later(step) end
-        onDone(tally.Result())
-    end
-    step()
-    return handle
+    local job = G.NewWalk(now)
+    job.Step(nil)
+    return job.Result()
 end
 
 -- ── the list ────────────────────────────────────────────────────────────────────────────────
@@ -215,11 +200,16 @@ local function newRow(g)
     return row
 end
 
--- One member counted on `row` where they stand: still in the guild and seen since `cutoff` (the same test
--- the detail's walk makes). Their last zone goes into `zones` (usualZone).
+-- Whether `p` is counted for `guild` where they stand: still in it and seen since `cutoff` (the same test the
+-- detail's walk makes). Nil for someone forgotten since the tally.
+local function isCounted(p, guild, cutoff)
+    return p and p.guild == guild and (not cutoff or (p.lastSeen or 0) >= cutoff)
+end
+
+-- One member counted on `row`, when they are (isCounted). Their last zone goes into `zones` (usualZone).
 local function countMember(row, p, cutoff, cap, activeSince, zones)
-    local last = p and p.lastSeen
-    if not (p and p.guild == row.guild and (not cutoff or (last or 0) >= cutoff)) then return end
+    if not isCounted(p, row.guild, cutoff) then return end
+    local last = p.lastSeen
     row.seen = row.seen + 1
     if p.level == cap then row.max = row.max + 1 end
     if (last or 0) >= activeSince then row.active = row.active + 1 end
@@ -265,6 +255,22 @@ local function before(a, b, col, desc)
     return a.lower < b.lower
 end
 
+--- `rows` (G.List's) in the order of the column `col`, No guild on top: a new table.
+--- @param rows table
+--- @param col string|nil one of G.SORTS (anything else: the most seen first)
+--- @param desc boolean|nil
+--- @return table
+function G.SortList(rows, col, desc)
+    if not G.SORTS[col] then col, desc = "seen", true end
+    local out, none = {}, nil
+    for _, row in ipairs(rows) do
+        if row.noGuild then none = row else out[#out + 1] = row end
+    end
+    table.sort(out, function(a, b) return before(a, b, col, desc == true) end)
+    table.insert(out, 1, none or newRow({ name = G.NO_GUILD, members = {}, joined = 0, left = 0 }))
+    return out
+end
+
 --- The guild list: No guild on top (always, the recruiting view's way in), then every guild with a
 --- member seen inside the window, filtered by name and sorted. `opts` = { now, within (days, nil: any
 --- time), text, sort (name|seen|max|active|grouped|zone|last; default seen, most first), desc }. Each row is
@@ -282,26 +288,25 @@ end
 --- G.List in steps (BW-PERF: every member of every guild read in one frame was 30 ms at 30,000
 --- people): `job.Step(budgetMs)` counts the next members (nil: to the end) and answers whether the
 --- list is done; `job.Result()` answers G.List's rows once done. The guild names are read when the
---- job is made; each member is read live as the step reaches them.
+--- job is made; each member is read live as the step reaches them. `job.size` is how many it reads at most, as
+--- on the two jobs below.
 --- @param result table G.Compute's
 --- @param opts table|nil
---- @return table { Step, Result }
+--- @return table { Step, Result, size }
 function G.NewList(result, opts)
     opts = opts or {}
     local now, cap = opts.now or result.now or time(), NS.Compat.MaxLevel()
     local cutoff = cutoffOf(now, opts.within)
     local activeSince = now - G.ACTIVE_DAYS * DAY
-    local col, desc = opts.sort, opts.desc
-    if not G.SORTS[col] then col, desc = "seen", true end
     local text = not blank(opts.text) and lower(opts.text) or nil
     local guilds, names = result.guilds or {}, {}
     for name in pairs(guilds) do
         if name == G.NO_GUILD or not text or lower(name):find(text, 1, true) then names[#names + 1] = name end
     end
     local Person = NS.Store.Person
-    local gi, mi, row, rows, none, done = 1, 1, nil, {}, nil, false
+    local gi, mi, row, rows, done = 1, 1, nil, {}, false
     local zones = {}   -- the zones of the guild being counted
-    local job = {}
+    local job = { size = result.players }
     function job.Step(budgetMs)
         if done then return true end
         local start, ops = clock(), 0
@@ -315,11 +320,10 @@ function G.NewList(result, opts)
                 if budgetMs and ops % 128 == 0 and clock() - start >= budgetMs then return false end
             end
             usualZone(row, zones)
-            if row.noGuild then none = row elseif row.seen > 0 then rows[#rows + 1] = row end
+            if row.noGuild or row.seen > 0 then rows[#rows + 1] = row end
             gi, mi, row = gi + 1, 1, nil
         end
-        table.sort(rows, function(a, b) return before(a, b, col, desc == true) end)
-        table.insert(rows, 1, none or newRow({ name = G.NO_GUILD, members = {}, joined = 0, left = 0 }))
+        rows = G.SortList(rows, opts.sort, opts.desc)
         done = true
         return true
     end
@@ -484,7 +488,7 @@ function G.NewDetail(result, guild, now, within)
     d.name = d.noGuild and L["No guild"] or guild
     local members, Person = g.members or {}, NS.Store.Person
     local classes, rows, mi, phase, sorter, sampler = {}, {}, 1, "walk", nil, nil
-    local job = {}
+    local job = { size = #members }
     local function walk(start, budgetMs)
         local ops = 0
         while mi <= #members do
@@ -609,7 +613,7 @@ function G.NewRecruits(result, f, now)
     local cutoff = cutoffOf(now, f.within)
     local text = not blank(f.text) and lower(f.text) or nil
     local rows, total, mi, sorter, out = {}, 0, 1, nil, nil
-    local job = {}
+    local job = { size = #members }
     function job.Step(budgetMs)
         if out then return true end
         local start, ops = clock(), 0

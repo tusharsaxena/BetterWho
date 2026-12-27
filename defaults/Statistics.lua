@@ -21,6 +21,10 @@ local _, NS = ...
 -- `always`; `entered`, the statistic (one of `rows`) of the ways in, named by a hover, or the row itself without
 -- `kills`; `note`, what a hover says of what is counted.
 --
+-- `ranks`, a profession's ranks as { the highest skill of it, name }, the last one's the highest there is. The
+-- statistic is a number alone, so a rank is told by it: 150 reads Journeyman, though one who has trained Expert may
+-- stand at 150 too. Retail has none: its skills go by expansion, with no one highest.
+--
 -- NS.STATISTICS_REV: raise it when a client gets ids it did not have, and everyone read before is read once more
 -- at their next chance (modules/InspectStats.lua). 2 brought the boss kills.
 --
@@ -39,7 +43,17 @@ local function row(id, section, label, more)
     return r
 end
 
-local function build(raids, crafts)
+-- Each profession's icon, the client's own (SkillLine's SpellIconFileID, Retail 12.1.7.71586 and WoW Forever
+-- 1.60.1.71619, 2026-12-27), by its statistic. WoW Forever has no Inscription and no Jewelcrafting.
+local ICONS = {
+    retail = { [1527] = 4620669, [1532] = 4620670, [1535] = 4620672, [1544] = 4620673, [1538] = 4620675, [1539] = 4620676,
+        [1540] = 4620677, [1536] = 4620678, [1537] = 4620679, [1541] = 4620680, [1542] = 4620681, [1524] = 4620671,
+        [281] = 135966, [1519] = 4620674 },
+    forever = { [1527] = 136240, [1532] = 136241, [1535] = 136244, [1544] = 136243, [1538] = 136246, [1536] = 136247,
+        [1537] = 136248, [1541] = 134366, [1542] = 136249, [1524] = 133971, [281] = 135966, [1519] = 136245 },
+}
+
+local function build(raids, crafts, icons)
     local rows = {
         row(328, "character", L["Total gold acquired"], { money = true }),
         row(98, "character", L["Quests completed"]),
@@ -62,6 +76,7 @@ local function build(raids, crafts)
         row(1541, "primary", L["Skinning"]), row(1542, "primary", L["Tailoring"]),
         row(1524, "secondary", L["Cooking"]), row(281, "secondary", L["First Aid"]), row(1519, "secondary", L["Fishing"]),
     }) do rows[#rows + 1] = r end
+    for _, r in ipairs(rows) do r.icon = icons[r.id] end
     return rows
 end
 
@@ -74,7 +89,7 @@ NS.STATISTICS = {
         rows = build({
             row(933, "instances", L["10-player raids entered"]),
             row(934, "instances", L["25-player raids entered"]),
-        }, { row(1540, "primary", L["Jewelcrafting"]) }),
+        }, { row(1540, "primary", L["Jewelcrafting"]) }, ICONS.retail),
         bosses = {
             category = 15542,
             kinds = {
@@ -102,7 +117,8 @@ NS.STATISTICS = {
         rows = build({
             row(934, "instances", L["20-player raids entered"]),
             row(64184, "instances", L["40-player raids entered"]),
-        }, {}),
+        }, {}, ICONS.forever),
+        ranks = { { 75, L["Apprentice"] }, { 150, L["Journeyman"] }, { 225, L["Expert"] }, { 300, L["Artisan"] } },
         bosses = {
             kinds = {
                 dungeon = {

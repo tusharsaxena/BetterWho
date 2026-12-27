@@ -43,9 +43,6 @@ local P = {}
 -- snapshots, the prune's bytes, the load, the repaints, the layout) is pinned at the larger figure plus
 -- about 2%; a read's step count and the bytes and calls its steps make follow the step budget and the
 -- machine, so those are pinned with room (about 25%, steps about 50%) and catch a runaway, not a drift.
--- The three opens walk their first step to its count bound with the walk's clock held still (fullStep,
--- below), re-measured 2026-12-25 (BW-VFY-M6) twice on each profile and pinned at the larger figure plus
--- about 3% (the Insights open's bytes and calls move by under 2% between runs).
 -- guildsNoGuild (BetterWho#2, 2026-12-25): No guild's recruiting view and detail read in steps, measured
 -- four times on each profile (bytes 24.17 MB, calls 53 to 79, steps 31 to 50) and pinned with a read's room.
 -- prune and pruneCap re-pinned for the people cap (BetterWho#3, 2026-12-25): the day histogram (45,032 bytes)
@@ -77,6 +74,21 @@ local P = {}
 -- guildsOpen re-pinned 2026-12-26 (feedback 3), plus 2%: 1,099,004 bytes, 338 calls. The tab does what it did
 -- (1,097,180 with the same code): Lua's one growth of its call stack, 1,824 bytes, now falls in this check, since
 -- unitTipHover's warm-up takes it out of that one.
+-- pruneCap's steps re-pinned 2026-12-27: a slice ends on the clock, so the count follows how busy the machine is (96 to
+-- 117 on a quiet one, 214 beside thirteen copies of the scenario, the same code and the same bytes). Three times the slowest quiet run: it
+-- catches a pass that never gets on, and the bytes and calls catch the rest.
+-- The reads re-pinned 2026-12-27 (the tabs read through LibKa0s-Stepper-1.0, modules/Reads.lua), measured on Retail /
+-- WoW Forever. Two things moved, and no read does more work of its own:
+--   * the first step left the open for the frame after it. The opens fell: historyOpen 2,551,541 to 695,650 / 694,705
+--     bytes (219 / 215 calls, five more for the loading state's frame), insightsOpen 3,729,556 to 640,902 / 642,006
+--     (1,695 to 248 / 244 calls), guildsOpen 1,106,092 to 949,060 / 950,164 (347 / 343 calls): the larger plus 2%.
+--     The same bytes and calls now count in the read: insightsRead 25,922,506 to 28,323,354 / 28,398,938 bytes,
+--     pinned at the larger plus 2%, and about 1,450 calls, one date for each quarter hour met.
+--   * a frame of a read makes three calls (InCombatLockdown, GetTime, C_Timer.NewTimer) where it made one
+--     (C_Timer.After). A read's calls are pinned at three for each step its steps ceiling allows, plus its own:
+--     historyRead 3 x 570 (1,005 / 1,002 measured), insightsRead 3 x 600 and 2,816 (3,890 / 3,863), guildsRead 3 x 130
+--     (259 / 259), guildsNoGuild 3 x 75 and 53 (155 / 146); each plus 2%. guildsRead's bytes, 4,450,457 to 4,673,481
+--     / 4,673,481, are the first step's and the mock's timer handles; the larger plus 2%.
 P.CEILINGS = {
     burstNew       = { bytes = 1504000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -85,18 +97,18 @@ P.CEILINGS = {
     walker         = { bytes = 800, api = 0 },
     peopleWalker   = { bytes = 400, api = 0 },
     stats          = { bytes = 1000, api = 0 },
-    historyOpen    = { bytes = 2633000, api = 220 },
-    historyRead    = { bytes = 43700000, api = 480, steps = 570 },
+    historyOpen    = { bytes = 709600, api = 224 },
+    historyRead    = { bytes = 43700000, api = 1745, steps = 570 },
     historyRepaint = { bytes = 1600, api = 5 },
-    insightsOpen   = { bytes = 3808200, api = 1727 },
-    insightsRead   = { bytes = 26000000, api = 3400, steps = 600 },
+    insightsOpen   = { bytes = 654900, api = 253 },
+    insightsRead   = { bytes = 28967000, api = 4710, steps = 600 },
     insightsLayout = { bytes = 4362000, api = 1707 },
-    guildsOpen     = { bytes = 1121000, api = 349 },
-    guildsRead     = { bytes = 4600000, api = 120, steps = 130 },
+    guildsOpen     = { bytes = 969200, api = 354 },
+    guildsRead     = { bytes = 4767000, api = 400, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
-    guildsNoGuild  = { bytes = 30200000, api = 100, steps = 75 },
+    guildsNoGuild  = { bytes = 30200000, api = 284, steps = 75 },
     prune          = { bytes = 46000, api = 3, steps = 70 },
-    pruneCap       = { bytes = 88500, api = 3, steps = 155 },
+    pruneCap       = { bytes = 88500, api = 3, steps = 350 },
     load           = { bytes = 6433000 },
 }
 
@@ -302,21 +314,6 @@ local function walkers(ctx, full)
     NS.Store.Attach(before)
 end
 
--- A tab's first paint walks one step inside a time budget, so the bytes and calls it spends follow how
--- far the machine gets in that time (BW-VFY-M6: the Insights open measured 1.25 to 1.91 MB across runs).
--- The open is checked with the walk's clock (debugprofilestop) held still, so its step walks to its
--- count bound (Store.CHUNK_PEOPLE people, Store.STATS_ENTRIES entries) every run: the bytes and calls
--- are that step's worst case and the same on every machine. Wall clock (os.clock) still times it.
-local function fullStep(ctx, fn)
-    return function()
-        local real = ctx.mocks.debugprofilestop
-        ctx.mocks.debugprofilestop = function() return 0 end
-        local ok, err = pcall(fn)
-        ctx.mocks.debugprofilestop = real
-        if not ok then error(err, 0) end
-    end
-end
-
 -- Step a tab's read to its end, a "frame" at a time, as a step check; answers the record.
 local function stepTab(ctx, name, loading, ceilings)
     local mocks = ctx.mocks
@@ -332,7 +329,7 @@ local function history150k(ctx, full)
     NS.Window.Hide()
     frame(mocks)
     local HT = NS.HistoryTab
-    B:open("history_render_150k_open", fullStep(ctx, function() NS.MainWindow.Open("history") end),
+    B:open("history_render_150k_open", function() NS.MainWindow.Open("history") end,
         { setup = P.Settle, ceilings = ctx.C.historyOpen })
     local read = stepTab(ctx, "history_render_150k", HT.Loading, ctx.C.historyRead)
     ctx.check("history_render_150k: every sighting read", HT.Result() and HT.Result().total == 150000,
@@ -352,7 +349,7 @@ local function insights150k(ctx, full)
     NS.Window.Hide()
     frame(mocks)
     local IT = NS.InsightsTab
-    B:open("insights_compute_150k_open", fullStep(ctx, function() NS.MainWindow.Open("insights") end),
+    B:open("insights_compute_150k_open", function() NS.MainWindow.Open("insights") end,
         { setup = P.Settle, ceilings = ctx.C.insightsOpen })
     local read = stepTab(ctx, "insights_compute_150k", IT.Loading, ctx.C.insightsRead)
     ctx.check("insights_compute_150k: every sighting tallied", IT.Result() and IT.Result().total == 150000)
@@ -375,7 +372,7 @@ local function guilds150k(ctx, full)
     NS.Window.Hide()
     frame(mocks)
     local GT = NS.GuildsTab
-    B:open("guilds_read_150k_open", fullStep(ctx, function() NS.MainWindow.Open("guilds") end),
+    B:open("guilds_read_150k_open", function() NS.MainWindow.Open("guilds") end,
         { setup = P.Settle, ceilings = ctx.C.guildsOpen })
     stepTab(ctx, "guilds_read_150k", GT.Loading, ctx.C.guildsRead)
     ctx.check("guilds_read_150k: every person tallied", GT.Result() ~= nil)

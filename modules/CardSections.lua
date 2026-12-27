@@ -1,10 +1,11 @@
 local _, NS = ...
--- modules/CardSections.lua — NS.CardSections, the one list of a card's sections and their painter: the full
--- card (modules/Card.lua) and the popup card (modules/Popup.lua) show the same ones in the same order, each
+-- modules/CardSections.lua — NS.CardSections, the one list of a card's sections and their painter: the window
+-- card (modules/Card.lua) and the full card (modules/Popup.lua) show the same ones, each
 -- laid out for its own width. A section the model (modules/CardData.lua) leaves out is hidden.
 --
 -- THE LAYOUT is a run of CardView.Place calls: every height is counted, none waits on a font string's
--- measure. The header, the tags and the figures stand first, then CS.ORDER.
+-- measure. The header, the tags and the figures stand first, then CS.ORDER, or CS.COLUMNS for a full card with
+-- enough to show in two (CS.IsWide).
 --
 -- WHAT OPENS MORE. Talents, Statistics, PvE, Whereabouts and Interactions each have a link on their heading line that
 -- opens a window over the card (modules/TalentWindow.lua, StatsWindow.lua, Whereabouts.lua, Interactions.lua) for the same person,
@@ -20,18 +21,39 @@ local L = NS.L
 
 local KEY_W, DAY_W = 72, 48
 
---- The sections under the header, the tags and the figures, in order, on both cards.
+--- The sections under the header, the tags and the figures, in the order one column has them. A new one goes in
+--- CS.COLUMNS too.
 CS.ORDER = { "gear", "talents", "professions", "statistics", "pve", "pvp", "whereabouts", "raiderio", "interactions", "note",
     "actions" }
 
+--- The same sections as the full card stands them in two columns: `top` and `foot` across, the longer column
+--- deciding where `foot` starts.
+CS.COLUMNS = {
+    top = { "gear" },
+    left = { "talents", "professions", "whereabouts" },
+    right = { "statistics", "pve", "pvp", "raiderio", "interactions" },
+    foot = { "note", "actions" },
+}
+
+--- Whether `model` has enough for two columns: something on each side besides the whereabouts and the
+--- interactions, which everyone seen has.
+--- @param model table
+--- @return boolean
+function CS.IsWide(model)
+    local function any(ids)
+        for _, id in ipairs(ids) do
+            if id ~= "whereabouts" and id ~= "interactions" and CD.Section(model, id) then return true end
+        end
+        return false
+    end
+    return any(CS.COLUMNS.left) and any(CS.COLUMNS.right)
+end
+
 -- ── the painters: each fills its part from the model's section and answers its height ────────
 
-local PAINT = { gear = CV.PaintGear, talents = CV.PaintTalents, whereabouts = CV.PaintWhereabouts }
+local PAINT = { talents = CV.PaintTalents, professions = CV.PaintProfessions, whereabouts = CV.PaintWhereabouts }
 
-function PAINT.professions(sec, s, width)
-    CV.PaintAge(sec, s)
-    return CV.PaintLines(sec, s.rows, KEY_W, width)
-end
+function PAINT.gear(sec, s, width, _, card) return CV.PaintGear(sec, s, width, card.wide and 1 or 2) end
 
 function PAINT.pvp(sec, s, width)
     CV.PaintAge(sec, s)
@@ -77,8 +99,8 @@ end
 
 function PAINT.note(sec, s, _, key) return CV.PaintNote(sec, key, s.text) end
 
-function PAINT.actions(sec, _, _, _, card)
-    return NS.Card.PaintActions(sec, card.shortForm and card.model.stranger and card.shortForm or nil)
+function PAINT.actions(sec, _, width, _, card)
+    return NS.Card.PaintActions(sec, card.shortForm and card.model.stranger and card.shortForm or nil, width)
 end
 
 -- ── build and paint ─────────────────────────────────────────────────────────────────────────
@@ -100,7 +122,7 @@ end
 
 --- Build every part of a card into `parent`, kept on `card`: `header`, `tags`, `stats` and `sections` by id.
 --- `opts.key()` answers the person a click is for; `opts.actions` are the buttons' ids (Card.BuildActions) and
---- `opts.onOpen` Open full card's; `opts.onPopOut`, when there is one, gives the header its Pop out button;
+--- `opts.onOpen` Open in History's; `opts.onPopOut`, when there is one, gives the header its Pop out button;
 --- `opts.shortForm` are the actions left out for a stranger; `opts.owner` is the card's window, NS.Window or
 --- NS.Popup.
 --- @param card table
@@ -137,22 +159,31 @@ function CS.Build(card, parent, opts)
     }
 end
 
---- Paint `key`'s `model` on `card` for a body `width` wide. `card.tagLine` (the full card's line that adds a
+--- Paint `key`'s `model` on `card` for a body `width` wide. `card.tagLine` (the window card's line that adds a
 --- tag) stands under the tags while `card.tagLineOpen`. Answers the height.
 --- @param card table
 --- @param key string
 --- @param model table
 --- @param width number
+--- @param wide boolean|nil in two columns (CS.COLUMNS)
 --- @return number
-function CS.Paint(card, key, model, width)
-    card.model = model
+function CS.Paint(card, key, model, width, wide)
+    card.model, card.wide = model, wide == true
     local y = CV.Place(card.header, 0, CV.PaintHeader(card.header, model.verdict, width))
     y = CV.Place(card.tags, y, CV.PaintTags(card.tags, key, model.verdict.tags, width))
     if card.tagLine then y = CV.Place(card.tagLine, y, card.tagLineOpen and CV.BOX_H + 6 or 0) end
     y = CV.Place(card.stats, y, CV.PaintStats(card.stats, model.stats, width))
-    for _, id in ipairs(CS.ORDER) do
-        local sec, s = card.sections[id], CD.Section(model, id)
-        y = CV.Place(sec, y, s and PAINT[id](sec, s, width, key, card) or 0)
+    -- `ids` one under the other from `top`, in a column when `w` is given
+    local function run(ids, top, x, w)
+        for _, id in ipairs(ids) do
+            local sec, s = card.sections[id], CD.Section(model, id)
+            top = CV.Place(sec, top, s and PAINT[id](sec, s, w or width, key, card) or 0, x, w)
+        end
+        return top
     end
-    return y
+    if not wide then return run(CS.ORDER, y) end
+    local half = width / 2
+    y = run(CS.COLUMNS.top, y)
+    y = math.max(run(CS.COLUMNS.left, y, 0, half), run(CS.COLUMNS.right, y, half, half))
+    return run(CS.COLUMNS.foot, y)
 end

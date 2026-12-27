@@ -149,3 +149,8 @@ test("locale: every enUS key is still read by the addon's files", function()
     assertTrue(#orphans == 0, #orphans .. " enUS key(s) nothing reads:\n"
         .. table.concat(orphans, "\n", 1, math.min(#orphans, 20)))
 end)
+
+test("locale: every string drawn uses only characters each shipped skin's face has (localization-§7)", function()
+    -- red under: an arrow or a check mark typed in a shown string, or lookup data without its `glyph: data` mark
+    T.assertDisplayGlyphs{ label = "BetterWho" }
+end)

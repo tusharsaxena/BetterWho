@@ -46,8 +46,8 @@ spill rule).
   own), never pruned or purged. A blank name is the search itself. A run is always a click (a Run button,
   a pinned row, the login reminder's link): it starts the terms in the `/who` runner, puts the saved
   filters on the Search tab and opens it, where Continue is. The delta is stamped when the runner says
-  `WHO_DONE` for that run (same runner serial); a stopped run, or a search started over it, stamps
-  nothing. Only results that pass the saved filters count, but the filters never decide who is online: a
+  `WHO_DONE` for that run (the runner's `run`, which test mode's sample leaves alone); a stopped run,
+  or a search started over it, stamps nothing. Only results that pass the saved filters count, but the filters never decide who is online: a
   person in the reply whom they now leave out (moved zone, dinged out of the band) is not "not online
   now", and a ding still counts as a level-up. A run that ends on the planner's floor (`floorHit`) is
   partial: stamped `partial` with when and how many, compared with nothing, the last full run's people
@@ -232,15 +232,16 @@ spill rule).
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
   search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
   Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
-  first popup card of a session closes one that is open, and so does the first opening of the Better Who window. A window taller than the screen is scaled down to it.
-- The popup card (builder's calls, BW-POPUP, spec §5, and the UX redesign): one popup, reused, so a
+  first full card of a session closes one that is open, and so does the first opening of the Better Who window. A window taller than the screen is scaled down to it.
+- The full card (builder's calls, BW-POPUP, spec §5, and the UX redesign): one popup, reused, so a
   second look takes over the open one where it stands. It opens at the screen's center until it is
   dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
   fits there; *Reset position* puts it back at the center. It hangs from its top, so a player with more to
-  show makes it taller downward. It opens from Blizzard's chat and unit menus rather than from a control
+  show makes it taller downward. With something for two columns it is 560 wide and not 400, and one that widens as an
+  inspect lands moves left when it would leave the screen, unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
-  hold it; its strata is `LAYERS.STRATA.POPUP` (`HIGH`, an on-demand window). It has the full card's sections
+  hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections
   but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel. Opened
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
@@ -248,14 +249,14 @@ spill rule).
   page's rows, each calling `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's
   applicant rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
-- The popup card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the
+- The full card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the
   card and lets the game's own exact-name `/who` (sent by Blizzard's link handler on that click, probe
   P-SHIFT) refresh it; Better Who sends no second one. That reply refreshes the card through
   `WHO_LIST_UPDATE` when it goes to the list, or from its result line when it prints in chat (read
   with the client's own `WHO_LIST_FORMAT` and `WHO_LIST_GUILD_FORMAT`; race and class are left
   unknown when the line's class is not one of the client's male class names, as a female form in
   some locales is not). Every hook opens
-  the popup card (`NS.Popup.Show`); only an install without it falls back to the main window on the
+  the full card (`NS.Popup.Show`); only an install without it falls back to the main window on the
   person's card (`NS.MainWindow.ShowCard`).
 
 ## History, Insights and Guilds
@@ -301,8 +302,8 @@ spill rule).
 - The Insights tab (builder's calls, BW-INS): the filter bar is the History tab's
   (`modules/FilterBar.lua`, shared, not copied) on its own view (`savedViews.insights`; Save / Reset /
   Clear as on History) without Group by, which orders rows and Insights has none (the mockup's Group menu
-  is left out on purpose). The figures (`modules/Insights.lua`) are a tally driven through
-  `NS.Store.AllSightings`, a step a frame: it reads the person fields as the
+  is left out on purpose). The figures (`modules/Insights.lua`) are a tally over
+  `NS.Store.Walker`, a step a frame: it reads the person fields as the
   History gather does, then keeps counters only, never the rows. Caching: only the last result is kept,
   keyed by the view's filter version; a store change is read again at most once every `IT.Interval()`
   seconds while the tab is on show (`RELOAD_S`, 2, or three times the last tally's length, BW-PERF); nothing is computed off screen; the layout is redrawn only when the
@@ -373,7 +374,7 @@ spill rule).
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
-- In test mode and a simulation the popup card and the windows over the cards carry the same strip as the main
+- In test mode and a simulation the full card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.
 - The simulator (builder's calls, BW-TESTSIM): four scenarios in `modules/SimScenario.lua`. `who`

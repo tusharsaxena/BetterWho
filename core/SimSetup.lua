@@ -19,7 +19,7 @@ local addonName, NS = ...
 -- SpellIcon, ItemIcon, QualityColor), the menu registration (ModifyMenus), the client's GlobalStrings
 -- (GlobalString), the hooks' installs (HookNotifyInspect, HookComparison, HookSetItemRef, HookApplicantMember, HookStartDuel),
 -- the client's names of statistics (StatisticName) and Blizzard's /who surfaces
--- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter). The /who reads (SendWho,
+-- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter, RemoveChatFilter). The /who reads (SendWho,
 -- WhoCount, WhoInfo, DefaultWhoQuery), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
 -- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InventoryItemID, RequestItemData,
 -- InspectItemLevel, InspectSpecID, InspectTalents, InspectTrees, HasInspectPvP, InspectPvP, the talents one by
@@ -55,6 +55,7 @@ local PURE = {
   SpecName = true, SpecIcon = true, SpellIcon = true, StatisticName = true, ItemIcon = true, QualityColor = true,
   GlobalString = true, HookNotifyInspect = true, HookComparison = true, HookSetItemRef = true, HookApplicantMember = true, HookStartDuel = true,
   WhoListFrames = true, SlashWho = true, SetSlashWho = true, WhoListDisabled = true, AddChatFilter = true,
+  RemoveChatFilter = true,
 }
 
 -- The guarded answers. The actions say so in one line and answer true, so the card goes on as if done.

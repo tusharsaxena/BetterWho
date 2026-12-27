@@ -376,7 +376,7 @@ test("history_export_csv: Current view and All data, the History columns", fresh
     local view = HT.ExportView()
     assertEqual(view.title, "Export History")
     assertEqual(table.concat(view.formats, ","), "csv,tsv")
-    local current = view.datasets[2].get()
+    local _, current = view.datasets[2].prepare(nil, {})
     local text = X.Serialize(current, "csv")
     local lines = {}
     for line in text:gmatch("[^\r\n]+") do lines[#lines + 1] = line end
@@ -716,7 +716,7 @@ test("history_reread_interval_scales: a slow read waits longer before the next s
     local ok, err = pcall(function()
         HT.Reload()
         -- three people, a step each: the read takes 5 s of the mocked clock
-        for _ = 1, 10 do
+        for _ = 1, 20 do
             if not HT.Loading() then break end
             offset = offset + 5
             M.__fireTimers()
@@ -743,7 +743,7 @@ test("history: a large store is gathered a step at a time", fresh(function()
         HT.Reload()
         assertTrue(HT.Loading(), "three people take three steps")
         assertEqual(HT.Result().total, 7, "the rows on show stay until the gather lands")
-        for _ = 1, 10 do if not HT.Loading() then break end M.__fireTimers() end
+        for _ = 1, 20 do if not HT.Loading() then break end M.__fireTimers() end
         assertFalse(HT.Loading())
     end)
     Store.CHUNK_PEOPLE = realPeople

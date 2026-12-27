@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/CardData.lua — NS.CardData, the character card's model (BW-CARD, spec §5; owner-approved
 -- inputs/mockups/card.html), pure over the store: CardData.Build(key) answers what the card shows,
--- section by section, and modules/Card.lua draws it. The popup card (BW-POPUP) reads the same model.
+-- section by section, and modules/Card.lua draws it. The full card (BW-POPUP) reads the same model.
 --
 -- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, talents,
 -- professions, statistics, pve, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
@@ -416,18 +416,21 @@ local function statistics(read, age)
     return (#summary > 0 or not pve) and { id = "statistics", rows = summary, age = age } or nil, pve
 end
 
+-- One profession as a bar's row (CardView.PaintBars): "135 / 300" with its rank, or the number alone where the client
+-- has no highest skill.
+local function skillRow(r)
+    local rank, highest = NS.Statistics.Rank(r.n)
+    local value = highest and ("%d / %d"):format(r.n, highest) or r.text
+    local tip = rank and L["%s: %s"]:format(r.label, rank .. " · " .. value) or L["%s: %s"]:format(r.label, value)
+    return { name = r.label, note = rank, value = value, icon = r.icon, tip = r.tip and tip .. "\n" .. r.tip or tip,
+        share = highest and math.min(1, r.n / highest), marks = highest and NS.Statistics.RankEnds() }
+end
+
+-- The professions learned, the primary ones first; one never learned has no figure, so it has no row.
 local function professions(read, age)
     local rows = {}
-    local function line(label, list)
-        if not (list and list[1]) then return end
-        local names = {}
-        for i, r in ipairs(list) do names[i] = ("%s %s"):format(r.label, r.text) end
-        rows[#rows + 1] = { label, table.concat(names, " · "),
-            tip = table.concat(names, "\n") .. (list[1].tip and "\n" .. list[1].tip or "") }
-    end
-    if read then
-        line(L["Primary"], read.primary)
-        line(L["Secondary"], read.secondary)
+    for _, list in ipairs({ read and read.primary or {}, read and read.secondary or {} }) do
+        for _, r in ipairs(list) do rows[#rows + 1] = skillRow(r) end
     end
     return #rows > 0 and { id = "professions", rows = rows, age = age } or nil
 end

@@ -78,7 +78,7 @@ local RIO_PROFILE = {
     },
 }
 
--- The full card's note box.
+-- The window card's note box.
 local function noteBox() return NS.Window.Frame().cardHost.card.sections.note.box end
 
 -- A section of a model by its id, or nil.
@@ -368,6 +368,77 @@ test("card_inspect_needs_a_unit: Inspect is offered only when the person is a un
     if not ok then error(err, 0) end
 end))
 
+test("card_rescan: Rescan inspects the person by hand, and says why when it cannot or must wait", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local b = NS.Window.Frame().cardHost.card.sections.actions.buttons.rescan
+    local C, said, asked = NS.Compat, {}, nil
+    local real = { C.CanInspect, C.InInspectRange, C.InCombatLockdown, NS.Inspect.Request, NS.Print }
+    local near, fight, answer = true, false, "queued"
+    C.CanInspect = function() return true end
+    C.InInspectRange = function() return near end
+    C.InCombatLockdown = function() return fight end
+    NS.Inspect.Request = function(unit, manual) asked = unit .. ":" .. tostring(manual) return answer end
+    NS.Print = function(line) said[#said + 1] = line end
+    local function click()
+        asked, said = nil, {}
+        b:__fire("OnClick", "LeftButton")
+        return asked, said[1]
+    end
+    local ok, err = pcall(function()
+        -- red under: no Rescan button
+        local a, line = click()
+        assertEqual(a, nil, "not in sight: nothing asked")
+        assertEqual(line, "Target Dae'gun up close to rescan them.")
+        M.__units.target = { name = "Dae'gun", realm = "Argent Dawn", guid = "Player-1-0A", class = "Warrior",
+            classToken = "WARRIOR", race = "Orc" }
+        near = false
+        a, line = click()
+        assertEqual(a, nil, "too far away: the inspect would be dropped")
+        assertEqual(line, "Target Dae'gun up close to rescan them.")
+        near = true
+        a, line = click()
+        assertEqual(a, "target:true", "by hand, so however new the last one is")
+        assertEqual(line, "Rescanning Dae'gun.")
+        fight = true
+        a, line = click()
+        assertEqual(a, "target:true")
+        assertEqual(line, "Dae'gun is rescanned when the fight ends, if still close by.")
+        fight, answer = false, "otherside"
+        line = select(2, click())
+        assertEqual(line, "Dae'gun cannot be rescanned.", "refused")
+    end)
+    C.CanInspect, C.InInspectRange, C.InCombatLockdown, NS.Inspect.Request, NS.Print = unpack(real)
+    M.__units.target = nil
+    if not ok then error(err, 0) end
+end))
+
+test("card_actions_wrap: buttons with no room left go on a second line, and the row grows by it", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local part = NS.Window.Frame().cardHost.card.sections.actions
+    local WIDTH, at = { whisper = 62, invite = 52, friend = 74, rescan = 58, more = 44 }, {}
+    for _, id in ipairs(part.ids) do
+        part.buttons[id].SetPoint = function(_, _, _, _, x, y) at[id] = { x, y } end
+    end
+    local function lay(width)
+        local h, tops = NS.Card.PaintActions(part, nil, width), {}
+        for _, id in ipairs(part.ids) do
+            assertTrue(at[id][1] + WIDTH[id] <= width, id .. " inside " .. width)
+            tops[at[id][2]] = true
+        end
+        local n = 0
+        for _ in pairs(tops) do n = n + 1 end
+        return h, n
+    end
+    local wide, one = lay(NS.Constants.WINDOW.CARD_W)
+    -- red under: every button on one line however narrow the pane
+    local narrow, two = lay(NS.Constants.WINDOW.CARD_MIN)
+    assertEqual(one, 1)
+    assertEqual(two, 2)
+    assertTrue(narrow > wide)
+end))
+
 test("card_age_text: ages read now, minutes, hours, days, months", function()
     assertEqual(CD.Age(NOW, NOW), "now")
     assertEqual(CD.Age(NOW - 30, NOW), "now")
@@ -520,12 +591,12 @@ test("card_tags_row: a click on the player's own tag removes it, on the others n
     assertFalse(chips[2]:IsShown(), "the row follows")
 end))
 
-test("card_controls_tip: every control of the full card has a tooltip, and Whisper is its primary button", fresh(function()
+test("card_controls_tip: every control of the window card has a tooltip, and Whisper is its primary button", fresh(function()
     local key = seeDaegun()
     NS.MainWindow.ShowCard(key)
     local card = NS.Window.Frame().cardHost.card
     local b = card.sections.actions.buttons
-    for _, id in ipairs({ "whisper", "invite", "friend", "more" }) do
+    for _, id in ipairs({ "whisper", "invite", "friend", "rescan", "more" }) do
         assertTrue(b[id] ~= nil and NS.Tip.Read(b[id]) ~= nil, id)
     end
     assertEqual(b.open, nil, "already open")
@@ -854,7 +925,7 @@ end))
 -- NS.Statistics and NS.Talents answering `stats` and `talents` while `fn` runs.
 local function reading(stats, talents, fn)
     local s, t = NS.Statistics, NS.Talents
-    NS.Statistics = { For = function() return stats end, Number = s.Number }
+    NS.Statistics = { For = function() return stats end, Number = s.Number, Rank = s.Rank, RankEnds = s.RankEnds }
     NS.Talents = talents and { For = function() return talents end } or t
     local ok, err = pcall(fn)
     NS.Statistics, NS.Talents = s, t
@@ -867,6 +938,15 @@ local function kv(sec)
         if row:IsShown() then out[#out + 1] = row.k:GetText() .. "=" .. row.v:GetText() end
     end
     return table.concat(out, ",")
+end
+
+-- The professions' names on show, without their ranks.
+local function skills(sec)
+    local out = {}
+    for _, r in ipairs(sec.rows) do
+        if r:IsShown() then out[#out + 1] = r.name:GetText():match("^%a+") end
+    end
+    return table.concat(out, ", ")
 end
 
 test("card_interactions: three at most, the counts and See all; none says so with no button", fresh(function()
@@ -967,11 +1047,12 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
     end)
 end))
 
-test("card_professions: two lines over Statistics on both cards, each only with something to say", fresh(function()
+test("card_professions: a row each over Statistics on both cards, the primary ones first, gone with none", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD })
     local lists = { t = NOW - 40 * DAY, summary = { { label = "Total kills", text = "12" } }, pve = {}, secondary = {},
-        primary = { { label = "Mining", text = "300", tip = "Highest" }, { label = "Blacksmithing", text = "285", tip = "Highest" } } }
+        primary = { { label = "Mining", text = "300", n = 300, icon = 1, tip = "Highest" },
+            { label = "Blacksmithing", text = "285", n = 285, icon = 2, tip = "Highest" } } }
     reading(lists, nil, function()
         assertEqual(ids(CD.Build(key)), "verdict,gear,professions,statistics,whereabouts,interactions,note,actions")
         NS.MainWindow.ShowCard(key)
@@ -979,17 +1060,19 @@ test("card_professions: two lines over Statistics on both cards, each only with 
         for name, sec in pairs({ card = cardSection("professions"), popup = NS.Popup.Frame().sections.professions }) do
             assertTrue(sec:IsShown(), name)
             assertEqual(sec.title:GetText(), "Professions")
-            -- red under: a line for the kind they have none of
-            assertEqual(kv(sec), "Primary=Mining 300 · Blacksmithing 285", name)
-            -- red under: a hover that repeats the cut line, without the old professions' caveat
-            assertEqual(NS.Tip.Read(sec.kv[1]), "Mining 300\nBlacksmithing 285\nHighest", name)
+            assertEqual(skills(sec), "Mining, Blacksmithing", name)
+            -- red under: a hover without the old professions' caveat
+            assertTrue(NS.Tip.Read(sec.rows[1]):find("Highest", 1, true) ~= nil, name)
             assertEqual(sec.aside:GetText(), "inspected 40 d ago", name)
         end
-        lists.primary, lists.secondary = {}, { { label = "Fishing", text = "225" }, { label = "Cooking", text = "150" } }
+        lists.primary, lists.secondary = {}, { { label = "Fishing", text = "225", n = 225 },
+            { label = "Cooking", text = "150", n = 150 } }
         NS.Window.Render()
-        assertEqual(kv(cardSection("professions")), "Secondary=Fishing 225 · Cooking 150")
-        assertEqual(NS.Tip.Read(cardSection("professions").kv[1]), "Fishing 225\nCooking 150")
-        lists.secondary = {}
+        assertEqual(skills(cardSection("professions")), "Fishing, Cooking")
+        lists.primary = { { label = "Mining", text = "300", n = 300, icon = 1 } }
+        NS.Window.Render()
+        assertEqual(skills(cardSection("professions")), "Mining, Fishing, Cooking")
+        lists.primary, lists.secondary = {}, {}
         assertEqual(section(CD.Build(key), "professions"), nil)
         NS.Popup.Hide()
     end)

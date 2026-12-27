@@ -52,6 +52,13 @@ test("slash: the stub's one library string is pinned to the live major", functio
     T.assertLibraryConstant(NS2.Slash.__disabledLineFormat, "LibKa0s-Slash-1.0", "DISABLED_LINE_FORMAT")
 end)
 
+test("slash: the stub's capture line comes out of the locale table", function()
+    local NS2 = loadDegraded()
+    NS2.L["Not available during a performance capture."] = "Pas maintenant."
+    -- red under: the English text typed into the stub's PerfHeldLine (settings/Slash.lua)
+    assertEqual(NS2.Slash:PerfHeldLine(), "Pas maintenant.")
+end)
+
 test("slash: on a library-absent load, /bwho enable still lands through writeThrough", function()
     local NS2 = loadDegraded()
     NS2.addon:OnInitialize()

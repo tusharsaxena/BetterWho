@@ -30,23 +30,28 @@ C.MINIMAP_PATH = "global.minimap.shown"
 
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
---   T4 window  the Better Who window (modules/Window.lua), MEDIUM, toplevel, clamped; its title-bar
---              marks + CHROME and its test strip + OVERLAY over the window's own level
---   T4 window  the popup card (modules/Popup.lua), on demand: HIGH, toplevel, clamped; its title-bar
+--   T4 window  WINDOW_PERSISTENT, MEDIUM: the Better Who window (modules/Window.lua), toplevel, clamped; its
+--              title-bar marks + CHROME and its test strip + OVERLAY over the window's own level
+--   T4 window  WINDOW_PERSISTENT, MEDIUM: the party summary (modules/PartySummary.lua), when a group ends,
+--              toplevel, clamped, under the full card its names open; its title-bar marks + CHROME
+--   T4 window  WINDOW, HIGH: the full card (modules/Popup.lua), on demand, toplevel, clamped; its title-bar
 --              marks + CHROME
---   T4 window  the party summary (modules/PartySummary.lua), when a group ends: MEDIUM, toplevel, clamped,
---              under the popup card its names open; its title-bar marks + CHROME
---   T5 modal   the search builder (modules/SearchBuilder.lua), on demand from the Search tab: DIALOG, a
+--   T6 modal   the four windows over the cards (modules/Modal.lua), one at a time: Interactions, Whereabouts,
+--              Statistics and the talents (modules/Interactions.lua, modules/Whereabouts.lua,
+--              modules/StatsWindow.lua, modules/TalentWindow.lua): DIALOG, toplevel, clamped, over the Better
+--              Who window and the full card; their title-bar marks + CHROME. In the talents a talent is
+--              + CONTENT over its tree, and the line over the trees + CHROME
+--   T6 modal   the search builder (modules/SearchBuilder.lua), on demand from the Search tab: DIALOG, a
 --              child of the Better Who window, toplevel, clamped, its dimming shade under it by OVERLAY;
 --              its close mark + CHROME
---   T5 modal   the export window (LibKa0s-Export-1.0's, core/WidgetsSetup.lua NS.ExportWindow), on
+--   T6 modal   the export window (LibKa0s-Export-1.0's, core/WidgetsSetup.lua NS.ExportWindow), on
 --              demand from the History tab: DIALOG, above the window that opens it
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the party summary's notice
 -- (LibKa0s-Toast-1.0) HIGH; the debug console,
 -- the perf panel and the sim panel DIALOG, toplevel; the skin picker and menus FULLSCREEN_DIALOG;
 -- the Settings panel HIGH; GameTooltip TOOLTIP.
 C.LAYERS = {
-    STRATA = { WINDOW = "MEDIUM", POPUP = "HIGH", MODAL = "DIALOG" },
+    STRATA = { WINDOW_PERSISTENT = "MEDIUM", WINDOW = "HIGH", MODAL = "DIALOG" },
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10 },
 }
 
@@ -68,9 +73,9 @@ C.WINDOW = {
     CARD_W = 350, CARD_MIN = 260, LIST_MIN = 340, PANE_GAP = 6,
 }
 
--- The popup card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed
--- width. Its height follows its content.
-C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 400 }
+-- The full card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its two
+-- widths. Its height follows its content.
+C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 400, WIDE = 560 }   -- WIDE: in two columns
 
 -- The party summary's metrics (modules/PartySummary.lua): its global name (the UISpecialFrames entry), its fixed
 -- width, and the most players it shows before it scrolls.

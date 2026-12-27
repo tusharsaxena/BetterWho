@@ -105,7 +105,7 @@ ends there. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as
 **P-SHIFT. Shift-click on a player name.** On Forever and on Retail, with the chat edit box closed,
 shift-click a player's name in chat. Read whether the game itself sends a `/who` for that exact name
 (a "1 player total" line, or the Who list filling). Assumed: it does on both clients, so Better Who's
-hook (BW-HOOKS) opens the popup card and lets that one `/who` refresh it rather than sending a second.
+hook (BW-HOOKS) opens the full card and lets that one `/who` refresh it rather than sending a second.
 Blizzard's source sends it on both clients (`ItemRefHandlers.lua:34-39` at `wow-ui-source@1b7e710` and
 `@2b3f093`, [taint.md](taint.md)); the probe confirms the client does what the source says. Also
 shift-click a "First Surname" character's name on Forever and read whether the card names them.

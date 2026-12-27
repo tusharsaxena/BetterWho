@@ -141,6 +141,23 @@ test("guilds_list_grouped_zone: how many members you grouped with and where they
         assertEqual(names(G.List(r, { now = NOW, sort = "zone", desc = true })), "No guild,RUNT,Stormchasers")
     end))
 
+test("guilds_list_live: a member is counted as they stand now, not as the tally found them", fresh(function()
+    local r = G.Compute(NOW)
+    record("Stabbz", { guild = "Stormchasers", t = NOW - 60 })
+    Store.Forget(Store.Key("Verse", "Realm"))
+    local fuel = Store.Person(Store.Key("Fuel", "Realm"))
+    fuel.lastSeen, fuel.lastZone, fuel.groups = nil, "", {}
+    local runt = G.List(r, { now = NOW, text = "runt" })[2]
+    -- red under: a member counted without looking at their guild, or a forgotten one read
+    assertEqual(runt.seen, 1, "Stabbz has moved on and Verse is forgotten")
+    assertEqual(runt.active, 0)
+    assertEqual(runt.last, nil)
+    assertEqual(runt.grouped, 0, "an empty list of groups is none")
+    assertEqual(runt.zone, nil, "nor is an empty zone one")
+    -- red under: someone never seen passing the Seen window
+    assertEqual(#G.List(r, { now = NOW, text = "runt", within = 3650 }), 1, "no last seen is outside any window")
+end))
+
 test("guilds_columns: the Guild column stops at its maximum, and what is left is shared", fresh(function()
     -- red under: one flexible column that takes every spare pixel
     NS.MainWindow.Open("guilds")
@@ -318,13 +335,16 @@ test("guilds: the tally walks the people a step at a time and lands once", fresh
     Store.CHUNK_PEOPLE = 2
     local ok, err = pcall(function()
         local landed
-        G.Run(NOW, function(r) landed = r end)
+        local job = G.NewWalk(NOW)
+        NS.Reads.New({ name = "test", step = job.Step, done = function() landed = job.Result() end }).Start()
         assertEqual(landed, nil, "ten people take five steps")
         for _ = 1, 20 do if landed then break end M.__fireTimers() end
         assertTrue(landed ~= nil, "landed")
         assertEqual(landed.players, 8)
         local again
-        G.Run(NOW, function(r) again = r end).Cancel()
+        local read = NS.Reads.New({ name = "test", step = G.NewWalk(NOW).Step, done = function() again = true end })
+        read.Start()
+        read.Cancel()
         for _ = 1, 20 do M.__fireTimers() end
         assertEqual(again, nil, "a canceled run never lands")
     end)
@@ -644,7 +664,7 @@ test("guilds: while a picked guild is read, or with no one unguilded, the empty 
     local realDetail = G.NewDetail
     G.NewDetail = function() return { Step = function() return false end, Result = function() end } end
     GT.Select("RUNT")
-    local reading = host.placeholder:GetText()
+    local reading = host.loading:IsShown() and not host.placeholder:IsShown() and host.loading.label:GetText()
     GT.Cancel()
     G.NewDetail = function() return nil end
     GT.Select("")

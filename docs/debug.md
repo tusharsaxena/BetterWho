@@ -18,7 +18,8 @@ logging on for the session so the lines after it are caught too. The console ope
 The sections, in order:
 
 - **identity**: the stored and code schema versions, the profile, `enabled`, the stood-down state and
-  the holds.
+  the holds, then what building the history's key list took at login (`history load`: its time, the memory it
+  added and how many people it holds, performance-§14).
 - **settings**: every setting that differs from its default, plus `enabled` and the skin always.
 - **state**: the window (shown, locked, folded) and test mode; the inspects (requested, sent, stored, timed out,
   waiting), the nearby ones, the statistics (`asked`, `stored`, `timeouts`, `lost` to someone else's comparison,

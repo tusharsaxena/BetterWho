@@ -129,8 +129,11 @@ still print its rows and the total in chat. One `CHAT_MSG_SYSTEM` message filter
 `@1b7e710:Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameFilters.lua:202-205`, the same at
 `@2b3f093`) drops the lines the client's own `WHO_LIST_FORMAT`, `WHO_LIST_GUILD_FORMAT` and
 `WHO_NUM_RESULTS` describe, and only inside a quiet window: from a Better Who query's send until its
-reply (or the timeout) plus two seconds. Outside it, with the setting off or stood down, every line
-passes at the cost of one comparison, and a secret line is never read. events-frames-taint-§5
+reply (or the timeout) plus two seconds. Outside it, or with the setting off, every line
+passes at the cost of one comparison, and a secret line is never read. The stand-down takes the filter out
+(`ChatFrameUtil.RemoveMessageEventFilter`, `ChatFrameFilters.lua:207` at both commits, by the same function
+it was added with) and the stand-up adds it again, so a disabled Better Who hears no system line. On a client with
+no removal call it stays in, once, and lets every line pass. events-frames-taint-§5
 prefers overriding GlobalStrings to a filter; that does not fit here, because the lines must stay
 as they are for every `/who` that is not Better Who's.
 
@@ -146,13 +149,13 @@ is left where it is. The list's searches are recorded as sightings by the runner
 ### Load order
 
 Blizzard's Who list may load after Better Who (Forever's group finder in particular). The stand-up
-installs what is there; `ADDON_LOADED` retries until the list is hooked. The hooks cannot be removed:
-each body returns at once while the addon is stood down.
+installs what is there; `ADDON_LOADED` retries until the list is hooked. The list's OnShow and OnHide hooks
+cannot be removed: each body returns at once while the addon is stood down. The chat filter can, and is.
 
-## The popup card's ways in (`modules/Hooks.lua`)
+## The full card's ways in (`modules/Hooks.lua`)
 
 Spec §3.2 to §3.5 ask a shift-clicked name in chat, the player menus and (Retail) the Group Finder's
-applicants to open the popup card. Each is a post-hook or Blizzard's own extension point; none calls
+applicants to open the full card. Each is a post-hook or Blizzard's own extension point; none calls
 Blizzard code that writes Blizzard state.
 
 ### Shift-click: a post-hook on SetItemRef
@@ -261,6 +264,6 @@ in-game check.
 
 Probe P-WHO9 ([forever-probes.md](forever-probes.md)) on both clients: the list stays shut, no
 `/who` line prints, the hand-opened list fills and docks, and the taint log names no BetterWho line.
-Probe P-TIP and smoke UNITTIP-5 and UNITTIP-8, with the taint log on, cover the unit tooltip. Probes P-SHIFT and P-MENU2 and smoke HOOKS-1..4 cover the popup card's ways in, the last with the
+Probe P-TIP and smoke UNITTIP-5 and UNITTIP-8, with the taint log on, cover the unit tooltip. Probes P-SHIFT and P-MENU2 and smoke HOOKS-1..4 cover the full card's ways in, the last with the
 taint log on. Smoke CARD-3 covers the card's actions; run it once with `/console taintLog 1`, then type
 a secure slash command such as `/target` in combat, and read `Logs\taint.log`.

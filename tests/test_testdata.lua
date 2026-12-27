@@ -31,18 +31,24 @@ local function keysOf(root)
     return out
 end
 
--- Check one sample person and count what they carry into `n` (groups, gear, notes, guilds, level-ups).
-local function tallySample(n, key)
+local function hasGroups(p) return p.groups ~= nil and #p.groups > 0 end
+
+-- Check one sample person: in view, under a made-up name, and met somehow. Answers their record.
+local function checkSample(key)
     local p = Store.Person(key)
     assertTrue(p ~= nil, "the window reads the sample person " .. key)
     assertTrue(tostring(p.name):find("^Sample") or tostring(p.name):find("^Mock"), "a made-up name: " .. tostring(p.name))
-    local hasGroups = p.groups ~= nil and #p.groups > 0
-    if hasGroups then n.grouped = n.grouped + 1 end
+    assertTrue(Store.Sightings(key)() ~= nil or hasGroups(p) or p.contacts ~= nil, "sightings, a group or a contact: " .. key)
+    return p
+end
+
+-- Count what the sample person `p` carries into `n` (groups, gear, notes, guilds, level-ups).
+local function tallySample(n, p)
+    if hasGroups(p) then n.grouped = n.grouped + 1 end
     if p.inspect and next(p.inspect.items or {}) then n.geared = n.geared + 1 end
     if p.note then n.noted = n.noted + 1 end
     for _, g in ipairs(p.guilds or {}) do if g[2] and g[2] ~= "" then n.guilds[g[2]] = true end end
     if #(p.levels or {}) > 1 then n.ups = n.ups + 1 end
-    assertTrue(Store.Sightings(key)() ~= nil or hasGroups or p.contacts ~= nil, "sightings, a group or a contact: " .. key)
 end
 
 test("testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches", fresh(function()
@@ -52,7 +58,7 @@ test("testsim_sample_world: test mode shows sample people, sightings, groups, ge
     local keys = keysOf(root)
     assertTrue(#keys >= 30, "a crowd of sample people: " .. #keys)
     local n = { grouped = 0, geared = 0, guilds = {}, noted = 0, ups = 0 }
-    for _, key in ipairs(keys) do tallySample(n, key) end
+    for _, key in ipairs(keys) do tallySample(n, checkSample(key)) end
     assertTrue(n.grouped >= 4, "groups with you: " .. n.grouped)
     assertTrue(n.geared >= 5, "gear from an inspect: " .. n.geared)
     assertTrue(n.noted >= 1, "a note")
@@ -142,6 +148,39 @@ local function eachInspected(fn)
     end
 end
 
+-- Check that each of `person`'s ranks is a node of their own class, within its most, with the choice the sample
+-- build takes. Answers how many choices there were.
+local function checkRanks(person)
+    local own, choices = {}, 0
+    for _, tree in ipairs((select(2, NS.SampleTalents.Set(person.class, person.inspect.spec)))) do
+        for _, n in ipairs(tree) do own[n.id] = n end
+    end
+    for id, rank, entry in person.inspect.ranks:gmatch("(%d+):(%d+):?(%d*)") do
+        local n = own[tonumber(id)]
+        assertTrue(n ~= nil and tonumber(rank) >= 1 and tonumber(rank) <= n.max, "a real node: " .. id)
+        if entry ~= "" then
+            choices = choices + 1
+            assertEqual(tonumber(entry), NS.SampleTalents.Chosen(n))
+        end
+    end
+    return choices
+end
+
+-- Check the drawn tree number `at` of `key`: whole, one talent a place, and its points all spent.
+local function checkTree(key, at, tree)
+    local spent, places = 0, {}
+    for _, n in ipairs(tree.nodes) do
+        spent = spent + n.rank
+        assertTrue(n.spell ~= nil and n.icon ~= nil, "a spell and its icon")
+        assertEqual(places[n.col .. ":" .. n.row], nil, "one talent a place")
+        places[n.col .. ":" .. n.row] = true
+    end
+    assertTrue(#tree.nodes >= 14, "the whole tree")
+    -- a hero tree's first talent is free
+    assertTrue(spent == tree.points or at == 3 and spent == tree.points + (T.forever and 0 or 1),
+        ("%s: %d of %d"):format(key, spent, tree.points))
+end
+
 test("testsim_talents: every rank is one of the client's own nodes, spends the split and leaves no real layout", fresh(function(real)
     NS.ToggleTestMode()
     local ranked, split, choices = 0, 0, 0
@@ -155,32 +194,8 @@ test("testsim_talents: every rank is one of the client's own nodes, spends the s
             return
         end
         ranked = ranked + 1
-        local set = select(2, NS.SampleTalents.Set(person.class, person.inspect.spec))
-        local own = {}
-        for _, tree in ipairs(set) do
-            for _, n in ipairs(tree) do own[n.id] = n end
-        end
-        for id, rank, entry in person.inspect.ranks:gmatch("(%d+):(%d+):?(%d*)") do
-            local n = own[tonumber(id)]
-            assertTrue(n ~= nil and tonumber(rank) >= 1 and tonumber(rank) <= n.max, "a real node: " .. id)
-            if entry ~= "" then
-                choices = choices + 1
-                assertEqual(tonumber(entry), NS.SampleTalents.Chosen(n))
-            end
-        end
-        for at, tree in ipairs(t.trees) do
-            local spent, places = 0, {}
-            for _, n in ipairs(tree.nodes) do
-                spent = spent + n.rank
-                assertTrue(n.spell ~= nil and n.icon ~= nil, "a spell and its icon")
-                assertEqual(places[n.col .. ":" .. n.row], nil, "one talent a place")
-                places[n.col .. ":" .. n.row] = true
-            end
-            assertTrue(#tree.nodes >= 14, "the whole tree")
-            -- a hero tree's first talent is free
-            assertTrue(spent == tree.points or at == 3 and spent == tree.points + (T.forever and 0 or 1),
-                ("%s: %d of %d"):format(key, spent, tree.points))
-        end
+        choices = choices + checkRanks(person)
+        for at, tree in ipairs(t.trees) do checkTree(key, at, tree) end
     end)
     assertTrue(ranked >= 4 and split >= 3, ranked .. " with ranks, " .. split .. " without")
     assertEqual(choices > 0, not T.forever, "a choice of two on Retail")
@@ -210,11 +225,20 @@ test("testsim_talents: the layouts are made once a session, and test mode's seco
     for key, layout in pairs(made) do assertTrue(again[key] == layout, key) end
 end))
 
-test("testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one", fresh(function(real)
-    local titles = {}
-    for i, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do titles[i] = { id, "Boss " .. i .. " kills (Hall)" } end
-    M.__statistics = { titles }
-    NS.ToggleTestMode()
+-- As fresh, in test mode, with a client whose statistics list names the sample bosses.
+local function withBosses(fn)
+    return fresh(function(real)
+        local titles = {}
+        for i, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do titles[i] = { id, "Boss " .. i .. " kills (Hall)" } end
+        M.__statistics = { titles }
+        NS.ToggleTestMode()
+        local ok, err = pcall(fn, real)
+        M.__statistics = {}
+        if not ok then error(err, 0) end
+    end)
+end
+
+test("testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one", withBosses(function(real)
     local known, n = {}, 0
     for _, row in ipairs(NS.Statistics.Config().rows) do
         known[row.id] = true
@@ -237,6 +261,11 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
         assertTrue(s.values[840] == nil or s.values[840] <= s.values[839], "no more won than played")
     end)
     assertTrue(n > 5)
+    NS.ToggleTestMode()
+    for _, p in pairs(real.people) do assertEqual(p.stats, nil) end
+end))
+
+test("testsim_statistics: a card's sections from them, one of a read before the gear, and a card without PvE", withBosses(function()
     local people = TD.People()
     local function sectionOf(i, id)
         return NS.CardData.Section(NS.CardData.Build(Store.Key(TD.Who(people[i]).name, TD.Who(people[i]).realm)), id)
@@ -245,19 +274,18 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
     assertEqual(sectionOf(1, "statistics").age, nil)
     assertEqual(sectionOf(TD.PLAIN, "pve"), nil, "a card without PvE")
     assertEqual(#sectionOf(1, "pve").rows, T.forever and 3 or 5)
-    assertEqual(#sectionOf(1, "professions").rows, 2)
+    assertEqual(#sectionOf(1, "professions").rows, 5, "two crafts and the three anyone can learn")
     if T.forever then
         -- red under: a sample world where every raid line reads 0
         for _, r in ipairs(sectionOf(1, "pve").rows) do assertTrue(r.text ~= "0", r.label) end
     end
-    -- every kind of boss there is, in the client's own ids
+end))
+
+test("testsim_statistics: every kind of boss there is, in the client's own ids", withBosses(function()
     local kinds, has = NS.Statistics.Bosses(), {}
     for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do has[kinds[id] or "none"] = true end
     assertTrue(has.dungeon and not has.none)
     for _, kind in ipairs(T.forever and { "raid10", "raid20", "raid40" } or { "raid" }) do assertTrue(has[kind], kind) end
-    M.__statistics = {}
-    NS.ToggleTestMode()
-    for _, p in pairs(real.people) do assertEqual(p.stats, nil) end
 end))
 
 test("testsim_interactions: one person's groups and contacts fill more than the window, every kind and direction among them", fresh(function()
@@ -564,7 +592,7 @@ for _, row in ipairs(ENDS) do
             draft(popupNote(), "draft on the popup")
             finish()
             assertFalse(NS.Popup.IsShown(), "the sample's popup closed")
-            assertEqual(NS.MainWindow.CardKey(), nil, "and the full card")
+            assertEqual(NS.MainWindow.CardKey(), nil, "and the window card")
             for _, box in ipairs({ popupNote(), cardNote() }) do
                 box:GetScript("OnEditFocusLost")(box)
             end

@@ -652,20 +652,25 @@ test("insights_follows_filter: every figure follows the tab's own filter bar", f
     assertEqual(NS.db.profile.savedViews, nil, "and deletes the saved one")
 end))
 
-test("insights: the tally runs a step at a time through Store.AllSightings and lands once", fresh(function()
+test("insights: the tally runs a step at a time through the library's stepper and lands once", fresh(function()
     local realPeople = Store.CHUNK_PEOPLE
     Store.CHUNK_PEOPLE = 1
     local ok, err = pcall(function()
         local landed
-        local handle = I.Run(HV.Stock(), BASE, function(r) landed = r end)
+        local job = I.NewFigures(HV.Stock(), BASE)
+        local read = NS.Reads.New({ name = "test", step = job.Step, done = function() landed = job.Result() end })
+        read.Start()
         assertEqual(landed, nil, "three people take three steps")
         for _ = 1, 10 do if landed then break end M.__fireTimers() end
         assertTrue(landed ~= nil, "landed")
         assertEqual(landed.tiles.sightings, 7)
-        assertTrue(type(handle.Cancel) == "function")
+        assertTrue(type(read.Cancel) == "function")
         -- a canceled run never lands
         local again
-        I.Run(HV.Stock(), BASE, function(r) again = r end).Cancel()
+        read = NS.Reads.New({ name = "test", step = I.NewFigures(HV.Stock(), BASE).Step,
+            done = function() again = true end })
+        read.Start()
+        read.Cancel()
         for _ = 1, 10 do M.__fireTimers() end
         assertEqual(again, nil)
     end)

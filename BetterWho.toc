@@ -76,12 +76,15 @@ core\Bus.lua
 core\WidgetsSetup.lua
 # Conventional: NS.Pool, read by the window's lists at CALL time.
 core\PoolSetup.lua
+# LOAD-BEARING: NS.Shared, the small helpers the modules share; modules\Card.lua, modules\CardView.lua,
+# modules\Saved.lua, modules\SearchBuilder.lua and modules\SearchTab.lua read its Trim at FILE SCOPE.
+core\Shared.lua
 # Conventional: NS.Tip, every control's tooltip, called by the window files at CALL time.
 core\Tip.lua
 # Conventional: NS.UI, the button, the checkbox row, a small window's title bar and the empty pane's line, called
 # at CALL time.
 core\UI.lua
-# Conventional: NS.Place, where the popup card and the party summary stand, called by both at CALL time.
+# Conventional: NS.Place, where the full card and the party summary stand, called by both at CALL time.
 core\Place.lua
 # Conventional: NS.Stars, the stars of a rating, called by the window files and the tooltip at CALL time.
 core\Stars.lua
@@ -112,6 +115,9 @@ defaults\Statistics.lua
 # Modules
 # Conventional: NS.Store, the history store, read by the capture, /who and window modules at CALL time.
 modules\Store.lua
+# LOAD-BEARING: after modules\Store.lua (Store.__parts), read at FILE SCOPE; the walks over the whole history and
+# its size, stepped by the window's tabs and the export at CALL time.
+modules\StoreWalk.lua
 # LOAD-BEARING: after modules\Store.lua (Store.__parts), read at FILE SCOPE; Store.SetInspect, read by
 # modules\Inspect.lua at CALL time.
 modules\StoreInspect.lua
@@ -187,8 +193,9 @@ modules\SearchBuilder.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the Search tab's body into at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE.
 modules\SearchTab.lua
-# Conventional: NS.SearchStart, the Search tab's start page (the saved and the recent searches), built and
-# painted by modules\SearchTab.lua at CALL time.
+# LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE. NS.SearchStart,
+# the Search tab's start page (the saved and the recent searches), built and painted by modules\SearchTab.lua at
+# CALL time.
 modules\SearchStart.lua
 # LOAD-BEARING: after core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from, and
 # core\UI.lua (NS.UI), whose heights it reads, both at FILE SCOPE; it writes its confirm into
@@ -204,10 +211,11 @@ modules\CardView.lua
 # sections both cards show and their painter, a file-scope upvalue of modules\Card.lua and modules\Popup.lua.
 modules\CardSections.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the card into at FILE SCOPE, and
-# modules\CardData.lua, modules\CardView.lua and modules\CardSections.lua, its file-scope upvalues.
+# modules\CardData.lua, modules\CardView.lua and modules\CardSections.lua, its file-scope upvalues, and
+# core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to.
 modules\Card.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
-# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Popup, the popup
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Popup, the full
 # card the hooks open, drawn with modules\CardView.lua's pieces and modules\Card.lua's actions at CALL time.
 modules\Popup.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
@@ -230,6 +238,10 @@ modules\UnitTip.lua
 # (NS.MSG, NS.NewBusTarget), its bus target's maker, and modules\CardData.lua, modules\CardView.lua and
 # modules\Card.lua, its file-scope upvalues; NS.PartySummary, opened by modules\PartyRun.lua at CALL time.
 modules\PartySummary.lua
+# LOAD-BEARING: after modules\Store.lua (NS.Store.CHUNK_MS), core\LifecycleSetup.lua and core\BetterWho.lua
+# (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), read at FILE SCOPE, and before the three tabs, which
+# make their stepped reads from NS.Reads at FILE SCOPE.
+modules\Reads.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua

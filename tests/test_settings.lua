@@ -321,14 +321,12 @@ test("settings: a shorter retention asks first; No writes the old value back, Ye
     assertEqual(#m.__popups, 0, "a longer retention deletes nothing and asks nothing")
     NS.SetByPath("global.retention.sightingsDays", 7)
     assertEqual(m.__popups[1], "BETTERWHO_SHORTEN", "a shorter one asks")
-    local popup = m.StaticPopupDialogs.BETTERWHO_SHORTEN
-    popup.OnHide()
+    m.__answerPopup("BETTERWHO_SHORTEN", false)
     -- red under: a decline that keeps the refused value
     assertEqual(NS.GetSetting("global.retention.sightingsDays"), 60, "No puts the confirmed value back")
     assertEqual(pruned, 0)
     NS.SetByPath("global.retention.sightingsDays", 7)
-    popup.OnAccept()
-    popup.OnHide()
+    m.__answerPopup("BETTERWHO_SHORTEN", true)
     assertEqual(NS.GetSetting("global.retention.sightingsDays"), 7, "Yes keeps it")
     assertEqual(pruned, 1, "and starts the prune")
     -- a reset (a bulk write) asks nothing and prunes
@@ -462,7 +460,7 @@ end)
 test("settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…", function()
     local NS = T.enableAddon()
     local tabs = {
-        capture = "General|Never record", search = "General", card = "Gear", hooks = "Popup card",
+        capture = "General|Never record", search = "General", card = "Gear", hooks = "Full card",
         party = "General", tooltip = "General", recruit = "Message", data = "History",
     }
     for _, page in ipairs(FEATURE_PAGES) do

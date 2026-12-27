@@ -14,7 +14,7 @@ local _, NS = ...
 -- owner calls `Modal.OwnerGone(itself)` as it closes, and the window as it folds. The other one closing
 -- leaves it. An Open that names no owner (a window's own filter) keeps the one it has.
 --
--- THE LAYER (frame-layering-§1, C.LAYERS): the modal tier, over the Better Who window and the popup card,
+-- THE LAYER (frame-layering-§1, C.LAYERS): the modal tier, over the Better Who window and the full card,
 -- toplevel and clamped, dragged by its title bar; where it is dropped holds for the session. No shade: the
 -- card under it stays in use. A companion window (standalone-windows): its title bar has the close alone,
 -- and reads the addon's bare name, then what the window shows. Nothing in it is secure, so it opens and

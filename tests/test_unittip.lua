@@ -376,7 +376,9 @@ end))
 
 test("unittip_name_back: a note or a tag speaks for the new one, the earlier one coming back is known at once", fresh(function(tip)
     local NEW = { guid = "Player-1-0B" }
-    for _, say in ipairs({ function() Store.SetNote(KEY, "Fine") end, function() Store.AddTag(KEY, "Fine", "good") end }) do
+    -- not in the loop's own line: lizard misses a function there
+    local ways = { function() Store.SetNote(KEY, "Fine") end, function() Store.AddTag(KEY, "Fine", "good") end }
+    for _, say in ipairs(ways) do
         Store.Attach({})
         UnitTip.ApplySettings()
         sighting(T0 - DAY, "Westfall")

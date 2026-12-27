@@ -7,7 +7,7 @@ local addonName, NS = ...
 --   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
 --   Card      Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
 --             Re-inspect delay.
---   Hooks     Popup card: shift-click, the two menu entries, the applicant button (Retail).
+--   Hooks     Full card: shift-click, the two menu entries, the applicant button (Retail).
 --   Party Summary  General: the switch and Window or Small notice, the groups it asks about and the shortest
 --             one, Tag Tank, Healer and DPS.
 --   Tooltip   General: the switch, Show in combat and the key it waits for, then a switch per line (Raider.IO score on Retail).
@@ -198,7 +198,7 @@ local PAGES = {
     { key = "card", title = L["Card"],
       tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
     { key = "hooks", title = L["Hooks"],
-      tip = L["Restore every Hooks setting on this profile to its default: the popup card's ways in."] },
+      tip = L["Restore every Hooks setting on this profile to its default: the full card's ways in."] },
     { key = "party", title = L["Party Summary"],
       tip = L["Restore every Party Summary setting on this profile to its default: how the summary shows, the groups it asks about and the role tags."] },
     { key = "tooltip", title = L["Tooltip"],

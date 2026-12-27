@@ -103,26 +103,77 @@ Kit.skinValues = {
     rows  = {},
 }
 
--- The skin-switch test (skinning-§1): every surface this addon paints.
+-- A sample person every window over the cards has something to say about, in test mode's world.
+local function samplePerson()
+    if not NS.IsTestMode() then NS.ToggleTestMode() end
+    for key in pairs(NS.TestData.Root().people) do
+        if NS.CardData.Statistics(key) and NS.Talents.For(key) and #NS.CardData.Seen(key) > 0
+            and #NS.CardData.Interactions(key).rows > 0 then return key end
+    end
+    error("no sample person has statistics, talents, sightings and interactions")
+end
+
+-- A window over the sample world, shown by `open(key)`; `win.Frame` answers its frame.
+local function windowSurface(name, win, open)
+    return { name = name, build = function()
+        assert(open(samplePerson()), name .. " did not open")
+        return win.Frame()
+    end }
+end
+
+-- The kit calls this after every surface (a surface has no reset of its own): everything shut, test mode off.
+local function shutAll()
+    NS.Modal.Close()
+    NS.SearchBuilder.Close()
+    NS.Popup.Hide()
+    NS.PartySummary.Hide()
+    if NS.ExportWindow(true) then NS.ExportWindow(true):Hide() end
+    if NS.PartySummary.Notice() then NS.PartySummary.Notice():Clear() end
+    NS.db.profile.party.show = NS.defaults.profile.party.show
+    if NS.IsTestMode() then NS.ToggleTestMode() end
+    NS.Window.Hide()
+    NS.DebugLog:Hide()
+end
+
+-- The skin-switch test (skinning-§1, §9): every window this addon owns, over the sample world so each is full.
+-- red under: a window that keeps its colors when the skin changes (no NS.Skin or NS.SkinPaint behind what it draws)
 Kit.skinSwitch = {
     owner = "BetterWho",
     skin  = function() return mocks.LibStub("LibKa0s-Skin-1.0") end,
+    reset = shutAll,
     surfaces = {
         { name = "the Better Who window", build = function()
             NS.Window.Show()
             return NS.Window.Frame()
-        end, reset = function() NS.Window.Hide() end },
+        end },
         { name = "the Better Who window in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
             return NS.Window.Frame()
-        end, reset = function()
-            if NS.IsTestMode() then NS.ToggleTestMode() end
-            NS.Window.Hide()
         end },
+        windowSurface("the Better Who window with a person's card", NS.Window, NS.MainWindow.ShowCard),
+        windowSurface("the full card", NS.Popup, NS.Popup.Show),
+        windowSurface("the interactions window", NS.Interactions, NS.Interactions.Open),
+        windowSurface("the whereabouts window", NS.Whereabouts, NS.Whereabouts.Open),
+        windowSurface("the talents window", NS.TalentWindow, NS.TalentWindow.Open),
+        windowSurface("the statistics window", NS.StatsWindow, NS.StatsWindow.Open),
+        windowSurface("the search builder", NS.SearchBuilder, function()
+            return NS.SearchBuilder.Open({ spec = "10-20" })
+        end),
+        windowSurface("the party summary", NS.PartySummary, function()
+            return NS.PartySummary.Open(NS.TestData.PartyRun())
+        end),
+        { name = "the party summary's notice", build = function()
+            samplePerson()
+            NS.db.profile.party.show = "notice"
+            assert(NS.PartySummary.Ask(NS.TestData.PartyRun()), "the notice shows")
+            return NS.PartySummary.Notice():Frame()
+        end },
+        windowSurface("the export window", { Frame = function() return NS.ExportWindow():GetFrame() end },
+            function() return NS.HistoryTab.Export() end),
         { name = "the debug console", expect = "texture", build = function()
             NS.DebugLog:Show()
             return NS.DebugLog._frameForTest
-        end, reset = function() NS.DebugLog:Hide() end },
+        end },
     },
 }
 
@@ -132,9 +183,11 @@ Kit.run{
         "test_loadorder",
         "test_schema",
         "test_settings",
+        "test_retention",
         "test_locale",
         "test_database",
         "test_bus",
+        "test_shared",
         "test_store",
         "test_store_roster",
         "test_capture",
@@ -162,6 +215,7 @@ Kit.run{
         "test_searchtab",
         "test_card",
         "test_popup",
+        "test_fullcard",
         "test_modal",
         "test_unittip",
         "test_partysummary",
@@ -171,6 +225,7 @@ Kit.run{
         "test_history",
         "test_insights",
         "test_guilds",
+        "test_reads",
         "test_saved",
         "test_tips",
         "test_compat",

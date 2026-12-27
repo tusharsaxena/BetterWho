@@ -29,9 +29,11 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
 | `test_schema` | every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
 | `test_settings` | the eight feature pages (Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data): each row's default, range and effect, the zone list, the confirms, Purge history…, the readout, the Party Summary and Tooltip rows' layout, graying and choices, and the tooltip's re-read |
+| `test_retention` | the question a shorter retention asks: two limits, one limit twice, Defaults, combat, a logout, the addon turned off, and no deletion before the answer |
 | `test_locale` | enUS carries every routed key and nothing the addon's files no longer read |
 | `test_database` | the migration runner, the store's own name, the per-client default skin |
 | `test_bus` | the message catalog |
+| `test_shared` | the helpers the modules share; the start of the day on both clock-change days, in a child `lua` started in New York's time zone rule (`tests/dst_probe.lua`) |
 | `test_store` | the person key, the record and its cooldown, retention and the caps, forget, purge, the encoding |
 | `test_store_roster` | the store's roster: the key list every walk and prune takes without a copy, kept by every write, compacted by the prune |
 | `test_capture` | the sighting sources, the exclusions, the secret skips, the O(1) handler, the after-login prune |
@@ -51,7 +53,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_partysummary` | the party summary: its rows and their fixed order, the stars, tags and notes given there, forty people in four rows with no draft crossing over or lost, a typed tag kept as the window goes, one summary waiting while the player types, someone forgotten, the notice, `/bwho party`, test mode, its place, the stand-down |
 | `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner and its reply timeout |
 | `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |
-| `test_hooks` | the popup card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
+| `test_hooks` | the full card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
 | `test_slash` | `NS.COMMANDS`, the reserved verbs, `slash_bw_claim_free`, `slash_bw_claim_taken` |
 | `test_ui` | the shared controls: a control's tooltip and its placement, the button's tones, icon and primary look over a skin switch, a list's rows, the checkbox row, the empty pane's line, all without the library too |
 | `test_window` | the window's chrome, lock, position, size (the default and the least, the cut to the screen and beside the Who list), test mode, the sim strip, the fold |
@@ -59,8 +61,9 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_searchbuilder` | the Build a search window: the form's text, the menus and suggestions, the keys, Save and Edit, its title and layer, every way it closes; a query in words |
 | `test_searchstart` | the Search tab's start page: the saved and recent tables, their rows' buttons, what a click runs or shows, the ways back to it, the recent searches' rules, which button is the next step |
 | `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, Clear, Seen and Info, the Name column's width, the footer, the filters put back after test mode |
-| `test_card` | the card's model and the full card: the sections in order, the header's title, rank and faction, the four figures, the gear's slot states, the talents, the professions, the statistics, the PvE and PvP lines, the interactions, the tags, Raider.IO on Retail, the stars in the header and its height, the note, the actions, the Forget question across test mode, and the pieces both cards share |
-| `test_popup` | the popup card: the full card's sections, a tall one scrolled, its place (the center, the drop, a smaller screen, Reset position), the note typed in it, the stars, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
+| `test_card` | the card's model and the window card: the sections in order, the header's title, rank and faction, the four figures, the gear's slot states, the talents, the professions, the statistics, the PvE and PvP lines, the interactions, the tags, Raider.IO on Retail, the stars in the header and its height, the note, the actions, the Forget question across test mode, and the pieces both cards share |
+| `test_fullcard` | the full card in two columns: when it is wide, where each section stands, kept on the screen as it widens, Open in History from every tab; the profession rows: the ranks, the icons, the bar, the learned ones alone |
+| `test_popup` | the full card: the window card's sections, a tall one scrolled, its place (the center, the drop, a smaller screen, Reset position), the note typed in it, the stars, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
 | `test_unittip` | the block under the unit tooltip: a player met just now, lines that come while it is up, a tooltip filled again, what counts as this encounter, another character who took the name, each line and its switch, the lines kept and dropped, the modifier key, the two hooks, secrets, the library absent, the simulator's sample |
 | `test_endtoend` | a nameplate, a target, a group member and a nearby player from the client's event through the capture, the store and the inspect to both cards, on each client's own answers, nothing written by hand; two inspects in a row |
 | `test_lettermenu` | a long menu cut by first letter: the groups and their sharing, accents, digits and other alphabets, a long letter split again, the tick on the way to the picked row |
@@ -94,8 +97,9 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 
 ## Offline perf scenarios
 
-`tests/perf.lua` (the window checks) and `tests/perf_bigdata.lua` (the 150k-sighting database: the
-prune in slices, the walks, the tab reads) run under the kit's budget judge: they never fail a run and
+`tests/perf.lua` (the window checks), `tests/perf_bigdata.lua` (the 150k-sighting database: the
+prune in slices, the walks, the tab reads) and `tests/perf_windows.lua` (the other windows, a person's card, a simulation's
+start, the settings bodies the addon draws itself) run under the kit's budget judge: they never fail a run and
 never gate a commit, but the release tag is gated on all four suites plus zero functions above CCN 15,
 evaluated by `/dev-copilot:bump-version` from the run's `manifest.json` (automated-tests-§3).
 The automated-test record runs them; the figures and the ceilings are in

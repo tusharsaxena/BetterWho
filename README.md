@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-913%2F913_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1030%2F1030_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -75,11 +75,11 @@ trades and duels you shared. **See talents** opens their talent trees, and **See
 (gold, kills, boss kills and more), every place you saw them or everything you did together. Figures
 kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
 score if you run that addon. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
-caution or bad. Whisper, Invite and Add friend are at the bottom, and **More** holds Ignore, Inspect, Copy name and Forget player.
+caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again while they are your target or in your group and close by, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for the same
-card in a small window in the middle of the screen. The mark in the big card's corner opens it too. Drag it once and it opens there from then on. You can write your
-note right on it, and **Open full card** takes you to the big one.
+card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. Drag it once and it opens there from then on. You can write your
+note right on it, and **Open in History** shows them on the History tab.
 
 ### After a group
 
@@ -188,7 +188,7 @@ lives.
 
 | Version | Date | Highlights |
 | ------- | ---- | ---------- |
-| 0.1.0 | unreleased | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes and tags<br>- The character card and the popup card from chat, player menus and Group Finder applicants<br>- Saved searches you can run again with one click<br>- Search, Guilds, History and Insights tabs<br>- Settings, skins, test mode and the simulator |
+| 0.1.0 | unreleased | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes and tags<br>- The character card and the full card from chat, player menus and Group Finder applicants<br>- Saved searches you can run again with one click<br>- Search, Guilds, History and Insights tabs<br>- Settings, skins, test mode and the simulator |
 
 ## Credits
 
