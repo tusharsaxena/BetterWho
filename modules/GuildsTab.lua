@@ -60,16 +60,17 @@ GT.WINDOWS = { 0, 1, 7, 30, 90 }
 local WINDOW_LABEL = { [0] = L["Any time"], [1] = L["Today"], [7] = L["Last 7 days"], [30] = L["Last 30 days"],
     [90] = L["Last 90 days"] }
 
+-- `fact` is what a row's tooltip calls the cell, where that is not the head's own label
 local LIST_COLUMNS = {
     { key = "name",   label = L["Guild"], flex = 6, max = 230,
       tip = L["The guild's name. No guild holds the players you saw without one."] },
-    { key = "seen",   label = L["Seen"], width = 44, justify = "RIGHT",
+    { key = "seen",   label = L["Seen"], width = 44, justify = "RIGHT", fact = L["Players seen"],
       tip = L["How many of its members you saw in the period the Seen button names."] },
-    { key = "max",    label = "", width = 52, justify = "RIGHT",
+    { key = "max",    label = "", width = 52, justify = "RIGHT", fact = L["At the level cap"],
       tip = L["How many of them are at the level cap."] },
-    { key = "active", label = L["Active 7 d"], width = 66, justify = "RIGHT",
+    { key = "active", label = L["Active 7 d"], width = 66, justify = "RIGHT", fact = L["Seen in the last 7 days"],
       tip = L["How many of them you saw in the last 7 days."] },
-    { key = "grouped", label = L["Grouped"], width = 58, justify = "RIGHT",
+    { key = "grouped", label = L["Grouped"], width = 58, justify = "RIGHT", fact = L["Grouped with you"],
       tip = L["How many of them you have grouped with."] },
     { key = "zone",   label = L["Usual zone"], flex = 5, max = 230,
       tip = L["The zone most of them were last seen in."] },
@@ -82,7 +83,7 @@ local PERSON_TIP = { name = L["The player's name, in their class color."],
     last = L["When you last saw them."], zone = L["The zone you last saw them in."] }
 local RECRUIT_COLUMNS = {
     { key = "name",      label = L["Name"], flex = 2, tip = PERSON_TIP.name },
-    { key = "level",     label = L["Lvl"], width = 28, justify = "RIGHT", tip = PERSON_TIP.level },
+    { key = "level",     label = L["Lvl"], fact = L["Level"], width = 28, justify = "RIGHT", tip = PERSON_TIP.level },
     { key = "class",     label = L["Class"], width = 58, tip = PERSON_TIP.class },
     { key = "seen",      label = L["Seen"], width = 34, justify = "RIGHT",
       tip = L["How many times you have seen them."] },
@@ -96,7 +97,7 @@ local RECRUIT_COLUMNS = {
 }
 local MEMBER_COLUMNS = {
     { key = "name",  label = L["Name"], flex = 3, tip = PERSON_TIP.name },
-    { key = "level", label = L["Lvl"], width = 28, justify = "RIGHT", tip = PERSON_TIP.level },
+    { key = "level", label = L["Lvl"], fact = L["Level"], width = 28, justify = "RIGHT", tip = PERSON_TIP.level },
     { key = "class", label = L["Class"], width = 58, tip = PERSON_TIP.class },
     { key = "last",  label = L["Last seen"], width = 54, tip = PERSON_TIP.last },
     { key = "zone",  label = L["Where"], flex = 2, tip = PERSON_TIP.zone },
@@ -369,6 +370,15 @@ function GT.FooterText(pane)
     return NS.Guilds.ListFooter(pane and pane.items or {})
 end
 
+--- What the footer's line is (MainWindow's footerTip); nil while it says what is waited for.
+--- @return string|nil
+function GT.FooterTip()
+    local recruits = state.mode == "recruit"
+    if waiting(recruits and slots.recruit or list) then return nil end
+    return recruits and L["The players without a guild your choices above keep, of all you have seen."]
+        or L["The guilds listed, and the players you have seen in them or without a guild."]
+end
+
 -- ── construction: the shared pieces ─────────────────────────────────────────────────────────
 
 local function text(parent, template, token)
@@ -581,23 +591,15 @@ local function hover(row, selectedFn)
     row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self, selectedFn(self))) end)
 end
 
--- Whether `fs`'s text is wider than the `width` it is drawn in.
-local function isCut(fs, width)
-    local full = fs:GetUnboundedStringWidth()
-    return not NS.Compat.IsSecret(full) and type(full) == "number" and full > width
-end
-
--- A list row's tooltip: the name in full, a person's in class color, each cell of `columns` its room cut, `more(item)`'s
--- fact and what a click does.
+-- A list row's tooltip: the name in full, a person's in class color, every cell of `columns`, `more(item)`'s fact and what
+-- a click does.
 local function rowTip(row, columns, hintOf, more)
     NS.Tip.Attach(row, function(self)
         if not self.item then return nil end
         local lines = {}
         for _, c in ipairs(columns) do
             local fs = c.key ~= "name" and self.cells[c.key]
-            if fs and self.layout and isCut(fs, self.layout[c.key].w) then
-                lines[#lines + 1] = NS.Tip.Fact(c.label, fs:GetText(), c.key == "class" and NS.Tip.Class(self.item.class) or nil)
-            end
+            lines[#lines + 1] = fs and NS.Tip.Fact(c.fact or c.label, fs:GetText(), c.key == "class" and NS.Tip.Class(self.item.class) or nil) or nil
         end
         lines[#lines + 1] = more and more(self.item) or nil
         lines[#lines + 1] = NS.Tip.Hint(hintOf(self.item))
@@ -647,11 +649,19 @@ local function bindGuildRow(view)
     end
 end
 
-local function windowRows(current, set)
+-- What a period of a Seen menu does, on the guild list and on the recruits.
+local LIST_WINDOW_TIP = { [0] = L["Count members whenever you saw them."], [1] = L["Count only members you saw in the last 24 hours."],
+    [7] = L["Count only members you saw in the last 7 days."], [30] = L["Count only members you saw in the last 30 days."],
+    [90] = L["Count only members you saw in the last 90 days."] }
+local RECRUIT_WINDOW_TIP = { [0] = L["List players whenever you saw them."], [1] = L["List only players you saw in the last 24 hours."],
+    [7] = L["List only players you saw in the last 7 days."], [30] = L["List only players you saw in the last 30 days."],
+    [90] = L["List only players you saw in the last 90 days."] }
+
+local function windowRows(current, tips, set)
     local rows = {}
     for _, d in ipairs(GT.WINDOWS) do
         rows[#rows + 1] = { label = WINDOW_LABEL[d], radio = true, selected = (current or 0) == d,
-            onClick = function() set(d) end }
+            tooltip = tips[d], onClick = function() set(d) end }
     end
     return rows
 end
@@ -664,7 +674,7 @@ local function buildListView(pane)
     bar:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, 0)
     bar:SetHeight(GT.BAR_H)
     v.seenButton = barButton(bar, 130, "", function(b)
-        NS.ContextMenu(b, windowRows(state.list.within, function(d) GT.SetListFilter("within", d) end))
+        NS.ContextMenu(b, windowRows(state.list.within, LIST_WINDOW_TIP, function(d) GT.SetListFilter("within", d) end))
     end, L["Only count members seen in this period."])
     v.seenButton:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
     v.box = searchBox(bar, L["Filter guilds..."], function(t) GT.SetListFilter("text", t or "") end,
@@ -746,11 +756,11 @@ local function levelLabel(band)
 end
 
 local function levelRows()
-    local cur = state.recruit.level
-    local rows = { { label = L["Any"], radio = true, selected = cur == nil,
+    local cur, only = state.recruit.level, NS.FilterBar.LabelTip(L["List only players of level %s."])
+    local rows = { { label = L["Any"], radio = true, selected = cur == nil, tooltip = L["List players of any level."],
         onClick = function() GT.SetRecruitFilter("level", nil) end } }
     for _, b in ipairs(NS.Guilds.LevelBands()) do
-        rows[#rows + 1] = { label = b.label, radio = true,
+        rows[#rows + 1] = { label = b.label, radio = true, tooltip = only,
             selected = cur ~= nil and cur[1] == b.value[1] and cur[2] == b.value[2],
             onClick = function() GT.SetRecruitFilter("level", b.value) end }
     end
@@ -758,13 +768,13 @@ local function levelRows()
 end
 
 local function classRows()
-    local set = state.recruit.classes
-    local rows = { { label = L["Any"], radio = true, selected = next(set) == nil,
+    local set, pick = state.recruit.classes, NS.FilterBar.LabelTip(L["List %s players. Pick it again to leave them out."])
+    local rows = { { label = L["Any"], radio = true, selected = next(set) == nil, tooltip = L["List players of any class."],
         onClick = function() GT.SetRecruitFilter("class", nil) end } }
     for _, token in ipairs(NS.Compat.Classes()) do
         local r, g, b = NS.Compat.ClassColor(token)
         rows[#rows + 1] = { label = NS.Compat.ClassName(token) or token, selected = set[token] == true,
-            color = r and { r, g, b } or nil, keepOpen = true, onClick = function(_, row)
+            color = r and { r, g, b } or nil, tooltip = pick, keepOpen = true, onClick = function(_, row)
                 GT.SetRecruitFilter("class", token)
                 -- the menu stays open and repaints its rows: tick this one and the Any row afresh
                 set = state.recruit.classes
@@ -801,8 +811,10 @@ local function contactedRows()
     local show = state.recruit.showContacted == true
     return {
         { label = L["Hide"], radio = true, selected = not show,
+            tooltip = L["Leave out players you already whispered or invited from here."],
             onClick = function() GT.SetRecruitFilter("showContacted", false) end },
         { label = L["Show"], radio = true, selected = show,
+            tooltip = L["List them too, the ones you already whispered or invited from here."],
             onClick = function() GT.SetRecruitFilter("showContacted", true) end },
     }
 end
@@ -828,7 +840,7 @@ local function buildRecruitBars(v)
     v.class = barButton(menus, 150, "", function(b) NS.ContextMenu(b, classRows()) end, classTip)
     v.class:SetPoint("LEFT", v.level, "RIGHT", GAP, 0)
     v.seen = barButton(menus, 130, "", function(b)
-        NS.ContextMenu(b, windowRows(state.recruit.within, function(d) GT.SetRecruitFilter("within", d) end))
+        NS.ContextMenu(b, windowRows(state.recruit.within, RECRUIT_WINDOW_TIP, function(d) GT.SetRecruitFilter("within", d) end))
     end, L["Only list players seen in this period."])
     v.seen:SetPoint("LEFT", v.class, "RIGHT", GAP, 0)
     v.contacted = barButton(menus, 120, "", function(b) NS.ContextMenu(b, contactedRows()) end,
@@ -961,7 +973,7 @@ local KV_TIP = {
 }
 
 -- The key lines under `anchor`: `host.kv[id]` the value, `host.kvRows[id]` the line, which takes the
--- hover; its tooltip carries a value the pane had no room for.
+-- hover; its tooltip has the value in full.
 local function buildKV(host, body, anchor)
     host.kv, host.kvRows = {}, {}
     local prev = anchor
@@ -978,12 +990,38 @@ local function buildKV(host, body, anchor)
         v:SetPoint("LEFT", k, "RIGHT", 4, 0)
         v:SetPoint("RIGHT", row, "RIGHT", 0, 0)
         NS.Tip.Attach(row, function()
-            return isCut(v, v:GetWidth()) and { KV_TIP[id], NS.Tip.Line(v:GetText()) } or KV_TIP[id]
+            local words = v:GetText()
+            return words and words ~= "" and { KV_TIP[id], NS.Tip.Line(words) } or KV_TIP[id]
         end, KV_LABEL[id])
         host.kv[id], host.kvRows[id] = v, row
         prev = row
     end
     return prev
+end
+
+-- "38 of 210 (18%)": `n` of the members seen, in the class mix's tooltips.
+local function shareText(n, seen)
+    local share = math.floor(100 * n / seen + 0.5)
+    return L["%d of %d (%s)"]:format(n, seen, share < 1 and L["under 1%"] or L["%d%%"]:format(share))
+end
+
+-- The hovers over the detail's name, its line and the class mix's words.
+local function hoverDetail(host, body)
+    NS.UI.HoverText(body, host.title, function()
+        return host.detail and (host.detail.noGuild and L["The players you saw without a guild."]
+            or L["The guild you picked. Everything here is about its members you have seen."])
+    end, function() return host.detail and host.detail.name end)
+    NS.UI.HoverText(body, host.sub, function()
+        local d, Fact = host.detail, NS.Tip.Fact
+        return d and NS.Tip.List(Fact(L["Members seen"], tostring(d.seen)), Fact(L["First seen"], d.first and date("%d %b %Y", d.first)))
+    end)
+    NS.UI.HoverText(body, host.mixText, function()
+        local lines, d = {}, host.detail
+        for i, c in ipairs(d and d.classes or {}) do
+            lines[i] = NS.Tip.Fact(NS.Compat.ClassName(c.token) or c.token, shareText(c.n, d.seen), NS.Tip.Class(c.token))
+        end
+        return lines
+    end, L["Class mix"])
 end
 
 --- Build the detail view into the right pane's host (MainWindow's detail build): the pick text on the
@@ -1016,6 +1054,7 @@ function GT.BuildDetail(host)
     host.mixText:SetPoint("TOPLEFT", host.mix, "BOTTOMLEFT", 0, -4)
     host.mixText:SetPoint("RIGHT", body, "RIGHT", -PAD, 0)
     host.mixText:SetWordWrap(true)
+    hoverDetail(host, body)
     local last = buildKV(host, body, host.mixText)
     local members = sectionTitle(body, L["Members seen"], last, -10)
     host.note = text(body, "GameFontHighlightSmall", "text.muted")
@@ -1042,9 +1081,7 @@ local function mixPart(host, i)
     part.fill = part:CreateTexture(nil, "ARTWORK")
     part.fill:SetAllPoints(part)
     NS.Tip.Attach(part, function(self)
-        local share = math.floor(100 * self.n / self.seen + 0.5)
-        return { NS.Tip.Fact(L["Members seen"], L["%d of %d (%s)"]:format(self.n, self.seen,
-            share < 1 and L["under 1%"] or L["%d%%"]:format(share))) }
+        return { NS.Tip.Fact(L["Members seen"], shareText(self.n, self.seen)) }
     end, function(self) return NS.Tip.Person(NS.Compat.ClassName(self.token) or self.token, self.token) end)
     host.mixBars[i] = part
     return part
@@ -1158,6 +1195,7 @@ NS.MainWindow.RegisterTab(TAB, {
     build = GT.Build,
     refresh = GT.Refresh,
     footer = function(pane) return GT.FooterText(pane) end,
+    footerTip = GT.FooterTip,
     detail = { build = GT.BuildDetail, refresh = GT.RefreshDetail, clear = GT.ClearSelection },
 })
 

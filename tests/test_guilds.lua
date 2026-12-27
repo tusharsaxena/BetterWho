@@ -745,7 +745,7 @@ test("recruit_seen_lifetime: a recruit's Seen is the lifetime count their card s
     error("no Mendsalot")
 end))
 
-test("guilds: every control says what it does, and a row what its cells had no room for", fresh(function()
+test("guilds: every control says what it does, and a row what its cells hold", fresh(function()
     local lib = M.LibStub("LibKa0s-Tooltip-1.0")
     local realShow, place = lib.ShowLines, nil
     lib.ShowLines = function(_, _, _, kind) place = kind or "body" end
@@ -768,13 +768,16 @@ test("guilds: every control says what it does, and a row what its cells had no r
         tip(v.box, "the guild filter", "chrome")
         tip(v.seenButton, "Seen", "chrome")
         heads(v.header, "the guild list")
-        assertEqual(NS.Tip.Read(d.rows[1]), NS.L["Click to list the players without a guild, to recruit from."])
+        local lastLine = "\n" .. NS.L["Click to list the players without a guild, to recruit from."]
+        assertEqual(NS.Tip.Read(d.rows[1]):sub(-#lastLine), lastLine)
         local storm = d.rows[3]
         assertEqual(storm.cells.grouped:GetText(), "0")
         assertEqual(storm.cells.zone:GetText(), "Winterspring")
         local text, title = NS.Tip.Read(storm)
         assertEqual(title, "Stormchasers", "the name in full")
-        assertEqual(text, NS.L["Click to see who you have seen in it."], "nothing cut, nothing repeated")
+        assertEqual(text, "Players seen: 1\nAt the level cap: 1\nSeen in the last 7 days: 1\nGrouped with you: 0\nUsual zone: Winterspring\nLast seen: "
+            .. storm.cells.last:GetText() .. "\n"
+            .. NS.L["Click to see who you have seen in it."], "every cell, whatever its room")
         GT.Select("RUNT")
         d = openTab()
         tip(d.detail.who, "/who all of")
@@ -782,16 +785,15 @@ test("guilds: every control says what it does, and a row what its cells had no r
         heads(d.detail.header, "the members")
         for id, line in pairs(d.detail.kvRows) do tip(line, id) end
         local member = d.detail.list.rows[1]
-        rawset(member.cells.zone, "GetUnboundedStringWidth", function() return 5000 end)
-        assertEqual(tip(member, "a member"), "Where: Blackrock Mountain\n" .. NS.L["Click to open their card."])
+        assertTrue(tip(member, "a member"):find("\nWhere: Blackrock Mountain\n" .. NS.L["Click to open their card."], 1, true) ~= nil)
         GT.Select("")
         d = openTab()
         v = d.pane.recruitView
         for _, k in ipairs({ "back", "box", "level", "class", "seen", "contacted" }) do tip(v[k], k, "chrome") end
         heads(v.header, "the recruits")
-        assertEqual(tip(d.rows[1], "a recruit"), NS.L["Click to open their card."], "not rated")
+        assertEqual(tip(d.rows[1], "a recruit"):find("Your rating", 1, true), nil, "not rated")
         Store.SetRating(d.rows[1].item.key, 1)
-        assertEqual(tip(d.rows[1], "a recruit"), "Your rating: 1 star\n" .. NS.L["Click to open their card."])
+        assertTrue(tip(d.rows[1], "a recruit"):find("\nYour rating: 1 star\n" .. NS.L["Click to open their card."], 1, true) ~= nil)
         tip(d.rows[1].whisper, "Whisper")
         tip(d.rows[1].invite, "Invite")
         GT.SetRecruitFilter("class", "PRIEST")

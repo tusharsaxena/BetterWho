@@ -294,6 +294,28 @@ function UI.TitleBar(f, opts)
     NS.Window.AddStrips(f, bar, opts.repaint)
 end
 
+--- A hover over the words `fs` on `host`, for what is shown and is no control: a click goes through it, and it says nothing
+--- while `fs` is empty. `fs.hover` is the frame. `text`, `title` and `place` are NS.Tip.Attach's.
+--- @param host table
+--- @param fs table a font string of `host`'s
+--- @param text string|table|function
+--- @param title string|function|nil
+--- @param place string|nil
+--- @return table
+function UI.HoverText(host, fs, text, title, place)
+    local f = CreateFrame("Frame", nil, host)
+    f:SetAllPoints(fs)
+    NS.Tip.Attach(f, function(self)
+        local words = fs:GetText()
+        if not words or words == "" then return nil end
+        if type(text) == "function" then return text(self) end
+        return text
+    end, title, place)
+    if f.SetMouseClickEnabled then f:SetMouseClickEnabled(false) end   -- after Attach, which gives it the whole mouse
+    fs.hover = f
+    return f
+end
+
 --- The one centered, muted line of an empty pane ("Pick a player to see their card.").
 --- @param host table
 --- @param words string

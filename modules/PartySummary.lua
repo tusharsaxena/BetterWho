@@ -57,6 +57,8 @@ local KIND = { dungeon = L["Dungeon"], raid = L["Raid"], battleground = L["Battl
 -- the header's figures: where each stands, and what is under it
 local FIGURES = { { 0 }, { 262, L["started"] }, { 392, L["together"] }, { 522, L["players"] }, { 612, L["not rated yet"] } }
 
+local FIGURE_H = 36   -- a figure and what is under it, for the hover
+
 local frame, spot
 local shownRun
 local items = {}      -- the people listed, in order: { key, past, adding, words, tone }
@@ -149,11 +151,19 @@ local function settle()
     end
 end
 
--- A name's tooltip: what the line under it says, uncut.
+local function personOf(row) return NS.Store.Person(row.item.key) or {} end
+
+-- A name's tooltip: what is known of them, and what a click does.
 local function nameTip(p)
-    local Fact = NS.Tip.Fact
-    return NS.Tip.List(Fact(L["Level"], p.level and tostring(p.level)), Fact(L["Class"], NS.Compat.ClassName(p.class), NS.Tip.Class(p.class)),
-        Fact(L["Guild"], p.guild), NS.Tip.Hint(L["Click to open their card."]))
+    local lines = NS.Shared.PersonLines(p)
+    lines[#lines + 1] = NS.Tip.Hint(L["Click to open their card."])
+    return lines
+end
+
+-- What the words under a row's stars mean.
+local function pastTip(row)
+    if row.item.rated then return L["You had rated them before this group with them. Those you have not rated come first."] end
+    return L["Which group with them this was, of all the ones you have had."]
 end
 
 local function buildName(row, p)
@@ -163,8 +173,8 @@ local function buildName(row, p)
     b.text = CV.Text(b, "GameFontNormalLarge", "text.heading")
     b.text:SetPoint("LEFT", b, "LEFT", 0, 0)
     b:SetScript("OnClick", function() NS.Popup.Show(row.item.key) end)
-    NS.Tip.Attach(b, function() return nameTip(NS.Store.Person(row.item.key) or {}) end, function()
-        return NS.Tip.Person(b.text:GetText() or "", (NS.Store.Person(row.item.key) or {}).class)
+    NS.Tip.Attach(b, function() return nameTip(personOf(row)) end, function()
+        return NS.Tip.Person(b.text:GetText() or "", personOf(row).class)
     end)
     row.name = b
 end
@@ -185,6 +195,10 @@ local function createRow(row)
     row.who:SetPoint("TOPLEFT", p, "TOPLEFT", PAD_X, -SUB_Y)
     row.who:SetWidth(NAME_W)
     row.past:SetPoint("TOPLEFT", p, "TOPLEFT", STAR_X, -SUB_Y)
+    NS.UI.HoverText(p, row.who, function() return NS.Shared.PersonLines(personOf(row)) end, function()
+        return NS.Tip.Person(row.name.text:GetText() or "", personOf(row).class)
+    end)
+    NS.UI.HoverText(p, row.past, function() return pastTip(row) end)
     row.stars = NS.Stars.New(p, STAR, function(n) NS.Store.SetRating(row.item.key, n) end)
     row.stars:SetPoint("TOPLEFT", p, "TOPLEFT", STAR_X, -PAD_Y)
 
@@ -241,6 +255,17 @@ end
 
 -- ── the window ──────────────────────────────────────────────────────────────────────────────
 
+-- What each of the header's figures is, its hover, and the place's title.
+local FIGURE_TIP = {
+    function() return L["Where your group was."] end,
+    function()
+        return { NS.Tip.Fact(L["Started"], date("%d %b %Y, %H:%M", shownRun.start)), NS.Tip.Fact(L["Ended"], date("%d %b %Y, %H:%M", shownRun.stop)) }
+    end,
+    function() return L["How long the group lasted."] end,
+    function() return L["The players who were in the group with you, listed below."] end,
+    function() return L["How many of the players listed have no stars from you."] end,
+}
+
 local function buildHead(f)
     f.figures = {}
     for i, d in ipairs(FIGURES) do
@@ -249,7 +274,11 @@ local function buildHead(f)
         under:SetPoint("TOPLEFT", f.top, "TOPLEFT", MARGIN + d[1], -32)
         value:SetWidth(((FIGURES[i + 1] or { INNER_W })[1]) - d[1] - 10)
         under:SetText(d[2] or "")
-        f.figures[i] = { value = value, under = under }
+        local hover = CreateFrame("Frame", nil, f)
+        hover:SetPoint("TOPLEFT", value, "TOPLEFT", 0, 0)
+        hover:SetSize(value:GetWidth(), FIGURE_H)
+        NS.Tip.Attach(hover, FIGURE_TIP[i], i == 1 and function() return value:GetText() end or nil)
+        f.figures[i] = { value = value, under = under, hover = hover }
     end
 end
 
@@ -302,6 +331,7 @@ local function paintHead(f, scrolls)
     for i, v in ipairs(values) do f.figures[i].value:SetText(v) end
     f.figures[1].under:SetText(KIND[shownRun.kind] or "")
     f.figures[5].under:SetShown(scrolls)
+    f.figures[5].hover:SetShown(scrolls)
 end
 
 function paint()

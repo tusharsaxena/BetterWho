@@ -245,6 +245,15 @@ function IT.FooterText()
         L["Database ~%s"]:format(NS.HistoryTab.Size(state.bytes))
 end
 
+--- What the footer's lines are, by side (MainWindow's footerTip); nil while it says what is waited for.
+--- @param side string "left" or "right"
+--- @return string|nil
+function IT.FooterTip(side)
+    if waiting() then return nil end
+    if side == "right" then return NS.HistoryTab.DATABASE_TIP end
+    return L["The sightings the filters keep, out of all in your history, and how many players they are of."]
+end
+
 -- What the pane says instead of figures, or nil (a tally in flight has its loading state).
 local function emptyText(pane)
     if not pane.ctx then return L["%s, so the Insights charts are unavailable."]:format(NS.LIBKA0S_MISSING) end
@@ -409,12 +418,23 @@ local function white(ctx)
     return r and { r, g, b } or ctx.colors.body
 end
 
+-- A day's sightings (`h` nil) or an hour's over the week (`wd` nil), a label's hover on the map.
+local function heatSum(cells, wd, h)
+    local n = 0
+    for d = wd or 1, wd or 7 do
+        for c = h or 0, h or 23 do n = n + cells[d][c] end
+    end
+    return { h and NS.Insights.HourLabel(h) or NS.Insights.WEEKDAYS[wd], NS.Tip.Fact(L["Sightings"], tostring(n)) }
+end
+
 local function heatGrid(ctx, r)
     local I = NS.Insights
     return {
         rows = I.WEEKDAY_SHORT, cols = 24, max = r.heat.max,
         count = function(row, c) return r.heat.cells[row][c - 1] end,
         colLabel = function(c) return (c - 1) % 6 == 0 and ("%02d"):format(c - 1) or nil end,
+        rowTip = function(row) return heatSum(r.heat.cells, row, nil) end,
+        colTip = function(c) return heatSum(r.heat.cells, nil, c - 1) end,
         info = function(row, c, n)
             return { I.WEEKDAYS[row] .. " " .. I.HourLabel(c - 1),
                 NS.Tip.Fact(L["Sightings"], tostring(n)) }
@@ -602,6 +622,7 @@ NS.MainWindow.RegisterTab(TAB, {
     build = IT.Build,
     refresh = IT.Refresh,
     footer = function() return IT.FooterText() end,
+    footerTip = IT.FooterTip,
     wide = true,
 })
 

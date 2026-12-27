@@ -354,7 +354,7 @@ local function grouped(rows, g)
     table.sort(names, function(a, b) return a:lower() < b:lower() end)
     local out = {}
     local function add(label, list)
-        out[#out + 1] = { kind = "group", label = ("%s (%d)"):format(label, #list) }
+        out[#out + 1] = { kind = "group", label = ("%s (%d)"):format(label, #list), name = label, n = #list }
         for _, r in ipairs(list) do out[#out + 1] = { kind = "row", row = r } end
     end
     for _, name in ipairs(names) do add(name, byName[name]) end
@@ -363,7 +363,7 @@ local function grouped(rows, g)
 end
 
 --- The display items for the results now: `{ kind = "row", row }` and, when grouped, `{ kind =
---- "group", label }` heads. Each row is a copy of the runner's with `seen`, `new` and `info` set (SEEN, INFO). Also
+--- "group", label, name, n }` heads. Each row is a copy of the runner's with `seen`, `new` and `info` set (SEEN, INFO). Also
 --- answers the rows shown, the results in all and how many of the shown are new.
 --- @return table items, number shown, number total, number new
 function ST.View()
@@ -508,6 +508,15 @@ function ST.FooterText(shown, total)
     if shown < total then return L["%d of %d people shown"]:format(shown, total) end
     if total == 1 then return L["1 person found"] end
     return L["%d people found"]:format(total)
+end
+
+--- What the footer's lines are, by side (MainWindow's footerTip).
+--- @param side string "left" or "right"
+--- @return string
+function ST.FooterTip(side)
+    if side == "right" then return L["People shown here you had not seen before this search."] end
+    if NS.WhoRunner.IsIdle() then return L["How many searches you have saved."] end
+    return L["The people this search found. A filter hides those who do not match it."]
 end
 
 --- The footer's right line: how many of the shown are new, "" for none or on the start page.
@@ -709,13 +718,13 @@ local function filterRows()
         return not filters.noGuild and filters.guild == v
     end)
     table.insert(guilds, 2, { label = L["No guild"], radio = true, selected = filters.noGuild == true,
-        onClick = function() ST.SetFilter("noGuild", true) end })
+        tooltip = NS.FilterBar.NO_GUILD_TIP, onClick = function() ST.SetFilter("noGuild", true) end })
     rows[#rows + 1] = { label = L["Guild"], submenu = guilds }
     rows[#rows + 1] = { label = L["Times seen"], submenu = choiceRows("seen", SEEN_STEPS, ST.SeenLabel) }
     rows[#rows + 1] = { label = L["Inspected"], submenu = choiceRows("info", { "yes", "no" }, ST.InfoLabel) }
     rows[#rows + 1] = { divider = true }
     rows[#rows + 1] = { label = L["Clear filters"], disabled = next(filters) == nil,
-        tooltip = next(filters) == nil and L["No filter is on."] or nil,
+        tooltip = next(filters) == nil and L["No filter is on."] or L["Take every filter off and show all the results again."],
         onClick = function() ST.ClearFilters() end }
     return rows
 end
@@ -724,7 +733,7 @@ local function groupRows()
     local rows = {}
     for _, g in ipairs(ST.GROUPS) do
         rows[#rows + 1] = { label = GROUP_LABEL[g], radio = true, selected = ST.GroupBy() == g,
-            onClick = function() ST.SetGroupBy(g) end }
+            tooltip = NS.FilterBar.GroupTip(g), onClick = function() ST.SetGroupBy(g) end }
     end
     return rows
 end
@@ -829,6 +838,12 @@ local function fillOf(frame, layer, token)
     return t
 end
 
+-- The line's words, uncut, and how much of the search is done.
+local function progressTip(pane)
+    local share = pane.track.share or 0
+    return NS.Tip.List(pane.progress:GetText(), NS.Tip.Fact(L["Done"], share > 0 and L["%d%%"]:format(share * 100 + 0.5) or nil))
+end
+
 local function buildProgress(pane)
     local line = CreateFrame("Frame", nil, pane.results)
     line:SetPoint("TOPLEFT", pane.results, "TOPLEFT", 0, 0)
@@ -847,12 +862,13 @@ local function buildProgress(pane)
     NS.Skin.Font(fs)
     NS.Skin.Text(fs, "text.accent")
     pane.progress, pane.progressLine = fs, line
-    -- a line longer than its room, read whole
-    NS.Tip.Attach(line, function() return fs:GetText() end, nil, "chrome")
+    NS.Tip.Attach(line, function() return progressTip(pane) end, nil, "chrome")
     local track = CreateFrame("Frame", nil, line)
     track:SetPoint("TOPLEFT", line, "BOTTOMLEFT", 0, -2)
     track:SetPoint("TOPRIGHT", line, "BOTTOMRIGHT", 0, -2)
     track:SetHeight(ST.TRACK_H)
+    track:SetHitRectInsets(0, 0, -2, -3)   -- a thin bar, easier to point at
+    NS.Tip.Attach(track, function() return progressTip(pane) end, nil, "chrome")
     fillOf(track, "BACKGROUND", "divider"):SetAllPoints(track)
     track.fill = fillOf(track, "ARTWORK", "text.accent")
     track.fill:SetPoint("TOPLEFT", track, "TOPLEFT", 0, 0)
@@ -938,19 +954,26 @@ local function rowState(row)
         selected = key ~= nil and key == NS.MainWindow.CardKey() }
 end
 
--- A row's tooltip: how old their inspect is, your rating of them, and what a click does.
+local function seenText(r) return r.new and L["new"] or L["%d×"]:format(r.seen) end
+
+-- A row's tooltip: every cell in full, how old their inspect is, your rating of them, and what a click does. A heading's:
+-- how many are under it.
 local function rowTip(row)
-    local it = row.item
-    if not (it and it.kind == "row") then return nil end
-    local p = NS.Store.Person(it.row.key)
-    local age = it.row.info and p and p.inspect and NS.CardData.Age(p.inspect.t)
-    return NS.Tip.List(NS.Tip.Fact(L["Inspected"], age or nil), NS.Stars.Line(NS.Store.RatingOf(p)),
-        NS.Tip.Hint(L["Click to see their card."]))
+    local it, Fact = row.item, NS.Tip.Fact
+    if not it then return nil end
+    if it.kind ~= "row" then return { Fact(L["People shown"], tostring(it.n)) } end
+    local r, p = it.row, NS.Store.Person(it.row.key)
+    local age = r.info and p and p.inspect and NS.CardData.Age(p.inspect.t)
+    return NS.Tip.List(Fact(L["Level"], r.level and tostring(r.level)), Fact(L["Race"], r.race),
+        Fact(L["Class"], r.class, NS.Tip.Class(r.classToken)), Fact(L["Guild"], r.guild), Fact(L["Zone"], r.zone),
+        Fact(L["Seen"], seenText(r), r.new and "sem.good" or nil), Fact(L["Inspected"], age or nil),
+        NS.Stars.Line(NS.Store.RatingOf(p)), NS.Tip.Hint(L["Click to see their card."]))
 end
 
 local function rowTipTitle(row)
     local it = row.item
-    return it and it.kind == "row" and NS.Tip.Person(it.row.name or "", it.row.classToken) or nil
+    if not it then return nil end
+    return it.kind == "row" and NS.Tip.Person(it.row.name or "", it.row.classToken) or it.name
 end
 
 local function createRow(pane)
@@ -1017,7 +1040,7 @@ local function bindPerson(row, r)
     end
     c.guild:SetText(r.guild or "")
     c.zone:SetText(r.zone or "")
-    c.seen:SetText(r.new and L["new"] or L["%d×"]:format(r.seen))
+    c.seen:SetText(seenText(r))
     c.seen:SetTextColor(NS.SkinColor(r.new and "sem.good" or "text.body"))
     row.info:SetShown(r.info == true)
 end
@@ -1282,6 +1305,7 @@ NS.MainWindow.RegisterTab("search", {
     build = ST.Build,
     refresh = ST.Refresh,
     footer = function(pane) return ST.FooterText(pane.shown, pane.total), ST.FooterRight(pane.fresh) end,
+    footerTip = ST.FooterTip,
     pick = pickText,
     detail = {
         build = function(host) NS.SavedDetail.Build(host) end,

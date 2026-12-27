@@ -229,7 +229,11 @@ local function createRow(row)
     row:SetScript("OnClick", function(self) if self.key then NS.MainWindow.ShowCard(self.key) end end)
     row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(self)) end)
     row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self)) end)
-    NS.Tip.Attach(row, L["Click to see their card."])
+    NS.Tip.Attach(row, function(self)
+        local lines = self.key and NS.Shared.PersonLines(NS.Store.Person(self.key) or {}) or {}
+        lines[#lines + 1] = NS.Tip.Hint(L["Click to see their card."])
+        return lines
+    end, function(self) return self.key and NS.Tip.Person(NS.Saved.NameOf(self.key), (NS.Store.Person(self.key) or {}).class) end)
 end
 
 local function bindRow(host)
@@ -270,6 +274,19 @@ local function option(host, key, label, tip)
     end, { tip = tip })
 end
 
+-- How many queries the last run of `e` took when that was more than its terms, or nil.
+local function splitInto(e)
+    return e.queries and e.queries > #e.terms and not NS.Saved.IsElsewhere(e) and e.queries or nil
+end
+
+-- The line under the name, uncut, and why a run took more than one /who.
+local function subTip()
+    local e = entry()
+    local n = e and splitInto(e)
+    return e and NS.Tip.List(L["What this search looks for."], NS.Tip.Line(NS.Saved.WhatText(e)),
+        n and NS.Tip.Line(L["One /who reply holds 50 players at most, so the last run sent %d smaller searches."]:format(n)))
+end
+
 --- Build the detail into the right pane's host (MainWindow's detail build).
 --- @param host table
 function D.Build(host)
@@ -280,6 +297,8 @@ function D.Build(host)
     host.sub:SetPoint("TOPLEFT", host.title, "BOTTOMLEFT", 0, -SMALL)
     host.sub:SetPoint("TOPRIGHT", host.title, "BOTTOMRIGHT", 0, -SMALL)
     host.sub:SetWordWrap(true)
+    NS.UI.HoverText(host, host.title, L["The name of this saved search. Edit changes it."], function() return host.title:GetText() end)
+    NS.UI.HoverText(host, host.sub, subTip)
     buildButtons(host)
     buildStats(host)
     host.note = text(host, "GameFontHighlightSmall", "text.muted")
@@ -303,9 +322,8 @@ end
 
 -- The line under the name: what it finds, and how many queries the last run took when it was split.
 local function subLine(e)
-    local s = NS.Saved.WhatText(e)
-    if e.queries and e.queries > #e.terms and not NS.Saved.IsElsewhere(e) then s = s .. " · " .. L["split into %d searches"]:format(e.queries) end
-    return s
+    local s, n = NS.Saved.WhatText(e), splitInto(e)
+    return n and s .. " · " .. L["split into %d searches"]:format(n) or s
 end
 
 -- The options hang under the last part on show above them.

@@ -142,7 +142,7 @@ test("summary_tags: a tag is added on the row and removed by its chip, a role's 
     assertEqual(NS.Tip.Read(r.tags.chips[1]), "Added from the role they had.\nClick to remove it, and it stays off.")
     -- red under: "58 Warrior · <Night Watch>" once more, and a name in the title's gold
     local who, title = NS.Tip.Read(r.name)
-    assertEqual(who, "Level: 58\nClass: " .. NS.Compat.ClassName("WARRIOR") .. "\nGuild: Night Watch\nClick to open their card.")
+    assertEqual(who, "Level: 58\nClass: " .. NS.Compat.ClassName("WARRIOR") .. "\nGuild: Night Watch\nZone: Orgrimmar\nClick to open their card.")
     assertEqual(title, NS.Tip.Person(r.name.text:GetText(), "WARRIOR"))
     click(r.addTag)
     assertTrue(r.tagLine:IsShown())

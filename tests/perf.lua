@@ -50,9 +50,11 @@ NS.addon:OnEnable()
 -- reportDiagnostics: the nearby inspects and statistics lines (68176 / 68187).
 -- windowRepaint and windowFold re-pinned 2026-12-27 (feedback 4): NS.WhoRunner.State() passed 16 fields with the
 -- wait, the guild list and the missing parts, and Lua then makes its table 640 bytes larger (2480 and 3184).
+-- windowOpen re-pinned 2026-12-27 (feedback 6, every piece of data has a tooltip): a hover over each footer line, each table's
+-- count and the search's bar, and each filter choice's words (1370277 / 1428725 bytes, 448 / 440 calls). A repaint is as it was.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 1398000, api = 453 } })
+B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 1457300, api = 457 } })
 B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 2600, api = 1 } })
 B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 3300, api = 3 } })
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2359500, api = 1476 } })

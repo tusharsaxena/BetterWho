@@ -243,6 +243,7 @@ Kit.run{
         "test_reads",
         "test_saved",
         "test_tips",
+        "test_tips_data",
         "test_compat",
         "test_compat_inspect",
         "test_sim",

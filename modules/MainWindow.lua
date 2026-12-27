@@ -14,7 +14,7 @@ local _, NS = ...
 -- (a tab's own right-pane view, built on demand).
 --
 -- THE TAB BODIES register here (MainWindow.RegisterTab), each `{ build(pane), refresh(pane),
--- footer(pane)|nil, detail = { build(host), refresh(host), clear()|nil, has()|nil }|nil, wide|nil, pick|nil }`:
+-- footer(pane)|nil, footerTip(side)|nil, detail = { build(host), refresh(host), clear()|nil, has()|nil }|nil, wide|nil, pick|nil }`:
 -- built on the tab's first show, refreshed on every paint while it is the active tab. `footer` answers the footer's status line while
 -- the tab is active (the Search tab's "143 people found"), and may answer a second string for the
 -- footer's right line (the History tab's database size); a tab without one leaves both lines empty. A
@@ -103,7 +103,8 @@ function MW.CardKey() return cardKey end
 
 --- Keep a tab's body (see the header).
 --- @param key string one of MW.TABS
---- @param spec table { build = fn(pane), refresh = fn(pane), footer = fn(pane)|nil,
+--- @param spec table { build = fn(pane), refresh = fn(pane), footer = fn(pane)|nil, footerTip = fn(side)|nil (what the
+---   footer's "left" or "right" line is, its tooltip; nil for none now),
 ---   detail = { build, refresh, clear = fn()|nil, has = fn() -> boolean|nil }|nil, wide = true|nil (no
 ---   right pane), pick = string|fn() -> string|nil (the empty right pane's text) }
 function MW.RegisterTab(key, spec)
@@ -161,6 +162,16 @@ local function fill(child, host)
     child:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
 end
 
+-- The hovers over the footer's two lines: the active tab says what they are.
+local function hoverFooter(foot)
+    for _, side in ipairs({ "left", "right" }) do
+        NS.UI.HoverText(foot, foot[side], function()
+            local spec = tabSpecs[MW.ActiveTab()]
+            return spec and spec.footerTip and spec.footerTip(side)
+        end, nil, "chrome")
+    end
+end
+
 --- Build the strip, the panes and the card host into the shell's frame `f` (modules/Window.lua's
 --- build): the strip hangs from `f.top` (which follows the mode strips), the panes fill down to the
 --- footer `f.foot`.
@@ -193,6 +204,7 @@ function MW.Build(f)
     fill(card, split.right)
     card.placeholder = NS.UI.PickText(card, pickText(MW.ActiveTab()))
     f.cardHost, f.details = card, {}
+    hoverFooter(f.foot)
 end
 
 -- ── the paint ───────────────────────────────────────────────────────────────────────────────

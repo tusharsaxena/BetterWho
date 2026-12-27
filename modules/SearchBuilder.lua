@@ -372,14 +372,19 @@ function B.Pick(key, value)
     paintText()
 end
 
+-- What the first two rows of a picker's menu do.
+local ANY_TIP = { class = L["Search for any class."], race = L["Search for any race."] }
+local MINE_TIP = { class = L["The class of the character you are on, at each run."],
+    race = L["The race of the character you are on, at each run."] }
+
 local function pickRows(key, any, names, colorOf)
-    local now = state[key]
-    local rows = { { label = any, radio = true, selected = now == nil, onClick = function() B.Pick(key, nil) end },
+    local now, only = state[key], NS.FilterBar.LabelTip(L["Search only for %s players."])
+    local rows = { { label = any, radio = true, selected = now == nil, tooltip = ANY_TIP[key], onClick = function() B.Pick(key, nil) end },
         { label = mineLabel(key), radio = true, selected = isMine(key),
-            onClick = function() B.Pick(key, MINE[key].word) end } }
+            tooltip = MINE_TIP[key], onClick = function() B.Pick(key, MINE[key].word) end } }
     for _, name in ipairs(names) do
         rows[#rows + 1] = { label = name, radio = true, selected = now ~= nil and now:lower() == name:lower(),
-            color = colorOf and colorOf(name) or nil, onClick = function() B.Pick(key, name) end }
+            color = colorOf and colorOf(name) or nil, tooltip = only, onClick = function() B.Pick(key, name) end }
     end
     return rows
 end
@@ -597,6 +602,12 @@ local function buildRows()
     frame.sends:SetPoint("BOTTOMRIGHT", sends, "BOTTOMRIGHT", 0, 0)
     frame.sends:SetJustifyV("MIDDLE")
     frame.sends:SetWordWrap(true)
+    -- a form that is empty or cannot run has its reason there, and nothing to say about it
+    NS.UI.HoverText(sends, frame.sends, function()
+        local words, why = asSent()
+        if words == "" or why then return nil end
+        return { L["Your search as /who gets it. $words$ are filled in with your own."], NS.Tip.Line(words) }
+    end, nil, "chrome")
     boxRow("saveAs", L["Save as"], { tip = L["The name it has in your saved searches."] })
     buttonRow()
 end
