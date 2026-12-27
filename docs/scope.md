@@ -13,7 +13,7 @@ Better Who is a better `/who`. Three questions, one window:
   the open world (nameplates, target, mouseover, the group), one sighting per player per zone per hour
   (BW-STORE, BW-CAPTURE; in a capital city only a player looked up counts unless the player asks for more), with the groups you shared (BW-GROUPS) and the last inspect (BW-INSPECT). A unit in
   sight also gives its title, guild rank and faction; an inspect the gear, each talent's rank, the PvP figures
-  and the statistics the game lets players compare (gold, kills, battlegrounds, boss kills), of the target, the group and, when nothing else waits, the players nearby. The
+  and the statistics the game lets players compare (gold, kills, battlegrounds, boss kills; on WoW Forever also reputation, epic items, mounts and pets), of the target, the group and, when nothing else waits, the players nearby. The
   History tab lists it, one row a player (BW-HIST).
 - **What do I know about them?** The character card (BW-CARD) and the full card opened from a
   shift-clicked name, a player menu or a Group Finder applicant (BW-POPUP, BW-HOOKS), with one to five stars, notes and
