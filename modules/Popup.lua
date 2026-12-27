@@ -5,7 +5,7 @@ local _, NS = ...
 -- the player menus, Retail's applicant look-up button) and by the full card's Pop out. It shows the full
 -- card's own sections in the same order (modules/CardSections.lua over modules/CardData.lua's model); its
 -- buttons are Open full card (which shows the full card in the main window and closes the popup), Whisper,
--- Invite and More. What is not known is left out, and the height follows what is there, up to the
+-- Invite, Rescan and More. What is not known is left out, and the height follows what is there, up to the
 -- screen's: a taller card scrolls with the mouse wheel.
 --
 -- A STRANGER (RF1). A key the store has never seen still opens the popup: the name from the key and
@@ -93,7 +93,7 @@ local function buildBody(f)
     f.body, f.scroller = body, CV.Scroller(body)
     f.scroller.content:SetWidth(BODY_W)
     CS.Build(f, f.scroller.content, { owner = Popup,
-        actions = { "open", "whisper", "invite", "more" }, shortForm = SHORT_FORM,
+        actions = { "open", "whisper", "invite", "rescan", "more" }, shortForm = SHORT_FORM,
         key = function() return shownKey end, onOpen = openInMain })
     f.note, f.actions = f.sections.note, f.sections.actions
 end

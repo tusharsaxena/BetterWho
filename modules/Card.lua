@@ -17,7 +17,8 @@ local addonName, NS = ...
 -- player's own tags, or on a role's, removes it, as its tooltip says.
 --
 -- THE ACTIONS, built for both cards by Card.BuildActions. Whisper opens the chat box with the whisper
--- ready (never sends), Invite and Add friend act at once, and More opens Ignore, Inspect (only when the
+-- ready (never sends), Invite and Add friend act at once, Rescan inspects the person again (gear, talents,
+-- PvP figures and statistics, however new the ones shown are) or says in chat why it cannot, and More opens Ignore, Inspect (only when the
 -- person is a unit the client can inspect now: the target, focus, mouseover or a group member;
 -- NS.Inspect.Request, manual), Copy name, Copy talent loadout (Retail, when the inspect cache holds one) and
 -- Forget player, which asks first (BETTERWHO_FORGET); for someone the store has no record of, Ignore and
@@ -139,6 +140,22 @@ local RUN = {
         local ok, unit = canInspect(key)
         return ok and NS.Inspect.Request(unit, true) ~= nil
     end,
+    rescan  = function(key)
+        local ok, unit = canInspect(key)
+        local p = NS.Store.Person(key)
+        local name = p and p.name or CD.ChatName(key) or key
+        if not (ok and NS.Compat.InInspectRange(unit)) then
+            NS.Print(L["Target %s up close to rescan them."]:format(name))
+            return false
+        end
+        if NS.Inspect.Request(unit, true) ~= "queued" then
+            NS.Print(L["%s cannot be rescanned."]:format(name))
+            return false
+        end
+        NS.Print((NS.Compat.InCombatLockdown() and L["%s is rescanned when the fight ends, if still close by."]
+            or L["Rescanning %s."]):format(name))
+        return true
+    end,
     forget  = function(key)
         askedRoot = NS.Store.SavedSearches()
         StaticPopup_Show("BETTERWHO_FORGET", CD.ChatName(key) or key, nil, key)
@@ -149,7 +166,7 @@ local RUN = {
 -- The actions that reach another player: refused on a sample person in test mode (NS.TestData.Refused).
 local OUTWARD = { whisper = true, invite = true, friend = true, ignore = true }
 
---- Run one of the card's actions on `key`: whisper, invite, friend, ignore, copy, talents, inspect or
+--- Run one of the card's actions on `key`: whisper, invite, friend, ignore, copy, talents, inspect, rescan or
 --- forget. Answers whether it acted (forget: whether it asked).
 --- @param action string
 --- @param key string
@@ -210,12 +227,15 @@ local ACTION = {
     end },
     invite  = { 52, L["Invite"], function() return L["Invite to your group"] end },
     friend  = { 74, L["Add friend"], function() return L["Add to your friends list"] end },
+    rescan  = { 58, L["Rescan"], function()
+        return L["Inspect them again: gear, talents, PvP and statistics. They have to be your target or in your group, and close by."]
+    end },
     more    = { 44, L["More"], function(key)
         return NS.Store.Person(key) and L["Ignore, inspect, copy name, forget"] or L["Ignore, copy name"]
     end },
 }
 
---- The row of actions `ids` (of open, whisper, invite, friend and more, the first the primary button) on
+--- The row of actions `ids` (of open, whisper, invite, friend, rescan and more, the first the primary button) on
 --- the person `keyOf()` answers at the click. `onOpen(key)` is Open full card's.
 --- @param parent table
 --- @param ids string[]
@@ -245,22 +265,24 @@ function Card.BuildActions(parent, ids, keyOf, onOpen)
     return part
 end
 
---- Lay the row out without the ids in `skip`. Answers its height.
+--- Lay the row out without the ids in `skip`, on as many lines as `width` asks for. Answers its height.
 --- @param part table
 --- @param skip table|nil { [id] = true }
+--- @param width number
 --- @return number
-function Card.PaintActions(part, skip)
-    local x = PAD
+function Card.PaintActions(part, skip, width)
+    local x, y = PAD, GAP
     for _, id in ipairs(part.ids) do
         local b, on = part.buttons[id], not (skip and skip[id])
         b:SetShown(on)
         if on then
+            if x > PAD and x + ACTION[id][1] > width then x, y = PAD, y + BTN_H + 4 end
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", part, "TOPLEFT", x, -GAP)
+            b:SetPoint("TOPLEFT", part, "TOPLEFT", x, -y)
             x = x + ACTION[id][1] + 4
         end
     end
-    return GAP + BTN_H + PAD
+    return y + BTN_H + PAD
 end
 
 -- ── the line that adds a tag ────────────────────────────────────────────────────────────────
@@ -338,7 +360,7 @@ function Card.Build(host)
     card.scroller = CV.Scroller(host)
     card.scroll, card.content = card.scroller.scroll, card.scroller.content
     card.content:SetWidth(NS.Constants.WINDOW.CARD_W)
-    CS.Build(card, card.content, { owner = NS.Window, actions = { "whisper", "invite", "friend", "more" },
+    CS.Build(card, card.content, { owner = NS.Window, actions = { "whisper", "invite", "friend", "rescan", "more" },
         key = function() return card.key end, onPopOut = function(key) NS.Popup.Show(key) end })
     buildAddTag(card)
     host.card = card

@@ -107,7 +107,7 @@ test("popup_full_facts: a known player's popup shows the figures, the gear, the 
     assertEqual(f.sections.gear.aside:GetText(), "inspected 2 d ago")
     assertTrue(f.sections.whereabouts:IsShown())
     assertEqual(f.note.box:GetText(), "Good kicks, but bailed at Rend")
-    for _, id in ipairs({ "open", "whisper", "invite", "more" }) do
+    for _, id in ipairs({ "open", "whisper", "invite", "rescan", "more" }) do
         local b = f.actions.buttons[id]
         assertTrue(b:IsShown() and NS.Tip.Read(b) ~= nil, id .. " with a tooltip")
     end

@@ -77,8 +77,8 @@ end
 
 function PAINT.note(sec, s, _, key) return CV.PaintNote(sec, key, s.text) end
 
-function PAINT.actions(sec, _, _, _, card)
-    return NS.Card.PaintActions(sec, card.shortForm and card.model.stranger and card.shortForm or nil)
+function PAINT.actions(sec, _, width, _, card)
+    return NS.Card.PaintActions(sec, card.shortForm and card.model.stranger and card.shortForm or nil, width)
 end
 
 -- ── build and paint ─────────────────────────────────────────────────────────────────────────

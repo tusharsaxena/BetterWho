@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..33 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions |
+| CARD-1..34 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions |
 | HIST-1..20 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too) |
 | INS-1..13 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
@@ -36,7 +36,7 @@ theme, and a retired number is never reused.
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..31 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..4 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand |
-| POPUP-1..10 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
+| POPUP-1..11 | Popup card | Both | A known player's popup, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
 | UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
@@ -653,6 +653,13 @@ theme, and a retired number is never reused.
 - **Expect:** Professions stands over Statistics: Primary and Secondary, each on one line, the highest skill first, cut with an ellipsis when too long. The hover names all of them, and for the primary ones says a profession they gave up may still be listed. A line with nothing is left out, and with neither the section is too.
 - **Result:**
 
+### CARD-34
+
+- **Client:** Both
+- **Do:** Target a player up close, open their full card and press Rescan. Press it with nobody targeted, with them far away, and in combat. Drag the divider until the card is at its narrowest.
+- **Expect:** Up close, chat says they are being rescanned, and changed gear, talents and statistics show within seconds even when the last inspect was a moment ago. With nobody targeted or too far away, chat says to target them up close. In combat it says it waits for the end of the fight, and it does. At its narrowest the card puts the last button on a second line, none cut.
+- **Result:**
+
 ## History tab
 
 ### HIST-1
@@ -777,7 +784,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Pick a player, then scroll, sort and group the list. Look at Search and Guilds with a row picked too, in both skins.
-- **Expect:** The picked row alone has a black ground with an outline in the accent color and a thick left edge, its class color still readable. A group head never has it.
+- **Expect:** The picked row alone has a black ground with an outline in the accent color, one screen pixel on all four sides, its class color still readable. It stays one pixel at another Scale (General) and wherever the row stands. A group head never has it.
 - **Result:**
 
 ### HIST-18
@@ -2154,6 +2161,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Pop a card out and give stars on the popup, with the full card still open. Then do it on the popup of someone you have never seen.
 - **Expect:** Both cards show the same stars at once. The stranger keeps theirs after a `/reload`.
+- **Result:**
+
+### POPUP-11
+
+- **Client:** Both
+- **Do:** Open a player's popup card and press Rescan while they are your target up close.
+- **Expect:** Rescan stands before More, on the same line as the other buttons. The figures are read again.
 - **Result:**
 
 ## Popup hooks
