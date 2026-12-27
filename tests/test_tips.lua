@@ -472,22 +472,9 @@ end)
 
 -- ── one style (BetterWho feedback 5): a fact, a point, a line, a hint ───────────────────────
 
--- A test body of `fn(drawn)`: `drawn(frame)` hovers it and answers the lines the library was handed, its title too.
-local function styled(fn)
-    return function()
-        local lib = T.mocks.LibStub("LibKa0s-Tooltip-1.0")
-        local real, got = lib.ShowLines, nil
-        lib.ShowLines = function(_, title, lines) got = { title = title, lines = lines } end
-        local ok, err = pcall(fn, function(frame)
-            got = nil
-            frame:__fire("OnEnter")
-            frame:__fire("OnLeave")
-            return got and got.lines, got and got.title
-        end)
-        lib.ShowLines = real
-        if not ok then error(err, 0) end
-    end
-end
+local tipLines = dofile("tests/tip_lines.lua")
+local function drawn(f) return tipLines(T.mocks, f) end
+local function code(token) return tipLines.code(T.NS, token) end
 
 local function tipped(text, title)
     local f = T.mocks.CreateFrame("Frame", nil, T.mocks.UIParent)
@@ -495,13 +482,7 @@ local function tipped(text, title)
     return f
 end
 
--- The skin's `token` as the markup in front of colored words.
-local function code(token)
-    local r, g, b = T.NS.SkinColor(token)
-    return ("|cff%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
-end
-
-test("tips_style: a fact is a bullet with a gold label, a point is under it, a hint is last, apart and muted", styled(function(drawn)
+test("tips_style: a fact is a bullet with a gold label, a point is under it, a hint is last, apart and muted", function()
     local Tip = T.NS.Tip
     local f = tipped(function() return Tip.List(Tip.Fact("Race", "Gnome"), Tip.Fact("Guild", ""), Tip.Fact("Source", "Nameplate", "sem.info"),
         Tip.Line("Leveled up", "sem.good"), Tip.Head("Most killed"), Tip.Point("Arugal: 3"), Tip.Hint("Click it.")) end, "Someone")
@@ -521,9 +502,9 @@ test("tips_style: a fact is a bullet with a gold label, a point is under it, a h
     assertEqual(lines[7].token, "gtip.muted")
     assertEqual((Tip.Read(f)), "Race: Gnome\nSource: Nameplate\nLeveled up\nMost killed:\nArugal: 3\nClick it.", "plain for a reader")
     for _, l in ipairs(lines) do T.kit.assertGlyphSafe(type(l) == "table" and l[1] or l, "a tooltip's line") end
-end))
+end)
 
-test("tips_style: a sentence alone stays a sentence, and an empty list shows nothing", styled(function(drawn)
+test("tips_style: a sentence alone stays a sentence, and an empty list shows nothing", function()
     local Tip = T.NS.Tip
     assertEqual(drawn(tipped("What it does."))[1], "What it does.")
     -- red under: a gap over the only line, or that line muted
@@ -535,9 +516,9 @@ test("tips_style: a sentence alone stays a sentence, and an empty list shows not
     -- a list can bring its own title
     local _, title = drawn(tipped({ title = "Warsong Gulch", Tip.Fact("Won", "3") }))
     assertEqual(title, "Warsong Gulch")
-end))
+end)
 
-test("tips_style: a long value goes on under its own words, not under the bullet", styled(function(drawn)
+test("tips_style: a long value goes on under its own words, not under the bullet", function()
     local Tip = T.NS.Tip
     local names = {}
     for i = 1, 12 do names[i] = "|cff00ff00First Sample" .. i .. "|r" end
@@ -553,9 +534,9 @@ test("tips_style: a long value goes on under its own words, not under the bullet
     assertTrue(rows > 1 and rows < 8, rows .. " rows")
     -- a word with nowhere to break is left to the client
     assertEqual(drawn(tipped({ Tip.Fact("Text", ("x"):rep(90)) }))[1].wrap, true)
-end))
+end)
 
-test("tips_style: the colors are the skin's at the hover, and a name's its class's", styled(function(drawn)
+test("tips_style: the colors are the skin's at the hover, and a name's its class's", function()
     local NS, Tip = T.NS, T.NS.Tip
     local f = tipped({ Tip.Fact("Race", "Gnome") })
     local real, first = NS.SkinColor, drawn(f)[1][1]
@@ -571,4 +552,4 @@ test("tips_style: the colors are the skin's at the hover, and a name's its class
     local r, g, b = NS.Compat.ClassColor("MAGE")
     assertEqual(Tip.Person("Pom", "MAGE"), r and NS.FilterBar.Tint("Pom", r, g, b) or "Pom")
     assertEqual(Tip.Person("Pom", nil), "Pom")
-end))
+end)

@@ -2,6 +2,7 @@
 -- and its counts, the "left" rule, the No guild recruiting view (its filters, the contacted mark) and its
 -- Whisper and Guild invite, which never send anything by themselves; the tab's drawing and /who all of.
 local T = _G.BW_TEST
+local tipLines = dofile("tests/tip_lines.lua")
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
@@ -681,14 +682,14 @@ test("guilds: the class mix names each class with its count and share, on the ba
     local d = GT.Drawn().detail
     local druid = NS.Compat.ClassName("DRUID")
     local text, title = NS.Tip.Read(d.mixBars[1])
-    assertEqual(title, druid)
-    assertEqual(text, "1 of 3 members seen (33%)")
+    assertEqual(title, NS.Tip.Person(druid, "DRUID"), "in its color")
+    assertEqual(text, "Members seen: 1 of 3 (33%)")
     local code = "|cffff801a"
     local words = d.mixText:GetText()
     assertEqual(words:sub(1, #code + #druid + 4), code .. druid .. " 1|r", "in the class's color")
     assertEqual(select(2, words:gsub("|r", "")), 3, "every class in it")
     d.mixBars[1].n, d.mixBars[1].seen = 1, 900
-    assertEqual((NS.Tip.Read(d.mixBars[1])), "1 of 900 members seen (under 1%)", "never 0%")
+    assertEqual((NS.Tip.Read(d.mixBars[1])), "Members seen: 1 of 900 (under 1%)", "never 0%")
 end))
 
 test("guilds: names wear their class color, in the recruits and in a guild's members", withClassColors(function()
@@ -798,6 +799,12 @@ test("guilds: every control says what it does, and a row what its cells had no r
         GT.SetRecruitFilter("class", "WARRIOR")
         assertTrue(NS.Tip.Read(v.class):find(NS.Compat.ClassName("WARRIOR"), 1, true) ~= nil,
             "the classes the label has no room for")
+        -- red under: a member's tooltip with no title in their color, or the picked classes with no label
+        lib.ShowLines = realShow
+        assertTrue(tipLines.at(tipLines(M, v.class), "Picked:") ~= nil)
+        local it = d.rows[1].item
+        assertEqual(select(2, NS.Tip.Read(d.rows[1])), NS.Tip.Person(it.name, it.class))
+        assertEqual(tipLines.at(tipLines(M, d.rows[1]), "Click to open their card.").token, "gtip.muted", "under the rating")
     end)
     lib.ShowLines = realShow
     if not ok then error(err, 0) end

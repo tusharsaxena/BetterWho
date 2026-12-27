@@ -934,23 +934,30 @@ end
 
 -- ── the inspect ─────────────────────────────────────────────────────────────────────────────
 
---- What is known of an inspected `person` and since when, in one line: "Inspected 26-Dec-2026: gear,
---- item level 62, talents, PvP, statistics". Nil without an inspect.
+-- Add to `out` one point with those of the parts given that there are: each { there, words, words after another }.
+local function addPoint(out, ...)
+    local parts = {}
+    for i = 1, select("#", ...) do
+        local part = (select(i, ...))
+        if part[1] then parts[#parts + 1] = part[parts[1] and 3 or 2] end
+    end
+    if parts[1] then out[#out + 1] = NS.Tip.Point(table.concat(parts, ", ")) end
+end
+
+--- What is known of an inspected `person` and since when, as a tooltip's lines (NS.Tip): "Inspected: 26 Dec 2026", under
+--- it "Gear, item level 62" and "Talents, PvP, statistics". Nil without an inspect.
 --- @param person table|nil
---- @return string|nil
-function HV.InfoText(person)
+--- @return table[]|nil
+function HV.InfoLines(person)
     local ins = person and person.inspect
     if not ins then return nil end
-    local parts = {}
-    local function add(has, words) if has then parts[#parts + 1] = words end end
-    add(ins.items and next(ins.items) ~= nil, L["gear"])
-    add(ins.ilvl, L["item level %d"]:format(math.floor((ins.ilvl or 0) + 0.5)))
-    add(ins.trees or ins.talents, L["talents"])
-    add(ins.pvp, L["PvP"])
-    add(person.stats, L["statistics"])
-    local when = ins.t and day(ins.t) or L["Unknown"]
-    if #parts == 0 then return L["Inspected %s"]:format(when) end
-    return L["Inspected %s: %s"]:format(when, table.concat(parts, ", "))
+    local out = { NS.Tip.Fact(L["Inspected"], ins.t and date("%d %b %Y", ins.t) or L["Unknown"]) }
+    local ilvl = math.floor((ins.ilvl or 0) + 0.5)
+    addPoint(out, { ins.items and next(ins.items) ~= nil, L["Gear"], L["Gear"] },
+        { ins.ilvl, L["Item level %d"]:format(ilvl), L["item level %d"]:format(ilvl) })
+    addPoint(out, { ins.trees or ins.talents, L["Talents"], L["Talents"] }, { ins.pvp, L["PvP"], L["PvP"] },
+        { person.stats, L["Statistics"], L["statistics"] })
+    return out
 end
 
 -- ── the export ───────────────────────────────────────────────────────────────────────────────

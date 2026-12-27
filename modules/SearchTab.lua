@@ -89,7 +89,7 @@ local NAME_SHARE, NAME_PAD = 0.45, 6   -- the name's largest share of the room, 
 -- leave. `desc` sorts the largest first on the first click.
 ST.COLUMNS = {
     { key = "name",  label = L["Name"],  measured = true,
-        tip = L["The player, in their class's color. Click a header to sort, again to turn it round."] },
+        tip = L["The player, in their class's color."] },
     { key = "level", label = L["Lvl"],   width = 34, justify = "RIGHT",
         tip = L["Their level."] },
     { key = "race",  label = L["Race"],  width = 78,
@@ -769,6 +769,14 @@ local function barButton(pane, key, text, onClick, tip)
     pane[key] = NS.UI.Button(pane.bar, width, text, onClick, { height = ST.BAR_H - 2, tip = tip, tipPlace = "chrome" })
 end
 
+-- The box's tooltip: what can be typed, a fact for each part of the /who syntax.
+local function syntaxTip()
+    local Fact = NS.Tip.Fact
+    return { L["Type a name, a guild, a zone or levels like 10-20. The full /who syntax works too:"],
+        Fact(L["Name"], 'n-"..."'), Fact(L["Guild"], 'g-"..."'), Fact(L["Class"], 'c-"..."'), Fact(L["Race"], 'r-"..."'),
+        Fact(L["Zone"], 'z-"..."'), Fact(L["Level"], "10-20") }
+end
+
 -- The search box, its Enter and its clear mark.
 local function buildBox(pane, bar)
     local box = NS.MakeSearchBox(bar, nil, { hint = L["Name, guild, zone or level range"], clear = true, debounce = 0,
@@ -783,8 +791,7 @@ local function buildBox(pane, bar)
     end
     box:HookScript("OnEnterPressed", function(self) ST.Submit(self:GetText(), pane) end)
     if box.clear then box.clear:HookScript("OnClick", function() ST.ToStart() end) end
-    NS.Tip.Attach(box, L["Type a name, a guild, a zone or levels like 10-20. The full /who syntax works too: n-\"name\" g-\"guild\" c-\"class\" r-\"race\" z-\"zone\" 10-20."],
-        nil, "chrome")
+    NS.Tip.Attach(box, syntaxTip, nil, "chrome")
     return box
 end
 
@@ -889,7 +896,7 @@ local function buildHeader(pane)
         b.arrow:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b.arrow:Hide()
         b:SetScript("OnClick", function() ST.SetSort(c.key) end)
-        NS.Tip.Attach(b, c.tip, c.label)
+        NS.Tip.Attach(b, { c.tip, NS.Tip.Hint(L["Click to sort by it, and again to turn the order round."]) }, c.label)
         pane.columns[c.key] = b
         texts[#texts + 1], arrows[#arrows + 1] = b.label, b.arrow
     end
@@ -933,12 +940,15 @@ end
 local function rowTip(row)
     local it = row.item
     if not (it and it.kind == "row") then return nil end
-    local p, lines = NS.Store.Person(it.row.key), {}
+    local p = NS.Store.Person(it.row.key)
     local age = it.row.info and p and p.inspect and NS.CardData.Age(p.inspect.t)
-    if age then lines[1] = L["Inspected %s"]:format(age) end
-    lines[#lines + 1] = NS.Stars.Line(NS.Store.RatingOf(p))
-    lines[#lines + 1] = L["Click to see their card."]
-    return table.concat(lines, "\n")
+    return NS.Tip.List(NS.Tip.Fact(L["Inspected"], age or nil), NS.Stars.Line(NS.Store.RatingOf(p)),
+        NS.Tip.Hint(L["Click to see their card."]))
+end
+
+local function rowTipTitle(row)
+    local it = row.item
+    return it and it.kind == "row" and NS.Tip.Person(it.row.name or "", it.row.classToken) or nil
 end
 
 local function createRow(pane)
@@ -970,7 +980,7 @@ local function createRow(pane)
         end)
         row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(self)) end)
         row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(self)) end)
-        NS.Tip.Attach(row, rowTip)
+        NS.Tip.Attach(row, rowTip, rowTipTitle)
         row.pane = pane
     end
 end
