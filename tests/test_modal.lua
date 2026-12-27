@@ -44,7 +44,7 @@ local function fresh(fn)
         Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
-        NS.Statistics = { For = function() return w.stats end, Sheet = function() return w.sheet end, Number = realS.Number, NONE_TIP = realS.NONE_TIP,
+        NS.Statistics = { For = function() return w.stats end, Sheet = function() return w.sheet end, Number = realS.Number, BossCount = realS.BossCount, NONE_TIP = realS.NONE_TIP,
             Rank = realS.Rank }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
@@ -423,8 +423,10 @@ test("statswindow_sections: three columns of the sections there are, dungeon and
     assertTrue(s.character:IsShown() and s.pvp:IsShown() and s.instances:IsShown() and s.professions:IsShown())
     assertEqual(s.dungeon.title:GetText() .. "/" .. s.raid20.title:GetText(), "Dungeon bosses/Raid bosses")
     assertTrue(s.combat == nil, "nothing in it")
-    assertEqual(s.dungeon.aside:GetText(), "2 bosses")
-    assertEqual(s.raid20.aside:GetText(), "1 boss")
+    -- red under: the bosses counted and their kills not
+    local function plainText(fs) return (fs:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    assertEqual(plainText(s.dungeon.aside), "2 bosses · 1,204 kills")
+    assertEqual(plainText(s.raid20.aside), "1 boss · 2 kills")
     -- red under: a heading over nothing
     assertTrue(s.raid40:IsShown())
     assertEqual(s.raid40.pairs[1].k:GetText(), "No kills known")
@@ -511,6 +513,10 @@ test("statswindow_sheet: reputation and collection on the left, duels and battle
         .. "Warsong Gulch=8 won · 2 lost · 80% (12 flags captured) [0.80]; Arathi Basin=not known; Alterac Valley=4 won")
     placed(s, function() SW.Open(w.key) end)
     assertEqual(s.collection.at[1], s.character.at[1])
+    -- red under: the fights' bars green, and not in the skin color of the professions' (feedback round 5)
+    local cr, cg, cb = NS.SkinColor("text.accent")
+    local got = s.battlegrounds.figures[1].fill.__color
+    assertEqual(("%.2f %.2f %.2f"):format(got[1] or got.r, got[2] or got.g, got[3] or got.b), ("%.2f %.2f %.2f"):format(cr, cg, cb))
     assertEqual(s.duels.at[1], s.battlegrounds.at[1])
     assertTrue(s.character.at[1] < s.duels.at[1] and s.duels.at[1] < s.instances.at[1])
     assertTrue(s.battlegrounds.at[2] < s.duels.at[2] and s.collection.at[2] < s.gear.at[2] and s.gear.at[2] < s.reputation.at[2])

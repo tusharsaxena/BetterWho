@@ -245,19 +245,25 @@ end
 
 -- ── the PvE section ──────────────────────────────────────────────────────────────────────────
 
--- The kills of the bosses of `kind`, and the most killed of them as a tooltip's lines, none with no kill.
+--- "21 bosses", for the bosses someone has killed.
+--- @param n number
+--- @return string
+function Statistics.BossCount(n) return n == 1 and L["1 boss"] or L["%d bosses"]:format(n) end
+
+-- The kills of the bosses of `kind`, the most killed of them as a tooltip's lines, none with no kill, and how many
+-- bosses they are of.
 local function killsOf(bosses, kind)
-    local n, lines = 0, { NS.Tip.Head(L["Most killed"]) }
+    local n, count, lines = 0, 0, { NS.Tip.Head(L["Most killed"]) }
     for _, b in ipairs(bosses) do
         if b.kind == kind then
-            n = n + b.n
+            n, count = n + b.n, count + 1
             if #lines <= Statistics.TOP_BOSSES then
                 lines[#lines + 1] = NS.Tip.Point(L["%s: %s"]:format(b.place and b.name .. " · " .. b.place or b.name,
                     thousands(b.n)))
             end
         end
     end
-    return n, n > 0 and lines or { Statistics.NONE_TIP }
+    return n, n > 0 and lines or { Statistics.NONE_TIP }, count
 end
 
 -- `drawnRows`: the rows of the list that were drawn, by id. `asked`: whether the bosses were asked for, so that no
@@ -266,13 +272,14 @@ local function pveRows(config, drawnRows, bosses, asked)
     local out = {}
     for _, row in ipairs(config.pve) do
         local entered = drawnRows[row.entered or 0]
-        local kills, top = killsOf(bosses, row.kills)
+        local kills, top, count = killsOf(bosses, row.kills)
         if not row.kills then
             out[#out + 1] = entered
         elseif kills > 0 or (row.always and asked) then
             local tip = NS.Tip.List(entered and NS.Tip.Fact(entered.label, entered.text), row.note)
             for _, line in ipairs(top) do tip[#tip + 1] = line end
-            out[#out + 1] = { label = row.label, text = thousands(kills), tip = tip }
+            out[#out + 1] = { label = row.label, text = thousands(kills), tip = tip,
+                tail = count > 0 and " · " .. Statistics.BossCount(count) or nil }
         end
     end
     return out

@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..23 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
-| CARD-1..38 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size |
+| CARD-1..39 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..14 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
@@ -763,6 +763,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Open the statistics window at the default *Scale*, then with *Scale* as high as it goes, then on a small screen (or a small game window). Scroll with the wheel and drag it. In test mode open it for several sample players, and switch the skin with it open.
 - **Expect:** The window is always whole on the screen, drawn smaller where it would not fit, and the wheel reaches its last line. Among the sample players on WoW Forever one has figures that read "not known", and some have never played Darkspear Islands. The bars and gray words take the new skin's colors at once.
+- **Result:**
+
+### CARD-39
+
+- **Client:** Both
+- **Do:** Open the statistics window, the window card and the full card of someone with boss kills and battlegrounds.
+- **Expect:** In the window each heading of boss kills reads like "21 bosses · 57 kills", numbers white and words gray, with nothing on one with no kill. On both cards a boss kill line reads like "57 · 21 bosses", a 0 alone. The bars of duels and battlegrounds have the color of the professions' and reputation's bars, in every skin.
 - **Result:**
 
 ## History tab

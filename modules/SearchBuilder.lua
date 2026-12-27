@@ -529,9 +529,9 @@ local function pickerRow(key, label, tip, rowsOf)
     return b
 end
 
--- A Level box's tooltip: `text`, then the words it takes.
-local function levelTip(text)
-    return { text, NS.Tip.Fact("$mylevel$", L["Your own level at each run."]),
+-- A Level box's tooltip: `first`, then the words it takes.
+local function levelTip(first)
+    return { first, NS.Tip.Fact("$mylevel$", L["Your own level at each run."]),
         NS.Tip.Fact("$mylevel-3$, $mylevel+3$", L["Levels around your own."]) }
 end
 

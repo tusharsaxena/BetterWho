@@ -29,7 +29,7 @@ end
 
 local function texts(list)
     local out = {}
-    for i, r in ipairs(list) do out[i] = r.label .. "=" .. r.text end
+    for i, r in ipairs(list) do out[i] = r.label .. "=" .. r.text .. (r.tail or "") end
     return table.concat(out, "; ")
 end
 
@@ -316,8 +316,10 @@ test("statistics_pve: WoW Forever's three lines, a 0 shown, and what the game co
     M.__statistics = { [BOSS] = { { 1092, "Arugal kills (Shadowfang Keep)" }, { 1093, "Mograine kills (Scarlet Monastery)" },
         { 63580, "The Wild King kills (Hyjal Summit)" }, { 63581, "Sonya Darkhallow kills (Barrow Deeps)" } } }
     local pve = Statistics.For(put({ [932] = 1112, [934] = 6, [1092] = 1038, [1093] = 2, [63580] = 2, [63581] = 7 })).pve
+    -- red under: the kills with no word of how many bosses they are of (feedback round 5)
     -- red under: the 10-player raid's kills in either raid line, or a line of 0 left out
-    assertEqual(texts(pve), "5-player boss kills=1,040; 20-player raid boss kills=2; 40-player raid boss kills=0")
+    assertEqual(texts(pve), "5-player boss kills=1,040 · 2 bosses; 20-player raid boss kills=2 · 1 boss; "
+        .. "40-player raid boss kills=0")
     assertEqual(plain(pve[1].tip), "5-player dungeons entered: 1,112\nMost killed:\nArugal · Shadowfang Keep: 1,038\n"
         .. "Mograine · Scarlet Monastery: 2")
     assertEqual(plain(pve[2].tip), "20-player raids entered: 6\nThe game counts one boss here, The Wild King. No other 20-player raid boss "
@@ -335,7 +337,7 @@ test("statistics_pve: Retail's lines, the entered ones and this expansion's kill
         { 99999, "Newcomer kills (Hall)" } } }
     local pve = Statistics.For(put({ [932] = 1112, [933] = 58, [934] = 6, [41293] = 38, [61277] = 1, [99999] = 2 })).pve
     assertEqual(texts(pve), "5-player dungeons entered=1,112; 10-player raids entered=58; 25-player raids entered=6; "
-        .. "Dungeon boss kills=38; Raid boss kills=1; Other boss kills=2")
+        .. "Dungeon boss kills=38 · 1 boss; Raid boss kills=1 · 1 boss; Other boss kills=2 · 1 boss")
     assertEqual(pve[1].tip, nil)
     assertEqual(plain(pve[4].tip), "Bosses of this expansion.\nMost killed:\nArugal · Shadowfang Keep: 38")
     Store.Attach({})

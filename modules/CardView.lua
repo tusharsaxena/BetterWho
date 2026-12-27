@@ -438,7 +438,7 @@ function CV.PaintPairs(sec, list, width)
         sec.pairs[i], row.tip = row, p.tip or p[3]
         row:SetWidth(width - 2 * PAD)
         row.k:SetText(p.label or p[1])
-        row.v:SetText(tostring(p.text or p[2] or ""))
+        row.v:SetText(tostring(p.text or p[2] or "") .. (p.tail and CV.Tinted("text.muted", p.tail) or ""))
         row:Show()
     end
     for i = #list + 1, #sec.pairs do sec.pairs[i]:Hide() end

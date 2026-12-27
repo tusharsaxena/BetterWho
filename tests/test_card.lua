@@ -942,6 +942,9 @@ local function reading(stats, talents, fn)
     if not ok then error(err, 0) end
 end
 
+-- `s` without the color markup.
+local function plainText(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
 local function kv(sec)
     local out = {}
     for _, row in ipairs(sec.pairs or sec.kv or {}) do
@@ -1033,7 +1036,7 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
     reading(lists, nil, function()
         -- red under: a heading with nothing under it, for a player the game has no such figure of
         assertEqual(section(CD.Build(key), "pve"), nil)
-        lists.pve = { { label = "5-player boss kills", text = "38", tip = "Most killed:\nA: 5" },
+        lists.pve = { { label = "5-player boss kills", text = "38", tail = " · 3 bosses", tip = "Most killed:\nA: 5" },
             { label = "20-player raid boss kills", text = "0" } }
         assertEqual(ids(CD.Build(key)), "verdict,gear,statistics,pve,pvp,whereabouts,interactions,note,actions")
         NS.MainWindow.ShowCard(key)
@@ -1042,7 +1045,8 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
             assertTrue(sec:IsShown(), name)
             -- red under: a second See all to the same window
             assertEqual(sec.link, nil, name)
-            assertEqual(kv(sec), "5-player boss kills=38,20-player raid boss kills=0", name)
+            -- red under: a row's tail not drawn
+            assertEqual(plainText(kv(sec)), "5-player boss kills=38 · 3 bosses,20-player raid boss kills=0", name)
             assertEqual(NS.Tip.Read(sec.pairs[1]), "Most killed:\nA: 5", name)
             assertEqual(sec.aside:GetText(), "inspected 40 d ago", name)
         end
