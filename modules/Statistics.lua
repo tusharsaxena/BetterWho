@@ -104,15 +104,6 @@ function Statistics.Rank(n)
     return last[2], last[1]
 end
 
---- Where each rank but the last ends, as shares of the highest skill; nil on a client without ranks.
---- @return number[]|nil
-function Statistics.RankEnds()
-    local ranks, out = Statistics.Config().ranks, {}
-    if not ranks then return nil end
-    for i = 1, #ranks - 1 do out[i] = ranks[i][1] / ranks[#ranks][1] end
-    return out
-end
-
 --- A boss statistic's title as the boss and the place: "Onyxia kills (Onyxia's Lair)" is Onyxia, Onyxia's Lair.
 --- A title with no place keeps its whole name.
 --- @param title string

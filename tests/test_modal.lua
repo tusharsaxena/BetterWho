@@ -45,7 +45,7 @@ local function fresh(fn)
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
         NS.Statistics = { For = function() return w.stats end, Sheet = function() return w.sheet end, Number = realS.Number, NONE_TIP = realS.NONE_TIP,
-            Rank = realS.Rank, RankEnds = realS.RankEnds }
+            Rank = realS.Rank }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
         if w.undo then w.undo() end

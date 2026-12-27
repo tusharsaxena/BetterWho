@@ -1,7 +1,6 @@
 local _, NS = ...
 -- core/CompatStats.lua: the compat family's third file (compat): another player's statistics, which the
--- client answers through the achievement window's comparison, the names of statistics, and the client's own
--- talent window for a loadout string.
+-- client answers through the achievement window's comparison, and the names of statistics.
 --
 -- WHERE EACH READ COMES FROM. Blizzard_AchievementUI on both clients (Gethe/wow-ui-source, branches live and
 -- forever): AchievementFrameComparison_SetUnit and the comparison's statistic rows. The functions have no
