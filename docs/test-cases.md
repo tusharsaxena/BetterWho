@@ -792,6 +792,23 @@ Total.
 - facts_places: every boss the client counts belongs to one place, and none to two
 - facts_compat: the item's kind and your item level, plain or nothing
 
+### test_cardfacts.lua (14)
+
+- cardfacts_ilvl: the figure in its rank's color, and what it is against yours under it
+- cardfacts_ilvl: lower than yours, the same, and nothing where yours is not known
+- cardfacts_ilvl: white with few to compare with, which the tooltip says once they are counted
+- cardfacts_gear: the heading counts the gaps, a red dashed edge and an orange dot mark them
+- cardfacts_gear: nothing missing leaves the heading and the icons as they were
+- cardfacts_gear: the item's tooltip says it is not enchanted, and the gear window keeps its own look
+- cardfacts_guild: how many of its members you have met, beside its name
+- cardfacts_left: the guild they left stands under the one they are in, once
+- cardfacts_left: a card painted after it has the line's color back
+- cardfacts_here: the bosses of the place you are in come first in PvE, only while you are in it
+- cardfacts_history: your past with them in one line over the interactions
+- cardfacts_history: someone met today has no line and no room for one
+- cardfacts_repaint: an open card takes the counts as they arrive, and the place as you enter or leave it
+- cardfacts_testmode: the sample people show each of it, and each of it missing
+
 ### test_gearwindow.lua (8)
 
 - gearwindow_slots: every slot in the place the game's window gives it, with its item's name, slot and level
@@ -1435,6 +1452,7 @@ Total.
 | test_fullcard.lua | 19 |
 | test_modal.lua | 17 |
 | test_personfacts.lua | 17 |
+| test_cardfacts.lua | 14 |
 | test_gearwindow.lua | 8 |
 | test_talentlink.lua | 9 |
 | test_unittip.lua | 43 |
@@ -1472,4 +1490,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1154** |
+| **Total** | **1168** |

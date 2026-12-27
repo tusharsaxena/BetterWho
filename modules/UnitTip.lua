@@ -406,7 +406,7 @@ if ev then
         if kept[key] then kept[key], count = nil, count - 1 end
         if block and hook ~= "none" then addNews(key) end
     end)
-    ev:RegisterMessage(NS.MSG.FACTS_READY, drop)   -- the item levels have their rank now
+    ev:RegisterMessage(NS.MSG.FACTS_READY, drop)   -- the item levels have their rank, or you are in another place
 end
 NS.SkinPaint(UnitTip, drop)   -- the stars and the tags carry their colors
 
@@ -559,9 +559,6 @@ NS.addon.OnTipModifier = function(_, _, pressed)
     if key and keyMatters(cfg, pressed, key, p) then NS.Compat.RefreshUnitTooltip(tip) end
 end
 
--- Another place: the bosses of the one you are in are others now.
-function NS.addon.OnTipPlace() drop() end
-
 -- ── the hook ─────────────────────────────────────────────────────────────────────────────────
 
 --- Hook the unit tooltip (THE HOOK), once however often it is called.
@@ -611,7 +608,6 @@ end
 
 local EV = NS.FEATURE_EVENTS
 EV[#EV + 1] = { "MODIFIER_STATE_CHANGED", "OnTipModifier" }
-EV[#EV + 1] = { "PLAYER_ENTERING_WORLD", "OnTipPlace" }
 
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     drop()   -- what changed while the addon stood down sent no message

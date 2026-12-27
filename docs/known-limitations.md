@@ -196,7 +196,7 @@ spill rule).
 - Someone new has the lines there are but no *Last seen*. Lines that come while the tooltip is up are added under the
   block; in combat, or with another addon's lines under it, they wait for the next time the tooltip is filled.
 - The item level's color compares with the players of the same level you inspected, so it says how someone stands among them and
-  not in the game. It is white while there are fewer than 20.
+  not in the game. It is white while there are fewer than 20. The cards and the tooltip share it.
 - *Gear gaps* looks at enchants only on someone inspected at the level cap (60 on WoW Forever), and only in the slots the game's data says take
   one (`defaults/Facts.lua` names the sources). An item that had not loaded counts as neither.
 - *Bosses in this dungeon* shows only where the client's own data ties a boss's statistic to the place. Elsewhere it is left out.
@@ -411,7 +411,8 @@ spill rule).
   real character's guild, zone and level; one pinned, one reminded, two with what changed, one last run in another zone) and recent ones. The sample search's last row is a stranger, whose card is the short
   one, and the one before it the whisperer. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
   gear is ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
-  item tooltip; their item levels are sample numbers. The overlay takes the player's writes (stars, a note,
+  item tooltip; their item levels are sample numbers and the enchants on some are real ids. While you are in no instance the
+  cards and the tooltip take you to be in one place this client has bosses for (`TestData.HERE`). The overlay takes the player's writes (stars, a note,
   a tag, Forget, a saved search) and drops them with the sample; the capture engine writes past it,
   so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample group of four then. Whisper, Invite, Add friend,
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.

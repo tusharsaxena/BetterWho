@@ -13,6 +13,8 @@ local _, NS = ...
 -- full card says in each block's place that nothing is known; every talent's
 -- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
 -- one person with more groups and contacts than the interactions window shows at once, of every kind (TD.REGULAR);
+-- item levels in every rank, sample enchants on some, and a place you are said to be in (TD.HERE), so the cards show what
+-- NS.PersonFacts knows, with one at the cap nobody inspected (TD.UNSEEN);
 -- one known by a whisper alone (TD.Whisperer), next to last in the sample search; players rated
 -- five, four and one star among many not rated, the last group with the role tags Better Who adds; and a stranger (TD.Stranger), the last row of the
 -- sample search, whom the store has never seen, so their card is the short one.
@@ -61,6 +63,7 @@ TD.SEARCH_ROWS = 24    -- people the sample /who search found, the stranger besi
 TD.PENDING = 5         -- the person whose last inspect still waits for an item (TD.PENDING_SLOT)
 TD.PENDING_SLOT = 15
 TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states, and no figures
+TD.UNSEEN = 6          -- the person at the cap nobody inspected
 TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures, rating or statistics
 TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older, from before the window's own sections
 TD.REGULAR = 3         -- the person with the most groups and contacts
@@ -97,6 +100,8 @@ TD.DUNGEON_SUB = "Ironclad Cove"
 TD.DUNGEON_MAP = 36     -- its map, the same on both clients
 TD.OWN_ILVL = { retail = 240, forever = 58 }   -- what you wear yourself in a simulation, for the lines that compare with you
 TD.OTHER_DUNGEON = "Stratholme"
+-- The place test mode says you are in while you are in none, so the cards' line about its bosses shows: { name, map, kind }.
+TD.HERE = { retail = { "March on Quel'Danas", 2913, "raid" }, forever = { "Blackrock Spire", 229, "dungeon" } }
 TD.DIFFICULTY = "Normal"
 TD.PARTY_SECS = 72 * 60   -- how long the party summary's sample group was together
 
@@ -118,6 +123,9 @@ TD.GEAR = {
     { 10, 15063, "Devilsaur Gauntlets", 3 }, { 13, 11815, "Hand of Justice", 3 },
     { 14, 13965, "Blackhand's Breadth", 3 }, { 16, 19019, "Thunderfury, Blessed Blade of the Windseeker", 5 },
 }
+-- What some of them have enchanted: the client's own enchant ids (SpellEffect 53, 2026-12-27): Greater Stats, Crusader, and on
+-- the legs WoW Forever's Rugged Armor Kit and Retail's Forest Hunter's.
+TD.ENCHANTS = { retail = { [5] = 1891, [7] = 8159, [16] = 1900 }, forever = { [5] = 1891, [7] = 8490, [16] = 1900 } }
 -- What people wear and do (docs/schema.md: a title is a pattern, %s the name). The first person's title is
 -- too long for the header, over the long guild name.
 TD.TITLES = { [1] = "%s, Defender of a Shattered World", [2] = "Sergeant %s", [3] = "%s the Explorer", [5] = "Knight %s" }
@@ -179,9 +187,10 @@ local ILVL = TD.ILVL
 
 --- The item link for one TD.GEAR row (a real item id, so its tooltip is that item).
 --- @param row table
+--- @param enchant number|nil a real enchant's id
 --- @return string
-function TD.Link(row)
-    return ("|c%s|Hitem:%d::::::::::::|h[%s]|h|r"):format(QUALITY_HEX[row[4]] or "ffffffff", row[2], row[3])
+function TD.Link(row, enchant)
+    return ("|c%s|Hitem:%d:%s:::::::::::|h[%s]|h|r"):format(QUALITY_HEX[row[4]] or "ffffffff", row[2], enchant or "", row[3])
 end
 
 local function client() return NS.SAMPLE_CLIENT or "retail" end
@@ -501,22 +510,47 @@ local function contacts(Store, people, now)
     talk(TD.Whisperer(), now - 5 * HOUR, WAYS[3], TD.ZONES[2])
 end
 
+-- The rest at the cap but one were inspected in passing: the same `gear` ({ items, slots }) each, an item level of their own,
+-- so a rank has enough to go by, and no statistics.
+local function passed(Store, p, now, base, gear)
+    if p.i == TD.UNSEEN or p.level < NS.Compat.MaxLevel() then return end
+    Store.SetInspect(who(p), { t = now - DAY - HOUR * p.i, ilvl = base - 12 + p.i % 31, items = gear.items, slots = gear.slots,
+        nearby = true })
+end
+
+-- What those in passing wear: all the sample gear, enchanted where there is a sample for it.
+local function passingGear(enchants)
+    local items, slots = {}, {}
+    for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
+    for _, row in ipairs(TD.GEAR) do items[row[1]], slots[row[1]] = TD.Link(row, enchants[row[1]]), "item" end
+    return { items = items, slots = slots }
+end
+
+-- What `p`, inspected for themselves, wears: the items, the slots' states and how many they wear.
+local function worn(p, enchants)
+    local items, slots, n = {}, {}, 6 + p.i % 5
+    for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
+    for g = 1, n do
+        local row = TD.GEAR[g]
+        items[row[1]], slots[row[1]] = TD.Link(row, p.i % 2 == 1 and enchants[row[1]] or nil), "item"
+    end
+    if p.i == TD.PENDING then slots[TD.PENDING_SLOT] = "pending" end
+    return items, p.i ~= TD.OLD_INSPECT and slots or nil, n
+end
+
 -- Gear and figures from an inspect on the five and every fifth of the crowd: what the sample gear leaves bare is
 -- empty, one slot of one person is not loaded yet, and one inspect has no slot states at all.
 local function gear(Store, people, now)
-    local base = ILVL[client()] or ILVL.retail
+    local base, enchants = ILVL[client()] or ILVL.retail, TD.ENCHANTS[client()] or {}
+    local passing = passingGear(enchants)
     for _, p in ipairs(people) do
-        if p.i <= 5 or p.i % 5 == 0 then
-            local items, slots, worn = {}, {}, 0
-            for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
-            for g, row in ipairs(TD.GEAR) do
-                if g <= 6 + p.i % 5 then items[row[1]], slots[row[1]], worn = TD.Link(row), "item", worn + 1 end
-            end
-            if p.i == TD.PENDING then slots[TD.PENDING_SLOT] = "pending" end
-            if p.i == TD.OLD_INSPECT then slots = nil end
+        if p.i > 5 and p.i % 5 ~= 0 then
+            passed(Store, p, now, base, passing)
+        else
+            local items, slots, n = worn(p, enchants)
             local t, got = now - HOUR * (p.i % 12 + 1), inspectOf(p)
             keepLayout(Store, got)
-            Store.SetInspect(who(p, { mplus = p.mplus }), { t = t, ilvl = base + worn, items = items, slots = slots,
+            Store.SetInspect(who(p, { mplus = p.mplus }), { t = t, ilvl = base + n, items = items, slots = slots,
                 spec = p.specID, trees = got.trees, ranks = got.ranks, pvp = got.pvp })
             if got.stats then
                 Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = got.stats,
@@ -673,6 +707,14 @@ function TD.Refused(key)
     if not (shown and type(key) == "string" and sampleKeys[key]) then return false end
     NS.Print(L["Test mode: a sample player is not real, so nothing was sent."])
     return true
+end
+
+--- Where test mode says you are (TD.HERE): the kind, the map id and the name. Nil while it is off.
+--- @return string|nil, number|nil, string|nil
+function TD.Place()
+    local at = shown and TD.HERE[client()]
+    if not at then return nil end
+    return at[3], at[2], at[1]
 end
 
 --- The sample group the party summary shows in test mode (NS.PartyRun.Last's shape): the four of the last

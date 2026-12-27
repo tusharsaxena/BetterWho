@@ -244,7 +244,7 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
     for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do known[id] = true end
     eachInspected(function(i, key)
         local s = Store.Statistics(key)
-        if i == TD.PLAIN or i == TD.OLD_INSPECT then return assertEqual(s, nil) end
+        if i == TD.PLAIN or i == TD.OLD_INSPECT or Store.Person(key).inspect.nearby then return assertEqual(s, nil) end
         n = n + 1
         for id in pairs(s.values) do assertTrue(known[id], "a real statistic: " .. id) end
         local shown = NS.Statistics.For(key)
@@ -291,7 +291,8 @@ test("testsim_statistics: a card's sections from them, one of a read before the 
     assertTrue(sectionOf(TD.SPLIT_ONLY, "statistics").age ~= nil, "one read before the gear")
     assertEqual(sectionOf(1, "statistics").age, nil)
     assertEqual(sectionOf(TD.PLAIN, "pve"), nil, "a card without PvE")
-    assertEqual(#sectionOf(1, "pve").rows, T.forever and 3 or 5)
+    -- the first is the place test mode says you are in
+    assertEqual(#sectionOf(1, "pve").rows, T.forever and 4 or 6)
     assertEqual(#sectionOf(1, "professions").rows, 5, "two crafts and the three anyone can learn")
     if T.forever then
         -- red under: a sample world where every raid line reads 0
@@ -312,7 +313,7 @@ test("testsim_fullcard: the sample world shows a block with its figures, one wit
         -- red under: no sample player whose empty blocks keep their places
         sec = sections(TD.PLAIN)[id]
         assertTrue(sec:IsShown() and sec.none:IsShown(), id)
-        assertFalse(sections(6)[id]:IsShown(), id .. " of one not inspected")
+        assertFalse(sections(TD.UNSEEN)[id]:IsShown(), id .. " of one not inspected")
     end
     NS.Popup.Hide()
 end))

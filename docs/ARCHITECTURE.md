@@ -78,7 +78,7 @@ sightings, the GUID index, the interned names and the open-group index; each per
 Seven AceEvent messages in `NS.MSG` (`core/Bus.lua`, strict, so a misspelled constant raises), each
 `Ka0s_BetterWho_<Event>` on the wire (architecture-§4): `TEST_MODE_CHANGED` (test mode on or off),
 `PERSON_UPDATED` (a person changed in the store, or many at once after a prune, a purge or a scratch
-root swap), `GROUP_SYNCED` (a roster pass that knew who is in the group), `FACTS_READY` (the item levels and guild members were counted, `modules/PersonFacts.lua`), and the `/who` runner's `WHO_PROGRESS`, `WHO_RESULTS` and `WHO_DONE`. One publisher target
+root swap), `GROUP_SYNCED` (a roster pass that knew who is in the group), `FACTS_READY` (the item levels and guild members were counted, or you are in another place, `modules/PersonFacts.lua`), and the `/who` runner's `WHO_PROGRESS`, `WHO_RESULTS` and `WHO_DONE`. One publisher target
 (`NS.bus`); every receiver registers on its own target (`NS.NewBusTarget`), and the stand-down holds
 them. Senders, payloads and receivers: [message-bus.md](message-bus.md).
 

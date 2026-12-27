@@ -136,6 +136,12 @@ if ev then
 end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = forget   -- what changes while the addon is down is not heard
 
+--- You are in another place, so PF.Here has another answer for everyone: the open cards and the tooltip hear it.
+function NS.addon.OnFactsPlace() NS.bus:SendMessage(NS.MSG.FACTS_READY) end
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
+    NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnFactsPlace" }
+end
+
 -- ── the item level ───────────────────────────────────────────────────────────────────────────
 
 local function ilvlOf(key)
@@ -312,22 +318,29 @@ function PF.History(key)
     return (out.since or out.grouped > 0 or out.whispered) and out or nil
 end
 
---- The bosses of the instance you are in that `key` has killed: { place, killed, all }. Nil outside one, in one whose
+-- The instance you are in: its kind, map id and name; test mode has one of its own while you are in none.
+local function placeNow()
+    local kind, map = NS.Compat.InstanceKind()
+    if kind then return kind, map, (NS.Compat.InstanceInfo()) end
+    return NS.TestData.Place()
+end
+
+--- The bosses of the instance you are in that `key` has killed: { place, kind, killed, all }, `kind` "dungeon" or "raid". Nil outside one, in one whose
 --- bosses the game does not count or whose statistics are not certain (defaults/Facts.lua), and when their kills were
 --- never asked for.
 --- @param key string
 --- @return table|nil
 function PF.Here(key)
-    local kind, map = NS.Compat.InstanceKind()
+    local kind, map, place = placeNow()
     local bosses = kind and map and config().places[map]
     local stats = bosses and NS.Store.Statistics(key)
     if not stats or (stats.rev or 0) < NS.Statistics.Config().bosses.since then return nil end
-    local place, killed = NS.Compat.InstanceInfo(), 0
     if not place then return nil end
+    local killed = 0
     for _, ids in ipairs(bosses) do
         local n = 0
         for _, id in ipairs(ids) do n = math.max(n, stats.values[id] or 0) end
         if n > 0 then killed = killed + 1 end
     end
-    return { place = place, killed = killed, all = #bosses }
+    return { place = place, kind = kind, killed = killed, all = #bosses }
 end
