@@ -186,16 +186,33 @@ test("testsim_guild: one's own guild comes from the list, another guild loses a 
     if not ok then error(err, 0) end
 end))
 
-test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it", session(function()
+test("testsim_world: a nameplate burst, the cooldown, a level-up, a change of guild, a duel and an invite", session(function()
     assertTrue(NS.Sim:Start({ scenario = "world" }), "started")
     playAll()
     local steps = NS.Sim:Steps()
     assertEqual(steps[1].detail, "12 new, 0 deduped", "twelve new")
     assertEqual(steps[2].detail, "8 new, 6 deduped", "six seen again inside the cooldown")
-    assertEqual(steps[5].detail, "1 new, 0 deduped", "the level-up breaks the cooldown")
-    assertEqual(steps[6].detail, "6 new, 0 deduped", "another zone is another sighting")
-    assertEqual(steps[7].detail, "0 new, 0 deduped", "a capital: nameplates are left out")
+    assertEqual(steps[7].detail, "1 new, 0 deduped", "the level-up breaks the cooldown")
+    assertEqual(steps[9].detail, "6 new, 0 deduped", "another zone is another sighting")
+    assertEqual(steps[10].detail, "0 new, 0 deduped", "a capital: nameplates are left out")
     local people = NS.SimHost.World().people
+    local function met(i)
+        local who = NS.TestData.Who(people[i])
+        return Store.Person(Store.Key(who.name, who.realm))
+    end
+    local function contact(i)
+        local c = Store.Contacts(met(i).key)
+        assertEqual(#c, 1, "one contact with person " .. i)
+        return c[1].kind .. c[1].sent .. c[1].received
+    end
+    -- red under: a scenario with no duel, no invite and nobody who changes guild
+    assertEqual(contact(21), "duel01", "the target asks for a duel")
+    assertEqual(contact(22), "invite10", "you invite the one under the mouse")
+    local left = NS.PersonFacts.LeftGuild(met(7).key)
+    assertEqual(left and left.guild, people[7].guild, "the guild they were in before")
+    local up = NS.PersonFacts.Leveled(met(7).key)
+    assertEqual(up and up.gained, 1, "a level since you met, for the tooltip's line")
+    assertTrue(met(7).guild ~= people[7].guild and #met(7).levels > 1, "a new guild, and the level-up kept")
     local cap, ups = NS.Compat.MaxLevel(), 0
     for _, p in ipairs(people) do
         local who = NS.TestData.Who(p)
@@ -211,7 +228,7 @@ test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, 
     assertTrue(ups >= 1, "the level-up is on the person")
 end))
 
-test("testsim_group: a dungeon run opens entries, names the dungeon, records a whisper, a trade and gear", session(function()
+test("testsim_group: a dungeon run opens entries, names the dungeon, records an invite, a talk, a trade and gear", session(function()
     assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
     playAll()
     local people = NS.SimHost.World().people
@@ -230,7 +247,9 @@ test("testsim_group: a dungeon run opens entries, names the dungeon, records a w
         assertEqual(#c, 1)
         return c[1].kind .. c[1].sent .. c[1].received
     end
-    assertEqual(contact(4), "whisper01", "the healer's")
+    -- red under: a talk that goes one way, and a group nobody asked you to
+    assertEqual(contact(4), "whisper11", "the healer's, answered")
+    assertEqual(contact(5), "invite01", "the tank's")
     assertEqual(contact(3), "trade10", "the mage's")
     -- red under: what really happens meanwhile, written into the session
     M.__fireEvent("CHAT_MSG_WHISPER", "a word", "Zul", "", "", "Zul", "", 0, 0, "", 0, 1, nil, 0)
@@ -342,7 +361,7 @@ test("testsim_inspect: the tank's inspect brings talents, PvP figures and statis
     assertEqual(NS.InspectStats.Counters().queued, 0)
 end))
 
-test("testsim_tooltip: every line can be seen in the dungeon run, and Shift fills the sample again", session(function()
+test("testsim_tooltip: the lines of an inspected player can be seen in the dungeon run, and Shift fills the sample again", session(function()
     local cfg = NS.db.profile.tooltip
     local was, names = cfg.when, NS.Compat.StatisticName
     NS.Compat.StatisticName = function(id) return ("Boss %d kills (Place %d)"):format(id, id) end

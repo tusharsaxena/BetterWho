@@ -19,12 +19,14 @@ local _, NS = ...
 --   guild  two guilds: your own, shown whole from the guild list when it comes, then another one with /who, whose
 --          second query gets no reply, so the search ends saying which part is missing.
 --   world  a nameplate burst in a town: a crowd arrives, part of it again inside the cooldown
---          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another zone, and a capital,
+--          (deduped), a target who asks for a duel and a mouseover you invite, a level-up that breaks the cooldown and
+--          a change of guild by the same player, another zone, and a capital,
 --          where nameplates are left out by default (`capture.cities`); then someone met on the way is inspected,
---          and the sample tooltip shows them with the lines there are for a new player.
---   group  a dungeon run with contacts: a group forms, enters the dungeon (the entry takes its name),
+--          and the sample tooltip shows them with the lines there are for a new player, then the one who changed.
+--   group  a dungeon run with contacts: the tank invites you, a group forms, enters the dungeon (the entry takes its name),
 --          the tank is inspected (gear, talents, PvP figures, then statistics), a ready check asks for the healer,
---          who is read by a later look once in range (modules/InspectWhen.lua), one member whispers, one trades, the group breaks up,
+--          who is read by a later look once in range (modules/InspectWhen.lua), one member whispers and is answered, one trades,
+--          the group breaks up,
 --          and a tooltip of our own stands in for the game's over the tank, with the block under it
 --          (NS.UnitTip.ShowSample): what the session recorded, so the player may rate or note them first.
 --   party  a dungeon run that ends in the party summary: a group forms with its roles, enters the dungeon,
@@ -116,6 +118,9 @@ function P.UnitLevel(_, unit)
 end
 
 function P.UnitLoading() return false end
+
+-- Who asks for the duel, while a scenario's request is told.
+function P.DuelerGUID() return (Host.World() or {}).dueler end
 
 function P.ZoneText()
     local w = Host.World()
@@ -522,7 +527,7 @@ function OPS.nameplates(step, w)
     return counted(function()
         for n, i in ipairs(step.people) do
             local unit = "nameplate" .. n
-            w.units[unit] = unitOf(w.people[i], step.levelUp and { level = w.people[i].level + 1 } or nil)
+            w.units[unit] = unitOf(w.people[i], { level = w.people[i].level + (step.levelUp and 1 or 0), guild = step.guild })
             NS.Sim:Fire("NAME_PLATE_UNIT_ADDED", unit)
         end
     end)
@@ -598,12 +603,39 @@ function OPS.approach(step, w)
     return L["In range"]
 end
 
--- What a member's whisper and a trade window with one bring (no word is said, for none is read).
+-- A person as chat names them on this client.
+local function chatName(p)
+    local u = TD.Who(p)
+    return u.realm and u.name .. "-" .. u.realm or u.name
+end
+
+-- What a whisper, an invite, a duel and a trade window bring (no word is said, for none is read). A whisper with
+-- `out` is the player's own, and so is an invite, which the client says in a system line.
 function OPS.whisper(step, w)
     local p = w.people[step.person]
-    local u = TD.Who(p)
-    local name = u.realm and u.name .. "-" .. u.realm or u.name   -- as chat names them on this client
-    NS.Sim:Fire("CHAT_MSG_WHISPER", "", name, "", "", name, "", 0, 0, "", 0, 0, p.guid)
+    local name = chatName(p)
+    NS.Sim:Fire(step.out and "CHAT_MSG_WHISPER_INFORM" or "CHAT_MSG_WHISPER", "", name, "", "", name, "", 0, 0, "", 0, 0, p.guid)
+    return p.fullName
+end
+
+function OPS.invited(step, w)
+    local p = w.people[step.person]
+    NS.Sim:Fire("PARTY_INVITE_REQUEST", chatName(p), false, false, true, false, false, false, p.guid)
+    return p.fullName
+end
+
+function OPS.invite(step, w)
+    local p = w.people[step.person]
+    local line = NS.Compat.GlobalString("ERR_INVITE_PLAYER_S")
+    NS.Sim:Fire("CHAT_MSG_SYSTEM", type(line) == "string" and line:format(chatName(p)) or "")
+    return p.fullName
+end
+
+function OPS.duel(step, w)
+    local p = w.people[step.person]
+    w.dueler = p.guid
+    NS.Sim:Fire("DUEL_REQUESTED", chatName(p))
+    w.dueler = nil
     return p.fullName
 end
 
@@ -701,11 +733,16 @@ SC.defs.world = {
                 L["The six seen a moment ago are inside the cooldown, so they are deduped."], { people = range(7, 20) }),
             step("unit", L["Target a player"], L["The target is recorded as well."],
                 { unit = "target", person = 21, event = "PLAYER_TARGET_CHANGED" }),
+            step("duel", L["The target asks for a duel"], L["The request goes on their card."], { person = 21 }),
             step("unit", L["Mouse over a player"], L["The mouseover is recorded as well."],
                 { unit = "mouseover", person = 22, event = "UPDATE_MOUSEOVER_UNIT" }),
+            step("invite", L["You invite that player"], L["The invite goes on their card. Nobody is really asked."], { person = 22 }),
             step("nameplates", L["A player levels up"],
                 L["A new level breaks the cooldown, so the sighting is kept and History marks the level-up."],
                 { people = { 7 }, levelUp = true }), -- under the cap (TestData puts every third one at it)
+            step("nameplates", L["They join another guild"],
+                L["Their card and the Guilds tab say which guild they left and which they joined."],
+                { people = { 7 }, levelUp = true, guild = TD.GUILDS[2] }),
             step("nameplates", L["Six of them in another zone"],
                 L["A new zone is a new sighting, inside the cooldown or not."], { people = range(1, 6), zone = other }),
             step("nameplates", L["A crowd in a capital city"],
@@ -715,6 +752,8 @@ SC.defs.world = {
                 { unit = "mouseover", person = 22, slots = 6 }),
             step("hover", L["Point at that player"], L["A sample of the game's tooltip shows them, with what the inspect read under it."],
                 { person = 22 }),
+            step("hover", L["Point at the one who leveled up"],
+                L["The lines about their levels and guilds show when the Tooltip settings have them on."], { person = 7 }),
         }
     end,
 }
@@ -725,6 +764,7 @@ SC.defs.group = {
     timeline = function()
         local city = TD.ZONES[1]
         return {
+            step("invited", L["The tank invites you"], L["The invite goes on the tank's card."], { person = 5 }),
             step("join", L["A group forms"], L["Four players join you: each gets a group entry and a sighting."],
                 { members = { 2, 3, 4, 5 } }),
             step("enter", L["Enter the dungeon"], L["The group entries take the dungeon's name."],
@@ -738,6 +778,8 @@ SC.defs.group = {
                 L["Within a few seconds the healer is tried again, and their gear goes on the card."], { unit = "party3" }),
             step("whisper", L["The healer whispers you"], L["The whisper goes on the healer's card, without its words."],
                 { person = 4 }),
+            step("whisper", L["You whisper back"], L["The two whispers are one talk on the card. Nothing is really sent."],
+                { person = 4, out = true }),
             step("trade", L["You trade with the mage"], L["The trade goes on the mage's card."], { person = 3 }),
             step("leave", L["The group breaks up"], L["Every entry closes when you leave the dungeon alone."],
                 { zone = city }),
