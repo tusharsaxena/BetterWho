@@ -236,9 +236,78 @@ test("profession_rows: icon, name, rank and skill on both cards, the learned one
             and "Engineering Journeyman=135 / 300, Enchanting Apprentice=60 / 300, First Aid Artisan=300 / 300, "
                 .. "Cooking Expert=225 / 300, Fishing Journeyman=150 / 300"
             or "Engineering=135, Enchanting=60, First Aid=300, Cooking=225, Fishing=150", name)
-        assertEqual(#(sec.rows[1].marks or {}), T.forever and 3 or 0, "a mark at each rank's end")
         local tip = NS.Tip.Read(sec.rows[1])
         assertTrue(tip:find("Engineering", 1, true) and tip:find("may still be listed", 1, true) ~= nil, tip)
+    end
+end))
+
+-- `fn` with a frame's scale `scale` and a screen `lines` pixels high.
+local function onScreen(lines, frame, scale, fn)
+    local real = M.PixelUtil
+    M.PixelUtil = { GetPixelToUIUnitFactor = function() return 768 / lines end }
+    rawset(frame, "GetEffectiveScale", function() return scale end)
+    local ok, err = pcall(fn, 768 / lines / scale)
+    rawset(frame, "GetEffectiveScale", nil)
+    M.PixelUtil = real
+    if not ok then error(err, 0) end
+end
+
+test("bar_rows: capitals level with the icon's top, the bar 2 high and level with its foot, uncut", fresh(function()
+    local sec = NS.CardView.BuildSection(M.UIParent, "Bars")
+    local list = { { name = "Arms", icon = 1, points = 31, share = 0.5 }, { name = "Fury", icon = 2, points = 20, share = 0 } }
+    NS.CardView.PaintBars(sec, list, NS.CardView.TITLE, 300, 28)
+    local r = sec.rows[1]
+    local iconY, iconH = select(5, r.icon:GetPoint()), r.icon:GetHeight()
+    assertEqual((r.icon:GetPoint()), "TOPLEFT")
+    for _, size in ipairs({ 10, 14 }) do
+        for _, fs in ipairs({ r.name, r.points }) do rawset(fs, "GetFont", function() return "face", size end) end
+        NS.CardView.PaintBars(sec, list, NS.CardView.TITLE, 300, 28)
+        for _, fs in ipairs({ r.name, r.points }) do
+            -- red under: the words hung 2 under the row's top whatever their size
+            assertEqual(select(5, fs:GetPoint()) - math.floor(size * 0.2 + 0.5), iconY, "the capitals' top at " .. size)
+        end
+    end
+    assertEqual(r.track:GetHeight(), 2)
+    assertEqual(r.fill:GetHeight(), 2)
+    local point, _, rel, _, y = r.track:GetPoint()
+    -- red under: the bar under the icon's foot
+    assertEqual(point .. " " .. rel .. " " .. y, "BOTTOMLEFT TOPLEFT " .. iconY - iconH, "level with the icon's foot")
+    assertEqual(r.marks, nil, "no cuts")
+    assertTrue(r.fill:IsShown())
+    assertFalse(sec.rows[2].fill:IsShown(), "nothing of it full")
+end))
+
+test("bar_rows_pixels: a bar is a whole number of screen pixels at any scale, never none", fresh(function()
+    local sec = NS.CardView.BuildSection(M.UIParent, "Bars")
+    for _, at in ipairs({ { 1440, 1, 4 }, { 1080, 1, 3 }, { 1080, 0.71, 2 }, { 768, 0.2, 1 } }) do
+        onScreen(at[1], sec, at[2], function(px)
+            NS.CardView.PaintBars(sec, { { name = "Arms", points = 31, share = 0.5 } }, 22, 300, 28)
+            -- red under: a height of 2 units, drawn 2 pixels here and 3 there
+            assertEqual(sec.rows[1].track:GetHeight(), at[3] * px, at[1] .. " at " .. at[2])
+        end)
+    end
+end))
+
+test("section_line: one screen pixel at any scale, on the pixel grid, in every section and after a new scale", fresh(function()
+    local key = seen()
+    inspect(TREES)
+    NS.MainWindow.ShowCard(key)
+    local card = NS.Window.Frame().cardHost.card
+    for id, sec in pairs(card.sections) do
+        if sec.rule then
+            for _, scale in ipairs({ 0.71, 1, 1.3 }) do
+                onScreen(1440, sec, scale, function(px)
+                    NS.CardView.Place(sec, 0, 40)
+                    -- red under: a line one unit high, 1 pixel or 2 by where its section stands
+                    assertEqual(sec.rule:GetHeight(), px, id .. " painted at " .. scale)
+                end)
+                onScreen(1440, sec, scale * 2, function(px)
+                    sec:GetScript("OnShow")(sec)
+                    assertEqual(sec.rule:GetHeight(), px, id .. " shown again at " .. scale)
+                end)
+            end
+            assertTrue(sec.rule.__snap, id .. " off the grid")
+        end
     end
 end))
 

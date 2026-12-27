@@ -423,7 +423,7 @@ local function skillRow(r)
     local value = highest and ("%d / %d"):format(r.n, highest) or r.text
     local tip = rank and L["%s: %s"]:format(r.label, rank .. " · " .. value) or L["%s: %s"]:format(r.label, value)
     return { name = r.label, note = rank, value = value, icon = r.icon, tip = r.tip and tip .. "\n" .. r.tip or tip,
-        share = highest and math.min(1, r.n / highest), marks = highest and NS.Statistics.RankEnds() }
+        share = highest and math.min(1, r.n / highest) }
 end
 
 -- The professions learned, the primary ones first; one never learned has no figure, so it has no row.
