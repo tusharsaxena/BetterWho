@@ -882,6 +882,8 @@ local function newBar(sec)
     r.points:SetJustifyH("RIGHT")
     r.track, r.fill = r:CreateTexture(nil, "BACKGROUND"), r:CreateTexture(nil, "ARTWORK")
     r.fill:SetPoint("TOPLEFT", r.track, "TOPLEFT", 0, 0)
+    NS.UI.KeepPixels(r, r.track, BAR_H)
+    NS.UI.KeepPixels(r, r.fill, BAR_H)
     NS.Tip.Attach(r, function(self) return self.tip end)
     return r
 end

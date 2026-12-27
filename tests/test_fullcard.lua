@@ -393,6 +393,26 @@ test("bar_rows_pixels: a bar is a whole number of screen pixels at any scale, ne
     end
 end))
 
+test("bar_rows_new_scale: a bar painted before its window took its scale is sized again as it is shown", fresh(function()
+    local sec = NS.CardView.BuildSection(M.UIParent, "Bars")
+    NS.CardView.PaintBars(sec, { { name = "Arms", points = 31, share = 0.5 } }, 22, 300, 28)
+    local r = sec.rows[1]
+    local function check(px, pixels, when)
+        assertTrue(math.abs(r.track:GetHeight() - pixels * px) < 1e-9, when .. ": the track")
+        assertEqual(r.fill:GetHeight(), r.track:GetHeight(), when .. ": the fill")
+    end
+    onScreen(1080, r, 0.71, function(px)
+        r:GetScript("OnShow")(r)
+        -- red under: a window over the cards, painted first and scaled after, with bars of 2 pixels and of 3
+        check(px, 2, "shown")
+    end)
+    onScreen(1440, r, 1.3, function(px)
+        NS.UI.FitRules()
+        -- red under: the scale slider sizing the section lines alone
+        check(px, 5, "the scale moved")
+    end)
+end))
+
 test("section_line: one screen pixel at any scale, on the pixel grid, in every section and after a new scale", fresh(function()
     local key = seen()
     inspect(TREES)
