@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 8
+NS.SCHEMA_VERSION = 9
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -93,6 +93,9 @@ local function tipLines(_, profile)
     end
 end
 
+-- 8 -> 9 (feedback round 6): every full card opens at the screen's center, so where it was last dropped is not kept.
+local function dropCardPlace(_, profile) if type(profile) == "table" then profile.popup = nil end end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
@@ -103,6 +106,7 @@ local STEPS = {
     { to = 6, perProfile = true, run = oneCitySetting },
     { to = 7, run = defaultSearches },
     { to = 8, perProfile = true, run = tipLines },
+    { to = 9, perProfile = true, run = dropCardPlace },
 }
 
 function NS:InitDB()

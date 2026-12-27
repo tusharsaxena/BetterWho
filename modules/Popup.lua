@@ -20,11 +20,12 @@ local _, NS = ...
 --
 -- ONE popup, reused: a second Show paints the next person into the same frame where it stands.
 --
--- ITS PLACE. A closed popup opens at the screen's center until it is dragged by its title bar, then
--- where it was last dropped, across sessions: `profile.popup.point` = { "TOPLEFT", "BOTTOMLEFT", x, y },
--- in the popup's own scale. This file is its named owner and only writer (architecture-§5), as
--- modules/Window.lua is of the window's; it has no default, and Master controls' Reset position clears
--- it with the window's (Popup.ResetPosition). NS.Place (core/Place.lua) reads and applies it.
+-- ITS PLACE. Every card opens at the screen's center, another person's in an open popup too. It can be dragged by its
+-- title bar, and stays there for as long as it shows that person; nothing is stored. Master controls' Reset position
+-- puts an open one back (Popup.ResetPosition). NS.Place (core/Place.lua) applies it.
+--
+-- IN FRONT. It is an on-demand window (LAYERS.STRATA.WINDOW, over the game's usual windows) and is raised among those of
+-- its layer each time it is asked for, an open one too.
 --
 -- THE INSPECT. Each opening (a closed popup shown, or another person in an open one) asks once for a
 -- manual inspect when the person is a unit the client can inspect now (Card.UnitFor), so the gear is
@@ -72,17 +73,15 @@ end
 
 -- ── its place (see the header) ──────────────────────────────────────────────────────────────
 
-local spot   -- NS.Place's, made with the frame
+local spot      -- NS.Place's, made with the frame
+local dropped   -- where this card was dropped, or nil: at the center
 
 -- ── the frame ───────────────────────────────────────────────────────────────────────────────
 
 local titleHeight = NS.UI.TitleHeight
 
 local function buildTitle(f)
-    spot = NS.Place.New(f, P.WIDTH, function()
-        local p = NS.db and NS.db.profile.popup
-        return type(p) == "table" and p.point or nil
-    end, function(point) NS.db.profile.popup = { point = point } end)
+    spot = NS.Place.New(f, P.WIDTH, function() return dropped end, function(point) dropped = point end)
     NS.UI.TitleBar(f, { close = function() Popup.Hide() end, repaint = function() paint() end, dropped = spot.Save })
     f.title:SetText(C.BRAND_SHORT)
 end
@@ -188,11 +187,11 @@ function Popup.Show(key)
     local open, another = Popup.IsShown(), key ~= shownKey
     shownKey = key
     f:SetScale(NS.GetSetting("scale") or 1)
+    if another or not open then dropped = nil end
     paint()
-    if not open then
-        spot.Apply(shownHeight, shownWidth)
-        NS.FadeShow(f)
-    end
+    if another or not open then spot.Apply(shownHeight, shownWidth) end
+    if not open then NS.FadeShow(f) end
+    f:Raise()
     if another or not open then NS.Card.Run("inspect", key) end
     return true
 end
@@ -205,10 +204,9 @@ function Popup.Hide()
     NS.FadeHide(frame)
 end
 
---- Master controls' Reset position: the saved place forgotten, an open popup back at the center.
+--- Master controls' Reset position: an open popup back at the center.
 function Popup.ResetPosition()
-    if not NS.db then return end
-    NS.db.profile.popup = nil
+    dropped = nil
     if Popup.IsShown() then spot.Apply(shownHeight, shownWidth) end
 end
 

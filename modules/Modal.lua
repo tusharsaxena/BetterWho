@@ -25,6 +25,11 @@ local _, NS = ...
 -- they are back once it hides, behind the walk that hid it. One built while a modal is open joins the list
 -- already standing aside (AddUnder).
 --
+-- BESIDE THE GAME'S TALENTS (StandAside). The client opens a window of its own by closing the others, every name in
+-- UISpecialFrames among them. So when See talents is pressed (modules/TalentLink.lua) all our names stand aside there
+-- (ASIDE) until the button is up and the game's talent window is gone again: our windows stay, and Escape closes the
+-- talents first. The window is looked at a few times a second, not hooked: nothing of ours is on its open or its close.
+--
 -- TEST MODE AND A SIMULATION: the Better Who window's strips under the title bar (NS.Window.AddStrips), the
 -- frame as much taller, so `body` keeps its height.
 --
@@ -42,13 +47,69 @@ local C = NS.Constants
 Modal.PAD = 12
 local UNDER = "BetterWhoUnder:"   -- before a name standing aside in UISpecialFrames: names no frame
 
+local ASIDE = "BetterWhoAside:"   -- and beside the game's talents
+local LOOK_S = 0.2                -- between two looks at the game's talent window
+
 local current   -- the open window's record, or nil
 local repaint
 
 -- ── Escape (see the header) ─────────────────────────────────────────────────────────────────
 
+local aside = false   -- our names stand aside (BESIDE THE GAME'S TALENTS)
+
+-- Every name of ours that stands in the list put aside, or with `back` those put aside given back.
+local function swapAll(back)
+    for i, n in ipairs(type(UISpecialFrames) == "table" and UISpecialFrames or {}) do
+        if back and n:sub(1, #ASIDE) == ASIDE then
+            UISpecialFrames[i] = n:sub(#ASIDE + 1)
+        elseif not back and n:find("^BetterWho") and not n:find(":", 1, true) then
+            UISpecialFrames[i] = ASIDE .. n
+        end
+    end
+end
+
+--- Give Escape our names back now, whatever is open.
+function Modal.StandBack()
+    if aside then swapAll(true) end
+    aside = false
+end
+
+--- Put the name `to` in `from`'s place in the list, aside as the others are. In place: the client's own walk over the
+--- list goes on past it.
+--- @param from string
+--- @param to string
+function Modal.SwapEscape(from, to)
+    swapAll(true)
+    for i, n in ipairs(type(UISpecialFrames) == "table" and UISpecialFrames or {}) do
+        if n == from then
+            UISpecialFrames[i] = to
+            break
+        end
+    end
+    if aside then swapAll() end
+end
+
+local function look()
+    if not aside then return end
+    if NS.Compat.MouseHeld() or NS.Compat.TalentWindowShown() then
+        swapAll()   -- a window of ours that opened or closed meanwhile
+        NS.addon:ScheduleTimer(look, LOOK_S)
+    else
+        Modal.StandBack()
+    end
+end
+
+--- Our windows stay open while the game opens its talents (see the header).
+function Modal.StandAside()
+    if aside then return end
+    aside = true
+    swapAll()
+    NS.addon:ScheduleTimer(look, LOOK_S)
+end
+
 -- Put `name` in the list; answers the name whose place it took, nil when it took none's.
 local function standIn(name)
+    swapAll(true)
     local list, at = UISpecialFrames, nil
     if type(list) ~= "table" then return nil end
     for i, n in ipairs(list) do
@@ -69,6 +130,7 @@ local function indexOf(list, name)
 end
 
 local function standBack(name, was)
+    swapAll(true)
     local list = UISpecialFrames
     local at = indexOf(list, name)
     if not at then return end
@@ -85,6 +147,7 @@ local function gone(m)
     if current == m then current = nil end
     standBack(m.spec.name, m.stoodFor)
     m.stoodFor = nil
+    if aside then swapAll() end
 end
 
 local function build(m)
@@ -151,6 +214,7 @@ local function open(m, key, owner)
         if current then current.Close() end
         NS.SearchBuilder.Close()   -- its name holds the window's place for Escape
         current, m.stoodFor = m, standIn(m.spec.name)
+        if aside then swapAll() end
     end
     f:SetScale(scaleFor(m.spec.width, m.height))
     NS.FadeShow(f)
@@ -211,3 +275,4 @@ end
 
 -- The stand-down: it comes down with the addon (slash-commands-§7).
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = Modal.Close
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = Modal.StandBack

@@ -82,6 +82,11 @@ local function newTree(f)
     t.points = CV.Text(t, nil, "text.muted")
     t.points:SetPoint("TOPRIGHT", t, "TOPRIGHT", -INNER, -INNER - 2)
     t.name = CV.Text(t, "GameFontNormal", "text.heading")
+    t.head = CreateFrame("Frame", nil, t)
+    t.head:SetPoint("TOPLEFT", t, "TOPLEFT", 0, 0)
+    t.head:SetPoint("TOPRIGHT", t, "TOPRIGHT", 0, 0)
+    t.head:SetHeight(HEAD_H)
+    NS.Tip.Attach(t.head, function(self) return self.tip end)
     return t
 end
 
@@ -143,7 +148,8 @@ function TW.Fit(grids, width, height)
     return widths, size, steps
 end
 
-local function paintHead(t, tree)
+local function paintHead(t, tree, all)
+    t.head.tip = { NS.Tip.Fact(tree.name, L["%d of %d points"]:format(tree.points or 0, all)) }
     t.icon:SetShown(tree.icon ~= nil)
     if tree.icon then NS.SetIcon(t.icon, tree.icon) end
     t.points:SetText(tostring(tree.points or 0))
@@ -176,8 +182,8 @@ end
 
 -- Every tree and its talents; answers whether any talent was drawn.
 local function paintTrees(f, trees)
-    local grids, used, x = {}, 0, 0
-    for i, tree in ipairs(trees) do grids[i] = TW.Grid(tree.nodes or {}) end
+    local grids, used, x, all = {}, 0, 0, 0
+    for i, tree in ipairs(trees) do grids[i], all = TW.Grid(tree.nodes or {}), all + (tree.points or 0) end
     local widths, size, steps = TW.Fit(grids, WIDTH - 2 * NS.Modal.PAD, f.treesH - HEAD_H - 2 * INNER)
     for i, tree in ipairs(trees) do
         local t = f.trees[i] or newTree(f)
@@ -186,7 +192,7 @@ local function paintTrees(f, trees)
         t:SetPoint("TOPLEFT", f.body, "TOPLEFT", x, 0)
         t:SetSize(widths[i], f.treesH)
         t:Show()
-        paintHead(t, tree)
+        paintHead(t, tree, all)
         used = paintNodes(f, t, tree.nodes or {}, grids[i], size, used)
         x = x + widths[i] + GAP
     end
@@ -205,6 +211,7 @@ local function build(f, body)
     f.age = CV.Text(body, nil, "text.muted")
     f.age:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 5)
     f.age:SetJustifyH("RIGHT")
+    CV.Hover(body, f.age)
     local over = CreateFrame("Frame", nil, body)   -- over the trees' panels, so the line is
     over:SetAllPoints(body)
     over:EnableMouse(false)
@@ -218,8 +225,7 @@ local function paint(f, _, key)
     if not (t and t.trees and #t.trees > 0) then return false end
     local whole = paintTrees(f, t.trees)
     f.note:SetText(whole and "" or L["The individual talents are read at the next inspect."])
-    local age = CD.Age(t.t)
-    f.age:SetText(age and L["inspected %s"]:format(age) or "")
+    CV.PaintFoot(f.age, CD.Age(t.t))
 end
 
 window = NS.Modal.New{

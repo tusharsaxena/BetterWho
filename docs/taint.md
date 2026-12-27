@@ -281,6 +281,10 @@ So **See talents** is that link, and Better Who keeps off the click:
 box, as "See talents" and in the game's pink; with no box open the build opens. The dress-up key (ctrl) finds nothing to
 dress and is expected to open the build too. Whether the server lets that chat link through is not known.
 
+**Our windows beside it.** Opening the game's window closes every window on Escape's list. While the mouse goes down on the link
+(`GLOBAL_MOUSE_DOWN`, never a script on the link's click) Better Who takes its own names off `UISpecialFrames` and puts them back once
+the button is up and the game's window is gone (`modules/Modal.lua`). Only our own entries move; smoke CARD-54 checks the bars after.
+
 **The inspect window** stays shut. `InspectUnit` from an addon writes `InspectFrame.unit`, which that window's own Talents
 button hands to the talent window: the same problem one step on. **See gear** opens a window of Better Who's own. Its
 picture is a `DressUpModel` frame that Better Who made and calls (`SetUnit`, `Undress`, `TryOn`): no Blizzard Lua runs,

@@ -4,8 +4,8 @@ local addonName, NS = ...
 -- and item level first. A line with nothing to show is left out, and with no line there is no block. Someone met just now
 -- has the lines there are, like anyone.
 --
--- HEADINGS. A line about dungeons, about PvP or about the character stands under its heading. A line dragged away from
--- the others of its section has the heading again.
+-- HEADINGS. Every line stands under the heading of its section (TipLines.SECTIONS). Only a line that comes while the block
+-- is up can stand away from the others of its section, under the heading again.
 --
 -- WITH SHIFT. A line set to it shows while Shift is held, and the block's last line says how many there are. Where the
 -- block waits for a key of its own, that key shows the block and Shift the rest; where the key is Shift, both at once.
@@ -104,7 +104,7 @@ local function statsOf(c)
 end
 
 -- Each: fn(c) -> one row of LibKa0s-TooltipBlock-1.0's AppendRows or a list of them, nil with nothing to show. A row with
--- a left token of none is muted, its right side in the skin's value color.
+-- a left token of none has the client's gray (labelTone), its right side in the skin's value color.
 local LINES = {}
 
 function LINES.tags(c)
@@ -302,7 +302,12 @@ function LINES.duels(c)
     return { left = L["Duels won / fought"], right = L["%s / %s"]:format(NS.Statistics.Number(won or 0), NS.Statistics.Number(all)) }
 end
 
-local HEADING = { pve = L["PvE"], pvp = L["PvP"], character = L["Character"] }
+-- A label's color on `row`: the client's own gray, that of a poor item. The skin's muted one is a tan beside white.
+local function labelTone(row)
+    row.lr, row.lg, row.lb = NS.Compat.QualityColor(0)
+    if not row.lr then row.lt = "gtip.subtle" end
+end
+
 
 -- The line `id` as it goes on the block, { id, section, shift, rows }, or nil: switched off, or nothing to show.
 local function lineOf(id, c, cfg)
@@ -338,10 +343,10 @@ end
 local function lay(rows, lines, withShift, last)
     for _, line in ipairs(lines) do
         if withShift or not line.shift then
-            if line.section and line.section ~= last then rows[#rows + 1] = { left = HEADING[line.section], lt = "gtip.title" } end
+            if line.section ~= last then rows[#rows + 1] = { left = NS.TipLines.SECTION[line.section], lt = "gtip.title" } end
             last = line.section
             for _, row in ipairs(line.rows) do
-                row.lt = row.lt or not row.lr and "gtip.muted" or nil
+                if not (row.lt or row.lr) then labelTone(row) end
                 rows[#rows + 1] = row
             end
         end

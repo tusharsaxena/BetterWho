@@ -1,14 +1,19 @@
 local _, NS = ...
 -- modules/GearWindow.lua — NS.GearWindow, one player's gear as the last inspect read it: the window behind both
--- cards' See gear (modules/Modal.lua), laid out like the game's inspect window. Armor down both sides, the weapons
--- under it, each slot its icon, its item's name in the quality's color and the item's level, the item's own tooltip
--- on hover. It draws the cards' gear section (NS.CardData.Gear), so it needs no player: far away or offline is fine.
+-- cards' See gear (modules/Modal.lua), laid out like the game's inspect window under a header like the card's. Armor down
+-- both sides, the weapons under it, each slot its icon and three lines: its item's name in the quality's color, the slot
+-- and the item's level, and its enchant or that it has none; the item's own tooltip on hover. It draws the cards' gear
+-- section (NS.CardData.Gear), so it needs no player: far away or offline is fine.
+--
+-- AN ITEM'S LEVEL is in the color of its rank among that slot of the other players inspected at the level
+-- (modules/SlotRanks.lua): white until they are counted, and while too few of their items are known.
 --
 -- THE MIDDLE is a picture. While the player is a unit the client draws now (Card.UnitFor, the mouse's unit left out,
 -- which is gone as the mouse moves) it is them, as they look now. Otherwise the client cannot draw them, and it is
 -- the player's own character in the stored items, and says so (OWN). It is chosen again when the target changes and
 -- at each repaint, and drawn again only when the answer or the items did. A client without the model has the item
--- level and the date alone. The rings, the trinkets and the neck have no look; the ranged weapon is left out, since
+-- level and the date alone. It may draw nothing on a frame that is not on the screen yet, so the picture is made
+-- again as it shows, and where that fails too with the next looks. The rings, the trinkets and the neck have no look; the ranged weapon is left out, since
 -- the hands hold the other ones.
 --
 -- LATE ITEMS. An item the client does not hold yet has no level and cannot be put on. Reading it asks for it
@@ -27,9 +32,12 @@ local CD, CV = NS.CardData, NS.CardView
 local L = NS.L
 local addon = NS.addon
 
-local MIDDLE, GAP, ROW_H, ICON, TEXT_X = 190, 10, 44, 36, 44
-local WIDTH, HEIGHT = 640, 470
-local FOOT = 3 * CV.LINE + CV.PAD   -- the lines under the picture
+local MIDDLE, GAP, ROW_H, ICON, TEXT_X = 200, 10, 50, 38, 46
+local HEAD, SIDE_W = 66, 170        -- the header's height, and what is kept on its right for the figures
+local TOP = HEAD + GAP              -- the slots start here
+local WIDTH, HEIGHT = 720, 596
+local FOOT = CV.LINE + CV.PAD       -- the line under the picture
+local LOOK_S, LOOKS_MOST = 1, 5     -- between two looks at what was not there yet, and how many that learn nothing
 local OWN = L["Shown on your character"]
 
 -- The slots down each side, as the game's window has them. What is in neither stands under them.
@@ -42,6 +50,8 @@ local HAND = { [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT" }
 -- What a slot without an item says.
 local BARE = { empty = L["%s: empty"], pending = L["%s: not loaded yet"], unknown = L["%s: not known"] }
 
+local window
+
 -- ── the slots ───────────────────────────────────────────────────────────────────────────────
 
 -- A slot's line: its icon on the left, or on the right with `mirrored`.
@@ -52,20 +62,41 @@ local function newRow(f, mirrored)
     r.cell = CV.NewGearCell(r)
     r.cell:SetSize(ICON, ICON)
     r.cell:SetPoint(side, r, side, 0, 0)
-    r.name, r.info = CV.Text(r), CV.Text(r, nil, "text.muted")
-    for _, fs in ipairs({ r.name, r.info }) do
+    r.name, r.info, r.enchant = CV.Text(r), CV.Text(r, nil, "text.muted"), CV.Text(r, nil, "sem.good")
+    local far = mirrored and "LEFT" or "RIGHT"
+    for i, fs in ipairs({ r.name, r.info, r.enchant }) do
+        local y = (2 - i) * (CV.LINE + 1)   -- both ends of a line at one height
         fs:SetJustifyH(side)
-        fs:SetPoint(mirrored and "LEFT" or "RIGHT", r, mirrored and "LEFT" or "RIGHT", 0, 0)
+        fs:SetPoint(side, r, side, dir * TEXT_X, y)
+        fs:SetPoint(far, r, far, 0, y)
     end
-    r.name:SetPoint(side, r, side, dir * TEXT_X, 8)
-    r.info:SetPoint(side, r, side, dir * TEXT_X, -8)
     CV.ItemTip(r, CV.GearTip)
     return r
 end
 
+-- The enchant's line of the row `r`: its name, that the item lacks one, or nothing.
+local function paintEnchant(r, loaded)
+    local bare = r.gap == "bare"
+    local name, has
+    if r.link and loaded and not bare then name, has = NS.Compat.EnchantName(r.link) end
+    r.enchant:SetText(bare and L["Not enchanted"] or name or has and L["Enchanted"] or "")
+    NS.Skin.Text(r.enchant, bare and "sem.warn" or "sem.good")
+end
+
+-- The item's level in its rank's color, or nil, with the rank in words for the item's tooltip (`linkLine`).
+local function levelWords(r)
+    local rank = NS.SlotRanks.Rank(r.key, r.slot)
+    r.linkLine = rank and rank.share and L["This slot: higher than %d%% of the %d you inspected at level %d"]
+        :format(math.floor(rank.share * 100 + 0.5), rank.of, rank.at) or nil
+    r.cell.linkLine = r.linkLine
+    return rank and CV.Tinted(NS.PersonFacts.RankToken(rank.band), tostring(rank.level))
+end
+
 -- The words of the row `r`; the item's level once its data is there.
 local function paintWords(r, loaded)
+    r.linkLine, r.cell.linkLine = nil, nil   -- the last person's
     local slot = CV.SlotName(r.slot)
+    paintEnchant(r, loaded)
     r.name:SetText(r.link and (r.link:match("%[(.-)%]") or "") or "")
     if not r.link then
         r.info:SetText((BARE[r.state] or BARE.unknown):format(slot))
@@ -73,13 +104,13 @@ local function paintWords(r, loaded)
     end
     local cr, cg, cb = CV.LinkColor(r.link)
     if cr then r.name:SetTextColor(cr, cg, cb) else NS.Skin.Text(r.name, "text.body") end
-    local level = loaded and NS.Compat.ItemLevel(r.link)
+    local level = loaded and levelWords(r)
     r.info:SetText(level and slot .. " · " .. level or slot)
 end
 
 -- Paint the gear `cell` on the row of its slot, and note one that is not loaded.
 local function paintRow(f, r, cell)
-    r.slot, r.state, r.link, r.id = cell.slot, cell.state, cell.link, nil
+    r.slot, r.state, r.link, r.gap, r.key, r.id = cell.slot, cell.state, cell.link, cell.gap, window.Key(), nil
     CV.PaintGearCell(r.cell, cell)
     local loaded = true
     if r.link then
@@ -106,8 +137,8 @@ local function paintSlots(f, slots)
     local by, under, full = {}, {}, WIDTH - 2 * NS.Modal.PAD
     for _, cell in ipairs(slots) do by[cell.slot] = cell end
     local side = (full - MIDDLE - 2 * GAP) / 2
-    for i, slot in ipairs(LEFT) do hang(f, rowOf(f, slot), 0, (i - 1) * ROW_H, side) end
-    for i, slot in ipairs(RIGHT) do hang(f, rowOf(f, slot, true), full - side, (i - 1) * ROW_H, side) end
+    for i, slot in ipairs(LEFT) do hang(f, rowOf(f, slot), 0, TOP + (i - 1) * ROW_H, side) end
+    for i, slot in ipairs(RIGHT) do hang(f, rowOf(f, slot, true), full - side, TOP + (i - 1) * ROW_H, side) end
     for _, cell in ipairs(slots) do
         if not f.rows[cell.slot] or f.rows[cell.slot].under then under[#under + 1] = cell.slot end
     end
@@ -116,7 +147,7 @@ local function paintSlots(f, slots)
     for i, slot in ipairs(under) do
         local r = rowOf(f, slot)
         r.under = true
-        hang(f, r, x + (i - 1) * (w + GAP), SIDE_H + GAP, w)
+        hang(f, r, x + (i - 1) * (w + GAP), TOP + SIDE_H + GAP, w)
     end
     for slot, r in pairs(f.rows) do if by[slot] then paintRow(f, r, by[slot]) else r:Hide() end end
 end
@@ -172,26 +203,65 @@ local function pose(f, key, again)
         drawn = NS.Compat.ShowOwnModel(f.model)
         dress(f)
     end
-    f.posed = drawn and want or nil
-    f.model:SetShown(drawn)
+    f.posed = drawn and want or nil   -- stays shown either way: hidden, it is never told that it can draw
     f.caption:SetText(f.own and drawn and OWN or "")
 end
 
-local window
+-- ── the header ──────────────────────────────────────────────────────────────────────────────
+
+-- The `i`-th figure on the header's right, its tooltip on `over`.
+local function figure(h, i, template, token)
+    local fs = CV.Text(h, template, token)
+    fs:SetJustifyH("RIGHT")
+    fs.over = CreateFrame("Frame", nil, h)
+    fs.over:SetSize(SIDE_W - CV.PAD, CV.LINE + 2)
+    fs.over:SetPoint("TOPRIGHT", h, "TOPRIGHT", -CV.PAD, -10 - (i - 1) * (CV.LINE + 3))
+    fs:SetPoint("RIGHT", fs.over, "RIGHT", 0, 0)
+    NS.Tip.Attach(fs.over, function(self) return self.tip end)
+    return fs
+end
+
+local function buildHeader(f, body)
+    local h = CV.BuildHeader(body)
+    h.inset, h.side = SIDE_W + CV.PAD, SIDE_W + CV.PAD
+    h.realm:SetPoint("RIGHT", h, "RIGHT", -h.inset, 0)
+    f.header = h
+    f.level, f.gaps, f.age = figure(h, 1, "GameFontNormal", "text.heading"), figure(h, 2, nil, "sem.warn"), figure(h, 3, nil, "text.muted")
+end
+
+local function paintFigure(fs, words, tip)
+    fs:SetText(words or "")
+    fs.over.tip = tip
+    fs.over:SetShown(words ~= nil)
+end
+
+local function paintHeader(f, key, g)
+    local m, h = CD.Build(key), f.header
+    CV.PaintHeader(h, m.verdict, WIDTH - 2 * NS.Modal.PAD)
+    CV.Place(h, 0, HEAD)
+    h.stars:Hide()
+    h.lock:Hide()
+    local ilvl = m.stats.ilvl
+    paintFigure(f.level, g.ilvl and L["Item level %d"]:format(g.ilvl), ilvl and ilvl.tip)
+    NS.Skin.Text(f.level, ilvl and ilvl.token or "text.heading")
+    paintFigure(f.gaps, g.gaps and CV.GapWords(g.gaps), CV.GapTip(g))
+    paintFigure(f.age, g.age and L["inspected %s"]:format(g.age), { NS.Tip.Fact(L["Inspected"], g.age), L["Everything here is what they wore then."] })
+end
 
 local function buildMiddle(f, body)
     local m = CreateFrame("Frame", nil, body, "BackdropTemplate")
     NS.Skin.Panel(m, { inset = true })
     m:SetSize(MIDDLE, SIDE_H)
-    m:SetPoint("TOP", body, "TOP", 0, 0)
+    m:SetPoint("TOP", body, "TOP", 0, -TOP)
+    NS.Tip.Attach(m, function()
+        return f.own and L["Your own character, wearing what they wore. The game draws another player only while they are near."]
+            or L["This player, as they look now."]
+    end)
     f.middle = m
-    f.caption, f.level, f.age = CV.Text(m, nil, "text.muted"), CV.Text(m, "GameFontNormal", "text.heading"),
-        CV.Text(m, nil, "text.muted")
-    for i, fs in ipairs({ f.age, f.level, f.caption }) do
-        fs:SetJustifyH("CENTER")
-        fs:SetPoint("BOTTOMLEFT", m, "BOTTOMLEFT", 4, CV.PAD + (i - 1) * CV.LINE)
-        fs:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", -4, CV.PAD + (i - 1) * CV.LINE)
-    end
+    f.caption = CV.Text(m, nil, "text.muted")
+    f.caption:SetJustifyH("CENTER")
+    f.caption:SetPoint("BOTTOMLEFT", m, "BOTTOMLEFT", 4, CV.PAD)
+    f.caption:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", -4, CV.PAD)
     f.model = NS.Compat.NewDressModel(m)
     if not f.model then return end
     f.model:SetPoint("TOPLEFT", m, "TOPLEFT", 4, -4)
@@ -201,33 +271,72 @@ local function buildMiddle(f, body)
         f.fresh = false   -- once a picture, whatever an item put on sets off
         dress(f)
     end)
-    -- hidden and shown again it may have lost what it held
-    f.model:SetScript("OnShow", function() if f.posed then pose(f, window.Key(), true) end end)
+    -- a client may draw nothing until it shows, and hidden and shown again it may have lost what it held
+    f.model:SetScript("OnShow", function() pose(f, window.Key(), true) end)
 end
 
 -- ── the window ──────────────────────────────────────────────────────────────────────────────
 
 local function build(f, body)
-    f.rows, f.waiting = {}, {}
+    f.rows, f.waiting, f.looks = {}, {}, 0
+    buildHeader(f, body)
     buildMiddle(f, body)
+end
+
+-- The levels painted again, with what is known now.
+local function paintLevels(f)
+    NS.SlotRanks.Look()
+    for _, r in pairs(f.rows) do
+        if r:IsShown() then paintWords(r, not f.waiting[r.id or 0]) end
+    end
+end
+
+-- Look again in a moment at what was not there: a picture not drawn, items whose level is not known.
+local lookAgain
+
+local function look()
+    local f = window.Frame()
+    f.look = nil
+    if not window.IsShown() then return end
+    if f.model and not f.posed then pose(f, window.Key()) end
+    paintLevels(f)
+    lookAgain(f)
+end
+
+function lookAgain(f)
+    if NS.SlotRanks.Moved() then f.looks = 0 end   -- each item is asked for once, so this ends
+    if f.look or f.looks >= LOOKS_MOST or not (NS.SlotRanks.Waiting() or f.model and not f.posed) then return end
+    f.look, f.looks = true, f.looks + 1
+    NS.addon:ScheduleTimer(look, LOOK_S)
+end
+
+-- The addon's timers go with it, a look under way too.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    local f = window.Frame()
+    if f then f.look = nil end
+end
+
+local function onRanks()
+    if not window.IsShown() then return end
+    paintLevels(window.Frame())
+    lookAgain(window.Frame())
 end
 
 local function paint(f, _, key)
     local g = CD.Gear(key)
     if not g then return false end
-    f.waiting = {}
+    f.waiting, f.looks = {}, 0
+    NS.SlotRanks.Look()
+    paintHeader(f, key, g)
     paintSlots(f, g.slots)
-    f.level:SetText(g.ilvl and L["Item level %d"]:format(g.ilvl) or "")
-    f.age:SetText(g.age and L["inspected %s"]:format(g.age) or "")
     pose(f, key)
+    NS.SlotRanks.Start(onRanks)
+    lookAgain(f)
 end
 
 window = NS.Modal.New{
     name = "BetterWhoGear", width = WIDTH, height = HEIGHT, build = build, paint = paint,
-    title = function(key)
-        local p = NS.Store.Person(key)
-        return L["Gear of %s"]:format(p and p.name or key)
-    end,
+    title = function() return L["Gear"] end,
 }
 
 GW.Open, GW.Close, GW.IsShown, GW.Key, GW.Frame = window.Open, window.Close, window.IsShown, window.Key, window.Frame

@@ -11,6 +11,10 @@ local _, NS = ...
 -- THE HOVER is ours. The template's own hands the link to the client's tooltip, which has none for a build, so
 -- Tip.AttachLink puts this addon's in its place: the button's color and place, and what the click opens.
 --
+-- OUR WINDOWS STAY. The game closes what Escape would as it opens its talents. A press of a mouse button (GLOBAL_MOUSE_DOWN,
+-- an event of its own, before the click) while the mouse is on a link has our windows stand aside for it
+-- (Modal.StandAside).
+--
 -- A FIGHT. The game's window is not opened in combat: both edges swap the words on every card painted. The client
 -- says "in combat" only after the first edge, so the edge itself is kept (`fight`).
 --
@@ -24,6 +28,7 @@ local L = NS.L
 local links = setmetatable({}, { __mode = "k" })   -- a talents section -> { frame, text, on = whether it has a build to open }
 TL.__links = links
 local fight = false
+local under   -- the link the mouse is on, or nil
 
 -- The link of the section `sec`, made at its first build and standing exactly where the button does; false on a client
 -- without the template.
@@ -34,8 +39,14 @@ local function make(sec)
     frame:SetAllPoints(sec.link)
     e.text:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
     NS.Tip.AttachLink(frame, L["Their talents, in the game's own talent window"])
-    frame:HookScript("OnHyperlinkEnter", function() NS.Skin.Text(e.text, "text.accent") end)
-    frame:HookScript("OnHyperlinkLeave", function() NS.Skin.Text(e.text, "sem.info") end)
+    frame:HookScript("OnHyperlinkEnter", function()
+        under = frame
+        NS.Skin.Text(e.text, "text.accent")
+    end)
+    frame:HookScript("OnHyperlinkLeave", function()
+        under = nil
+        NS.Skin.Text(e.text, "sem.info")
+    end)
     return e
 end
 
@@ -71,6 +82,12 @@ local function setFight(on)
     fight = on
     for sec, e in pairs(links) do if e then swap(sec, e) end end
 end
+
+function NS.addon.OnTalentLinkMouse()
+    -- one hidden under the mouse heard no leave, so where the mouse is now is asked too
+    if under and under:IsVisible() and under:IsMouseOver() then NS.Modal.StandAside() end
+end
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "GLOBAL_MOUSE_DOWN", "OnTalentLinkMouse" }
 
 function NS.addon.OnTalentLinkFight() setFight(true) end
 function NS.addon.OnTalentLinkFightOver() setFight(false) end

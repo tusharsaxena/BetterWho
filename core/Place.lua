@@ -1,7 +1,7 @@
 local _, NS = ...
--- core/Place.lua: NS.Place, where a small window that remembers its drop stands: the full card
--- (modules/Popup.lua) and the party summary (modules/PartySummary.lua). It opens at the screen's center until it
--- is dragged, then where it was last dropped: { "TOPLEFT", "BOTTOMLEFT", x, y } in the window's own scale. It
+-- core/Place.lua: NS.Place, where a small window that can be dragged stands: the full card
+-- (modules/Popup.lua, which forgets its drop with each card) and the party summary (modules/PartySummary.lua, which stores
+-- it). It is at the screen's center until it is dragged, then where it was last dropped: { "TOPLEFT", "BOTTOMLEFT", x, y } in the window's own scale. It
 -- hangs from its top, so a taller one grows downward. A place off a now smaller screen is moved onto the screen
 -- as the window opens, never in storage.
 --

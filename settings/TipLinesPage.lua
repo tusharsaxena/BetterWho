@@ -3,6 +3,8 @@ local _, NS = ...
 -- handle to drag a line to another place, its name, and *Always*, *With Shift* or *Never*. What is stored and how is
 -- modules/TipLines.lua's.
 --
+-- THE SECTIONS are headings between the rows, fixed: a line is dragged inside its own.
+--
 -- THE ROWS are real frames of LibKa0s-Widgets-1.0's drag list (NS.MakeReorderPool), made once a session on a host this
 -- file owns. Each render of the page puts the host on a fresh placeholder, and the placeholder's release takes it off
 -- again (options-ui-§19). A drag in flight ends as a render begins. The two stored tables are schema rows with no
@@ -14,12 +16,40 @@ local H  = NS.Helpers
 local L  = NS.L
 local PR = NS.PageRows
 
-local ROW_H, NAME_X, MENU_W, MENU_X = 40, 8, 150, 10
+local ROW_H, GAP, HEAD_H, NAME_X, MENU_W, MENU_X = 40, 4, 28, 8, 150, 10
 local PANEL = { panel = true }
 local MODE_TEXT = { always = L["Always"], shift = L["With Shift"], never = L["Never"] }
 
-local page   -- { ctx, host, list, rows }: the session's one list
-local shown  -- the ids on the rows, read again before each paint
+local page   -- { ctx, host, list, rows, heads }: the session's one list
+local shown  -- what stands on the list from the top, a section or a line's id each, read again before each paint
+
+-- The lines in their order, each section's name before the first of them.
+local function listed()
+    local out, last = {}, nil
+    for _, id in ipairs(NS.TipLines.Shown()) do
+        local section = NS.TipLines.Line(id).section
+        if section ~= last then out[#out + 1] = { section = section } end
+        out[#out + 1], last = { id = id }, section
+    end
+    return out
+end
+
+local function heightOf(list)
+    local h = 0
+    for _, e in ipairs(list) do h = h + (e.section and HEAD_H or ROW_H) + GAP end
+    return h
+end
+
+local function makeHead(row)
+    row.name = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    row.name:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 2, 3)
+    page.heads[#page.heads + 1] = row
+end
+
+local function bindHead(row, i)
+    row.name:SetText(NS.TipLines.SECTION[shown[i].section])
+    NS.Skin.Text(row.name, "text.heading", PANEL)
+end
 
 local function off() return NS.GetSetting("tooltip.enabled") == false end
 
@@ -65,7 +95,7 @@ local function place(row, both)
 end
 
 local function bindRow(row, i)
-    local id, idle = shown[i], off()
+    local id, idle = shown[i].id, off()
     local line, mode = NS.TipLines.Line(id), NS.TipLines.When(id)
     local dim = idle or mode == "never"
     row.id = id
@@ -82,20 +112,25 @@ end
 --- Paint the list again from what is stored, while it is on the page.
 function PR.PaintLines()
     if not (page and page.list and page.host:IsShown()) then return end
-    shown = NS.TipLines.Shown()
+    shown = listed()
     page.list:Refresh()
 end
 
 -- The session's list on its host, made the first time the page is drawn.
 local function listOf(ctx)
     if page then return page end
-    page = { ctx = ctx, host = CreateFrame("Frame", nil, ctx.panel), rows = {} }
+    page = { ctx = ctx, host = CreateFrame("Frame", nil, ctx.panel), rows = {}, heads = {} }
     page.list = NS.MakeReorderPool(page.host, {
         stride = ROW_H,
+        gap = GAP,
+        handleIcon = NS.Icon("segment"),   -- the panel wears no skin, and without one the list has the client's arrow
         handleTooltip = L["Drag to change the order"],
         count = function() return #shown end,
-        create = makeRow,
-        bind = bindRow,
+        kindOf = function(i) return shown[i].section and "head" or "line" end,
+        kinds = {
+            head = { fixed = true, height = HEAD_H, create = makeHead, bind = bindHead },
+            line = { create = makeRow, bind = bindRow },
+        },
         onMove = function(from, to)
             NS.TipLines.Move(from, to)
             PR.PaintLines()
@@ -114,13 +149,13 @@ end
 function PR.LinesList(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
-    shown = NS.TipLines.Shown()
-    H.TextRow(ctx, L["Drag a line by its handle to move it, and choose when it shows. A line with nothing to show is left out. With Shift: only while you hold Shift."],
+    shown = listed()
+    H.TextRow(ctx, L["Drag a line by its handle to move it within its section, and choose when it shows. A line with nothing to show is left out. With Shift: only while you hold Shift."],
         { gapBelow = true })
     local box = H.AceGUI:Create("SimpleGroup")
     box:SetLayout(nil)
     box:SetFullWidth(true)
-    box:SetHeight(ROW_H * #shown + 8)
+    box:SetHeight(heightOf(shown) + 8)
     scroll:AddChild(box)
     local host = listOf(ctx).host
     host:SetParent(box.frame)
@@ -140,6 +175,10 @@ end
 --- The list's rows, for the suites.
 --- @return table[]
 function PR.LineRows() return page and page.rows or {} end
+
+--- The list's headings, for the suites.
+--- @return table[]
+function PR.LineHeads() return page and page.heads or {} end
 
 -- A skin switch: the menus are held for the session, so no render paints them.
 NS.SkinPaint(PR, function()

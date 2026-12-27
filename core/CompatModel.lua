@@ -76,6 +76,43 @@ function Compat.ItemLoaded(link)
   return false, id
 end
 
+local enchants = {}   -- by enchant id: its name
+
+-- The client's words around an enchant's name as a pattern, or nil.
+local function enchantForm()
+  local form = _G.ENCHANTED_TOOLTIP_LINE
+  if type(form) ~= "string" or form == "%s" then return nil end   -- with no words of its own it fits any line
+  return "^" .. form:gsub("%p", "%%%0"):gsub("%%%%s", "(.+)") .. "$"
+end
+
+-- The enchant's name in the tooltip lines `lines`, or nil: the line of that kind, without the client's words before it.
+local function enchantIn(lines)
+  local kind = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.ItemEnchantmentPermanent
+  local form = enchantForm()
+  for _, line in ipairs(lines) do
+    local text = line.leftText
+    if not isSecret(text) and type(text) == "string" then
+      local name = form and text:match(form)
+      if name or kind and line.type == kind then return name or text end
+    end
+  end
+  return nil
+end
+
+--- The enchant on the item `link` names, in the client's words, out of the item's tooltip.
+--- @param link string
+--- @return string|nil name nil while the client does not say, boolean has whether it has one
+function Compat.EnchantName(link)
+  local id = not isSecret(link) and type(link) == "string" and tonumber(link:match("item:%d+:(%d+)")) or 0
+  if id == 0 then return nil, false end
+  local info = _G.C_TooltipInfo
+  if not enchants[id] and info and type(info.GetHyperlink) == "function" then
+    local ok, data = pcall(info.GetHyperlink, link)
+    enchants[id] = ok and type(data) == "table" and type(data.lines) == "table" and enchantIn(data.lines) or nil
+  end
+  return enchants[id], true
+end
+
 --- The level of the very item `link` names (C_Item.GetDetailedItemLevelInfo), or nil: not loaded, secret or no API.
 --- @param link string
 --- @return number|nil

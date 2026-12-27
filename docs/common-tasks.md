@@ -30,6 +30,11 @@
   surface's next step takes `primary = true`; Continue and Stop take `tone`.
 - Anything else a player can hover (a box, a header, a row) takes `NS.Tip.Attach(frame, text, title,
   place)`, `place` `"chrome"` for a bar's or a modal's control.
+- Words that are data and no control (a count, a figure, a footer's line) take `NS.UI.HoverText(host, fs, text, title,
+  place)`: a hover over the font string `fs` that lets a click through and says nothing while `fs` is empty. A section's
+  title, an empty line, a field's label and loading words have none.
+- A menu's row takes `tooltip`, a plain sentence of what it does; one that names the row is `NS.FilterBar.LabelTip(words)`,
+  read at the hover. A row that opens a submenu has none: it would open over the submenu.
 - **How a tooltip reads.** One plain sentence stays a sentence. Two facts or more are a list of lines, made with
   `core/Tip.lua` and never put together from `"%s: %s"` and line breaks (`tests/test_tips.lua` `tips_facts` finds those):
   - `Tip.Fact(label, value, color)`: a bullet, the label in the title's gold, the value in the body color or its own

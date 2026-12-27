@@ -18,7 +18,8 @@ local addonName, NS = ...
 -- THE STYLE, the same for every tooltip of this addon's windows. One plain sentence is a string. Anything with
 -- facts in it is a list (List drops the nil ones), made of plain strings and of:
 --   Fact(label, value, color)  "• Race: Gnome", its label in the title's gold; none for a value that is nil or ""
---   Head(label), Point(text)   a label with points under it, each an indented bullet
+--   Head(label), Point(text)   a heading, gold with no bullet, and what stands under it, each an indented bullet
+--   Row(name, figure, aside)   a name on the left, its aside after it in blue, and its figure in gold on the right
 --   Line(text, color)          a bullet with no label
 --   Hint(text)                 what a click does: last, after a gap, muted (a plain sentence when it stands alone)
 -- `color` is a skin token or { r, g, b }, the body's without one. It is a token wherever it can be: the colors
@@ -64,10 +65,19 @@ end
 --- @return table
 function Tip.Line(text, color) return { kind = "line", text = text, color = color } end
 
---- A label whose points follow it.
+--- A heading over the points or the rows that follow it.
 --- @param label string
 --- @return table
 function Tip.Head(label) return { kind = "head", label = label } end
+
+--- A name with its figure on the right.
+--- @param name string
+--- @param figure string
+--- @param aside string|nil what stands after the name, in a color of its own: a boss's place
+--- @return table
+function Tip.Row(name, figure, aside)
+    return { kind = "row", text = name, figure = figure, aside = aside and aside ~= "" and " · " .. aside or nil }
+end
 
 --- A point under the fact or the head before it.
 --- @param text string
@@ -124,7 +134,8 @@ local function labeled(label) return NS.L["%s:"]:format(label) end
 -- A line in words alone.
 local function plainLine(line)
     if type(line) == "string" then return line end
-    if line.kind == "head" then return labeled(line.label) end
+    if line.kind == "head" then return line.label end
+    if line.kind == "row" then return NS.L["%s: %s"]:format(line.text .. (line.aside or ""), line.figure) end
     return line.label and labeled(line.label) .. " " .. line.text or line.text
 end
 
@@ -166,7 +177,10 @@ end
 
 -- A made line as the library's ShowLines takes one.
 local function drawnLine(line)
-    if line.kind == "head" then return { tint(BULLET .. labeled(line.label), "gtip.title") } end
+    if line.kind == "head" then return { tint(line.label, "gtip.title") } end
+    if line.kind == "row" then
+        return { line.text .. (line.aside and tint(line.aside, "sem.info") or ""), line.figure, token = "gtip.value", rightToken = "gtip.title" }
+    end
     local lead, indent, used = BULLET, HANG, 2
     if line.kind == "point" then lead, indent, used = DEEPER .. BULLET, DEEPER .. HANG, 4 end
     if line.label then
@@ -233,6 +247,10 @@ local function addPlain(tip, line)
     local r, g, b
     if line.color then r, g, b = line.color[1], line.color[2], line.color[3]
     elseif line.token then r, g, b = NS.SkinColor(line.token) end
+    if line[2] then
+        local rr, rg, rb = NS.SkinColor(line.rightToken)
+        return tip:AddDoubleLine(line[1], line[2], r, g, b, rr, rg, rb)
+    end
     tip:AddLine(line[1], r, g, b, line.wrap ~= false)
 end
 

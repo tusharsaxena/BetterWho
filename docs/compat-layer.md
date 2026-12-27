@@ -59,6 +59,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `NotifyInspect(unit)` | asks the client to inspect `unit`; answers whether it was called | `NotifyInspect` |
 | `ClearInspectPlayer()` | releases the client's inspect target | `ClearInspectPlayer` |
 | `IsInspectFrameShown()` | whether Blizzard's inspect window, or its talent window over an inspected player, is open | `InspectFrame`, `PlayerSpellsFrame` |
+| `TalentWindowShown()` | whether the game's talent window is open | `PlayerSpellsFrame` |
+| `MouseHeld()` | whether the left mouse button is down | `IsMouseButtonDown` |
 | `HookNotifyInspect(fn)` | runs `fn` after anyone's `NotifyInspect` (installed once) | `hooksecurefunc` |
 | `InventoryItemLink(unit, slot)` | the inspected unit's item link in `slot`, or nil (empty, secret) | `GetInventoryItemLink` |
 | `InventoryItemID(unit, slot)` | the id of the item in `slot`, known before its link; nil for an empty slot, and nil with a second value of true for a secret id | `GetInventoryItemID` |
@@ -114,6 +116,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `UndressModel(model)`, `TryOnModel(model, link, hand)` | takes everything off the model, or puts an item on it, a weapon in `hand` | the model's `Undress`, `TryOn` |
 | `ItemLoaded(link)` | whether the client holds the item's data, and the item's id; asks for one it does not hold (`ITEM_DATA_LOAD_RESULT` follows), in a simulation too | `C_Item.IsItemDataCachedByID`, `C_Item.RequestLoadItemDataByID` |
 | `ItemLevel(link)` | the level of the very item the link names, or nil | `C_Item.GetDetailedItemLevelInfo` |
+| `EnchantName(link)` | the name of the enchant on the item the link names, out of the item's own tooltip, or nil while the client does not say; and whether it has one | `C_TooltipInfo.GetHyperlink`, `ENCHANTED_TOOLTIP_LINE` |
 | `HasStatistics()` | whether this client can compare statistics with another player | the comparison's functions |
 | `IsAchievementWindowShown()` | whether the achievement window, or WoW Forever's statistics window, is open | `AchievementFrame`, `StatisticsFrame` |
 | `StartComparison(unit)` | clears the last comparison and asks for `unit`'s; answers whether it asked | `ClearAchievementComparisonUnit`, `SetAchievementComparisonUnit` |

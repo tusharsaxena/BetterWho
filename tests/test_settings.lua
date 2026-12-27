@@ -650,9 +650,10 @@ end)
 
 -- The Tooltip page's list as "name=mode", and its rows by line id.
 local function lineList(NS)
-    local out, by = {}, {}
+    local out, by, at = {}, {}, {}
+    for _, row in ipairs(NS.PageRows.LineRows()) do if row:IsShown() then at[row.dataIndex] = row end end
     for i, id in ipairs(NS.TipLines.Shown()) do
-        local row = NS.PageRows.LineRows()[i]
+        local row = at[i]
         assertEqual(row.id, id, "row " .. i)
         out[i], by[id] = row.name:GetText() .. "=" .. tostring(row.menu:GetValue()), row
     end
@@ -664,7 +665,14 @@ test("settings: the Tooltip page lists the lines in their order, each with Alway
     showPage(NS, "tooltip")
     local list, by = lineList(NS)
     assertEqual(list[1], "Class, talents and item level=always")
-    assertEqual(list[#list], "Duels=never")
+    assertEqual(list[#list], "Their guild, from your side=never")
+    local heads = {}
+    for i, head in ipairs(NS.PageRows.LineHeads()) do heads[i] = head.name:GetText() end
+    -- red under: one long list with no sections
+    assertEqual(table.concat(heads, ","), "General,PvE,PvP,Social")
+    -- red under: the client's sort arrow for a handle, and rows with no box
+    assertTrue(tostring(by.class.handle.art:GetTexture()):find("segment", 1, true) ~= nil, tostring(by.class.handle.art:GetTexture()))
+    assertTrue(by.class.box ~= nil)
     -- red under: a line WoW Forever has none of listed there
     assertEqual(by.raiderio ~= nil, not T.forever)
     assertEqual(by.class.sub:GetText(), "Class color and icon; item level by rank")
@@ -675,9 +683,9 @@ test("settings: the Tooltip page lists the lines in their order, each with Alway
     local rows, row = #NS.PageRows.LineRows(), NS.PageRows.LineRows()[1]
     NS.TipLines.Move(2, 1)
     NS.PageRows.PaintLines()
-    assertEqual(lineList(NS)[1], "Tags=always")
+    assertEqual(lineList(NS)[1], "Gear gaps=never")
     NS.Helpers.RefreshPanel(NS.Helpers.__panelFor("tooltip"), true)   -- drawn again, as a tab or a skin does
-    assertEqual(lineList(NS)[1], "Tags=always")
+    assertEqual(lineList(NS)[1], "Gear gaps=never")
     -- red under: a set of frames for each time the page is drawn
     assertEqual(#NS.PageRows.LineRows(), rows)
     assertTrue(NS.PageRows.LineRows()[1] == row, "the same frame")
@@ -696,7 +704,7 @@ test("settings: the lines' list grays with the page's first switch, and Defaults
     ctx.panel.defaultsOnClick()
     local list
     list, by = lineList(NS)
-    assertEqual(list[1] .. ", " .. list[3], "Class, talents and item level=always, Your note=always")
+    assertEqual(list[1] .. ", " .. list[3], "Class, talents and item level=always, Professions=shift")
     assertFalse(by.note.menu.disabled == true)
 end)
 

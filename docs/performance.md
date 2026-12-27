@@ -40,14 +40,14 @@ each ceiling is the larger figure plus about 2%, in the file.
 
 | Check | Kind (budget) | Largest ms | Bytes | API calls | What it is |
 |---|---|---|---|---|---|
-| `popupOpen` | open (50) | 17 to 23 | 2,507,073 / 2,447,553 | 1,319 / 1,344 | the full card's first open, on the fullest person |
-| `interactionsOpen` | open (50) | 5 to 8 | 939,774 / 935,203 | 1,167 | Interactions' first open, 100 lines |
-| `whereaboutsOpen` | open (50) | 6 to 9 | 1,403,138 / 1,398,247 | 1,244 | Whereabouts' first open, 500 sightings |
-| `gearOpen` | open (50) | 3 to 5 | 758,492 / 791,057 | 488 / 512 | the gear window's first open, every slot and the picture |
-| `talentsOpen` | open (50) | 5 to 15 | 2,964,035 / 1,761,838 | 1,639 / 951 | the talents' first open, every tree drawn |
-| `statisticsOpen` | open (50) | 2 to 5 | 585,328 / 1,110,996 | 339 / 890 | the statistics' first open; WoW Forever's has five sections more (reputation, gear, collection, duels, battlegrounds) and its bars |
-| `popupPerson` | transition (16) | 4 to 5 | 687,571 / 654,807 | 411 / 464 | another person in the open full card |
-| `partySummaryOpen` | open (50) | 7 to 11 | 1,784,876 / 1,741,011 | 705 | the party summary's first open after a raid of forty |
+| `popupOpen` | open (50) | 17 to 23 | 2,530,593 / 2,488,261 | 1,322 / 1,360 | the full card's first open, on the fullest person |
+| `interactionsOpen` | open (50) | 5 to 8 | 990,684 / 988,694 | 1,172 | Interactions' first open, 100 lines |
+| `whereaboutsOpen` | open (50) | 6 to 9 | 1,469,617 / 1,467,451 | 1,250 | Whereabouts' first open, 500 sightings |
+| `gearOpen` | open (50) | 3 to 8 | 1,706,702 / 1,716,283 | 1,026 / 1,085 | the gear window's first open: the header, every slot with its enchant and rank, and the picture |
+| `talentsOpen` | open (50) | 5 to 15 | 3,017,811 / 1,805,374 | 1,643 / 955 | the talents' first open, every tree drawn |
+| `statisticsOpen` | open (50) | 2 to 5 | 614,453 / 1,178,147 | 341 / 921 | the statistics' first open; WoW Forever's has five sections more (reputation, gear, collection, duels, battlegrounds) and its bars |
+| `popupPerson` | transition (16) | 4 to 5 | 689,941 / 658,110 | 412 / 465 | another person in the open full card |
+| `partySummaryOpen` | open (50) | 7 to 11 | 1,929,908 / 1,956,187 | 722 | the party summary's first open after a raid of forty |
 | `searchBuilderOpen` | open (50) | 3 to 6 | 735,407 / 710,009 | 319 | the search builder's first open |
 | `cardFirst` | frame (16) | 8 to 12 | 2,487,893 / 2,370,927 | 1,376 / 1,401 | the first card in the main window, which builds it |
 | `cardPerson` | transition (16) | 3 to 5 | 791,359 / 755,094 | 488 / 541 | another person's card, from the fullest to a sparse one and back |

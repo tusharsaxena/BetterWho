@@ -462,7 +462,7 @@ test("history_columns: one time column, the sub-zone is in Zone, every head says
     assertEqual(HT.Items()[1].row.name, "Pom", "Last seen turned round: the longest ago first")
 end))
 
-test("history_wide_columns: Source and Seen by join when there is room, and are said in the tooltip until then",
+test("history_wide_columns: Source and Seen by join when there is room, and the tooltip says them either way",
     fresh(function()
         HT.Set("source", "nameplate")
         NS.MainWindow.Open("history")
@@ -480,7 +480,7 @@ test("history_wide_columns: Source and Seen by join when there is room, and are 
         assertTrue(pane.columns.source:IsShown())
         assertTrue(row.cells.source:IsShown() and row.cells.by:IsShown())
         assertEqual(row.cells.source:GetText(), "Nameplate")
-        assertEqual(NS.Tip.Read(row):find("Source: ", 1, true), nil)
+        assertEqual(NS.Tip.Read(row), text, "the same tooltip")
     end))
 
 test("history_column_layout: the columns fill any width with no gap larger than another", function()
@@ -586,7 +586,7 @@ test("history_widths: at the default window size nothing common is cut", functio
     end
 end)
 
-test("history_row_paint: names in class colors, the sub-zone muted, a cut cell in full in the tooltip", fresh(function()
+test("history_row_paint: names in class colors, the sub-zone muted, every cell in full in the tooltip", fresh(function()
     local real = M.RAID_CLASS_COLORS
     M.RAID_CLASS_COLORS = { ROGUE = { r = 1, g = 0.96, b = 0.41 }, DRUID = { r = 1, g = 0.49, b = 0.04 } }
     local ok, err = pcall(function()
@@ -607,12 +607,12 @@ test("history_row_paint: names in class colors, the sub-zone muted, a cut cell i
 
         local text, title = NS.Tip.Read(row)
         assertTrue(title:find("Stabbz", 1, true) ~= nil, title)
-        assertTrue(text:find("Seen: " .. os.date("%d %b %Y, %H:%M", NOW - 3 * D), 1, true) ~= nil, "the full date: " .. text)
+        assertTrue(text:find("Last seen: " .. os.date("%d %b %Y, %H:%M", NOW - 3 * D), 1, true) ~= nil, "the full date: " .. text)
         assertTrue(text:find("Leveled up", 1, true) ~= nil, "the up mark in words")
         local lines = tipLines(M, row)
         -- red under: the lines as one text in one color
         assertEqual(tipLines.at(lines, "Leveled up").token, "sem.good")
-        assertEqual(tipLines.at(lines, "Seen:")[1]:sub(1, 10), tipLines.code(NS, "gtip.title"), "a gold label")
+        assertEqual(tipLines.at(lines, "Last seen:")[1]:sub(1, 10), tipLines.code(NS, "gtip.title"), "a gold label")
         assertEqual(lines[#lines - 1], " ", "what a click does stands apart")
         assertEqual(lines[#lines].token, "gtip.muted")
         sized(pane, 818)
@@ -620,10 +620,6 @@ test("history_row_paint: names in class colors, the sub-zone muted, a cut cell i
         assertEqual(tipLines.at(lines, "Source:").token, "sem.info")
         assertEqual(rgb(unpack(tipLines.at(lines, "Seen by:").color)), "1.00 0.49 0.04", "Seen by in the character's class color")
         sized(pane, 1300)
-        assertEqual(text:find("Zone: ", 1, true), nil, "nothing is cut")
-        c.zone.GetUnboundedStringWidth = function() return 999 end
-        text = NS.Tip.Read(row)
-        c.zone.GetUnboundedStringWidth = nil
         assertTrue(text:find("Zone: Burning Steppes · Flame Crest", 1, true) ~= nil, text)
 
         Store.SetCharClass(MAGE, "WARLOCK")   -- a class with no color here
@@ -666,7 +662,7 @@ test("history: the row menu opens the card, whispers, deletes a sighting and for
     local before = #M.__popups
     menu[5].onClick()
     assertTrue(Store.IsKept(row.key), "Always keep marks them")
-    assertTrue(HT.RowMenu(row)[5].selected, "and the menu ticks it")
+    assertTrue(HT.RowMenu(row)[5].label:find("|T", 1, true) ~= nil, "and the menu ticks it")
     HT.RowMenu(row)[5].onClick()
     assertFalse(Store.IsKept(row.key), "a second click takes it off")
     menu[6].onClick()

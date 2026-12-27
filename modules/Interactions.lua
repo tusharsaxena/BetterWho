@@ -16,7 +16,10 @@ local CD = NS.CardData
 local L = NS.L
 
 local WIDTH, HEIGHT, BAR_H = 720, 420, 22
-local COLS = { { L["When"], 18 }, { L["What"], 11 }, { L["Details"], 37 }, { L["Where"], 34 } }
+local COLS = { { L["When"], 18, L["When it was, the newest first."] },
+    { L["What"], 11, L["What it was: a group, a whisper, an invite, a trade or a duel. Under Seen, how you saw them."] },
+    { L["Details"], 37, L["What is known of it: how long a group lasted, who whispered whom, or their level and guild."] },
+    { L["Where"], 34, L["The zone you were in, then the place in it."] } }
 local WHAT = { group = L["Grouped"], whisper = L["Whisper"], invite = L["Invite"], trade = L["Trade"], duel = L["Duel"] }
 
 local FILTERS = {
@@ -51,6 +54,7 @@ local function build(f, body)
     f.count = NS.CardView.Text(body, nil, "text.muted")
     f.count:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -5)
     f.count:SetJustifyH("RIGHT")
+    NS.UI.HoverText(body, f.count, L["How many are listed here. The buttons on the left choose what is."], nil, "chrome")
     f.table = NS.ModalList.New(body, { top = BAR_H + 8, width = WIDTH, cols = COLS,
         cells = function(r) return { NS.ModalList.When(r.t), what(r), r.text, r.place } end,
         tip = function(r)

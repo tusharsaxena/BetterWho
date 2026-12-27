@@ -89,6 +89,8 @@ local P = {}
 --     historyRead 3 x 570 (1,005 / 1,002 measured), insightsRead 3 x 600 and 2,816 (3,890 / 3,863), guildsRead 3 x 130
 --     (259 / 259), guildsNoGuild 3 x 75 and 53 (155 / 146); each plus 2%. guildsRead's bytes, 4,450,457 to 4,673,481
 --     / 4,673,481, are the first step's and the mock's timer handles; the larger plus 2%.
+-- guildsOpen and load re-pinned 2026-12-27 (feedback 6), plus 2%: the hovers over the guild's name, its line and its classes,
+--     985,037 bytes and 350 calls; a load has the window with its hovers under the skin picker, 6,483,058 bytes.
 P.CEILINGS = {
     burstNew       = { bytes = 1504000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -103,13 +105,13 @@ P.CEILINGS = {
     insightsOpen   = { bytes = 654900, api = 253 },
     insightsRead   = { bytes = 28967000, api = 4710, steps = 600 },
     insightsLayout = { bytes = 4362000, api = 1707 },
-    guildsOpen     = { bytes = 969200, api = 354 },
+    guildsOpen     = { bytes = 1004800, api = 357 },
     guildsRead     = { bytes = 4767000, api = 400, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
     guildsNoGuild  = { bytes = 30200000, api = 284, steps = 75 },
     prune          = { bytes = 46000, api = 3, steps = 70 },
     pruneCap       = { bytes = 88500, api = 3, steps = 350 },
-    load           = { bytes = 6446000 },   -- 6 KB more with the defaults, the event and the guild look of who is kept (modules/StoreKeep.lua)
+    load           = { bytes = 6612800 },   -- 6 KB more with the defaults, the event and the guild look of who is kept (modules/StoreKeep.lua)
 }
 
 local DAY = 86400

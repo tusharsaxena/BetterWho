@@ -210,3 +210,15 @@ test("database: v8 turns the tooltip's switches into its lines' choices, in ever
     assertEqual(iNS.TipLines.When("groups"), "always", "a second run changes nothing")
     assertEqual(off.when.note, nil)
 end)
+
+test("database: v9 forgets where the full card was last dropped, in every profile, and nothing beside it", function()
+    local iNS = T.enableAddon()
+    local g, P = iNS.db.global, iNS.db.sv.profiles
+    P.Off = { popup = { point = { "TOPLEFT", "BOTTOMLEFT", 300, 700 } }, party = { point = { "TOPLEFT", "BOTTOMLEFT", 1, 2 } } }
+    g.schemaVersion = 8
+    iNS:RunMigrations()
+    -- red under: a place nothing reads any more, kept for good
+    assertEqual(P.Off.popup, nil)
+    assertEqual(P.Off.party.point[3], 1, "the party summary keeps its own")
+    assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
+end)

@@ -230,7 +230,7 @@ test("words_saved_row: a row shows the values of now, its Run off with the reaso
     paint(pane)
     local r = pane.start.saved.list.rows[1]
     assertEqual(r.cells.finds:GetText(), "Guild: Copper Lanterns")
-    assertEqual((NS.Tip.Read(r)), 'Sends: g-"Copper Lanterns"\nSaved as: g-"$myguild$"\nClick for what changed since its last run.')
+    assertEqual((NS.Tip.Read(r)), 'What it finds: Guild: Copper Lanterns\nLast run: never\nSends: g-"Copper Lanterns"\nSaved as: g-"$myguild$"\nClick for what changed since its last run.')
     assertTrue(r.buttons.run:IsEnabled())
     me.guild = nil
     S.SetOption(e.id, "pin", true)

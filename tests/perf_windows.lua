@@ -30,15 +30,23 @@ local P = {}
 -- Interactions, the lock, and five start searches with ten rows on show. Most of the calls are the skin's GetLocale, one
 -- for each color read.
 
+-- interactionsOpen, whereaboutsOpen and partySummaryOpen re-pinned 2026-12-27 (feedback 6): a hover frame over each column
+-- head, count and header figure, and over the two lines of each summary row, made with the window (990,684, 1,469,644 and
+-- 1,966,427 bytes; 1,172, 1,250 and 722 calls).
+
+-- gearOpen and statisticsOpen re-pinned the same day (feedback 6): the gear window has the card's header, a third line and a
+-- rank for each slot and starts the count of the slots; both have hover frames over their figures (1,716,283 and
+-- 1,178,147 bytes; 1,085 and 921 calls).
+
 P.CEILINGS = {
     popupOpen           = { bytes = 2557300, api = 1371 },
-    interactionsOpen    = { bytes = 958600, api = 1191 },
-    whereaboutsOpen     = { bytes = 1431300, api = 1269 },
-    gearOpen            = { bytes = 805800, api = 523 },
+    interactionsOpen    = { bytes = 1010500, api = 1196 },
+    whereaboutsOpen     = { bytes = 1499100, api = 1275 },
+    gearOpen            = { bytes = 1750700, api = 1107 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
-    statisticsOpen      = { bytes = 1186200, api = 908 },
+    statisticsOpen      = { bytes = 1201800, api = 940 },
     popupPerson         = { bytes = 701400, api = 474 },
-    partySummaryOpen    = { bytes = 1820600, api = 720 },
+    partySummaryOpen    = { bytes = 2005800, api = 737 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },
     cardFirst           = { bytes = 2537700, api = 1430 },
     cardPerson          = { bytes = 807200, api = 552 },

@@ -266,6 +266,9 @@ modules\Reads.lua
 # LOAD-BEARING: after modules\Reads.lua (NS.Reads.New), core\Bus.lua (NS.MSG, NS.NewBusTarget) and core\BetterWho.lua
 # (NS.STAND_DOWN), all used at FILE SCOPE; NS.PersonFacts, read by modules\UnitTip.lua and the cards at CALL time.
 modules\PersonFacts.lua
+# LOAD-BEARING: after modules\Reads.lua (NS.Reads.New) and core\BetterWho.lua (NS.STAND_DOWN), used at FILE SCOPE;
+# NS.SlotRanks, read by modules\GearWindow.lua at CALL time.
+modules\SlotRanks.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua

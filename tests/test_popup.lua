@@ -201,66 +201,51 @@ test("popup_forget: Forget with a draft in the popup's note never brings the per
     assertEqual(Store.Person(key), nil)
 end))
 
-test("popup_place: it opens at the screen's center, then where it was last dropped, across sessions", fresh(function()
-    local key = seeDaegun()
-    Popup.Show(key)
-    Popup.Hide()
+-- Drop the open popup with its top left corner at `x`, `y`.
+local function dropAt(x, y)
     local f = Popup.Frame()
-    local at = placedBy(function() Popup.Show(key) end)
-    assertEqual(at[1], "TOP")
-    assertTrue(at[2] == M.UIParent)
-    assertEqual(at[3], "CENTER")
-    assertEqual(at[4], 0)
-    assertTrue(at[5] > 0, "half its height above the center")
-    assertEqual(NS.db.profile.popup, nil, "opening stores nothing")
-
-    with(f, { GetLeft = function() return 300 end, GetTop = function() return 700 end }, function()
+    with(f, { GetLeft = function() return x end, GetTop = function() return y end }, function()
         f.titleBar:__fire("OnDragStart")
         f.titleBar:__fire("OnDragStop")
     end)
-    local pt = NS.db.profile.popup.point
-    assertEqual(table.concat(pt, ","), "TOPLEFT,BOTTOMLEFT,300,700")
-    Popup.Hide()
-    at = placedBy(function() Popup.Show(key) end)
-    assertEqual(at[1], "TOPLEFT")
-    assertEqual(at[4], 300)
-    assertEqual(at[5], 700)
-    at = placedBy(function() Popup.Show(Store.Key("Nobody", "Argent Dawn")) end)
-    assertEqual(at, nil, "an open popup stays where it stands")
-    -- a malformed place is no place
-    Popup.Hide()
-    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", "x" } }
-    at = placedBy(function() Popup.Show(key) end)
-    assertEqual(at[3], "CENTER")
-end))
+end
 
-test("popup_place_offscreen: a place off a now smaller screen opens on screen", fresh(function()
+test("popup_place: every card opens at the screen's center, wherever the last one was dragged", fresh(function()
     local key = seeDaegun()
-    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", 2300, 1400 } }
     Popup.Show(key)
     Popup.Hide()
-    local P = NS.Constants.POPUP
-    local function open(w, h, scale)
-        local at
-        with(M.UIParent, { GetWidth = function() return w end, GetHeight = function() return h end }, function()
-            with(Popup.Frame(), { GetScale = function() return scale end }, function()
-                at = placedBy(function() Popup.Show(key) end)
-            end)
-        end)
-        Popup.Hide()
-        return at
+    local function centered(at, why)
+        assertEqual(at and at[1], "TOP", why)
+        assertTrue(at[2] == M.UIParent)
+        assertEqual(at[3], "CENTER")
+        assertEqual(at[4], 0)
+        assertTrue(at[5] > 0, "half its height above the center")
     end
-    local at = open(1000, 800, 1)
-    assertEqual(at[4], 1000 - P.WIDE, "its right edge on the screen's")
-    assertEqual(at[5], 800, "its top on the screen's")
-    at = open(1200, 800, 2)
-    assertEqual(at[4], 600 - P.WIDE, "the offsets count in the popup's own scale")
-    assertEqual(at[5], 400)
-    NS.db.profile.popup.point = { "TOPLEFT", "BOTTOMLEFT", -900, 4 }
-    at = open(1000, 800, 1)
-    assertEqual(at[4], 0)
-    assertTrue(at[5] > 60, "its foot on the screen too")
-    assertEqual(NS.db.profile.popup.point[3], -900, "the saved place is left for the larger screen")
+    centered(placedBy(function() Popup.Show(key) end), "the first")
+    dropAt(300, 700)
+    -- red under: a place kept for the next session
+    assertEqual(NS.db.profile.popup, nil, "nothing is stored")
+    assertEqual(placedBy(function() Popup.Show(key) end), nil, "the same person again: it stays where it stands")
+    -- red under: the next person's card where the last was dropped
+    centered(placedBy(function() Popup.Show(Store.Key("Nobody", "Argent Dawn")) end), "another person in the open card")
+    dropAt(300, 700)
+    Popup.Hide()
+    centered(placedBy(function() Popup.Show(key) end), "closed and opened again")
+end))
+
+test("popup_front: a card is brought in front of the windows of its layer each time it is asked for", fresh(function()
+    local key = seeDaegun()
+    Popup.Show(key)
+    local f, raised = Popup.Frame(), 0
+    assertEqual(f:GetFrameStrata(), "HIGH")
+    with(f, { Raise = function() raised = raised + 1 end }, function()
+        Popup.Show(key)
+        -- red under: an open card left under the window that covers it
+        assertEqual(raised, 1, "already open")
+        Popup.Hide()
+        Popup.Show(key)
+        assertEqual(raised, 2, "opened again")
+    end)
 end))
 
 test("popup_inspects: opening it asks for an inspect of a unit the client can inspect, once per opening", fresh(function()
@@ -334,19 +319,22 @@ test("popup_kept: a lock by the stars says every reason, and Always keep in the 
     NS.ContextMenu = function(_, r) rows = r end
     local function keepRow()
         click(Popup.Frame().actions.buttons.more)
-        for _, r in ipairs(rows) do if r.label == "Always keep" then return r end end
+        for _, r in ipairs(rows) do if r.label and r.label:find("^Always keep") then return r end end
     end
     local ok, err = pcall(function()
         local key = seeDaegun()
         Popup.Show(key)
         local lock = Popup.Frame().header.lock
         assertFalse(lock:IsShown(), "nothing keeps them")
-        assertFalse(keepRow().selected)
+        assertEqual(keepRow().label, "Always keep")
         keepRow().onClick()
         -- red under: a mark that repaints nothing
         assertTrue(lock:IsShown())
         assertEqual(NS.Tip.Read(lock), "Kept: marked Always keep")
-        assertTrue(keepRow().selected)
+        -- red under: the menu's own tick, which moves the words of this row alone to the right
+        assertFalse(keepRow().selected == true)
+        assertTrue(keepRow().label:find("^Always keep .*|T.*confirm") ~= nil, keepRow().label)
+        for _, r in ipairs(rows) do assertTrue(r.divider or type(r.tooltip) == "string", tostring(r.label) .. " says what it does") end
         Store.SetRating(key, 5)
         local both = NS.Tip.Read(lock)
         assertTrue(both:find("rated", 1, true) ~= nil and both:find("marked Always keep", 1, true) ~= nil, both)
@@ -390,19 +378,13 @@ test("popup_stood_down: Show refuses while the addon is stood down, and the stan
     assertFalse(shown, "Show refused")
 end))
 
-test("popup_reset_position: Master controls' Reset position puts the popup back at the screen's center", fresh(function()
+test("popup_reset_position: Master controls' Reset position puts an open popup back at the screen's center", fresh(function()
     local key = seeDaegun()
-    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", 300, 700 } }
     Popup.Show(key)
+    dropAt(300, 700)
     local at = placedBy(NS.ResetPosition)
-    assertEqual(NS.db.profile.popup, nil, "the saved place is gone")
     assertEqual(at and at[3], "CENTER", "an open popup moves at once")
     assertTrue(at[5] > 0, "half its height above the center")
-    Popup.Hide()
-    NS.db.profile.popup = { point = { "TOPLEFT", "BOTTOMLEFT", 300, 700 } }
-    NS.ResetPosition()
-    at = placedBy(function() Popup.Show(key) end)
-    assertEqual(at[3], "CENTER", "and a closed one opens there")
 end))
 
 test("popup_open_full: Open in History shows the card over a folded window and an open search builder", fresh(function()
@@ -450,7 +432,7 @@ test("popup_same_sections: both cards show the same sections, in the same order 
     assertEqual(order(NS.Window.Frame().cardHost.card), "gear,talents,pvp,whereabouts,interactions,note,actions")
     -- two abreast: the ones that start together in either order, by name here
     -- red under: the full card without the blocks nothing is known for
-    assertEqual(order(f), "gear,statistics,talents,professions,pve,pvp,interactions,whereabouts,note,actions")
+    assertEqual(order(f), "gear,professions,talents,pve,statistics,pvp,whereabouts,interactions,note,actions")
     assertEqual(f.header.line:GetText():find("(31/20/0)", 1, true) ~= nil, T.forever == true)
     assertEqual(f.sections.talents.rows[1].name:GetText(), "Arms")
 end))

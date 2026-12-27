@@ -7,8 +7,12 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 
 local Store, CD, GW, Compat = NS.Store, NS.CardData, NS.GearWindow, NS.Compat
 local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 12 })
-local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
+local PLAYER = { name = "Dae'gun", realm = "Argent Dawn", level = 60 }
+local CV = NS.CardView
 local OWN = "Shown on your character"
+
+-- The words of `fs` without their colors.
+local function plain(fs) return (fs:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 local function link(id, name, hex) return ("|c%s|Hitem:%d::::::::60:::::|h[%s]|h|r"):format(hex or "ffa335ee", id, name) end
 local HELM, SWORD, RING = link(12640, "Sample Helm"), link(19019, "Sample Blade"), link(13965, "Sample Ring", "ff0070dd")
@@ -84,13 +88,12 @@ test("gearwindow_slots: every slot in the place the game's window gives it, with
     inspect({ [1] = HELM, [16] = SWORD, [11] = RING }, { slots = { [1] = "item", [16] = "item", [11] = "item", [2] = "empty", [3] = "pending" } })
     assertTrue(GW.Open(w.key))
     local f = GW.Frame()
-    assertEqual(f.title:GetText(), "Better Who · Gear of Dae'gun")
     -- red under: the gear grid's cells alone, with the names only on hover
-    assertEqual(f.rows[1].name:GetText() .. "/" .. f.rows[1].info:GetText(), "Sample Helm/Head · 40")
-    assertEqual(f.rows[16].name:GetText() .. "/" .. f.rows[16].info:GetText(), "Sample Blade/Main hand · 19")
-    assertEqual(f.rows[2].info:GetText(), "Neck: empty")
-    assertEqual(f.rows[3].info:GetText(), "Shoulders: not loaded yet")
-    assertEqual(f.rows[5].info:GetText(), "Chest: not known")
+    assertEqual(f.rows[1].name:GetText() .. "/" .. plain(f.rows[1].info), "Sample Helm/Head · 40")
+    assertEqual(f.rows[16].name:GetText() .. "/" .. plain(f.rows[16].info), "Sample Blade/Main hand · 19")
+    assertEqual(plain(f.rows[2].info), "Neck: empty")
+    assertEqual(plain(f.rows[3].info), "Shoulders: not loaded yet")
+    assertEqual(plain(f.rows[5].info), "Chest: not known")
     assertEqual(f.rows[2].name:GetText() or "", "")
     assertEqual(f.level:GetText() .. "/" .. f.age:GetText(), "Item level 61/inspected 2 min ago")
     -- places: head down to wrists on the left, hands down to the trinkets on the right, the weapons under both
@@ -115,8 +118,171 @@ test("gearwindow_slots: every slot in the place the game's window gives it, with
     assertTrue(NS.Tip.Read(f.rows[2]):find("Neck: empty", 1, true) ~= nil)
     -- an item taken off: nothing of it stays
     inspect({ [16] = SWORD })
-    assertEqual(f.rows[1].name:GetText() .. "/" .. f.rows[1].info:GetText(), "/Head: empty")
+    assertEqual(f.rows[1].name:GetText() .. "/" .. plain(f.rows[1].info), "/Head: empty")
     assertEqual(f.rows[1].link, nil)
+end))
+
+test("gearwindow_header: who it is, as the card's header has them, and the figures with a tooltip each", fresh(function(w)
+    GW.Open(w.key)
+    local f = GW.Frame()
+    assertEqual(f.title:GetText(), "Better Who · Gear")
+    -- red under: a window that says who it is about in its title bar alone
+    assertTrue(f.header.name:GetText():find("Dae'gun", 1, true) ~= nil and f.header.line:GetText():find("60", 1, true) ~= nil)
+    assertFalse(f.header.stars:IsShown() or f.header.lock:IsShown())
+    -- red under: figures in the header with nothing on hover
+    for _, id in ipairs({ "level", "age" }) do assertTrue(NS.Tip.Read(f[id].over) ~= nil, id) end
+    assertTrue(NS.Tip.Read(f.middle) ~= nil and NS.Tip.Read(f.header) ~= nil)
+end))
+
+test("gearwindow_words: a slot's three lines stand apart, on the right as on the left", fresh(function(w)
+    inspect({ [1] = HELM, [10] = RING })
+    GW.Open(w.key)
+    for _, slot in ipairs({ 1, 10 }) do
+        local r, ys = GW.Frame().rows[slot], {}
+        for i, fs in ipairs({ r.name, r.info, r.enchant }) do
+            local mine
+            for n = 1, fs:GetNumPoints() do
+                local _, _, _, _, y = fs:GetPoint(n)
+                -- red under: a line's two ends at two heights, which the client draws over the line above it
+                assertEqual(y, mine or y, slot .. " line " .. i)
+                mine = y
+            end
+            ys[i] = mine
+        end
+        assertTrue(ys[1] - ys[2] >= CV.LINE and ys[2] - ys[3] >= CV.LINE, slot)
+    end
+end))
+
+-- An item with the enchant `id`.
+local function enchanted(item, id, name) return ("|cffa335ee|Hitem:%d:%d:::::::60:::::|h[%s]|h|r"):format(item, id, name) end
+
+test("gearwindow_enchant: the enchant by name, and Not enchanted where one is missing", fresh(function(w)
+    local real, enum, line = M.C_TooltipInfo, M.Enum.TooltipDataLineType, M.ENCHANTED_TOOLTIP_LINE
+    M.Enum.TooltipDataLineType = { ItemEnchantmentPermanent = 15 }
+    M.ENCHANTED_TOOLTIP_LINE = "Enchanted: %s"
+    M.C_TooltipInfo = { GetHyperlink = function(l)
+        local id = l:match("item:%d+:(%d+)")
+        local words = ({ ["9000001"] = "Enchanted: Sample Fire", ["9000002"] = "Sample Stats +4" })[id]
+        return { lines = { { leftText = "An item", type = 0 }, words and { leftText = words, type = 15 } or nil } }
+    end }
+    local ok, err = pcall(function()
+        inspect({ [16] = enchanted(19019, 9000001, "Sample Blade"), [5] = enchanted(14637, 9000002, "Sample Chest"),
+            [9] = enchanted(14638, 9000003, "Sample Bracers"), [15] = link(14639, "Sample Cloak"), [11] = RING })
+        GW.Open(w.key)
+        local rows = GW.Frame().rows
+        assertEqual(rows[16].enchant:GetText(), "Sample Fire", "without the client's word before it")
+        assertEqual(rows[5].enchant:GetText(), "Sample Stats +4")
+        assertEqual(rows[9].enchant:GetText(), "Enchanted", "one the client does not name")
+        -- red under: a missing enchant told by a dot on the card alone
+        local bare = NS.PersonFacts.Gaps(w.key).at[15] == "bare"
+        assertEqual(rows[15].enchant:GetText(), bare and "Not enchanted" or "")
+        assertEqual(rows[11].enchant:GetText(), "", "a ring takes none")
+        local gaps = NS.PersonFacts.Gaps(w.key)
+        assertTrue(GW.Frame().gaps:GetText():find(gaps.empty .. " empty", 1, true) ~= nil)
+        assertTrue(NS.Tip.Read(GW.Frame().gaps.over):find("Head", 1, true) ~= nil, "which slots")
+    end)
+    M.C_TooltipInfo, M.Enum.TooltipDataLineType, M.ENCHANTED_TOOLTIP_LINE = real, enum, line
+    if not ok then error(err, 0) end
+end))
+
+local function settle() for _ = 1, 60 do M.__fireTimers() end end
+
+test("gearwindow_ranks: a slot's level in the color of its rank among that slot of the players inspected at the level", fresh(function(w)
+    for i = 1, 24 do
+        Store.SetInspect({ name = "Extra" .. i, realm = "Argent Dawn", guid = "Player-9-" .. i, level = i <= 21 and 60 or 30 },
+            { t = NOW, ilvl = 50, items = { [1] = link(12600 + i, "Hat"), [12] = link(12700 + i, "Ring"), [16] = link(12700 + i, "Axe") } })
+    end
+    inspect({ [1] = HELM, [11] = link(13905, "Sample Ring"), [5] = link(12650, "Chest") })
+    NS.SlotRanks.Forget()
+    GW.Open(w.key)
+    settle()
+    local SR, PF = NS.SlotRanks, NS.PersonFacts
+    local helm, ring = SR.Rank(w.key, 1), SR.Rank(w.key, 11)
+    -- red under: the level 30 players counted in, or a ring compared with the rings of one finger alone
+    assertEqual(helm.of .. helm.band .. helm.level, "22red40")
+    assertEqual(ring.of .. ring.band, "22white", "four of 22 are lower")
+    assertEqual(SR.Rank(w.key, 5).band .. tostring(SR.Rank(w.key, 5).share), "whitenil", "nobody to compare a chest with")
+    assertEqual(SR.Rank(w.key, 2), nil, "an empty slot")
+    assertEqual(plain(GW.Frame().rows[1].info), "Head · 40")
+    -- red under: every level in one color
+    assertTrue(GW.Frame().rows[1].info:GetText():find(CV.Tinted(PF.RankToken("red"), "40"), 1, true) ~= nil)
+    assertTrue(GW.Frame().rows[1].linkLine:find("of the 22 you inspected at level 60", 1, true) ~= nil, GW.Frame().rows[1].linkLine)
+end))
+
+test("gearwindow_ranks_late: items the client does not hold are asked for, and the colors come when they are there", fresh(function(w)
+    for i = 1, 24 do
+        Store.SetInspect({ name = "Extra" .. i, realm = "Argent Dawn", guid = "Player-9-" .. i, level = 60 },
+            { t = NOW, ilvl = 50, items = { [1] = link(12600 + i, "Hat") } })
+        w.cold[12600 + i] = true
+    end
+    inspect({ [1] = HELM })
+    NS.SlotRanks.Forget()
+    GW.Open(w.key)
+    settle()
+    assertEqual(NS.SlotRanks.Rank(w.key, 1).band, "white", "not among the few that are held")
+    local n = #w.asked
+    assertTrue(n >= 24, "asked for: " .. n)
+    w.cold = {}
+    GW.Close()
+    GW.Open(w.key)
+    settle()
+    -- red under: a rank worked out once, of the items held at the first look
+    assertEqual(NS.SlotRanks.Rank(w.key, 1).band, "red")
+    assertEqual(#w.asked, n, "each is asked for once")
+end))
+
+test("gearwindow_ranks_many: more items than one look asks for: the looks go on until each was, and the last ones count", fresh(function(w)
+    for i = 1, 600 do
+        Store.SetInspect({ name = "Extra" .. i, realm = "Argent Dawn", guid = "Player-9-" .. i, level = 60 },
+            { t = NOW, ilvl = 50, items = { [1] = link(20000 + i, "Hat") } })
+        w.cold[20000 + i] = true
+    end
+    inspect({ [1] = HELM })
+    NS.SlotRanks.Forget()
+    GW.Open(w.key)
+    settle()
+    local asked = 0
+    for _, id in ipairs(w.asked) do if (tonumber(id) or 0) > 20000 then asked = asked + 1 end end
+    -- red under: five looks and no more, the rank of whichever were first
+    assertEqual(asked, 600)
+end))
+
+test("gearwindow_reused: a row's rank line is never the last person's, and a stand-down forgets a look under way", fresh(function(w)
+    GW.Open(w.key)
+    local f = GW.Frame()
+    f.rows[1].linkLine, f.rows[1].cell.linkLine = "theirs", "theirs"
+    w.cold[12640] = true
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
+    -- red under: an item still loading with another's rank in its tooltip
+    assertEqual(f.rows[1].linkLine, nil)
+    assertEqual(f.rows[1].cell.linkLine, nil)
+    f.look = true
+    for _, fn in ipairs(NS.STAND_DOWN) do fn() end
+    -- red under: a timer canceled with the addon that every later look waits for
+    assertEqual(f.look, nil)
+end))
+
+test("gearwindow_shown_late: a client that draws nothing on a hidden frame gets the picture as the window shows", fresh(function(w)
+    local f = GW.Frame()
+    local up = false
+    rawset(f.model, "SetUnit", function(_, unit) w.log[#w.log + 1] = "unit " .. unit return up end)
+    GW.Open(w.key)
+    -- red under: the model hidden at the first refusal, which is never asked again
+    assertTrue(f.model:IsShown())
+    assertEqual(f.caption:GetText(), "", "nothing drawn, nothing said of it")
+    said(w)
+    up = true
+    f.model:__fire("OnShow")
+    assertTrue(said(w):find("^unit player, undress, wear 12640") ~= nil)
+    assertEqual(f.caption:GetText(), OWN)
+    -- and once more a little later, for a client that is not ready as it shows
+    GW.Close()
+    up, f.posed = false, nil
+    GW.Open(w.key)
+    said(w)
+    up = true
+    settle()
+    assertTrue(said(w):find("^unit player, undress") ~= nil)
 end))
 
 test("gearwindow_own: someone who is not there: the player's own character in their items, and it says so", fresh(function(w)
@@ -182,7 +348,7 @@ test("gearwindow_late: an item the client does not hold is asked for, and put on
     local f = GW.Frame()
     -- red under: an item tried on before its data, which the client drops without a word
     assertEqual(said(w), "unit player, undress, wear 19019 MAINHANDSLOT")
-    assertEqual(f.rows[1].name:GetText() .. "/" .. f.rows[1].info:GetText(), "Sample Helm/Head", "no level yet, and its name")
+    assertEqual(f.rows[1].name:GetText() .. "/" .. plain(f.rows[1].info), "Sample Helm/Head", "no level yet, and its name")
     table.sort(w.asked)
     assertEqual(table.concat(w.asked, ","), "12640,13965")
     NS.addon:OnGearItem("ITEM_DATA_LOAD_RESULT", 777, true)
@@ -190,10 +356,10 @@ test("gearwindow_late: an item the client does not hold is asked for, and put on
     w.cold = {}
     NS.addon:OnGearItem("ITEM_DATA_LOAD_RESULT", 12640, true)
     assertEqual(said(w), "wear 12640")
-    assertEqual(f.rows[1].info:GetText(), "Head · 40")
+    assertEqual(plain(f.rows[1].info), "Head · 40")
     NS.addon:OnGearItem("ITEM_DATA_LOAD_RESULT", 13965, true)
     assertEqual(said(w), "", "a ring has no look")
-    assertEqual(f.rows[11].info:GetText(), "Ring · 65")
+    assertEqual(plain(f.rows[11].info), "Ring · 65")
     -- held by the time of a repaint, before its event: red under: a hat that never goes on
     w.cold[12640] = true
     GW.Close()
@@ -208,7 +374,7 @@ test("gearwindow_late: an item the client does not hold is asked for, and put on
     w.cold[12640], w.asked = true, {}
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
     NS.addon:OnGearItem("ITEM_DATA_LOAD_RESULT", 12640, false)
-    assertEqual(#w.asked .. f.rows[1].info:GetText(), "1Head")
+    assertEqual(#w.asked .. plain(f.rows[1].info), "1Head")
 end))
 
 test("gearwindow_no_model: without a model the window has the level and the date, and says nothing of a picture", fresh(function(w)
