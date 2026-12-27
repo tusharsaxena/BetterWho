@@ -35,7 +35,8 @@
 ## Add a section to the cards
 
 - Put its model in `modules/CardData.lua`'s `Build`, left out without data.
-- Add its id to `CS.ORDER` in `modules/CardSections.lua`, with a line that builds it and one that paints it from
+- Add its id to `CS.ORDER` and `CS.ROWS` in `modules/CardSections.lua` (and to `NONE` and `room` when it keeps its place with
+  nothing to show), with a line that builds it and one that paints it from
   `NS.CardView`'s pieces (`BuildSection`, `PaintLines`, `PaintPairs`, `AddLink`). Both cards show it.
 - Give it sample data (below), and cover it in `tests/test_card.lua` and `tests/test_popup.lua`.
 

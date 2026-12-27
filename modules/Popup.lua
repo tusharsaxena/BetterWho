@@ -5,12 +5,13 @@ local _, NS = ...
 -- the player menus, Retail's applicant look-up button) and by the window card's Pop out. It shows the window
 -- card's own sections (modules/CardSections.lua over modules/CardData.lua's model); its
 -- buttons are Open in History (which shows the player on the main window's History tab and closes the popup), Whisper,
--- Invite, Rescan and More. What is not known is left out, and the height follows what is there, up to the
+-- Invite, Rescan and More. The height follows what is there, up to the
 -- screen's: a taller card scrolls with the mouse wheel.
 --
--- TWO COLUMNS. With something to stand in both (CS.IsWide: an inspect with talents or professions, and statistics or
--- PvP) the card is P.WIDE wide, the gear on one line across it and the rest in two columns under it; else P.WIDTH, one
--- column. One that widens while it is open, as an inspect lands, is moved back onto the screen (NS.Place).
+-- TWO COLUMNS. The card is P.WIDE wide, the gear on one line across it and the other sections two abreast under it,
+-- each in a place of its own once the player is inspected (modules/CardSections.lua, THE ROWS); a stranger's is
+-- P.WIDTH, one column (CS.IsWide). One that widens while it is open, as the first sighting lands, is moved back onto
+-- the screen (NS.Place); one that narrows stays where it stands.
 --
 -- A STRANGER (RF1). A key the store has never seen still opens the popup: the name from the key and
 -- the line "No /who result; never seen", the stars, the note, and the buttons but Invite. When the shift-click's
@@ -155,7 +156,7 @@ function paint()
     shownHeight = chrome + view
     f:SetHeight(shownHeight)
     -- kept on the screen; one being dragged is saved where it is dropped
-    if shownWidth ~= was and not f.dragging and Popup.IsShown() then spot.Apply(shownHeight, shownWidth) end
+    if shownWidth > was and not f.dragging and Popup.IsShown() then spot.Apply(shownHeight, shownWidth) end
 end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────

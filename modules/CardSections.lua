@@ -4,10 +4,16 @@ local _, NS = ...
 -- laid out for its own width. A section the model (modules/CardData.lua) leaves out is hidden.
 --
 -- THE LAYOUT is a run of CardView.Place calls: every height is counted, none waits on a font string's
--- measure. The header, the tags and the figures stand first, then CS.ORDER, or CS.COLUMNS for a full card with
--- enough to show in two (CS.IsWide).
+-- measure. The header, the tags and the figures stand first, then CS.ORDER, or CS.ROWS for the full card of
+-- anyone but a stranger (CS.IsWide).
 --
--- WHAT OPENS MORE. Talents, Statistics, PvE, Whereabouts and Interactions each have a link on their heading line that
+-- THE ROWS. Both blocks of a row start at one height, and the next row under the taller. For an inspected player
+-- every block has its place: one with nothing to show says so (NONE), and each is at least as high as the most it
+-- usually holds (room), so a block stands at the same height for everyone. One that holds more moves the rows under
+-- it down. For a player not inspected yet the blocks with nothing are left out, a row with none closes up, and one
+-- left with a single block has it across the card.
+--
+-- WHAT OPENS MORE. Talents, Statistics, Whereabouts and Interactions each have a link on their heading line that
 -- opens a window over the card (modules/TalentWindow.lua, StatsWindow.lua, Whereabouts.lua, Interactions.lua) for the same person,
 -- which closes with the card's own window (`opts.owner`, modules/Modal.lua).
 --
@@ -22,32 +28,46 @@ local L = NS.L
 local KEY_W, DAY_W = 72, 48
 
 --- The sections under the header, the tags and the figures, in the order one column has them. A new one goes in
---- CS.COLUMNS too.
+--- CS.ROWS too.
 CS.ORDER = { "gear", "talents", "professions", "statistics", "pve", "pvp", "whereabouts", "raiderio", "interactions", "note",
     "actions" }
 
---- The same sections as the full card stands them in two columns: `top` and `foot` across, the longer column
---- deciding where `foot` starts.
-CS.COLUMNS = {
-    top = { "gear" },
-    left = { "talents", "professions", "whereabouts" },
-    right = { "statistics", "pve", "pvp", "raiderio", "interactions" },
-    foot = { "note", "actions" },
+--- The same sections as the full card stands them: each row its blocks from left to right, a block one section or
+--- several under each other.
+CS.ROWS = {
+    { { "gear" } },
+    { { "talents" }, { "statistics" } },
+    { { "professions" }, { "pve", "pvp" } },
+    { { "whereabouts" }, { "interactions" } },
+    { { "raiderio" } },
+    { { "note" } },
+    { { "actions" } },
 }
 
---- Whether `model` has enough for two columns: something on each side besides the whereabouts and the
---- interactions, which everyone seen has.
+-- What an inspected player's block says with nothing to show. A section that is not here is left out then.
+local NONE = {
+    gear = L["No gear known"], talents = L["No talents known"], statistics = L["No statistics known"],
+    professions = L["No professions known"], pve = L["No PvE figures known"], pvp = L["No PvP figures known"],
+    whereabouts = L["No whereabouts known"],
+}
+
+-- The lines or the rows of bars each block has room for: the most it holds for nearly everyone.
+local LINES = { statistics = 4, pvp = 3, whereabouts = 4, interactions = CD.INTERACTION_ROWS }
+local TREES, SKILLS, PVE = 3, 5, 5
+
+-- The least height of an inspected player's block `id`, `width` wide.
+local function room(id, width)
+    if id == "gear" then return CV.GearHeight(width) end
+    if id == "talents" then return CV.BarsHeight(TREES, CV.TreesTop(NS.Compat.ForClient({ "retail" }) == true)) end
+    if id == "professions" then return CV.BarsHeight(SKILLS, CV.TITLE) end
+    local lines = id == "pve" and math.min(PVE, #NS.Statistics.Config().pve) or LINES[id]
+    return lines and CV.LinesHeight(lines) or 0
+end
+
+--- Whether the full card of `model` is wide, its blocks two abreast (CS.ROWS): everyone's but a stranger's.
 --- @param model table
 --- @return boolean
-function CS.IsWide(model)
-    local function any(ids)
-        for _, id in ipairs(ids) do
-            if id ~= "whereabouts" and id ~= "interactions" and CD.Section(model, id) then return true end
-        end
-        return false
-    end
-    return any(CS.COLUMNS.left) and any(CS.COLUMNS.right)
-end
+function CS.IsWide(model) return not model.stranger end
 
 -- ── the painters: each fills its part from the model's section and answers its height ────────
 
@@ -62,9 +82,10 @@ end
 
 function PAINT.statistics(sec, s, width)
     CV.ShowLink(sec, true)
-    return PAINT.pvp(sec, s, width)
+    local h = PAINT.pvp(sec, s, width)
+    return #s.rows > 0 and h or CV.ShowNone(sec, L["See all has every figure read"])
 end
-PAINT.pve = PAINT.statistics
+PAINT.pve = PAINT.pvp
 
 function PAINT.raiderio(sec, s, width)
     sec.aside:SetText(L["from Raider.IO"])
@@ -90,11 +111,10 @@ function PAINT.interactions(sec, s, width)
     local any = #s.rows > 0
     sec.aside:SetText(CS.CountText(s.groups, s.contacts))
     CV.ShowLink(sec, any)
-    sec.none:SetShown(not any)
     local list = {}
     for i, r in ipairs(s.rows) do list[i] = { r.day, r.line } end
     local h = CV.PaintLines(sec, list, DAY_W, width)
-    return any and h or h + CV.LINE
+    return any and h or CV.ShowNone(sec, L["No groups or contact with this player yet"])
 end
 
 function PAINT.note(sec, s, _, key) return CV.PaintNote(sec, key, s.text) end
@@ -108,15 +128,6 @@ end
 local function linked(parent, title, words, tip, onClick)
     local sec = CV.BuildSection(parent, title)
     CV.AddLink(sec, words, tip, onClick)
-    return sec
-end
-
-local function buildInteractions(parent, onClick)
-    local sec = linked(parent, L["Interactions"], L["See all"],
-        L["Every group, whisper, invite, trade and duel with this player, with time and place"], onClick)
-    sec.none = CV.Text(sec, nil, "text.muted")
-    sec.none:SetPoint("TOPLEFT", sec, "TOPLEFT", CV.PAD, -CV.TITLE)
-    sec.none:SetText(L["No groups or contact with this player yet"])
     return sec
 end
 
@@ -140,23 +151,54 @@ function CS.Build(card, parent, opts)
         on(function(key) NS.Store.SetRating(key, stars) end)()
     end)
     card.tags, card.stats = CV.BuildTags(parent), CV.BuildStats(parent)
-    local function openStatistics() on(function(key) NS.StatsWindow.Open(key, opts.owner) end)() end
     card.sections = {
         gear         = CV.BuildGear(parent),
         talents      = CV.BuildTalents(parent, on(function(key) NS.Card.Run("talents", key) end),
             on(function(key) NS.TalentWindow.Open(key, opts.owner) end)),
         professions  = CV.BuildSection(parent, L["Professions"]),
         statistics   = linked(parent, L["Statistics"], L["See all"],
-            L["Every statistic read, boss kills included"], openStatistics),
-        pve          = linked(parent, L["PvE"], L["See all"],
-            L["Every statistic read, boss kills included"], openStatistics),
+            L["Every statistic read, boss kills included"],
+            on(function(key) NS.StatsWindow.Open(key, opts.owner) end)),
+        pve          = CV.BuildSection(parent, L["PvE"]),
         pvp          = CV.BuildSection(parent, L["PvP"]),
         whereabouts  = CV.BuildWhereabouts(parent, on(function(key) NS.Whereabouts.Open(key, opts.owner) end)),
         raiderio     = CV.BuildSection(parent, L["Raider.IO"]),
-        interactions = buildInteractions(parent, on(function(key) NS.Interactions.Open(key, opts.owner) end)),
+        interactions = linked(parent, L["Interactions"], L["See all"],
+            L["Every group, whisper, invite, trade and duel with this player, with time and place"], on(function(key) NS.Interactions.Open(key, opts.owner) end)),
         note         = CV.BuildNote(parent),
         actions      = NS.Card.BuildActions(parent, opts.actions, opts.key, opts.onOpen),
     }
+end
+
+-- Paint the section `id` of `card` and place it `y` down, `x` in and `w` wide in a column, else across the card. With
+-- `keep` it has its place whatever it holds (THE ROWS). Answers the `y` under it.
+local function place(card, id, y, x, w, keep)
+    local sec, s, width = card.sections[id], CD.Section(card.model, id), w or card.width
+    CV.ShowNone(sec, nil)
+    local h = s and PAINT[id](sec, s, width, card.model.key, card) or keep and NONE[id] and CV.PaintNone(sec, NONE[id]) or 0
+    if keep and h > 0 then h = math.max(h, room(id, width)) end
+    return CV.Place(sec, y, h, x, w)
+end
+
+-- The blocks `ids` one under the other from `y`.
+local function run(card, ids, y, x, w, keep)
+    for _, id in ipairs(ids) do y = place(card, id, y, x, w, keep) end
+    return y
+end
+
+local function anyOf(model, ids)
+    for _, id in ipairs(ids or {}) do if CD.Section(model, id) then return true end end
+    return false
+end
+
+-- One of CS.ROWS from `y`.
+local function paintRow(card, row, y)
+    local keep, half = card.model.inspected, card.width / 2
+    local left, right = row[1], row[2]
+    if right and (keep or anyOf(card.model, left) and anyOf(card.model, right)) then
+        return math.max(run(card, left, y, 0, half, keep), run(card, right, y, half, half, keep))
+    end
+    return run(card, right or {}, run(card, left, y, nil, nil, keep))
 end
 
 --- Paint `key`'s `model` on `card` for a body `width` wide. `card.tagLine` (the window card's line that adds a
@@ -165,25 +207,15 @@ end
 --- @param key string
 --- @param model table
 --- @param width number
---- @param wide boolean|nil in two columns (CS.COLUMNS)
+--- @param wide boolean|nil two abreast (CS.ROWS)
 --- @return number
 function CS.Paint(card, key, model, width, wide)
-    card.model, card.wide = model, wide == true
+    card.model, card.wide, card.width = model, wide == true, width
     local y = CV.Place(card.header, 0, CV.PaintHeader(card.header, model.verdict, width))
     y = CV.Place(card.tags, y, CV.PaintTags(card.tags, key, model.verdict.tags, width))
     if card.tagLine then y = CV.Place(card.tagLine, y, card.tagLineOpen and CV.BOX_H + 6 or 0) end
     y = CV.Place(card.stats, y, CV.PaintStats(card.stats, model.stats, width))
-    -- `ids` one under the other from `top`, in a column when `w` is given
-    local function run(ids, top, x, w)
-        for _, id in ipairs(ids) do
-            local sec, s = card.sections[id], CD.Section(model, id)
-            top = CV.Place(sec, top, s and PAINT[id](sec, s, w or width, key, card) or 0, x, w)
-        end
-        return top
-    end
-    if not wide then return run(CS.ORDER, y) end
-    local half = width / 2
-    y = run(CS.COLUMNS.top, y)
-    y = math.max(run(CS.COLUMNS.left, y, 0, half), run(CS.COLUMNS.right, y, half, half))
-    return run(CS.COLUMNS.foot, y)
+    if not wide then return run(card, CS.ORDER, y) end
+    for _, row in ipairs(CS.ROWS) do y = paintRow(card, row, y) end
+    return y
 end

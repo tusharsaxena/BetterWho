@@ -281,6 +281,24 @@ test("testsim_statistics: a card's sections from them, one of a read before the 
     end
 end))
 
+test("testsim_fullcard: the sample world shows a block with its figures, one with nothing known and one left out", withBosses(function()
+    local people = TD.People()
+    local function sections(i)
+        local w = TD.Who(people[i])
+        NS.Popup.Show(Store.Key(w.name, w.realm))
+        return NS.Popup.Frame().sections
+    end
+    for _, id in ipairs({ "talents", "professions", "statistics", "pve", "pvp" }) do
+        local sec = sections(1)[id]
+        assertTrue(sec:IsShown() and not (sec.none and sec.none:IsShown()), id)
+        -- red under: no sample player whose empty blocks keep their places
+        sec = sections(TD.PLAIN)[id]
+        assertTrue(sec:IsShown() and sec.none:IsShown(), id)
+        assertFalse(sections(6)[id]:IsShown(), id .. " of one not inspected")
+    end
+    NS.Popup.Hide()
+end))
+
 test("testsim_statistics: every kind of boss there is, in the client's own ids", withBosses(function()
     local kinds, has = NS.Statistics.Bosses(), {}
     for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do has[kinds[id] or "none"] = true end

@@ -34,7 +34,8 @@ local _, NS = ...
 -- specialization does on Retail.
 --
 -- STATISTICS, PVE AND PROFESSIONS are NS.Statistics.For's. The `rows` of the first two are its `summary` and `pve`,
--- { { label, text, tip } }; both have See all, so with PvE there and no summary line Statistics is left out.
+-- { { label, text, tip } }. Statistics has See all, the only way to the statistics window, so it is there whenever
+-- anything was read, its `rows` empty with no summary line.
 -- Professions' are { { key, value, tip = } }, Primary and Secondary, each on one line ("Mining 300 · Blacksmithing 285")
 -- and only where there is one; the tip has a profession on each line.
 --
@@ -411,9 +412,9 @@ end
 -- The statistics' and the PvE section, nil for one with nothing to say.
 local function statistics(read, age)
     if not read then return nil end
-    local summary, rows = read.summary or {}, read.pve or {}
-    local pve = #rows > 0 and { id = "pve", rows = rows, age = age } or nil
-    return (#summary > 0 or not pve) and { id = "statistics", rows = summary, age = age } or nil, pve
+    local rows = read.pve or {}
+    return { id = "statistics", rows = read.summary or {}, age = age },
+        #rows > 0 and { id = "pve", rows = rows, age = age } or nil
 end
 
 -- One profession as a bar's row (CardView.PaintBars): "135 / 300" with its rank, or the number alone where the client
@@ -619,7 +620,8 @@ end
 --- The card for `key` (see the header): { key, known, stranger, verdict = { name, realm, classToken,
 --- titled, line, guild, guildRank, faction, tags = {{ kind, tone, text, tip, index }} }, stats = { seen, last, known, ilvl },
 --- sections = {{ id, ... }} }. Every section in `sections` has data; `verdict`, `note` and `actions` are
---- always there. `known`: the store has a record; `stranger`: nothing on it but a note, or no record.
+--- always there. `known`: the store has a record; `stranger`: nothing on it but a note, or no record; `inspected`:
+--- an inspect of them is stored.
 --- @param key string
 --- @return table
 function CD.Build(key)
@@ -627,8 +629,8 @@ function CD.Build(key)
     local p = NS.Store.Person(key)
     local rio = raiderIO(p)
     local v = verdict(key, p, rio, now)
-    local m = { key = key, known = p ~= nil, stranger = v.stranger == true, verdict = v, stats = stats(key, p, now),
-        sections = {} }
+    local m = { key = key, known = p ~= nil, stranger = v.stranger == true, inspected = p ~= nil and p.inspect ~= nil,
+        verdict = v, stats = stats(key, p, now), sections = {} }
     local list = m.sections
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = gear(p, now)

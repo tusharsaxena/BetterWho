@@ -168,6 +168,11 @@ function CV.Place(part, y, h, x, w)
     return y + h
 end
 
+--- The height of a section of `n` lines.
+--- @param n number
+--- @return number
+function CV.LinesHeight(n) return TITLE + n * LINE + 6 end
+
 --- A titled part: `title` over a rule, and `aside` (muted, on the right). Its content starts CV.TITLE
 --- under its top.
 --- @param parent table
@@ -185,6 +190,38 @@ function CV.BuildSection(parent, title)
     sec.rule:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE + 3)
     sec.rule:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -TITLE + 3)
     return sec
+end
+
+--- One muted line in `sec` in place of its content, `words`; taken away by nil. Answers the section's height with it.
+--- @param sec table
+--- @param words string|nil
+--- @return number
+function CV.ShowNone(sec, words)
+    if words and not sec.none then
+        sec.none = CV.Text(sec, nil, "text.muted")
+        sec.none:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE)
+        sec.none:SetPoint("RIGHT", sec, "RIGHT", -PAD, 0)
+    end
+    if sec.none then
+        sec.none:SetShown(words ~= nil)
+        sec.none:SetText(words or "")
+    end
+    return CV.LinesHeight(1)
+end
+
+--- Empty `sec`, whatever it showed, but for `words` (CV.ShowNone). Answers its height.
+--- @param sec table
+--- @param words string
+--- @return number
+function CV.PaintNone(sec, words)
+    for _, kind in ipairs({ "kv", "pairs", "rows", "cells" }) do
+        for _, r in ipairs(sec[kind] or {}) do r:Hide() end
+    end
+    for _, control in ipairs({ "link", "head", "copy" }) do
+        if sec[control] then sec[control]:Hide() end
+    end
+    sec.aside:SetText("")
+    return CV.ShowNone(sec, words)
 end
 
 -- ── a section's link, and a scrolling region ────────────────────────────────────────────────
@@ -366,7 +403,7 @@ function CV.PaintLines(sec, list, keyW, width)
         end
     end
     for i = n + 1, #(sec.kv or {}) do sec.kv[i]:Hide() end
-    return TITLE + n * LINE + 6
+    return CV.LinesHeight(n)
 end
 
 -- A pair's words on hover: its own `tip`, else its whole label when the row cuts it short.
@@ -404,7 +441,7 @@ function CV.PaintPairs(sec, list, width)
         row:Show()
     end
     for i = #list + 1, #sec.pairs do sec.pairs[i]:Hide() end
-    return TITLE + #list * LINE + 6
+    return CV.LinesHeight(#list)
 end
 
 -- ── the header ──────────────────────────────────────────────────────────────────────────────
@@ -760,6 +797,19 @@ local function paintCell(b, cell)
     b:Show()
 end
 
+-- The grid of `n` slots in `lines` rows `width` wide: its height with the title, a cell's size, the slots in a row.
+local function gearGrid(n, width, lines)
+    local perRow = math.ceil(n / lines)
+    local size = math.floor((width - 2 * PAD - (perRow - 1) * CELL_GAP) / perRow)
+    size = math.max(8, math.min(CELL_MAX, size))
+    return TITLE + 2 + lines * (size + CELL_GAP) + 4, size, perRow
+end
+
+--- The height of the gear section on one line, `width` wide.
+--- @param width number
+--- @return number
+function CV.GearHeight(width) return (gearGrid(#NS.Inspect.GEAR_SLOTS, width, 1)) end
+
 --- Paint the model's gear section `s` in `lines` rows (two without it) as wide as the body lets them be.
 --- @param sec table
 --- @param s table|nil nil: no gear known, nothing drawn
@@ -768,16 +818,13 @@ end
 --- @return number
 function CV.PaintGear(sec, s, width, lines)
     if not s then return 0 end
-    lines = lines or 2
     local age = s.age or ""
     if s.pending > 0 then
         sec.aside:SetText(L["%d of %d slots · inspected %s"]:format(s.loaded, #s.slots, age))
     else
         sec.aside:SetText(L["inspected %s"]:format(age))
     end
-    local perRow = math.ceil(#s.slots / lines)
-    local size = math.floor((width - 2 * PAD - (perRow - 1) * CELL_GAP) / perRow)
-    size = math.max(8, math.min(CELL_MAX, size))
+    local h, size, perRow = gearGrid(#s.slots, width, lines or 2)
     for i, cell in ipairs(s.slots) do
         local b = sec.cells[i] or newCell(sec)
         sec.cells[i] = b
@@ -787,7 +834,7 @@ function CV.PaintGear(sec, s, width, lines)
         b:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD + col * (size + CELL_GAP), -(TITLE + 2 + row * (size + CELL_GAP)))
         paintCell(b, cell)
     end
-    return TITLE + 2 + lines * (size + CELL_GAP) + 4
+    return h
 end
 
 --- Say on `sec`'s right how long ago its data was read, when it is older than the gear (the model's `age`).
@@ -875,6 +922,17 @@ local function paintBar(r, e, x, y, width, valueW, barH)
     r:Show()
 end
 
+--- The height of a section with `n` rows of bars from `top` down.
+--- @param n number
+--- @param top number
+--- @return number
+function CV.BarsHeight(n, top) return top + n * BAR_ROW + 6 end
+
+--- Where the talents' rows start under their section's top: `loadout`, with the line that copies the string over them.
+--- @param loadout boolean
+--- @return number
+function CV.TreesTop(loadout) return TITLE + (loadout and HEAD_H or 0) end
+
 --- Fill `sec` from `top` down with a row for each of `list`: { name, note?, value or points, icon?, tip?, share?
 --- (0 to 1, its bar) }. `valueW` is kept for the value. Answers the section's height.
 --- @param sec table
@@ -892,7 +950,7 @@ function CV.PaintBars(sec, list, top, width, valueW)
         paintBar(sec.rows[i], e, x, top + (i - 1) * BAR_ROW, width - 2 * PAD, valueW, barH)
     end
     for i = #list + 1, #sec.rows do sec.rows[i]:Hide() end
-    return top + #list * BAR_ROW + 6
+    return CV.BarsHeight(#list, top)
 end
 
 --- Paint the model's professions `s`: a row each (see CardData's skillRow).
@@ -918,7 +976,7 @@ function CV.PaintTalents(sec, s, width)
     sec.head:SetShown(s.loadout)
     sec.head:SetWidth(width - 2 * PAD - COPY_W - 4)
     sec.head.tip = s.tip
-    return CV.PaintBars(sec, s.trees, TITLE + (s.loadout and HEAD_H or 0), width, POINTS_W)
+    return CV.PaintBars(sec, s.trees, CV.TreesTop(s.loadout), width, POINTS_W)
 end
 
 -- ── the whereabouts ─────────────────────────────────────────────────────────────────────────
