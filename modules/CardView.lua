@@ -3,8 +3,8 @@ local _, NS = ...
 -- (modules/Popup.lua) are both drawn from, through modules/CardSections.lua: the header (the class-colored
 -- band and mark, the name, the identity line, the guild, the stars), the tag chips, the four figures, the gear grid,
 -- the talents, the whereabouts lines and the note. They draw modules/CardData.lua's model. The windows
--- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, ModalList.lua) use the small ones: Text,
--- BuildSection, PaintPairs, ItemTip, Scroller; modules/SavedDetail.lua uses FigureBox.
+-- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, GearWindow.lua, ModalList.lua) use the small ones: Text,
+-- BuildSection, PaintPairs, ItemTip, Scroller, the gear cell; modules/SavedDetail.lua uses FigureBox.
 --
 -- THE SHAPE of every piece: `BuildX(parent)` makes its frame once, hidden, and `PaintX(part, data,
 -- width)` fills it for a body `width` wide and answers the height it used, 0 when there is nothing to
@@ -763,22 +763,40 @@ end
 
 -- ── the gear ────────────────────────────────────────────────────────────────────────────────
 
---- The gear section, its `cells` in the card's slot order.
+--- The gear section, its `cells` in the card's slot order, and See gear.
 --- @param parent table
+--- @param onOpen function called at a click on See gear
 --- @return table
-function CV.BuildGear(parent)
+function CV.BuildGear(parent, onOpen)
     local sec = CV.BuildSection(parent, L["Gear"])
+    CV.AddLink(sec, L["See gear"], L["Every item they wore, with a picture, in a window of its own"], onOpen)
     sec.cells = {}
     return sec
 end
 
-local function cellTip(b)
+--- The name of the gear slot `slot`.
+--- @param slot number
+--- @return string
+function CV.SlotName(slot) return SLOT_NAME[slot] or "?" end
+
+--- What a frame with a gear cell's `slot` and `state` says on hover where the slot has no item.
+--- @param b table
+--- @return string|nil
+function CV.GearTip(b)
     local words = SLOT_TIP[b.state]
-    return words and words:format(SLOT_NAME[b.slot] or "?") or nil
+    return words and words:format(CV.SlotName(b.slot)) or nil
 end
 
-local function newCell(sec)
-    local b = CreateFrame("Button", nil, sec)
+--- The color of the quality of the item `link` names, as r, g, b; nil when it cannot be told.
+--- @param link string
+--- @return number|nil, number|nil, number|nil
+function CV.LinkColor(link) return NS.Compat.QualityColor(ItemLib and ItemLib.QualityFromLink(link)) end
+
+--- A gear slot's icon in its edge, painted by CV.PaintGearCell.
+--- @param parent table
+--- @return table
+function CV.NewGearCell(parent)
+    local b = CreateFrame("Button", nil, parent)
     b.edge = b:CreateTexture(nil, "BACKGROUND")
     b.edge:SetAllPoints(b)
     b.back, b.icon = b:CreateTexture(nil, "BORDER"), b:CreateTexture(nil, "ARTWORK")
@@ -788,16 +806,19 @@ local function newCell(sec)
     end
     b.mark = CV.Text(b, nil, "text.muted")
     b.mark:SetPoint("CENTER", b, "CENTER", 0, 0)
-    itemTip(b, cellTip)
+    itemTip(b, CV.GearTip)
     return b
 end
 
-local function paintCell(b, cell)
+--- Paint one of the model's gear slots on `b`.
+--- @param b table
+--- @param cell table { slot, state, link }
+function CV.PaintGearCell(b, cell)
     b.slot, b.state, b.link = cell.slot, cell.state, cell.link
     local r, g, bl
     if cell.link then
         NS.SetIcon(b.icon, NS.Compat.ItemIcon(cell.link) or NS.Icon("info"))
-        r, g, bl = NS.Compat.QualityColor(ItemLib and ItemLib.QualityFromLink(cell.link))
+        r, g, bl = CV.LinkColor(cell.link)
     end
     b.icon:SetShown(cell.link ~= nil)
     fill(b.back, "win.bg")
@@ -833,6 +854,7 @@ function CV.GearHeight(width) return (gearGrid(#NS.Inspect.GEAR_SLOTS, width, 1)
 --- @return number
 function CV.PaintGear(sec, s, width, lines)
     if not s then return 0 end
+    CV.ShowLink(sec, true)
     local age = s.age or ""
     if s.pending > 0 then
         sec.aside:SetText(L["%d of %d slots · inspected %s"]:format(s.loaded, #s.slots, age))
@@ -841,13 +863,13 @@ function CV.PaintGear(sec, s, width, lines)
     end
     local h, size, perRow = gearGrid(#s.slots, width, lines or 2)
     for i, cell in ipairs(s.slots) do
-        local b = sec.cells[i] or newCell(sec)
+        local b = sec.cells[i] or CV.NewGearCell(sec)
         sec.cells[i] = b
         local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
         b:SetSize(size, size)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD + col * (size + CELL_GAP), -(TITLE + 2 + row * (size + CELL_GAP)))
-        paintCell(b, cell)
+        CV.PaintGearCell(b, cell)
     end
     return h
 end

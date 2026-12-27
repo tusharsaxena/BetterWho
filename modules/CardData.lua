@@ -356,6 +356,17 @@ local function gear(p, now)
     return g
 end
 
+--- The gear section of `key`'s card (see the header) with the item level in `ilvl`, for the gear window; nil with none.
+--- @param key string
+--- @return table|nil
+function CD.Gear(key)
+    local p = NS.Store.Person(key)
+    local g = gear(p, CD.now())
+    local ilvl = g and num(p.inspect.ilvl)
+    if ilvl then g.ilvl = math.floor(ilvl + 0.5) end
+    return g
+end
+
 -- The trees with a name and a number of points, each with its place in the client's order (`at`) and its
 -- share of all the points spent.
 local function readTrees(trees)

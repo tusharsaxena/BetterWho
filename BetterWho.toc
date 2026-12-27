@@ -57,6 +57,9 @@ core\CompatTooltip.lua
 # LOAD-BEARING: more of NS.Compat (who a whisper, an invite, a trade or a duel is with); after core\Compat.lua and
 # before core\SimSetup.lua, which wraps every member at load.
 core\CompatContact.lua
+# LOAD-BEARING: more of NS.Compat (a character's model, whether an item's data is there); after core\Compat.lua and
+# before core\SimSetup.lua, which wraps every member at load.
+core\CompatModel.lua
 # LOAD-BEARING: wraps NS.Compat's members at FILE SCOPE, so it follows every compat-family file.
 core\SimSetup.lua
 # LOAD-BEARING: NS.MediaFont, which core\Constants.lua resolves FONT_MONO from at FILE SCOPE.
@@ -227,9 +230,11 @@ modules\Modal.lua
 # Conventional: NS.ModalList, the table in two of the windows after it, called at CALL time.
 modules\ModalList.lua
 # LOAD-BEARING: after modules\Modal.lua (NS.Modal.New), modules\CardData.lua and modules\CardView.lua, read at FILE
-# SCOPE; NS.Interactions, NS.Whereabouts, NS.TalentWindow and NS.StatsWindow, opened by both cards at CALL time.
+# SCOPE; NS.Interactions, NS.Whereabouts, NS.GearWindow, NS.TalentWindow and NS.StatsWindow, opened by both cards at CALL
+# time. modules\GearWindow.lua also after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS), which it appends its events to.
 modules\Interactions.lua
 modules\Whereabouts.lua
+modules\GearWindow.lua
 modules\TalentWindow.lua
 modules\StatsWindow.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), core\Bus.lua

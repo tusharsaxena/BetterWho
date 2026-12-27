@@ -16,8 +16,8 @@ local _, NS = ...
 -- it down. For a player not inspected yet the blocks with nothing are left out, a row with none closes up, and one
 -- left with a single block has it across the card.
 --
--- WHAT OPENS MORE. Talents, Statistics, Whereabouts and Interactions each have a link on their heading line that
--- opens a window over the card (modules/TalentWindow.lua, StatsWindow.lua, Whereabouts.lua, Interactions.lua) for the same person,
+-- WHAT OPENS MORE. Gear, Talents, Statistics, Whereabouts and Interactions each have a link on their heading line that
+-- opens a window over the card (modules/GearWindow.lua, TalentWindow.lua, StatsWindow.lua, Whereabouts.lua, Interactions.lua) for the same person,
 -- which closes with the card's own window (`opts.owner`, modules/Modal.lua).
 --
 -- LOAD ORDER. After modules/CardView.lua and modules/CardData.lua, its file-scope upvalues;
@@ -157,7 +157,7 @@ function CS.Build(card, host, opts)
     end)
     card.tags, card.stats = CV.BuildTags(parent), CV.BuildStats(parent)
     card.sections = {
-        gear         = CV.BuildGear(parent),
+        gear         = CV.BuildGear(parent, on(function(key) NS.GearWindow.Open(key, opts.owner) end)),
         talents      = CV.BuildTalents(parent, on(function(key) NS.Card.Run("talents", key) end),
             on(function(key) NS.TalentWindow.Open(key, opts.owner) end)),
         professions  = CV.BuildSection(parent, L["Professions"]),

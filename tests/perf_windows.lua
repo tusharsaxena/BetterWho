@@ -7,8 +7,8 @@
 -- the most a history holds: 500 sightings (the top of *Maximum sightings per person*), 50 groups and 50 contacts.
 --
 -- THE SCENARIOS (each prints one budget: line):
---   popupOpen, interactionsOpen, whereaboutsOpen, talentsOpen, statisticsOpen
---                       the full card and the four windows over the cards: the first open of a session, which builds
+--   popupOpen, interactionsOpen, whereaboutsOpen, gearOpen, talentsOpen, statisticsOpen
+--                       the full card and the five windows over the cards: the first open of a session, which builds
 --                       the frame, on that person
 --   partySummaryOpen    the party summary's first open, forty people (a raid), four rows in view
 --   searchBuilderOpen   the search builder's first open over the Search tab
@@ -29,12 +29,13 @@ P.CEILINGS = {
     popupOpen           = { bytes = 2366100, api = 1202 },
     interactionsOpen    = { bytes = 958600, api = 1191 },
     whereaboutsOpen     = { bytes = 1431300, api = 1269 },
+    gearOpen            = { bytes = 805800, api = 523 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
     statisticsOpen      = { bytes = 1186200, api = 908 },
     popupPerson         = { bytes = 655700, api = 314 },
     partySummaryOpen    = { bytes = 1820600, api = 720 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },
-    cardFirst           = { bytes = 2239900, api = 1226 },
+    cardFirst           = { bytes = 2320900, api = 1226 },
     cardPerson          = { bytes = 705700, api = 356 },
     simStart            = { bytes = 936900, api = 230 },
     settingsCaptureOpen = { bytes = 192500, api = 8, widgets = 10 },
@@ -125,7 +126,7 @@ local function windows(w)
     local NS, key = w.NS, w.key
     w.check("open", "popupOpen", function() assert(NS.Popup.Show(key)) end)
     for _, d in ipairs({ { "interactionsOpen", NS.Interactions }, { "whereaboutsOpen", NS.Whereabouts },
-        { "talentsOpen", NS.TalentWindow }, { "statisticsOpen", NS.StatsWindow } }) do
+        { "gearOpen", NS.GearWindow }, { "talentsOpen", NS.TalentWindow }, { "statisticsOpen", NS.StatsWindow } }) do
         w.check("open", d[1], function() assert(d[2].Open(key, NS.Popup)) end)
         local list = d[2].Frame().list
         assert(not list or list:RowFor(10), d[1] .. " filled its rows")

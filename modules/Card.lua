@@ -45,11 +45,13 @@ local trim = NS.Shared.Trim
 -- ── the actions (each from a click) ─────────────────────────────────────────────────────────
 
 --- The unit token the person `key` is right now (the target, focus, mouseover or a group member),
---- or nil.
+--- or nil. With `lasting`, never the mouseover, which is another's the moment the mouse moves.
 --- @param key string
+--- @param lasting boolean|nil
 --- @return string|nil
-function Card.UnitFor(key)
-    local units = { "target", "focus", "mouseover" }
+function Card.UnitFor(key, lasting)
+    local units = { "target", "focus" }
+    if not lasting then units[3] = "mouseover" end
     for _, u in ipairs(NS.Compat.GroupUnits()) do units[#units + 1] = u end
     for _, unit in ipairs(units) do
         local who = NS.Compat.UnitPlayer(unit)

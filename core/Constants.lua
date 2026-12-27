@@ -36,9 +36,9 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              toplevel, clamped, under the full card its names open; its title-bar marks + CHROME
 --   T4 window  WINDOW, HIGH: the full card (modules/Popup.lua), on demand, toplevel, clamped; its title-bar
 --              marks + CHROME
---   T6 modal   the four windows over the cards (modules/Modal.lua), one at a time: Interactions, Whereabouts,
---              Statistics and the talents (modules/Interactions.lua, modules/Whereabouts.lua,
---              modules/StatsWindow.lua, modules/TalentWindow.lua): DIALOG, toplevel, clamped, over the Better
+--   T6 modal   the five windows over the cards (modules/Modal.lua), one at a time: Interactions, Whereabouts,
+--              Gear, Statistics and the talents (modules/Interactions.lua, modules/Whereabouts.lua,
+--              modules/GearWindow.lua, modules/StatsWindow.lua, modules/TalentWindow.lua): DIALOG, toplevel, clamped, over the Better
 --              Who window and the full card; their title-bar marks + CHROME. In the talents a talent is
 --              + CONTENT over its tree, and the line over the trees + CHROME
 --   T6 modal   the search builder (modules/SearchBuilder.lua), on demand from the Search tab: DIALOG, a

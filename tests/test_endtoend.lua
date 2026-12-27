@@ -340,6 +340,9 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
     end
     -- the windows, by the cards' own links
     local sections = NS.Popup.Frame().sections
+    sections.gear.link:__fire("OnClick", "LeftButton")
+    assertTrue(NS.GearWindow.IsShown())
+    assertEqual(NS.GearWindow.Frame().level:GetText(), ("Item level %d"):format(math.floor(p.inspect.ilvl + 0.5)))
     sections.talents.link:__fire("OnClick", "LeftButton")
     assertTrue(NS.TalentWindow.IsShown())
     local ranks = {}

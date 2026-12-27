@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/Modal.lua — NS.Modal, the small windows opened over the cards for one person: every interaction
--- (modules/Interactions.lua), every kept sighting (modules/Whereabouts.lua), the talents (modules/TalentWindow.lua),
--- the statistics (modules/StatsWindow.lua).
+-- (modules/Interactions.lua), every kept sighting (modules/Whereabouts.lua), the gear (modules/GearWindow.lua),
+-- the talents (modules/TalentWindow.lua), the statistics (modules/StatsWindow.lua).
 --
 -- `Modal.New{ name, title = fn(key), width, height, build = fn(frame, body), paint = fn(frame, body, key) }`
 -- answers a handle `{ Open(key, owner), Close(), IsShown(), Key(), Frame() }`. The frame is built on the first Open,
@@ -33,7 +33,7 @@ local _, NS = ...
 --
 -- LOAD ORDER. After core/BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
 -- core/Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker; modules/Interactions.lua, modules/Whereabouts.lua,
--- modules/TalentWindow.lua and modules/StatsWindow.lua make their windows from it at FILE SCOPE.
+-- modules/GearWindow.lua, modules/TalentWindow.lua and modules/StatsWindow.lua make their windows from it at FILE SCOPE.
 
 NS.Modal = NS.Modal or {}
 local Modal = NS.Modal
