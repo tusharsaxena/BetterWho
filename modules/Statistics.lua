@@ -88,7 +88,7 @@ end
 --- @param title string
 --- @return string name, string|nil place
 function Statistics.BossTitle(title)
-    title = title:gsub("\239\188\136", "("):gsub("\239\188\137", ")")   -- the full-width brackets
+    title = title:gsub("\239\188\136", "("):gsub("\239\188\137", ")")   -- the full-width brackets; glyph: data
     local name, place = title:match("^(.-)%s*%(([^()]+)%)%s*$")
     if not name or name == "" then name, place = title, nil end
     return (name:gsub("%s+[Kk]ills$", "")), place

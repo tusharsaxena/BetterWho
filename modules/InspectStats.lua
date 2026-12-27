@@ -164,7 +164,7 @@ function IS.Parse(v)
     if type(v) ~= "string" then return nil end
     local s = v:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     -- the spaces and the apostrophe other languages part thousands with
-    s = s:gsub("\194\160", " "):gsub("\226\128\175", " "):gsub("\226\128\137", " "):gsub("\226\128\153", "'")
+    s = s:gsub("\194\160", " "):gsub("\226\128\175", " "):gsub("\226\128\137", " "):gsub("\226\128\153", "'")   -- glyph: data
     s = markCoins(s)
     if s:find("[\1\2\3]") then return copper(s) end
     return whole(s)
