@@ -442,6 +442,7 @@ L["Open-world parties"] = true
 L["Options"] = true
 L["Party Summary"] = true
 L["Paused while you are in combat."] = true
+L["Paused while you are in combat. Your figures show when the fight ends."] = true
 L["Paused while you are in combat. Your history shows when the fight ends."] = true
 L["Party summary"] = true
 L["Pick a class, or any."] = true

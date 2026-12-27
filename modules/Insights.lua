@@ -9,13 +9,13 @@ local _, NS = ...
 -- sighting's person fields exactly as the History tab's gather does (NS.HistoryView.Enrich: the menus
 -- offer everything stored), and counts the sightings the view keeps (NS.HistoryView.Matcher), every one
 -- of them, where the History list shows a person once. It holds counters only, never the rows, so a large history costs one pass and a few
--- small tables. I.Run drives a tally through NS.Store.AllSightings, a step a frame
+-- small tables. I.NewFigures runs a tally over NS.Store.Walker, a step at a time
 -- (NS.Store.CHUNK_MS each); I.Compute runs one in a single call (the suites, the perf scenario).
 --
 -- PER PERSON. The groups with you, the inspect and the first seen time belong to the person, not to a
 -- sighting, so a filter keeps those of the people it keeps a sighting of.
 --
--- THE FIGURES (I.Compute's and I.Run's result):
+-- THE FIGURES (I.Compute's and I.NewFigures' result):
 --   tiles     sightings, players, guilds (distinct non-blank guilds), newThisWeek (players first
 --             seen in the 7 days before `now`), inspected (players with an inspect), grouped (players
 --             you grouped with), hour { hour, n } (the busiest hour of the day), mostSeen { key, name, n }
@@ -332,21 +332,21 @@ function I.Compute(view, now)
     return tally.Result()
 end
 
---- The figures for `view` at `now`, a step a frame through NS.Store.AllSightings; `onDone(result)`
---- once the walk ends. The handle's Cancel() stops it (and `onDone` never runs).
+--- The figures for `view` at `now`, in steps: `job.Step(budgetMs)` tallies the next sightings (nil: all of them)
+--- and answers whether the walk is done; `job.Result()` answers the figures once it is.
 --- @param view table
 --- @param now number|nil
---- @param onDone function
---- @return table handle { Cancel }
-function I.Run(view, now, onDone)
-    local tally = I.NewTally(view, now)
-    local handle
+--- @return table { Step, Result }
+function I.NewFigures(view, now)
     -- the walk reuses its rows: the tally keeps counters only, never a row (BW-PERF)
-    handle = NS.Store.AllSightings(nil, tally.Add, function()
-        if handle and handle.stopped then return end
-        onDone(tally.Result())
-    end, true)
-    return handle
+    local tally, walker = I.NewTally(view, now), NS.Store.Walker(nil, true)
+    return {
+        Step = function(budgetMs)
+            local _, done = walker.Process(budgetMs, tally.Add)
+            return done
+        end,
+        Result = tally.Result,
+    }
 end
 
 -- ── the tiles ───────────────────────────────────────────────────────────────────────────────

@@ -37,45 +37,10 @@ local function collect(r, key, filter, chunk, n, pool)
     return n
 end
 
--- Run `fn` next frame (C_Timer.After), or now with no timer API.
-local function later(fn)
-    if C_Timer and C_Timer.After then
-        C_Timer.After(0, fn)
-    else
-        return fn()
-    end
-end
-
---- Walk every sighting in steps (one per frame through C_Timer.After, straight through without
---- it): `filter(sighting, person)` keeps a sighting (nil filter keeps all), `chunkFn(list)` gets
---- each step's kept sightings (each carries `.key`), `doneFn(total)` the kept count at the end.
---- Answers a handle whose Cancel() stops the walk.
---- With `reuse`, the chunk and its rows are the walk's own and refilled each step: `chunkFn` reads
---- them and keeps none (Insights' tally, which keeps counters only: BW-PERF, no 150,000 tables).
---- @param filter function|nil
---- @param chunkFn function|nil
---- @param doneFn function|nil
---- @param reuse boolean|nil
---- @return table
-function Store.AllSightings(filter, chunkFn, doneFn, reuse)
-    local walker, total = Store.Walker(filter, reuse), 0
-    local handle = { stopped = false }
-    function handle.Cancel() handle.stopped = true end
-    local function step()
-        if handle.stopped then return end
-        local chunk, done = walker.Process(Store.CHUNK_MS, chunkFn)
-        total = total + #chunk
-        if not done then return later(step) end
-        if doneFn then doneFn(total) end
-    end
-    step()
-    return handle
-end
-
---- The walk AllSightings steps, for a caller that drives its own steps (the History tab's gather,
---- the export's stepped build): `walker.Step(budgetMs)` answers the next step's kept sightings (each
---- whole person, newest first, each carrying `.key`) and whether the walk is done. A step stops at
---- CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are the
+--- A walk over every sighting, for a caller that drives its own steps (a tab's read, the export's stepped
+--- build): `filter(sighting, person)` keeps a sighting (nil keeps all) and `walker.Step(budgetMs)` answers the
+--- next step's kept sightings (whole people, each newest first and carrying `.key`) and whether the walk is
+--- done. A step stops at CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are the
 --- roster's when the walker is made (THE ROSTER: no copy), and a key gone since is skipped.
 ---
 --- `walker.Process(budgetMs, fn)` is a step whose chunk `fn(chunk)` then works through, the two

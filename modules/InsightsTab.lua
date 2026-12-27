@@ -22,14 +22,15 @@ local _, NS = ...
 -- on the tab "insights", so this tab keeps its own live and saved view (Save / Reset / Clear as on
 -- the History tab, `profile.savedViews.insights`) and shares the History tab's matcher.
 --
--- THE TALLY RUNS IN STEPS (builder's call on caching): NS.Insights.Run walks the store through
--- NS.Store.AllSightings, a step a frame, and only the last result is kept, keyed by the view's filter
--- version. A filter change is a new tally; the figures on show stay until it lands. A change to the
+-- THE TALLY RUNS IN STEPS (builder's call on caching): NS.Insights.NewFigures walks the store a step a frame
+-- (NS.Reads, LibKa0s-Stepper-1.0), at once when it fits one step, and only the last result
+-- is kept, keyed by the view's filter version. A filter change is a new tally; the figures on show stay until it lands. A change to the
 -- store (NS.MSG.PERSON_UPDATED) marks them stale: while the tab is on show they are read again at
 -- most once every IT.Interval() seconds (RELOAD_S, longer after a slow tally), and when the tab is
 -- next shown otherwise. The footer's store size
 -- is read after the tally the same way, a step a frame (NS.Store.StatsWalker, BW-VFY-M5), and the
--- figures land with it. Nothing is computed
+-- figures land with it. In a fight a large tally waits for its end (modules/Reads.lua): the figures on show
+-- stay, and with none for the filters on show the pane says that it waits. Nothing is computed
 -- while the tab is not on show. The layout (LibKa0s-Charts-1.0 through NS.Charts, pooled) is redrawn
 -- only when the result or the width moves.
 --
@@ -61,6 +62,7 @@ local LAYOUT = { { "class", "level", "source" }, { "groupPlayers", "groupGuilds"
 -- The heatmap's low, middle and high colors, as places in the chart palette: green, yellow, red.
 local RAMP = { 4, 3, 1 }
 local EMPTY_H = 16
+local PAUSED = L["Paused while you are in combat. Your figures show when the fight ends."]
 local SCROLL_STEP = 40
 local SECTION_GAP = 16
 -- A tile's caption, as the library's card lays it: its side margins and the room under it; and its line
@@ -68,10 +70,12 @@ local SECTION_GAP = 16
 local CAPTION_X, CAPTION_BOTTOM, CAPTION_LINE = 4, 7, 10
 
 local state = {
-    handle = nil,       -- the tally in flight (NS.Store.AllSightings' handle)
-    serial = 0,         -- one more per tally started (a stale landing is dropped)
+    job = nil,          -- the tally in flight, then the store's size (NS.Reads.Chain)
+    world = nil,        -- what the store read then (NS.Store.World)
     computed = nil,     -- the filter version the figures in hand (or in flight) were tallied for
     result = nil,       -- the last tally's figures
+    filter = nil,       -- the filter version they answer
+    blank = false,      -- a fight holds the tally of another filter: the figures in hand are not shown
     resultSerial = 0,   -- one more per result landed
     stale = false,      -- the store changed since the figures were read
     lastLoad = 0,       -- when the last tally started, then when it landed (time())
@@ -86,44 +90,47 @@ local function shownOnTab()
     return NS.Window.IsShown() and NS.MainWindow.ActiveTab() == TAB
 end
 
---- Tally the figures again for the live view: the first step now, the rest a step a frame. The
---- figures on show stay until it lands.
+-- One step of the tally in flight (NS.Reads.New's).
+local function step(budgetMs)
+    if state.job and not state.job.Step(budgetMs) then return false end
+    state.job = nil
+    return true
+end
+
+-- The figures are in hand. No repaint from inside the paint that started the tally; otherwise the layout paints
+-- a frame after the last step, which already spent its budget (BW-PERF: the two in one frame were 13 ms headless).
+local function finished(now)
+    if now or not NS.Window.IsShown() then return end
+    NS.addon:ScheduleTimer(function() if NS.Window.IsShown() then NS.Window.Render() end end, 0)
+end
+
+local reader = NS.Reads.New({ name = "Insights", step = step, done = finished })
+
+-- Go on with the tally in flight.
+local function resume()
+    if state.job and not reader.IsRunning() then reader.Start() end
+end
+
+local function small() return NS.Reads.FitsOneStep((NS.Store.RosterStats())) end
+
+--- Tally the figures again for the live view: at once when the history fits one step, else a step a frame from
+--- the next one. The figures on show stay until it lands.
 function IT.Reload()
-    if state.handle then state.handle.Cancel() end
-    state.serial = state.serial + 1
-    local serial, sync, landed = state.serial, true, false
-    state.computed = HV.Version(TAB).filter
+    reader.Cancel()
+    state.computed, state.world = HV.Version(TAB).filter, NS.Store.World()
     state.stale, state.lastLoad = false, time()
-    local started = state.lastLoad
-    local stats, handle
-    local function land(r)
-        landed = true
-        state.handle, state.result = nil, r
+    local started, filter, view = state.lastLoad, state.computed, HV.View(TAB)
+    state.job = NS.Reads.Chain("tally", {
+        { name = "figures", make = function() return NS.Insights.NewFigures(view, started) end },
+        { name = "stats", make = function() return NS.Store.StatsWalker() end },
+    }, function(ctx)
+        state.result, state.filter, state.blank = ctx.figures, filter, false
         state.lastLoad = time()
         state.lastRead = state.lastLoad - started
         state.resultSerial = state.resultSerial + 1
-        state.bytes = stats.Result().bytes
-        -- no repaint from inside the paint that started it; the layout paints a frame after the last
-        -- step, which already spent its budget (BW-PERF: the two in one frame were 13 ms headless)
-        if not sync and NS.Window.IsShown() then
-            NS.addon:ScheduleTimer(function() if NS.Window.IsShown() then NS.Window.Render() end end, 0)
-        end
-    end
-    -- the store's size, a step a frame after the tally
-    local function size(r)
-        if serial ~= state.serial or (handle and handle.stopped) then return end
-        if stats.Step(NS.Store.CHUNK_MS) then return land(r) end
-        if C_Timer and C_Timer.After then C_Timer.After(0, function() size(r) end) else size(r) end
-    end
-    -- the size starts a frame after the tally's last step, which already spent its budget (BW-PERF)
-    handle = NS.Insights.Run(HV.View(TAB), time(), function(r)
-        if serial ~= state.serial then return end
-        stats = NS.Store.StatsWalker()
-        if sync then return size(r) end
-        NS.addon:ScheduleTimer(function() size(r) end, 0)
+        state.bytes = ctx.stats.bytes
     end)
-    sync = false
-    if not landed then state.handle = handle end
+    if not (small() and step(NS.Store.CHUNK_MS)) then resume() end
 end
 
 --- How long a stale re-read waits after the last tally landed: RELOAD_S, or RELOAD_SCALE times as
@@ -135,14 +142,13 @@ end
 
 --- Stop the tally in flight (the stand-down, the suites).
 function IT.Cancel()
-    if state.handle then state.handle.Cancel() end
-    state.serial = state.serial + 1
-    state.handle, state.computed = nil, nil
+    reader.Cancel()
+    state.job, state.computed, state.blank = nil, nil, false
 end
 
 --- Whether a tally is in flight.
 --- @return boolean
-function IT.Loading() return state.handle ~= nil end
+function IT.Loading() return state.job ~= nil end
 
 --- The last tally's figures (NS.Insights' result), or nil before the first.
 --- @return table|nil
@@ -194,10 +200,10 @@ function IT.ExportView()
         formats = { "csv", "tsv" },
         anchorTo = function() return NS.Window.Frame() end,
         datasets = {
-            -- the figures on show; before the first tally lands, a tally of its own a step at a time
+            -- the figures on show; while they wait to be read, a tally of its own a step at a time
             -- (BW-PERF: NS.Insights.Compute in one call was a second at 150,000 sightings)
             { key = "currentView", label = L["Current view"], prepare = function(budgetMs, st)
-                if not st.tally and state.result then return true, NS.Insights.ExportTable(state.result, title) end
+                if not st.tally and state.result and not state.blank then return true, NS.Insights.ExportTable(state.result, title) end
                 st.tally = st.tally or NS.Insights.NewTally(HV.View(TAB), time())
                 st.walker = st.walker or NS.Store.Walker(nil, true)
                 local _, done = st.walker.Process(budgetMs, st.tally.Add)
@@ -223,23 +229,27 @@ end
 
 -- ── the footer ──────────────────────────────────────────────────────────────────────────────
 
---- The footer's two lines: "Showing 2 of 7 sightings · 2 players" (or "Reading your sightings..."
---- before the first tally lands), and "Database ~3.1 MB".
+-- Whether a tally is in flight with no figures to show meanwhile.
+local function waiting() return state.job ~= nil and (state.result == nil or state.blank) end
+
+--- The footer's two lines: "Showing 2 of 7 sightings · 2 players" (or that it reads, or waits out a fight, while
+--- there are no figures to show), and "Database ~3.1 MB".
 --- @return string left, string right
 function IT.FooterText()
     local r = state.result
-    if not r then return state.handle and L["Reading your sightings..."] or "", "" end
+    if waiting() then return NS.Reads.WaitText(), "" end
+    if not r then return "", "" end
     local th = NS.Insights.Thousands
     return L["Showing %s of %s sightings · %s"]:format(th(r.shown), th(r.total),
             r.players == 1 and L["1 player"] or L["%s players"]:format(th(r.players))),
         L["Database ~%s"]:format(NS.HistoryTab.Size(state.bytes))
 end
 
--- What the pane says instead of figures, or nil.
+-- What the pane says instead of figures, or nil (a tally in flight has its loading state).
 local function emptyText(pane)
     if not pane.ctx then return L["%s, so the Insights charts are unavailable."]:format(NS.LIBKA0S_MISSING) end
     local r = state.result
-    if not r then return state.handle and L["Reading your sightings..."] or nil end
+    if not r then return nil end
     if r.total == 0 then return L["No sightings yet. Everyone you see in the world or through /who appears here."] end
     if r.shown == 0 then return L["No sighting matches the filters."] end
     return nil
@@ -322,6 +332,7 @@ function IT.Build(pane)
     NS.Skin.Font(empty)
     NS.Skin.Text(empty, "text.muted")
     pane.empty = empty
+    NS.Reads.FollowPane(pane, reader.Cancel, resume)
     if NS.Charts then buildCharts(pane) end
 end
 
@@ -513,24 +524,48 @@ local function layout(pane, w)
     scrollTo(pane, pane.scroll:GetVerticalScroll() or 0)
 end
 
--- Whether the figures in hand must be tallied again: none yet, a filter changed since, or stale and
--- the re-read interval has passed.
+-- Whether the figures in hand must be tallied again: none yet, a filter changed since, or stale, the
+-- re-read interval passed and no fight holding it.
 local function due()
-    if state.handle then return state.computed ~= HV.Version(TAB).filter end
+    if state.job then return state.computed ~= HV.Version(TAB).filter end
     if not state.result or state.computed ~= HV.Version(TAB).filter then return true end
-    return state.stale and time() - state.lastLoad >= IT.Interval()
+    return state.stale and (small() or not NS.Reads.InFight()) and time() - state.lastLoad >= IT.Interval()
+end
+
+-- Figures of another world (test mode, a simulation) are not this one's: they go, and any tally of them.
+local function dropOtherWorld()
+    if state.world == NS.Store.World() then return end
+    IT.Cancel()
+    state.result = nil
+end
+
+-- A tally in flight in a fight: figures that answer the filters on show stay, and it is put off until after the
+-- fight; figures of another filter are taken down until it lands.
+local function heedFight()
+    if not (state.job and NS.Reads.InFight()) then return end
+    if state.result and state.filter == HV.Version(TAB).filter then
+        reader.Cancel()
+        state.job, state.computed, state.stale, state.lastLoad = nil, state.filter, true, 0
+    else
+        state.blank = true
+    end
 end
 
 --- One paint of the tab (MainWindow's paint while Insights is the active tab).
 --- @param pane table
 function IT.Refresh(pane)
+    dropOtherWorld()
     if due() then IT.Reload() end
+    heedFight()
+    resume()
     NS.FilterBar.Paint(pane, BAR)
-    local text = emptyText(pane)
+    local wait, text = pane.ctx and waiting(), emptyText(pane)
+    if wait then text = nil end
+    NS.SetLoading(pane.scroll, wait and NS.Reads.WaitText(PAUSED) or nil)
     pane.empty:SetText(text or "")
     pane.empty:SetShown(text ~= nil)
     if not pane.ctx then return end
-    if text then
+    if text or wait or not state.result then
         hideAll(pane)
         pane.ctx:ReleaseAll()
         pane.layoutKey = nil

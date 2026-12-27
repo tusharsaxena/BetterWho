@@ -5,7 +5,7 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 
 local PAUSED = { history = "Your history shows when the fight ends.", insights = "Your figures show when the fight ends.",
     guilds = "Your guilds show when the fight ends." }
-local TABS = { "history" }
+local TABS = { "history", "insights" }
 
 local function settle(m)
     for _ = 1, 400 do if m.__fireTimers() == 0 then return end end
@@ -253,6 +253,18 @@ test("reads: a filter changed in a fight takes the other filter's rows down unti
     assertEqual(rows(iNS), "", "the old rows do not flash up again")
     settle(m)
     assertEqual(rows(iNS), "Clara,Dora,Emma")
+
+    iNS.MainWindow.Open("insights")
+    settle(m)
+    fight(m, true)
+    iNS.InsightsTab.Set("class", "MAGE")
+    assertEqual(words(iNS, "insights"), "Paused while you are in combat. " .. PAUSED.insights)
+    assertFalse(pane(iNS, "insights").cards[1].frame:IsShown(), "no figure of the old filter")
+    fight(m, false)
+    settle(m)
+    iNS.Window.Render()
+    assertEqual(iNS.InsightsTab.Result().tiles.players, 1)
+    assertTrue(pane(iNS, "insights").cards[1].frame:IsShown())
 end)
 
 test("reads: a sighting deleted, and a player forgotten, go from the rows in a fight", function()
@@ -308,6 +320,20 @@ test("reads: Current view exports the filters on show while their rows wait for 
     iNS.HistoryTab.Set("guild", "Alpha")
     -- red under: the rows of the filters before
     assertEqual(#exported(iNS, "history"), 3)
+
+    iNS.MainWindow.Open("insights")
+    fight(m, false)
+    settle(m)
+    local before = exported(iNS, "insights")
+    fight(m, true)
+    iNS.InsightsTab.Set("class", "MAGE")
+    local now = exported(iNS, "insights")
+    local function flat(list)
+        local out = {}
+        for i, row in ipairs(list) do out[i] = table.concat(row, "|") end
+        return table.concat(out, ";")
+    end
+    assertTrue(flat(now) ~= flat(before), "the figures of the filter on show")
 end)
 
 test("reads: cards, the popup, tooltips and the exports work through a fight", function()
