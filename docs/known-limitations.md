@@ -271,7 +271,8 @@ spill rule).
   shows the items as they are, not a changed look the other player chose. The neck, the rings, the trinkets and WoW
   Forever's ranged weapon are listed but not on the picture. The picture follows your target and focus and your group; someone
   who walks away without either changing stays on it until the window is painted again. An item no longer in the game
-  keeps its name and has no level. A simulation never shows another player's own picture.
+  keeps its name and has no level. A slot's level has a rank's color only once 20 items of that slot, worn at that level, are
+  known to the client; it asks for what it lacks, some 80 at a time, so the colors can come a few seconds after the window. A simulation never shows another player's own picture.
 - See talents (feedback 5, `modules/TalentLink.lua`) opens the game's own talent window only for a stored build of the
   version this client reads, read with or after the points on the card, and outside a fight. In a fight, in test mode, after a patch
   that changes the format, and for someone last inspected before this version it opens Better Who's own window instead.
@@ -281,14 +282,14 @@ spill rule).
   Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
   first full card of a session closes one that is open, and so does the first opening of the Better Who window. A window taller than the screen is scaled down to it.
 - The full card (builder's calls, BW-POPUP, spec §5, and the UX redesign): one popup, reused, so a
-  second look takes over the open one where it stands. It opens at the screen's center until it is
-  dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
-  fits there; *Reset position* puts it back at the center. It hangs from its top, so a player with more to
+  second look takes over the open one. Every card opens at the screen's center (feedback 6); where it is dragged holds only while
+  it shows that person, and *Reset position* centers an open one. It hangs from its top, so a player with more to
   show makes it taller downward. It is 560 wide, its blocks two abreast, for anyone but a stranger, whose card is 400, and one that widens as the
   first sighting lands, or taller as the inspect does, is moved when it would leave the screen (one never dragged is centered again), unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
-  hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections
+  hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window), raised in it each time a card is asked for; a window of a higher layer (a dialog, a
+  full-screen window) still covers it. It has the window card's sections
   but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel under its header. Opened
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The

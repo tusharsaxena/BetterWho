@@ -51,7 +51,7 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   (`modules/CardView.lua`) and the sections they share (`modules/CardSections.lua`), the window card
   (`modules/Card.lua`), the full card (`modules/Popup.lua`), its ways in (`modules/Hooks.lua`:
   shift-click, the player menus, Retail's applicants) and the windows a card's links open
-  (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `GearWindow.lua`, `TalentWindow.lua`,
+  (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `GearWindow.lua` with `SlotRanks.lua`, `TalentWindow.lua`,
   `StatsWindow.lua`), or that the game opens (`modules/TalentLink.lua`).
 - **The other tabs:** History (`modules/HistoryTab.lua` over `modules/HistoryView.lua`), Insights
   (`modules/InsightsTab.lua` over `modules/Insights.lua`, with `modules/Heatmap.lua`), the filter bar both
@@ -71,7 +71,7 @@ the skin, the capture switches (*Inspect automatically*, *Read statistics when i
 minimap table, the account-wide retention rules and the account-wide history store `modules/Store.lua` owns: people, packed
 sightings, the GUID index, the interned names and the open-group index; each person carries their groups with you, their last inspect and their statistics; the talent layouts all players share, `talentLayouts`; each of the player's own characters' class, `charClass`, and guild, `charGuild`; the group being followed for the party summary by character, `partyRun`, written by `modules/PartyRun.lua` alone; and the saved and recent searches, `saved` and `recentSearches`, written by `modules/Saved.lua` alone). Every write goes through
 `NS.SetByPath`. The window's drop point and size are named non-setting state written by
-`modules/Window.lua` alone, its active tab (`window.tab`) by `modules/MainWindow.lua` alone, and the full card's drop point (`popup.point`) by `modules/Popup.lua` alone, the party summary's (`party.point`) by `modules/PartySummary.lua` alone; the Search tab's sort and grouping (`search.sort`, `search.desc`, `search.groupBy`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).
+`modules/Window.lua` alone, its active tab (`window.tab`) by `modules/MainWindow.lua` alone, and the party summary's (`party.point`) by `modules/PartySummary.lua` alone; the Search tab's sort and grouping (`search.sort`, `search.desc`, `search.groupBy`) by `modules/SearchTab.lua` alone; each History and Insights tab's saved view (`savedViews[tab]`) by `modules/HistoryView.lua` alone; a person's contacted mark by `modules/Store.lua` (`MarkContacted`, from the Guilds tab's Whisper and Guild invite). Every key, writer and migration: [schema.md](schema.md).
 
 ## Message Bus
 
@@ -92,7 +92,7 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 The `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
 dispatcher): `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test mode; with `PLAYER_REGEN_ENABLED`, the two edges
-the History, Insights and Guilds tabs' large reads wait between, `modules/Reads.lua`, and See talents changes at, `modules/TalentLink.lua`); the gear window's `PLAYER_TARGET_CHANGED` and `ITEM_DATA_LOAD_RESULT` (`modules/GearWindow.lua`); the sighting
+the History, Insights and Guilds tabs' large reads wait between, `modules/Reads.lua`, and See talents changes at, `modules/TalentLink.lua`); `GLOBAL_MOUSE_DOWN`, only while the mouse is on See talents (`modules/TalentLink.lua`); the gear window's `PLAYER_TARGET_CHANGED` and `ITEM_DATA_LOAD_RESULT` (`modules/GearWindow.lua`); the sighting
 sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMOVED`, `PLAYER_TARGET_CHANGED`,
 `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`, `PLAYER_LOGOUT`); groups with you in
 `modules/Groups.lua` (`GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`,

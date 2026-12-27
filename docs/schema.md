@@ -24,7 +24,7 @@
 | `party.roleTags` | `true` | *Tag Tank, Healer and DPS*: the members a summary lists get an automatic tag for their role (`NS.Store.AddRoleTag`) |
 | `tooltip.enabled`, `tooltip.combat`, `tooltip.modifier` | `true`, `true`, `"none"` | Tooltip > General's *Show in unit tooltips*, *Show in combat* and *Only while holding* (`"none"`, `"shift"`, `"ctrl"` or `"alt"`); read by `modules/UnitTip.lua` at each tooltip |
 | `tooltip.rating` | `true` | *Rating*: the stars beside the block's title |
-| `tooltip.order` | `{}` | the order of the tooltip's lines, a list of the ids of `NS.TipLines.CATALOG` (`modules/TipLines.lua`), written by a drag in the list on Tooltip > General. Empty is the catalog's own order. An unknown id is skipped, and a line not in the list stands after the one it follows in the catalog. A line one client lacks keeps its place for the other |
+| `tooltip.order` | `{}` | the order of the tooltip's lines, a list of the ids of `NS.TipLines.CATALOG` (`modules/TipLines.lua`), written by a drag in the list on Tooltip > General. The sections (General, PvE, PvP, Social) stand in a fixed order whatever the list says: it orders the lines inside each. Empty is the catalog's own order. An unknown id is skipped, and a line not in the list stands after the one it follows in the catalog. A line one client lacks keeps its place for the other |
 | `tooltip.when` | `{}` | when each line shows, `{ [id] = "always" / "shift" / "never" }`, only where it is not the line's default; `NS.TipLines.SetWhen` writes a fresh table through the seam. Both rows have no control of their own (`skipRender`): the list is theirs. Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
 | `capture.who`, `capture.world` | `true`, `true` | Capture > General's two Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source |
@@ -45,11 +45,7 @@
   Blizzard's Who list when it opens docked beside it, never in storage; with less than 1200 of room there it
   opens at its own place). Owner and only writer: `modules/Window.lua`
   (a title-bar drag's end, a resize's end, which stores only the axis it moved, Reset position).
-- `profile.popup.point`: the full card's place, `{ "TOPLEFT", "BOTTOMLEFT", x, y }` in its own scale, no
-  default (no `popup` table: it opens at the screen's center). A place off the screen is moved onto it as
-  the popup opens, never in storage. Owner and only writer: `modules/Popup.lua` (a title-bar drag's end,
-  Reset position).
-- `profile.party.point`: the party summary's place, in the same shape as the full card's, no default (it opens at
+- `profile.party.point`: the party summary's place, `{ "TOPLEFT", "BOTTOMLEFT", x, y }` in its own scale, no default (it opens at
   the screen's center). Owner and only writer: `modules/PartySummary.lua` (a title-bar drag's end, Reset
   position). `core/Place.lua` reads and applies both places.
 - `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
@@ -67,7 +63,7 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (8) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (9) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `retention.keep.grouped`, `.groupedMin`, `.contact`, `.guild`, `.inspected`, `.often`, `.oftenMin` | `true`, `1`, `true`, `false`, `false`, `false`, `10` | who the prune never deletes, however long unseen (the owner's ruling of 2026-12-27), account-wide like the limits; Data > History's *Never delete* (1 to 50 groups, 2 to 200 times seen; keeping fewer asks first when it would delete someone, `BETTERWHO_KEEP_LESS`); read by `modules/StoreKeep.lua`. Added with defaults alone, no migration |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |

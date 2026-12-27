@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..23 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
-| CARD-1..53 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
+| CARD-1..57 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..14 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
@@ -36,10 +36,10 @@ theme, and a retired number is never reused.
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..32 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
-| POPUP-1..18 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
+| POPUP-1..18 | Full card | Both | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
-| TIP-1..10 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
-| UNITTIP-1..21 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
+| TIP-1..13 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
+| UNITTIP-1..23 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
 | DIAG-1..3 | Diagnostics | Both | The report and the perf workflow, the history's load line |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
 
@@ -782,8 +782,8 @@ theme, and a retired number is never reused.
 ### CARD-41
 
 - **Client:** Both
-- **Do:** Press **See gear** on the card of an inspected player who is not near, on both cards. Then on one who is your target, and clear the target with the window open. Hover some items. Hide the game's interface (Alt-Z) and show it again.
-- **Expect:** Every slot has its place with its item's name in its quality's color and its level; an item not loaded yet fills in after a moment. Away: your own character in their items alone, none of yours, with "Shown on your character" under it. Near: the player as they look, and your character once the target is cleared. Each item has the game's tooltip. The picture is still there after Alt-Z (probe P-MODEL).
+- **Do:** Press **See gear** on the card of an inspected player who is not near, on both cards. Then on one who is your target, and clear the target with the window open. Hover some items, the header's figures and the picture. Hide the game's interface (Alt-Z) and show it again.
+- **Expect:** Under a header with their name in the class color and the item level, what is missing and the age, every slot has its place with its item's name in its quality's color, its level and its enchant or "Not enchanted", nothing over anything else; an item not loaded yet fills in after a moment. Away: your own character in their items alone, none of yours, with "Shown on your character" under it. Near: the player as they look, and your character once the target is cleared. Each item has the game's tooltip. The picture is still there after Alt-Z (probe P-MODEL).
 - **Result:**
 
 ### CARD-42
@@ -818,7 +818,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** In test mode look at the gear of several sample people on both cards, in the lightest and the darkest skin. Hover the heading, a marked slot and a marked item.
-- **Expect:** An empty slot has a red dashed edge, even on all four sides; an item that could be enchanted and is not has a round orange dot with a dark rim at its bottom right, never a square. The heading reads like "1 empty · 3 not enchanted" in orange beside See gear, and fits the narrow card. Its tooltip names the slots and when they were inspected. See gear shows no marks.
+- **Expect:** An empty slot has a red dashed edge, even on all four sides; an item that could be enchanted and is not has a round orange dot with a dark rim at its bottom right, never a square. The heading reads like "1 empty · 3 not enchanted" in orange beside See gear, and fits the narrow card. Its tooltip names the slots and when they were inspected. See gear names the same slots.
 - **Result:**
 
 ### CARD-47
@@ -868,6 +868,34 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** In the History tab right-click a player, pick Always keep, and right-click again. Open their full card.
 - **Expect:** The row stands above Forget player and is ticked the second time. The full card has the lock too.
+- **Result:**
+
+### CARD-54
+
+- **Client:** Both
+- **Do:** With `/console taintLog 1`, open the full card, a **See all** window and then **See talents**. Press Escape a few times. Then fight with every action bar in use.
+- **Expect:** Better Who's windows stay open beside the game's talent window. Escape closes the talent window first, then ours one by one. No "action blocked" message shows and the bars work.
+- **Result:**
+
+### CARD-55
+
+- **Client:** Both
+- **Do:** Open **See gear** on someone once 20 or more players of that level are inspected, and wait some seconds. Hover an item.
+- **Expect:** Each slot's level takes a color from gray to red, and the item's tooltip ends on a line like "This slot: higher than 80% of the 25 you inspected at level 60". With fewer inspected every level is white.
+- **Result:**
+
+### CARD-56
+
+- **Client:** Both
+- **Do:** Open the full card of a player with much on it, and one with little.
+- **Expect:** Gear stands across the top, then talents beside professions, statistics beside PvE, whereabouts beside PvP. Blocks in a row are about as tall, with no large gap.
+- **Result:**
+
+### CARD-57
+
+- **Client:** Both
+- **Do:** Turn *Always keep* on in the card's More menu and open the menu again.
+- **Expect:** The row starts where the others do, with a tick after its words.
 - **Result:**
 
 ## History tab
@@ -2565,8 +2593,8 @@ theme, and a retired number is never reused.
 ### POPUP-3
 
 - **Client:** Both
-- **Do:** Drag the full card by its title bar and close it with Escape. Shift-click a name. `/reload` and shift-click again.
-- **Expect:** It opens where you dropped it both times.
+- **Do:** Drag the full card by its title bar and shift-click another name. Drag it again, close it with Escape and shift-click a name.
+- **Expect:** Each card opens in the center of the screen, wherever the last one was dragged.
 - **Result:**
 
 ### POPUP-4
@@ -2579,15 +2607,15 @@ theme, and a retired number is never reused.
 ### POPUP-5
 
 - **Client:** Both
-- **Do:** Drag the full card to the far right and bottom of the screen and close it. Make the game window much smaller (or raise the UI scale), `/reload`, and open it.
-- **Expect:** It opens wholly on screen, its title bar in reach.
+- **Do:** With the game's Settings, the character window, the bags and the world map windowed open, shift-click a name. Click the Settings window so that it covers the card, then shift-click the same name.
+- **Expect:** The card opens in front of all of them, and comes back to the front the second time without moving.
 - **Result:**
 
 ### POPUP-6
 
 - **Client:** Both
-- **Do:** With the full card dropped somewhere odd and the Better Who window too, open General and press **Reset position**. Close and reopen both.
-- **Expect:** Both go back to the center, an open popup at once.
+- **Do:** With the full card open and dragged somewhere odd and the Better Who window too, open General and press **Reset position**.
+- **Expect:** Both go back to the center at once.
 - **Result:**
 
 ### POPUP-7
@@ -2608,7 +2636,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On a small screen (or at a high *Scale*) open the full card of a player with every section. Turn the wheel over it, drag it, close it and open it again.
-- **Expect:** It is no taller than the screen. The wheel scrolls to the last button and a thin mark shows where you are. It opens where it was dropped, at the top of the card.
+- **Expect:** It is no taller than the screen. The wheel scrolls to the last button and a thin mark shows where you are. It opens in the center, at the top of the card.
 - **Result:**
 
 ### POPUP-10
@@ -2636,7 +2664,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Close the full card. Shift-click someone never seen, and drag the narrow card to the right edge of the screen before the `/who` reply lands (or use a name that is not found and is then seen in the world).
-- **Expect:** As it widens it moves left so that all of it is on the screen. Closed and opened again on someone else never seen, it opens where you dropped it.
+- **Expect:** As it widens it moves left so that all of it is on the screen. Closed and opened again on someone else, it opens in the center.
 - **Result:**
 
 ### POPUP-14
@@ -2797,6 +2825,27 @@ theme, and a retired number is never reused.
 - **Expect:** The labels, values and the gray last line take the new skin's colors at once, and all of them are easy to read.
 - **Result:**
 
+### TIP-11
+
+- **Client:** Both
+- **Do:** Search, run a search and point at a result, the progress line and both ends of the footer. Then History, a row in a wide and in a narrow window, and each row of its right-click menu.
+- **Expect:** Each says what it is. A row's tooltip has every fact, the same in both widths. Menu tooltips stand beside the menu and never cover it.
+- **Result:**
+
+### TIP-12
+
+- **Client:** Both
+- **Do:** Guilds, point at a guild, its detail's name, members and classes. Insights, point at each tile, a day, an hour, Fewer and More, and scroll with the pointer on one.
+- **Expect:** Each says what it counts, and the page still scrolls.
+- **Result:**
+
+### TIP-13
+
+- **Client:** Both
+- **Do:** On both cards and in the statistics, talents and gear windows point at every figure, heading note and age. `/bwho party` and point at each header figure.
+- **Expect:** None is without a tooltip, and clicks on names and links still work.
+- **Result:**
+
 ## Unit tooltip
 
 ### UNITTIP-1
@@ -2944,6 +2993,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** With Loot History and Search Master on, compare their tooltip headers with Better Who's. Do it with EllesmereUI's tooltip too, and after a skin switch.
 - **Expect:** The same thin line, title size and gold in all three. Our stars keep the size of the lines.
+- **Result:**
+
+### UNITTIP-22
+
+- **Client:** Both
+- **Do:** Point at a player with every line turned on, one with boss kills of 5, 10, 20 and 40 players.
+- **Expect:** The headings are General, PvE, PvP and Social in that order, boss kills from the smallest size to the largest. Labels are clearly gray beside their values.
+- **Result:**
+
+### UNITTIP-23
+
+- **Client:** Both
+- **Do:** Under Tooltip > *Lines* drag a line within its section, then try to drag it into another.
+- **Expect:** It moves within the section and never leaves it. The list looks like Consumable Master's: a handle and a box a row.
 - **Result:**
 
 ## Diagnostics

@@ -98,7 +98,7 @@ Total.
 - locale: every enUS key is still read by the addon's files
 - locale: every string drawn uses only characters each shipped skin's face has (localization-§7)
 
-### test_database.lua (10)
+### test_database.lua (11)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -110,6 +110,7 @@ Total.
 - database: v5 deletes the saved loot of every group and leaves the rest of the entry
 - database: v6 turns the two city checkboxes into In capital cities, in every profile
 - database: v8 turns the tooltip's switches into its lines' choices, in every profile
+- database: v9 forgets where the full card was last dropped, in every profile, and nothing beside it
 
 ### test_bus.lua (3)
 
@@ -437,7 +438,7 @@ Total.
 - statistics_bosses: WoW Forever's dungeons by level, equal ones by name, Upper Blackrock Spire over Lower
 - statistics_bosses: a stored figure that names no place and is on no list is no boss
 - statistics_for: two statistics of one title are one boss, with the higher count
-- statistics_pve: WoW Forever's three lines, a 0 shown, and what the game counts in the tooltip
+- statistics_pve: WoW Forever's four lines, the smallest first, a 0 shown, and the most killed in the tooltip
 - statistics_pve: Retail's lines, the entered ones and this expansion's kills, each only with a figure
 - statistics_pve: the tooltip names the five most killed
 - statistics_for: nobody, nothing read, and nothing to show
@@ -754,15 +755,15 @@ Total.
 - popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
 - popup_note: the note is typed in the popup, saved as the card saves it, and never painted over
 - popup_forget: Forget with a draft in the popup's note never brings the person back
-- popup_place: it opens at the screen's center, then where it was last dropped, across sessions
-- popup_place_offscreen: a place off a now smaller screen opens on screen
+- popup_place: every card opens at the screen's center, wherever the last one was dragged
+- popup_front: a card is brought in front of the windows of its layer each time it is asked for
 - popup_inspects: opening it asks for an inspect of a unit the client can inspect, once per opening
 - popup_open_in_main: Open in History shows the player in the main window and closes the card
 - popup_more: More opens the window card's menu, and a stranger's has only what can be done to a name
 - popup_kept: a lock by the stars says every reason, and Always keep in the menu puts it on and off
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
-- popup_reset_position: Master controls' Reset position puts the popup back at the screen's center
+- popup_reset_position: Master controls' Reset position puts an open popup back at the screen's center
 - popup_open_full: Open in History shows the card over a folded window and an open search builder
 - popup_same_sections: both cards show the same sections, in the same order down each column
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
@@ -775,7 +776,7 @@ Total.
 - fullcard_places: an inspected player's blocks keep their places, an empty one saying nothing is known
 - fullcard_no_gear: an inspect that read no gear keeps the gear's place too
 - fullcard_long_block: more than a block's place holds moves the next row down and overlaps nothing
-- fullcard_not_inspected: only the blocks with something, still two abreast; a stranger's stays narrow
+- fullcard_not_inspected: only the blocks with something, each across; a stranger's stays narrow
 - fullcard_lone_block: a row with one block has it across the card
 - fullcard_widens_on_screen: one that grows wide at the screen's right edge is moved back onto it
 - fullcard_opens_places: one whose places open as the inspect lands is placed again for its new height
@@ -840,7 +841,7 @@ Total.
 - cardfacts_ilvl: white with few to compare with, which the tooltip says once they are counted
 - cardfacts_gear: the heading counts the gaps, a red dashed edge and an orange dot mark them
 - cardfacts_gear: nothing missing leaves the heading and the icons as they were
-- cardfacts_gear: the item's tooltip says it is not enchanted, and the gear window keeps its own look
+- cardfacts_gear: the item's tooltip says it is not enchanted, and the gear window has the same gaps
 - cardfacts_guild: how many of its members you have met, beside its name
 - cardfacts_left: the guild they left stands under the one they are in, once
 - cardfacts_left: a card painted after it has the line's color back
@@ -850,9 +851,15 @@ Total.
 - cardfacts_repaint: an open card takes the counts as they arrive, and the place as you enter or leave it
 - cardfacts_testmode: the sample people show each of it, and each of it missing
 
-### test_gearwindow.lua (8)
+### test_gearwindow.lua (14)
 
 - gearwindow_slots: every slot in the place the game's window gives it, with its item's name, slot and level
+- gearwindow_header: who it is, as the card's header has them, and the figures with a tooltip each
+- gearwindow_words: a slot's three lines stand apart, on the right as on the left
+- gearwindow_enchant: the enchant by name, and Not enchanted where one is missing
+- gearwindow_ranks: a slot's level in the color of its rank among that slot of the players inspected at the level
+- gearwindow_ranks_late: items the client does not hold are asked for, and the colors come when they are there
+- gearwindow_shown_late: a client that draws nothing on a hidden frame gets the picture as the window shows
 - gearwindow_own: someone who is not there: the player's own character in their items, and it says so
 - gearwindow_near: while the client draws them the picture is them, and it follows the target
 - gearwindow_late: an item the client does not hold is asked for, and put on when it comes
@@ -861,7 +868,12 @@ Total.
 - gearwindow_worlds: test mode's sample wears it on the player's character, and a simulation never draws a stranger
 - gearwindow_never_the_games: no file calls the game's inspect or talent window, or opens a panel of the game's
 
-### test_talentlink.lua (9)
+### test_everytip.lua (2)
+
+- everytip: no figure, line, heading's note or age on the cards and in their windows is without a tooltip
+- everytip: a line says its whole value, a figure its name, and neither shows color codes as words
+
+### test_talentlink.lua (10)
 
 - talentlink_text: with a build kept, See talents is the game's own link to it, on both cards
 - talentlink_click: no code of the addon is on the link's click, and nothing is written on its frame
@@ -871,9 +883,10 @@ Total.
 - talentlink_no_template: a client without the template keeps the button, and is asked once
 - talentlink_older: a build older than the trees on the card is not the one opened
 - talentlink_combat: a fight puts the button there and its end the link, on a card already open
+- talentlink_keeps_open: the game's talent window opens beside our windows, and they are Escape's again once it closes
 - talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down
 
-### test_unittip.lua (43)
+### test_unittip.lua (45)
 
 - unittip_known: every line in the mockup's order, under a spacer
 - unittip_now: someone met just now has the lines there are, and no Last seen
@@ -898,10 +911,12 @@ Total.
 - unittip_lines: each of the other lines, as the mockup has them
 - unittip_guildmet: nothing about a guild they are the only one you met of
 - unittip_here: the bosses of the place you are in, made again when you enter another
-- unittip_order: the player's own order, and a heading again for a line dragged away from its section
+- unittip_order: the player's own order inside each section, the sections always General, PvE, PvP, Social
 - unittip_shift: lines that wait for Shift are counted, and a press shows them
 - unittip_late_section: a late line of another section brings its heading, one of the same section does not
 - unittip_header: the one header of our tooltip blocks opens it, the stars at its right, nothing made for it
+- tiplines: every line has a section, and the catalog lists them General, PvE, PvP, Social
+- unittip_labels: a label is the client's true gray, its value the skin's
 - tiplines: the stored order and choices, laid over the catalog
 - tiplines: a drag and a choice are one write each, and a line this client lacks keeps its neighbor
 - unittip_note_cut: a long note is cut by letters, never inside one
@@ -993,12 +1008,12 @@ Total.
 - history: the sort turns round and keeps blanks last
 - history_old_sort_opens: a saved view sorted by a column that is gone opens on the one that took it in
 - history_columns: one time column, the sub-zone is in Zone, every head says what it is
-- history_wide_columns: Source and Seen by join when there is room, and are said in the tooltip until then
+- history_wide_columns: Source and Seen by join when there is room, and the tooltip says them either way
 - history_column_layout: the columns fill any width with no gap larger than another
 - history_info: an eye for an inspected player, what is known in the tooltip, and none left on a pooled row
 - history_picked_row: the picked player's row is marked, a group head on the same pooled row is not
 - history_widths: at the default window size nothing common is cut
-- history_row_paint: names in class colors, the sub-zone muted, a cut cell in full in the tooltip
+- history_row_paint: names in class colors, the sub-zone muted, every cell in full in the tooltip
 - history: the row menu opens the card, whispers, deletes a sighting and forgets
 - history: the footer says shown of total, players, the database size and the retention
 - history: a store change is read again on show, at most once every RELOAD_S
@@ -1061,7 +1076,7 @@ Total.
 - guilds: names wear their class color, in the recruits and in a guild's members
 - guilds: the Class menu's rows wear their class color
 - recruit_seen_lifetime: a recruit's Seen is the lifetime count their card shows, not the sightings kept
-- guilds: every control says what it does, and a row what its cells had no room for
+- guilds: every control says what it does, and a row what its cells hold
 
 ### test_reads.lua (34)
 
@@ -1117,7 +1132,7 @@ Total.
 - saved_run_replaced: a search started over a saved one's run never stamps it
 - saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after
 
-### test_tips.lua (13)
+### test_tips.lua (14)
 
 - tips: a bare control is named by where the code keeps it
 - tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip
@@ -1129,9 +1144,23 @@ Total.
 - tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
 - tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do
 - tips_style: a fact is a bullet with a gold label, a point is under it, a hint is last, apart and muted
+- tips_style: a row has a name with a place in another color, and its figure in gold on the right
 - tips_style: a sentence alone stays a sentence, and an empty list shows nothing
 - tips_style: a long value goes on under its own words, not under the bullet
 - tips_style: the colors are the skin's at the hover, and a name's its class's
+
+### test_tips_data.lua (10)
+
+- tips_menus: every menu row a click acts on says what it does
+- tips_search_data: a result says all its row shows, and so do the bar, a group's heading and the footer
+- tips_start_data: the saved and recent searches say all their rows show, and what the counts count
+- tips_saved_data: a saved search's name, what it finds and its new players say what they are
+- tips_history_data: a sighting says every cell of its row, whatever the list has room for
+- tips_guilds_data: a guild, a recruit and a member say every cell, and the detail what its lines are
+- tips_insights_data: each tile says what it counts, and so do the map's hours, days and colors
+- tips_windows_data: the windows over the cards say what their columns and counts are
+- tips_party_data: the party summary's figures and its people's lines say what they are
+- tips_hover_text: a hover over words lets a click through and says nothing over none
 
 ### test_compat.lua (14)
 
@@ -1459,7 +1488,7 @@ Total.
 | test_settings.lua | 34 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
-| test_database.lua | 10 |
+| test_database.lua | 11 |
 | test_bus.lua | 3 |
 | test_shared.lua | 5 |
 | test_store.lua | 27 |
@@ -1496,9 +1525,10 @@ Total.
 | test_modal.lua | 17 |
 | test_personfacts.lua | 19 |
 | test_cardfacts.lua | 14 |
-| test_gearwindow.lua | 8 |
-| test_talentlink.lua | 9 |
-| test_unittip.lua | 43 |
+| test_gearwindow.lua | 14 |
+| test_everytip.lua | 2 |
+| test_talentlink.lua | 10 |
+| test_unittip.lua | 45 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
@@ -1508,7 +1538,8 @@ Total.
 | test_guilds.lua | 24 |
 | test_reads.lua | 34 |
 | test_saved.lua | 14 |
-| test_tips.lua | 13 |
+| test_tips.lua | 14 |
+| test_tips_data.lua | 10 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
 | test_sim.lua | 24 |
@@ -1533,4 +1564,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1207** |
+| **Total** | **1230** |

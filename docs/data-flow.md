@@ -17,6 +17,7 @@
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat stops a simulation, then ends test mode |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED` | `addon:OnReadsFight`, `addon:OnReadsFightOver` | The tabs' large reads wait out a fight; an open window repaints at both edges (`modules/Reads.lua`) |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED` | `addon:OnTalentLinkFight`, `addon:OnTalentLinkFightOver` | See talents is the game's own link outside a fight and Better Who's button in one, on every card painted (`modules/TalentLink.lua`) |
+| `GLOBAL_MOUSE_DOWN` | `addon:OnTalentLinkMouse` | Only while the mouse is on See talents: our windows stand aside from Escape's list, so the game's talent window opening does not close them (`modules/TalentLink.lua`, `modules/Modal.lua`) |
 | `PLAYER_TARGET_CHANGED` | `addon:OnGearTarget` | An open gear window shows the player while they are there, and the player's own character once they are not (`modules/GearWindow.lua`); otherwise one check |
 | `ITEM_DATA_LOAD_RESULT` | `addon:OnGearItem` | An item the open gear window waits for has loaded: its level is written and it is put on; otherwise one check |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnCaptureNameplate` | A player's nameplate is a sighting (`modules/Capture.lua`) |
@@ -185,12 +186,12 @@ nothing, and neither does a name whose stored GUID is another character's.
 **Who gets lines.** Every player there is something to show of, one met just now too: their gear once an inspect has read
 it, a role tag, a note. A line with nothing to show is left out, and with none there is no block. The block opens with the
 header all Ka0s tooltip blocks share (LibKa0s-TooltipBlock-1.0's `Header`), the stars on its right. The lines under it are the game's
-kind, a muted label and its value, with no bullets, which are for Better Who's own windows; the tags keep their tones.
+kind, a label in the client's true gray (its color for poor items) and its value, with no bullets, which are for Better Who's own windows; the tags keep their tones.
 
 **Which lines, and in what order.** `modules/TipLines.lua` lists them all with their defaults and reads the player's order and
 choices. A line is *Always*, *With Shift* or *Never*. Those that wait for Shift are counted on the block's last line, only the
-ones with something to say. A line about dungeons, PvP or the character stands under a small heading, which comes again for a line
-dragged away from the others. What `modules/UnitTip.lua` cannot read off the person it asks of `modules/PersonFacts.lua`: how the item
+ones with something to say. Every line belongs to a section, General, PvE, PvP or Social, always in that
+order under a small heading; a drag moves a line within its section. What `modules/UnitTip.lua` cannot read off the person it asks of `modules/PersonFacts.lua`: how the item
 level ranks among the people you inspected, how it compares with yours, empty slots and missing enchants, the guild's members
 you met, and the bosses of the place you are in.
 
@@ -354,8 +355,8 @@ docked beside the list's window (`NS.Window.DockBeside`); the dock is never save
 
 `modules/Hooks.lua` (spec §3.2 to §3.5; the taint reasoning in [taint.md](taint.md)). Every hook
 turns a name into a person key (`NS.Store.Key`) and calls `NS.Popup.Show(key)` (`modules/Popup.lua`; the main
-window's card only on an install without it). The popup opens at the screen's center, or where it was
-last dropped (`profile.popup.point`), and asks for one manual inspect when the person is a unit in range. A shift-clicked `player:` link with no chat edit box or name dialog open
+window's card only on an install without it). The popup opens at the screen's center each time, in front of
+the windows of its layer, and asks for one manual inspect when the person is a unit in range. A shift-clicked `player:` link with no chat edit box or name dialog open
 (`hooks.shiftClick`) opens the card; the game's own exact-name `/who` from the same click is
 recorded by the runner's `WHO_LIST_UPDATE` handler when its reply goes to the list, or, when it
 prints in chat, from that result line (`CHAT_MSG_SYSTEM`, `Hooks.REPLY_WINDOW` seconds after the
@@ -443,7 +444,9 @@ as in test mode, a simulation, or for a build kept from an older inspect, it ope
 **See all**, **See gear** and that **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
 `modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/GearWindow.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`.
 The gear window draws `NS.CardData.Gear` and a picture: the player while they are a unit the client draws (target, focus or
-group; never the mouse's), else one's own character in the stored items. The statistics window
+group; never the mouse's), else one's own character in the stored items. Each slot's level has the color of its rank
+among that slot of the players inspected at the level (`modules/SlotRanks.lua`), counted in slices once the window is open; what the
+client does not hold yet is looked at again each second, five times. The statistics window
 adds `NS.Statistics.Sheet`, what no card shows: WoW Forever's reputation, gear, collection, duels and battlegrounds. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).
