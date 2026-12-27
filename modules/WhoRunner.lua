@@ -333,7 +333,7 @@ function NS.addon.OnWhoListUpdate()
     waiting, timedOut = false, false
     cancelTimer()
     release()
-    local parts, floor = NS.WhoPlanner.Split(current, shown >= Runner.CAP or total > shown)
+    local parts, floor = NS.WhoPlanner.Split(current, shown >= Runner.CAP or total > shown, rows)
     if floor then floorHit = true end
     for i = #parts, 1, -1 do table.insert(queue, 1, parts[i]) end
     planned = planned + #parts

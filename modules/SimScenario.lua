@@ -414,7 +414,7 @@ local function plan(rows, text)
         local q = NS.WhoQuery.Format(spec)
         out[#out + 1] = q
         local reply = Host.Reply(rows, q)
-        local parts = NS.WhoPlanner.Split(spec, #reply.rows >= Host.CAP or reply.total > #reply.rows)
+        local parts = NS.WhoPlanner.Split(spec, #reply.rows >= Host.CAP or reply.total > #reply.rows, reply.rows)
         for i = #parts, 1, -1 do table.insert(queue, 1, parts[i]) end
     end
     return out
