@@ -78,20 +78,43 @@ local function hoverWords(m, f)
     return words:find("%S") and words or nil
 end
 
+-- The name `parent` files `f` under, or nil: never one of the mock's own fields, nor a place in a list.
+local function filedUnder(parent, f)
+    for key, v in pairs(type(parent) == "table" and parent or {}) do
+        if v == f and type(key) == "string" and key:sub(1, 2) ~= "__" then return key end
+    end
+end
+
+-- The words on `f`, quoted, or "" for none.
+local function labelOf(f)
+    local label = type(f.text) == "table" and f.text.GetText and f.text:GetText()
+    return type(label) == "string" and label ~= "" and (" \"" .. label .. "\"") or ""
+end
+
 -- `f` as a reader finds it in the code: the names its holders file it under, outermost first.
 local function nameOf(f)
     local names, at = {}, f
     while at and rawget(at, "__frameType") and #names < 4 do
-        local parent, own = rawget(at, "__parent"), rawget(at, "__name")
-        for key, v in pairs(type(parent) == "table" and parent or {}) do
-            if v == at and type(key) == "string" and key:sub(1, 2) ~= "__" then own = own or key end
-        end
-        table.insert(names, 1, own or at.__frameType)
+        local parent = rawget(at, "__parent")
+        table.insert(names, 1, rawget(at, "__name") or filedUnder(parent, at) or at.__frameType)
         at = parent
     end
-    local label = type(f.text) == "table" and f.text.GetText and f.text:GetText()
-    return table.concat(names, ".") .. (type(label) == "string" and label ~= "" and (" \"" .. label .. "\"") or "")
+    return table.concat(names, ".") .. labelOf(f)
 end
+
+test("tips: a bare control is named by where the code keeps it", function()
+    local top = { __frameType = "Frame", __name = "Top" }
+    local row = { __frameType = "Frame", __parent = top }
+    local mark = { __frameType = "Button", __parent = row, text = { GetText = function() return "Go" end } }
+    local box = { __frameType = "EditBox", __parent = row }
+    top.__last, top[1], row.mark = row, row, mark
+    -- red under: the mock's own fields, or a list's place, taken for a name
+    assertEqual(nameOf(mark), 'Top.Frame.mark "Go"')
+    top.row = row
+    assertEqual(nameOf(box), "Top.row.EditBox")
+    mark.text = { GetText = function() return "" end }
+    assertEqual(nameOf(mark), "Top.row.mark")
+end)
 
 -- One addon in its recording client, with test mode's people. `w.look(view, root)` walks what shows under
 -- `root`, adding each bare control to `w.bare`; `w.count` is how many controls were hovered.

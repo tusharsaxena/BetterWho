@@ -104,7 +104,8 @@ test("modal_escape: Escape closes the window over the cards alone, and the next 
     NS.MainWindow.ShowCard(w.key)
     NS.Popup.Show(w.key)
     local open = specials()
-    for _, close in ipairs({ escape, function() I.Close() end }) do
+    local ways = { escape, function() I.Close() end }   -- not in the loop's own line: lizard misses a function there
+    for _, close in ipairs(ways) do
         I.Open(w.key)
         SW.Open(w.key)
         I.Open(w.key)
