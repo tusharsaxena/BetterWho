@@ -333,7 +333,8 @@ test mode, or stops a running simulation, before the popup opens (`Hooks.Open`; 
 
 Every stand-up (login included) arms `NS.Capture.SchedulePrune`: ten seconds later
 `NS.Store.Prune(now, 4)` runs one slice a frame until it answers done (spec §6.5). The stand-down's
-`CancelAllTimers` stops it; the next stand-up resumes the same pass.
+`CancelAllTimers` stops it; the next stand-up resumes the same pass. In combat no slice runs, the first or a
+later one: the prune looks again every five seconds and goes on where it was.
 
 The capital clean-up (`modules/StoreClean.lua`) is the player's own: Data > History's button counts first, asks,
 then steps through everyone a slice a frame, waiting out combat, and says `PERSON_UPDATED(nil)` once at the end.

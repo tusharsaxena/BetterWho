@@ -488,6 +488,38 @@ test("capture_prune_after_login: the stand-up runs the prune in slices", functio
     assertEqual(m.__fireTimers(), 0, "a finished prune arms nothing more")
 end)
 
+test("capture_prune_combat: the prune waits out combat, before it starts and between two slices, then goes on", function()
+    local iNS, m = T.enableAddon()
+    local St, now = iNS.Store, os.time()
+    for i = 1, 100 do
+        St.Record{ name = "Old" .. i, level = 10, zone = "Westfall", source = "who", t = now - 40 * DAY }
+    end
+    iNS.Capture.PRUNE_MS = 0   -- so the hundred take several slices
+    local fight, calls, finished, prune = true, 0, false, St.Prune
+    m.InCombatLockdown = function() return fight end
+    St.Prune = function(...)
+        calls = calls + 1
+        finished = prune(...)
+        return finished
+    end
+    local function frames(n) for _ = 1, n do m.__fireTimers() end end
+    frames(5)
+    -- red under: a pruneStep that never asks NS.Compat.InCombatLockdown (modules/Capture.lua)
+    assertEqual(calls, 0, "no slice in a fight that was on at login")
+    iNS.Capture.SchedulePrune(0)
+    fight = false
+    frames(1)
+    assertEqual(calls, 1, "one slice once the fight is over, whatever asked meanwhile")
+    assertFalse(finished, "precondition: more slices are left")
+    fight = true
+    frames(5)
+    assertEqual(calls, 1, "a fight that starts between two slices holds the next one")
+    fight = false
+    for _ = 1, 50 do if finished then break end frames(1) end
+    assertTrue(finished, "the same pass ends after the fight")
+    for i = 1, 100 do assertEqual(St.Sightings(St.Key("Old" .. i))(), nil, "an old sighting is left") end
+end)
+
 -- ── the other faction ───────────────────────────────────────────────────────────────────────
 
 test("capture_faction: a player of the other faction is recorded from no source, unless they are in your group", fresh(function()
