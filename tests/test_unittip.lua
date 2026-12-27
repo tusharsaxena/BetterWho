@@ -109,9 +109,9 @@ test("unittip_known: every line in the mockup's order, under a spacer", fresh(fu
     local seen, read = Store.SeenCount(KEY), NS.Talents.For(KEY)
     local build = T.forever and "WARRIOR (5/5/41)" or read.headline
     -- red under: a line out of order, the present sighting read as the last, a second line of the note
-    assertEqual(hover(tip), table.concat({ " ", "Better Who|*****", "General", build .. "|Item level 61", "Social",
+    assertEqual(hover(tip), table.concat({ " ", "Better Who|*****", " ", "General", build .. "|Item level 61", "Social",
         "Last seen|Azshara, 2 h ago · " .. seen .. "×", "Grouped 1×|The Deadmines, 3 d ago", "Tank, Friendly", "“Knows every pull.”",
-        "Hold Shift for 1 more" }, "\n"))
+        " ", "Hold Shift for 1 more" }, "\n"))
 end))
 
 test("unittip_now: someone met just now has the lines there are, and no Last seen", fresh(function(tip)
@@ -120,9 +120,9 @@ test("unittip_now: someone met just now has the lines there are, and no Last see
     assertEqual(hover(tip), "", "nothing to say yet")
     Store.AddRoleTag(KEY, "HEALER")
     -- red under: the lines kept for players you already know
-    assertEqual(hover(tip), " \nBetter Who\nSocial\nHealer")
+    assertEqual(hover(tip), " \nBetter Who\n \nSocial\nHealer")
     Store.SetRating(KEY, 2)
-    assertEqual(hover(tip), " \nBetter Who|*****\nSocial\nHealer")
+    assertEqual(hover(tip), " \nBetter Who|*****\n \nSocial\nHealer")
 end))
 
 test("unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out", fresh(function(tip, cfg)
@@ -158,7 +158,7 @@ test("unittip_inspect_new: a new player's gear shows as soon as it is read, whoe
     assertEqual(point(tip, 0), "")
     Store.SetInspect(WARRIOR, { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
     -- red under: no lines for a stranger, the owner's own first report
-    assertEqual(point(tip, 3), " \nBetter Who\nGeneral\nWARRIOR|Item level 61\nHold Shift for 1 more")
+    assertEqual(point(tip, 3), " \nBetter Who\n \nGeneral\nWARRIOR|Item level 61\n \nHold Shift for 1 more")
     assertEqual(Store.Person(KEY).inspect.first, nil, "nothing asks for the first inspect's date any more")
 end))
 
@@ -182,14 +182,14 @@ test("unittip_late: an inspect that lands while the tooltip is up adds its lines
     assertEqual(linesOf(tip) .. tip.shows, "Sefa0", "a sighting has nothing to say")
     Store.SetInspect(WARRIOR, { t = T0, ilvl = 61, items = {} })
     -- red under: a new hover needed
-    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\nGeneral\nWARRIOR|Item level 61\nHold Shift for 1 more")
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\n \nGeneral\nWARRIOR|Item level 61\n \nHold Shift for 1 more")
     assertEqual(tip.shows, 1, "shown again, so it takes the new size")
     -- a line that is there stays as it is, a new one goes under the block's last
     Store.SetInspect(WARRIOR, { t = T0, ilvl = 62, items = {} })
     assertEqual(tip.shows, 1)
     Store.SetNote(KEY, "Fine")
-    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\nGeneral\nWARRIOR|Item level 61\nHold Shift for 1 more\nSocial\n“Fine”")
-    assertEqual(hover(tip), " \nBetter Who\nGeneral\nWARRIOR|Item level 62\nSocial\n“Fine”\nHold Shift for 1 more", "in order at the next fill")
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\n \nGeneral\nWARRIOR|Item level 61\n \nHold Shift for 1 more\nSocial\n“Fine”")
+    assertEqual(hover(tip), " \nBetter Who\n \nGeneral\nWARRIOR|Item level 62\nSocial\n“Fine”\n \nHold Shift for 1 more", "in order at the next fill")
     -- another addon's line under ours: ours would stand apart, so it waits
     tip:AddLine("Not ours")
     Store.AddTag(KEY, "Friendly", "good")
@@ -283,7 +283,7 @@ test("unittip_purged_name: after a purge the new bearer of a noted name has only
     Store.SetInspect({ name = "Sefa", realm = "Argent Dawn", guid = NEW.guid, class = "PRIEST" },
         { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
     -- red under: the earlier one's note, or the day the name passed as a last sighting
-    assertEqual(hover(tip, NEW), " \nBetter Who\nGeneral\nPRIEST|Item level 61\nHold Shift for 1 more")
+    assertEqual(hover(tip, NEW), " \nBetter Who\n \nGeneral\nPRIEST|Item level 61\n \nHold Shift for 1 more")
 end))
 
 test("unittip_who_row: a /who row is no meeting, and does not start or stretch one", fresh(function(tip)
@@ -351,7 +351,7 @@ test("unittip_name_taken: another character of the name never wears the earlier 
     -- red under: one star and the note under a stranger, once the pointer has recorded them
     assertEqual(point(tip, 0, NEW), "")
     for i = 1, 5 do assertEqual(point(tip, i, NEW), "", "however often they are recorded") end
-    assertEqual(point(tip, 2 * DAY + 5, NEW), " \nBetter Who\nSocial\nLast seen|Durotar, 2 d ago · 2×", "their own past alone")
+    assertEqual(point(tip, 2 * DAY + 5, NEW), " \nBetter Who\n \nSocial\nLast seen|Durotar, 2 d ago · 2×", "their own past alone")
     local p = Store.Person(KEY)
     assertEqual(p.rating, 1, "nothing is deleted")
     assertEqual(p.note, "Left mid-boss")
@@ -410,7 +410,7 @@ test("unittip_switches: each line has its switch, and with nothing left there is
     Store.SetNote(KEY, "Good")
     cfg.rating, cfg.when = false, { note = "never" }
     UnitTip.ApplySettings()
-    assertEqual(hover(tip), " \nBetter Who\nSocial\nLast seen|Durotar, 2 d ago · 1×")
+    assertEqual(hover(tip), " \nBetter Who\n \nSocial\nLast seen|Durotar, 2 d ago · 1×")
     cfg.when = { note = "never", seen = "never" }
     UnitTip.ApplySettings()
     -- red under: a lone header under every known player
@@ -427,7 +427,7 @@ local function only(tip, cfg, id, when)
     cfg.rating, cfg.when = false, {}
     for _, line in ipairs(NS.TipLines.CATALOG) do cfg.when[line.id] = line.id == id and (when or "always") or "never" end
     UnitTip.ApplySettings()
-    return (hover(tip):gsub("^ \nBetter Who\n", ""))
+    return (hover(tip):gsub("^ \nBetter Who\n \n", ""))
 end
 
 local function stats(values, t, rev)
@@ -574,7 +574,7 @@ test("unittip_here: the bosses of the place you are in, made again when you ente
     for k in pairs(ctx) do ctx[k] = nil end
     for k, v in pairs(was) do ctx[k] = v end
     -- red under: the lines kept from outside the dungeon
-    assertEqual(text, " \nBetter Who\nPvE\nBlackrock Spire|" .. (T.forever and "1 of 2 bosses" or "1 of 1 boss"))
+    assertEqual(text, " \nBetter Who\n \nPvE\nBlackrock Spire|" .. (T.forever and "1 of 2 bosses" or "1 of 1 boss"))
 end))
 
 test("unittip_order: the player's own order inside each section, the sections always General, PvE, PvP, Social", fresh(function(tip, cfg)
@@ -583,11 +583,11 @@ test("unittip_order: the player's own order inside each section, the sections al
     stats({ [839] = 4, [840] = 2 })
     cfg.when = { inspected = "never", class = "never" }
     UnitTip.ApplySettings()
-    assertEqual(hover(tip), " \nBetter Who\nPvP\nLifetime kills|12\nBattlegrounds|2 / 4 · 50%\nSocial\nLast seen|Durotar, 2 d ago · 1×")
+    assertEqual(hover(tip), " \nBetter Who\n \nPvP\nLifetime kills|12\nBattlegrounds|2 / 4 · 50%\nSocial\nLast seen|Durotar, 2 d ago · 1×")
     cfg.order = { "battlegrounds", "seen", "pvp" }
     UnitTip.ApplySettings()
     -- red under: the PvP heading twice, or a stored order that puts Social between two PvP lines
-    assertEqual(hover(tip), " \nBetter Who\nPvP\nBattlegrounds|2 / 4 · 50%\nLifetime kills|12\nSocial\nLast seen|Durotar, 2 d ago · 1×")
+    assertEqual(hover(tip), " \nBetter Who\n \nPvP\nBattlegrounds|2 / 4 · 50%\nLifetime kills|12\nSocial\nLast seen|Durotar, 2 d ago · 1×")
 end))
 
 test("unittip_shift: lines that wait for Shift are counted, and a press shows them", fresh(function(tip, cfg)
@@ -601,15 +601,15 @@ test("unittip_shift: lines that wait for Shift are counted, and a press shows th
     assertEqual(asked, 0, "nothing waits for it")
     sighting(T0 - 2 * DAY, "Durotar", { level = 60 })
     Store.SetInspect(WARRIOR, { t = T0, items = { [1] = "|Hitem:1:7:::|h" } })
-    local plain = " \nBetter Who\nSocial\nLast seen|Durotar, 2 d ago · 2×"
+    local plain = " \nBetter Who\n \nSocial\nLast seen|Durotar, 2 d ago · 2×"
     -- red under: a count of the lines set to Shift, not of those with something to show (3)
-    assertEqual(hover(tip), plain .. "\nHold Shift for 2 more")
+    assertEqual(hover(tip), plain .. "\n \nHold Shift for 2 more")
     press("LSHIFT")
     assertEqual(asked, 1)
     press("LCTRL")
     assertEqual(asked, 1)
     down = true
-    assertEqual(hover(tip), " \nBetter Who\nGeneral\nInspected|now\nSocial\nLast seen|Durotar, 2 d ago · 2×\nSince you met|+2 levels in 1 d")
+    assertEqual(hover(tip), " \nBetter Who\n \nGeneral\nInspected|now\nSocial\nLast seen|Durotar, 2 d ago · 2×\nSince you met|+2 levels in 1 d")
     -- red under: the game's tooltip filled again from addon code in a fight, where a hidden value can empty it
     M.InCombatLockdown = function() return true end
     press("LSHIFT")
@@ -648,12 +648,22 @@ test("unittip_late_section: a late line of another section brings its heading, o
     pointedAt(tip)
     sighting(T0, "Durotar")
     Store.SetInspect(WARRIOR, { t = T0, items = { [1] = "|Hitem:1:7:::|h" }, pvp = { kills = 12 } })
-    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\nPvP\nLifetime kills|12")
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\n \nPvP\nLifetime kills|12")
     stats({ [839] = 4, [840] = 2 })
     -- red under: "PvP" twice in a row
-    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\nPvP\nLifetime kills|12\nBattlegrounds|2 / 4 · 50%")
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\n \nPvP\nLifetime kills|12\nBattlegrounds|2 / 4 · 50%")
     Store.SetNote(KEY, "Fine")
     assertEqual(linesOf(tip):sub(-21), "50%\nSocial\n“Fine”")
+end))
+
+test("unittip_late_gap: a line that comes under the stars alone brings the header's gap with it", fresh(function(tip)
+    sighting(T0, "Durotar")
+    Store.SetRating(KEY, 4)
+    pointedAt(tip)
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who|*****")
+    Store.SetNote(KEY, "Fine")
+    -- red under: the first section flush under the title, where a fresh fill has the gap
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who|*****\n \nSocial\n“Fine”")
 end))
 
 test("unittip_header: the one header of our tooltip blocks opens it, the stars at its right, nothing made for it", fresh(function(tip, cfg)
@@ -675,11 +685,13 @@ test("unittip_header: the one header of our tooltip blocks opens it, the stars a
         assertTrue(type(opened.right) == "string" and opened.right ~= "", "the stars")
         assertEqual(opened.opts, nil, "the library's own line, size and colors")
         assertEqual(opened.line, opened.first + 1, "the title under its line")
-        assertEqual(text, " \nBetter Who|*****\nSocial\nLast seen|Durotar, 2 d ago · 1×")
+        assertEqual(text, " \nBetter Who|*****\n \nSocial\nLast seen|Durotar, 2 d ago · 1×")
         cfg.when = { seen = "never" }
         UnitTip.ApplySettings()
         -- red under: no block for someone with stars alone, or a header over nothing without them
         assertEqual(hover(tip), " \nBetter Who|*****")
+        -- red under: a gap hanging under the stars with nothing after it
+        assertEqual(opened.opts and opened.opts.gap, false, "no gap under a title that stands alone")
         cfg.rating = false
         UnitTip.ApplySettings()
         assertEqual(hover(tip), "")
