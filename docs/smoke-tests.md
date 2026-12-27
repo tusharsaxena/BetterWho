@@ -401,7 +401,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Search another large guild, for example `g-"<guild>"`, to the end. Do it again and press **Stop** after the second part.
-- **Expect:** The first cut falls where the people are, not at the middle level, and a full level is split by race. The finished search says nothing about missing parts. The stopped one says "Not complete", how many it found and which levels are missing.
+- **Expect:** The first cut falls where the people are, not at the middle level, and a full level is split by race. The finished search says nothing about missing parts. The stopped one says "Not complete", how many it found and which levels are missing, and hovering the line shows it whole.
 - **Result:**
 
 ### SEARCH-20

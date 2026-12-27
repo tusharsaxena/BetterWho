@@ -326,6 +326,32 @@ test("searchtab_countdown_disabled: turning the addon off ends the countdown and
     assertFalse(iNS.WhoRunner.Continue())
 end)
 
+test("searchtab_standdown_missing: a search the addon's turning off cut short says what is missing", function()
+    local iNS, m = T.enableAddon()
+    m.C_FriendList = { SendWho = function() end, SetWhoToUi = function() end,
+        GetNumWhoResults = function() return 0, 80 end, GetWhoInfo = function() end }
+    assertTrue(iNS.WhoRunner.Start("1-60"))
+    iNS.addon.OnWhoListUpdate(iNS.addon, "WHO_LIST_UPDATE")
+    iNS.StandDown()
+    -- red under: a stand-down that drops the parts still to send and names none, so what was found reads as all there is
+    assertEqual(iNS.SearchTab.ProgressLine(iNS.WhoRunner.State()), "Not complete: 0 found · level 1 to 60 not finished")
+end)
+
+test("searchtab_line_room: the line takes the hidden buttons' room, and its tooltip has it whole", counting(function(pane)
+    local function edge()
+        for i = 1, pane.progress:GetNumPoints() do
+            local point, to = pane.progress:GetPoint(i)
+            if point == "RIGHT" then return to end
+        end
+    end
+    assertEqual(edge(), pane.continueButton)
+    Runner.Stop()
+    -- red under: a line cut short of the room Continue and Stop no longer take
+    assertEqual(edge(), pane.progressLine)
+    -- red under: missing parts past the line's end that can be read nowhere
+    assertEqual((NS.Tip.Read(pane.progressLine)), pane.progress:GetText())
+end))
+
 test("searchtab_try_again: an unanswered part says which, and the button says Try again", counting(function(pane, pass)
     pass(5)
     assertTrue(Runner.Continue())

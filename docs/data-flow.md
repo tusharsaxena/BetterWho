@@ -291,7 +291,7 @@ the head of the queue; `NS.WhoRunner.Continue` (the Continue button, a click) se
 and not sent: it waits for Continue too. The Search tab counts the seconds down (`State().wait`) with one timer that
 lives only while there is something to count and the tab shows; no timer ever sends. No reply
 within the timeout puts the query back, offers it again as **Try again** and says so in chat; a late reply before
-that still counts. `State().noAnswer` names the part without an answer, after Stop too, and `State().notAsked` the
+that still counts. `State().noAnswer` names the part without an answer, after Stop and the stand-down too, and `State().notAsked` the
 parts never sent; a search whose parts were all answered has neither. Once a query is settled (its reply taken, its timeout, Stop, Clear) the runner
 puts the routing back where Blizzard keeps it (`NS.Compat.RestoreWhoToUi`: on the list while Blizzard's Who
 list shows, in chat otherwise; BetterWho#1). The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULTS` and
@@ -300,8 +300,8 @@ line, its Continue and Stop buttons and its list, read from `NS.WhoRunner.State`
 `NS.WhoRunner.Results` (filtered, sorted and grouped there, never sent again). Seen and Info come from the
 store: *new* is someone with no note, stars, tag of your own or group first seen after the search began. **Clear** drops the search,
 even one waiting for a reply, its results and its filters, and shows the start page. A reply that cannot be the waiting query's (a row outside its levels, or of
-another class when it names one) counts as one no search asked for. A reply no search asked for (Blizzard's Who list, another addon) is recorded
-as sightings and never merged. The stand-down drops the search and keeps its results.
+another class or race when it names one) counts as one no search asked for. A reply no search asked for (Blizzard's Who list, another addon) is recorded
+as sightings and never merged. The stand-down drops the search and keeps its results and what was missing.
 
 ### One's own guild
 

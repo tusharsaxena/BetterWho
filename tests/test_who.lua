@@ -469,6 +469,15 @@ test("query_part_words: neighbors are joined, a long list is cut, a list of sear
     assertEqual(Query.PartWords({ { guild = "RUNT" }, { zone = "Durotar" } }, false), "Guild: RUNT, Zone: Durotar")
 end)
 
+test("runner_race_unlisted: a reply with a race the client's list lacks is not turned away for it", fresh(function()
+    install(function() return { row("Kim", { raceStr = "Moonfolk" }) } end)
+    assertTrue(Runner.Start({ minLevel = 60, maxLevel = 60, race = NS.Compat.Races()[1] }))
+    reply()
+    -- red under: a race word nobody can place read as another race, so the part is never answered however often it is tried
+    assertFalse(Runner.State().waiting)
+    assertEqual(#Runner.Results(), 1)
+end))
+
 test("runner_race_part: a reply of another race is not a race part's", fresh(function()
     local races = NS.Compat.Races()
     install(function() return { row("Kim", { raceStr = races[2] }) } end)

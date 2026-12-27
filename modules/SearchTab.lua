@@ -25,7 +25,7 @@ local addonName, NS = ...
 -- THE WAIT (feedback round 4). The game answers one /who every few seconds (NS.WhoRunner.GAP), so Continue counts
 -- down ("Continue in 4 s") and lights up at 0; the press is what sends. The figure is repainted when it changes, by
 -- one timer that lives only while there is something to count and this tab is on show. A part that got no answer
--- is named on the line and the button says Try again; one's own guild is read from the guild list, and when that
+-- is named on the line (whole in the line's tooltip when it is cut short) and the button says Try again; one's own guild is read from the guild list, and when that
 -- does not come the button offers /who.
 --
 -- THE BOX SAYS WHAT RAN. A search a control here started (a saved or recent row, Run now, a pinned search, the
@@ -833,13 +833,13 @@ local function buildProgress(pane)
           tip = L["The game allows one /who per click, and answers one every few seconds. This sends the next one."] })
     pane.continueButton:SetPoint("RIGHT", pane.stopButton, "LEFT", -GAP, 0)
     local fs = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    fs:SetPoint("LEFT", line, "LEFT", 2, 0)
-    fs:SetPoint("RIGHT", pane.continueButton, "LEFT", -GAP, 0)
     fs:SetJustifyH("LEFT")
     fs:SetWordWrap(false)
     NS.Skin.Font(fs)
     NS.Skin.Text(fs, "text.accent")
     pane.progress, pane.progressLine = fs, line
+    -- a line longer than its room, read whole
+    NS.Tip.Attach(line, function() return fs:GetText() end, nil, "chrome")
     local track = CreateFrame("Frame", nil, line)
     track:SetPoint("TOPLEFT", line, "BOTTOMLEFT", 0, -2)
     track:SetPoint("TOPRIGHT", line, "BOTTOMRIGHT", 0, -2)
@@ -1095,8 +1095,19 @@ local function setCountdown(st)
     end
 end
 
+-- The line's words end at the first button on show, or at the line's own edge.
+local function placeWords(pane, st)
+    local to = st.ready and pane.continueButton or st.running and pane.stopButton or pane.progressLine
+    if pane.wordsTo == to then return end
+    pane.wordsTo = to
+    pane.progress:ClearAllPoints()
+    pane.progress:SetPoint("LEFT", pane.progressLine, "LEFT", 2, 0)
+    pane.progress:SetPoint("RIGHT", to, to == pane.progressLine and "RIGHT" or "LEFT", -GAP, 0)
+end
+
 paintProgress = function(pane, st)
     setCountdown(st)
+    placeWords(pane, st)
     local text = ST.ProgressLine(st)
     pane.progress:SetText(text or "")
     pane.progress:SetShown(text ~= nil)

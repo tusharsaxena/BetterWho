@@ -23,7 +23,8 @@ local _, NS = ...
 --
 -- WHOSE REPLY (M3 review). A reply carries no tag naming its query, so one that arrives while a
 -- query waits is judged against it: a row outside the query's level range, or (when the query names
--- a class or a race this client knows, as the planner's parts do) of another one, means the reply is someone
+-- a class or a race this client knows, as the planner's parts do) of another one (a race the client's list lacks is
+-- not judged: it may be the same one in other words), means the reply is someone
 -- else's (an earlier search replaced before its reply came, Blizzard's Who list refreshed, another
 -- addon's /who). Such a reply is recorded as sightings only, and the query keeps waiting for its own
 -- (or times out). An empty reply fits any query. A reply to a narrower query that happens to fit is
@@ -35,7 +36,7 @@ local _, NS = ...
 -- A reply that still arrives before Continue is taken as that query's reply.
 --
 -- NOT COMPLETE. A part with no answer is not left unsaid: State().noAnswer names it while it waits to be tried
--- again, and after Stop, with State().notAsked for the parts never sent. A search whose parts were all answered
+-- again, and after Stop or the stand-down, with State().notAsked for the parts never sent. A search whose parts were all answered
 -- has neither.
 --
 -- REPLIES TO THE LIST. Before each send the runner asks for the reply on the list
@@ -265,15 +266,20 @@ end
 -- The words for a list of the search's queries (NS.WhoQuery.PartWords), nil for none.
 local function partWords(specs) return specs[1] and NS.WhoQuery.PartWords(specs, s.one) or nil end
 
+-- Drop what is left of the running search and keep what is missing (NOT COMPLETE).
+local function abandon()
+    if s.timedOut then table.remove(s.queue, 1) end   -- the unanswered query was put back at the head
+    s.noAnswer = (s.timedOut or s.waiting) and partWords({ s.current }) or nil
+    s.notAsked = partWords(s.queue)
+    s.queue, s.stopped, s.timedOut = {}, true, false
+end
+
 --- Abandon the rest of the search (what is missing is kept, see NOT COMPLETE). The results so far stay (Runner.Results). Answers whether a search
 --- was running; WHO_DONE follows when it was.
 --- @return boolean
 function Runner.Stop()
     if not s.running then return false end
-    if s.timedOut then table.remove(s.queue, 1) end   -- the unanswered query was put back at the head
-    s.noAnswer = (s.timedOut or s.waiting) and partWords({ s.current }) or nil
-    s.notAsked = partWords(s.queue)
-    s.queue, s.stopped, s.timedOut = {}, true, false
+    abandon()
     finish()
     return true
 end
@@ -371,26 +377,30 @@ local function merge(info)
     end
 end
 
--- The race a spec names in lower case, when it is in this client's list (the planner writes it); nil for no race
--- or a word the player typed, which is never judged.
-local function specRace(spec)
-    local want = type(spec.race) == "string" and spec.race:lower()
-    for _, race in ipairs(want and NS.Compat.Races() or {}) do
-        if race:lower() == want then return want end
-    end
-    return nil
+-- This client's races as a set, in lower case.
+local function raceSet()
+    local set = {}
+    for _, race in ipairs(NS.Compat.Races()) do set[race:lower()] = true end
+    return set
+end
+
+-- Whether a row's `race` is another than `want`, both in the client's list `races`; any other word is not judged.
+-- Part of the name is enough, as for /who itself: "Dwarf" lists a Dark Iron Dwarf.
+local function isOtherRace(race, want, races)
+    race = race and race:lower()
+    return race ~= nil and races[want] ~= nil and races[race] ~= nil and not race:find(want, 1, true)
 end
 
 -- Whether every row could be a reply to `spec` (see WHOSE REPLY).
 local function fits(spec, rows)
     local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
-    local class, race = NS.WhoQuery.ClassToken(spec), specRace(spec)
+    local class, race = NS.WhoQuery.ClassToken(spec), type(spec.race) == "string" and spec.race:lower() or nil
+    local races = race and raceSet()
     for _, info in ipairs(rows) do
         local lv = info.level
         if lv and ((lo and lv < lo) or (hi and lv > hi)) then return false end
         if class and info.classToken and info.classToken ~= class then return false end
-        -- part of the name is enough, as for /who itself: "Dwarf" lists a Dark Iron Dwarf
-        if race and info.race and not info.race:lower():find(race, 1, true) then return false end
+        if race and isOtherRace(info.race, race, races) then return false end
     end
     return true
 end
@@ -474,6 +484,7 @@ EV[#EV + 1] = { "WHO_LIST_UPDATE", "OnWhoListUpdate" }
 -- The stand-down cancels every timer after its steps run; the search is dropped with it, results kept.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     timer = nil
+    if s.running then abandon() end
     s.queue, s.current, s.waiting, s.timedOut, s.running = {}, nil, false, false, false
     s.asking, s.lost = false, false
     release()
