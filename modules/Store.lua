@@ -146,6 +146,7 @@ local pruneState   -- the running Prune pass (see Store.Prune)
 -- Built from the tables on a root's first need: at load for the player's own (Store.Warm, from
 -- OnInitialize, on the loading screen), on first use for any other root.
 local rosters = setmetatable({}, { __mode = "k" })
+local warmed   -- Store.Warm's figures (Store.LoadStats)
 
 local function roster(r)
     local ro = rosters[r]
@@ -210,10 +211,19 @@ function Store.EnsureTables(r)
 end
 
 --- Build the roster of the store's own root now (THE ROSTER): OnInitialize calls it at load, on the
---- loading screen, so no frame pays for the build.
+--- loading screen, so no frame pays for the build. The build's figures are kept for LoadStats.
 function Store.Warm()
-    roster(home())
+    local r = home()
+    if rosters[r] then return end
+    local now = debugprofilestop or function() return os.clock() * 1000 end
+    local kb, t = collectgarbage("count"), now()
+    local people = roster(r).n
+    warmed = { ms = now() - t, mb = math.max(0, collectgarbage("count") - kb) / 1024, people = people }
 end
+
+--- What the login's build of the roster took (the diagnostics report's line, performance-§14); nil before it.
+--- @return table|nil { ms, mb, people }
+function Store.LoadStats() return warmed end
 
 --- The roster's size and how many of its keys are gone since its last compaction (the suites, the
 --- diagnostics). Builds the roster when it is not built yet.

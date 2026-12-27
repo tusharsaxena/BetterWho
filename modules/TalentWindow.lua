@@ -165,7 +165,7 @@ local function paintNodes(f, t, nodes, g, size, used)
         used = used + 1
         local b = f.cells[used] or newCell(f)
         f.cells[used] = b
-        b:SetFrameLevel(t:GetFrameLevel() + 2)
+        b:SetFrameLevel(t:GetFrameLevel() + NS.Constants.LAYERS.LEVEL.CONTENT)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", t, "TOPLEFT", left + (node.col - g.col) * t.step,
             -(HEAD_H + INNER + (node.row - g.row) * (size + CELL_GAP)))

@@ -77,6 +77,9 @@ local P = {}
 -- guildsOpen re-pinned 2026-12-26 (feedback 3), plus 2%: 1,099,004 bytes, 338 calls. The tab does what it did
 -- (1,097,180 with the same code): Lua's one growth of its call stack, 1,824 bytes, now falls in this check, since
 -- unitTipHover's warm-up takes it out of that one.
+-- pruneCap's steps re-pinned 2026-12-27: a slice ends on the clock, so the count follows how busy the machine is (96 to
+-- 117 on a quiet one, 214 beside thirteen copies of the scenario, the same code and the same bytes). Three times the slowest quiet run: it
+-- catches a pass that never gets on, and the bytes and calls catch the rest.
 P.CEILINGS = {
     burstNew       = { bytes = 1504000, api = 5820 },
     burstDeduped   = { bytes = 1013000, api = 5820 },
@@ -96,7 +99,7 @@ P.CEILINGS = {
     guildsRepaint  = { bytes = 1000, api = 1 },
     guildsNoGuild  = { bytes = 30200000, api = 100, steps = 75 },
     prune          = { bytes = 46000, api = 3, steps = 70 },
-    pruneCap       = { bytes = 88500, api = 3, steps = 155 },
+    pruneCap       = { bytes = 88500, api = 3, steps = 350 },
     load           = { bytes = 6433000 },
 }
 

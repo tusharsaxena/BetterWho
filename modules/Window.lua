@@ -443,7 +443,7 @@ end
 
 local function build()
     local f = CreateFrame("Frame", WIN.NAME, UIParent, "BackdropTemplate")
-    f:SetFrameStrata(C.LAYERS.STRATA.WINDOW)
+    f:SetFrameStrata(C.LAYERS.STRATA.WINDOW_PERSISTENT)
     f:SetToplevel(true)
     f:SetMovable(true)
     f:SetClampedToScreen(true)

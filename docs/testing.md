@@ -96,8 +96,9 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 
 ## Offline perf scenarios
 
-`tests/perf.lua` (the window checks) and `tests/perf_bigdata.lua` (the 150k-sighting database: the
-prune in slices, the walks, the tab reads) run under the kit's budget judge: they never fail a run and
+`tests/perf.lua` (the window checks), `tests/perf_bigdata.lua` (the 150k-sighting database: the
+prune in slices, the walks, the tab reads) and `tests/perf_windows.lua` (the other windows, a person's card, a simulation's
+start, the settings bodies the addon draws itself) run under the kit's budget judge: they never fail a run and
 never gate a commit, but the release tag is gated on all four suites plus zero functions above CCN 15,
 evaluated by `/dev-copilot:bump-version` from the run's `manifest.json` (automated-tests-§3).
 The automated-test record runs them; the figures and the ceilings are in

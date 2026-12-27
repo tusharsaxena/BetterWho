@@ -27,9 +27,38 @@ tooltip (640 bytes and 13 calls on both clients, 2026-12-26, held to 700 and 15:
 is made again). Each prints one `budget:` line, held to the
 owner's budgets (50 ms first open, 16 ms a repaint or transition or frame, 5 ms a step) times the
 kit's machine factor (2), and to the deterministic ceilings in the file. Then the 150k scenarios
-(`tests/perf_bigdata.lua`, below), then the orientation table: `windowRenderOff` (the zero-overhead
+(`tests/perf_bigdata.lua`, below), then the other windows (`tests/perf_windows.lua`, below), then the orientation table: `windowRenderOff` (the zero-overhead
 evidence), `windowRenderOn` and `settingsRead`. Run it on both client profiles; it exits 1 on any
 breach.
+
+## The other windows, a person's card, a simulation and the settings bodies
+
+`tests/perf_windows.lua` runs on an addon instance of its own, over test mode's sample world attached as the
+history, with one sample person filled to the most a history holds (500 sightings, 50 groups, 50 contacts). The lists
+get a viewport 400 px tall, since the mock lays nothing out. Measured 2026-12-27 headless, Retail / WoW Forever;
+each ceiling is the larger figure plus about 2%, in the file.
+
+| Check | Kind (budget) | Largest ms | Bytes | API calls | What it is |
+|---|---|---|---|---|---|
+| `popupOpen` | open (50) | 17 to 23 | 2,232,114 / 2,153,812 | 1,099 / 1,074 | the popup card's first open, on the fullest person |
+| `interactionsOpen` | open (50) | 5 to 8 | 939,774 / 935,203 | 1,167 | Interactions' first open, 100 lines |
+| `whereaboutsOpen` | open (50) | 6 to 9 | 1,403,138 / 1,398,247 | 1,244 | Whereabouts' first open, 500 sightings |
+| `talentsOpen` | open (50) | 5 to 15 | 2,983,398 / 1,722,353 | 1,639 / 951 | the talents' first open, every tree drawn |
+| `statisticsOpen` | open (50) | 2 to 4 | 576,405 / 733,600 | 369 / 457 | the statistics' first open |
+| `popupPerson` | transition (16) | 4 to 5 | 636,547 / 596,351 | 246 / 249 | another person in the open popup card |
+| `partySummaryOpen` | open (50) | 7 to 11 | 1,784,876 / 1,741,011 | 705 | the party summary's first open after a raid of forty |
+| `searchBuilderOpen` | open (50) | 3 to 6 | 735,407 / 710,009 | 319 | the search builder's first open |
+| `cardFirst` | frame (16) | 8 to 12 | 2,109,124 / 2,056,131 | 1,122 / 1,097 | the first card in the main window, which builds it |
+| `cardPerson` | transition (16) | 3 to 5 | 685,935 / 645,702 | 288 / 291 | another person's card, from the fullest to a sparse one and back |
+| `simStart` | transition (16) | 3 to 4 | 918,455 / 866,337 | 217 / 225 | a simulation's start, the dearest of the four scenarios |
+| `settingsCaptureOpen` | open (50) | 1 to 2 | 188,707 | 7 | the Capture page's first draw, 10 widgets |
+| `settingsZonesTab` | transition (16) | 2 | 1,156,336 / 1,197,296 | 1 | the click onto Never record with forty zones, 126 widgets |
+| `settingsZonesRedraw` | transition (16) | 2 | 1,226,512 / 1,283,216 | 1 | the same list drawn again, as adding or removing a zone does |
+| `settingsDataOpen` | open (50) | 1 | 238,373 | 5 | the Data page's first draw with its history tools, 19 widgets |
+| `settingsDataRedraw` | transition (16) | 1 | 177,867 | 2 | the same body drawn again (the page has one tab) |
+
+Not timed here, because the library draws them: the export window, the debug console, the perf and sim panels and the
+skin picker. The party summary's small notice is one button and two lines on the library's toast.
 
 ## The 150k scenarios (BW-PERF)
 
@@ -86,6 +115,10 @@ clients.
 **Contacts with you (feedback 3, 2026-12-26)** moved one ceiling, test mode's own: `testModeToggle` went from
 2,193,100 bytes to 2,289,400 (measured 2,244,505 on Retail, no call more), for the sample people's whispers, invites,
 trades and duels and the one more person known by a whisper alone.
+
+**The prune's step ceiling (2026-12-27).** A slice ends on the clock, so `prune_160k_global_cap` takes more of them on a
+busy machine: 96 to 117 on a quiet one, up to 214 beside thirteen copies of the scenario, with the same bytes. Its step ceiling is 350, three
+times the slowest quiet run, and only catches a pass that never gets on.
 
 Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
 frame's, and no longer the export's).
@@ -153,7 +186,11 @@ over database (32,000 people) exercises it: 29,888 people are left.
 ## Large data
 
 Better Who reads no ForeverDB data and declares `LibKa0s forever: no`. Its own large data is the
-history store (spec §6.5): the 150k scenarios above.
+history store (spec §6.5): the 150k scenarios above. At its caps (30,000 people, 150,000 sightings) it is about
+19 MB on disk and 55 MB in memory. The client loads it with the addon. The one build over it at login is the roster
+(`NS.Store.Warm`, from `OnInitialize`, on the loading screen): 6.8 to 7.8 ms and 1.8 MB at the caps, measured headless on
+2026-12-27. The diagnostics report has its line on the player's own machine: `history load: moment=loading screen; 7.5 ms
++1.8 MB (Store.Warm, 30000 people)`.
 
 ## Taking an in-game capture
 
