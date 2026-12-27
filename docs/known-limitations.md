@@ -12,11 +12,22 @@ spill rule).
   judged against it: a row outside the query's levels, or of another class when the query names one
   the client knows, makes it someone else's reply (recorded as sightings, never merged; the query keeps
   waiting). Another `/who` whose reply happens to fit the waiting query (a narrower one) is still
-  merged into the results. A lost reply is retried by
-  Continue after *Reply timeout* (`search.replyTimeout`, 5 seconds by default). A single level, class and race still at the cap is the floor: the
+  merged into the results. A lost reply is offered again (**Try again**)
+  after *Reply timeout* (`search.replyTimeout`, 5 seconds by default). A single level, class and race still at the cap is the floor: the
   search ends with `floorHit` and lists the first fifty. The planner's parts run depth first.
   Its callers are the Search tab, a typed `/who`, a saved search's run and the Guilds tab's **/who all
   of**.
+- The gap between two `/who` (the owner's ruling of 2026-12-27): 5 seconds from send to send, on both clients, though it was
+  measured on WoW Forever alone and the exact limit is not known. Only Better Who's own searches are
+  counted. A `/who` sent by Blizzard's list, a shift-clicked name, another addon or, with *Replace /who output* off, a
+  typed line is not, so a search right after one may get no reply and has to be tried again.
+- A search said to be complete is complete for the moments it ran: someone who hides from `/who`, or who logs in, logs out
+  or gains a level while it runs, can still be missed. The parts it says are missing are named three at most, then "and n more".
+- One's own guild (builder's calls, feedback round 4): only its whole name counts, capitals or not, so part of the name, or
+  the name with a player, race, zone or free word, is a `/who` as before. A guild whose name holds yours ("Copper Lanterns
+  II") is then not in the results, as `/who` would list it. Someone online in the phone app alone is left
+  out. A member whose race the history does not know has none in the list. A list with a member whose name or presence is secret
+  (Retail in combat) is not shown as everyone: `/who` is offered. A saved search of several terms uses the list only when each term does.
 - The `/who` hooks (builder's calls, BW-WHOHOOK, [taint.md](taint.md)): with *Replace /who output*
   off, Blizzard's list is untouched, so a Better Who search (the Search tab) pops it as a
   typed `/who` would. While the setting is on, a search made in Blizzard's list with that list shut
@@ -377,10 +388,11 @@ spill rule).
 - In test mode and a simulation the full card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.
-- The simulator (builder's calls, BW-TESTSIM): four scenarios in `modules/SimScenario.lua`. `who`
+- The simulator (builder's calls, BW-TESTSIM): five scenarios in `modules/SimScenario.lua`. `who`
   runs a search for every level over sixty sample people, so the first reply is at the cap and the
   real planner splits it; each step sends the runner's next query and fires the reply the server would
-  send for the query actually sent. `world` is a nameplate burst in a town outside the capitals (twelve
+  send for the query actually sent. `guild` searches the player's own guild, whose list comes at the next step, then
+  another guild with `/who`, whose second query gets no reply. A step's query skips the gap on the session's own clock. `world` is a nameplate burst in a town outside the capitals (twelve
   new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone). `group` is a
   Deadmines run (a group forms, enters, the tank is inspected, one member whispers and one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72

@@ -81,7 +81,9 @@ So every reply, Better Who's included, pops Blizzard's list.
 *Replace /who output* is on with the addon up (never while it is off, so a player who keeps it off
 keeps the game's entry unwritten). That is the general table's documented use (addons register
 there), and `/who` is not a protected command. A typed line is a hardware event, so the runner's first
-`SendWho` from the wrapper is allowed (probe P-WHO1).
+`SendWho` from the wrapper is allowed (probe P-WHO1). Inside the gap between two `/who` it is not sent at all: it waits
+for a click on Continue, and the countdown's timer only repaints the button. The request for the guild list
+(`C_GuildInfo.GuildRoster`) is no protected call and needs no hardware event.
 
 The wrapper **never calls Blizzard's handler** (M3 review). Once the entry is Better Who's, every
 typed `/who` runs under Better Who's taint, and Blizzard's handler called from there would run under

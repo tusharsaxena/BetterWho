@@ -100,6 +100,12 @@ line that prints, or a BetterWho line in the taint log is a finding. Result: 202
 `Compat.MaxLevel` reads the first (the server's highest level, not the account's own cap) and falls back to those numbers. The split planner's top level band
 ends there. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
 
+**P-WHO10. How soon a second /who is answered.** On Forever and on Retail, with *Replace /who output* off, type
+`/who 60`, wait the seconds under test, then `/who 59`. Try 4, 3 and 2 seconds, each a few times and with half a
+minute's pause between tries. Read whether the second one answers. Assumed: 5 seconds is always enough (`WhoRunner.GAP`);
+measured on Forever 2026-12-27 by the owner, 1 second gets no reply and about 5 seconds does. A smaller figure that never
+fails shortens the wait on Continue. Result:
+
 ## Chat links and menus
 
 **P-SHIFT. Shift-click on a player name.** On Forever and on Retail, with the chat edit box closed,
@@ -310,6 +316,16 @@ false otherwise, one of the two invite functions is there (`Compat.GuildInvite` 
 first), and Whisper leaves the chat box open as a whisper to the whole name with the recruit message
 typed in and nothing sent (`Compat.OpenWhisper`: `SendTell`, then the open box's `Insert`). A missing
 API hides Guild invite or leaves the whisper box empty, never an error. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
+
+**P-ROSTER. The guild list.** On Forever and on Retail, in a guild, type
+`/run local f=CreateFrame("Frame") f:RegisterEvent("GUILD_ROSTER_UPDATE") f:SetScript("OnEvent",function(_,e,more) print(e,more,GetTime()) end) C_GuildInfo.GuildRoster()`,
+then `/run C_GuildInfo.GuildRoster()` again at once and once more after 12 seconds. Read when the event comes and what its
+argument is. Then `/dump GetNumGuildMembers()` and `/dump GetGuildRosterInfo(1)`, on Retail in combat too. Assumed:
+the event follows each request but one made within about 10 seconds of the last; its argument is false or nil for the
+list that was asked for and true when the client may ask again; value 1 is the whole name (Forever's "First Surname",
+Retail's "Name-Realm"), 4 the level, 5 the class, 6 the zone, 9 online, 11 the class token and 14 the phone app
+(`Compat.GuildMember`). No event, or a secret name in combat, makes a search for one's own guild offer `/who`
+instead, never an error. Result:
 
 ## Saved searches
 
