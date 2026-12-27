@@ -45,6 +45,8 @@ NS.addon:OnEnable()
 -- classes' layouts, and places on the loot (2150047 / 1834178 bytes, 1389 / 1146 calls). That is the session's first
 -- start, which makes the layouts, the ranks and the statistics; the ones after it take them as they are, for
 -- about 1.3 MB. Re-pinned again the same day (feedback 3): contacts in the loot's place (2244505 on Retail, no call more).
+-- Re-pinned 2026-12-27 (feedback 5): sample people for each color of the item level, with gaps in their gear and enchants
+-- (2313176 / 2165631 bytes, 1447 / 1206 calls).
 -- reportDiagnostics: the nearby inspects and statistics lines (68176 / 68187).
 -- windowRepaint and windowFold re-pinned 2026-12-27 (feedback 4): NS.WhoRunner.State() passed 16 fields with the
 -- wait, the guild list and the missing parts, and Lua then makes its table 640 bytes larger (2480 and 3184).
@@ -53,7 +55,7 @@ local B = PB.new{ counters = { api = api.count } }
 B:open("windowOpen", function() NS.Window.Show() end, { ceilings = { bytes = 1398000, api = 453 } })
 B:repaint("windowRepaint", function() NS.Window.Render() end, { iters = 50, ceilings = { bytes = 2600, api = 1 } })
 B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 3300, api = 3 } })
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2289400, api = 1417 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2359500, api = 1476 } })
 -- reportDiagnostics: re-pinned 2026-12-26 for the party summary's and the tooltip's lines (measured 70,457).
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 72900, api = 6 } })
 -- unitTipHover: one fill of the unit tooltip of a player whose lines are kept (modules/UnitTip.lua), which the

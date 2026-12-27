@@ -25,19 +25,24 @@
 
 local P = {}
 
+-- Re-pinned the same day (feedback 5) for popupOpen, popupPerson, cardFirst, cardPerson and simStart: the item level's
+-- color and what it is against yours, the marks and the words about the gear, the guild's members met, the line over
+-- Interactions, the lock, and five start searches with ten rows on show. Most of the calls are the skin's GetLocale, one
+-- for each color read.
+
 P.CEILINGS = {
-    popupOpen           = { bytes = 2366100, api = 1202 },
+    popupOpen           = { bytes = 2557300, api = 1371 },
     interactionsOpen    = { bytes = 958600, api = 1191 },
     whereaboutsOpen     = { bytes = 1431300, api = 1269 },
     gearOpen            = { bytes = 805800, api = 523 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
     statisticsOpen      = { bytes = 1186200, api = 908 },
-    popupPerson         = { bytes = 655700, api = 314 },
+    popupPerson         = { bytes = 701400, api = 474 },
     partySummaryOpen    = { bytes = 1820600, api = 720 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },
-    cardFirst           = { bytes = 2320900, api = 1226 },
-    cardPerson          = { bytes = 705700, api = 356 },
-    simStart            = { bytes = 936900, api = 230 },
+    cardFirst           = { bytes = 2537700, api = 1430 },
+    cardPerson          = { bytes = 807200, api = 552 },
+    simStart            = { bytes = 1002700, api = 284 },
     settingsCaptureOpen = { bytes = 192500, api = 8, widgets = 10 },
     settingsZonesTab    = { bytes = 1221300, api = 2, widgets = 126 },
     settingsZonesRedraw = { bytes = 1308900, api = 2, widgets = 126 },
