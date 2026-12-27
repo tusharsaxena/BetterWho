@@ -242,6 +242,25 @@ test("fullcard_widens_on_screen: one that grows wide at the screen's right edge 
     if not ok then error(err, 0) end
 end))
 
+test("fullcard_opens_places: one whose places open as the inspect lands is placed again for its new height", fresh(function()
+    local key = seen()
+    Popup.Show(key)
+    local f, top, tall, placed = Popup.Frame(), nil, nil, 0
+    rawset(f, "SetHeight", function(_, h) tall = h end)
+    rawset(f, "SetPoint", function(_, _, _, _, _, y) top, placed = y, placed + 1 end)
+    local ok, err = pcall(function()
+        inspect(TREES)
+        -- red under: a card already wide left where the short one stood, its foot off the screen
+        assertEqual(placed, 1)
+        assertEqual(top, tall / 2, "centered at its new height")
+        Store.SetStatistics(ME, { t = NOW, values = SKILLS })
+        assertEqual(placed, 1, "the places were open: it stays where it stands")
+    end)
+    rawset(f, "SetPoint", nil)
+    rawset(f, "SetHeight", nil)
+    if not ok then error(err, 0) end
+end))
+
 test("fullcard_drag: one that widens while it is dragged is left under the cursor", fresh(function()
     local key = Store.Key(ME.name, ME.realm)
     Popup.Show(key)

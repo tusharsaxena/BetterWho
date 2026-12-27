@@ -241,7 +241,7 @@ spill rule).
   dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
   fits there; *Reset position* puts it back at the center. It hangs from its top, so a player with more to
   show makes it taller downward. It is 560 wide, its blocks two abreast, for anyone but a stranger, whose card is 400, and one that widens as the
-  first sighting lands moves left when it would leave the screen, unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
+  first sighting lands, or taller as the inspect does, is moved when it would leave the screen (one never dragged is centered again), unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
   hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections

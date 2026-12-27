@@ -2377,7 +2377,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the full card of a player you have seen but never inspected, standing out of reach. Then of a player up close whom you have never inspected.
-- **Expect:** The first is as wide as any other but short: Whereabouts beside Interactions right under the figures, then the note and the buttons, with no empty part. The second starts the same way, and the other parts open in their places when the inspect lands.
+- **Expect:** The first is as wide as any other but short: Whereabouts beside Interactions right under the figures, then the note and the buttons, with no empty part. The second starts the same way, and the other parts open in their places when the inspect lands; the whole card is still on the screen then, centered again if you never dragged it.
 - **Result:**
 
 ## Popup hooks
