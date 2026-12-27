@@ -259,6 +259,26 @@ test("words_saved_row: a row shows the values of now, its Run off with the reaso
     assertEqual(r.cells.finds:GetText(), "Guild: Tin Whistles")
 end))
 
+test("words_read_once: one paint of the page reads each of the player's values once, and the next one reads them again", fresh(function(pane)
+    S.Create("Mine", 'g-"$myguild$" $mylevel-3$-$mylevel+3$')
+    S.Create("Mine too", 'g-"$myguild$" + z-"$myzone$"')
+    paint(pane)
+    local real, n = M.GetGuildInfo, 0
+    M.GetGuildInfo = function(...) n = n + 1 return real(...) end
+    NS.SearchStart.Refresh(pane.start)
+    -- red under: every row reading them for its words, and once more for its Run button
+    assertEqual(n, 1)
+    me.guild = "Other Sample Guild"
+    NS.SearchStart.Refresh(pane.start)
+    assertEqual(n, 2, "nothing kept for the next paint")
+    -- red under: an error in a paint that leaves its values in use
+    local ok = pcall(W.ReadingOnce, function() W.FillTerms({ "$myguild$" }) error("sample") end)
+    me.guild = "Third Sample Guild"
+    assertFalse(ok, "the error is passed on")
+    assertEqual(W.FillTerms({ "$myguild$" })[1].guild, "Third Sample Guild")
+    M.GetGuildInfo = real
+end))
+
 test("words_two_characters: a run is compared only with a run of the same filled-in search", fresh(function(pane)
     local e = S.Create("Zone", 'z-"$myzone$"')
     local function run(...)
