@@ -222,3 +222,23 @@ test("database: v9 forgets where the full card was last dropped, in every profil
     assertEqual(P.Off.party.point[3], 1, "the party summary keeps its own")
     assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
 end)
+
+test("database: v10 gives the tooltip's three boss lines the choice and the place of the one before", function()
+    local iNS = T.enableAddon()
+    local g, P = iNS.db.global, iNS.db.sv.profiles
+    P.Off = { tooltip = { when = { bosses = "never", raids = "shift" }, order = { "class", "here", "bosses", "pvp" } } }
+    P.Plain, P.Odd = { tooltip = {} }, { tooltip = { when = "?", order = "?" } }
+    g.schemaVersion = 9
+    for _ = 1, 2 do
+        iNS:RunMigrations()
+        local tip = P.Off.tooltip
+        -- red under: boss kills back on the tooltip of someone who switched them off
+        assertEqual(tip.when.dungeons .. "/" .. tip.when.raids .. "/" .. tip.when.otherbosses, "never/shift/never")
+        assertEqual(tip.when.bosses, nil)
+        assertEqual(table.concat(tip.order, ","), "class,here,dungeons,raids,otherbosses,pvp")
+        g.schemaVersion = 9
+    end
+    assertEqual(P.Plain.tooltip.when, nil)
+    iNS:RunMigrations()
+    assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
+end)

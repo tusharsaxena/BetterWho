@@ -10,8 +10,7 @@ fills a result.
 Each probe says what the code assumes and which `NS.Compat` member reads it
 ([`compat-layer.md`](compat-layer.md)), so a different answer is a finding in one place, not a crash.
 A recorded result that contradicts the assumption becomes a finding in the own section of
-[`forever-quirks.md`](forever-quirks.md) (or [`midnight-quirks.md`](midnight-quirks.md) for a Retail
-answer).
+[`forever-quirks.md`](forever-quirks.md).
 
 Type each `/run` line in the chat box: a typed line is a hardware event, so it may send a `/who`. A
 line run from a timer is not, and P-WHO1 uses that difference on purpose.
@@ -189,6 +188,12 @@ was missing go on now, and is the sword in the main hand. For the third: is the 
 it print for one far away. Assumed: an item goes on once its data is loaded, whatever the class and the kind of armor, and
 `Undress` leaves nothing of your own (`Compat.TryOnModel`, `modules/GearWindow.lua`). If an item is refused, the picture lacks it
 and its line in the window is still right. Result:
+
+**P-RACEBODY. A race's own body in someone's items.** Answered 2026-12-27, WoW Forever 1.60.1: no. A `DressUpModel` given a race's
+display (`SetDisplayInfo`, ChrModel's DisplayID) shows a body all white, items too, weapons apart: those displays carry no texture in
+the client's CreatureDisplayInfo, for any race. Nor does a creature of the race do, whose display has a skin: its clothes are
+painted into that skin, so `Undress` took only the skirt's shape off and neither the robe nor the shoulders of `TryOn` showed. Someone
+far away is drawn on your own character. Result: 2026-12-27, WoW Forever 1.60.1 (owner): neither can be dressed.
 
 ## Statistics
 

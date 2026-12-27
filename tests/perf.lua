@@ -1,8 +1,9 @@
 -- tests/perf.lua — offline perf scenarios (performance-§9) and the frame-budget checks
 -- (performance-§13). OUTSIDE the green gate: timings are for orientation within one run, never
--- across machines. Run: lua tests/perf.lua [--out path.json] [--label text] (either client profile).
+-- across machines. Run: lua tests/perf.lua [--out path.json] [--label text].
 
 local Loader     = dofile("tests/_kit/loader.lua")
+dofile("tests/client_pin.lua")(Loader)   -- Forever-only (clients-§9)
 local PB         = dofile("tests/_kit/perf_budget.lua")
 local buildMocks = dofile("tests/wow_mock.lua")
 Loader.addonName = "BetterWho"

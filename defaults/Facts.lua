@@ -34,6 +34,7 @@ local function run(first, last, each)
 end
 
 NS.FACTS = {
+    -- RETAIL, DEAD CODE (#11)
     retail = {
         enchant = { [1] = true, [3] = true, [5] = true, [7] = true, [8] = true, [11] = true, [12] = true,
             [16] = { weapon = true, ranged = true }, [17] = { weapon = true } },

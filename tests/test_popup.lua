@@ -510,3 +510,31 @@ test("popup_stars: the popup's header rates too, a stranger and all, and both ca
     assertEqual(Store.Rating(new), 2)
     assertEqual(f.header.line:GetText(), STRANGER)
 end))
+
+test("popup_guild: the guild's name in a card's header opens the window on that guild", fresh(function()
+    local key = seeDaegun()
+    Popup.Show(key)
+    local link = Popup.Frame().header.guildLink
+    assertTrue(link:IsShown())
+    assertTrue(NS.Tip.Read(link):find("Click to open the guild on the Guilds tab", 1, true) ~= nil)
+    local picked, select = nil, NS.GuildsTab.Select
+    NS.GuildsTab.Select = function(guild) picked = guild; return select(guild) end
+    click(link)
+    -- red under: the tab opened with no guild picked, or behind the card
+    assertTrue(NS.Window.IsShown())
+    assertEqual(NS.MainWindow.ActiveTab(), "guilds")
+    assertEqual(picked, "Night Watch")
+    assertFalse(Popup.IsShown())
+    -- from the window's own card and the gear window, by the same header
+    NS.GuildsTab.ClearSelection()
+    NS.MainWindow.ShowCard(key, "history")
+    picked = nil
+    assertTrue(NS.GuildsTab.Open("Night Watch"))
+    NS.GuildsTab.Select = select
+    assertEqual(NS.MainWindow.CardKey(), nil, "the guild's detail, not the card")
+    assertEqual(picked, "Night Watch")
+    -- no guild, no link
+    Store.Record({ name = "Loner", realm = "Argent Dawn", level = 60, guild = "", class = "MAGE", source = "who", t = NOW })
+    Popup.Show(Store.Key("Loner", "Argent Dawn"))
+    assertFalse(link:IsShown())
+end))

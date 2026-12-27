@@ -57,5 +57,5 @@ Who else the clean-up never deletes is the player's choice, in Data > History's 
 
 ## Clients
 
-Retail and WoW Forever, from one codebase and one TOC (`## Interface: 120107, 16001`). Every client
-difference goes through `core/Compat.lua` (clients-§3).
+WoW Forever only for now, the owner's decision of 2026-12-27 (`## Interface: 16001`, kept off Retail's list by the TOC's
+load gating); a Retail port comes later. Every read that depends on the client goes through `core/Compat.lua` (clients-§3).

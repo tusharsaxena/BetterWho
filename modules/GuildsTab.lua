@@ -259,6 +259,17 @@ function GT.Select(guild)
     NS.MainWindow.SelectTab(TAB)
 end
 
+--- Show the window on `guild`'s detail, from a card: the full card and a gear window would stand over it, so they shut.
+--- @param guild string
+--- @return boolean shown
+function GT.Open(guild)
+    if type(guild) ~= "string" or not NS.MainWindow.Open(TAB) then return false end
+    NS.Popup.Hide()
+    NS.GearWindow.Close()
+    GT.Select(guild)
+    return true
+end
+
 --- Drop the selected guild (the window's call when the player leaves the tab), and the recruiting view,
 --- which is No guild's: its filters stand for the next time it is opened.
 function GT.ClearSelection() state.selected, state.mode = nil, "list" end

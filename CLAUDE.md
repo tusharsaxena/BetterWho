@@ -33,12 +33,24 @@ Start here, then read the docs:
   lists every page under `docs/` and says which conditional ones do not apply here (documentation-§3).
 - **`DEPENDENCIES.md`** — the toolchain contract: what to install to build, run, test or release.
 
-**Retail and WoW Forever** (roster Clients `Retail · Forever`, clients-§2). Green gate before every
-commit: `lua tests/run.lua` and `KA0S_KIT_CLIENT=forever lua tests/run.lua` (both 0 failed;
-clients-§6), and `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0; the kit bounds the suite
+**WoW Forever only** (roster Clients `Forever`, clients-§9; the owner's decision of 2026-12-27, a Retail port later).
+Green gate before every commit: `KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6; pinned in-repo by
+`tests/client_pin.lua`, so a bare run is Forever too), and `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0; the kit bounds the suite
 on load, `luacheck` loads no kit, so it runs through the bounded runner, testing-§15), and no authored
 `.lua` over 1500 lines (layout-§1). Never edit `libs/` or `tests/_kit/` (vendored; re-vendor instead).
 Never auto-stage/commit/push and never bump the version without an explicit instruction.
+
+## Retail code is dead code (for now)
+
+The addon ships on WoW Forever alone, and its TOC keeps Retail from listing it. The Retail branches and data are still here
+on purpose, for the port (BetterWho#11). **None of it runs, and no test covers it.** It is every `ForClient({ "retail" })`,
+`IsRetail`, `clients = { "retail" }` and `retail = ` list; the larger pieces are marked, so `grep -rn "RETAIL, DEAD CODE"`
+finds them.
+
+- **Do not** extend it, fix it, test it or tune it, and do not add new Retail branches: build for WoW Forever.
+- **Do not** delete it either: the owner keeps it until the port (`docs/ARCHITECTURE.md` -> `## Documented deviations`).
+- When a change breaks the shape it depends on, change it the least that keeps it loading, and note it on #11.
+- Do not trust it: it last ran on Retail at `392f8a3`. The port re-checks all of it.
 
 ## Vendored LibKa0s — the provenance line
 

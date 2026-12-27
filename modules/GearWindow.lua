@@ -10,8 +10,10 @@ local _, NS = ...
 --
 -- THE MIDDLE is a picture. While the player is a unit the client draws now (Card.UnitFor, the mouse's unit left out,
 -- which is gone as the mouse moves) it is them, as they look now. Otherwise the client cannot draw them, and it is
--- the player's own character in the stored items, and says so (OWN). It is chosen again when the target changes and
--- at each repaint, and drawn again only when the answer or the items did. A client without the model has the item
+-- the player's own character in the stored items, and says so (OWN). It is chosen again when the target changes and at each repaint, and
+-- drawn again only when the answer or the items did: once it was them it stays them, near or not,
+-- the window shut and opened again too where the client keeps a hidden model (`kept`). It can be turned, moved
+-- and brought nearer (modules/ModelView.lua), for as long as it is one person's. A client without the model has the item
 -- level and the date alone. It may draw nothing on a frame that is not on the screen yet, so the picture is made
 -- again as it shows, and where that fails too with the next looks. The rings, the trinkets and the neck have no look; the ranged weapon is left out, since
 -- the hands hold the other ones.
@@ -36,7 +38,7 @@ local MIDDLE, GAP, ROW_H, ICON, TEXT_X = 200, 10, 50, 38, 46
 local HEAD, SIDE_W = 66, 170        -- the header's height, and what is kept on its right for the figures
 local TOP = HEAD + GAP              -- the slots start here
 local WIDTH, HEIGHT = 720, 596
-local FOOT = CV.LINE + CV.PAD       -- the line under the picture
+local FOOT = CV.LINE + CV.PAD + 28  -- the line and the buttons under the picture
 local LOOK_S, LOOKS_MOST = 1, 5     -- between two looks at what was not there yet, and how many that learn nothing
 local OWN = L["Shown on your character"]
 
@@ -187,23 +189,31 @@ local function outfit(f, key)
     return table.concat(list, " ")
 end
 
+-- The player's own character in their items. False: nothing drawn.
+local function standIn(f)
+    f.fresh = true   -- the model may still load
+    local drawn = NS.Compat.ShowOwnModel(f.model)
+    dress(f)
+    return drawn
+end
+
+-- Whether what is drawn will do for `worn`, the person's outfit; `again` when the model was hidden since.
+local function stands(f, unit, worn, again)
+    local them = f.posed == "them " .. worn
+    if again then return them and not unit and f.kept end
+    return them or f.posed == (unit and "them " or "own ") .. worn
+end
+
 -- Draw whom the picture can show (THE MIDDLE); with `again`, whatever it shows now.
 local function pose(f, key, again)
     if not f.model then return end
-    local unit = unitOf(key)
-    local want = (unit and "them " or "own ") .. outfit(f, key)
-    if want == f.posed and not again then
-        wear(f)
-        return
-    end
+    local unit, worn = unitOf(key), outfit(f, key)
+    if stands(f, unit, worn, again) then return wear(f) end
     f.own = not (unit and NS.Compat.ShowUnitModel(f.model, unit))
-    local drawn = true
-    if f.own then
-        f.fresh = true   -- the model may still load
-        drawn = NS.Compat.ShowOwnModel(f.model)
-        dress(f)
-    end
-    f.posed = drawn and want or nil   -- stays shown either way: hidden, it is never told that it can draw
+    local drawn = not f.own or standIn(f)
+    if f.viewed ~= key then f.view.Reset() else f.view.Apply() end
+    f.viewed = key
+    f.posed = drawn and (unit and "them " or "own ") .. worn or nil   -- stays shown either way: hidden, it is never told that it can draw
     f.caption:SetText(f.own and drawn and OWN or "")
 end
 
@@ -253,10 +263,12 @@ local function buildMiddle(f, body)
     NS.Skin.Panel(m, { inset = true })
     m:SetSize(MIDDLE, SIDE_H)
     m:SetPoint("TOP", body, "TOP", 0, -TOP)
-    NS.Tip.Attach(m, function()
-        return f.own and L["Your own character, wearing what they wore. The game draws another player only while they are near."]
-            or L["This player, as they look now."]
-    end)
+    local function tip()
+        return { not f.own and L["This player, as they look now."]
+            or L["Your own character, wearing what they wore. The game draws another player only while they are near."],
+            f.model and NS.Tip.Hint(L["Drag to turn, right-drag to move, wheel to zoom"]) or nil }
+    end
+    NS.Tip.Attach(m, tip)
     f.middle = m
     f.caption = CV.Text(m, nil, "text.muted")
     f.caption:SetJustifyH("CENTER")
@@ -264,9 +276,14 @@ local function buildMiddle(f, body)
     f.caption:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", -4, CV.PAD)
     f.model = NS.Compat.NewDressModel(m)
     if not f.model then return end
+    f.kept = NS.Compat.KeepModel(f.model)
     f.model:SetPoint("TOPLEFT", m, "TOPLEFT", 4, -4)
     f.model:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", -4, FOOT + 4)
+    NS.Tip.Attach(f.model, tip)
+    f.view = NS.ModelView.New(f.model, m)
+    f.view.bar:SetPoint("BOTTOM", m, "BOTTOM", 0, CV.LINE + CV.PAD)
     f.model:SetScript("OnModelLoaded", function()
+        f.view.Apply()
         if not (f.own and f.fresh) then return end
         f.fresh = false   -- once a picture, whatever an item put on sets off
         dress(f)

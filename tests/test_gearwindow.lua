@@ -316,7 +316,13 @@ test("gearwindow_near: while the client draws them the picture is them, and it f
     -- red under: their stored items on the player's character while they stand there
     assertEqual(said(w), "unit target")
     assertEqual(f.caption:GetText(), "", "it is them")
-    -- they left, or another is the target: never the other one under their name
+    -- they left: the picture stays theirs. red under: someone inspected and gone, on your own character
+    M.__units.target = nil
+    NS.addon:OnGearTarget()
+    assertEqual(said(w), "")
+    assertEqual(f.caption:GetText(), "")
+    f.posed = nil
+    -- another is the target: never the other one under their name
     M.__units.target = near({ name = "Zul", guid = "Player-1-0B" })
     NS.addon:OnGearTarget()
     assertEqual(said(w), "unit player, undress, wear 12640")
@@ -339,6 +345,99 @@ test("gearwindow_near: while the client draws them the picture is them, and it f
     M.__units.target = nil
     NS.addon:OnGearTarget()
     assertEqual(said(w), "", "shut: nothing to do")
+end))
+
+test("gearwindow_kept: a picture of them outlives the window, where the client keeps it, and no other person gets it", fresh(function(w)
+    local f = GW.Frame()
+    M.__units.target = near()
+    GW.Open(w.key)
+    GW.Close()
+    M.__units.target = nil
+    said(w)
+    for _, kept in ipairs({ true, false }) do
+        f.kept = kept
+        GW.Open(w.key)
+        f.model:__fire("OnShow")
+        -- red under: someone inspected a moment ago, drawn as your own character once they walk off
+        assertEqual(f.caption:GetText(), kept and "" or OWN)
+        assertEqual(said(w):find("unit player", 1, true) == nil, kept)
+        GW.Close()
+    end
+end))
+
+test("gearwindow_away: another race is drawn on the player's character, never by a bare race body", fresh(function(w)
+    local f, p, asked = GW.Frame(), Store.Person(w.key), 0
+    rawset(f.model, "SetDisplayInfo", function() asked = asked + 1 end)
+    p.race, p.sex = "High Order Skyborne", 3
+    GW.Open(w.key)
+    rawset(f.model, "SetDisplayInfo", nil)
+    -- red under: a race's own display, which has no skin of its own and comes out white (seen in game 2026-12-27)
+    assertEqual(asked, 0)
+    assertEqual(f.caption:GetText(), OWN)
+end))
+
+test("gearwindow_view: the picture turns, moves and zooms by the mouse and by buttons, and goes back", fresh(function(w)
+    local f, got = GW.Frame(), {}
+    local over = { SetFacing = function(_, v) got.turn = v end, SetCamDistanceScale = function(_, v) got.near = v end,
+        SetPosition = function(_, _, x, y) got.x, got.y = x, y end, GetEffectiveScale = function() return 2 end }
+    for k, v in pairs(over) do rawset(f.model, k, v) end
+    local cursor, held, at, down = M.GetCursorPosition, Compat.MouseHeld, { 200, 200 }, true
+    M.GetCursorPosition = function() return at[1], at[2] end
+    Compat.MouseHeld = function() return down end
+    local function drag(button, x, y)
+        at = { 200, 200 }
+        f.model:GetScript("OnMouseDown")(f.model, button)
+        at = { 200 + x, 200 + y }
+        f.model:GetScript("OnUpdate")(f.model)
+        f.model:GetScript("OnMouseUp")(f.model, button)
+        assertEqual(f.model:GetScript("OnUpdate"), nil, "nothing runs once it is let go")
+    end
+    local ok, err = pcall(function()
+        GW.Open(w.key)
+        local function rest() return got.turn == 0 and got.near == 1 and got.x == 0 and got.y == 0 end
+        assertTrue(rest(), "at rest 1")
+        drag("LeftButton", 100, 40)
+        assertTrue(got.turn > 0 and got.x == 0 and got.y == 0, "turned alone")
+        drag("RightButton", 50, -50)
+        assertTrue(got.x > 0 and got.y < 0, "moved")
+        f.model:GetScript("OnMouseWheel")(f.model, 1)
+        assertTrue(got.near < 1, "nearer")
+        for _ = 1, 50 do f.model:GetScript("OnMouseWheel")(f.model, 1) end
+        assertTrue(got.near > 0.3, "never through them")
+        -- red under: a view lost as the model loads or an item changes
+        got = {}
+        f.model:__fire("OnModelLoaded")
+        assertTrue(got.turn > 0 and got.near < 1, "kept")
+        local b = f.view.bar.buttons
+        assertEqual(#b, 5)
+        for i, words in ipairs({ "Zoom in", "Zoom out", "Turn left", "Turn right", "Reset view" }) do assertEqual(NS.Tip.Read(b[i]), words) end
+        -- the game's own marks, as its character window has them, dim until the mouse is on them
+        for i, atlas in ipairs({ "zoomin", "zoomout", "rotateleft", "rotateright", "undo" }) do assertEqual(b[i].atlas, "common-icon-" .. atlas) end
+        assertEqual(f.view.bar:GetAlpha(), 0.5)
+        b[1]:__fire("OnEnter")
+        assertEqual(f.view.bar:GetAlpha(), 1)
+        b[1]:__fire("OnLeave")
+        assertEqual(f.view.bar:GetAlpha(), 0.5)
+        b[5]:__fire("OnClick", "LeftButton")
+        assertTrue(rest(), "at rest 2")
+        b[4]:__fire("OnClick", "LeftButton")
+        b[2]:__fire("OnClick", "LeftButton")
+        assertTrue(got.turn > 0 and got.near > 1, "by buttons")
+        -- let go outside the game's window
+        at = { 200, 200 }
+        f.model:GetScript("OnMouseDown")(f.model, "LeftButton")
+        down = false
+        f.model:GetScript("OnUpdate")(f.model)
+        assertEqual(f.model:GetScript("OnUpdate"), nil)
+        -- another person starts afresh
+        Store.Record({ name = "Other", realm = "Argent Dawn", level = 60, class = "MAGE", source = "who", t = NOW })
+        Store.SetInspect({ name = "Other", realm = "Argent Dawn", level = 60 }, { t = NOW, ilvl = 61, items = { [1] = HELM } })
+        assertTrue(GW.Open(Store.Key("Other", "Argent Dawn")))
+        assertTrue(rest(), "at rest 3")
+    end)
+    M.GetCursorPosition, Compat.MouseHeld = cursor, held
+    for k in pairs(over) do rawset(f.model, k, nil) end
+    if not ok then error(err, 0) end
 end))
 
 test("gearwindow_late: an item the client does not hold is asked for, and put on when it comes", fresh(function(w)

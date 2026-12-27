@@ -13,7 +13,7 @@ Total.
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
 - loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
-- toc: the dual-client shape (clients-§9): one Interface line with both numbers, no load gating
+- toc: the Forever-only shape (clients-§9): Forever's number alone, and the pair that keeps it off Retail
 - clients: the client is read in core/Compat.lua alone (clients-§3)
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 
@@ -98,7 +98,7 @@ Total.
 - locale: every enUS key is still read by the addon's files
 - locale: every string drawn uses only characters each shipped skin's face has (localization-§7)
 
-### test_database.lua (11)
+### test_database.lua (12)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -111,6 +111,7 @@ Total.
 - database: v6 turns the two city checkboxes into In capital cities, in every profile
 - database: v8 turns the tooltip's switches into its lines' choices, in every profile
 - database: v9 forgets where the full card was last dropped, in every profile, and nothing beside it
+- database: v10 gives the tooltip's three boss lines the choice and the place of the one before
 
 ### test_bus.lua (3)
 
@@ -453,7 +454,7 @@ Total.
 - statistics_cards: the new figures reach neither the cards' summary nor PvE
 - statistics_for: someone known by the window's own figures alone still has the window
 
-### test_talents.lua (12)
+### test_talents.lua (11)
 
 - talents_read: every rank is packed on the inspect, the layout kept once on its own grid
 - talents_read: the next of the class costs only the layout's nodes, a new build all of them again
@@ -466,7 +467,6 @@ Total.
 - talents_store: another character of the same name takes over nothing
 - talents_for: the headline, the split and every talent of each tree
 - talents_for: ranks a later layout does not hold are not known, never a talent at 0
-- talents_retail: a hero tree is the one the player uses, a free node goes where it stands, other specializations' are left out
 
 ### test_who.lua (22)
 
@@ -747,7 +747,7 @@ Total.
 - card_stars_height: the header holds the stars under the guild, or in its place with none, and never cuts the mark
 - card_role_tag: an automatic tag says where it came from and that it stays off, a typed one keeps its words
 
-### test_popup.lua (20)
+### test_popup.lua (21)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -769,6 +769,7 @@ Total.
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
 - popup_header_stays: on a screen too small for the full card its band stands and the rest scrolls
 - popup_stars: the popup's header rates too, a stranger and all, and both cards follow
+- popup_guild: the guild's name in a card's header opens the window on that guild
 
 ### test_fullcard.lua (19)
 
@@ -851,7 +852,7 @@ Total.
 - cardfacts_repaint: an open card takes the counts as they arrive, and the place as you enter or leave it
 - cardfacts_testmode: the sample people show each of it, and each of it missing
 
-### test_gearwindow.lua (16)
+### test_gearwindow.lua (19)
 
 - gearwindow_slots: every slot in the place the game's window gives it, with its item's name, slot and level
 - gearwindow_header: who it is, as the card's header has them, and the figures with a tooltip each
@@ -864,6 +865,9 @@ Total.
 - gearwindow_shown_late: a client that draws nothing on a hidden frame gets the picture as the window shows
 - gearwindow_own: someone who is not there: the player's own character in their items, and it says so
 - gearwindow_near: while the client draws them the picture is them, and it follows the target
+- gearwindow_kept: a picture of them outlives the window, where the client keeps it, and no other person gets it
+- gearwindow_away: another race is drawn on the player's character, never by a bare race body
+- gearwindow_view: the picture turns, moves and zooms by the mouse and by buttons, and goes back
 - gearwindow_late: an item the client does not hold is asked for, and put on when it comes
 - gearwindow_no_model: without a model the window has the level and the date, and says nothing of a picture
 - gearwindow_link: See gear on both cards opens it for stored gear, in combat too, and it goes with its card
@@ -909,7 +913,7 @@ Total.
 - unittip_nothing: every line of someone only just seen has nothing to show
 - unittip_class: icon, class color and build on the left, the item level in its rank color on the right
 - unittip_class: talents read a day or more before the gear say when, and a build alone stands
-- unittip_bosses: kills and how many bosses, each size on its own line
+- unittip_bosses: the raids of every size in one line, and one a size for who wants them
 - unittip_lines: each of the other lines, as the mockup has them
 - unittip_guildmet: nothing about a guild they are the only one you met of
 - unittip_here: the bosses of the place you are in, made again when you enter another
@@ -1490,7 +1494,7 @@ Total.
 | test_settings.lua | 34 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
-| test_database.lua | 11 |
+| test_database.lua | 12 |
 | test_bus.lua | 3 |
 | test_shared.lua | 5 |
 | test_store.lua | 27 |
@@ -1508,7 +1512,7 @@ Total.
 | test_inspect_when.lua | 22 |
 | test_inspect_stats.lua | 25 |
 | test_statistics.lua | 33 |
-| test_talents.lua | 12 |
+| test_talents.lua | 11 |
 | test_who.lua | 22 |
 | test_searchwords.lua | 15 |
 | test_guildroster.lua | 9 |
@@ -1522,12 +1526,12 @@ Total.
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 23 |
 | test_card.lua | 46 |
-| test_popup.lua | 20 |
+| test_popup.lua | 21 |
 | test_fullcard.lua | 19 |
 | test_modal.lua | 17 |
 | test_personfacts.lua | 19 |
 | test_cardfacts.lua | 14 |
-| test_gearwindow.lua | 16 |
+| test_gearwindow.lua | 19 |
 | test_everytip.lua | 2 |
 | test_talentlink.lua | 10 |
 | test_unittip.lua | 45 |
@@ -1566,4 +1570,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1232** |
+| **Total** | **1236** |

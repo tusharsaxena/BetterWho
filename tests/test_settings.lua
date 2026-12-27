@@ -704,7 +704,7 @@ test("settings: the lines' list grays with the page's first switch, and Defaults
     ctx.panel.defaultsOnClick()
     local list
     list, by = lineList(NS)
-    assertEqual(list[1] .. ", " .. list[3], "Class, talents and item level=always, Professions=shift")
+    assertEqual(list[1] .. ", " .. list[3], "Class, talents and item level=always, Primary professions=always")
     assertFalse(by.note.menu.disabled == true)
 end)
 

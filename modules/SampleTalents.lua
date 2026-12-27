@@ -18,6 +18,7 @@ NS.SampleTalents = NS.SampleTalents or {}
 local ST = NS.SampleTalents
 
 ST.SETS = {
+    -- RETAIL, DEAD CODE (#11)
     retail = {
         ["HUNTER:253"] = {
             "102381,2,1,1,385539 102422,4,1,1,264735 102411,6,1,1,109215 102401,2,2,2,270581 102406,4,2,1,459450 "

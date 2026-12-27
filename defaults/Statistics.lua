@@ -54,6 +54,7 @@ end
 -- Each profession's icon, the client's own (SkillLine's SpellIconFileID, Retail 12.1.7.71586 and WoW Forever
 -- 1.60.1.71619, 2026-12-27), by its statistic. WoW Forever has no Inscription and no Jewelcrafting.
 local ICONS = {
+    -- RETAIL, DEAD CODE (#11)
     retail = { [1527] = 4620669, [1532] = 4620670, [1535] = 4620672, [1544] = 4620673, [1538] = 4620675, [1539] = 4620676,
         [1540] = 4620677, [1536] = 4620678, [1537] = 4620679, [1541] = 4620680, [1542] = 4620681, [1524] = 4620671,
         [281] = 135966, [1519] = 4620674 },
@@ -122,6 +123,7 @@ end
 NS.STATISTICS_REV = 3
 
 NS.STATISTICS = {
+    -- RETAIL, DEAD CODE (#11)
     retail = {
         rows = build({
             row(840, "pvp", L["Battlegrounds won / played"], { played = 839 }),

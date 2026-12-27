@@ -60,7 +60,7 @@ local _, NS = ...
 -- never comes so costs the flights close behind it their figures, never gives them another player's.
 --
 -- THE READ. INSPECT_READY for the job in flight is read READ_DELAY seconds later. The client knows a
--- worn item's id at once but answers no link until it has loaded the item (midnight-quirks §3), so each
+-- worn item's id at once but answers no link until it has loaded the item (forever-quirks-§2), so each
 -- slot is one of three: "item" (its link), "pending" (an item, no link yet) or "empty" (neither). What
 -- was read is stored at once; the client is asked to load the pending items, and their slots are read
 -- again every RETRY_EVERY seconds, RETRIES times at most, each better read stored over the last. An item

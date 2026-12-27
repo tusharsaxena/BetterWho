@@ -1,6 +1,8 @@
-## Interface: 120107, 16001
+## Interface: 16001
+## AllowLoadGameType: camelot
+## ExcludeLoadGameType: standard
 ## Title: Ka0s Better Who
-## Notes: A better /who: search, remember and get to know the players you meet.
+## Notes: A better /who: search, remember and get to know the players you meet on WoW Forever.
 ## Author: add1kted2ka0s
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\BetterWho\media\logos\betterwho.logo.128.tga
@@ -10,7 +12,7 @@
 ## Category-enUS: Social
 ## X-License: MIT
 ## X-Standard: https://github.com/tusharsaxena/WowAddonStandards
-# X-Curse-Project-ID: not published on CurseForge yet
+## X-Curse-Project-ID: 1909695
 
 # Libraries (must load first) -- vendored in libs/
 libs\LibStub\LibStub.lua
@@ -269,6 +271,8 @@ modules\PersonFacts.lua
 # LOAD-BEARING: after modules\Reads.lua (NS.Reads.New) and core\BetterWho.lua (NS.STAND_DOWN), used at FILE SCOPE;
 # NS.SlotRanks, read by modules\GearWindow.lua at CALL time.
 modules\SlotRanks.lua
+# Conventional: NS.ModelView, called by modules\GearWindow.lua as it builds.
+modules\ModelView.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua

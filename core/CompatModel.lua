@@ -4,7 +4,9 @@ local _, NS = ...
 --
 -- THE MODEL is the client's DressUpModel, a frame of this addon's own: nothing here opens or fills one of Blizzard's
 -- windows, and no item is touched. The client can show a unit it draws now, and the player's own character in any
--- items; no documented way was found to show someone of another race who is not there. Each call may raise or refuse
+-- items; no documented way was found to show someone of another race who is not there. A race's own display (ChrModel's
+-- DisplayID, by SetDisplayInfo) is a body with no skin: it was all white in game (WoW Forever 1.60.1, 2026-12-27).
+-- A creature of the race has a skin with its clothes painted in, and takes no items (P-RACEBODY). Each call may raise or refuse
 -- (a unit of hidden identity), so each runs in a pcall and answers whether it was done.
 --
 -- LOAD ORDER. LOAD-BEARING: after core/Compat.lua, whose NS.Compat it adds to, and before core/SimSetup.lua,
@@ -32,6 +34,11 @@ function Compat.NewDressModel(parent)
   return model
 end
 
+--- Have `model` hold what it shows while it is hidden. False on a client that cannot.
+--- @param model table
+--- @return boolean
+function Compat.KeepModel(model) return did(model, "SetKeepModelOnHide", true) end
+
 --- Show `unit`, as they look now, on `model`. False when the client cannot draw them.
 --- @param model table
 --- @param unit string
@@ -45,6 +52,28 @@ end
 --- @param model table
 --- @return boolean
 function Compat.ShowOwnModel(model) return did(model, "SetUnit", "player") end
+
+--- Look at `model` turned by `turn` (an angle), from `near` times its usual distance, moved aside by `x` and up by `y`.
+--- @param model table
+--- @param turn number
+--- @param near number
+--- @param x number
+--- @param y number
+function Compat.SetModelView(model, turn, near, x, y)
+  did(model, "SetFacing", turn)
+  did(model, "SetCamDistanceScale", near)
+  did(model, "SetPosition", 0, x, y)
+end
+
+--- Where the mouse is, in the units of `frame`; nil when unreadable.
+--- @param frame table
+--- @return number|nil x, number|nil y
+function Compat.CursorPosition(frame)
+  local x, y = GetCursorPosition()
+  local scale = frame:GetEffectiveScale()
+  if isSecret(x) or isSecret(y) or isSecret(scale) or not (x and y and scale) or scale <= 0 then return nil end
+  return x / scale, y / scale
+end
 
 --- Take everything off `model`.
 --- @param model table

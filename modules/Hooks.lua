@@ -196,6 +196,7 @@ function Hooks.OnUnitMenu(_, root, contextData) addEntry(root, contextData, "uni
 
 -- ── Group Finder applicants (Retail) ────────────────────────────────────────────────────────
 
+-- RETAIL, DEAD CODE (#11): this section; NS.Compat.HookApplicantMember never calls it on WoW Forever.
 local function showTooltip(btn)
     local tip = _G.GameTooltip
     if not tip then return end

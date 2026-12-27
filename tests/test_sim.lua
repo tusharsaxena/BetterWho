@@ -387,7 +387,7 @@ test("testsim_tooltip: every line can be seen in the dungeon run, and Shift fill
     local ok, err = pcall(function()
         NS.UnitTip.ShowSample(p.guid)
         local text = table.concat(lines, "\n")
-        for _, words in ipairs({ "Item level", "Grouped", "PvE", "PvP", "Battlegrounds|", "Professions|", "Against yours|",
+        for _, words in ipairs({ "Item level", "Grouped", "PvE", "PvP", "Battlegrounds|", "Primary professions|", "Secondary professions|", "Dungeon bosses|", "Raid bosses|", "Against yours|",
             "Total kills|", "Total gold acquired|", "Inspected|" }) do
             assertTrue(text:find(words, 1, true) ~= nil, words .. " in " .. text)
         end

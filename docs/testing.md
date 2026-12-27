@@ -3,13 +3,12 @@
 ## The headless suite
 
 ```sh
-lua tests/run.lua                               # the Retail profile (the default)
-KA0S_KIT_CLIENT=forever lua tests/run.lua       # the WoW Forever profile
+KA0S_KIT_CLIENT=forever lua tests/run.lua       # the suite, under the WoW Forever profile
 lua tests/run.lua --list                        # the case inventory, written to docs/test-cases.md
 ```
 
-Better Who ships on Retail and WoW Forever, so **both profiles are the commit gate** (clients-§6):
-each run must end with 0 failed. Long runs go through the bounded runner,
+Better Who ships on WoW Forever only, so **the Forever profile is the commit gate** (clients-§6): the run must end
+with 0 failed. `tests/client_pin.lua` pins it, so a bare `lua tests/run.lua` is Forever too, and asking for Retail raises. Long runs go through the bounded runner,
 `~/.claude/dev-copilot/bin/ka0s-bounded lua tests/run.lua`.
 
 The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.145.0; never edited: a
@@ -26,7 +25,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 
 | Suite | Covers |
 |---|---|
-| `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
+| `test_loadorder` | the runner's load lists, the TOC's Forever-only shape, the client read in Compat alone |
 | `test_schema` | every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
 | `test_settings` | the eight feature pages (Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data): each row's default, range and effect, the zone list, the confirms, Purge history…, the readout, the Party Summary and Tooltip rows' layout, graying and choices, and the tooltip's re-read |
 | `test_retention` | the question a shorter retention asks: two limits, one limit twice, Defaults, combat, a logout, the addon turned off, and no deletion before the answer; the same for a rule of Never delete that keeps fewer |
@@ -51,7 +50,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
 | `test_storesides` | the one-time clean-up of the other faction's players: who goes, alts of either side, once a character, combat |
 | `test_everytip` | every figure, line, heading's note and age on both cards and in the statistics, talents and gear windows has a tooltip, over test mode's people |
-| `test_gearwindow` | the gear window: every slot's place, name and level, whose picture it shows, items that load late, no model, its link and owner, test mode and a simulation, and that no file opens the game's own inspect or talent window |
+| `test_gearwindow` | the gear window: every slot's place, name and level, whose picture it shows and how it is turned, items that load late, no model, its link and owner, test mode and a simulation, and that no file opens the game's own inspect or talent window |
 | `test_talentlink` | See talents as the game's own link: its text on both cards, no code of the addon on its click, its hover, each case that leaves the button there, a build older than the trees, both edges of a fight |
 | `test_modal` | the windows over the cards: one at a time, Escape, the owner each closes with, the repaint, the stand-down, and what Interactions, Whereabouts, the talents and the statistics draw |
 | `test_partysummary` | the party summary: its rows and their fixed order, the stars, tags and notes given there, forty people in four rows with no draft crossing over or lost, a typed tag kept as the window goes, one summary waiting while the player types, someone forgotten, the notice, `/bwho party`, test mode, its place, the stand-down |

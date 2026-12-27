@@ -8,9 +8,8 @@ Every entry says what needs it and how that is known.
 
 ## Runtime (in-game) — what a player needs
 
-- **World of Warcraft: Retail** (12.1.x) **or WoW Forever** (1.60.x). `BetterWho.toc` carries one
-  `## Interface: 120107, 16001` line and no load gating, so both clients list the addon
-  (toc-file-§3, clients).
+- **World of Warcraft: WoW Forever** (1.60.x). `BetterWho.toc` carries `## Interface: 16001` and the
+  load gating that keeps the addon off Retail's list (toc-file-§3, clients-§9).
 - **Nothing else.** Every library is vendored under `libs/` and committed (library-stack), so the
   player installs no separate library addon. `## OptionalDeps:` names the vendored libs for load
   ordering, not as things to download.
@@ -73,8 +72,7 @@ python3 -c "import PIL; print(PIL.__version__)"
 ## Am I set up correctly?
 
 ```sh
-lua tests/run.lua                                     # the suite, Retail profile — must be green
-KA0S_KIT_CLIENT=forever lua tests/run.lua             # the suite, Forever profile — must be green
+KA0S_KIT_CLIENT=forever lua tests/run.lua             # the suite — must be green
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .     # must be 0 warnings / 0 errors
 ~/.claude/dev-copilot/bin/ka0s-bounded bash tests/_kit/run-automated-tests.sh --suite complexity --no-bundle
                                                       # the sighted complexity report (release-time); never raw

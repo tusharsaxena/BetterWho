@@ -34,7 +34,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/PerfSetup.lua` | LibKa0s-Perf-1.0: the `windowRender` and `unitTip` buckets, `/bwho perf` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/bwho diagnostics` |
 | `core/BetterWho.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
-| `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 9) |
+| `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 10) |
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
 | `defaults/Capitals.lua` | `NS.CAPITALS`, the capital cities per client (data, for *In capital cities*) |
@@ -81,6 +81,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `modules/Interactions.lua` | `NS.Interactions`, the window with every group and contact with someone, and their kept sightings (All, Groups, Contact, Seen) |
 | `modules/Whereabouts.lua` | `NS.Whereabouts`, the window with every kept sighting of someone |
 | `modules/GearWindow.lua` | `NS.GearWindow`, someone's gear laid out like the game's inspect window, under a header like the card's with the item level, what is missing and the age: each slot's item, its level in its rank's color and its enchant, and in the middle them while the client can draw them, else the player's own character in their items |
+| `modules/ModelView.lua` | `NS.ModelView`, a model turned, moved and zoomed by the mouse and by a row of the game's own buttons (`New(model, host)`: `Apply`, `Reset`, `Turn`, `Zoom`, `Move`, `bar`); the gear window's picture |
 | `modules/TalentWindow.lua` | `NS.TalentWindow`, someone's talent trees with each talent's rank |
 | `modules/StatsWindow.lua` | `NS.StatsWindow`, every statistic read of someone in three columns, with the professions as on the cards, a bar for the fights won and the boss kills by group size |
 | `modules/PersonFacts.lua` | `NS.PersonFacts`, facts about a stored player as plain reads: the item level's rank and band (`Rank`), against yours (`Against`), gear gaps by slot (`Gaps`), the guild's members met (`GuildMet`), a guild left (`LeftGuild`), levels since you met (`Leveled`), your past in short (`History`), the bosses of the place you are in (`Here`) |
@@ -115,6 +116,8 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `settings/Profiles.lua` | The Profiles page (AceDBOptions) |
 
 ## Per-client features
+
+The addon loads on WoW Forever alone (clients-§9). The Retail column is what the code still holds for the port (BetterWho#11).
 
 | Feature | Retail | WoW Forever | Declared in |
 |---|---|---|---|

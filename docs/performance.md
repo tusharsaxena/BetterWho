@@ -35,7 +35,7 @@ breach.
 
 `tests/perf_windows.lua` runs on an addon instance of its own, over test mode's sample world attached as the
 history, with one sample person filled to the most a history holds (500 sightings, 50 groups, 50 contacts). The lists
-get a viewport 400 px tall, since the mock lays nothing out. Measured 2026-12-27 headless, Retail / WoW Forever;
+get a viewport 400 px tall, since the mock lays nothing out. Measured 2026-12-27 headless, Retail / WoW Forever (Retail is no longer run, clients-§9);
 each ceiling is the larger figure plus about 2%, in the file.
 
 | Check | Kind (budget) | Largest ms | Bytes | API calls | What it is |
@@ -43,7 +43,7 @@ each ceiling is the larger figure plus about 2%, in the file.
 | `popupOpen` | open (50) | 17 to 23 | 2,530,593 / 2,488,261 | 1,322 / 1,360 | the full card's first open, on the fullest person |
 | `interactionsOpen` | open (50) | 5 to 8 | 990,684 / 988,694 | 1,172 | Interactions' first open, 100 lines |
 | `whereaboutsOpen` | open (50) | 6 to 9 | 1,469,617 / 1,467,451 | 1,250 | Whereabouts' first open, 500 sightings |
-| `gearOpen` | open (50) | 3 to 8 | 1,706,702 / 1,716,283 | 1,026 / 1,085 | the gear window's first open: the header, every slot with its enchant and rank, and the picture |
+| `gearOpen` | open (50) | 3 to 8 | - / 1,805,465 | - / 1,092 | the gear window's first open: the header, every slot with its enchant and rank, and the picture with its buttons |
 | `talentsOpen` | open (50) | 5 to 15 | 3,017,811 / 1,805,374 | 1,643 / 955 | the talents' first open, every tree drawn |
 | `statisticsOpen` | open (50) | 2 to 5 | 614,453 / 1,178,147 | 341 / 921 | the statistics' first open; WoW Forever's has five sections more (reputation, gear, collection, duels, battlegrounds) and its bars |
 | `popupPerson` | transition (16) | 4 to 5 | 689,941 / 658,110 | 412 / 465 | another person in the open full card |
