@@ -199,19 +199,60 @@ function CV.BuildSection(parent, title)
     return sec
 end
 
---- `words` as a line over the content of `sec`, which starts under it; nil takes the line and its room away.
+-- `s` in words alone: the colors of a part of it are the row's, not the tooltip's.
+local function bare(s) return ((s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+--- A name and its value as a tooltip's lines, the value alone for a line with no name.
+--- @param name string|nil
+--- @param value string|nil
+--- @return table
+function CV.FactTip(name, value)
+    name, value = bare(name), bare(value)
+    if name == "" then return { value } end
+    return { NS.Tip.Fact(name, value) or name }
+end
+
+--- Give the font string `fs` of `parent` a tooltip, `fs.over`'s `tip`, which shows while there is one. Answers `fs.over`.
+--- @param parent table
+--- @param fs table
+--- @return table
+function CV.Hover(parent, fs)
+    local over = CreateFrame("Frame", nil, parent)
+    over:SetAllPoints(fs)
+    NS.Tip.Attach(over, function(self) return self.tip end)
+    fs.over = over
+    return over
+end
+
+--- The words on the right of `sec`'s heading and what they say on hover.
 --- @param sec table
 --- @param words string|nil
-function CV.PaintLead(sec, words)
+--- @param tip string|table|nil
+function CV.PaintAside(sec, words, tip)
+    sec.aside:SetText(words or "")
+    if tip and not sec.asideTip then sec.asideTip = CV.Hover(sec, sec.aside) end
+    if not sec.asideTip then return end
+    sec.asideTip.tip = tip
+    sec.asideTip:SetShown(tip ~= nil and (words or "") ~= "")
+end
+
+--- `words` as a line over the content of `sec`, which starts under it, and its tooltip; nil takes the line and its room away.
+--- @param sec table
+--- @param words string|nil
+--- @param tip string|table|nil
+function CV.PaintLead(sec, words, tip)
     if words and not sec.lead then
         sec.lead = CV.Text(sec)
         sec.lead:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE)
         sec.lead:SetPoint("RIGHT", sec, "RIGHT", -PAD, 0)
+        sec.leadTip = CV.Hover(sec, sec.lead)
     end
     sec.leadH = words and LINE or 0
     if sec.lead then
         sec.lead:SetShown(words ~= nil)
         sec.lead:SetText(words or "")
+        sec.leadTip.tip = tip
+        sec.leadTip:SetShown(words ~= nil)
     end
 end
 
@@ -247,7 +288,7 @@ function CV.PaintNone(sec, words)
         if sec[control] then sec[control]:Hide() end
     end
     NS.TalentLink.Paint(sec, false)
-    sec.aside:SetText("")
+    CV.PaintAside(sec)
     return CV.ShowNone(sec, words)
 end
 
@@ -380,6 +421,7 @@ local function showItem(frame)
         tip:SetSpellByID(frame.spell)
         if frame.rankLine then tip:AddLine(frame.rankLine, NS.SkinColor("text.accent")) end
     end
+    if frame.link and frame.linkLine then tip:AddLine(frame.linkLine, NS.SkinColor("text.body")) end
     if frame.link and frame.gap == "bare" then tip:AddLine(L["Not enchanted"], NS.SkinColor("sem.warn")) end
     tip:Show()
     if TipLib then
@@ -388,7 +430,7 @@ local function showItem(frame)
     end
 end
 
---- Give `frame` its item's tooltip while it has a `link`, its spell's while it has a `spell`, and
+--- Give `frame` its item's tooltip while it has a `link` (`linkLine` under it), its spell's while it has a `spell`, and
 --- `words(frame)` otherwise. NS.Tip's leave hides each.
 --- @param frame table
 --- @param words function
@@ -400,11 +442,8 @@ local itemTip = CV.ItemTip
 
 -- ── key and value lines ─────────────────────────────────────────────────────────────────────
 
--- A line's words on hover: its own `tip`, else its whole value when the row cuts it short.
-local function lineTip(row)
-    if row.tip then return row.tip end
-    return textWidth(row.v) > row.v:GetWidth() and { NS.Tip.Fact(row.k:GetText(), row.v:GetText()) } or nil
-end
+-- A line's words on hover, a pair's too: its own `tip`, else its name and its whole value.
+local function lineTip(row) return row.tip or CV.FactTip(row.k:GetText(), row.v:GetText()) end
 
 local function kvLine(sec, i, keyW, width)
     sec.kv = sec.kv or {}
@@ -462,11 +501,6 @@ function CV.PaintLines(sec, list, keyW, width)
     return CV.LinesHeight(n) + (sec.leadH or 0)
 end
 
--- A pair's words on hover: its own `tip`, else its whole label when the row cuts it short.
-local function pairTip(row)
-    return row.tip or textWidth(row.k) > row.k:GetWidth() and { NS.Tip.Fact(row.k:GetText(), row.v:GetText()) } or nil
-end
-
 local function newPair(sec, i)
     local row = CreateFrame("Frame", nil, sec)
     row:SetHeight(LINE)
@@ -477,7 +511,7 @@ local function newPair(sec, i)
     row.v:SetPoint("RIGHT", row, "RIGHT", 0, 0)
     row.k:SetPoint("LEFT", row, "LEFT", 0, 0)
     row.k:SetPoint("RIGHT", row.v, "LEFT", -8, 0)
-    itemTip(row, pairTip)
+    itemTip(row, lineTip)
     return row
 end
 
@@ -562,7 +596,7 @@ local function buildLock(h)
 end
 
 --- The header: `name`, `realm`, `line`, `guild`, the `band` behind them, the class mark (`icon`, or
---- the class's `initial`), the row of `stars`, the `lock` and, with `onPopOut`, the Pop out button (`popOut`).
+--- the class's `initial`), `side` (the room kept free on the right, for a host that puts something there), the row of `stars`, the `lock` and, with `onPopOut`, the Pop out button (`popOut`).
 --- @param parent table
 --- @param onPopOut function|nil
 --- @param onRate function onRate(stars) at a click on a star, 0 to clear
@@ -650,7 +684,7 @@ local function layHeader(h, guild, x)
     for i, fs in ipairs({ h.line, h.guild }) do
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", h, "TOPLEFT", x, y - (i - 1) * LINE)
-        fs:SetPoint("RIGHT", h, "RIGHT", -PAD, 0)
+        fs:SetPoint("RIGHT", h, "RIGHT", -(h.side or PAD), 0)
     end
     y = y - (guild and 2 or 1) * LINE - STAR_GAP
     h.stars:ClearAllPoints()
@@ -1009,8 +1043,10 @@ end
 --- @return number
 function CV.GearHeight(width) return (gearGrid(#NS.Inspect.GEAR_SLOTS, width, 1)) end
 
--- "1 empty · 3 not enchanted" for the model's `gaps`.
-local function gapWords(gaps)
+--- "1 empty · 3 not enchanted" for the model's `gaps`.
+--- @param gaps table
+--- @return string
+function CV.GapWords(gaps)
     local words = {}
     if gaps.empty > 0 then words[1] = L["%d empty"]:format(gaps.empty) end
     if gaps.bare > 0 then words[#words + 1] = L["%d not enchanted"]:format(gaps.bare) end
@@ -1024,18 +1060,25 @@ local function gapSlots(s, kind)
     return table.concat(names, ", ")
 end
 
+--- What is missing in the gear section `s`, by slot, and what else is known of the read: a tooltip's lines.
+--- @param s table
+--- @return table
+function CV.GapTip(s)
+    local Fact, some = NS.Tip.Fact, s.pending > 0
+    return NS.Tip.List(Fact(L["Empty"], gapSlots(s, "empty")), Fact(L["Not enchanted"], gapSlots(s, "bare")),
+        Fact(L["Slots read"], some and L["%d of %d"]:format(s.loaded, #s.slots) or nil), Fact(L["Inspected"], s.age))
+end
+
 -- The heading's words beside See gear: the age of the inspect, how many slots are read while some are not, and the gaps before
 -- them. On the narrow card the gaps stand alone; their tooltip has the slots and the rest.
 local function paintGearHeading(sec, s, narrow)
     local age, some = s.age or "", s.pending > 0
     local rest = some and L["%d of %d slots · inspected %s"]:format(s.loaded, #s.slots, age) or L["inspected %s"]:format(age)
-    sec.gapTip:SetShown(s.gaps ~= nil)
+    sec.gapTip:Show()
+    sec.gapTip.tip = CV.GapTip(s)
     if not s.gaps then return sec.aside:SetText(rest) end
-    local gaps = CV.Tinted("sem.warn", gapWords(s.gaps))
+    local gaps = CV.Tinted("sem.warn", CV.GapWords(s.gaps))
     sec.aside:SetText(narrow and gaps or gaps .. " · " .. rest)
-    local Fact = NS.Tip.Fact
-    sec.gapTip.tip = NS.Tip.List(Fact(L["Empty"], gapSlots(s, "empty")), Fact(L["Not enchanted"], gapSlots(s, "bare")),
-        Fact(L["Slots read"], some and L["%d of %d"]:format(s.loaded, #s.slots) or nil), Fact(L["Inspected"], s.age))
 end
 
 --- Paint the model's gear section `s` in `lines` rows (two without it) as wide as the body lets them be.
@@ -1065,7 +1108,15 @@ end
 --- @param sec table
 --- @param s table
 function CV.PaintAge(sec, s)
-    sec.aside:SetText(s.age and L["inspected %s"]:format(s.age) or "")
+    CV.PaintAside(sec, s.age and L["inspected %s"]:format(s.age), s.age and { NS.Tip.Fact(L["Inspected"], s.age), L["Read by an earlier inspect than the gear."] })
+end
+
+--- How long ago something was read, on a window's foot, with its tooltip.
+--- @param fs table a font string given CV.Hover
+--- @param age string|nil
+function CV.PaintFoot(fs, age)
+    fs:SetText(age and L["inspected %s"]:format(age) or "")
+    fs.over.tip = age and { NS.Tip.Fact(L["Inspected"], age), L["The figures are as they were then."] } or nil
 end
 
 -- ── the talents ─────────────────────────────────────────────────────────────────────────────

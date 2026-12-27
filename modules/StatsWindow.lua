@@ -34,6 +34,7 @@ local function build(f, body)
     f.age = CV.Text(body, nil, "text.muted")
     f.age:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", 0, 0)
     f.age:SetJustifyH("RIGHT")
+    CV.Hover(body, f.age)
 end
 
 -- `words` in the skin's color `token`, as markup.
@@ -50,7 +51,7 @@ local function bossRows(bosses)
     return out
 end
 
--- ── what stands in each column: { id, title, rows, aside?, paint? } ─────────────────────────
+-- ── what stands in each column: { id, title, rows, aside?, asideTip?, paint? } ─────────────────────────
 
 local function professions(data)
     local s = CD.Professions(data)
@@ -62,24 +63,26 @@ end
 local function listed(from, id, title, paint, aside)
     local rows = from[id] or {}
     if #rows == 0 then return nil end
-    return { id = id, title = title, rows = rows, aside = aside, paint = paint and function(sec, width) return paint(sec, rows, width) end }
+    return { id = id, title = title, rows = rows, aside = aside, asideTip = aside and { aside }, paint = paint and function(sec, width) return paint(sec, rows, width) end }
 end
 
--- "21 bosses · 57 kills" over a list of them, the numbers in the body's color; nil for none.
+-- "21 bosses · 57 kills" over a list of them, the numbers in the body's color, and its tooltip; nil for none.
 local function bossAside(bosses)
     local kills = 0
     for _, b in ipairs(bosses) do kills = kills + b.n end
     if kills == 0 then return nil end
     local words = NS.Statistics.BossCount(#bosses) .. " · " .. (kills == 1 and L["1 kill"] or L["%s kills"]:format(NS.Statistics.Number(kills)))
-    return (words:gsub("%d[%d,]*", function(n) return tinted("text.body", n) end))
+    words = words:gsub("%d[%d,]*", function(n) return tinted("text.body", n) end)
+    return words, { NS.Tip.Fact(L["Different bosses"], tostring(#bosses)), NS.Tip.Fact(L["Kills in all"], NS.Statistics.Number(kills)) }
 end
 
 local function bossSections(out, data)
     for _, sec in ipairs(data.bossSections or {}) do
         local n = #sec.bosses
+        local aside, asideTip = bossAside(sec.bosses)
         out[#out + 1] = { id = sec.kind, title = sec.label,
             rows = n > 0 and bossRows(sec.bosses) or { { label = L["No kills known"], tip = NS.Statistics.NONE_TIP } },
-            aside = bossAside(sec.bosses) }
+            aside = aside, asideTip = asideTip }
     end
     return out
 end
@@ -99,9 +102,12 @@ local function fill(tex, token)
     if r then tex:SetColorTexture(r, g, b, a) end
 end
 
--- A row's words on hover: its own `tip`, else its whole label when the row cuts it short.
+-- A row's words on hover: its own `tip`, else its name, its value and the smaller line under them.
 local function rowTip(r)
-    return r.tip or r.k:IsTruncated() == true and { NS.Tip.Fact(r.label, r.v:GetText()) } or nil
+    if r.tip then return r.tip end
+    local tip = CV.FactTip(r.label, r.v:GetText())
+    tip[#tip + 1] = r.words
+    return tip
 end
 
 local function newFigure(sec)
@@ -145,7 +151,7 @@ end
 
 -- Answers the row's height, the gap under it included.
 local function paintFigure(r, e, y, width)
-    r.tip, r.label = e.tip, e.label
+    r.tip, r.label, r.words = e.tip, e.label, e.note
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", r:GetParent(), "TOPLEFT", CV.PAD, -y)
     r.k:SetText(tinted(e.lost and "text.body" or "text.muted", e.label))
@@ -196,7 +202,7 @@ local function paintColumn(f, list, x, width)
     for _, s in ipairs(list) do
         local sec = f.sections[s.id] or CV.BuildSection(f.scroller.content, s.title)
         f.sections[s.id] = sec
-        sec.aside:SetText(s.aside or "")
+        CV.PaintAside(sec, s.aside, s.asideTip)
         local h = s.paint and s.paint(sec, width) or CV.PaintPairs(sec, s.rows, width)
         sec:ClearAllPoints()
         sec:SetPoint("TOPLEFT", f.scroller.content, "TOPLEFT", x, -y)
@@ -222,8 +228,7 @@ local function paint(f, _, key)
         tallest = math.max(tallest, paintColumn(f, list, (i - 1) * (width + GAP), width))
     end
     f.scroller:SetContentHeight(tallest)
-    local age = CD.Age(data.t)
-    f.age:SetText(age and L["inspected %s"]:format(age) or "")
+    CV.PaintFoot(f.age, CD.Age(data.t))
 end
 
 local window = NS.Modal.New{

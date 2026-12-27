@@ -201,7 +201,7 @@ test("cardfacts_gear: nothing missing leaves the heading and the icons as they w
         -- red under: the last person's marks left on the icons
         assertEqual(card.sections.gear.aside:GetText(), "inspected 3 h ago")
         assertFalse(dashed(cellOf(card, 13)) or dotted(cellOf(card, 5)))
-        assertFalse(card.sections.gear.gapTip ~= nil and card.sections.gear.gapTip:IsShown())
+        assertEqual(NS.Tip.Read(card.sections.gear.gapTip), "Inspected: 3 h ago")
     end)
     Store.Forget(KEY)   -- an item read before would stand in for the one still loading
     wear({ [13] = "pending" })
@@ -228,7 +228,7 @@ test("cardfacts_gear: nothing missing leaves the heading and the icons as they w
     end)
 end))
 
-test("cardfacts_gear: the item's tooltip says it is not enchanted, and the gear window keeps its own look", fresh(function()
+test("cardfacts_gear: the item's tooltip says it is not enchanted, and the gear window has the same gaps", fresh(function()
     wear({ [5] = link(1) })
     NS.MainWindow.ShowCard(KEY)
     local b = cellOf(NS.Window.Frame().cardHost.card, 5)
@@ -238,7 +238,7 @@ test("cardfacts_gear: the item's tooltip says it is not enchanted, and the gear 
     M.GameTooltip.AddLine = real
     -- red under: a dot nobody explains
     assertEqual(table.concat(lines, ","), "Not enchanted")
-    for _, cell in ipairs(CD.Gear(KEY).slots) do assertEqual(cell.gap, nil) end
+    for _, cell in ipairs(CD.Gear(KEY).slots) do assertEqual(cell.gap, NS.PersonFacts.Gaps(KEY).at[cell.slot]) end
 end))
 
 -- ── the guild ────────────────────────────────────────────────────────────────────────────────

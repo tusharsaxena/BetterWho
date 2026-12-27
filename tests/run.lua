@@ -230,6 +230,7 @@ Kit.run{
         "test_personfacts",
         "test_cardfacts",
         "test_gearwindow",
+        "test_everytip",
         "test_talentlink",
         "test_unittip",
         "test_partysummary",

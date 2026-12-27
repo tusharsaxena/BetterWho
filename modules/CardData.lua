@@ -403,12 +403,12 @@ local function markGaps(key, g)
     return g
 end
 
---- The gear section of `key`'s card (see the header) with the item level in `ilvl`, for the gear window; nil with none.
+--- The gear section of `key`'s card (see the header), its gaps marked, with the item level in `ilvl`, for the gear window; nil with none.
 --- @param key string
 --- @return table|nil
 function CD.Gear(key)
     local p = NS.Store.Person(key)
-    local g = gear(p, CD.now())
+    local g = markGaps(key, gear(p, CD.now()))
     local ilvl = g and num(p.inspect.ilvl)
     if ilvl then g.ilvl = math.floor(ilvl + 0.5) end
     return g
@@ -455,7 +455,10 @@ local function talents(key, p, now)
     local read = NS.Talents.For(key)
     local s = { id = "talents", trees = readTrees(read and read.trees), loadout = CD.Loadout(p) ~= nil }
     s.open = #s.trees > 0
-    if not s.open then return s.loadout and s or nil end
+    if not s.open then
+        s.tip = L["Their talent loadout. Copy it to import it in the talent window."]
+        return s.loadout and s or nil
+    end
     s.build = buildOf(p, ins)
     s.tip = { title = L["Talents"] }
     for i, t in ipairs(s.trees) do s.tip[i] = t.tip[1] end

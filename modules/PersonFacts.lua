@@ -150,6 +150,15 @@ local function ilvlOf(key)
     return type(ilvl) == "number" and whole(ilvl) or nil, p
 end
 
+--- The band of someone with the share `share` (0 to 1) of the others under them.
+--- @param share number
+--- @return string
+function PF.BandOf(share)
+    for i, b in ipairs(BANDS) do
+        if not b[2] or share < b[2] or i > 1 and share == b[2] then return b[1] end
+    end
+end
+
 --- How `key`'s item level ranks among the inspected players of the level they had at the inspect: { ilvl, band, share,
 --- of }. `band` is "gray", "white", "green", "yellow", "orange" or "red", `share` how many of them are lower (0 to 1) and
 --- `of` how many there are. White, with no share, under PF.MIN_RANKED of them and until they are counted. Nil without an
@@ -168,12 +177,7 @@ function PF.Rank(key)
         if other ~= "n" and other < ilvl then lower = lower + n end
     end
     out.share = lower / at.n
-    for i, b in ipairs(BANDS) do
-        if not b[2] or out.share < b[2] or i > 1 and out.share == b[2] then
-            out.band = b[1]
-            break
-        end
-    end
+    out.band = PF.BandOf(out.share)
     return out
 end
 

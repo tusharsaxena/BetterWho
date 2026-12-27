@@ -92,7 +92,7 @@ end
 PAINT.pve = PAINT.pvp
 
 function PAINT.raiderio(sec, s, width)
-    sec.aside:SetText(L["from Raider.IO"])
+    CV.PaintAside(sec, L["from Raider.IO"], L["What the Raider.IO addon knows about them"])
     local score = s.score and (s.role and ("%d · %s"):format(s.score, s.role) or tostring(s.score))
     return CV.PaintLines(sec, {
         { L["M+ score"], score }, { L["Best run"], s.best }, { L["Raid"], s.raid },
@@ -113,11 +113,12 @@ end
 
 function PAINT.interactions(sec, s, width)
     local any = #s.rows > 0
-    sec.aside:SetText(CS.CountText(s.groups, s.contacts))
+    CV.PaintAside(sec, CS.CountText(s.groups, s.contacts), { NS.Tip.Fact(L["Groups together"], tostring(s.groups)),
+        NS.Tip.Fact(L["Whispers, trades, invites and duels"], tostring(s.contacts)) })
     CV.ShowLink(sec, any)
-    CV.PaintLead(sec, s.lead)
+    CV.PaintLead(sec, s.lead, s.lead and { s.lead, L["From every sighting, group and contact kept."] })
     local list = {}
-    for i, r in ipairs(s.rows) do list[i] = { r.day, r.line } end
+    for i, r in ipairs(s.rows) do list[i] = { r.day, r.line, tip = NS.Tip.List(NS.Tip.Fact(r.day, r.text), NS.Tip.Fact(L["Place"], r.place)) } end
     local h = CV.PaintLines(sec, list, DAY_W, width)
     return any and h or CV.ShowNone(sec, L["No groups or contact with this player yet"])
 end
