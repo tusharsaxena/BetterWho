@@ -113,11 +113,16 @@ local function build(m)
     return f
 end
 
--- The addon's own scale, less when a window `height` tall would not fit the screen at it.
-local function scaleFor(height)
-    local scale, h = NS.GetSetting("scale") or 1, UIParent:GetHeight()
-    if NS.Compat.IsSecret(h) or type(h) ~= "number" or h <= 0 then return scale end
-    return math.min(scale, h / (height + 2 * Modal.PAD))
+-- `room`, the screen's width or height, over what a window of `size` needs of it; nil when it cannot be read.
+local function fit(room, size)
+    if NS.Compat.IsSecret(room) or type(room) ~= "number" or room <= 0 then return nil end
+    return room / (size + 2 * Modal.PAD)
+end
+
+-- The addon's own scale, less when a window this size would not fit the screen at it.
+local function scaleFor(width, height)
+    local scale = NS.GetSetting("scale") or 1
+    return math.min(scale, fit(UIParent:GetWidth(), width) or scale, fit(UIParent:GetHeight(), height) or scale)
 end
 
 -- Fill the window for its person; false with nothing to show.
@@ -147,7 +152,7 @@ local function open(m, key, owner)
         NS.SearchBuilder.Close()   -- its name holds the window's place for Escape
         current, m.stoodFor = m, standIn(m.spec.name)
     end
-    f:SetScale(scaleFor(m.height))
+    f:SetScale(scaleFor(m.spec.width, m.height))
     NS.FadeShow(f)
     f:Raise()
     NS.RaiseStaticPopups()
