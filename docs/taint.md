@@ -178,6 +178,8 @@ Blizzard code that writes Blizzard state.
   event handler of Better Who's own (`CHAT_MSG_SYSTEM`) reads the clicked name's result line for a
   few seconds after the click. Reading an event's text calls nothing of Blizzard's.
   A secret link is never read.
+- A `talentbuild` link (See talents, below) passes both readers untouched: the hook looks for a player link, the saved
+  searches for their own, and it runs after the game has opened the build.
 - The same one post-hook hands every link to `NS.Saved.OnItemRef` (BW-SAVED). Only Better Who's own
   `addon:BetterWho:saved:<id>` link (the saved-search login reminder's) does anything: it starts that
   search's first `/who` inside the click (P-WHO1, probe P-LINK). No second hook is installed.
@@ -212,8 +214,8 @@ Better Who adds lines to the game's unit tooltip for another player. What it tou
 - **The way in.** `TooltipDataProcessor.AddTooltipPostCall` for units, Blizzard's own way for an addon to add to a
   tooltip, through LibKa0s-TooltipBlock-1.0. On a client without it, a `HookScript` on `GameTooltip`'s
   `OnTooltipSetUnit`, which runs after Blizzard's handler. No script and no function is replaced.
-- **What is written.** `AddLine` and `AddDoubleLine` on `GameTooltip` alone, and one thin rule: textures LibKa0s
-  makes on the tooltip once and hangs from the block's first line. To put the rule away it also hooks the
+- **What is written.** `AddLine` and `AddDoubleLine` on `GameTooltip` alone, and LibKa0s' tooltip header: one thin rule, textures LibKa0s
+  makes on the tooltip once and hangs from the block's first line, and a larger font object on the title's line, put back when the tooltip is cleared. To put the rule away it also hooks the
   tooltip's `OnShow`, `OnHide` and `OnTooltipCleared` with `HookScript`. A forbidden tooltip is left alone.
 - **What is read.** The GUID in the tooltip's data, else the tooltip's unit and its GUID or name, each tested for a
   secret value first. No line's text, size or place is read by Better Who. LibKa0s reads the tooltip's scale, to make
@@ -226,7 +228,7 @@ from Better Who's own code: no Blizzard tooltip code is run for it, and nothing 
 alone, and only while the mouse is on that player, since `Show` would hold a tooltip that is fading out. Read in
 Blizzard's source for both clients (2026-12-26), not seen in game (smoke UNITTIP-14).
 
-**Filling the tooltip again.** With *Only while holding* set to a key, pressing or letting go of it while a player's tooltip is up has the client fill it again: `GameTooltip:RefreshData()`, else `SetUnit` with the unit it shows
+**Filling the tooltip again.** With *Only while holding* set to a key, or with a line that waits for Shift, pressing or letting go of it while a player's tooltip is up has the client fill it again: `GameTooltip:RefreshData()`, else `SetUnit` with the unit it shows
 (`NS.Compat.RefreshUnitTooltip`), from Better Who's own `MODIFIER_STATE_CHANGED` handler. This is Blizzard code run
 from addon code, so it runs under Better Who's taint, and on Retail in combat it may meet secret values. The call is in
 a `pcall`, which hides an error and not taint. Blizzard's source (both clients, 2026-12-26) has
@@ -251,6 +253,39 @@ The client hides every frame named in `UISpecialFrames` on one Escape. While one
 open, Better Who takes the names of its own window, its popup and the party summary out of that list and puts them back when the window
 hides, so Escape closes the window over the cards alone. Only Better Who's own entries are touched. None of the
 frames is protected, so closing one in combat is allowed.
+
+## The game's talent and inspect windows (`modules/TalentLink.lua`, `modules/GearWindow.lua`)
+
+**The block.** On 2026-12-27, on WoW Forever, the owner opened a stored build with a typed script, in the
+game's own talent window. The build showed, and in the next fight an action bar failed: `ADDON_ACTION_BLOCKED`,
+`MultiBar6Button1:SetShown()`. That window's OnShow and OnHide write `showAllButtons` on every action bar, and written
+while addon code runs the field is tainted; the bars read it before they show a button (events-frames-taint-§10).
+
+**The clean way.** The same day the owner clicked a `talentbuild:0:<level>:<build>` link on a frame made from Blizzard's
+`InlineHyperlinkFrameTemplate`. The same build opened, and after the window closed
+`issecurevariable(MultiBar6, "showAllButtons")` answered `true nil`: nothing tainted. The click runs the template's own
+script, `InlineHyperlinkFrame_OnClick`, then `SetItemRef` and the game's link handler, all Blizzard's.
+
+So **See talents** is that link, and Better Who keeps off the click:
+
+- no `SetScript` or `HookScript` for `OnHyperlinkClick`, and no field written on the frame (the click reads
+  `hasIconHyperlinks`, which is not there). `talentlink_click` checks both, and `gearwindow_never_the_games` that no file
+  names the click's script, `PlayerSpellsUtil`, `ShowUIPanel`, `InspectUnit` or `InspectFrame_Show`;
+- the two hover scripts are Better Who's. The template's hand the link to `GameTooltip:SetHyperlink`, and a talent build
+  has no tooltip: the client may raise an error or show an empty one. They run apart from the click;
+- the link is there only for a build this client can read, no older than the trees shown, and outside a fight. Otherwise the
+  words are a button to Better Who's own window. Neither frame is protected, so the two change places in combat freely.
+
+**A modified click** is the game's to handle. With the chat-link key (shift) and a chat box open, the link goes into the
+box, as "See talents" and in the game's pink; with no box open the build opens. The dress-up key (ctrl) finds nothing to
+dress and is expected to open the build too. Whether the server lets that chat link through is not known.
+
+**The inspect window** stays shut. `InspectUnit` from an addon writes `InspectFrame.unit`, which that window's own Talents
+button hands to the talent window: the same problem one step on. **See gear** opens a window of Better Who's own. Its
+picture is a `DressUpModel` frame that Better Who made and calls (`SetUnit`, `Undress`, `TryOn`): no Blizzard Lua runs,
+nothing of Blizzard's is written, and the frame is not protected, so it opens and closes in combat.
+
+Smoke CARD-42 and CARD-43 are the checks in a fight, with the taint log on.
 
 ## Not yet read in source (the card's actions, BW-DOCS)
 

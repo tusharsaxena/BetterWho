@@ -442,6 +442,34 @@ test("popup_scrolls: a popup taller than the screen stops at it and scrolls, fro
     end)
 end))
 
+test("popup_header_stays: on a screen too small for the full card its band stands and the rest scrolls", fresh(function()
+    local key = seeDaegun()
+    Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW, ilvl = 61,
+        items = { [16] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" } })
+    Popup.Show(key)
+    local f = Popup.Frame()
+    local s, body, band = f.scroller, nil, nil
+    -- red under: the header drawn in the scrolled content
+    assertTrue(f.header.host ~= s.content and f.tags.host == s.content)
+    with(f.body, { SetHeight = function(_, v) body = v end }, function()
+        with(f.header, { SetHeight = function(_, v) band = v end }, function()
+            Popup.Show(key)
+            assertEqual(body, band + s.contentH, "one that fits is as high as before")
+            assertEqual(s.view, s.contentH)
+            rawset(f, "GetScale", function() return 1 end)
+            with(M.UIParent, { GetHeight = function() return 400 end, GetWidth = function() return 800 end }, function()
+                Popup.Show(key)
+                -- red under: the view counted with the band, so the last lines never scroll in
+                assertEqual(s.view, body - band)
+                assertTrue(s.view < s.contentH)
+                f.header:__fire("OnMouseWheel", -1)
+                assertTrue(s.scroll:GetVerticalScroll() > 0, "the wheel works over the band too")
+            end)
+            rawset(f, "GetScale", nil)
+        end)
+    end)
+end))
+
 test("popup_stars: the popup's header rates too, a stranger and all, and both cards follow", fresh(function()
     local key = seeDaegun()
     NS.MainWindow.ShowCard(key)

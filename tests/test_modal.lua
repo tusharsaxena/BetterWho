@@ -1,12 +1,13 @@
--- tests/test_modal.lua — modules/Modal.lua and the four windows made from it (BW-MODAL):
--- modules/Interactions.lua, modules/Whereabouts.lua, modules/TalentWindow.lua, modules/StatsWindow.lua. One at a time, over the
+-- tests/test_modal.lua — modules/Modal.lua and the five windows made from it (BW-MODAL):
+-- modules/Interactions.lua, modules/Whereabouts.lua, modules/TalentWindow.lua, modules/StatsWindow.lua and,
+-- in tests/test_gearwindow.lua, modules/GearWindow.lua. One at a time, over the
 -- cards; Escape closes them alone; they follow their person and come down with the addon.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 local Store, CD = NS.Store, NS.CardData
-local I, TW, SW, W = NS.Interactions, NS.TalentWindow, NS.StatsWindow, NS.Whereabouts
+local I, TW, SW, W, GW = NS.Interactions, NS.TalentWindow, NS.StatsWindow, NS.Whereabouts, NS.GearWindow
 local DAY = 86400
 local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 12 })
 local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
@@ -44,12 +45,12 @@ local function fresh(fn)
         Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
-        NS.Statistics = { For = function() return w.stats end, Sheet = function() return w.sheet end, Number = realS.Number, BossCount = realS.BossCount, NONE_TIP = realS.NONE_TIP,
+        NS.Statistics = { For = function() return w.stats end, Sheet = function() return w.sheet end, Number = realS.Number, Config = realS.Config, BossCount = realS.BossCount, NONE_TIP = realS.NONE_TIP,
             Rank = realS.Rank }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
         if w.undo then w.undo() end
-        for _, win in ipairs({ I, TW, SW, W }) do win.Close() end
+        for _, win in ipairs({ I, TW, SW, W, GW }) do win.Close() end
         NS.Popup.Hide()
         NS.Window.Hide()
         NS.Statistics, NS.Talents, M.GameTooltip = realS, realT, realTip
@@ -157,7 +158,8 @@ local function pressLink(id, onPopup)
 end
 
 test("modal_owner: each goes with the card it was opened from, and stays when the other one closes", fresh(function(w)
-    for id, win in pairs({ interactions = I, talents = TW, statistics = SW, whereabouts = W }) do
+    Store.SetInspect(PLAYER, { t = NOW, items = { [16] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" } })
+    for id, win in pairs({ interactions = I, gear = GW, talents = TW, statistics = SW, whereabouts = W }) do
         NS.MainWindow.ShowCard(w.key)
         NS.Popup.Show(w.key)
         pressLink(id)

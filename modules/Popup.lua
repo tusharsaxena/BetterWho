@@ -6,7 +6,7 @@ local _, NS = ...
 -- card's own sections (modules/CardSections.lua over modules/CardData.lua's model); its
 -- buttons are Open in History (which shows the player on the main window's History tab and closes the popup), Whisper,
 -- Invite, Rescan and More. The height follows what is there, up to the
--- screen's: a taller card scrolls with the mouse wheel.
+-- screen's: a taller card scrolls under its header with the mouse wheel.
 --
 -- TWO COLUMNS. The card is P.WIDE wide, the gear on one line across it and the other sections two abreast under it,
 -- each in a place of its own once the player is inspected (modules/CardSections.lua, THE ROWS); a stranger's is
@@ -51,7 +51,7 @@ local Popup = NS.Popup
 local L, C = NS.L, NS.Constants
 local CD, CV, CS = NS.CardData, NS.CardView, NS.CardSections
 local P = C.POPUP
-local MARGIN, BODY_MIN = 20, 160   -- kept free above and under a scrolling popup; the least its body is cut to
+local MARGIN, BODY_MIN = 20, 160   -- kept free above and under a scrolling popup; the least the part that scrolls is cut to
 local SHORT_FORM = { invite = true }   -- the actions a stranger's popup leaves out
 
 local frame, shownKey   -- built on the first Show; the person it shows
@@ -97,7 +97,7 @@ local function buildBody(f)
     body:SetPoint("TOPRIGHT", f.top, "TOPRIGHT", 0, 0)
     body:SetHeight(1)
     f.body, f.scroller = body, CV.Scroller(body)
-    CS.Build(f, f.scroller.content, { owner = Popup,
+    CS.Build(f, body, { owner = Popup,
         actions = { "open", "whisper", "invite", "rescan", "more" }, shortForm = SHORT_FORM,
         key = function() return shownKey end, onOpen = openInHistory })
     f.note, f.actions = f.sections.note, f.sections.actions
@@ -130,7 +130,7 @@ local function build()
     return f
 end
 
--- The tallest the body may be on this screen, under `chrome` of title bar, strip and edges.
+-- The tallest the part that scrolls may be on this screen, under `chrome` of title bar, strip, edges and header.
 local function maxBody(chrome)
     local _, h = spot.Screen()
     return h and math.max(BODY_MIN, h - 2 * MARGIN - chrome) or math.huge
@@ -151,12 +151,12 @@ function paint()
         f.paintedKey = shownKey
         s:ScrollTo(0)
     end
-    local whole = CS.Paint(f, shownKey, model, shownWidth - 2, wide)
-    local view = math.min(whole, maxBody(chrome))
-    s.scroll:EnableMouseWheel(whole > view)
-    f.body:SetHeight(view)
+    local whole, top = CS.Paint(f, shownKey, model, shownWidth - 2, wide)
+    local view = math.min(whole, maxBody(chrome + top))
+    s:EnableWheel(whole > view)
+    f.body:SetHeight(top + view)
     s:SetContentHeight(whole, view)
-    shownHeight = chrome + view
+    shownHeight = chrome + top + view
     f:SetHeight(shownHeight)
     -- kept on the screen; one being dragged is saved where it is dropped
     if shownShape > was and not f.dragging and Popup.IsShown() then spot.Apply(shownHeight, shownWidth) end

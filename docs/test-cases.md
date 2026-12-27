@@ -656,7 +656,7 @@ Total.
 - searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
 - searchtab_paint_state: one paint builds the runner's state once, on the start page and over results
 
-### test_card.lua (45)
+### test_card.lua (46)
 
 - card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
 - card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
@@ -698,13 +698,14 @@ Total.
 - card_pvp_statistics: battlegrounds in PvP, and the honorable kills once, the inspect's first
 - card_talents_reader: NS.Talents' split and trees come first, and give See talents
 - card_header_top: the class mark's top is level with the top of the name's capitals
+- card_header_stays: the colored band stands over the scrolling part, which starts under it
 - card_pop_out: the header's button opens the popup for the same person
 - card_stars: a click in the header rates at once and repaints, on the last star it clears
 - card_stars_note: rating someone leaves the note being typed alone
 - card_stars_height: the header holds the stars under the guild, or in its place with none, and never cuts the mark
 - card_role_tag: an automatic tag says where it came from and that it stays off, a typed one keeps its words
 
-### test_popup.lua (18)
+### test_popup.lua (19)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -723,6 +724,7 @@ Total.
 - popup_open_full: Open in History shows the card over a folded window and an open search builder
 - popup_same_sections: both cards show the same sections, in the same order down each column
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
+- popup_header_stays: on a screen too small for the full card its band stands and the rest scrolls
 - popup_stars: the popup's header rates too, a stranger and all, and both cards follow
 
 ### test_fullcard.lua (19)
@@ -787,6 +789,28 @@ Total.
 - facts_places: every boss the client counts belongs to one place, and none to two
 - facts_compat: the item's kind and your item level, plain or nothing
 
+### test_gearwindow.lua (8)
+
+- gearwindow_slots: every slot in the place the game's window gives it, with its item's name, slot and level
+- gearwindow_own: someone who is not there: the player's own character in their items, and it says so
+- gearwindow_near: while the client draws them the picture is them, and it follows the target
+- gearwindow_late: an item the client does not hold is asked for, and put on when it comes
+- gearwindow_no_model: without a model the window has the level and the date, and says nothing of a picture
+- gearwindow_link: See gear on both cards opens it for stored gear, in combat too, and it goes with its card
+- gearwindow_worlds: test mode's sample wears it on the player's character, and a simulation never draws a stranger
+- gearwindow_never_the_games: no file calls the game's inspect or talent window, or opens a panel of the game's
+
+### test_talentlink.lua (8)
+
+- talentlink_text: with a build kept, See talents is the game's own link to it, on both cards
+- talentlink_click: no code of the addon is on the link's click, and nothing is written on its frame
+- talentlink_hover: the link lights up and says what it does, in place of the template's own tooltip
+- talentlink_fallback: without a build the game would open, the words are the button to Better Who's own window
+- talentlink_no_template: a client without the template keeps the button, and is asked once
+- talentlink_older: a build older than the trees on the card is not the one opened
+- talentlink_combat: a fight puts the button there and its end the link, on a card already open
+- talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down
+
 ### test_unittip.lua (42)
 
 - unittip_known: every line in the mockup's order, under a spacer
@@ -814,7 +838,7 @@ Total.
 - unittip_order: the player's own order, and a heading again for a line dragged away from its section
 - unittip_shift: lines that wait for Shift are counted, and a press shows them
 - unittip_late_section: a late line of another section brings its heading, one of the same section does not
-- unittip_header: Loot History's header, a hairline and a title two points larger
+- unittip_header: the one header of our tooltip blocks opens it, the stars at its right, nothing made for it
 - tiplines: the stored order and choices, laid over the catalog
 - tiplines: a drag and a choice are one write each, and a line this client lacks keeps its neighbor
 - unittip_note_cut: a long note is cut by letters, never inside one
@@ -1082,7 +1106,7 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (23)
+### test_sim.lua (24)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -1098,6 +1122,7 @@ Total.
 - testsim_party: a dungeon run ends in the party summary, through the real engine
 - testsim_party_waits: a real group's summary held as a session starts is shown once it stops
 - testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
+- testsim_tooltip: every line can be seen in the dungeon run, and Shift fills the sample again
 - testsim_talent_source: a tree is its own group on WoW Forever, its own currency or hero tree on Retail
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
 - testsim_purge_refused: Purge history refuses while a session runs
@@ -1311,7 +1336,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (28)
+### test_skin_switch.lua (30)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -1327,6 +1352,8 @@ Total.
 - skin switch: the interactions window changes with the Scope ignored
 - skin switch: the whereabouts window changes
 - skin switch: the whereabouts window changes with the Scope ignored
+- skin switch: the gear window changes
+- skin switch: the gear window changes with the Scope ignored
 - skin switch: the talents window changes
 - skin switch: the talents window changes with the Scope ignored
 - skin switch: the statistics window changes
@@ -1398,11 +1425,13 @@ Total.
 | test_searchbuilder.lua | 19 |
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 23 |
-| test_card.lua | 45 |
-| test_popup.lua | 18 |
+| test_card.lua | 46 |
+| test_popup.lua | 19 |
 | test_fullcard.lua | 19 |
 | test_modal.lua | 17 |
 | test_personfacts.lua | 17 |
+| test_gearwindow.lua | 8 |
+| test_talentlink.lua | 8 |
 | test_unittip.lua | 42 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 10 |
@@ -1416,7 +1445,7 @@ Total.
 | test_tips.lua | 13 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 23 |
+| test_sim.lua | 24 |
 | test_testdata.lua | 36 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
@@ -1433,9 +1462,9 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 28 |
+| test_skin_switch.lua | 30 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1128** |
+| **Total** | **1149** |

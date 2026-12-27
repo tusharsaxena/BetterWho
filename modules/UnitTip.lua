@@ -55,8 +55,6 @@ UnitTip.CACHE_MAX = 200   -- people whose lines are kept at once
 UnitTip.NOTE_MAX = 60     -- letters of the note shown
 local DAY = 86400
 local STAR_SIZE, ICON_SIZE = 12, 14
--- The header's hairline and how much larger than the tooltip's body its title is: Loot History's (its Holdings header).
-local RULE, TITLE_MORE = { token = "divider", inset = 8 }, 2
 
 local TB = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
 local block = TB and TB.NewBlock({ name = addonName .. ".Unit", owner = addonName, perf = NS.Perf, perfKey = "unitTip" })
@@ -306,7 +304,7 @@ end
 
 local HEADING = { pve = L["PvE"], pvp = L["PvP"], character = L["Character"] }
 
--- What the block can say of a person: { stars, lines = { { id, section, shift, rows } } in the player's order, more = how
+-- What the block can say of a person: { stars (nil for none), lines = { { id, section, shift, rows } } in the player's order, more = how
 -- many of them wait for Shift }, or false for nothing at all.
 local function gather(key, p, cfg, now)
     local Store = NS.Store
@@ -315,7 +313,9 @@ local function gather(key, p, cfg, now)
     local open = p.groups and p.groups[#p.groups]
     if open and not open.stop then start = math.min(start, open.start) end
     local c = { key = key, p = p, now = now, before = { cutoff = start - Store.ENCOUNTER, t = t, zone = zone } }
-    local out = { stars = cfg.rating and NS.Stars.Text(Store.RatingOf(p), STAR_SIZE) or "", lines = {}, more = 0 }
+    local out = { lines = {}, more = 0 }
+    local stars = cfg.rating and NS.Stars.Text(Store.RatingOf(p), STAR_SIZE) or ""
+    if stars ~= "" then out.stars = stars end
     for _, id in ipairs(NS.TipLines.Shown(cfg)) do
         local when = NS.TipLines.When(id, cfg)
         local rows = when ~= "never" and LINES[id](c)
@@ -326,7 +326,7 @@ local function gather(key, p, cfg, now)
             if shift then out.more = out.more + 1 end
         end
     end
-    return (out.lines[1] or out.stars ~= "") and out
+    return (out.lines[1] or out.stars) and out
 end
 
 -- Put `lines` on `rows`, each under its section's heading where the one before (`last`, first) stands under another; those
@@ -347,9 +347,9 @@ end
 
 local function moreRow(n) return { left = L["Hold Shift for %d more"]:format(n), lt = "gtip.muted" } end
 
--- The block's rows: a spacer, the header, the lines, and what Shift would add.
+-- The block's rows under its header: the lines, and what Shift would add.
 local function build(got, withShift)
-    local rows = { { left = " " }, { left = NS.Constants.BRAND_SHORT, right = got.stars ~= "" and got.stars or nil, lt = "gtip.title" } }
+    local rows = {}
     lay(rows, got.lines, withShift, nil)
     if got.more > 0 and not withShift then rows[#rows + 1] = moreRow(got.more) end
     return rows
@@ -393,7 +393,7 @@ local function rowsOf(entry)
     return entry.plain, false
 end
 
-local addNews   -- the drawing's, below
+local addNews           -- the drawing's, below
 
 local ev = NS.NewBusTarget()
 if ev then
@@ -424,8 +424,6 @@ local function personOf(tip, data)
     if not p or (guid and p.guid and p.guid ~= guid) then return nil end
     return key, p
 end
-
-local function titleSize(size) return size + TITLE_MORE end
 
 -- [tooltip] = the block on it: `rows`, those it was made of last, `has`, the ids of its lines, `section`, the heading its
 -- last one stands under, and `last`, how many lines the tooltip had once they were on.
@@ -476,13 +474,6 @@ local function addMissing(tip, on, got, rows, full)
     return true
 end
 
--- THE HEADER, on the lines from `first`: the hairline over the block and the title larger than the body. All of its
--- drawing is here, for LibKa0s' shared tooltip header to take its place.
-local function paintHeader(tip, first)
-    block:Separator(tip, first, RULE)
-    block:LineFont(tip, TB.LeftLine(tip, first + 1), "header", titleSize)
-end
-
 local function draw(tip, data, cfg)
     local key, p = personOf(tip, data)
     if not key then return false end
@@ -491,12 +482,12 @@ local function draw(tip, data, cfg)
     if not rows then return false end
     local on = drawnOn(tip, key)
     if on then return addMissing(tip, on, entry.got, rows, full) end
-    local first = block:AppendRows(tip, rows)
-    if not first then return false end
+    -- the header every tooltip block of ours has, LibKa0s' own; with stars alone nothing follows it
+    if not block:Header(tip, NS.Constants.BRAND_SHORT, entry.got.stars) then return false end
+    if rows[1] then block:AppendRows(tip, rows) end
     block:Mark(tip, key)
     noteDrawn(tip, rows, entry.got, full, nil)
     counters.drawn = counters.drawn + 1
-    if type(first) == "number" then paintHeader(tip, first) end
     return true
 end
 
@@ -540,11 +531,14 @@ local function keyMatters(cfg, pressed, key, p)
     return got.more > 0 and (cfg.modifier == "none" or NS.Compat.ModifierDown(cfg.modifier))
 end
 
+local sample, sampleOf   -- the simulator's sample tooltip (below), and the GUID it is about
+
 -- The key the block or some of its lines wait for went down or up while a player's tooltip is up: the client fills it
 -- again, and the hook above adds what belongs there now.
 NS.addon.OnTipModifier = function(_, _, pressed)
     local cfg = config()
     if not block or not switchedOn(cfg) then return end
+    if sample and sample:IsShown() then UnitTip.ShowSample(sampleOf) end   -- filled again, as the client fills the game's own
     pressed = not NS.Compat.IsSecret(pressed) and type(pressed) == "string" and pressed:sub(2):lower() or nil
     if not pressed or pressed ~= "shift" and pressed ~= cfg.modifier then return end
     local tip = GameTooltip
@@ -575,8 +569,6 @@ end
 
 -- ── the simulator's sample ───────────────────────────────────────────────────────────────────
 
-local sample
-
 --- Show a tooltip of our own over the Better Who window, filled as the game fills one for the stored person
 --- `guid` names, with the block under it by the same path a real hover takes. Answers whether the block was
 --- added (the settings may have it off), or nil for nobody.
@@ -594,6 +586,7 @@ function UnitTip.ShowSample(guid)
     sample:SetText(v.name, NS.Compat.ClassColor(v.classToken))
     if v.guild then sample:AddLine("<" .. v.guild .. ">", NS.SkinColor("gtip.title")) end
     sample:AddLine(v.line, NS.SkinColor("gtip.value"))
+    sampleOf = guid
     local added = UnitTip.OnUnit(sample, { guid = guid })
     sample:Show()
     return added

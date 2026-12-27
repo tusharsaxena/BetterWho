@@ -94,6 +94,8 @@ TD.ZONES = {
 TD.BUSY_ZONES = 6
 TD.DUNGEON = "The Deadmines"
 TD.DUNGEON_SUB = "Ironclad Cove"
+TD.DUNGEON_MAP = 36     -- its map, the same on both clients
+TD.OWN_ILVL = { retail = 240, forever = 58 }   -- what you wear yourself in a simulation, for the lines that compare with you
 TD.OTHER_DUNGEON = "Stratholme"
 TD.DIFFICULTY = "Normal"
 TD.PARTY_SECS = 72 * 60   -- how long the party summary's sample group was together

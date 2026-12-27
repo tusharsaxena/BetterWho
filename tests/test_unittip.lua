@@ -622,23 +622,40 @@ test("unittip_late_section: a late line of another section brings its heading, o
     assertEqual(linesOf(tip):sub(-14), "50%\n“Fine”")
 end))
 
-test("unittip_header: Loot History's header, a hairline and a title two points larger", fresh(function(tip)
+test("unittip_header: the one header of our tooltip blocks opens it, the stars at its right, nothing made for it", fresh(function(tip, cfg)
     sighting(T0 - 2 * DAY, "Durotar")
-    M.BWFakeTipTextLeft2 = nil
-    local lineFont, separator
+    Store.SetRating(KEY, 4)
     local lib = M.LibStub("LibKa0s-TooltipBlock-1.0")
-    local block = lib.NewBlock({ name = "probe" })
-    local meta = getmetatable(block).__index
-    local realFont, realRule = meta.LineFont, meta.Separator
-    meta.LineFont = function(_, _, fs, role, size) lineFont = { fs, role, size(12) } end
-    meta.Separator = function(_, _, n, rule) separator = { n, rule.token, rule.inset } end
-    local ok, err = pcall(hover, tip)
-    meta.LineFont, meta.Separator = realFont, realRule
+    local meta = getmetatable(lib.NewBlock({ name = "probe" })).__index
+    local real, calls, opened = meta.Header, 0, nil
+    meta.Header = function(b, at, title, right, opts)
+        local first, line = real(b, at, title, right, opts)
+        calls, opened = calls + 1, { title = title, right = right, opts = opts, first = first, line = line }
+        return first, line
+    end
+    local ok, err = pcall(function()
+        local text = hover(tip)
+        -- red under: a spacer, a title and a rule drawn by this file, in a size and a color of its own
+        assertEqual(calls, 1)
+        assertEqual(opened.title, NS.Constants.BRAND_SHORT)
+        assertTrue(type(opened.right) == "string" and opened.right ~= "", "the stars")
+        assertEqual(opened.opts, nil, "the library's own line, size and colors")
+        assertEqual(opened.line, opened.first + 1, "the title under its line")
+        assertEqual(text, " \nBetter Who|*****\nLast seen|Durotar, 2 d ago · 1×")
+        cfg.when = { seen = "never" }
+        UnitTip.ApplySettings()
+        -- red under: no block for someone with stars alone, or a header over nothing without them
+        assertEqual(hover(tip), " \nBetter Who|*****")
+        cfg.rating = false
+        UnitTip.ApplySettings()
+        assertEqual(hover(tip), "")
+        cfg.when = {}
+        UnitTip.ApplySettings()
+        hover(tip)
+        assertEqual(opened.right, nil, "no empty right side")
+    end)
+    meta.Header = real
     if not ok then error(err, 0) end
-    -- red under: the old gold line over a title in the body's size
-    assertEqual(table.concat(separator, ","), "1,divider,8")
-    assertEqual(lineFont[2] .. lineFont[3], "header14")
-    assertTrue(lineFont[1] == M.BWFakeTipTextLeft2, "the title's own string")
 end))
 
 test("tiplines: the stored order and choices, laid over the catalog", fresh(function(_, cfg)

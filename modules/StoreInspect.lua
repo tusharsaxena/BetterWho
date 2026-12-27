@@ -12,6 +12,7 @@ local _, NS = ...
 -- `ranks`, each talent's rank (modules/Talents.lua), comes a few frames after the trees: a read without them
 -- keeps the last ones only while the split and the loadout string are still the same, since they would show
 -- another build. The same split alone does not prove the same build, so they keep their own date, `ranksT`.
+-- `talentsT` is when the loadout string was read: a card opens it only while it is no older than the trees it shows.
 -- `treesT` and `pvp.t` are when each was read, so the card can say that it is older than the gear.
 --
 -- ANOTHER CHARACTER. A name can pass to someone else. An inspect keeps the GUID it was read from (`guid`), and a
@@ -148,6 +149,14 @@ function parts.isAnother(read, guid)
     return read ~= nil and read.guid ~= nil and guid ~= nil and read.guid ~= guid
 end
 
+-- A read's loadout string and when it was read, else, for a read in pieces (`partial`), the one known before.
+local function loadoutOf(data, ins, old, partial)
+    local text = plainText(data.talents)
+    if text then return text, ins.t end
+    if partial and ins.spec == old.spec then return old.talents, old.talentsT end
+    return nil
+end
+
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
 -- when this read has no answer and either read was incomplete (the client had not sent it all yet); its
 -- trees and PvP figures, each kept whenever this read has none (A PARTIAL READ). The old talents and trees
@@ -155,13 +164,13 @@ end
 local function newInspect(data, t, items, old)
     local slots, partial = mergeSlots(data, items, old.items or {})
     local ins = { t = t, ilvl = plainNumber(data.ilvl), items = items, slots = slots, partial = partial,
-        spec = plainNumber(data.spec), talents = plainText(data.talents), trees = plainTrees(data.trees),
+        spec = plainNumber(data.spec), trees = plainTrees(data.trees),
         pvp = plainPvP(data.pvp, t) or old.pvp }
     if ins.trees then ins.treesT = t end
     if partial or old.partial then
         ins.ilvl, ins.spec = ins.ilvl or old.ilvl, ins.spec or old.spec
-        if ins.spec == old.spec then ins.talents = ins.talents or old.talents end
     end
+    ins.talents, ins.talentsT = loadoutOf(data, ins, old, partial or old.partial)
     if not ins.trees and ins.spec == old.spec then ins.trees, ins.treesT = old.trees, old.treesT end
     ins.ranks, ins.ranksT = ranksOf(data, ins, old)
     if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
@@ -190,7 +199,7 @@ end
 
 --- Store an inspect of the player `who` describes (Compat.UnitPlayer's shape: name, realm?, guid?,
 --- level?, class?, race?, sex?, title?, guild?, guildRank?, faction?, mplus?) as their `inspect` = { t, ilvl,
---- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, trees = {{ name,
+--- items = {[slot] = link}, slots = {[slot] = "item"|"empty"|"pending"}, spec, talents, talentsT, trees = {{ name,
 --- icon, points }}, treesT, ranks, ranksT, pvp = { honor, kills, ratings, t }, nearby, guid, level }, replacing the last one, except that a
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and

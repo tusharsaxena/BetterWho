@@ -7,7 +7,7 @@ local addonName, NS = ...
 -- which builds it on the first ShowCard and repaints it on every paint while it shows,
 -- NS.MSG.PERSON_UPDATED for its person included (modules/MainWindow.lua).
 --
--- A card taller than the pane scrolls with the mouse wheel (CardView.Scroller).
+-- A card taller than the pane scrolls under its header with the mouse wheel (CardView.Scroller).
 --
 -- THE NOTE is modules/CardView.lua's (its header says when a draft is saved). A click on one of the header's
 -- stars rates the player at once (NS.Store.SetRating, through modules/CardSections.lua).
@@ -45,11 +45,13 @@ local trim = NS.Shared.Trim
 -- ── the actions (each from a click) ─────────────────────────────────────────────────────────
 
 --- The unit token the person `key` is right now (the target, focus, mouseover or a group member),
---- or nil.
+--- or nil. With `lasting`, never the mouseover, which is another's the moment the mouse moves.
 --- @param key string
+--- @param lasting boolean|nil
 --- @return string|nil
-function Card.UnitFor(key)
-    local units = { "target", "focus", "mouseover" }
+function Card.UnitFor(key, lasting)
+    local units = { "target", "focus" }
+    if not lasting then units[3] = "mouseover" end
     for _, u in ipairs(NS.Compat.GroupUnits()) do units[#units + 1] = u end
     for _, unit in ipairs(units) do
         local who = NS.Compat.UnitPlayer(unit)
@@ -363,7 +365,7 @@ function Card.Build(host)
     card.scroller = CV.Scroller(host)
     card.scroll, card.content = card.scroller.scroll, card.scroller.content
     card.content:SetWidth(NS.Constants.WINDOW.CARD_W)
-    CS.Build(card, card.content, { owner = NS.Window, actions = { "whisper", "invite", "friend", "rescan", "more" },
+    CS.Build(card, host, { owner = NS.Window, actions = { "whisper", "invite", "friend", "rescan", "more" },
         key = function() return card.key end, onPopOut = function(key) NS.Popup.Show(key) end })
     buildAddTag(card)
     host.card = card
@@ -387,7 +389,7 @@ function Card.Show(host, key)
     end
     card.key = key
     card.scroll:Show()
-    card.scroller:SetContentHeight(CS.Paint(card, key, CD.Build(key), bodyWidth(card)))
+    card.scroller:SetContentHeight((CS.Paint(card, key, CD.Build(key), bodyWidth(card))))
 end
 
 --- Take the built card down (no person picked: something else has its place). Nothing when it is down.
@@ -398,6 +400,7 @@ function Card.Hide(host)
     CV.LeaveNote(card.sections.note)
     resetTagLine(card)
     card.key = nil
+    card.header:Hide()
     card.scroll:Hide()
 end
 

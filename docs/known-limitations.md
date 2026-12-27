@@ -195,6 +195,12 @@ spill rule).
   says `hook=none`).
 - Someone new has the lines there are but no *Last seen*. Lines that come while the tooltip is up are added under the
   block; in combat, or with another addon's lines under it, they wait for the next time the tooltip is filled.
+- The item level's color compares with the players of the same level you inspected, so it says how someone stands among them and
+  not in the game. It is white while there are fewer than 20.
+- *Gear gaps* looks at enchants only on someone inspected at the level cap (60 on WoW Forever), and only in the slots the game's data says take
+  one (`defaults/Facts.lua` names the sources). An item that had not loaded counts as neither.
+- *Bosses in this dungeon* shows only where the client's own data ties a boss's statistic to the place. Elsewhere it is left out.
+- Under *Hold Shift*, the number on a tooltip that is already up stays until it is filled again.
 - An encounter (builder's calls) ends after five minutes without a sighting. A nameplate that stays up counts as being
   seen. With nameplates off, someone who stands by unnoticed for longer than that reads as last seen when the mouse,
   the target or the group last found them. A `/reload` picks the encounter up from the kept sightings, so then someone
@@ -256,6 +262,16 @@ spill rule).
 - A section's line and a talent's or profession's bar are sized in screen pixels when they are painted or shown
   (`NS.UI.Rule`, `NS.UI.WholePixels`). After a change of the game's own UI scale an open window keeps the old size until it is
   painted again or reopened: Better Who listens to no scale event.
+- The gear window (feedback 5, `modules/GearWindow.lua`): the client draws another player only while they are near, so
+  for everyone else the picture is your own character, with your race and face, in their items, and it says so. It
+  shows the items as they are, not a changed look the other player chose. The neck, the rings, the trinkets and WoW
+  Forever's ranged weapon are listed but not on the picture. The picture follows your target and focus and your group; someone
+  who walks away without either changing stays on it until the window is painted again. An item no longer in the game
+  keeps its name and has no level. A simulation never shows another player's own picture.
+- See talents (feedback 5, `modules/TalentLink.lua`) opens the game's own talent window only for a stored build of the
+  version this client reads, read with or after the points on the card, and outside a fight. In a fight, in test mode, after a patch
+  that changes the format, and for someone last inspected before this version it opens Better Who's own window instead.
+  The game's window does not close with the card, and Better Who cannot tell when it is open.
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
   search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
   Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
@@ -269,7 +285,7 @@ spill rule).
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
   hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections
-  but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel. Opened
+  but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel under its header. Opened
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
   four switches (`hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) are the Hooks

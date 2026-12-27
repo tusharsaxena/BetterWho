@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1128%2F1128_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1149%2F1149_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -78,7 +78,7 @@ Click any player to see their card on the right. It starts with who they are, ti
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
 many times you've grouped. Below that come the gear, item level, talents, professions, statistics, dungeon and
 raid boss kills, and PvP figures from your last inspect, where they've been, and the groups, whispers, invites,
-trades and duels you shared. **See talents** opens their talent trees, and **See all** every statistic
+trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic
 (gold, kills, boss kills and more), every place you saw them or everything you did together. Figures
 kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
 score if you run that addon. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
@@ -98,8 +98,8 @@ turns it off for some kinds of group, or swaps it for a small notice.
 ### In the game's tooltip
 
 Point at a player and the game's own tooltip also shows what Better Who has on them: your stars, tags and note, when you
-last grouped, where you last saw them, and their gear and talents. The **Tooltip** page picks the lines, or shows them only
-while you hold a key.
+last grouped, where you last saw them, their class, talents and item level, and their boss kills and PvP. The **Tooltip** page
+puts the lines in your order and shows each one always, only while you hold Shift, or never.
 
 ### Guilds
 

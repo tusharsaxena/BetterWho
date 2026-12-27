@@ -51,8 +51,8 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   (`modules/CardView.lua`) and the sections they share (`modules/CardSections.lua`), the window card
   (`modules/Card.lua`), the full card (`modules/Popup.lua`), its ways in (`modules/Hooks.lua`:
   shift-click, the player menus, Retail's applicants) and the windows a card's links open
-  (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `TalentWindow.lua`,
-  `StatsWindow.lua`).
+  (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `GearWindow.lua`, `TalentWindow.lua`,
+  `StatsWindow.lua`), or that the game opens (`modules/TalentLink.lua`).
 - **The other tabs:** History (`modules/HistoryTab.lua` over `modules/HistoryView.lua`), Insights
   (`modules/InsightsTab.lua` over `modules/Insights.lua`, with `modules/Heatmap.lua`), the filter bar both
   draw (`modules/FilterBar.lua`, its long menus cut by `modules/LetterMenu.lua`), and Guilds
@@ -92,7 +92,7 @@ printed example names `/bwho`. Verbs and the claim: [slash-dispatch.md](slash-di
 
 The `NS.FEATURE_EVENTS` rows (an event two modules hear is shared through the
 dispatcher): `PLAYER_REGEN_DISABLED` (combat stops a simulation and ends test mode; with `PLAYER_REGEN_ENABLED`, the two edges
-the History, Insights and Guilds tabs' large reads wait between, `modules/Reads.lua`); the sighting
+the History, Insights and Guilds tabs' large reads wait between, `modules/Reads.lua`, and See talents changes at, `modules/TalentLink.lua`); the gear window's `PLAYER_TARGET_CHANGED` and `ITEM_DATA_LOAD_RESULT` (`modules/GearWindow.lua`); the sighting
 sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMOVED`, `PLAYER_TARGET_CHANGED`,
 `UPDATE_MOUSEOVER_UNIT`, `GROUP_ROSTER_UPDATE`, `INSPECT_READY`, `PLAYER_LOGOUT`); groups with you in
 `modules/Groups.lua` (`GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`,
@@ -100,7 +100,7 @@ sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMO
 `PARTY_INVITE_REQUEST`, `CHAT_MSG_SYSTEM`, `TRADE_SHOW`, `DUEL_REQUESTED`, `DUEL_TO_THE_DEATH_REQUESTED`); the party summary's in `modules/PartyRun.lua` (the run is complete: `LFG_COMPLETION_REWARD`,
 `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE`; a boss died: `ENCOUNTER_END`, `BOSS_KILL`; and
 `PLAYER_ENTERING_WORLD`, `PLAYER_ROLES_ASSIGNED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST`,
-`PLAYER_LOGOUT`, which `modules/PartySummary.lua` hears too); the unit tooltip's modifier key, `MODIFIER_STATE_CHANGED` (`modules/UnitTip.lua`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
+`PLAYER_LOGOUT`, which `modules/PartySummary.lua` hears too); the unit tooltip's modifier key, `MODIFIER_STATE_CHANGED`, and the place you enter (`modules/UnitTip.lua`); the inspect cache in `modules/Inspect.lua` (`INSPECT_READY`, `INSPECT_HONOR_UPDATE`,
 `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`, `PLAYER_REGEN_ENABLED`); what sets off an automatic inspect, in
 `modules/InspectWhen.lua` (`PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `PLAYER_REGEN_ENABLED`, `READY_CHECK`,
 `ENCOUNTER_END`, `BOSS_KILL`, the three run-complete events, `TRADE_SHOW`, `DUEL_REQUESTED`); the statistics read in `modules/InspectStats.lua`
@@ -121,6 +121,8 @@ touch of Blizzard's interface but two, named under the list, is a post-hook or a
 call into Blizzard code that writes Blizzard state (events-frames-taint-§10):
 
 - the inspect cache's `hooksecurefunc("NotifyInspect")` (its spacing);
+- the game's talent window is opened only by a click on a link of Blizzard's own template, with no code of this addon on
+  that click, and its inspect window never: opened by an addon, either can block the action bars ([taint.md](taint.md));
 - the contacts' `hooksecurefunc("StartDuel")` (whom the player asked);
 - the statistics read's `hooksecurefunc` on the achievement comparison's two calls (whose answer it is),
   and no comparison while an achievement or statistics window is open;
@@ -188,7 +190,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 on 2026-12-26) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`, `core/CompatTooltip.lua` and `core/CompatContact.lua` hold more than three function members |
+| `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`, `core/CompatTooltip.lua`, `core/CompatContact.lua` and `core/CompatModel.lua` hold more than three function members |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | Clients includes Forever; the probes for PvP figures, titles, statistics, boss kills the client hides, each talent's rank, the unit tooltip, group roles, a finished run, a boss kill and the order of the talent trees are unanswered (BW-PROBES) |
 | `message-bus.md` | Present | Seven messages, under the trigger's ten; the execution plan names this file (BW-DOCS), and it holds each message's sender, payload and receivers, which the hub only summarizes |

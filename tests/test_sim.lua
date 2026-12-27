@@ -342,6 +342,68 @@ test("testsim_inspect: the tank's inspect brings talents, PvP figures and statis
     assertEqual(NS.InspectStats.Counters().queued, 0)
 end))
 
+test("testsim_tooltip: every line can be seen in the dungeon run, and Shift fills the sample again", session(function()
+    local cfg = NS.db.profile.tooltip
+    local was, names = cfg.when, NS.Compat.StatisticName
+    NS.Compat.StatisticName = function(id) return ("Boss %d kills (Place %d)"):format(id, id) end
+    assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
+    local function play(untilOp)
+        for _ = 1, 30 do
+            local s = NS.Sim:Step()
+            for _ = 1, 4 do
+                table.sort(M.__timers, function(a, b) return (a.delay or 0) < (b.delay or 0) end)
+                M.__fireTimers()
+            end
+            if not s or s.op == untilOp then return end
+        end
+    end
+    play("readyCheck")
+    local p = NS.SimHost.World().people[5]
+    local w = NS.TestData.Who(p)
+    local key = Store.Key(w.name, w.realm)
+    -- red under: the place without its map, or your own item level read from the client
+    local here = NS.PersonFacts.Here(key)
+    assertEqual(here and here.place, T.forever and NS.TestData.DUNGEON or nil, "Retail counts no boss there")
+    assertEqual(NS.PersonFacts.Against(key).yours, NS.TestData.OWN_ILVL[NS.SAMPLE_CLIENT])
+    play("hover")
+    cfg.when = {}
+    for _, line in ipairs(NS.TipLines.CATALOG) do cfg.when[line.id] = "always" end
+    cfg.when.quests = "shift"
+    NS.UnitTip.ApplySettings()
+    local tip
+    local onUnit = NS.UnitTip.OnUnit
+    NS.UnitTip.OnUnit = function(t, data) tip = t return onUnit(t, data) end
+    NS.UnitTip.ShowSample(p.guid)
+    NS.UnitTip.OnUnit = onUnit
+    local lines = {}
+    local add, double, set, isShown = tip.AddLine, tip.AddDoubleLine, tip.SetText, tip.IsShown
+    tip.SetText = function() lines = {} M.LibStub("LibKa0s-TooltipBlock-1.0").__clearTip(tip) end   -- the client clears it
+    tip.AddLine = function(_, left) lines[#lines + 1] = left end
+    tip.AddDoubleLine = function(_, left, right) lines[#lines + 1] = left .. "|" .. right end
+    tip.IsShown = function() return true end
+    local shift = false
+    local real = M.IsShiftKeyDown
+    M.IsShiftKeyDown = function() return shift end
+    local ok, err = pcall(function()
+        NS.UnitTip.ShowSample(p.guid)
+        local text = table.concat(lines, "\n")
+        for _, words in ipairs({ "Item level", "Grouped", "PvE", "PvP", "Battlegrounds|", "Professions|", "Against yours|",
+            "Total kills|", "Total gold acquired|", "Inspected|" }) do
+            assertTrue(text:find(words, 1, true) ~= nil, words .. " in " .. text)
+        end
+        assertTrue(text:find("Hold Shift for 1 more", 1, true) ~= nil and not text:find("Quests", 1, true))
+        shift = true
+        NS.addon:OnTipModifier("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+        -- red under: a sample tooltip that Shift does nothing to
+        assertTrue(table.concat(lines, "\n"):find("Quests completed|", 1, true) ~= nil)
+    end)
+    tip.AddLine, tip.AddDoubleLine, tip.SetText, tip.IsShown = add, double, set, isShown
+    M.IsShiftKeyDown, cfg.when, NS.Compat.StatisticName = real, was, names
+    NS.UnitTip.ApplySettings()
+    NS.Sim:Stop()
+    if not ok then error(err, 0) end
+end))
+
 test("testsim_talent_source: a tree is its own group on WoW Forever, its own currency or hero tree on Retail", session(function()
     assertTrue(NS.Sim:Start({ scenario = "world" }), "started")
     local w = NS.SimHost.World()

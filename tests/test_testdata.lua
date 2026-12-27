@@ -731,7 +731,7 @@ end))
 
 test("testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it", fresh(function()
     local function each(fn)
-        for _, id in ipairs({ "Interactions", "TalentWindow", "StatsWindow" }) do fn(NS[id], id) end
+        for _, id in ipairs({ "Interactions", "GearWindow", "TalentWindow", "StatsWindow" }) do fn(NS[id], id) end
     end
     NS.ToggleTestMode()
     local sample

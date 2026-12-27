@@ -3,8 +3,8 @@ local _, NS = ...
 -- (modules/Popup.lua) are both drawn from, through modules/CardSections.lua: the header (the class-colored
 -- band and mark, the name, the identity line, the guild, the stars), the tag chips, the four figures, the gear grid,
 -- the talents, the whereabouts lines and the note. They draw modules/CardData.lua's model. The windows
--- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, ModalList.lua) use the small ones: Text,
--- BuildSection, PaintPairs, ItemTip, Scroller; modules/SavedDetail.lua uses FigureBox.
+-- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, GearWindow.lua, ModalList.lua) use the small ones: Text,
+-- BuildSection, PaintPairs, ItemTip, Scroller, the gear cell; modules/SavedDetail.lua uses FigureBox.
 --
 -- THE SHAPE of every piece: `BuildX(parent)` makes its frame once, hidden, and `PaintX(part, data,
 -- width)` fills it for a body `width` wide and answers the height it used, 0 when there is nothing to
@@ -221,6 +221,7 @@ function CV.PaintNone(sec, words)
     for _, control in ipairs({ "link", "head", "copy" }) do
         if sec[control] then sec[control]:Hide() end
     end
+    NS.TalentLink.Paint(sec, false)
     sec.aside:SetText("")
     return CV.ShowNone(sec, words)
 end
@@ -280,7 +281,9 @@ end
 
 --- A region over all of `host` that the wheel scrolls, a thin thumb on its right edge saying where: its
 --- `scroll` frame, its `content`, `:SetContentHeight(h, view)` (`view` the host's height when it is only now
---- being set) and `:ScrollTo(offset)`, both held inside the content.
+--- being set) and `:ScrollTo(offset)`, both held inside the content. `:SetHead(part, h)` starts it `h` under the
+--- host's top, under a `part` of the host's that stands still, over which the wheel scrolls it too;
+--- `:EnableWheel(on)` is for both.
 --- @param host table
 --- @return table
 function CV.Scroller(host)
@@ -317,11 +320,24 @@ function CV.Scroller(host)
         local at = self:GetVerticalScroll()
         s:ScrollTo(type(at) == "number" and at or 0)
     end)
-    s.scroll:EnableMouseWheel(true)
-    s.scroll:SetScript("OnMouseWheel", function(self, delta)
-        local at = self:GetVerticalScroll()
+    local function wheel(_, delta)
+        local at = s.scroll:GetVerticalScroll()
         s:ScrollTo((type(at) == "number" and at or 0) - delta * SCROLL_STEP)
-    end)
+    end
+    function s.EnableWheel(self, on)
+        self.scroll:EnableMouseWheel(on)
+        if self.head then self.head:EnableMouseWheel(on) end
+    end
+    function s.SetHead(self, part, h)
+        if self.head ~= part then
+            self.head = part
+            part:SetScript("OnMouseWheel", wheel)
+            part:EnableMouseWheel(true)
+        end
+        self.scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -h)
+    end
+    s.scroll:EnableMouseWheel(true)
+    s.scroll:SetScript("OnMouseWheel", wheel)
     return s
 end
 
@@ -751,22 +767,40 @@ end
 
 -- ── the gear ────────────────────────────────────────────────────────────────────────────────
 
---- The gear section, its `cells` in the card's slot order.
+--- The gear section, its `cells` in the card's slot order, and See gear.
 --- @param parent table
+--- @param onOpen function called at a click on See gear
 --- @return table
-function CV.BuildGear(parent)
+function CV.BuildGear(parent, onOpen)
     local sec = CV.BuildSection(parent, L["Gear"])
+    CV.AddLink(sec, L["See gear"], L["Every item they wore, with a picture, in a window of its own"], onOpen)
     sec.cells = {}
     return sec
 end
 
-local function cellTip(b)
+--- The name of the gear slot `slot`.
+--- @param slot number
+--- @return string
+function CV.SlotName(slot) return SLOT_NAME[slot] or "?" end
+
+--- What a frame with a gear cell's `slot` and `state` says on hover where the slot has no item.
+--- @param b table
+--- @return string|nil
+function CV.GearTip(b)
     local words = SLOT_TIP[b.state]
-    return words and { NS.Tip.Fact(SLOT_NAME[b.slot] or "?", words[1]), words[2] } or nil
+    return words and { NS.Tip.Fact(CV.SlotName(b.slot), words[1]), words[2] } or nil
 end
 
-local function newCell(sec)
-    local b = CreateFrame("Button", nil, sec)
+--- The color of the quality of the item `link` names, as r, g, b; nil when it cannot be told.
+--- @param link string
+--- @return number|nil, number|nil, number|nil
+function CV.LinkColor(link) return NS.Compat.QualityColor(ItemLib and ItemLib.QualityFromLink(link)) end
+
+--- A gear slot's icon in its edge, painted by CV.PaintGearCell.
+--- @param parent table
+--- @return table
+function CV.NewGearCell(parent)
+    local b = CreateFrame("Button", nil, parent)
     b.edge = b:CreateTexture(nil, "BACKGROUND")
     b.edge:SetAllPoints(b)
     b.back, b.icon = b:CreateTexture(nil, "BORDER"), b:CreateTexture(nil, "ARTWORK")
@@ -776,16 +810,19 @@ local function newCell(sec)
     end
     b.mark = CV.Text(b, nil, "text.muted")
     b.mark:SetPoint("CENTER", b, "CENTER", 0, 0)
-    itemTip(b, cellTip)
+    itemTip(b, CV.GearTip)
     return b
 end
 
-local function paintCell(b, cell)
+--- Paint one of the model's gear slots on `b`.
+--- @param b table
+--- @param cell table { slot, state, link }
+function CV.PaintGearCell(b, cell)
     b.slot, b.state, b.link = cell.slot, cell.state, cell.link
     local r, g, bl
     if cell.link then
         NS.SetIcon(b.icon, NS.Compat.ItemIcon(cell.link) or NS.Icon("info"))
-        r, g, bl = NS.Compat.QualityColor(ItemLib and ItemLib.QualityFromLink(cell.link))
+        r, g, bl = CV.LinkColor(cell.link)
     end
     b.icon:SetShown(cell.link ~= nil)
     fill(b.back, "win.bg")
@@ -821,6 +858,7 @@ function CV.GearHeight(width) return (gearGrid(#NS.Inspect.GEAR_SLOTS, width, 1)
 --- @return number
 function CV.PaintGear(sec, s, width, lines)
     if not s then return 0 end
+    CV.ShowLink(sec, true)
     local age = s.age or ""
     if s.pending > 0 then
         sec.aside:SetText(L["%d of %d slots · inspected %s"]:format(s.loaded, #s.slots, age))
@@ -829,13 +867,13 @@ function CV.PaintGear(sec, s, width, lines)
     end
     local h, size, perRow = gearGrid(#s.slots, width, lines or 2)
     for i, cell in ipairs(s.slots) do
-        local b = sec.cells[i] or newCell(sec)
+        local b = sec.cells[i] or CV.NewGearCell(sec)
         sec.cells[i] = b
         local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
         b:SetSize(size, size)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD + col * (size + CELL_GAP), -(TITLE + 2 + row * (size + CELL_GAP)))
-        paintCell(b, cell)
+        CV.PaintGearCell(b, cell)
     end
     return h
 end
@@ -853,7 +891,7 @@ end
 --- button, only where there is one to copy, and See talents.
 --- @param parent table
 --- @param onCopy function called at a click on Copy
---- @param onOpen function called at a click on See talents
+--- @param onOpen function called at a click on See talents, where the game does not open the build itself (modules/TalentLink.lua)
 --- @return table
 function CV.BuildTalents(parent, onCopy, onOpen)
     local sec = CV.BuildSection(parent, L["Talents"])
@@ -977,6 +1015,7 @@ function CV.PaintTalents(sec, s, width)
     if not s then return 0 end
     CV.PaintAge(sec, s)
     CV.ShowLink(sec, s.open == true)
+    NS.TalentLink.Paint(sec, s.open == true, s.build)
     sec.copy:SetShown(s.loadout)
     sec.head:SetShown(s.loadout)
     sec.head:SetWidth(width - 2 * PAD - COPY_W - 4)

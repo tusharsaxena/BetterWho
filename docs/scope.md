@@ -29,8 +29,8 @@ Two more features bring those answers to the player:
   each player Tank, Healer or DPS after the role they had, when that is known. `/bwho party` opens the last one of
   the session again.
 - **The unit tooltip** (BetterWho#5). Pointing at another player adds what Better Who has on them under the
-  game's own lines: stars, tags, note, groups together, last seen, gear and talents, and on Retail the Raider.IO
-  score. It only reads the history. Someone met just now has the lines there are, all but *Last seen*.
+  game's own lines: stars, class with talents and item level, tags, note, last seen, groups together, boss kills, PvP, and on
+  Retail the Raider.IO score. Others wait for Shift or are off until chosen, and the player sets the order. It only reads the history. Someone met just now has the lines there are, all but *Last seen*.
 
 Stars count as the player's own words, as a note does: nobody rated is pruned or purged, and they are not *New to
 you*. A role tag Better Who added by itself keeps nobody and makes nobody known.

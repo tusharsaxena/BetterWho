@@ -2,7 +2,7 @@
 
 Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat`
 (`core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`,
-`core/CompatTooltip.lua`, `core/CompatContact.lua`; compat).
+`core/CompatTooltip.lua`, `core/CompatContact.lua`, `core/CompatModel.lua`; compat).
 
 ## The rules
 
@@ -13,7 +13,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 - `core/CompatInspect.lua` is the seam's second file, for what a unit and an inspect say past the gear, and
   `core/CompatStats.lua` its third, for another player's statistics, and `core/CompatGroup.lua` its fourth, for
   what the client says of a group and its instance, and `core/CompatTooltip.lua` its fifth, for the unit tooltip, and
-  `core/CompatContact.lua` its sixth, for whom a whisper, an invite, a trade or a duel is with; all
+  `core/CompatContact.lua` its sixth, for whom a whisper, an invite, a trade or a duel is with, and
+  `core/CompatModel.lua` its seventh, for a character's model and an item's data; all
   load straight after `core/Compat.lua`, before `core/SimSetup.lua` wraps the members.
 - `core/Compat.lua` is the one file that reads a `WOW_PROJECT_*` constant or
   `RegionalUniqueNamesEnabled`; every other file asks `NS.Compat` (clients-§3).
@@ -67,6 +68,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InspectItemLevel(unit)` | the inspected unit's equipped item level, nil for 0 or a secret | `C_PaperDollInfo.GetInspectItemLevel` |
 | `InspectSpecID(unit)` | the inspected unit's spec id, nil for 0 or a secret | `C_SpecializationInfo.GetInspectSpecialization`, else `GetInspectSpecialization` |
 | `InspectTalents(unit)` | the inspected unit's loadout import string, or nil; on WoW Forever asked for only while the client plainly holds inspect data (probe P-LOADOUT) | `C_Traits.GenerateInspectImportString`, `C_Traits.HasValidInspectData` |
+| `NewLinkFrame(parent)` | a frame whose links the game opens itself, or nil without the template; set no script for its click and no field on it ([taint.md](taint.md)) | `CreateFrame` with `InlineHyperlinkFrameTemplate` |
+| `TalentBuildLink(text, level, words)` | `words` as a link to a stored build, or nil when the client has no such link or the build is written in another version (probe P-TALENTLINK) | `LinkUtil.IsLinkHandlerRegistered`, `C_Traits.GetLoadoutSerializationVersion` |
 | `InspectTrees(specID, classToken)` | the inspected player's points by talent tree, `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable. On WoW Forever a tree the answer leaves out has no points and counts 0 (measured, [forever-quirks.md](forever-quirks.md)); with no point in any tree it answers nil | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
 | `InspectTalentSource(specID, classToken)` | what the inspected player's talents are read from: `{ key, build, config, grouped, trees, nodes }`, `key` the layout's (the class on WoW Forever, the class and spec on Retail), or nil; takes no unit | `C_Traits` on the inspect config, `GetBuildInfo` |
 | `InspectNode(config, id)` | one talent node: its place, rank (granted points too), most ranks, entries and the one chosen of several; nil when the client has no such node, `false` when it will not say plainly | `C_Traits.GetNodeInfo` |
@@ -105,6 +108,11 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `RaiderIOProfile(name, realm)` | Raider.IO's raw profile table for the card, or nil (not Retail, the addon not loaded, a raise); Retail only (declared) | `RaiderIO.GetProfile` |
 | `ItemIcon(link)` | an item link's icon (the card's gear slots), or nil | `C_Item.GetItemIconByID`, `GetItemIcon` |
 | `QualityColor(q)` | an item quality's r, g, b, the client's own, or nil | `C_Item.GetItemQualityColor`, `ITEM_QUALITY_COLORS` |
+| `NewDressModel(parent)` | a model frame that can be dressed (the gear window's), or nil on a client without one | `CreateFrame("DressUpModel")` |
+| `ShowUnitModel(model, unit)`, `ShowOwnModel(model)` | puts a unit, or the player's own character, on the model; answers whether the client did (probe P-MODEL). Never a unit in a simulation | the model's `SetUnit` |
+| `UndressModel(model)`, `TryOnModel(model, link, hand)` | takes everything off the model, or puts an item on it, a weapon in `hand` | the model's `Undress`, `TryOn` |
+| `ItemLoaded(link)` | whether the client holds the item's data, and the item's id; asks for one it does not hold (`ITEM_DATA_LOAD_RESULT` follows), in a simulation too | `C_Item.IsItemDataCachedByID`, `C_Item.RequestLoadItemDataByID` |
+| `ItemLevel(link)` | the level of the very item the link names, or nil | `C_Item.GetDetailedItemLevelInfo` |
 | `HasStatistics()` | whether this client can compare statistics with another player | the comparison's functions |
 | `IsAchievementWindowShown()` | whether the achievement window, or WoW Forever's statistics window, is open | `AchievementFrame`, `StatisticsFrame` |
 | `StartComparison(unit)` | clears the last comparison and asks for `unit`'s; answers whether it asked | `ClearAchievementComparisonUnit`, `SetAchievementComparisonUnit` |
@@ -136,7 +144,7 @@ The client and name members and `PlayerClass` are pure: the simulator never wrap
 `StatisticName`, `HookNotifyInspect`, `HookComparison`, the hook installs `HookSetItemRef`, `HookApplicantMember` and `HookStartDuel`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
 `WhoListDisabled`, `AddChatFilter`, `RemoveChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the guild list's (`GuildRosterCount`, `GuildMember`), the inspect reads (`CanInspect`
 through `InspectTalents`, the rest of `core/CompatInspect.lua` and `core/CompatStats.lua`), `Races`, the four sighting reads, what a contact is read from (`PlayerFacts`, `TradePartner`, `DuelerGUID`, `InvitedName`), `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
-simulation can answer them (scripted `/who` replies and the players a scenario shows among them). `StartComparison` answers false there, so no statistics are asked for, and `RequestGuildRoster` asks nobody.
+simulation can answer them (scripted `/who` replies and the players a scenario shows among them). `StartComparison` and `ShowUnitModel` answer false there, so no statistics are asked for and no stranger is drawn, the rest of `core/CompatModel.lua` answers live, and `RequestGuildRoster` asks nobody.
 
 ## The probed seams
 

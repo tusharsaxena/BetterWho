@@ -313,7 +313,7 @@ view("the party summary: its rows, a tag being added, and its notice", function(
     NS.db.profile.party.show = "window"
     NS.PartySummary.Hide()
 end)
-view("the windows over the cards: interactions, talents and statistics", function(w)
+view("the windows over the cards: interactions, gear, talents and statistics", function(w)
     local NS = w.NS
     local key = someone(NS)
     w.modal = nil
@@ -324,7 +324,7 @@ view("the windows over the cards: interactions, talents and statistics", functio
     NS.Statistics = { Sheet = function() return { duels = { { label = "Duels", text = "1 won", won = "1 won", tip = { NS.Tip.Fact("Won", "1") } } } } end,
         For = function() return { t = 1, sheet = true, character = { { label = "Deaths", text = "1" } },
         bosses = { { name = "Sample boss", place = "Sample hall", n = 2 } } } end }
-    for _, name in ipairs({ "Interactions", "TalentWindow", "StatsWindow" }) do
+    for _, name in ipairs({ "Interactions", "GearWindow", "TalentWindow", "StatsWindow" }) do
         assertTrue(NS[name].Open(key), name .. " opens")
         w.modal = NS[name].Frame()
         w.look(name, w.modal)

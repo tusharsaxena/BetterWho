@@ -32,6 +32,7 @@ local _, NS = ...
 -- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order,
 -- `tip` (every tree in full), `loadout`, whether there is a
 -- string to copy (Retail alone: WoW Forever's opens in the game's window and can be imported nowhere), and `open`, whether the talent window has them. The section stays for the string alone.
+-- `build` = { text, level } is a stored build no older than the trees on the card, for the game's own window (modules/TalentLink.lua).
 -- The trees are NS.Talents.For's, and so is WoW Forever's split (31/0/20), which ends the header's line as the
 -- specialization does on Retail.
 --
@@ -361,6 +362,17 @@ local function gear(p, now)
     return g
 end
 
+--- The gear section of `key`'s card (see the header) with the item level in `ilvl`, for the gear window; nil with none.
+--- @param key string
+--- @return table|nil
+function CD.Gear(key)
+    local p = NS.Store.Person(key)
+    local g = gear(p, CD.now())
+    local ilvl = g and num(p.inspect.ilvl)
+    if ilvl then g.ilvl = math.floor(ilvl + 0.5) end
+    return g
+end
+
 -- The trees with a name and a number of points, each with its place in the client's order (`at`) and its
 -- share of all the points spent.
 local function readTrees(trees)
@@ -387,6 +399,15 @@ function CD.Loadout(p)
     return str(p.inspect.talents)
 end
 
+-- The stored build of the inspect `ins` to open in the game's window, or nil: none, one of no known time or older than
+-- the trees and ranks shown, or no level known.
+local function buildOf(p, ins)
+    local text, at, level = str(ins.talents), num(ins.talentsT), num(ins.level) or num(p.level)
+    if not (text and at and level) then return nil end
+    if at < math.max(num(ins.treesT) or ins.t, num(ins.ranksT) or 0) then return nil end
+    return { text = text, level = level }
+end
+
 local function talents(key, p, now)
     local ins = p and p.inspect
     if not ins then return nil end
@@ -394,6 +415,7 @@ local function talents(key, p, now)
     local s = { id = "talents", trees = readTrees(read and read.trees), loadout = CD.Loadout(p) ~= nil }
     s.open = #s.trees > 0
     if not s.open then return s.loadout and s or nil end
+    s.build = buildOf(p, ins)
     s.tip = { title = L["Talents"] }
     for i, t in ipairs(s.trees) do s.tip[i] = t.tip[1] end
     s.age = olderAge(ins, ins.treesT, now)

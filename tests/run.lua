@@ -157,6 +157,7 @@ Kit.skinSwitch = {
         windowSurface("the full card", NS.Popup, NS.Popup.Show),
         windowSurface("the interactions window", NS.Interactions, NS.Interactions.Open),
         windowSurface("the whereabouts window", NS.Whereabouts, NS.Whereabouts.Open),
+        windowSurface("the gear window", NS.GearWindow, NS.GearWindow.Open),
         windowSurface("the talents window", NS.TalentWindow, NS.TalentWindow.Open),
         windowSurface("the statistics window", NS.StatsWindow, NS.StatsWindow.Open),
         windowSurface("the search builder", NS.SearchBuilder, function()
@@ -223,6 +224,8 @@ Kit.run{
         "test_fullcard",
         "test_modal",
         "test_personfacts",
+        "test_gearwindow",
+        "test_talentlink",
         "test_unittip",
         "test_partysummary",
         "test_endtoend",

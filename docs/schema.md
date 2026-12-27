@@ -23,7 +23,9 @@
 | `party.minMinutes` | `2` | *Shortest group to ask about (minutes)* (0 to 30, 0 asks about every group): a shorter group is not asked about, and a player who was in the group for less is left off the list |
 | `party.roleTags` | `true` | *Tag Tank, Healer and DPS*: the members a summary lists get an automatic tag for their role (`NS.Store.AddRoleTag`) |
 | `tooltip.enabled`, `tooltip.combat`, `tooltip.modifier` | `true`, `true`, `"none"` | Tooltip > General's *Show in unit tooltips*, *Show in combat* and *Only while holding* (`"none"`, `"shift"`, `"ctrl"` or `"alt"`); read by `modules/UnitTip.lua` at each tooltip |
-| `tooltip.rating`, `tooltip.tags`, `tooltip.note`, `tooltip.groups`, `tooltip.seen`, `tooltip.gear`, `tooltip.raiderio` | `true` each | the switches under *Lines*, one a line (the Raider.IO score's row on Retail only). Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
+| `tooltip.rating` | `true` | *Rating*: the stars beside the block's title |
+| `tooltip.order` | `{}` | the order of the tooltip's lines, a list of the ids of `NS.TipLines.CATALOG` (`modules/TipLines.lua`), written by a drag in the list on Tooltip > General. Empty is the catalog's own order. An unknown id is skipped, and a line not in the list stands after the one it follows in the catalog. A line one client lacks keeps its place for the other |
+| `tooltip.when` | `{}` | when each line shows, `{ [id] = "always" / "shift" / "never" }`, only where it is not the line's default; `NS.TipLines.SetWhen` writes a fresh table through the seam. Both rows have no control of their own (`skipRender`): the list is theirs. Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
 | `capture.who`, `capture.world` | `true`, `true` | Capture > General's two Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source |
 | `capture.cities` | `"lookups"` | Capture > General's *In capital cities* (`"all"` Everyone, `"skipPlates"` Everyone but nameplates, `"lookups"` Only players you look up); read by `NS.Capture.IsExcludedFor` for the zones of `defaults/Capitals.lua`. A `/who` row, a look-up and an inspect by hand are recorded there whatever it says; in a zone never recorded none of them records anybody new. Contacts do not ask it |
@@ -65,7 +67,7 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (7) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (8) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `sides` | none (made by `NS.StoreSides`) | the faction of each of the player's characters, by the key a sighting's `by` has; a character listed has had its clean-up of the other faction |
@@ -136,14 +138,15 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
 the client had not loaded. An inspect stored before the states were kept has no `slots`. `partial` is
 `true` when a slot was still pending as it was read, a kept link or not: such an inspect is asked for
 again after a minute, and keeps the last `ilvl`, `spec` and `talents` it had no answer for. `spec` is the
-specialization id and `talents` the loadout string (on WoW Forever only where the client makes one). `modules/Inspect.lua`
+specialization id and `talents` the loadout string (on WoW Forever only where the client makes one), read at `talentsT`. One stored before
+`talentsT` was kept has no known age, so **See talents** does not open it in the game's window until the next inspect. `modules/Inspect.lua`
 decides when to inspect; `NS.Store.SetInspect` writes. Each read replaces the last, except that a pending
 slot keeps the link already known for the same item (and is then `item`); a slot whose item changed or
 went takes the new state. A secret field is dropped; a read with neither an item nor an item level stores
@@ -280,3 +283,7 @@ Version 6 puts `capture.cities` in the place of two checkboxes, in every profile
 else stores nothing, so the default rules; the two old keys are removed.
 Version 7 puts the five default searches after the saved ones (`NS.Saved.AddDefaults`, once: `saved.defaults`). Nothing saved before is
 touched, and a search saved before has no `ran`, so its next run compares as ever.
+Version 8 puts `tooltip.when` in the place of the unit tooltip's switches, in every profile: `tags`, `note`, `groups`, `seen` and
+`raiderio` stored as off become *Never* for the line of that name, and `gear` off *Never* for the line of the class, talents and item
+level (`class`). A choice already in `when` stands, the six old keys are removed, and `rating`, `modifier`, `enabled` and `combat` stay as
+they were. A line that was on takes the new default.
