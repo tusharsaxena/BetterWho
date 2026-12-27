@@ -38,7 +38,7 @@ theme, and a retired number is never reused.
 | WHOHOOK-1..5 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
 | POPUP-1..17 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
-| TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
+| TIP-1..10 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
 | DIAG-1..3 | Diagnostics | Both | The report and the perf workflow, the history's load line |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
@@ -380,7 +380,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Rate a player who comes up in a search, then hover their row. Rate someone with no guild and hover their row in Guilds > No guild.
-- **Expect:** Each tooltip says "Your rating: 4 stars" with the number you gave.
+- **Expect:** Each tooltip has a line "Your rating" with as many stars as you gave.
 - **Result:**
 
 ### SEARCH-17
@@ -2573,13 +2573,41 @@ theme, and a retired number is never reused.
 - **Expect:** Each has a tooltip, never running off the screen.
 - **Result:**
 
+### TIP-7
+
+- **Client:** Both
+- **Do:** Hover rows of History, Guilds and the Search results, among them a player who gained a level, one you rated and one with a long guild or zone name.
+- **Expect:** The name on top in its class color. Each fact on its own line with a bullet and a gold label. The source, a gained level and the rating each have their own color. What a click does is last, apart and gray. No bullet shows as an empty box, and a value that takes two lines goes on under its own words.
+- **Result:**
+
+### TIP-8
+
+- **Client:** Both
+- **Do:** On a card hover the header, a tag of each kind, an empty gear slot, the talents, the statistics (a battleground and a boss kill line too) and the figures.
+- **Expect:** Where there is more than one fact, a bulleted line each with a gold label. Won is green and lost red. A tooltip that is one sentence has no bullet.
+- **Result:**
+
+### TIP-9
+
+- **Client:** Both
+- **Do:** On Insights hover a bar of each chart, a square of the heatmap, the busiest hour and the most seen player.
+- **Expect:** Its name on top and what is counted under it with a bullet (players, sightings or groups). A class and a player wear the class color.
+- **Result:**
+
+### TIP-10
+
+- **Client:** Both
+- **Do:** Hover a History row, switch the skin in Ka0s settings, and hover it again. Do it with EllesmereUI's skin too if you have it.
+- **Expect:** The labels, values and the gray last line take the new skin's colors at once, and all of them are easy to read.
+- **Result:**
+
 ## Unit tooltip
 
 ### UNITTIP-1
 
 - **Client:** Both
 - **Do:** Point at a player you have rated, tagged, noted, grouped with and inspected.
-- **Expect:** Under the game's lines and a thin rule: Better Who with the stars, then the tags in their colors, the note, *Grouped*, *Last seen*, and the item level with the talents.
+- **Expect:** Under the game's lines and a thin rule: Better Who with the stars, then a line each, with a bullet and a gold label: the tags in their colors, the note, *Grouped*, *Last seen*, and the item level with the talents.
 - **Result:**
 
 ### UNITTIP-2

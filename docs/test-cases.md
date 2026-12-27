@@ -501,7 +501,7 @@ Total.
 - slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
 - slash: the /bw check reads the client's hash cache and any alias case
 
-### test_ui.lua (11)
+### test_ui.lua (12)
 
 - tip_hover: Attach shows the title and the text on hover, reads a function each time, and hides its own
 - tip_placement: a chrome control's tooltip is asked above it, a body one's beside the window
@@ -514,6 +514,7 @@ Total.
 - ui_rule_scale: a new window scale sizes every section line again, with no repaint of its own
 - ui_picktext: an empty pane's line is centered and muted
 - ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
+- tip_style_degraded: without the library the client's own tooltip has the same lines
 
 ### test_window.lua (22)
 
@@ -980,16 +981,21 @@ Total.
 - saved_run_replaced: a search started over a saved one's run never stamps it
 - saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after
 
-### test_tips.lua (8)
+### test_tips.lua (13)
 
 - tips: a bare control is named by where the code keeps it
 - tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip
+- tips_facts: in every view, no tooltip has a fact without its bullet, or facts run together in one line
 - tips_exemptions: every exemption is still met by something on show
 - tips_disabled_say_why: a disabled button says what it is waiting for
 - tips_grip_and_strips: the corner says resize, and each strip what its right-click does
 - tips_menu_rows: a grayed-out menu row says why
 - tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
 - tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do
+- tips_style: a fact is a bullet with a gold label, a point is under it, a hint is last, apart and muted
+- tips_style: a sentence alone stays a sentence, and an empty list shows nothing
+- tips_style: a long value goes on under its own words, not under the bullet
+- tips_style: the colors are the skin's at the hover, and a name's its class's
 
 ### test_compat.lua (14)
 
@@ -1336,7 +1342,7 @@ Total.
 | test_whohook.lua | 9 |
 | test_hooks.lua | 9 |
 | test_slash.lua | 10 |
-| test_ui.lua | 11 |
+| test_ui.lua | 12 |
 | test_window.lua | 22 |
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 19 |
@@ -1356,7 +1362,7 @@ Total.
 | test_guilds.lua | 24 |
 | test_reads.lua | 34 |
 | test_saved.lua | 14 |
-| test_tips.lua | 8 |
+| test_tips.lua | 13 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
 | test_sim.lua | 23 |
@@ -1381,4 +1387,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1079** |
+| **Total** | **1085** |

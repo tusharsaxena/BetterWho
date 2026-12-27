@@ -92,13 +92,14 @@ end
 local BULLET = "• "
 local function labeled(label, words) return NS.Tip.Tint(BULLET .. L["%s:"]:format(label), "gtip.title") .. " " .. words end
 
+-- The block's row for what a line answered (LINES below).
 local function rowOf(id, left, right, whole)
     if whole then return { id = id, left = left, wrap = true, lt = "gtip.body" } end
     return { id = id, left = BULLET .. left, right = right, lt = "gtip.title", rt = "gtip.body" }
 end
 
--- Each: fn(key, person, now, before) -> left, right (its value, in the body color), or a whole line -> left, nil, wrap. `before` = { cutoff, t, zone }: what came up
--- to `cutoff` is before this encounter, and `t` and `zone` are the last time it remembers.
+-- Each: fn(key, person, now, before) -> its label, its value; or a whole line, nil, true, which wraps.
+-- `before` = { cutoff, t, zone }: what came up to `cutoff` is before this encounter, and `t` and `zone` are the last time it remembers.
 local LINES = {}
 
 function LINES.tags(_, p)

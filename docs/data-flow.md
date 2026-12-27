@@ -177,7 +177,8 @@ else by the unit's name; a creature, the player's own character and an unreadabl
 nothing, and neither does a name whose stored GUID is another character's.
 
 **Who gets lines.** Every player there is something to show of, one met just now too: their gear once an inspect has read
-it, a role tag, a note. A line with nothing to show is left out, and with none there is no block.
+it, a role tag, a note. A line with nothing to show is left out, and with none there is no block. Each line is a bullet, its label in the
+title's gold and its value in the body color, as in Better Who's own tooltips; the tags keep their tones.
 
 **Filled again, and what comes while it is up.** Each fill of the tooltip, whoever asks for it, runs the hook and gets
 the block; a mark on a tooltip with fewer lines than the block left it with no longer counts. When something of the
