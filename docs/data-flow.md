@@ -18,7 +18,7 @@
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED` | `addon:OnReadsFight`, `addon:OnReadsFightOver` | The tabs' large reads wait out a fight; an open window repaints at both edges (`modules/Reads.lua`) |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED` | `addon:OnTalentLinkFight`, `addon:OnTalentLinkFightOver` | See talents is the game's own link outside a fight and Better Who's button in one, on every card painted (`modules/TalentLink.lua`) |
 | `GLOBAL_MOUSE_DOWN` | `addon:OnTalentLinkMouse` | Only while the mouse is on See talents: our windows stand aside from Escape's list, so the game's talent window opening does not close them (`modules/TalentLink.lua`, `modules/Modal.lua`) |
-| `PLAYER_TARGET_CHANGED` | `addon:OnGearTarget` | An open gear window shows the player while they are there, and the player's own character once they are not (`modules/GearWindow.lua`); otherwise one check |
+| `PLAYER_TARGET_CHANGED` | `addon:OnGearTarget` | An open gear window draws the player once they are there, and keeps that picture when they go (`modules/GearWindow.lua`); otherwise one check |
 | `ITEM_DATA_LOAD_RESULT` | `addon:OnGearItem` | An item the open gear window waits for has loaded: its level is written and it is put on; otherwise one check |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnCaptureNameplate` | A player's nameplate is a sighting (`modules/Capture.lua`) |
 | `NAME_PLATE_UNIT_REMOVED` | `addon:OnCapturePlateGone` | The player of that nameplate was near until now: their encounter lasts to here (`modules/StoreEncounter.lua`) |
@@ -38,7 +38,7 @@
 | `INSPECT_HONOR_UPDATE` | `addon:OnInspectHonor` | The last inspect's PvP figures are in; a flight held for them reads and ends |
 | `NAME_PLATE_UNIT_ADDED` | `addon:OnInspectNameplate` | A player's nameplate is noted for a nearby inspect; after the capture row for the same event |
 | `UPDATE_MOUSEOVER_UNIT` | `addon:OnInspectMouseover` | The same for the player under the mouse |
-| `PLAYER_TARGET_CHANGED` | `addon:OnInspectTarget` | An automatic inspect of the target, when another player (this row and the next five: `modules/InspectWhen.lua`) |
+| `PLAYER_TARGET_CHANGED` | `addon:OnInspectTarget` | An automatic inspect of the target, when another player (this row and the next six: `modules/InspectWhen.lua`) |
 | `GROUP_ROSTER_UPDATE` | `addon:OnInspectRoster` | An automatic inspect of each member, a second after a burst settles |
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectAfterCombat` | The same pass over the group, and the target |
 | `READY_CHECK`, `BOSS_KILL`, `LFG_COMPLETION_REWARD`, `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE` | `addon:OnInspectSoon` | The same pass; one made in combat does nothing, and the fight's end makes the next |
@@ -215,8 +215,8 @@ group and names the last one that ended, or the open one when it is the first.
 
 **Another character of the name.** A unit whose GUID is not the stored one took the name over. The store marks whose the
 note, the stars, the tags and the groups are (`person.former`, [schema.md](schema.md)) and deletes none of them. The
-tooltip shows the new character only what came after (`NS.Store.Bearer`), until the player rates, notes or tags under
-that name again.
+tooltip shows the new character only what came after (`NS.Store.Bearer`), until the player rates, notes, tags or marks
+*Always keep* under that name again.
 
 **The lines kept.** The client fills a tooltip several times a second, so a person's lines are kept and only added
 again. They are dropped when that person changes (`PERSON_UPDATED`; everyone's on nil), a Tooltip setting, the
@@ -342,7 +342,7 @@ with the addon up. A typed `/who` with the setting on opens the window and calls
 with the line (an empty one with Blizzard's default query, `NS.Compat.DefaultWhoQuery`); off, stood
 down or refused by the runner, the wrapper sends the line itself (`NS.Compat.SendWho(text, "Chat")`;
 an empty one sends the default with `SetWhoToUi(true)`, so Blizzard's list opens on its own reply)
-and never calls Blizzard's handler. With the game's Who list switched off it sends nothing. While the setting is on and
+and never calls Blizzard's handler; a word with nothing to fill in is said in chat and nothing is sent. With the game's Who list switched off it sends nothing. While the setting is on and
 Blizzard's Who list is shut, the frame that hears `WHO_LIST_UPDATE` (`NS.Compat.WhoListFrames`) is
 taken off the event, so a Better Who reply cannot pop it; the list's OnShow and OnHide hooks, the
 stand-down, the stand-up and a profile change re-sync that (`NS.WhoHook.Sync`). Each `WHO_PROGRESS`
@@ -365,7 +365,8 @@ unit-frame menus (`hooks.unitMenu`) carry a **Better Who** entry for another pla
 inspectable unit it also calls `NS.Inspect.Request(unit, true)`. On Retail each Group Finder
 applicant row (`hooks.applicant`) carries a look-up button. Each of them asks about a real player, so it ends
 test mode, or stops a running simulation, before the popup opens (`Hooks.Open`; confirmed by the owner,
-2026-12-26). Nothing is stored by a hook itself.
+2026-12-26). On a unit, the menu entry and the *Look up your target* key (`Hooks.LookUpTarget`) also record a
+sighting (`NS.Capture.FromUnit`).
 
 ## The prune
 
@@ -399,7 +400,7 @@ real root underneath. Combat, the stand-down, a second `/bwho test` or a real
 player opened from chat or a menu ends it: `NS.TestData.Exit` takes
 both layers away and the window it opened closes. Test mode refuses to start while a simulation runs.
 
-`/bwho sim` opens the simulator's panel; `/bwho sim start who|world|group|party` (or the panel) starts a
+`/bwho sim` opens the simulator's panel; `/bwho sim start who|guild|world|group|party` (or the panel) starts a
 scenario, which refuses while stood down, in test mode, in combat, in an instance or in a group. The
 start attaches a fresh scratch root (`NS.Store.Attach`) and builds the session's world; each step
 changes the world and fires the client's events through `NS.Sim:Fire`, which `NS.SimHost.Deliver`
@@ -422,14 +423,14 @@ kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
 whereabouts, the note) and `modules/CardSections.lua` stacks them: one column (`CS.ORDER`) in the window card and in a stranger's
-full card, rows of two blocks (`CS.ROWS`) in everyone else's (`CS.IsWide`): Talents beside Statistics, Professions beside PvE
-over PvP, Whereabouts beside Interactions, both starting level. For an inspected player each block keeps its place, at least as high as
+full card, rows of two blocks (`CS.ROWS`) in everyone else's (`CS.IsWide`): Talents beside Professions, Statistics beside PvE,
+Whereabouts beside PvP, the others across the card. For an inspected player each block keeps its place, at least as high as
 the most it usually holds, and says so when nothing is known; more than that moves the next row down. Before an inspect the
 blocks with nothing are left out and their rows close up. A new section goes in both lists. In one column: the gear, the
 talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open in History among the actions. Both write only through the store's setters
-(`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
+(`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `SetKept`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
 `NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note still being typed is
 saved to the person it was typed for when the card shows someone else or goes away, and before test mode
 or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, Invite, Add
@@ -443,10 +444,10 @@ as in test mode, a simulation, or for a build kept from an older inspect, it ope
 
 **See all**, **See gear** and that **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
 `modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/GearWindow.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`.
-The gear window draws `NS.CardData.Gear` and a picture: the player while they are a unit the client draws (target, focus or
-group; never the mouse's), else one's own character in the stored items. Each slot's level has the color of its rank
+The gear window draws `NS.CardData.Gear` and a picture: the player once they are a unit the client draws (target, focus or
+group; never the mouse's), kept after they go; until then one's own character in the stored items. Each slot's level has the color of its rank
 among that slot of the players inspected at the level (`modules/SlotRanks.lua`), counted in slices once the window is open; what the
-client does not hold yet is looked at again each second, five times. The statistics window
+client does not hold yet is looked at again each second, until five looks in a row bring nothing new. The statistics window
 adds `NS.Statistics.Sheet`, what no card shows: WoW Forever's reputation, gear, collection, duels and battlegrounds. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).
@@ -469,7 +470,7 @@ menu can offer (the Guild and Zone menus open by letter past twenty names, `NS.L
 a new read; a sort, grouping or fold re-orders the rows in hand, a step a frame as well. The Rating filter takes that many stars
 or more, or not rated, and the export has the stars as a number. Each
 `NS.MSG.PERSON_UPDATED` marks the rows stale and, while the tab is on show, times one re-read two seconds
-on. The row menu writes only through the store (`NS.Store.DeleteSighting`, then a new gather; Forget
+on, or three times as long as the last read took when that is longer. The row menu writes only through the store (`NS.Store.DeleteSighting`, then a new gather; Forget
 player through the card's `BETTERWHO_FORGET` confirm) and `NS.Compat.SendTell`; Save and Reset write
 `profile.savedViews.history` (`modules/HistoryView.lua`). Export hands LibKa0s-Export-1.0's modal the
 players on show, or a stepped gather of everyone; nothing leaves the player's own clipboard.
@@ -505,7 +506,7 @@ the figures land, the tab, which spans the window with no right pane, lays the t
 and the bar sections out through
 LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is `modules/Heatmap.lua`'s, on the
 same chart context). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
-stale and, while the tab is on show, times one re-read two seconds on. The most seen tile's and a most
+stale and, while the tab is on show, times one re-read two seconds on, or three times as long as the last read took when that is longer. The most seen tile's and a most
 grouped player's card opens on the History tab. The tab writes nothing but
 `profile.savedViews.insights` (Save and Reset); Export hands the modal the figures on show.
 
@@ -514,7 +515,7 @@ grouped player's card opens on the History tab. The tab writes nothing but
 `modules/GuildsTab.lua` tallies the guilds through `NS.Guilds.NewWalk`, which walks the person summaries with
 `NS.Store.PeopleWalker` one slice a frame: each guild's member keys, its first seen, how many of them grouped with you,
 where most were last seen, and who joined and left in the last 30 days. The list, the selected guild's detail and the recruiting view's rows are read
-from that tally and the members' live summaries at paint time (`NS.Guilds.List`, `Detail`, `Recruits`),
+from that tally and the members' live summaries once a paint asks, a step a frame (`NS.Guilds.NewList`, `NewDetail`, `NewRecruits`),
 so a filter or a contacted mark repaints without a new tally; each `NS.MSG.PERSON_UPDATED` marks the
 tally stale and, while the tab is on show, times one re-read two seconds on. Whisper and Guild invite
 write the person's contacted mark through `NS.Store.MarkContacted`; Whisper hands the chat box the

@@ -51,7 +51,7 @@ each ceiling is the larger figure plus about 2%, in the file.
 | `searchBuilderOpen` | open (50) | 3 to 6 | 735,407 / 710,009 | 319 | the search builder's first open |
 | `cardFirst` | frame (16) | 8 to 12 | 2,487,893 / 2,370,927 | 1,376 / 1,401 | the first card in the main window, which builds it |
 | `cardPerson` | transition (16) | 3 to 5 | 791,359 / 755,094 | 488 / 541 | another person's card, from the fullest to a sparse one and back |
-| `simStart` | transition (16) | 3 to 4 | 931,841 / 983,034 | 270 / 278 | a simulation's start, the dearest of the four scenarios |
+| `simStart` | transition (16) | 3 to 4 | 931,841 / 983,034 | 270 / 278 | a simulation's start, the dearest of the five scenarios |
 | `settingsCaptureOpen` | open (50) | 1 to 2 | 188,707 | 7 | the Capture page's first draw, 10 widgets |
 | `settingsZonesTab` | transition (16) | 2 | 1,156,336 / 1,197,296 | 1 | the click onto Never record with forty zones, 126 widgets |
 | `settingsZonesRedraw` | transition (16) | 2 | 1,226,512 / 1,283,216 | 1 | the same list drawn again, as adding or removing a zone does |
@@ -89,6 +89,7 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `insights_layout_150k` | frame (16) | 14.6-22.2 ms | the tiles, bars and heatmap laid out (the mock frames' cost; 6.7 ms at 50 people, 8 ms at 30,000) |
 | `guilds_read_150k_open` | open (50) | 5.6-6.1 / 5.3-6.7 ms (2026-12-27) | the Guilds tab's first paint; the tally starts in the next frame |
 | `guilds_read_150k` | step (5) | 4.3-4.8 / 4.1-7.1 ms, 86-90 steps (2026-12-27) | the tally of the people, then the guild list, a step a frame |
+| `guilds_read_150k_repaint` | repaint (16) | - | a paint once it landed |
 | `guilds_noguild_150k` | step (5) | 4.4 / 4.4-4.5 ms, 34-35 steps (2026-12-27) | No guild clicked: the recruiting view (8,969 unguilded) and No guild's detail, one read a frame (BetterWho#2) |
 | `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 60,089 sightings and 24,066 people left |
 | `prune_160k_global_cap` | step (5) | 5.1-7.5 ms, 97-102 slices | the over database trimmed to the people cap (32,000 people to 29,888), then, in a fresh pass, to the global cap, whole hours, oldest first |
@@ -105,7 +106,7 @@ frame of a read makes three client calls (`InCombatLockdown`, `GetTime`, `C_Time
 | `history_render_150k` | 36,857,661, 38,183,243 | 380, 1,005 | 43,700,000 (kept) and 480, 1,745 |
 | `insights_compute_150k_open` | 3,729,556, 640,902 | 1,695, 248 | 3,808,200 and 1,727, 654,900 and 253 |
 | `insights_compute_150k` | 25,922,506, 28,323,354 | 1,723, 3,890 | 26,000,000 and 3,400, 28,967,000 and 4,710 |
-| `guilds_read_150k_open` | 1,106,092, 949,060 | 342, 347 (the loading state's frame) | 1,121,000 and 349, 969,200 and 354 |
+| `guilds_read_150k_open` | 1,106,092, 985,037 | 342, 350 (the loading state's frame) | 1,121,000 and 349, 1,004,800 and 357 |
 | `guilds_read_150k` | 4,450,457, 4,673,481 | 85, 259 | 4,600,000 and 120, 4,767,000 and 400 |
 | `guilds_noguild_150k` | 24,310,283, 24,341,000 | 78, 155 | 30,200,000 (kept) and 100, 284 |
 
@@ -132,7 +133,7 @@ trades and duels and the one more person known by a whisper alone.
 busy machine: 96 to 117 on a quiet one, up to 214 beside thirteen copies of the scenario, with the same bytes. Its step ceiling is 350, three
 times the slowest quiet run, and only catches a pass that never gets on.
 
-**The tooltip's lines in the player's order (2026-12-27).** `unitTipHover` kept its ceilings (640 bytes, 11 calls). The new
+**The tooltip's lines in the player's order (2026-12-27).** `unitTipHover` kept its ceilings (700 bytes, 15 calls; it measures 640 and 13). The new
 `unitTipHoverFull` draws every line there is, 20 of them, for the same 640 bytes and 69 calls: the library reads each
 line's colors at every fill. What the lines say is read once and kept; the counts over everybody, for the item level's
 color and the guild's members met, are made in slices outside a hover (`modules/PersonFacts.lua` through `modules/Reads.lua`).
