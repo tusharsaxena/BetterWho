@@ -319,13 +319,54 @@ test("popup_more: More opens the window card's menu, and a stranger's has only w
         Popup.Show(seeDaegun())
         local more = Popup.Frame().actions.buttons.more
         click(more)
-        assertEqual(table.concat(labels, ","), "Ignore,Inspect,Copy name,Copy talent loadout,Forget player")
+        assertEqual(table.concat(labels, ","), "Ignore,Inspect,Copy name,Copy talent loadout,Always keep,Forget player")
         Popup.Show(Store.Key("Nobody", "Argent Dawn"))
         click(more)
         assertEqual(table.concat(labels, ","), "Ignore,Copy name")
         assertEqual(NS.Tip.Read(more), "Ignore, copy name")
     end)
     NS.ContextMenu = real
+    if not ok then error(err, 0) end
+end))
+
+test("popup_kept: a lock by the stars says every reason, and Always keep in the menu puts it on and off", fresh(function()
+    local realMenu, rows = NS.ContextMenu, nil
+    NS.ContextMenu = function(_, r) rows = r end
+    local function keepRow()
+        click(Popup.Frame().actions.buttons.more)
+        for _, r in ipairs(rows) do if r.label == "Always keep" then return r end end
+    end
+    local ok, err = pcall(function()
+        local key = seeDaegun()
+        Popup.Show(key)
+        local lock = Popup.Frame().header.lock
+        assertFalse(lock:IsShown(), "nothing keeps them")
+        assertFalse(keepRow().selected)
+        keepRow().onClick()
+        -- red under: a mark that repaints nothing
+        assertTrue(lock:IsShown())
+        assertEqual(NS.Tip.Read(lock), "Kept: marked Always keep")
+        assertTrue(keepRow().selected)
+        Store.SetRating(key, 5)
+        local both = NS.Tip.Read(lock)
+        assertTrue(both:find("rated", 1, true) ~= nil and both:find("marked Always keep", 1, true) ~= nil, both)
+        keepRow().onClick()
+        assertEqual(NS.Tip.Read(lock), "Kept: rated")
+        Store.SetRating(key, nil)
+        -- red under: a lock never taken off
+        assertFalse(lock:IsShown())
+        -- a rule changed on the settings page reaches the card on show
+        Store.Person(key).seen = 30
+        NS.SetByPath("global.retention.keep.often", true)
+        local on = lock:IsShown()
+        NS.SetByPath("global.retention.keep.often", false)
+        assertTrue(on)
+        assertFalse(lock:IsShown())
+        Popup.Show(Store.Key("Nobody", "Argent Dawn"))
+        assertFalse(lock:IsShown(), "a stranger")
+    end)
+    NS.ContextMenu = realMenu
+    NS.SetByPath("global.retention.keep.often", false)
     if not ok then error(err, 0) end
 end))
 
@@ -438,6 +479,34 @@ test("popup_scrolls: a popup taller than the screen stops at it and scrolls, fro
                 Popup.Show(Store.Key("Nobody", "Argent Dawn"))
                 assertEqual(s.scroll:GetVerticalScroll(), 0)
             end)
+        end)
+    end)
+end))
+
+test("popup_header_stays: on a screen too small for the full card its band stands and the rest scrolls", fresh(function()
+    local key = seeDaegun()
+    Store.SetInspect({ name = "Dae'gun", realm = "Argent Dawn" }, { t = NOW, ilvl = 61,
+        items = { [16] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" } })
+    Popup.Show(key)
+    local f = Popup.Frame()
+    local s, body, band = f.scroller, nil, nil
+    -- red under: the header drawn in the scrolled content
+    assertTrue(f.header.host ~= s.content and f.tags.host == s.content)
+    with(f.body, { SetHeight = function(_, v) body = v end }, function()
+        with(f.header, { SetHeight = function(_, v) band = v end }, function()
+            Popup.Show(key)
+            assertEqual(body, band + s.contentH, "one that fits is as high as before")
+            assertEqual(s.view, s.contentH)
+            rawset(f, "GetScale", function() return 1 end)
+            with(M.UIParent, { GetHeight = function() return 400 end, GetWidth = function() return 800 end }, function()
+                Popup.Show(key)
+                -- red under: the view counted with the band, so the last lines never scroll in
+                assertEqual(s.view, body - band)
+                assertTrue(s.view < s.contentH)
+                f.header:__fire("OnMouseWheel", -1)
+                assertTrue(s.scroll:GetVerticalScroll() > 0, "the wheel works over the band too")
+            end)
+            rawset(f, "GetScale", nil)
         end)
     end)
 end))

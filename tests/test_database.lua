@@ -176,3 +176,37 @@ test("database: v6 turns the two city checkboxes into In capital cities, in ever
     iNS:RunMigrations()
     assertEqual(P.All.capture.cities, "lookups")
 end)
+
+test("database: v8 turns the tooltip's switches into its lines' choices, in every profile", function()
+    local iNS = T.enableAddon()
+    local g, P = iNS.db.global, iNS.db.sv.profiles
+    P.Off = { tooltip = { gear = false, note = false, raiderio = false, rating = false, modifier = "ctrl" } }
+    P.Some = { tooltip = { seen = false, tags = true, when = { seen = "shift" } } }
+    P.Plain = { tooltip = { combat = false } }
+    P.Bare, P.Odd = {}, { tooltip = "?" }
+    iNS.db.profile.tooltip.groups = false
+    g.schemaVersion = 7
+    iNS:RunMigrations()
+    local off = P.Off.tooltip
+    -- red under: a line the player had switched off back on their tooltip
+    assertEqual(off.when.class .. off.when.note .. off.when.raiderio, "nevernevernever")
+    assertEqual(off.when.tags, nil, "one left on keeps the default")
+    assertEqual(off.gear, nil, "the old keys are gone")
+    assertEqual(off.note, nil)
+    assertEqual(tostring(off.rating) .. off.modifier, "falsectrl", "the stars and the key keep theirs")
+    assertEqual(P.Some.tooltip.when.seen, "shift", "a choice made since stands")
+    assertEqual(P.Some.tooltip.tags, nil)
+    assertEqual(P.Plain.tooltip.when, nil)
+    assertEqual(P.Bare.tooltip, nil)
+    assertEqual(P.Odd.tooltip, "?")
+    assertEqual(iNS.TipLines.When("groups"), "never", "the active profile")
+    assertEqual(iNS.TipLines.When("class", off), "never")
+    assertEqual(iNS.TipLines.When("seen", off), "always")
+    assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
+    iNS.TipLines.SetWhen("groups", "always")
+    off.when.note = nil
+    g.schemaVersion = 7
+    iNS:RunMigrations()
+    assertEqual(iNS.TipLines.When("groups"), "always", "a second run changes nothing")
+    assertEqual(off.when.note, nil)
+end)

@@ -93,7 +93,7 @@ test("saved_crud: make, list, edit, rename, the options and delete; bad input re
     local c = S.Create("Friends' alts", { 'n-"Stabbz"', '  n-"Pom"  ', "" })
     assertEqual(#c.terms, 2, "blank terms dropped, the rest trimmed")
     assertEqual(c.terms[2], 'n-"Pom"')
-    assertEqual(S.SearchText(c), 'n-"Stabbz" · n-"Pom"')
+    assertEqual(NS.Tip.Plain(S.TipText(c)), 'Sends: n-"Stabbz" · n-"Pom"\nClick for what changed since its last run.')
     assertEqual(S.Count(), 3)
     assertEqual(S.List()[1].id, a.id, "in the order made")
     assertTrue(a.id ~= b.id and b.id ~= c.id, "each its own id")

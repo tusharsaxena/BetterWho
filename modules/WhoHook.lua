@@ -11,7 +11,7 @@ local _, NS = ...
 -- event, so the first query may be sent from here); an empty /who searches Blizzard's default (the
 -- zone and the levels around the player's, NS.Compat.DefaultWhoQuery). With the setting off, stood
 -- down, or a query the runner refuses, the wrapper sends the line to the game itself
--- (NS.Compat.SendWho, origin Chat) and NEVER calls Blizzard's handler: whatever that handler wrote
+-- (NS.Compat.SendWho, origin Chat; but for a word with nothing to fill in, NS.SearchWords, which chat says) and NEVER calls Blizzard's handler: whatever that handler wrote
 -- (ShowWhoPanel's tab and UIPanel state) would be written under Better Who's taint
 -- (events-frames-taint-§10, M3 review). An empty line sends Blizzard's default with the reply asked
 -- for on the list, so the list opens through Blizzard's own WHO_LIST_UPDATE handler; the game's Who
@@ -124,7 +124,9 @@ function Hook.OnSlashWho(msg)
     Hook.Sync()
     NS.MainWindow.Open("search")
     if text == "" then return end
-    if not NS.WhoRunner.Start(text) then
+    local sent, why = NS.WhoRunner.Start(text)
+    if why then return NS.Print(why) end   -- a word with nothing to fill in means nothing to the game either
+    if not sent then
         -- the runner refused the query (it formats to nothing): the typed line still reaches the game
         return passThrough(msg)
     end

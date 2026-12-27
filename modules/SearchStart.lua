@@ -11,14 +11,20 @@ local addonName, NS = ...
 -- handler (a /who needs a hardware event, P-WHO1). Recent's Save opens the builder at its name question
 -- with the search filled in (NS.SearchBuilder.Open).
 --
--- THE ROOM. The recent rows are few (NS.Saved.RECENT_CAP) and the saved ones can be many, so the saved
--- table takes what the recent one leaves, never fewer than MIN_ROWS rows; past its room each table scrolls
--- (LibKa0s-Widgets-1.0's VirtualList). The recent table follows right under the saved one. An empty table
+-- THE ROOM (the owner's ruling of 2026-12-27). SAVED_ROWS saved searches show before their table scrolls, whatever
+-- the recent one holds, which takes the rest and never fewer than MIN_ROWS rows of what it has. More saved ones than
+-- that get only the room all the recent ones leave. Where not even that fits, the saved table gives way first, down
+-- to MIN_ROWS rows. Past its room each table scrolls (LibKa0s-Widgets-1.0's VirtualList). The recent table follows right under the saved one. An empty table
 -- keeps EMPTY_ROWS rows' room for the line that says how to fill it. While the window
 -- is being sized the page is laid out again once a frame, from the rows in hand (standalone-windows,
 -- *Resizing*); the searches are read by the paint that follows the release (modules/Window.lua).
 --
--- LOAD ORDER. After core/BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE; the rest is
+-- THE VALUES OF NOW. A saved search's words (NS.SearchWords) show what they stand for at the paint, so the page is
+-- painted again when the player's zone, level or guild changes (NS.FEATURE_EVENTS rows). A search with a word that has
+-- nothing to fill in has its Run off, with the reason in its tooltip.
+--
+-- LOAD ORDER. After core/BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its rows and a
+-- step to at FILE SCOPE; the rest is
 -- called by modules/SearchTab.lua at CALL time.
 
 NS.SearchStart = NS.SearchStart or {}
@@ -26,6 +32,7 @@ local P = NS.SearchStart
 local L = NS.L
 
 P.ROW_H, P.HEADER_H, P.TITLE_H, P.MIN_ROWS, P.EMPTY_ROWS = 22, 20, 28, 3, 2
+P.SAVED_ROWS = 10   -- saved searches that show before their table scrolls
 local GAP, TABLE_GAP = 4, 12
 local RUN_W, REMOVE_W = 46, 20
 local BAND_EDGE, BAND_ALPHA = 4, 0.18   -- the heading band's left edge, and its wash over the window
@@ -41,7 +48,8 @@ local function tableColumns(first, foundTip)
         { key = "actions", label = "", width = 2 * RUN_W + REMOVE_W + 3 * GAP },
     }
 end
-P.SAVED = tableColumns({ L["Name"], L["Its name. Click a row for what changed since its last run."], "text.heading" },
+P.SAVED = tableColumns({ L["Name"],
+        { L["Its name."], NS.Tip.Hint(L["Click a row for what changed since its last run."]) }, "text.heading" },
     L["Players its last run found, and how many the run before had not."])
 P.RECENT = tableColumns({ L["Search"], L["A search you ran, as it was sent."], "text.body" },
     L["Players it found. A plus means there were more."])
@@ -101,7 +109,8 @@ local function rowState(t, row)
         selected = t.isSelected ~= nil and row.item ~= nil and t.isSelected(row.item) }
 end
 
--- The row's buttons, left to right, from the table's { key, label or icon, width, tip, fn(item) } list.
+-- The row's buttons, left to right, from the table's { key, label or icon, width, tip, fn(item), whyNot(item)|nil }
+-- list; `whyNot` answers why the button is off for that item.
 local function buildActions(row, t)
     row.actions = CreateFrame("Frame", nil, row)
     row.actions:SetHeight(P.ROW_H - 4)
@@ -110,7 +119,8 @@ local function buildActions(row, t)
     for _, a in ipairs(t.actions) do
         local b = NS.UI.Button(row.actions, a.width, a.label or "", function()
             if row.item then a.fn(row.item) end
-        end, { height = P.ROW_H - 4, icon = a.icon, tip = a.tip })
+        end, { height = P.ROW_H - 4, icon = a.icon,
+            tip = a.whyNot and function() return row.item and a.whyNot(row.item) or a.tip end or a.tip })
         b:SetPoint("LEFT", row.actions, "LEFT", x, 0)
         x = x + a.width + GAP
         row.buttons[a.key] = b
@@ -151,6 +161,9 @@ local function bindRow(t)
         layRow(row, t.head.layout)
         for key, value in pairs(item and t.cells(item) or {}) do row.cells[key]:SetText(value) end
         row.actions:SetShown(item ~= nil)
+        for _, a in ipairs(item and t.actions or {}) do
+            if a.whyNot then row.buttons[a.key]:SetEnabled(a.whyNot(item) == nil) end
+        end
         NS.UI.ListRow(row, rowState(t, row))
     end
 end
@@ -226,7 +239,7 @@ end
 
 local RUN_TIP = L["Runs this search now."]
 
-local function foundOrNone(e, words) return e.found and words or NONE end
+local function foundOrNone(words) return words ~= "" and words or NONE end
 
 local function savedTable()
     return {
@@ -234,17 +247,17 @@ local function savedTable()
         empty = L["No saved searches yet. Type a search above, or fill one in with Build…, then press Save."],
         actions = {
             { key = "run", label = L["Run"], width = RUN_W, tip = RUN_TIP,
-              fn = function(e) NS.Saved.Run(e.id) end },
+              whyNot = NS.Saved.WhyNot, fn = function(e) NS.Saved.Run(e.id) end },
             { key = "edit", label = L["Edit"], width = RUN_W, tip = L["Change its name or what it searches for."],
               fn = function(e) NS.SearchBuilder.Open({ savedId = e.id }) end },
             { key = "remove", icon = "close", width = REMOVE_W, tip = L["Deletes this search, after asking."],
               fn = function(e) NS.SavedDetail.AskDelete(e.id) end },
         },
         click = function(e) NS.SavedDetail.Select(e.id) end,
-        tip = function(e) return L["Sends %s"]:format(NS.Saved.SearchText(e)) end,
+        tip = function(e) return NS.Saved.TipText(e) end,
         cells = function(e)
             return { name = e.name, finds = NS.Saved.WhatText(e), last = NS.Saved.LastRunText(e),
-                found = foundOrNone(e, foundCell(e)) }
+                found = foundOrNone(foundCell(e)) }
         end,
         isSelected = function(e) return e.id == NS.SavedDetail.Selected() and NS.MainWindow.CardKey() == nil end,
     }
@@ -262,10 +275,10 @@ local function recentTable()
             { key = "remove", icon = "close", width = REMOVE_W, tip = L["Removes it from this list."],
               fn = function(r) NS.Saved.RemoveRecent(r.text) end },
         },
-        tip = function(r) return L["Sends %s"]:format(r.text) end,
+        tip = function(r) return { NS.Tip.Fact(L["Sends"], r.text) } end,
         cells = function(r)
             return { name = r.text, finds = NS.Saved.WordsOf(NS.Saved.Terms(r.text)), last = NS.Saved.SinceText(r.t),
-                found = foundOrNone(r, NS.Saved.FoundText(r)) }
+                found = foundOrNone(NS.Saved.FoundText(r)) }
         end,
     }
 end
@@ -317,10 +330,12 @@ end
 --- @return number
 function P.SavedHeight(room, saved, recent)
     local fixed = P.TITLE_H + P.HEADER_H + 1
-    local want = fixed + math.max(saved, P.EMPTY_ROWS) * P.ROW_H
-    local least = math.min(want, fixed + P.MIN_ROWS * P.ROW_H)
-    local below = fixed + math.max(recent, P.EMPTY_ROWS) * P.ROW_H
-    return math.max(least, math.min(want, room - TABLE_GAP - below))
+    saved, recent = math.max(saved, P.EMPTY_ROWS), math.max(recent, P.EMPTY_ROWS)
+    local function high(rows) return fixed + rows * P.ROW_H end
+    local spare = room - TABLE_GAP
+    local want = math.max(high(math.min(saved, P.SAVED_ROWS)), math.min(high(saved), spare - high(recent)))
+    local give = spare - high(math.min(recent, P.MIN_ROWS))
+    return math.max(high(math.min(saved, P.MIN_ROWS)), math.min(want, give))
 end
 
 -- One table's count, empty line, header and rows.
@@ -334,6 +349,11 @@ local function paintTable(t)
     end
 end
 
+local function paintTables(saved, recent)
+    paintTable(saved)
+    paintTable(recent)
+end
+
 --- One paint of the page (the Search tab's paint while no search is in hand).
 --- @param host table
 function P.Refresh(host)
@@ -342,8 +362,7 @@ function P.Refresh(host)
     laySaved(host)
     saved.hintText:SetShown(#saved.items > 0)
     recent.clearButton:SetShown(#recent.items > 0)
-    paintTable(saved)
-    paintTable(recent)
+    NS.SearchWords.ReadingOnce(paintTables, saved, recent)
 end
 
 --- The footer's line: "4 saved searches", "1 saved search", or empty with none.
@@ -355,6 +374,24 @@ function P.FooterText()
     return L["%d saved searches"]:format(n)
 end
 
--- The stand-down cancels every timer after its steps run (core/BetterWho.lua), so the timed relay only needs
--- forgetting, or no later drag would lay the page out.
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() relayDue = false end
+local paintDue = false   -- a paint for a change of the player is timed
+
+--- The player's zone, level or guild changed: the page on show is painted again on the next frame, when the client
+--- answers the new one (see THE VALUES OF NOW).
+function NS.addon.OnMyselfChanged()
+    if paintDue or NS.IsStoodDown() then return end
+    if not (NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search" and NS.WhoRunner.IsIdle()) then return end
+    paintDue = true
+    NS.addon:ScheduleTimer(function()
+        paintDue = false
+        NS.Window.Render()
+    end, 0)
+end
+
+for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP", "PLAYER_GUILD_UPDATE" }) do
+    NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnMyselfChanged" }
+end
+
+-- The stand-down cancels every timer after its steps run (core/BetterWho.lua), so the timed ones only need
+-- forgetting, or no later drag would lay the page out and no later change paint it.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() relayDue, paintDue = false, false end

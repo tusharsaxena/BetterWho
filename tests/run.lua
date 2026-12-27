@@ -103,7 +103,10 @@ Kit.diagnostics = {
 -- each with why it stays a value.
 Kit.skinValues = {
     calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
-    rows  = {},
+    rows  = {
+        { file = "modules/CardView.lua", substring = "TempPortraitAlphaMask", category = "white base for tinting",
+            why = "a white disc for the dot of an item without an enchant, colored by two skin tokens where it is drawn" },
+    },
 }
 
 -- A sample person every window over the cards has something to say about, in test mode's world.
@@ -157,6 +160,7 @@ Kit.skinSwitch = {
         windowSurface("the full card", NS.Popup, NS.Popup.Show),
         windowSurface("the interactions window", NS.Interactions, NS.Interactions.Open),
         windowSurface("the whereabouts window", NS.Whereabouts, NS.Whereabouts.Open),
+        windowSurface("the gear window", NS.GearWindow, NS.GearWindow.Open),
         windowSurface("the talents window", NS.TalentWindow, NS.TalentWindow.Open),
         windowSurface("the statistics window", NS.StatsWindow, NS.StatsWindow.Open),
         windowSurface("the search builder", NS.SearchBuilder, function()
@@ -194,6 +198,7 @@ Kit.run{
         "test_store",
         "test_store_roster",
         "test_capture",
+        "test_storekeep",
         "test_storeclean",
         "test_storesides",
         "test_groups",
@@ -207,6 +212,7 @@ Kit.run{
         "test_statistics",
         "test_talents",
         "test_who",
+        "test_searchwords",
         "test_guildroster",
         "test_whohook",
         "test_hooks",
@@ -221,6 +227,10 @@ Kit.run{
         "test_popup",
         "test_fullcard",
         "test_modal",
+        "test_personfacts",
+        "test_cardfacts",
+        "test_gearwindow",
+        "test_talentlink",
         "test_unittip",
         "test_partysummary",
         "test_endtoend",

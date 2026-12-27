@@ -590,6 +590,7 @@ local function windows(iNS)
         { "the search builder", function() iNS.SearchBuilder.Open() end, iNS.SearchBuilder.IsShown },
         { "the interactions", function() iNS.Interactions.Open(anna) end, iNS.Interactions.IsShown },
         { "the whereabouts", function() iNS.Whereabouts.Open(anna) end, iNS.Whereabouts.IsShown },
+        { "the gear", sampled(iNS.GearWindow), iNS.GearWindow.IsShown },
         { "the talents", sampled(iNS.TalentWindow), iNS.TalentWindow.IsShown },
         { "the statistics", sampled(iNS.StatsWindow), iNS.StatsWindow.IsShown },
         { "the party summary's notice", function()

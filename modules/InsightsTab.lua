@@ -349,7 +349,7 @@ end
 -- A tile's hover: its own, else the library's "caption: figure"; the one that opens a card says so.
 local function tileTip(tile)
     if not tile.openKey then return tile.tip end
-    return { L["%s: %s"]:format(tile.caption, tile.value), L["Click to open their card on the History tab."] }
+    return { tile.value, NS.Tip.Fact(L["Seen"], L["%d×"]:format(tile.n)), NS.Tip.Hint(L["Click to open their card on the History tab."]) }
 end
 
 --- How wide a tile's caption is on one line.
@@ -417,7 +417,7 @@ local function heatGrid(ctx, r)
         colLabel = function(c) return (c - 1) % 6 == 0 and ("%02d"):format(c - 1) or nil end,
         info = function(row, c, n)
             return { I.WEEKDAYS[row] .. " " .. I.HourLabel(c - 1),
-                n == 1 and L["1 sighting"] or L["%d sightings"]:format(n) }
+                NS.Tip.Fact(L["Sightings"], tostring(n)) }
         end,
         ramp = function()
             return { ctx:paletteColor(RAMP[1]), ctx:paletteColor(RAMP[2]), ctx:paletteColor(RAMP[3]) }

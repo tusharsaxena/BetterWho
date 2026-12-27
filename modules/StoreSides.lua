@@ -5,7 +5,7 @@ local _, NS = ...
 -- WHO GOES. The history is the account's, and may have characters of both sides. So the store keeps each
 -- character's faction (`sides`, by the key a sighting's `by` has), and a person goes only when their own side is known (what a unit
 -- showed, else their race's) and every sighting of them is by a character known to be of the other one. A person
--- who stays without a sighting stays here too (parts.known: a note, a rating, a tag, a group, an inspect, a contact),
+-- who stays without a sighting stays here too (parts.known: a note, a rating, a tag, a group, an inspect, a contact, one of the player's rules),
 -- and so does one whose sightings the retention has dropped, since nobody can say who met them.
 --
 -- WHEN. Once for each character, after its first login with this version, and again only if its faction changes: what
@@ -38,7 +38,7 @@ end
 
 local function visit(jb, key, p)
     local side = OTHER[p.faction or ""] and p.faction or NS.Compat.RaceFaction(p.race)
-    if not side or parts.known(p) or not metAcross(jb.sides, jb.root.sightings[key], side) then return end
+    if not side or parts.known(p, jb.rules) or not metAcross(jb.sides, jb.root.sightings[key], side) then return end
     parts.dropPerson(jb.root, key)
     jb.gone = jb.gone + 1
 end
@@ -69,6 +69,7 @@ step = function()
     job = job or newJob()
     local jb = job
     if not jb then return end
+    jb.rules = parts.rules()   -- at each slice: it may have waited long, and a rule turned on meanwhile counts
     if not jb.walker.Step(Store.CHUNK_MS, jb.visit) then return again(Sides.STEP) end
     job = nil
     jb.root.sides = jb.sides

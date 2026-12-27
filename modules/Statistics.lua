@@ -62,12 +62,19 @@ local function money(copper)
     return all[1], table.concat(all, " ")
 end
 
--- A pair's text: the won ones of all, with their share, and how many were lost.
-local function pairText(won, all)
+-- The tooltip of `won` fights and `lost` ones, under the row's `label`.
+local function fightTip(label, won, lost)
+    local all, Fact = won + lost, NS.Tip.Fact
+    local share = all > 0 and L["%s of %s (%d%%)"]:format(thousands(won), thousands(all), math.floor(won * 100 / all + 0.5))
+    return { title = label, Fact(L["Won"], share or thousands(won), "sem.good"), Fact(L["Lost"], thousands(lost), "sem.bad") }
+end
+
+-- A pair's text: the won ones of all, with their share, and its tooltip.
+local function pairText(label, won, all)
     won = won or 0
     if all < won then return thousands(won) end
     return L["%s / %s · %d%%"]:format(thousands(won), thousands(all), math.floor(won * 100 / all + 0.5)),
-        L["%s lost"]:format(thousands(all - won))
+        fightTip(label, won, all - won)
 end
 
 -- The sections the window alone draws (THE SHEET).
@@ -80,11 +87,12 @@ local function drawn(row, values)
     if row.lost and (n or values[row.lost]) then all = (n or 0) + (values[row.lost] or 0) end
     local r = { label = row.card or row.label, n = n, icon = row.icon }
     if all then
-        r.text, r.tip = pairText(n, all)
+        r.text, r.tip = pairText(r.label, n, all)
     elseif not n then
         return nil
     elseif row.money then
-        r.text, r.tip = money(n)
+        local text, full = money(n)
+        r.text, r.tip = text, full ~= text and { NS.Tip.Fact(r.label, full) } or nil
     else
         r.text = thousands(n)
     end
@@ -237,18 +245,25 @@ end
 
 -- ── the PvE section ──────────────────────────────────────────────────────────────────────────
 
--- The kills of the bosses of `kind`, and the most killed of them as a tooltip's lines, nil with none.
+--- "21 bosses", for the bosses someone has killed.
+--- @param n number
+--- @return string
+function Statistics.BossCount(n) return n == 1 and L["1 boss"] or L["%d bosses"]:format(n) end
+
+-- The kills of the bosses of `kind`, the most killed of them as a tooltip's lines, none with no kill, and how many
+-- bosses they are of.
 local function killsOf(bosses, kind)
-    local n, lines = 0, { L["Most killed:"] }
+    local n, count, lines = 0, 0, { NS.Tip.Head(L["Most killed"]) }
     for _, b in ipairs(bosses) do
         if b.kind == kind then
-            n = n + b.n
+            n, count = n + b.n, count + 1
             if #lines <= Statistics.TOP_BOSSES then
-                lines[#lines + 1] = L["%s: %s"]:format(b.place and b.name .. " · " .. b.place or b.name, thousands(b.n))
+                lines[#lines + 1] = NS.Tip.Point(L["%s: %s"]:format(b.place and b.name .. " · " .. b.place or b.name,
+                    thousands(b.n)))
             end
         end
     end
-    return n, n > 0 and table.concat(lines, "\n") or nil
+    return n, n > 0 and lines or { Statistics.NONE_TIP }, count
 end
 
 -- `drawnRows`: the rows of the list that were drawn, by id. `asked`: whether the bosses were asked for, so that no
@@ -257,14 +272,14 @@ local function pveRows(config, drawnRows, bosses, asked)
     local out = {}
     for _, row in ipairs(config.pve) do
         local entered = drawnRows[row.entered or 0]
-        local kills, top = killsOf(bosses, row.kills)
+        local kills, top, count = killsOf(bosses, row.kills)
         if not row.kills then
             out[#out + 1] = entered
         elseif kills > 0 or (row.always and asked) then
-            local tips = { entered and L["%s: %s"]:format(entered.label, entered.text) }
-            tips[#tips + 1] = row.note
-            tips[#tips + 1] = top or Statistics.NONE_TIP
-            out[#out + 1] = { label = row.label, text = thousands(kills), tip = table.concat(tips, "\n") }
+            local tip = NS.Tip.List(entered and NS.Tip.Fact(entered.label, entered.text), row.note)
+            for _, line in ipairs(top) do tip[#tip + 1] = line end
+            out[#out + 1] = { label = row.label, text = thousands(kills), tip = tip,
+                tail = count > 0 and " · " .. Statistics.BossCount(count) or nil }
         end
     end
     return out
@@ -341,14 +356,14 @@ local function countRow(row, read)
         share = all and all > 0 and math.min(1, n / all) or nil }
 end
 
--- What else a battleground counted, "12 flags captured · 3 returned"; nil with nothing at all.
+-- What else a battleground counted, "12 flags captured", "3 returned"; none with nothing at all.
 local function alsoCounted(row, read)
     local parts, sum = {}, 0
     for i, c in ipairs(row.counts or {}) do
         local n = figure(read, row, c.id) or 0
         parts[i], sum = (n == 1 and c.one or c.many):format(thousands(n)), sum + n
     end
-    return sum > 0 and table.concat(parts, " · ") or nil
+    return sum > 0 and parts or {}
 end
 
 -- Put the lost ones into `r`, a row of `won` fights, and the share won: 0 and no percentage with none fought.
@@ -359,18 +374,27 @@ local function addLost(r, won, lost)
     r.text = r.won .. " · " .. r.lost .. (r.percent and " · " .. r.percent or "")
 end
 
+-- A battleground's tooltip: its fights, then what else it `counted`; `lost` is below 0 where that is not known.
+local function foughtTip(label, won, lost, counted, none)
+    local tip = lost >= 0 and fightTip(label, won, lost)
+        or { title = label, NS.Tip.Fact(L["Won"], thousands(won), "sem.good") }
+    for _, words in ipairs(counted) do tip[#tip + 1] = NS.Tip.Line(words) end
+    if none and not counted[1] then tip[#tip + 1] = Statistics.ZERO_TIP end
+    return tip
+end
+
 -- Won and lost; the won ones alone where the client gave fewer played than won.
 local function foughtRow(row, read)
     local won, other = figure(read, row, row.id), figure(read, row, row.played or row.lost)
     if not (won or other) then return unread(row) end
     won, other = won or 0, other or 0
-    local r = { label = row.label, n = won, won = L["%s won"]:format(thousands(won)), note = alsoCounted(row, read) }
+    local counted = alsoCounted(row, read)
+    local r = { label = row.label, n = won, won = L["%s won"]:format(thousands(won)),
+        note = counted[1] and table.concat(counted, " · ") or nil }
     local lost = row.lost and other or other - won
     r.text = r.won
     if lost >= 0 then addLost(r, won, lost) end
-    local tips = { L["%s: %s"]:format(r.label, r.text) }
-    tips[2] = r.note or won + other == 0 and Statistics.ZERO_TIP or nil
-    r.tip = table.concat(tips, "\n")
+    r.tip = foughtTip(r.label, won, lost, counted, won + other == 0)
     return r
 end
 

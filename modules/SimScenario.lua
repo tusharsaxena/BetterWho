@@ -137,7 +137,7 @@ end
 
 function P.InstanceKind()
     local w = Host.World()
-    if w and w.instance then return "dungeon", nil end
+    if w and w.instance then return "dungeon", w.instance == TD.DUNGEON and TD.DUNGEON_MAP or nil end
     return nil
 end
 
@@ -165,6 +165,11 @@ function P.InCombatLockdown() return false end
 function P.UnitGuild(_, unit)
     local w = Host.World()
     return unit == "player" and w and w.ownGuild or nil
+end
+
+function P.InGuild()
+    local w = Host.World()
+    return w ~= nil and w.ownGuild ~= nil
 end
 
 function P.GuildRosterCount()
@@ -248,6 +253,8 @@ function P.InspectItemLevel(_, unit)
     local g = w and w.gear[unit]
     return g and g.ilvl or nil
 end
+
+function P.PlayerItemLevel() return TD.OWN_ILVL[NS.SAMPLE_CLIENT] end
 
 function P.InspectSpecID(_, unit)
     local w = Host.World()

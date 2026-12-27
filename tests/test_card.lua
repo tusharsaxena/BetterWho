@@ -4,6 +4,8 @@
 -- player's own); Raider.IO only when the addon is loaded on Retail; the note, the tags and the actions
 -- (Whisper, Invite, Add friend, and More's Ignore, Inspect, Forget player and Copy name).
 local T = _G.BW_TEST
+local tipLines = dofile("tests/tip_lines.lua")
+local plain = T.NS.Tip.Plain
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
@@ -203,12 +205,12 @@ test("card_grouped_tag: Grouped N×, its tooltip with when and where last, from 
     Store.CloseGroup(key, NOW - 9 * DAY)
     local m = CD.Build(key)
     assertEqual(tagOf(m, "grouped").text, "Grouped 2×")
-    assertEqual(tagOf(m, "grouped").tip, "You were in a group together 2 times. Last: 9 d ago, Scholomance.")
+    assertEqual(plain(tagOf(m, "grouped").tip), "Grouped with you: 2 times\nLast time: 9 d ago, Scholomance")
     assertEqual(tagKinds(m), "grouped", "the only tag")
 
     -- an open group is "now"
     Store.OpenGroup(who, NOW - 600, { zone = "Blackrock Spire" })
-    assertEqual(tagOf(CD.Build(key), "grouped").tip, "You were in a group together 3 times. Last: now, Blackrock Spire.")
+    assertEqual(plain(tagOf(CD.Build(key), "grouped").tip), "Grouped with you: 3 times\nLast time: now, Blackrock Spire")
 
     -- the player's own tags follow the system ones, each with its tone
     Store.AddTag(key, "left-mid-run", "caution")
@@ -238,10 +240,10 @@ test("card_interactions_and_whereabouts: the interactions list groups and contac
     assertEqual(where.zones, "Blackrock Spire, Orgrimmar")
     assertEqual(where.pace, "41 to 60 in 38 d")
     assertEqual(where.guilds, "RUNT")
-    assertEqual(where.guildsTip, "RUNT (since 2 d ago)")
+    assertEqual(plain(where.guildsTip), "RUNT: since 2 d ago")
     seeDaegun(NOW - DAY, { guild = "Hush", zone = "Blackrock Spire" })
     for _, s in ipairs(CD.Build(key).sections) do
-        if s.id == "whereabouts" then assertEqual(s.guilds, "Hush · RUNT before") end
+        if s.id == "whereabouts" then assertEqual(s.guilds .. "|" .. tostring(s.left):match("^left RUNT"), "Hush|left RUNT") end
     end
 end))
 
@@ -457,9 +459,9 @@ test("card_stats: seen, last seen, known for and item level, an unknown figure l
     local s = CD.Build(key).stats
     assertEqual(s.seen.text, "2×")
     assertEqual(s.last.text, "2 min")
-    assertEqual(s.last.tip, "Redridge Mountains, Lakeshire")
+    assertEqual(plain(s.last.tip), "Last in: Redridge Mountains, Lakeshire")
     assertEqual(s.known.text, "14 d")
-    assertEqual(s.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 14 * DAY) .. " at level 52")
+    assertEqual(plain(s.known.tip), "First seen: " .. os.date("%d %b %Y", NOW - 14 * DAY) .. "\nLevel then: 52")
     assertEqual(s.ilvl, nil, "never inspected")
 
     NS.MainWindow.ShowCard(key)
@@ -483,21 +485,21 @@ end))
 test("card_known_for: a first date that came from a contact says met, and no level of a later day", fresh(function()
     local key = Store.AddContact(PLAYER, { t = NOW - 20 * DAY, kind = "whisper" })
     seeDaegun(NOW - 60, { level = 60 })
-    local known, met = CD.Build(key).stats.known, "First met " .. os.date("%d %b %Y", NOW - 20 * DAY)
+    local known, met = CD.Build(key).stats.known, "First met: " .. os.date("%d %b %Y", NOW - 20 * DAY)
     assertEqual(known.text, "20 d")
     -- red under: "First seen" 20 days ago at the level of today's sighting
-    assertEqual(known.tip, met)
+    assertEqual(plain(known.tip), met)
     -- seen before the first contact: the sighting's date and level
     local other = { name = "Zul", realm = "Argent Dawn" }
     key = Store.Key("Zul", "Argent Dawn")
     Store.Record({ name = "Zul", realm = "Argent Dawn", level = 41, zone = "Durotar", source = "who", t = NOW - 9 * DAY })
     Store.AddContact(other, { t = NOW - DAY, kind = "whisper" })
-    assertEqual(CD.Build(key).stats.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 9 * DAY) .. " at level 41")
+    assertEqual(plain(CD.Build(key).stats.known.tip), "First seen: " .. os.date("%d %b %Y", NOW - 9 * DAY) .. "\nLevel then: 41")
     -- a first sighting that did not know the level
     key = Store.Key("Ombra", "Argent Dawn")
     Store.Record({ name = "Ombra", realm = "Argent Dawn", zone = "Durotar", source = "who", t = NOW - 5 * DAY })
     Store.Record({ name = "Ombra", realm = "Argent Dawn", level = 30, zone = "Durotar", source = "who", t = NOW - DAY })
-    assertEqual(CD.Build(key).stats.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 5 * DAY))
+    assertEqual(plain(CD.Build(key).stats.known.tip), "First seen: " .. os.date("%d %b %Y", NOW - 5 * DAY))
 end))
 
 test("card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending", fresh(function()
@@ -512,13 +514,14 @@ test("card_gear_slots: every gear slot is drawn with its state, and the heading 
 
     NS.MainWindow.ShowCard(key)
     local sec = NS.Window.Frame().cardHost.card.sections.gear
-    assertEqual(sec.aside:GetText(), ("%d of %d slots · inspected 2 min ago"):format(total - 2, total))
+    -- the empty ones are news before the count, which the heading's tooltip has
+    assertTrue(NS.Tip.Read(sec.gapTip):find(("Slots read: %d of %d"):format(total - 2, total), 1, true) ~= nil)
     local shown = 0
     for _, b in ipairs(sec.cells) do if b:IsShown() then shown = shown + 1 end end
     -- red under: a grid of the worn items alone
     assertEqual(shown, total)
     assertTrue(sec.cells[1].mark:IsShown(), "a mark on the slot still loading")
-    assertEqual(NS.Tip.Read(sec.cells[1]), "Head: not loaded yet. Inspect again in a moment to read it.")
+    assertEqual(NS.Tip.Read(sec.cells[1]), "Head: not loaded yet\nInspect again in a moment to read it.")
     assertFalse(sec.cells[2].mark:IsShown())
     assertEqual(NS.Tip.Read(sec.cells[2]), "Neck: empty")
     local blade
@@ -532,7 +535,7 @@ test("card_gear_slots: every gear slot is drawn with its state, and the heading 
     assertEqual(asked, SWORD)
 
     inspect({ [16] = SWORD })
-    assertEqual(sec.aside:GetText(), "inspected 2 min ago", "nothing pending: no count")
+    assertEqual(NS.Tip.Read(sec.gapTip):find("Slots read", 1, true), nil, "nothing pending: no count")
 end))
 
 test("card_gear_old_inspect: an inspect stored before the slot states draws its items and calls nothing empty", fresh(function()
@@ -582,8 +585,10 @@ test("card_tags_row: a click on the player's own tag removes it, on the others n
     NS.MainWindow.ShowCard(key)
     local chips = NS.Window.Frame().cardHost.card.tags.chips
     assertEqual(chips[1].text:GetText(), "Grouped 1×")
-    assertEqual(NS.Tip.Read(chips[1]), "You were in a group together once. Last: now, Stratholme.")
-    assertEqual(NS.Tip.Read(chips[2]), "A tag you added. Click to remove it.")
+    assertEqual(NS.Tip.Read(chips[1]), "Grouped with you: once\nLast time: now, Stratholme")
+    assertEqual(NS.Tip.Read(chips[2]), "A tag you added.\nClick to remove it.")
+    -- red under: what a click does in the same breath as what it is
+    assertEqual(tipLines.at(tipLines(M, chips[2]), "Click to remove").token, "gtip.muted")
     chips[1]:__fire("OnClick", "LeftButton")
     assertEqual(#Store.Person(key).tags, 1)
     chips[2]:__fire("OnClick", "LeftButton")
@@ -718,7 +723,13 @@ test("card_title: the name wears its title where it fits, the plain name where n
         assertEqual(h.name:GetText(), "Dae'gun", "too long for the header")
         local text, title = NS.Tip.Read(h)
         assertTrue(title:find("Private Dae'gun", 1, true) ~= nil, title)
-        assertTrue(text:find("Night Watch · Officer", 1, true) ~= nil, text)
+        assertTrue(text:find("Guild: Night Watch\nRank: Officer", 1, true) ~= nil, text)
+        assertTrue(text:find("Level: 60\nRace: Orc\nClass: " .. NS.Compat.ClassName("WARRIOR"), 1, true) ~= nil, text)
+        -- red under: the name in the plain title color
+        local lines, drawnTitle = tipLines(M, h)
+        assertTrue(drawnTitle:find(NS.Tip.Person("Private Dae'gun", "WARRIOR"), 1, true) ~= nil, drawnTitle)
+        local color = NS.Tip.Class("WARRIOR")
+        assertEqual((tipLines.at(lines, "Class:").color or {})[1], color and color[1])
         assertTrue(h.name:GetWidth() <= NS.Constants.WINDOW.CARD_W, "and a name longer than the card is cut")
     end)
     NS.Window.Render()
@@ -776,7 +787,7 @@ test("card_talents: the split over a row a tree, each with its points and its sh
     local r = sec.rows
     assertEqual(#s.trees, 3)
     assertEqual(r[1].name:GetText() .. r[1].points:GetText(), "Arms31")
-    assertEqual(NS.Tip.Read(r[2]), "Fury: 20 of the 51 points spent")
+    assertEqual(NS.Tip.Read(r[2]), "Fury: 20 of 51 points")
     assertTrue(r[1].fill:GetWidth() > r[2].fill:GetWidth(), "a bar for its share")
     assertTrue(r[2].fill:IsShown())
     assertFalse(r[3].fill:IsShown(), "none for a tree with nothing in it")
@@ -865,7 +876,7 @@ test("card_older_figures: talents and PvP figures kept from an older inspect say
         assertEqual(section(CD.Build(key), id).age, "6 months ago", id)
         assertEqual(cardSection(id).aside:GetText(), "inspected 6 months ago", id)
     end
-    assertTrue(section(CD.Build(key), "talents").tip:find("\nInspected 6 months ago", 1, true) ~= nil)
+    assertTrue(plain(section(CD.Build(key), "talents").tip):find("\nInspected: 6 months ago", 1, true) ~= nil)
     -- red under: a time restarted by the next read without them
     inspect({ [16] = SWORD }, nil, { t = NOW - 30 })
     assertEqual(section(CD.Build(key), "pvp").age, "6 months ago")
@@ -881,7 +892,7 @@ test("card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO
     know(key, { mplus = { score = 1875.4, t = NOW - 3 * DAY } })
     local tag = tagOf(CD.Build(key), "mplus")
     assertEqual(tag.text, "M+ 1875")
-    assertEqual(tag.tip, "Mythic+ rating, from the game, read 3 d ago")
+    assertEqual(plain(tag.tip), "Mythic+ rating: 1875\nSource: The game\nRead: 3 d ago")
     know(key, { mplus = { score = 0, t = NOW } })
     assertEqual(tagOf(CD.Build(key), "mplus"), nil)
     if T.forever then return end
@@ -889,7 +900,7 @@ test("card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO
     raiderIO(RIO_PROFILE)
     tag = tagOf(CD.Build(key), "mplus")
     assertEqual(tag.text, "M+ 2640", "Raider.IO's first")
-    assertEqual(tag.tip, "Mythic+ score, from Raider.IO")
+    assertEqual(plain(tag.tip), "Mythic+ score: 2640\nSource: Raider.IO")
 end))
 
 test("card_least_width: at the card's least width the talent rows, the header and the copy button stay inside", fresh(function()
@@ -931,6 +942,9 @@ local function reading(stats, talents, fn)
     NS.Statistics, NS.Talents = s, t
     if not ok then error(err, 0) end
 end
+
+-- `s` without the color markup.
+local function plainText(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 local function kv(sec)
     local out = {}
@@ -1023,7 +1037,7 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
     reading(lists, nil, function()
         -- red under: a heading with nothing under it, for a player the game has no such figure of
         assertEqual(section(CD.Build(key), "pve"), nil)
-        lists.pve = { { label = "5-player boss kills", text = "38", tip = "Most killed:\nA: 5" },
+        lists.pve = { { label = "5-player boss kills", text = "38", tail = " · 3 bosses", tip = "Most killed:\nA: 5" },
             { label = "20-player raid boss kills", text = "0" } }
         assertEqual(ids(CD.Build(key)), "verdict,gear,statistics,pve,pvp,whereabouts,interactions,note,actions")
         NS.MainWindow.ShowCard(key)
@@ -1032,7 +1046,8 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
             assertTrue(sec:IsShown(), name)
             -- red under: a second See all to the same window
             assertEqual(sec.link, nil, name)
-            assertEqual(kv(sec), "5-player boss kills=38,20-player raid boss kills=0", name)
+            -- red under: a row's tail not drawn
+            assertEqual(plainText(kv(sec)), "5-player boss kills=38 · 3 bosses,20-player raid boss kills=0", name)
             assertEqual(NS.Tip.Read(sec.pairs[1]), "Most killed:\nA: 5", name)
             assertEqual(sec.aside:GetText(), "inspected 40 d ago", name)
         end
@@ -1155,6 +1170,49 @@ test("card_header_top: the class mark's top is level with the top of the name's 
     end
 end))
 
+-- The y each of `parts` is last hung at while `fn` runs.
+local function topsAt(parts, fn)
+    for _, p in pairs(parts) do
+        rawset(p, "SetPoint", function(self, point, _, _, _, y) if point == "TOPLEFT" then self.top = y end end)
+    end
+    fn()
+    for _, p in pairs(parts) do rawset(p, "SetPoint", nil) end
+end
+
+test("card_header_stays: the colored band stands over the scrolling part, which starts under it", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local card = NS.Window.Frame().cardHost.card
+    local s, h = card.scroller, card.header
+    -- red under: the header drawn in the scrolled content, so the wheel took it away
+    assertTrue(h.host ~= s.content and card.tags.host == s.content, "the header alone stands still")
+    local parts = { scroll = s.scroll, tags = card.tags, header = h }
+    local height
+    rawset(h, "SetHeight", function(_, v) height = v end)
+    topsAt(parts, function() NS.MainWindow.ShowCard(key) end)
+    rawset(h, "SetHeight", nil)
+    assertEqual(h.top, 0)
+    assertEqual(s.scroll.top, -height, "the thumb's own region starts under the band")
+    assertEqual(card.tags.top, 0, "nothing left empty in the header's old place")
+    -- scrolled, by the wheel over the band too
+    s.scroll:__setGeom(350, 200)
+    h:__fire("OnMouseWheel", -1)
+    assertEqual(s.scroll:GetVerticalScroll(), 45)
+    assertEqual(s.contentH > 200, true)
+    -- no guild, a lower band: the scrolling part follows
+    seeDaegun(NOW - DAY, { guild = "" })
+    local lower
+    rawset(h, "SetHeight", function(_, v) lower = v end)
+    topsAt(parts, function() NS.MainWindow.ShowCard(key) end)
+    rawset(h, "SetHeight", nil)
+    assertTrue(lower < height)
+    assertEqual(s.scroll.top, -lower)
+    -- red under: a band left standing over the tab that took the card's place
+    assertTrue(h:IsShown())
+    NS.MainWindow.ClearCard()
+    assertFalse(h:IsShown() or s.scroll:IsShown())
+end))
+
 test("card_pop_out: the header's button opens the popup for the same person", fresh(function()
     local key = seeDaegun()
     NS.MainWindow.ShowCard(key)
@@ -1250,8 +1308,8 @@ test("card_role_tag: an automatic tag says where it came from and that it stays 
     NS.MainWindow.ShowCard(key)
     local chips = NS.Window.Frame().cardHost.card.tags.chips
     assertEqual(chips[1].text:GetText(), "Tank")
-    assertEqual(NS.Tip.Read(chips[1]), "Added from the role they had. Click to remove it, and it stays off.")
-    assertEqual(NS.Tip.Read(chips[2]), "A tag you added. Click to remove it.")
+    assertEqual(NS.Tip.Read(chips[1]), "Added from the role they had.\nClick to remove it, and it stays off.")
+    assertEqual(NS.Tip.Read(chips[2]), "A tag you added.\nClick to remove it.")
     -- red under: a role in the color of praise
     assertEqual(CD.Build(key).verdict.tags[1].tone, "info")
     chips[1]:__fire("OnClick", "LeftButton")

@@ -3,8 +3,8 @@ local _, NS = ...
 -- (modules/Popup.lua) are both drawn from, through modules/CardSections.lua: the header (the class-colored
 -- band and mark, the name, the identity line, the guild, the stars), the tag chips, the four figures, the gear grid,
 -- the talents, the whereabouts lines and the note. They draw modules/CardData.lua's model. The windows
--- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, ModalList.lua) use the small ones: Text,
--- BuildSection, PaintPairs, ItemTip, Scroller; modules/SavedDetail.lua uses FigureBox.
+-- behind the cards (modules/StatsWindow.lua, TalentWindow.lua, GearWindow.lua, ModalList.lua) use the small ones: Text,
+-- BuildSection, PaintPairs, ItemTip, Scroller, the gear cell; modules/SavedDetail.lua uses FigureBox.
 --
 -- THE SHAPE of every piece: `BuildX(parent)` makes its frame once, hidden, and `PaintX(part, data,
 -- width)` fills it for a body `width` wide and answers the height it used, 0 when there is nothing to
@@ -24,9 +24,13 @@ local _, NS = ...
 -- THE STARS (NS.Stars) stand under the guild's line, or in its place for someone with none, and the header is
 -- as high as they need. A click hands the new rating to the card (`onRate`); the paint shows the stored one.
 --
+-- THE LOCK beside the stars says that the clean-up never deletes this player; its tooltip has every reason
+-- (NS.StoreKeep.Reasons). Someone nothing keeps has none.
+--
 -- THE GEAR GRID has two rows, every slot of the model drawn: a worn item (its icon under an edge in its
 -- quality's color, the item's own tooltip), an empty slot (dim), one not loaded yet (dim, with dots) and
--- one the last inspect did not read (dim, with a question mark: an inspect stored before the slot states).
+-- one the last inspect did not read (dim, with a question mark: an inspect stored before the slot states). The model's
+-- gaps are marked on them (THE GAPS, below) and counted in the heading.
 --
 -- THE NOTE is one line, edited in place: Enter or leaving the box saves it through NS.Store.SetNote,
 -- Escape puts the stored note back. A paint never overwrites a box that has the keys. The box belongs to
@@ -52,18 +56,20 @@ if TipLib and type(TipLib.PlaceOr) ~= "function" then TipLib = nil end   -- a co
 CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H = 8, 15, 22, 20
 local PAD, LINE, TITLE, BOX_H = CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H
 local HEADER_H, MARK, NAME_H = 66, 46, 20   -- HEADER_H: the least
-local STAR, STAR_GAP = 16, 4
+local STAR, STAR_GAP, LOCK = 16, 4, 12
 local MARK_TOP, CAP_INSET, POP_W = 10, 0.2, 18
 local CHIP_H, CHIP_GAP, CHIP_MIN = 18, 5, 24
 local MORE_W = CHIP_MIN + 2 * CHIP_GAP   -- kept free for the chip that counts the tags left out
-local STAT_H, STAT_GAP = 40, 1
+local STAT_H, STAT_GAP, STAT_INSET, NOTE_H = 40, 1, 6, 12   -- NOTE_H: more for the words under a figure
 local HEAD_H, BAR_ROW, BAR_ICON, BAR_H = 20, 22, 15, 2
 local ICON_TOP = 3   -- a bar row's icon under the row's top
 local CELL_GAP, CELL_EDGE, CELL_MAX = 4, 2, 44
+local DOT, DOT_RIM = 7, 1   -- the mark of an item without an enchant
 local COPY_W, POINTS_W, SKILL_W = 50, 28, 62
 local KEY_W = 72   -- the key column of the whereabouts
 local SCROLL_STEP, SCROLL_BAR, THUMB_MIN = LINE * 3, 3, 16
 local WHITE = "Interface\\Buttons\\WHITE8X8"
+local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"   -- a white disc, the client's own on both
 
 CV.STATS = { "seen", "last", "known", "ilvl" }
 local STAT_LABEL = { seen = L["seen"], last = L["last seen"], known = L["known for"], ilvl = L["item level"] }
@@ -75,10 +81,11 @@ local SLOT_NAME = {
     L["Hands"], L["Ring"], L["Ring"], L["Trinket"], L["Trinket"], L["Back"], L["Main hand"], L["Off hand"],
     L["Ranged"],
 }
+-- What a slot with no item says of itself, and a sentence under it.
 local SLOT_TIP = {
-    empty   = L["%s: empty"],
-    pending = L["%s: not loaded yet. Inspect again in a moment to read it."],
-    unknown = L["%s: not read by the last inspect"],
+    empty   = { L["empty"] },
+    pending = { L["not loaded yet"], L["Inspect again in a moment to read it."] },
+    unknown = { L["not read by the last inspect"] },
 }
 local SLOT_MARK = { pending = "...", unknown = "?" }
 
@@ -192,6 +199,25 @@ function CV.BuildSection(parent, title)
     return sec
 end
 
+--- `words` as a line over the content of `sec`, which starts under it; nil takes the line and its room away.
+--- @param sec table
+--- @param words string|nil
+function CV.PaintLead(sec, words)
+    if words and not sec.lead then
+        sec.lead = CV.Text(sec)
+        sec.lead:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE)
+        sec.lead:SetPoint("RIGHT", sec, "RIGHT", -PAD, 0)
+    end
+    sec.leadH = words and LINE or 0
+    if sec.lead then
+        sec.lead:SetShown(words ~= nil)
+        sec.lead:SetText(words or "")
+    end
+end
+
+-- Where the lines of `sec` start under its top: under its title, and its lead when it has one.
+local function linesTop(sec) return TITLE + (sec.leadH or 0) end
+
 --- One muted line in `sec` in place of its content, `words`; taken away by nil. Answers the section's height with it.
 --- @param sec table
 --- @param words string|nil
@@ -199,14 +225,14 @@ end
 function CV.ShowNone(sec, words)
     if words and not sec.none then
         sec.none = CV.Text(sec, nil, "text.muted")
-        sec.none:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -TITLE)
         sec.none:SetPoint("RIGHT", sec, "RIGHT", -PAD, 0)
     end
+    if words then sec.none:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -linesTop(sec)) end
     if sec.none then
         sec.none:SetShown(words ~= nil)
         sec.none:SetText(words or "")
     end
-    return CV.LinesHeight(1)
+    return CV.LinesHeight(1) + (sec.leadH or 0)
 end
 
 --- Empty `sec`, whatever it showed, but for `words` (CV.ShowNone). Answers its height.
@@ -217,9 +243,10 @@ function CV.PaintNone(sec, words)
     for _, kind in ipairs({ "kv", "pairs", "rows", "cells" }) do
         for _, r in ipairs(sec[kind] or {}) do r:Hide() end
     end
-    for _, control in ipairs({ "link", "head", "copy" }) do
+    for _, control in ipairs({ "link", "head", "copy", "gapTip" }) do
         if sec[control] then sec[control]:Hide() end
     end
+    NS.TalentLink.Paint(sec, false)
     sec.aside:SetText("")
     return CV.ShowNone(sec, words)
 end
@@ -279,7 +306,9 @@ end
 
 --- A region over all of `host` that the wheel scrolls, a thin thumb on its right edge saying where: its
 --- `scroll` frame, its `content`, `:SetContentHeight(h, view)` (`view` the host's height when it is only now
---- being set) and `:ScrollTo(offset)`, both held inside the content.
+--- being set) and `:ScrollTo(offset)`, both held inside the content. `:SetHead(part, h)` starts it `h` under the
+--- host's top, under a `part` of the host's that stands still, over which the wheel scrolls it too;
+--- `:EnableWheel(on)` is for both.
 --- @param host table
 --- @return table
 function CV.Scroller(host)
@@ -316,11 +345,24 @@ function CV.Scroller(host)
         local at = self:GetVerticalScroll()
         s:ScrollTo(type(at) == "number" and at or 0)
     end)
-    s.scroll:EnableMouseWheel(true)
-    s.scroll:SetScript("OnMouseWheel", function(self, delta)
-        local at = self:GetVerticalScroll()
+    local function wheel(_, delta)
+        local at = s.scroll:GetVerticalScroll()
         s:ScrollTo((type(at) == "number" and at or 0) - delta * SCROLL_STEP)
-    end)
+    end
+    function s.EnableWheel(self, on)
+        self.scroll:EnableMouseWheel(on)
+        if self.head then self.head:EnableMouseWheel(on) end
+    end
+    function s.SetHead(self, part, h)
+        if self.head ~= part then
+            self.head = part
+            part:SetScript("OnMouseWheel", wheel)
+            part:EnableMouseWheel(true)
+        end
+        self.scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -h)
+    end
+    s.scroll:EnableMouseWheel(true)
+    s.scroll:SetScript("OnMouseWheel", wheel)
     return s
 end
 
@@ -338,6 +380,7 @@ local function showItem(frame)
         tip:SetSpellByID(frame.spell)
         if frame.rankLine then tip:AddLine(frame.rankLine, NS.SkinColor("text.accent")) end
     end
+    if frame.link and frame.gap == "bare" then tip:AddLine(L["Not enchanted"], NS.SkinColor("sem.warn")) end
     tip:Show()
     if TipLib then
         TipLib.PlaceOr(tip, frame)
@@ -360,7 +403,7 @@ local itemTip = CV.ItemTip
 -- A line's words on hover: its own `tip`, else its whole value when the row cuts it short.
 local function lineTip(row)
     if row.tip then return row.tip end
-    return textWidth(row.v) > row.v:GetWidth() and row.v:GetText() or nil
+    return textWidth(row.v) > row.v:GetWidth() and { NS.Tip.Fact(row.k:GetText(), row.v:GetText()) } or nil
 end
 
 local function kvLine(sec, i, keyW, width)
@@ -369,11 +412,16 @@ local function kvLine(sec, i, keyW, width)
     if not row then
         row = CreateFrame("Frame", nil, sec)
         row:SetHeight(LINE)
-        row:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -(TITLE + (i - 1) * LINE))
         row.k, row.v = CV.Text(row, nil, "text.muted"), CV.Text(row)
+        row.token = "text.body"
         row.k:SetPoint("LEFT", row, "LEFT", 0, 0)
         NS.Tip.Attach(row, lineTip)
         sec.kv[i] = row
+    end
+    local y = linesTop(sec) + (i - 1) * LINE
+    if row.y ~= y then
+        row.y = y
+        row:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -y)
     end
     row:SetWidth(width - 2 * PAD)
     row.k:SetWidth(keyW)
@@ -383,7 +431,14 @@ local function kvLine(sec, i, keyW, width)
     return row
 end
 
---- Fill a section's lines from `list` ({ key, value, tip = string|nil }, a line with
+-- The words `fs` of the row `row` in the skin's color `token`, set only where the row's last one was another.
+local function tone(row, fs, token)
+    if row.token == token then return end
+    row.token = token
+    NS.Skin.Text(fs, token)
+end
+
+--- Fill a section's lines from `list` ({ key, value, tip = string|table|nil, token = the value's color }, a line with
 --- no value skipped). Answers the section's height.
 --- @param sec table
 --- @param list table[]
@@ -398,17 +453,18 @@ function CV.PaintLines(sec, list, keyW, width)
             local row = kvLine(sec, n, keyW, width)
             row.k:SetText(kv[1])
             row.v:SetText(kv[2])
+            tone(row, row.v, kv.token or "text.body")
             row.tip = kv.tip
             row:Show()
         end
     end
     for i = n + 1, #(sec.kv or {}) do sec.kv[i]:Hide() end
-    return CV.LinesHeight(n)
+    return CV.LinesHeight(n) + (sec.leadH or 0)
 end
 
 -- A pair's words on hover: its own `tip`, else its whole label when the row cuts it short.
 local function pairTip(row)
-    return row.tip or textWidth(row.k) > row.k:GetWidth() and row.k:GetText() or nil
+    return row.tip or textWidth(row.k) > row.k:GetWidth() and { NS.Tip.Fact(row.k:GetText(), row.v:GetText()) } or nil
 end
 
 local function newPair(sec, i)
@@ -416,6 +472,7 @@ local function newPair(sec, i)
     row:SetHeight(LINE)
     row:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -(TITLE + (i - 1) * LINE))
     row.k, row.v = CV.Text(row, nil, "text.muted"), CV.Text(row)
+    row.token = "text.muted"
     row.v:SetJustifyH("RIGHT")
     row.v:SetPoint("RIGHT", row, "RIGHT", 0, 0)
     row.k:SetPoint("LEFT", row, "LEFT", 0, 0)
@@ -424,7 +481,8 @@ local function newPair(sec, i)
     return row
 end
 
---- Fill a section with a label on the left and its figure on the right from `list` ({ label, text, tip? }).
+--- Fill a section with a label on the left and its figure on the right from `list` ({ label, text, tip?,
+--- labelToken? }).
 --- Answers the section's height.
 --- @param sec table
 --- @param list table[]
@@ -437,7 +495,8 @@ function CV.PaintPairs(sec, list, width)
         sec.pairs[i], row.tip = row, p.tip or p[3]
         row:SetWidth(width - 2 * PAD)
         row.k:SetText(p.label or p[1])
-        row.v:SetText(tostring(p.text or p[2] or ""))
+        tone(row, row.k, p.labelToken or "text.muted")
+        row.v:SetText(tostring(p.text or p[2] or "") .. (p.tail and CV.Tinted("text.muted", p.tail) or ""))
         row:Show()
     end
     for i = #list + 1, #sec.pairs do sec.pairs[i]:Hide() end
@@ -446,18 +505,21 @@ end
 
 -- ── the header ──────────────────────────────────────────────────────────────────────────────
 
--- The header's tooltip: every line of it uncut, and the faction when it is not the player's own.
+-- The header's tooltip: a fact for every part of it, uncut, and the faction when it is not the player's own.
 local function headerTip(h)
     local vm, out = h.vm or {}, {}
-    if vm.line and vm.line ~= "" then out[1] = vm.line end
-    if vm.guild then out[#out + 1] = vm.guildRank and vm.guild .. " · " .. vm.guildRank or vm.guild end
-    if vm.faction then out[#out + 1] = L["Faction: %s"]:format(vm.faction) end
-    return table.concat(out, "\n")
+    if vm.stranger and vm.line ~= "" then out[1] = vm.line end
+    for _, fact in ipairs(vm.facts or {}) do out[#out + 1] = fact end
+    out[#out + 1] = NS.Tip.Fact(L["Guild"], vm.guild)
+    out[#out + 1] = NS.Tip.Fact(L["Rank"], vm.guildRank)
+    out[#out + 1] = NS.Tip.Fact(L["Members met"], vm.guildMet and tostring(vm.guildMet))
+    out[#out + 1] = NS.Tip.Fact(L["Faction"], vm.faction)
+    return out
 end
 
 local function headerTipTitle(h)
     local vm = h.vm or {}
-    local name = vm.titled or vm.name or ""
+    local name = NS.Tip.Person(vm.titled or vm.name or "", vm.classToken)
     return vm.realm and name .. " - " .. vm.realm or name
 end
 
@@ -478,8 +540,29 @@ local function buildPopOut(h, onPopOut)
     return b
 end
 
+-- The lock's reasons, read at the hover (THE LOCK).
+local function lockTip(lock)
+    local why = NS.StoreKeep.Reasons(NS.Store.Person(lock.key))
+    if #why < 2 then return NS.Tip.List(NS.Tip.Fact(L["Kept"], why[1])) end
+    local out = { NS.Tip.Head(L["Kept"]) }
+    for _, reason in ipairs(why) do out[#out + 1] = NS.Tip.Point(reason) end
+    return out
+end
+
+local function buildLock(h)
+    local lock = CreateFrame("Frame", nil, h)
+    lock:SetSize(LOCK, LOCK)
+    lock:SetPoint("LEFT", h.stars, "RIGHT", 8, 0)
+    lock.icon = lock:CreateTexture(nil, "ARTWORK")
+    lock.icon:SetAllPoints(lock)
+    NS.Skin.Mark(lock.icon, { art = NS.Icon("lock") })
+    NS.Tip.Attach(lock, lockTip)
+    lock:Hide()
+    return lock
+end
+
 --- The header: `name`, `realm`, `line`, `guild`, the `band` behind them, the class mark (`icon`, or
---- the class's `initial`), the row of `stars` and, with `onPopOut`, the Pop out button (`popOut`).
+--- the class's `initial`), the row of `stars`, the `lock` and, with `onPopOut`, the Pop out button (`popOut`).
 --- @param parent table
 --- @param onPopOut function|nil
 --- @param onRate function onRate(stars) at a click on a star, 0 to clear
@@ -512,6 +595,7 @@ function CV.BuildHeader(parent, onPopOut, onRate)
     h.realm:SetPoint("RIGHT", h, "RIGHT", -h.inset, 0)
     h.line, h.guild = CV.Text(h), CV.Text(h, nil, "text.heading")
     h.stars = NS.Stars.New(h, STAR, onRate)
+    h.lock = buildLock(h)
     NS.Tip.Attach(h, headerTip, headerTipTitle)
     return h
 end
@@ -574,6 +658,13 @@ local function layHeader(h, guild, x)
     return math.max(HEADER_H, STAR + PAD - y)
 end
 
+-- "<Guild> · Officer 12 members met", the last part muted; "" without a guild.
+local function guildLine(vm)
+    if not vm.guild then return "" end
+    local line = "<" .. vm.guild .. ">" .. (vm.guildRank and " · " .. vm.guildRank or "")
+    return vm.guildMet and line .. " " .. CV.Tinted("text.muted", L["%d members met"]:format(vm.guildMet)) or line
+end
+
 --- Paint the header from the model's `verdict`, for a body `width` wide. Answers its height.
 --- @param h table
 --- @param vm table
@@ -592,10 +683,12 @@ function CV.PaintHeader(h, vm, width)
     paintMark(h, vm.classToken, r, g, b)
     h.line:SetText(vm.line or "")
     NS.Skin.Text(h.line, vm.classToken and "text.body" or "text.muted")
-    h.guild:SetText(vm.guild and ("<" .. vm.guild .. ">" .. (vm.guildRank and " · " .. vm.guildRank or "")) or "")
+    h.guild:SetText(guildLine(vm))
     local x = PAD + 2 + MARK + 12
     paintName(h, vm, math.max(1, width - x - h.inset))
     h.stars:Set(vm.rating)
+    h.lock.key = vm.kept
+    h.lock:SetShown(vm.kept ~= nil)
     return layHeader(h, vm.guild, x)
 end
 
@@ -644,7 +737,7 @@ local function cutToLine(part, tags, width)
         if i <= n then out[i] = t else rest[#rest + 1] = t.text end
     end
     out[#out + 1] = { kind = "more", text = ("+%d"):format(#rest), tone = "info",
-        tip = L["More tags, all on their card: %s"]:format(table.concat(rest, ", ")) }
+        tip = { NS.Tip.Fact(L["More tags"], table.concat(rest, ", ")), L["All of them are on their card."] } }
     return out
 end
 
@@ -712,26 +805,50 @@ function CV.BuildStats(parent)
     local part = newPart(parent)
     part.cells = {}
     for _, id in ipairs(CV.STATS) do
-        local c = CV.FigureBox(part, STAT_H, 6, STAT_LABEL[id], "GameFontNormal")
+        local c = CV.FigureBox(part, STAT_H, STAT_INSET, STAT_LABEL[id], "GameFontNormal")
+        c.token = "text.highlight"
         NS.Tip.Attach(c, function(self) return self.tip end)
         part.cells[id] = c
     end
     return part
 end
 
---- Paint the model's `stats` ({ [id] = { text, tip } }): an absent figure is left out and the rest share
---- the width.
+-- The words under a figure, `note` = { text, token }, or none. Every box of the row has their room (`more`) when one has.
+local function paintNote(c, note, more)
+    if note and not c.note then
+        c.note = CV.Text(c)
+        c.note:SetPoint("BOTTOM", c, "BOTTOM", 0, STAT_INSET - 1)
+    end
+    if c.note then
+        c.note:SetShown(note ~= nil)
+        if note then
+            c.note:SetText(note.text)
+            NS.Skin.Text(c.note, note.token)
+        end
+    end
+    if c.more == more then return end
+    c.more = more
+    c:SetHeight(STAT_H + more)
+    c.value:ClearAllPoints()
+    c.value:SetPoint("BOTTOM", c, "BOTTOM", 0, STAT_INSET + more)
+end
+
+--- Paint the model's `stats` ({ [id] = { text, tip, token?, note? } }): an absent figure is left out and the rest share
+--- the width. `token` is a figure's own color, `note` the words under it.
 --- @param part table
 --- @param stats table
 --- @param width number
 --- @return number
 function CV.PaintStats(part, stats, width)
-    local shown = {}
+    local shown, more = {}, 0
+    for _, id in ipairs(CV.STATS) do if stats[id] and stats[id].note then more = NOTE_H end end
     for _, id in ipairs(CV.STATS) do
         local c, s = part.cells[id], stats[id]
         c:SetShown(s ~= nil)
         if s then
             c.value:SetText(s.text)
+            tone(c, c.value, s.token or "text.highlight")
+            paintNote(c, s.note, more)
             c.tip = s.tip
             shown[#shown + 1] = c
         end
@@ -743,27 +860,49 @@ function CV.PaintStats(part, stats, width)
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", part, "TOPLEFT", PAD + (i - 1) * (w + STAT_GAP), -8)
     end
-    return STAT_H + 14
+    return STAT_H + more + 14
 end
 
 -- ── the gear ────────────────────────────────────────────────────────────────────────────────
 
---- The gear section, its `cells` in the card's slot order.
+--- The gear section, its `cells` in the card's slot order, and See gear.
 --- @param parent table
+--- @param onOpen function called at a click on See gear
 --- @return table
-function CV.BuildGear(parent)
+function CV.BuildGear(parent, onOpen)
     local sec = CV.BuildSection(parent, L["Gear"])
+    CV.AddLink(sec, L["See gear"], L["Every item they wore, with a picture, in a window of its own"], onOpen)
     sec.cells = {}
+    sec.gapTip = CreateFrame("Frame", nil, sec)
+    sec.gapTip:SetAllPoints(sec.aside)
+    sec.gapTip:Hide()
+    NS.Tip.Attach(sec.gapTip, function(self) return self.tip end)
     return sec
 end
 
-local function cellTip(b)
+--- The name of the gear slot `slot`.
+--- @param slot number
+--- @return string
+function CV.SlotName(slot) return SLOT_NAME[slot] or "?" end
+
+--- What a frame with a gear cell's `slot` and `state` says on hover where the slot has no item.
+--- @param b table
+--- @return string|nil
+function CV.GearTip(b)
     local words = SLOT_TIP[b.state]
-    return words and words:format(SLOT_NAME[b.slot] or "?") or nil
+    return words and { NS.Tip.Fact(CV.SlotName(b.slot), words[1]), words[2] } or nil
 end
 
-local function newCell(sec)
-    local b = CreateFrame("Button", nil, sec)
+--- The color of the quality of the item `link` names, as r, g, b; nil when it cannot be told.
+--- @param link string
+--- @return number|nil, number|nil, number|nil
+function CV.LinkColor(link) return NS.Compat.QualityColor(ItemLib and ItemLib.QualityFromLink(link)) end
+
+--- A gear slot's icon in its edge, painted by CV.PaintGearCell.
+--- @param parent table
+--- @return table
+function CV.NewGearCell(parent)
+    local b = CreateFrame("Button", nil, parent)
     b.edge = b:CreateTexture(nil, "BACKGROUND")
     b.edge:SetAllPoints(b)
     b.back, b.icon = b:CreateTexture(nil, "BORDER"), b:CreateTexture(nil, "ARTWORK")
@@ -773,20 +912,80 @@ local function newCell(sec)
     end
     b.mark = CV.Text(b, nil, "text.muted")
     b.mark:SetPoint("CENTER", b, "CENTER", 0, 0)
-    itemTip(b, cellTip)
+    itemTip(b, CV.GearTip)
     return b
 end
 
-local function paintCell(b, cell)
-    b.slot, b.state, b.link = cell.slot, cell.state, cell.link
+-- THE GAPS on a gear slot. An empty slot's edge is red dashes, three a side, one at each corner, a fifth of the side long;
+-- a dot in a dark rim at the bottom right is an item without an enchant. Both are made for the first gap a cell shows.
+
+-- { corner, right, down, wide, high } in fifths of the cell's side; 0 is as thick as the edge.
+local DASHES = {}
+for _, corner in ipairs({ { "TOPLEFT", 1, -1 }, { "TOPRIGHT", -1, -1 }, { "BOTTOMLEFT", 1, 1 }, { "BOTTOMRIGHT", -1, 1 } }) do
+    DASHES[#DASHES + 1] = { corner[1], 0, 0, 1, 0 }
+    DASHES[#DASHES + 1] = { corner[1], 0, 0, 0, 1 }
+end
+DASHES[#DASHES + 1], DASHES[#DASHES + 2] = { "TOPLEFT", 2, 0, 1, 0 }, { "BOTTOMLEFT", 2, 0, 1, 0 }
+DASHES[#DASHES + 1], DASHES[#DASHES + 2] = { "TOPLEFT", 0, -2, 0, 1 }, { "TOPRIGHT", 0, -2, 0, 1 }
+
+local function paintDashes(b, on)
+    if on and not b.dashes then
+        b.dashes = {}
+        for i in ipairs(DASHES) do b.dashes[i] = b:CreateTexture(nil, "ARTWORK") end
+    end
+    local fifth = on and b:GetWidth() / 5
+    local moved = on and b.fifth ~= fifth
+    if moved then b.fifth = fifth end
+    for i, tex in ipairs(b.dashes or {}) do
+        if moved then
+            local d = DASHES[i]
+            tex:ClearAllPoints()
+            tex:SetPoint(d[1], b, d[1], d[2] * fifth, d[3] * fifth)
+            tex:SetSize(d[4] == 0 and CELL_EDGE or fifth, d[5] == 0 and CELL_EDGE or fifth)
+        end
+        if on then fill(tex, "sem.bad") else tex:Hide() end
+    end
+end
+
+local function newDisc(b, size, inset, layer)
+    local tex = b:CreateTexture(nil, "OVERLAY", nil, layer)
+    tex:SetTexture(ROUND)
+    tex:SetSize(size, size)
+    tex:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -inset, inset)
+    return tex
+end
+
+local function paintDot(b, on)
+    if on and not b.dot then
+        b.rim = newDisc(b, DOT + 2 * DOT_RIM, 1, 1)
+        b.dot = newDisc(b, DOT, 1 + DOT_RIM, 2)
+    end
+    if not b.dot then return end
+    b.rim:SetShown(on)
+    b.dot:SetShown(on)
+    if on then
+        b.rim:SetVertexColor(NS.SkinColor("win.bg"))
+        b.dot:SetVertexColor(NS.SkinColor("sem.warn"))
+    end
+end
+
+--- Paint one of the model's gear slots on `b`, which has its size.
+--- @param b table
+--- @param cell table { slot, state, link, gap }
+function CV.PaintGearCell(b, cell)
+    b.slot, b.state, b.link, b.gap = cell.slot, cell.state, cell.link, cell.gap
     local r, g, bl
     if cell.link then
         NS.SetIcon(b.icon, NS.Compat.ItemIcon(cell.link) or NS.Icon("info"))
-        r, g, bl = NS.Compat.QualityColor(ItemLib and ItemLib.QualityFromLink(cell.link))
+        r, g, bl = CV.LinkColor(cell.link)
     end
     b.icon:SetShown(cell.link ~= nil)
     fill(b.back, "win.bg")
-    if r then
+    paintDashes(b, cell.gap == "empty")
+    paintDot(b, cell.gap == "bare")
+    if cell.gap == "empty" then
+        b.edge:Hide()
+    elseif r then
         b.edge:Show()
         b.edge:SetColorTexture(r, g, bl)
     else
@@ -810,6 +1009,35 @@ end
 --- @return number
 function CV.GearHeight(width) return (gearGrid(#NS.Inspect.GEAR_SLOTS, width, 1)) end
 
+-- "1 empty · 3 not enchanted" for the model's `gaps`.
+local function gapWords(gaps)
+    local words = {}
+    if gaps.empty > 0 then words[1] = L["%d empty"]:format(gaps.empty) end
+    if gaps.bare > 0 then words[#words + 1] = L["%d not enchanted"]:format(gaps.bare) end
+    return table.concat(words, " · ")
+end
+
+-- The slots of `s` with the gap `kind`, by name.
+local function gapSlots(s, kind)
+    local names = {}
+    for _, cell in ipairs(s.slots) do if cell.gap == kind then names[#names + 1] = CV.SlotName(cell.slot) end end
+    return table.concat(names, ", ")
+end
+
+-- The heading's words beside See gear: the age of the inspect, how many slots are read while some are not, and the gaps before
+-- them. On the narrow card the gaps stand alone; their tooltip has the slots and the rest.
+local function paintGearHeading(sec, s, narrow)
+    local age, some = s.age or "", s.pending > 0
+    local rest = some and L["%d of %d slots · inspected %s"]:format(s.loaded, #s.slots, age) or L["inspected %s"]:format(age)
+    sec.gapTip:SetShown(s.gaps ~= nil)
+    if not s.gaps then return sec.aside:SetText(rest) end
+    local gaps = CV.Tinted("sem.warn", gapWords(s.gaps))
+    sec.aside:SetText(narrow and gaps or gaps .. " · " .. rest)
+    local Fact = NS.Tip.Fact
+    sec.gapTip.tip = NS.Tip.List(Fact(L["Empty"], gapSlots(s, "empty")), Fact(L["Not enchanted"], gapSlots(s, "bare")),
+        Fact(L["Slots read"], some and L["%d of %d"]:format(s.loaded, #s.slots) or nil), Fact(L["Inspected"], s.age))
+end
+
 --- Paint the model's gear section `s` in `lines` rows (two without it) as wide as the body lets them be.
 --- @param sec table
 --- @param s table|nil nil: no gear known, nothing drawn
@@ -818,21 +1046,17 @@ function CV.GearHeight(width) return (gearGrid(#NS.Inspect.GEAR_SLOTS, width, 1)
 --- @return number
 function CV.PaintGear(sec, s, width, lines)
     if not s then return 0 end
-    local age = s.age or ""
-    if s.pending > 0 then
-        sec.aside:SetText(L["%d of %d slots · inspected %s"]:format(s.loaded, #s.slots, age))
-    else
-        sec.aside:SetText(L["inspected %s"]:format(age))
-    end
+    CV.ShowLink(sec, true)
+    paintGearHeading(sec, s, (lines or 2) > 1)
     local h, size, perRow = gearGrid(#s.slots, width, lines or 2)
     for i, cell in ipairs(s.slots) do
-        local b = sec.cells[i] or newCell(sec)
+        local b = sec.cells[i] or CV.NewGearCell(sec)
         sec.cells[i] = b
         local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
         b:SetSize(size, size)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD + col * (size + CELL_GAP), -(TITLE + 2 + row * (size + CELL_GAP)))
-        paintCell(b, cell)
+        CV.PaintGearCell(b, cell)
     end
     return h
 end
@@ -850,7 +1074,7 @@ end
 --- button, only where there is one to copy, and See talents.
 --- @param parent table
 --- @param onCopy function called at a click on Copy
---- @param onOpen function called at a click on See talents
+--- @param onOpen function called at a click on See talents, where the game does not open the build itself (modules/TalentLink.lua)
 --- @return table
 function CV.BuildTalents(parent, onCopy, onOpen)
     local sec = CV.BuildSection(parent, L["Talents"])
@@ -974,6 +1198,7 @@ function CV.PaintTalents(sec, s, width)
     if not s then return 0 end
     CV.PaintAge(sec, s)
     CV.ShowLink(sec, s.open == true)
+    NS.TalentLink.Paint(sec, s.open == true, s.build)
     sec.copy:SetShown(s.loadout)
     sec.head:SetShown(s.loadout)
     sec.head:SetWidth(width - 2 * PAD - COPY_W - 4)
@@ -1001,7 +1226,7 @@ function CV.PaintWhereabouts(sec, s, width)
     CV.ShowLink(sec, s.seen)
     return CV.PaintLines(sec, {
         { L["Last in"], s.last }, { L["Often in"], s.zones }, { L["Leveling"], s.pace },
-        { L["Guilds"], s.guilds, tip = s.guildsTip },
+        { L["Guilds"], s.guilds, tip = s.guildsTip }, { "", s.left, tip = s.guildsTip, token = "text.muted" },
     }, KEY_W, width)
 end
 

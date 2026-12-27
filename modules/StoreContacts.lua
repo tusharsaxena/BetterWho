@@ -11,7 +11,8 @@ local _, NS = ...
 -- A BURST IS ONE ENTRY. Another whisper within CONTACT_BURST seconds of the last is counted on it, whoever wrote.
 -- So is another invite, trade or duel of the same way.
 --
--- NO SIGHTING. A contact raises no Times seen, moves no last seen and keeps nobody at the prune. Someone unknown
+-- NO SIGHTING. A contact raises no Times seen, moves no last seen, and keeps someone at the prune only by the
+-- player's rule (modules/StoreKeep.lua). Someone unknown
 -- is made with who they are. Anyone never seen, a person known by a note alone too, gets `firstSeen`, when they were
 -- first met: from it the prune counts them as it does someone a /who row found (modules/Store.lua, lastActive).
 --

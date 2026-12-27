@@ -20,10 +20,9 @@ local function build(f, body)
     f.table = NS.ModalList.New(body, { top = 0, bottom = FOOT_H, width = WIDTH, cols = COLS,
         cells = function(r) return { NS.ModalList.When(r.t), r.zone, r.sub, r.how, r.level and tostring(r.level) or false } end,
         tip = function(r)
-            local lines = { NS.ModalList.When(r.t) }
-            if r.place then lines[#lines + 1] = r.place end
-            lines[#lines + 1] = r.text == "" and r.how or r.how .. ": " .. r.text
-            return table.concat(lines, "\n")
+            local Fact = NS.Tip.Fact
+            return NS.Tip.List(Fact(L["When"], NS.ModalList.When(r.t)), Fact(L["Zone"], r.zone), Fact(L["Sub-zone"], r.sub),
+                Fact(L["How"], r.how, "sem.info"), Fact(L["Details"], r.text))
         end })
     f.list = f.table.list
     f.kept = NS.CardView.Text(body, nil, "text.muted")

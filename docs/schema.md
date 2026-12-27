@@ -23,7 +23,9 @@
 | `party.minMinutes` | `2` | *Shortest group to ask about (minutes)* (0 to 30, 0 asks about every group): a shorter group is not asked about, and a player who was in the group for less is left off the list |
 | `party.roleTags` | `true` | *Tag Tank, Healer and DPS*: the members a summary lists get an automatic tag for their role (`NS.Store.AddRoleTag`) |
 | `tooltip.enabled`, `tooltip.combat`, `tooltip.modifier` | `true`, `true`, `"none"` | Tooltip > General's *Show in unit tooltips*, *Show in combat* and *Only while holding* (`"none"`, `"shift"`, `"ctrl"` or `"alt"`); read by `modules/UnitTip.lua` at each tooltip |
-| `tooltip.rating`, `tooltip.tags`, `tooltip.note`, `tooltip.groups`, `tooltip.seen`, `tooltip.gear`, `tooltip.raiderio` | `true` each | the switches under *Lines*, one a line (the Raider.IO score's row on Retail only). Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
+| `tooltip.rating` | `true` | *Rating*: the stars beside the block's title |
+| `tooltip.order` | `{}` | the order of the tooltip's lines, a list of the ids of `NS.TipLines.CATALOG` (`modules/TipLines.lua`), written by a drag in the list on Tooltip > General. Empty is the catalog's own order. An unknown id is skipped, and a line not in the list stands after the one it follows in the catalog. A line one client lacks keeps its place for the other |
+| `tooltip.when` | `{}` | when each line shows, `{ [id] = "always" / "shift" / "never" }`, only where it is not the line's default; `NS.TipLines.SetWhen` writes a fresh table through the seam. Both rows have no control of their own (`skipRender`): the list is theirs. Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
 | `capture.who`, `capture.world` | `true`, `true` | Capture > General's two Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source |
 | `capture.cities` | `"lookups"` | Capture > General's *In capital cities* (`"all"` Everyone, `"skipPlates"` Everyone but nameplates, `"lookups"` Only players you look up); read by `NS.Capture.IsExcludedFor` for the zones of `defaults/Capitals.lua`. A `/who` row, a look-up and an inspect by hand are recorded there whatever it says; in a zone never recorded none of them records anybody new. Contacts do not ask it |
@@ -65,15 +67,17 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (6) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (8) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
+| `retention.keep.grouped`, `.groupedMin`, `.contact`, `.guild`, `.inspected`, `.often`, `.oftenMin` | `true`, `1`, `true`, `false`, `false`, `false`, `10` | who the prune never deletes, however long unseen (the owner's ruling of 2026-12-27), account-wide like the limits; Data > History's *Never delete* (1 to 50 groups, 2 to 200 times seen; keeping fewer asks first when it would delete someone, `BETTERWHO_KEEP_LESS`); read by `modules/StoreKeep.lua`. Added with defaults alone, no migration |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `sides` | none (made by `NS.StoreSides`) | the faction of each of the player's characters, by the key a sighting's `by` has; a character listed has had its clean-up of the other faction |
-| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`), `modules/StoreContacts.lua` (`contacts`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
+| `people`, `sightings`, `guids`, `intern`, `groupsOpen` | none (made by migration 2 and by `NS.Store` on first use) | the history store, below; owner and only writer: `modules/Store.lua`, with its other files `modules/StoreInspect.lua`, `modules/StoreStats.lua` (statistics), `modules/StoreNotes.lua` (stars, notes, tags, contact), `modules/StoreEncounter.lua` (`former`), `modules/StoreContacts.lua` (`contacts`), `modules/StoreKeep.lua` (who is kept, and `charGuild`) and `modules/StoreClean.lua` (the capital clean-up's removals) |
 | `partyRun` | none (made while in a group) | the group each of the player's characters is followed in for the party summary, below; owner and only writer: `modules/PartyRun.lua`. A character's is gone once its group is over and no summary waits, or at the first login more than ten minutes after its last |
 | `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
-| `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
+| `charGuild` | none (made by `NS.StoreKeep`) | the guild of each of the player's own characters, `charGuild[name]` by the same name as `charClass`, for the *In your guild* rule; none for a character in no guild, or not logged in since. Written at login and at `PLAYER_GUILD_UPDATE`; a guild that cannot be read leaves the known one, and it goes only once `IsInGuild` says no a few seconds later. Owner and only writer: `modules/StoreKeep.lua`. Not history: prune and purge leave it alone |
+| `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`; the default searches are put in by step 7) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
 
 ## The history store (`BetterWhoDB.global`, account-wide)
 
@@ -81,12 +85,12 @@
 
 | Table | Shape |
 |---|---|
-| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone, auto}}, noAuto, rating, contacted, inspect, stats, groups, title, guildRank, faction, mplus = {score, t}, former = {guid, t, seen}` |
+| `people[key]` | the person summary: `key, guid, name, realm, class, race, sex, level, guild, firstSeen, firstLevel, lastSeen, lastZone, seen, levels = {{t, level}}, guilds = {{t, name}}, note, tags = {{text, tone, auto}}, noAuto, rating, kept, contacted, inspect, stats, groups, title, guildRank, faction, mplus = {score, t}, former = {guid, t, seen}` |
 | `sightings[key]` | an array of packed sighting strings, oldest first, at most `retention.perPerson` |
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
 | `groupsOpen[key]` | `true` for each person whose newest group entry is still open, so a new session closes the stale ones without walking everyone |
-| `saved` | the saved searches (BW-SAVED): `nextId`, and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild, seen, info }|nil, remind, pin, created, lastRun, found, queries, partial, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }}, counts = { [list] = n }|nil } }` (each of the delta's lists holds at most `NS.Saved.DELTA_CAP`, 50, people; `counts` has the whole number of a list that was cut; the run fields absent before the first run; `delta` absent after a first run; `partial = true` only after a run that hit the planner's floor, which keeps the last full run's `last` and has no `delta`). Written by `modules/Saved.lua` alone; prune and purge never touch it |
+| `saved` | the saved searches (BW-SAVED): `nextId`, `defaults` (true once the five default searches were put in, so one deleted stays away), and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild, seen, info }|nil, remind, pin, created, lastRun, found, queries, partial, ran, ranAt, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }}, counts = { [list] = n }|nil } }` (each of the delta's lists holds at most `NS.Saved.DELTA_CAP`, 50, people; `counts` has the whole number of a list that was cut; the run fields absent before the first run; `delta` absent after a first run; `ran`, only on a search with words that fill themselves in such as `$myguild$`, is what its last run sent, its terms joined by `" + "`, and `ranAt` where, `"realm/faction"`: `last` and `delta` belong to that search there alone; `partial = true` only after a run that hit the planner's floor, which keeps the last full run's `last` and has no `delta`). Written by `modules/Saved.lua` alone; prune and purge never touch it |
 | `recentSearches` | the recent searches, newest first, each `{ text, t, found|nil, partial|nil }`: the search's text (its terms joined by `" + "`), when it started, how many people it found, and `partial = true` when it was stopped or ended at the planner's floor (the last two stamped when it is done; an older entry has neither), each text once, at most `NS.Saved.RECENT_CAP` (10). Absent until the first search. Every search that really starts is noted, a typed `/who` included; a search started over test mode's sample world is not. Written by `modules/Saved.lua` alone (`NoteRecent`, `StampRecent`, `RemoveRecent`, `ClearRecent`); prune never touches it, and *Purge all history* empties it (`NS.Store.Purge`), since a search can hold a player's name |
 
 **Times seen**, `seen`, is a lifetime count (`NS.Store.SeenCount`): one more each time a new sighting is
@@ -97,6 +101,10 @@ inspect or a group, or bare with a note) has none.
 **`tags`** is nil until the first tag. `auto` on one is the role token (`"TANK"`, `"HEALER"`, `"DAMAGER"`) of a tag
 Better Who added from a role: one a role, never beside a tag that already says it. Removing it by hand sets
 `noAuto[token]`, and it is not added again.
+
+**`kept`** is `true` while the player marked them *Always keep* (a card's More, the History tab's row menu), nil
+otherwise. `NS.Store.SetKept` writes it; it outlives the prune, the caps and *Purge all history*, and goes with
+*Forget player*. As with a note, someone new who takes the name does not show it.
 
 **`rating`** is 1 to 5, one a person, the last one given, nil for none. `modules/StoreNotes.lua` writes it
 (`NS.Store.SetRating`) and reads it (`NS.Store.Rating`). An older person has none, so there is no migration.
@@ -136,14 +144,15 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, ranks, ranksT, treesT, pvp, nearby, guid }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
 the client had not loaded. An inspect stored before the states were kept has no `slots`. `partial` is
 `true` when a slot was still pending as it was read, a kept link or not: such an inspect is asked for
 again after a minute, and keeps the last `ilvl`, `spec` and `talents` it had no answer for. `spec` is the
-specialization id and `talents` the loadout string (on WoW Forever only where the client makes one). `modules/Inspect.lua`
+specialization id and `talents` the loadout string (on WoW Forever only where the client makes one), read at `talentsT`. One stored before
+`talentsT` was kept has no known age, so **See talents** does not open it in the game's window until the next inspect. `modules/Inspect.lua`
 decides when to inspect; `NS.Store.SetInspect` writes. Each read replaces the last, except that a pending
 slot keeps the link already known for the same item (and is then `item`); a slot whose item changed or
 went takes the new state. A secret field is dropped; a read with neither an item nor an item level stores
@@ -240,19 +249,27 @@ known "no guild" and does.
 
 **Retention.** `NS.Store.Prune(now, budgetMs)` runs in slices: sightings older than
 `retention.sightingsDays`, then the per-person cap, then people not seen for `retention.peopleDays`
-(never one the player rated, noted or tagged), the oldest inspects only the nearby pass made past
-`NS.Store.NEARBY_CAP` (500; the person stays, their statistics go with the inspect, and a rating, a note, a tag or a group with you keeps both), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
-recently met first, whole days, never one the player rated, noted or tagged; BetterWho#3) and the global cap
+(never one who is kept, below), the oldest inspects only the nearby pass made past
+`NS.Store.NEARBY_CAP` (500; the person stays, their statistics go with the inspect, and whatever keeps the person, or a group with you, keeps both), then the people cap (`NS.Store.PEOPLE_CAP`, 30,000 people, the least
+recently met first, whole days, never one who is kept; BetterWho#3) and the global cap
 (`NS.Store.GLOBAL_CAP`, 150,000 sightings, kept at that by BW-PERF's scenarios,
 [performance.md](performance.md)), dropping whole hours, oldest first, until the total fits (with both
 caps over, a pass drops people and the next trims sightings), then the roster's compaction when a quarter of it is gone.
+
+**Who is kept** (`NS.StoreKeep`). Two questions. What *Purge all history* leaves is the player's own words: a rating, a
+note, a tag they typed, the *Always keep* mark. The prune, the people cap, the cap on nearby inspects and the capital
+clean-up pass over those and everyone a rule of `retention.keep` keeps: grouped with the player at least
+`groupedMin` times (at most the 50 groups kept are counted); any contact, `contacted` too; last seen in the guild of any of
+the player's characters (`charGuild`, by name alone, since a person's guild is stored with no realm); an inspect that is not
+marked `nearby`; at least `oftenMin` Times seen. A kept person keeps the summary; their single
+sightings still expire. A pass reads the rules once (`Keep.Rules`) and starts over when one changes under it.
 
 **The roster** is never saved: per root, an append-only list of every key with a person or a
 sighting list, kept by the store's writes and built on the loading screen (`NS.Store.Warm`). Walks and
 prune passes read it as their snapshot. *Purge
 all history* empties `sightings`, `guids`, `intern`, `groupsOpen` and `recentSearches` and every summary (groups with
 you included), and leaves the saved searches; a person the player
-rated, noted or tagged keeps that and their identity. An automatic tag (`auto`, the role token they had in a group with
+rated, noted, tagged or marked *Always keep* keeps that and their identity, unless the question's box deletes them too. An automatic tag (`auto`, the role token they had in a group with
 you) keeps nobody; one the player removed is listed in `noAuto` and never added again. The interned lists only grow between purges
 (zone names are bounded; guild names grow slowly).
 
@@ -261,7 +278,7 @@ removes the sightings made from a nameplate in a capital city (`defaults/Capital
 through the roster a slice a frame and waits while the player is in combat. A person's `seen` drops by the number
 removed, never under what is left or under 1. `firstSeen` moves only when the first meeting was one of those
 removed, `lastSeen` and `lastZone` only while `lastZone` is a capital. A person left with no sighting goes, unless
-they have a rating, a note, a tag of your own, a group with you, a contact, an inspect or a contacted mark.
+they have a rating, a note, a tag of your own, a group with you, a contact, an inspect or a contacted mark, or are kept (above).
 
 ## Migrations
 
@@ -278,3 +295,9 @@ ruling of 2026-12-26); it cannot be brought back.
 Version 6 puts `capture.cities` in the place of two checkboxes, in every profile:
 `capture.capitals` off becomes `"lookups"`, `capture.skipCapitalPlates` off (with the first on) `"all"`, and anything
 else stores nothing, so the default rules; the two old keys are removed.
+Version 7 puts the five default searches after the saved ones (`NS.Saved.AddDefaults`, once: `saved.defaults`). Nothing saved before is
+touched, and a search saved before has no `ran`, so its next run compares as ever.
+Version 8 puts `tooltip.when` in the place of the unit tooltip's switches, in every profile: `tags`, `note`, `groups`, `seen` and
+`raiderio` stored as off become *Never* for the line of that name, and `gear` off *Never* for the line of the class, talents and item
+level (`class`). A choice already in `when` stands, the six old keys are removed, and `rating`, `modifier`, `enabled` and `combat` stay as
+they were. A line that was on takes the new default.

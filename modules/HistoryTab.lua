@@ -5,13 +5,13 @@ local addonName, NS = ...
 -- seen, Player, Lvl with a level-up mark, Race, Class, Guild, Zone with the sub-zone after it in the muted
 -- color, Rating, Seen, Info, and Source and Seen by on a wide list), the filter bar (Group by; Date; the search box;
 -- Save, Reset, Clear, Export; Source, Zone, Class, Level, Guild, Seen by, Seen, Info, Rating), sortable headers,
--- group heads that fold, the row menu (Open card, Whisper, Delete the sighting on show, Forget player) and
+-- group heads that fold, the row menu (Open card, Whisper, Delete the sighting on show, Always keep, Forget player) and
 -- the footer (players, sightings, the database's size). A row click shows that person's card in the right
 -- pane (NS.MainWindow.ShowCard).
 --
 -- SEEN AND INFO. Seen is how often the player was seen over their whole life in the store
 -- (NS.Store.SeenCount). Info shows an eye for a player with an inspect; the row's tooltip says what is known
--- and since when (NS.HistoryView.InfoText).
+-- and since when (NS.HistoryView.InfoLines).
 --
 -- RATING is the stars the player gave them (NS.Store.Rating), empty for none. The most stars sort first, and
 -- someone not rated last either way round. The sub-zone gives it its room: at the window's least size Zone
@@ -368,7 +368,7 @@ function HT.DeleteSighting(row)
 end
 
 --- The row menu for `row`: Open card, Whisper, Delete the sighting on show (named by its time, since a
---- player's other sightings stay), Forget player (W.ContextMenu rows).
+--- player's other sightings stay), Always keep, Forget player (W.ContextMenu rows).
 --- @param row table
 --- @return table[]
 function HT.RowMenu(row)
@@ -378,6 +378,7 @@ function HT.RowMenu(row)
         { label = L["Whisper"], onClick = function() NS.Card.Run("whisper", key) end },
         { divider = true },
         { label = L["Delete the sighting of %s"]:format(HV.CELL.when(row)), onClick = function() HT.DeleteSighting(row) end },
+        NS.Card.KeepRow(key),
         { label = L["Forget player"], onClick = function() NS.Card.Run("forget", key) end },
     }
 end
@@ -562,7 +563,7 @@ local function buildHeader(pane, above)
         b.arrow:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b.arrow:Hide()
         b:SetScript("OnClick", function() HT.Set("sort", c.key) end)
-        NS.Tip.Attach(b, c.tip .. " " .. L["Click to sort by it, and again to turn the order round."], c.label)
+        NS.Tip.Attach(b, { c.tip, NS.Tip.Hint(L["Click to sort by it, and again to turn the order round."]) }, c.label)
         pane.columns[c.key] = b
         texts[#texts + 1], arrows[#arrows + 1] = b.label, b.arrow
     end
@@ -623,18 +624,32 @@ local function unread(row, key)
     return fs:GetUnboundedStringWidth() > fs:GetWidth() + 0.5
 end
 
+-- A column's color in the tooltip, where it has one of its own.
+local FACT_COLOR = {
+    class  = function(r) return NS.Tip.Class(r.class) end,
+    by     = function(r) return NS.Tip.Class(NS.Store.CharClass(r.by)) end,
+    source = function() return "sem.info" end,
+}
+
+-- The fact for what the column `c` had no room for: none for those the title and the first line say.
+local function cellFact(c, r)
+    if c.key == "player" or c.key == "when" then return nil end
+    if c.key == "rating" then return NS.Stars.Line(r.rating) end
+    local color = FACT_COLOR[c.key]
+    return NS.Tip.Fact(c.key == "level" and L["Level"] or c.label, plainCell(c.key, r), color and color(r))
+end
+
 -- A sighting row's tooltip (see the header).
 local function sightingTip(row, r)
-    local lines = { L["Seen %s"]:format(date("%d-%b-%Y %H:%M", r.t)) }
-    if r.up then lines[#lines + 1] = L["Leveled up since the sighting before."] end
+    local Tip = NS.Tip
+    local lines = { Tip.Fact(L["Seen"], date("%d %b %Y, %H:%M", r.t)) }
+    if r.up then lines[2] = Tip.Line(L["Leveled up since the last sighting"], "sem.good") end
     for _, c in ipairs(HT.COLUMNS) do
-        if not c.icon and unread(row, c.key) then
-            lines[#lines + 1] = L["%s: %s"]:format(c.label, plainCell(c.key, r))
-        end
+        if not c.icon and unread(row, c.key) then lines[#lines + 1] = cellFact(c, r) end
     end
-    lines[#lines + 1] = r.info and HV.InfoText(NS.Store.Person(r.key)) or nil
-    lines[#lines + 1] = L["Click for their card, right-click for more."]
-    return table.concat(lines, "\n")
+    for _, line in ipairs(r.info and HV.InfoLines(NS.Store.Person(r.key)) or {}) do lines[#lines + 1] = line end
+    lines[#lines + 1] = Tip.Hint(L["Click for their card, right-click for more."])
+    return lines
 end
 
 local function rowTip(row)
@@ -648,7 +663,7 @@ local function rowTipTitle(row)
     local it = row.item
     if not it then return nil end
     if it.kind ~= "row" then return it.label end
-    return NS.FilterBar.Tint(HV.CELL.player(it.row), NS.Compat.ClassColor(it.row.class))
+    return NS.Tip.Person(HV.CELL.player(it.row), it.row.class)
 end
 
 -- The columns a bind colors by class, and the token each wears without one.

@@ -57,6 +57,9 @@ core\CompatTooltip.lua
 # LOAD-BEARING: more of NS.Compat (who a whisper, an invite, a trade or a duel is with); after core\Compat.lua and
 # before core\SimSetup.lua, which wraps every member at load.
 core\CompatContact.lua
+# LOAD-BEARING: more of NS.Compat (a character's model, whether an item's data is there); after core\Compat.lua and
+# before core\SimSetup.lua, which wraps every member at load.
+core\CompatModel.lua
 # LOAD-BEARING: wraps NS.Compat's members at FILE SCOPE, so it follows every compat-family file.
 core\SimSetup.lua
 # LOAD-BEARING: NS.MediaFont, which core\Constants.lua resolves FONT_MONO from at FILE SCOPE.
@@ -111,6 +114,9 @@ defaults\Capitals.lua
 # Conventional: NS.STATISTICS, the per-client statistics read after an inspect, read by modules\Statistics.lua
 # at CALL time; it reads NS.L at FILE SCOPE.
 defaults\Statistics.lua
+# Conventional: NS.FACTS, the enchantable slots and the bosses of each instance per client, read by
+# modules\PersonFacts.lua at CALL time.
+defaults\Facts.lua
 
 # Modules
 # Conventional: NS.Store, the history store, read by the capture, /who and window modules at CALL time.
@@ -134,6 +140,7 @@ modules\StoreEncounter.lua
 # LOAD-BEARING: after modules\Store.lua (Store.__parts), read at FILE SCOPE; the contacts, written by
 # modules\Contacts.lua and read by modules\CardData.lua at CALL time.
 modules\StoreContacts.lua
+modules\StoreKeep.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP), which it appends its
 # event rows and steps to at FILE SCOPE; NS.Capture, read by the /who runner at CALL time.
 modules\Capture.lua
@@ -169,6 +176,9 @@ modules\Statistics.lua
 modules\Talents.lua
 # Conventional: NS.WhoQuery and NS.WhoPlanner (pure), read by the /who runner and the Search tab at CALL time.
 modules\WhoQuery.lua
+# Conventional: NS.SearchWords, the words of a search that fill themselves in ($myguild$), read by modules\WhoQuery.lua,
+# the /who runner, the saved searches and the Build window at CALL time.
+modules\SearchWords.lua
 # Conventional: NS.GuildRoster, the own-guild search out of the guild list, read by the /who runner at CALL time.
 modules\GuildRoster.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
@@ -195,7 +205,8 @@ modules\SearchBuilder.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the Search tab's body into at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE.
 modules\SearchTab.lua
-# LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE. NS.SearchStart,
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its event
+# rows and a step to at FILE SCOPE. NS.SearchStart,
 # the Search tab's start page (the saved and the recent searches), built and painted by modules\SearchTab.lua at
 # CALL time.
 modules\SearchStart.lua
@@ -209,6 +220,9 @@ modules\CardData.lua
 # LOAD-BEARING: NS.CardView, the pieces both cards are drawn from, a file-scope upvalue of modules\Card.lua and
 # modules\Popup.lua.
 modules\CardView.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its events and a
+# step to at FILE SCOPE; NS.TalentLink, See talents as a link the game opens, called by modules\CardView.lua at CALL time.
+modules\TalentLink.lua
 # LOAD-BEARING: after modules\CardData.lua and modules\CardView.lua, its file-scope upvalues; NS.CardSections, the
 # sections both cards show and their painter, a file-scope upvalue of modules\Card.lua and modules\Popup.lua.
 modules\CardSections.lua
@@ -227,11 +241,16 @@ modules\Modal.lua
 # Conventional: NS.ModalList, the table in two of the windows after it, called at CALL time.
 modules\ModalList.lua
 # LOAD-BEARING: after modules\Modal.lua (NS.Modal.New), modules\CardData.lua and modules\CardView.lua, read at FILE
-# SCOPE; NS.Interactions, NS.Whereabouts, NS.TalentWindow and NS.StatsWindow, opened by both cards at CALL time.
+# SCOPE; NS.Interactions, NS.Whereabouts, NS.GearWindow, NS.TalentWindow and NS.StatsWindow, opened by both cards at CALL
+# time. modules\GearWindow.lua also after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS), which it appends its events to.
 modules\Interactions.lua
 modules\Whereabouts.lua
+modules\GearWindow.lua
 modules\TalentWindow.lua
 modules\StatsWindow.lua
+# Conventional: NS.TipLines, the unit tooltip's lines, their order and when each shows, read by modules\UnitTip.lua and
+# settings\TipLinesPage.lua at CALL time; it reads NS.L at FILE SCOPE.
+modules\TipLines.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), core\Bus.lua
 # (NS.MSG, NS.NewBusTarget), core\PerfSetup.lua (NS.Perf) and core\SkinSetup.lua (NS.SkinPaint), all used at FILE
 # SCOPE; NS.UnitTip, the block under the unit tooltip, hooked by the stand-up; the store and the cards' data at CALL time.
@@ -244,6 +263,9 @@ modules\PartySummary.lua
 # (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), read at FILE SCOPE, and before the three tabs, which
 # make their stepped reads from NS.Reads at FILE SCOPE.
 modules\Reads.lua
+# LOAD-BEARING: after modules\Reads.lua (NS.Reads.New), core\Bus.lua (NS.MSG, NS.NewBusTarget) and core\BetterWho.lua
+# (NS.STAND_DOWN), all used at FILE SCOPE; NS.PersonFacts, read by modules\UnitTip.lua and the cards at CALL time.
+modules\PersonFacts.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua
@@ -304,6 +326,9 @@ settings\OptionsSetup.lua
 settings\General.lua
 # LOAD-BEARING: NS.PageRows, read by settings/Pages.lua at FILE SCOPE; the feature pages' rows.
 settings\PageRows.lua
+# LOAD-BEARING: after settings\PageRows.lua (NS.PageRows) and settings\OptionsSetup.lua (NS.Helpers), both read at FILE
+# SCOPE; the Tooltip page's list of lines, drawn by settings\Pages.lua at CALL time.
+settings\TipLinesPage.lua
 # The eight feature pages, between General and Profiles (registration order).
 settings\Pages.lua
 settings\Profiles.lua

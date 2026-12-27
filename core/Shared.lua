@@ -13,6 +13,11 @@ local Shared = NS.Shared
 --- @return string
 function Shared.Trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 
+--- "once", "12 times".
+--- @param n number
+--- @return string
+function Shared.Times(n) return n == 1 and NS.L["once"] or NS.L["%d times"]:format(n) end
+
 --- The pixels a VirtualList keeps for its scroll bar, which a header over it leaves free; 0 without the library.
 --- @return number
 function Shared.BarInset()

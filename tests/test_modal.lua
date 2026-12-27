@@ -1,12 +1,13 @@
--- tests/test_modal.lua — modules/Modal.lua and the four windows made from it (BW-MODAL):
--- modules/Interactions.lua, modules/Whereabouts.lua, modules/TalentWindow.lua, modules/StatsWindow.lua. One at a time, over the
+-- tests/test_modal.lua — modules/Modal.lua and the five windows made from it (BW-MODAL):
+-- modules/Interactions.lua, modules/Whereabouts.lua, modules/TalentWindow.lua, modules/StatsWindow.lua and,
+-- in tests/test_gearwindow.lua, modules/GearWindow.lua. One at a time, over the
 -- cards; Escape closes them alone; they follow their person and come down with the addon.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 local Store, CD = NS.Store, NS.CardData
-local I, TW, SW, W = NS.Interactions, NS.TalentWindow, NS.StatsWindow, NS.Whereabouts
+local I, TW, SW, W, GW = NS.Interactions, NS.TalentWindow, NS.StatsWindow, NS.Whereabouts, NS.GearWindow
 local DAY = 86400
 local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 12 })
 local PLAYER = { name = "Dae'gun", realm = "Argent Dawn" }
@@ -44,12 +45,12 @@ local function fresh(fn)
         Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
-        NS.Statistics = { For = function() return w.stats end, Sheet = function() return w.sheet end, Number = realS.Number, NONE_TIP = realS.NONE_TIP,
+        NS.Statistics = { For = function() return w.stats end, Sheet = function() return w.sheet end, Number = realS.Number, Config = realS.Config, BossCount = realS.BossCount, NONE_TIP = realS.NONE_TIP,
             Rank = realS.Rank }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
         if w.undo then w.undo() end
-        for _, win in ipairs({ I, TW, SW, W }) do win.Close() end
+        for _, win in ipairs({ I, TW, SW, W, GW }) do win.Close() end
         NS.Popup.Hide()
         NS.Window.Hide()
         NS.Statistics, NS.Talents, M.GameTooltip = realS, realT, realTip
@@ -157,7 +158,8 @@ local function pressLink(id, onPopup)
 end
 
 test("modal_owner: each goes with the card it was opened from, and stays when the other one closes", fresh(function(w)
-    for id, win in pairs({ interactions = I, talents = TW, statistics = SW, whereabouts = W }) do
+    Store.SetInspect(PLAYER, { t = NOW, items = { [16] = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r" } })
+    for id, win in pairs({ interactions = I, gear = GW, talents = TW, statistics = SW, whereabouts = W }) do
         NS.MainWindow.ShowCard(w.key)
         NS.Popup.Show(w.key)
         pressLink(id)
@@ -290,7 +292,9 @@ test("interactions_rows: newest first with date, place and details, an older ent
     assertEqual(lines[3], "22 Dec 12:10|Whisper|1 sent, 2 received|Blackrock Spire · The Rookery")
     assertEqual(lines[4], "22 Dec 12:00|Grouped|Blackrock Spire · 1 h 4 min|Blackrock Spire · The Rookery")
     assertEqual(lines[5], os.date("%d %b %Y %H:%M", NOW - 400 * DAY) .. "|Grouped|Unknown zone · 30 min|-", "no place kept")
-    assertTrue(NS.Tip.Read(f.list.rows[4]):find("The Rookery", 1, true) ~= nil, "a cut line reads whole on hover")
+    -- red under: the line's cells one under the other with nothing to say which is which
+    assertEqual((NS.Tip.Read(f.list.rows[4])), "When: 22 Dec 12:00\nWhat: Grouped\nDetails: Blackrock Spire · 1 h 4 min\n"
+        .. "Where: Blackrock Spire · The Rookery", "a cut line reads whole on hover")
 end))
 
 test("interactions_filter: each choice lists its own with its count, Seen is never under All, another person starts at All", fresh(function(w)
@@ -341,6 +345,8 @@ test("whereabouts_rows: every kept sighting newest first, its level where it cha
     assertEqual(#lines, 5)
     assertEqual(lines[1], "21 Dec 12:00|Westfall|-|Inspect|")
     assertEqual(lines[2], "20 Dec 12:00|Ashenvale|Astranaar|Group|")
+    -- red under: the row's cells one under the other with nothing to say which is which
+    assertEqual((NS.Tip.Read(f.list.rows[2])), "When: 20 Dec 12:00\nZone: Ashenvale\nSub-zone: Astranaar\nHow: Group")
     -- red under: a level the source could not read taken for a change
     assertEqual(lines[3], "19 Dec 12:00|Durotar|-|Mouseover|61")
     assertEqual(lines[4], "15 Dec 12:00|Durotar|Razor Hill|Target|")
@@ -419,8 +425,10 @@ test("statswindow_sections: three columns of the sections there are, dungeon and
     assertTrue(s.character:IsShown() and s.pvp:IsShown() and s.instances:IsShown() and s.professions:IsShown())
     assertEqual(s.dungeon.title:GetText() .. "/" .. s.raid20.title:GetText(), "Dungeon bosses/Raid bosses")
     assertTrue(s.combat == nil, "nothing in it")
-    assertEqual(s.dungeon.aside:GetText(), "2 bosses")
-    assertEqual(s.raid20.aside:GetText(), "1 boss")
+    -- red under: the bosses counted and their kills not
+    local function plainText(fs) return (fs:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    assertEqual(plainText(s.dungeon.aside), "2 bosses · 1,204 kills")
+    assertEqual(plainText(s.raid20.aside), "1 boss · 2 kills")
     -- red under: a heading over nothing
     assertTrue(s.raid40:IsShown())
     assertEqual(s.raid40.pairs[1].k:GetText(), "No kills known")
@@ -429,7 +437,8 @@ test("statswindow_sections: three columns of the sections there are, dungeon and
     local row = s.dungeon.pairs[1]
     assertTrue(row.k:GetText():find("Sample boss", 1, true) ~= nil and row.k:GetText():find("· Sample hall", 1, true) ~= nil)
     assertEqual(row.v:GetText(), "1,203")
-    assertEqual(NS.Tip.Read(row), "Sample boss · Sample hall")
+    local text, title = NS.Tip.Read(row)
+    assertEqual(title .. "/" .. text, "Sample boss/Place: Sample hall\nKills: 1,203")
     -- red under: the professions as pairs of words, not the cards' rows with an icon, a rank and a bar
     local lines = {}
     for i, r in ipairs(s.professions.rows) do lines[i] = r.name:GetText() .. "=" .. r.points:GetText() end
@@ -506,6 +515,10 @@ test("statswindow_sheet: reputation and collection on the left, duels and battle
         .. "Warsong Gulch=8 won · 2 lost · 80% (12 flags captured) [0.80]; Arathi Basin=not known; Alterac Valley=4 won")
     placed(s, function() SW.Open(w.key) end)
     assertEqual(s.collection.at[1], s.character.at[1])
+    -- red under: the fights' bars green, and not in the skin color of the professions' (feedback round 5)
+    local cr, cg, cb = NS.SkinColor("text.accent")
+    local got = s.battlegrounds.figures[1].fill.__color
+    assertEqual(("%.2f %.2f %.2f"):format(got[1] or got.r, got[2] or got.g, got[3] or got.b), ("%.2f %.2f %.2f"):format(cr, cg, cb))
     assertEqual(s.duels.at[1], s.battlegrounds.at[1])
     assertTrue(s.character.at[1] < s.duels.at[1] and s.duels.at[1] < s.instances.at[1])
     assertTrue(s.battlegrounds.at[2] < s.duels.at[2] and s.collection.at[2] < s.gear.at[2] and s.gear.at[2] < s.reputation.at[2])

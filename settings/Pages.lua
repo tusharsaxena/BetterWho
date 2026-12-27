@@ -10,9 +10,11 @@ local addonName, NS = ...
 --   Hooks     Full card: shift-click, the two menu entries, the applicant button (Retail).
 --   Party Summary  General: the switch and Window or Small notice, the groups it asks about and the shortest
 --             one, Tag Tank, Healer and DPS.
---   Tooltip   General: the switch, Show in combat and the key it waits for, then a switch per line (Raider.IO score on Retail).
+--   Tooltip   General: the switch, Show in combat and the key it waits for, then the stars and the list of lines, which are
+--             dragged into order and shown always, with Shift or never (settings/TipLinesPage.lua).
 --   Recruit   Message: the recruit message.
---   Data      History: the three retention rows, then the storage readout, Clean up capital nameplates and Purge history… last
+--   Data      History: How long to keep (the three retention rows), Never delete (who the clean-up passes over, and how
+--             many they are), then Stored history: the storage readout, Clean up capital nameplates and Purge history… last
 --             (options-ui-§21's data-lifetime family).
 --
 -- Each page's Defaults resets that page's rows. The Capture page's asks first, because it empties
@@ -122,7 +124,7 @@ end
 local dataPageCtx
 
 StaticPopupDialogs.BETTERWHO_DATA_DEFAULTS = {
-    text         = L["Restore every Data setting to its default, for every character? History past the default limits is deleted. This cannot be undone."],
+    text         = L["Restore every Data setting to its default, for every character? History past the default limits, and players the defaults do not keep, are deleted. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -134,7 +136,7 @@ StaticPopupDialogs.BETTERWHO_DATA_DEFAULTS = {
     end,
 }
 
--- A Defaults that only lengthens (or keeps) every retention deletes nothing, so it asks nothing.
+-- A Defaults that only lengthens (or keeps) every retention and keeps nobody less deletes nothing, so it asks nothing.
 local function confirmDataDefaults()
     if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("defaults", "data") then return end
     if PR.DefaultsShortens() then
@@ -147,9 +149,50 @@ end
 -- ── Data > History's tail: the storage readout, the clean-up, then Purge history… ─────────────
 
 local dataCtx, readout
+-- The line under *Never delete*, what it says once counted, and the page whose shows count again.
+local keptLine, keptText, keptPage
+
+-- Count who is kept again, into the line while it is drawn (NS.StoreKeep.Count, a slice a frame).
+local function countKept()
+    keptText = nil
+    if not keptLine or keptPage and not keptPage:IsVisible() then return end   -- the next show counts
+    NS.StoreKeep.Count(function(kept, people)
+        keptText = PR.KeptText(kept, people)
+        if keptLine then keptLine:SetText(keptText) end
+    end)
+end
+PR.OnKeepChanged = countKept
+
+-- The page counts at each show, never at a redraw: the count is forgotten as it hides.
+local function countAtShow(panel)
+    if keptPage == panel then return end
+    keptPage = panel
+    panel:HookScript("OnHide", function()
+        keptText = nil
+        NS.StoreKeep.StopCount()
+    end)
+    panel:HookScript("OnShow", function() if not keptText then countKept() end end)
+end
+
+--- Under *Never delete*'s rows: how many people are kept.
+--- @param ctx table
+function PR.KeptLine(ctx)
+    local line = H.TextRow(ctx, keptText or L["Counting who is kept..."], { fontObject = "GameFontHighlight", gapBelow = true })
+    if not line then return end
+    keptLine = line
+    countAtShow(ctx.panel)
+    -- back in the pool it is another page's, whom a late answer must not reach
+    line:SetCallback("OnRelease", function()
+        if keptLine ~= line then return end
+        keptLine = nil
+        NS.StoreKeep.StopCount()
+    end)
+    if not keptText then countKept() end
+end
 
 PR.OnPurged = function()
     if readout then readout:SetText(PR.StorageText()) end
+    countKept()
     if dataCtx then H.RefreshPanel(dataCtx, false) end
 end
 
@@ -175,14 +218,15 @@ function PR.HistoryTail(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
     dataCtx = ctx
+    H.Section(ctx, L["Stored history"])
     readout = H.TextRow(ctx, PR.StorageText(), { fontObject = "GameFontHighlight", gapBelow = true })
     H.TextRow(ctx, L["Nameplates in capital cities can fill your history with people who only walked past. The clean-up removes what they saved before. It counts first, then asks."],
         { gapBelow = true })
     actionLine(scroll, L["Clean up capital nameplates"],
-        L["Count the nameplate sightings recorded in capital cities, on every character, then remove them after a confirmation, with the players seen nowhere else. Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you are kept."],
+        L["Count the nameplate sightings recorded in capital cities, on every character, then remove them after a confirmation, with the players seen nowhere else. Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you are kept, and so is everyone Never delete keeps."],
         function() PR.AskClean() end)
     actionLine(scroll, L["Purge history…"],
-        L["Delete every sighting, group and inspect on every character, and the recent searches, after a confirmation. Ratings, notes, tags and saved searches are kept."],
+        L["Delete every sighting, group and inspect on every character, and the recent searches, after a confirmation. Ratings, notes, tags, the Always keep mark and saved searches are kept, unless you tick the box that deletes those players too."],
         function() PR.AskPurge() end)
 end
 
@@ -202,12 +246,15 @@ local PAGES = {
     { key = "party", title = L["Party Summary"],
       tip = L["Restore every Party Summary setting on this profile to its default: how the summary shows, the groups it asks about and the role tags."] },
     { key = "tooltip", title = L["Tooltip"],
-      tip = L["Restore every Tooltip setting on this profile to its default: when the lines show, and which ones."] },
+      tip = L["Restore every Tooltip setting on this profile to its default: when the lines show, which ones, and their order."],
+      before = function() PR.CancelLines() end,
+      afterGroup = { [L["General"]] = function(ctx) PR.LinesList(ctx) end } },
     { key = "recruit", title = L["Recruit"],
       tip = L["Restore every Recruit setting on this profile to its default: the recruit message."] },
     { key = "data", title = L["Data"],
-      tip = L["Restore every Data setting to its default (they are shared by every character): Keep sightings for, Keep people for and Maximum sightings per person. When that shortens one, it asks first, then deletes the history past the new limits."],
+      tip = L["Restore every Data setting to its default (they are shared by every character): Keep sightings for, Maximum sightings per person, Keep people for and the choices under Never delete. When that shortens one or keeps fewer players, it asks first, then deletes the history past the new limits."],
       defaults = confirmDataDefaults,
+      afterSubgroup = { [PR.NEVER] = function(ctx) PR.KeptLine(ctx) end },
       afterGroup = { [PR.HISTORY_TAB] = function(ctx) PR.HistoryTail(ctx) end } },
 }
 
@@ -219,8 +266,9 @@ local function builder(page)
         if page.key == "capture" then captureCtx = ctx end
         if page.key == "data" then dataPageCtx = ctx end
         ctx.panel.defaultsOnClick = page.defaults or function() H.RestoreDefaults(page.key, ctx) end
-        local opts = { tabs = page.tabs }
+        local opts = { tabs = page.tabs, afterSubgroup = page.afterSubgroup }
         H.SetRenderer(ctx, function(c)
+            if page.before then page.before() end
             H.ClearScroll(c)
             H.RenderTabbedSchema(c, page.key, page.afterGroup, nil, opts)
         end)

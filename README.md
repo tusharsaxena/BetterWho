@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1079%2F1079_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1207%2F1207_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -58,6 +58,11 @@ says how often you've met someone, or *new*, and an eye under Info means Better 
 
 ### Saved searches
 
+Five searches are there from the start: your guild, your zone, players around your level, and players
+without a guild in your zone or around your level. They follow whichever character you're on, because a
+search can hold words that fill themselves in: `$myguild$`, `$myzone$`, `$mylevel$`, `$myclass$`, `$myrace$`, and
+sums like `$mylevel-3$`.
+
 Press **Save** to keep a search. With nothing in the search box, the Search tab lists your saved
 searches and the last ten you ran, each with its own **Run** button. You can edit or delete a saved
 search from its row, and save or remove a recent one. **Clear** brings you back to that list.
@@ -73,7 +78,7 @@ Click any player to see their card on the right. It starts with who they are, ti
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
 many times you've grouped. Below that come the gear, item level, talents, professions, statistics, dungeon and
 raid boss kills, and PvP figures from your last inspect, where they've been, and the groups, whispers, invites,
-trades and duels you shared. **See talents** opens their talent trees, and **See all** every statistic
+trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic
 (gold, kills, boss kills and more), every place you saw them or everything you did together. Figures
 kept from an earlier inspect show how old they are. On Retail you also get their Mythic+ rating, or their Raider.IO
 score if you run that addon. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
@@ -93,8 +98,8 @@ turns it off for some kinds of group, or swaps it for a small notice.
 ### In the game's tooltip
 
 Point at a player and the game's own tooltip also shows what Better Who has on them: your stars, tags and note, when you
-last grouped, where you last saw them, and their gear and talents. The **Tooltip** page picks the lines, or shows them only
-while you hold a key.
+last grouped, where you last saw them, their class, talents and item level, and their boss kills and PvP. The **Tooltip** page
+puts the lines in your order and shows each one always, only while you hold Shift, or never.
 
 ### Guilds
 

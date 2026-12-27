@@ -468,7 +468,7 @@ local function buildHeader(parent, above, columns, onSort)
         b.arrow:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b.arrow:Hide()
         if onSort then b:SetScript("OnClick", function() onSort(c.key) end) end
-        if c.tip then NS.Tip.Attach(b, onSort and c.tip .. " " .. L["Click to sort."] or c.tip, c.label) end
+        if c.tip then NS.Tip.Attach(b, onSort and { c.tip, NS.Tip.Hint(L["Click to sort."]) } or c.tip, c.label) end
         head.cols[c.key] = b
         texts[#texts + 1], arrows[#arrows + 1] = b.label, b.arrow
     end
@@ -587,29 +587,28 @@ local function isCut(fs, width)
     return not NS.Compat.IsSecret(full) and type(full) == "number" and full > width
 end
 
--- A list row's tooltip: the name in full, each cell of `columns` its room cut, and what a click does.
-local function rowTip(row, columns, hintOf)
+-- A list row's tooltip: the name in full, a person's in class color, each cell of `columns` its room cut, `more(item)`'s
+-- fact and what a click does.
+local function rowTip(row, columns, hintOf, more)
     NS.Tip.Attach(row, function(self)
         if not self.item then return nil end
         local lines = {}
         for _, c in ipairs(columns) do
             local fs = c.key ~= "name" and self.cells[c.key]
             if fs and self.layout and isCut(fs, self.layout[c.key].w) then
-                lines[#lines + 1] = L["%s: %s"]:format(c.label, fs:GetText())
+                lines[#lines + 1] = NS.Tip.Fact(c.label, fs:GetText(), c.key == "class" and NS.Tip.Class(self.item.class) or nil)
             end
         end
-        lines[#lines + 1] = hintOf(self.item)
-        return table.concat(lines, "\n")
-    end, function(self) return self.item and self.item.name end)
+        lines[#lines + 1] = more and more(self.item) or nil
+        lines[#lines + 1] = NS.Tip.Hint(hintOf(self.item))
+        return lines
+    end, function(self) return self.item and NS.Tip.Person(self.item.name, self.item.class) end)
 end
 
 local function openCardHint() return L["Click to open their card."] end
 
--- A recruit's, whose row has your note on them: your rating too.
-local function recruitHint(it)
-    local rating = NS.Stars.Line(NS.Store.Rating(it.key))
-    return rating and rating .. "\n" .. openCardHint() or openCardHint()
-end
+-- A recruit's row has your note on them: your rating too.
+local function ratingOf(it) return NS.Stars.Line(NS.Store.Rating(it.key)) end
 
 -- ── the guild list ──────────────────────────────────────────────────────────────────────────
 
@@ -709,7 +708,7 @@ local function createRecruitRow(row)
     row.invite:SetPoint("LEFT", row.whisper, "RIGHT", GAP, 0)
     row:SetScript("OnClick", function(self) if self.item then NS.MainWindow.ShowCard(self.item.key) end end)
     hover(row, recruitSelected)
-    rowTip(row, RECRUIT_COLUMNS, recruitHint)
+    rowTip(row, RECRUIT_COLUMNS, openCardHint, ratingOf)
 end
 
 -- A recruit row's cells for `it`, or blank cells for none.
@@ -788,7 +787,7 @@ end
 local function classTip()
     local tip, names = L["Only list these classes. You can pick more than one."], pickedClasses()
     if #names == 0 then return tip end
-    return tip .. "\n" .. table.concat(names, ", ")
+    return { tip, NS.Tip.Fact(L["Picked"], table.concat(names, ", ")) }
 end
 
 local function classLabel()
@@ -979,7 +978,7 @@ local function buildKV(host, body, anchor)
         v:SetPoint("LEFT", k, "RIGHT", 4, 0)
         v:SetPoint("RIGHT", row, "RIGHT", 0, 0)
         NS.Tip.Attach(row, function()
-            return isCut(v, v:GetWidth()) and KV_TIP[id] .. "\n" .. v:GetText() or KV_TIP[id]
+            return isCut(v, v:GetWidth()) and { KV_TIP[id], NS.Tip.Line(v:GetText()) } or KV_TIP[id]
         end, KV_LABEL[id])
         host.kv[id], host.kvRows[id] = v, row
         prev = row
@@ -1044,9 +1043,9 @@ local function mixPart(host, i)
     part.fill:SetAllPoints(part)
     NS.Tip.Attach(part, function(self)
         local share = math.floor(100 * self.n / self.seen + 0.5)
-        return L["%d of %d members seen (%s)"]:format(self.n, self.seen,
-            share < 1 and L["under 1%"] or L["%d%%"]:format(share))
-    end, function(self) return NS.Compat.ClassName(self.token) or self.token end)
+        return { NS.Tip.Fact(L["Members seen"], L["%d of %d (%s)"]:format(self.n, self.seen,
+            share < 1 and L["under 1%"] or L["%d%%"]:format(share))) }
+    end, function(self) return NS.Tip.Person(NS.Compat.ClassName(self.token) or self.token, self.token) end)
     host.mixBars[i] = part
     return part
 end

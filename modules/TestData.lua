@@ -13,12 +13,15 @@ local _, NS = ...
 -- full card says in each block's place that nothing is known; every talent's
 -- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
 -- one person with more groups and contacts than the interactions window shows at once, of every kind (TD.REGULAR);
+-- item levels in every rank, sample enchants on some, and a place you are said to be in (TD.HERE), so the cards show what
+-- NS.PersonFacts knows, with one at the cap nobody inspected (TD.UNSEEN);
 -- one known by a whisper alone (TD.Whisperer), next to last in the sample search; players rated
--- five, four and one star among many not rated, the last group with the role tags Better Who adds; and a stranger (TD.Stranger), the last row of the
+-- five, four and one star among many not rated, one of them marked Always keep (TD.KEPT), so the lock on their card has
+-- more than one reason, the last group with the role tags Better Who adds; and a stranger (TD.Stranger), the last row of the
 -- sample search, whom the store has never seen, so their card is the short one.
 --
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
--- root through NS.Store's own API (Record, OpenGroup, AddContact, SetInspect, SetNote...), with the
+-- root through NS.Store's own API (Record, OpenGroup, AddContact, SetInspect, SetNote, SetKept...), with the
 -- scratch attached for the length of the build; Enter lays that root over the real one
 -- (NS.Store.Overlay) and lays the sample search over the runner's (NS.WhoRunner.Preview), so every tab,
 -- the card and the popup read sample data exactly as they read real data. Exit takes both away and
@@ -61,8 +64,10 @@ TD.SEARCH_ROWS = 24    -- people the sample /who search found, the stranger besi
 TD.PENDING = 5         -- the person whose last inspect still waits for an item (TD.PENDING_SLOT)
 TD.PENDING_SLOT = 15
 TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states, and no figures
+TD.UNSEEN = 6          -- the person at the cap nobody inspected
 TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures, rating or statistics
 TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older, from before the window's own sections
+TD.KEPT = 2            -- the person marked Always keep, who was in groups too
 TD.REGULAR = 3         -- the person with the most groups and contacts
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
@@ -94,7 +99,11 @@ TD.ZONES = {
 TD.BUSY_ZONES = 6
 TD.DUNGEON = "The Deadmines"
 TD.DUNGEON_SUB = "Ironclad Cove"
+TD.DUNGEON_MAP = 36     -- its map, the same on both clients
+TD.OWN_ILVL = { retail = 240, forever = 58 }   -- what you wear yourself in a simulation, for the lines that compare with you
 TD.OTHER_DUNGEON = "Stratholme"
+-- The place test mode says you are in while you are in none, so the cards' line about its bosses shows: { name, map, kind }.
+TD.HERE = { retail = { "March on Quel'Danas", 2913, "raid" }, forever = { "Blackrock Spire", 229, "dungeon" } }
 TD.DIFFICULTY = "Normal"
 TD.PARTY_SECS = 72 * 60   -- how long the party summary's sample group was together
 
@@ -116,6 +125,9 @@ TD.GEAR = {
     { 10, 15063, "Devilsaur Gauntlets", 3 }, { 13, 11815, "Hand of Justice", 3 },
     { 14, 13965, "Blackhand's Breadth", 3 }, { 16, 19019, "Thunderfury, Blessed Blade of the Windseeker", 5 },
 }
+-- What some of them have enchanted: the client's own enchant ids (SpellEffect 53, 2026-12-27): Greater Stats, Crusader, and on
+-- the legs WoW Forever's Rugged Armor Kit and Retail's Forest Hunter's.
+TD.ENCHANTS = { retail = { [5] = 1891, [7] = 8159, [16] = 1900 }, forever = { [5] = 1891, [7] = 8490, [16] = 1900 } }
 -- What people wear and do (docs/schema.md: a title is a pattern, %s the name). The first person's title is
 -- too long for the header, over the long guild name.
 TD.TITLES = { [1] = "%s, Defender of a Shattered World", [2] = "Sergeant %s", [3] = "%s the Explorer", [5] = "Knight %s" }
@@ -177,9 +189,10 @@ local ILVL = TD.ILVL
 
 --- The item link for one TD.GEAR row (a real item id, so its tooltip is that item).
 --- @param row table
+--- @param enchant number|nil a real enchant's id
 --- @return string
-function TD.Link(row)
-    return ("|c%s|Hitem:%d::::::::::::|h[%s]|h|r"):format(QUALITY_HEX[row[4]] or "ffffffff", row[2], row[3])
+function TD.Link(row, enchant)
+    return ("|c%s|Hitem:%d:%s:::::::::::|h[%s]|h|r"):format(QUALITY_HEX[row[4]] or "ffffffff", row[2], enchant or "", row[3])
 end
 
 local function client() return NS.SAMPLE_CLIENT or "retail" end
@@ -499,22 +512,47 @@ local function contacts(Store, people, now)
     talk(TD.Whisperer(), now - 5 * HOUR, WAYS[3], TD.ZONES[2])
 end
 
+-- The rest at the cap but one were inspected in passing: the same `gear` ({ items, slots }) each, an item level of their own,
+-- so a rank has enough to go by, and no statistics.
+local function passed(Store, p, now, base, gear)
+    if p.i == TD.UNSEEN or p.level < NS.Compat.MaxLevel() then return end
+    Store.SetInspect(who(p), { t = now - DAY - HOUR * p.i, ilvl = base - 12 + p.i % 31, items = gear.items, slots = gear.slots,
+        nearby = true })
+end
+
+-- What those in passing wear: all the sample gear, enchanted where there is a sample for it.
+local function passingGear(enchants)
+    local items, slots = {}, {}
+    for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
+    for _, row in ipairs(TD.GEAR) do items[row[1]], slots[row[1]] = TD.Link(row, enchants[row[1]]), "item" end
+    return { items = items, slots = slots }
+end
+
+-- What `p`, inspected for themselves, wears: the items, the slots' states and how many they wear.
+local function worn(p, enchants)
+    local items, slots, n = {}, {}, 6 + p.i % 5
+    for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
+    for g = 1, n do
+        local row = TD.GEAR[g]
+        items[row[1]], slots[row[1]] = TD.Link(row, p.i % 2 == 1 and enchants[row[1]] or nil), "item"
+    end
+    if p.i == TD.PENDING then slots[TD.PENDING_SLOT] = "pending" end
+    return items, p.i ~= TD.OLD_INSPECT and slots or nil, n
+end
+
 -- Gear and figures from an inspect on the five and every fifth of the crowd: what the sample gear leaves bare is
 -- empty, one slot of one person is not loaded yet, and one inspect has no slot states at all.
 local function gear(Store, people, now)
-    local base = ILVL[client()] or ILVL.retail
+    local base, enchants = ILVL[client()] or ILVL.retail, TD.ENCHANTS[client()] or {}
+    local passing = passingGear(enchants)
     for _, p in ipairs(people) do
-        if p.i <= 5 or p.i % 5 == 0 then
-            local items, slots, worn = {}, {}, 0
-            for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do slots[slot] = "empty" end
-            for g, row in ipairs(TD.GEAR) do
-                if g <= 6 + p.i % 5 then items[row[1]], slots[row[1]], worn = TD.Link(row), "item", worn + 1 end
-            end
-            if p.i == TD.PENDING then slots[TD.PENDING_SLOT] = "pending" end
-            if p.i == TD.OLD_INSPECT then slots = nil end
+        if p.i > 5 and p.i % 5 ~= 0 then
+            passed(Store, p, now, base, passing)
+        else
+            local items, slots, n = worn(p, enchants)
             local t, got = now - HOUR * (p.i % 12 + 1), inspectOf(p)
             keepLayout(Store, got)
-            Store.SetInspect(who(p, { mplus = p.mplus }), { t = t, ilvl = base + worn, items = items, slots = slots,
+            Store.SetInspect(who(p, { mplus = p.mplus }), { t = t, ilvl = base + n, items = items, slots = slots,
                 spec = p.specID, trees = got.trees, ranks = got.ranks, pvp = got.pvp })
             if got.stats then
                 Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = got.stats,
@@ -537,6 +575,7 @@ local function notes(Store, people, now)
     Store.SetRating(key(people[3]), 1)
     Store.AddTag(key(healer), L["Great healer"], "good")
     Store.AddTag(key(people[3]), L["Stood in fire"], "caution")
+    Store.SetKept(key(people[TD.KEPT]), true)
     for i = 2, 5 do Store.AddRoleTag(key(people[i]), people[i].role) end   -- the last group's
     if recruit then
         Store.SetNote(key(recruit), L["Asked about joining. Whispered back."])
@@ -544,15 +583,24 @@ local function notes(Store, people, now)
     end
 end
 
--- The saved searches: three, one pinned and one reminded, two with a last run and what changed.
+-- The saved searches: the five defaults, as every history has, and five more, so the start page's ten rows show:
+-- one pinned, one reminded, one of several terms. Three have a last run, two of those with what changed; *My zone* last ran in another zone.
 local function saved(people, now, maxLevel)
     local S = NS.Saved
     if not (S and S.Create) then return end
     local function k(p) return NS.Store.Key(who(p).name, who(p).realm) end
+    S.AddDefaults(NS.Store.SavedSearches())
+    local zone = S.List()[2]
+    zone.lastRun, zone.found, zone.queries, zone.last = now - HOUR * 2, 21, 1, { [k(people[4])] = people[4].level }
+    zone.ran = ('z-"%s"'):format(TD.ZONES[#TD.ZONES][1])
     local mage = NS.Compat.ClassName("MAGE") or "Mage"
     local a = S.Create(L["Mages at the cap"], ('c-"%s" %d'):format(mage, maxLevel))
     local b = S.Create(L["Guild check"], ('g-"%s"'):format(TD.GUILDS[1]))
     S.Create(L["Recruits"], ("%d-%d"):format(math.max(1, maxLevel - 10), maxLevel), { noGuild = true })
+    S.Create(L["Rival guild"], ('g-"%s"'):format(TD.GUILDS[2]))
+    local priest = NS.Compat.ClassName("PRIEST") or "Priest"
+    S.Create(L["Healers near you"], { ('c-"%s" $mylevel-3$-$mylevel+3$'):format(priest),
+        ('c-"%s" $mylevel-3$-$mylevel+3$'):format(NS.Compat.ClassName("DRUID") or "Druid") })
     if a then
         a.lastRun, a.found, a.queries = now - HOUR * 5, 6, 1
         a.last = { [k(people[3])] = maxLevel }
@@ -567,7 +615,6 @@ local function saved(people, now, maxLevel)
             ups = { { key = k(people[29]), from = people[29].level - 1, to = people[29].level } } }
         S.SetOption(b.id, "remind", true)
     end
-    local priest = NS.Compat.ClassName("PRIEST") or "Priest"
     -- each with how many it found; the third was stopped at the cap
     local function recent(text, t, found, partial)
         S.NoteRecent(text, t)
@@ -665,6 +712,14 @@ function TD.Refused(key)
     return true
 end
 
+--- Where test mode says you are (TD.HERE): the kind, the map id and the name. Nil while it is off.
+--- @return string|nil, number|nil, string|nil
+function TD.Place()
+    local at = shown and TD.HERE[client()]
+    if not at then return nil end
+    return at[3], at[2], at[1]
+end
+
 --- The sample group the party summary shows in test mode (NS.PartyRun.Last's shape): the four of the last
 --- dungeon, just done. Nil without the sample world.
 --- @return table|nil
@@ -690,7 +745,7 @@ function TD.Enter()
     for _, row in ipairs(rows) do sampleKeys[row.key] = true end   -- the stranger is in no list of the store's
     overlaid = NS.Store.Overlay(root)
     NS.WhoRunner.Preview(rows, text, TD.SearchMissing(rows))
-    if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
+    NS.Store.Changed(nil)
     NS.Debug("Test", "sample world shown: %d people", #people)
 end
 
@@ -704,6 +759,6 @@ function TD.Exit()
     overlaid = nil
     NS.WhoRunner.Preview(nil)
     NS.Card.CloseSamples(function(key) return sampleKeys[key] == true end)
-    if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
+    NS.Store.Changed(nil)
     NS.Debug("Test", "sample world taken away")
 end

@@ -244,7 +244,7 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
     for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do known[id] = true end
     eachInspected(function(i, key)
         local s = Store.Statistics(key)
-        if i == TD.PLAIN or i == TD.OLD_INSPECT then return assertEqual(s, nil) end
+        if i == TD.PLAIN or i == TD.OLD_INSPECT or Store.Person(key).inspect.nearby then return assertEqual(s, nil) end
         n = n + 1
         for id in pairs(s.values) do assertTrue(known[id], "a real statistic: " .. id) end
         local shown = NS.Statistics.For(key)
@@ -291,7 +291,8 @@ test("testsim_statistics: a card's sections from them, one of a read before the 
     assertTrue(sectionOf(TD.SPLIT_ONLY, "statistics").age ~= nil, "one read before the gear")
     assertEqual(sectionOf(1, "statistics").age, nil)
     assertEqual(sectionOf(TD.PLAIN, "pve"), nil, "a card without PvE")
-    assertEqual(#sectionOf(1, "pve").rows, T.forever and 3 or 5)
+    -- the first is the place test mode says you are in
+    assertEqual(#sectionOf(1, "pve").rows, T.forever and 4 or 6)
     assertEqual(#sectionOf(1, "professions").rows, 5, "two crafts and the three anyone can learn")
     if T.forever then
         -- red under: a sample world where every raid line reads 0
@@ -312,7 +313,7 @@ test("testsim_fullcard: the sample world shows a block with its figures, one wit
         -- red under: no sample player whose empty blocks keep their places
         sec = sections(TD.PLAIN)[id]
         assertTrue(sec:IsShown() and sec.none:IsShown(), id)
-        assertFalse(sections(6)[id]:IsShown(), id .. " of one not inspected")
+        assertFalse(sections(TD.UNSEEN)[id]:IsShown(), id .. " of one not inspected")
     end
     NS.Popup.Hide()
 end))
@@ -593,6 +594,10 @@ test("testsim_searches: a saved search with new names, and recent ones of severa
         most = math.max(most, NS.Saved.DeltaCount(e, "new"))
     end
     assertTrue(most >= 3, "several new names: " .. most)
+    -- red under: a sample list that leaves the start page's tenth row, or a run made elsewhere, unseen
+    assertEqual(NS.Saved.Count(), NS.SearchStart.SAVED_ROWS)
+    assertEqual(NS.Saved.List()[1].name, "My guild", "the defaults, as every history has")
+    assertTrue(NS.Saved.IsElsewhere(NS.Saved.List()[2]), "one whose last run was in another zone")
     local recent = NS.Saved.Recent()
     assertTrue(#recent >= 4, "recent searches: " .. #recent)
     local several = false
@@ -727,7 +732,7 @@ end))
 
 test("testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it", fresh(function()
     local function each(fn)
-        for _, id in ipairs({ "Interactions", "TalentWindow", "StatsWindow" }) do fn(NS[id], id) end
+        for _, id in ipairs({ "Interactions", "GearWindow", "TalentWindow", "StatsWindow" }) do fn(NS[id], id) end
     end
     NS.ToggleTestMode()
     local sample
@@ -785,4 +790,18 @@ test("testsim_ratings: sample people show every state of the stars, and a group 
     assertEqual(auto, 4)
     -- red under: a sample rating written to the real history
     for _, p in pairs(real.people) do assertTrue(p.rating == nil and p.tags == nil) end
+end))
+
+test("testsim_kept: a sample person is marked Always keep and has more reasons than one, and one is not kept", fresh(function(real)
+    NS.ToggleTestMode()
+    local marked, free = nil, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        if Store.IsKept(key) then marked = key end
+        if #NS.StoreKeep.Reasons(Store.Person(key)) == 0 then free = free + 1 end
+    end
+    assertTrue(marked ~= nil)
+    -- red under: a sample lock whose tooltip never shows its list
+    assertTrue(#NS.StoreKeep.Reasons(Store.Person(marked)) > 1)
+    assertTrue(free > 0, "a card with no lock")
+    for _, p in pairs(real.people) do assertEqual(p.kept, nil) end
 end))

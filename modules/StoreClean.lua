@@ -5,8 +5,9 @@ local _, NS = ...
 -- History tab of the Data settings page counts, asks, then runs it (settings/PageRows.lua).
 --
 -- WHO GOES. A person left with no sighting goes too, unless there is something else to know them by: a
--- note, a rating, a tag they typed, a group with the player, an inspect, a message or an invite sent from the recruiting
--- view (`contacted`), or any other contact (modules/StoreContacts.lua). A person who had no sighting left before is not looked at.
+-- note, a rating, a tag they typed, the *Always keep* mark, a group with the player, an inspect, a message or an invite
+-- sent from the recruiting view (`contacted`), any other contact (modules/StoreContacts.lua), or one of the player's
+-- own rules (modules/StoreKeep.lua). A person who had no sighting left before is not looked at.
 --
 -- WHO STAYS keeps a summary that agrees with what is left. TIMES SEEN drops by what went, never below
 -- what is left nor below 1. `firstSeen` moves to the oldest sighting left only when it was one of those
@@ -22,8 +23,8 @@ local _, NS = ...
 -- THE FORMAT is modules/Store.lua's packed sighting (docs/schema.md), read here without decoding it all:
 -- the zone's id and the "n" of a nameplate. The interned zone names stay, since ids are places in the list.
 --
--- LOAD ORDER. LOAD-BEARING: after modules/Store.lua (Store.__parts) and core/BetterWho.lua (NS.addon,
--- NS.STAND_DOWN), read at FILE SCOPE; modules/Capture.lua's Capture.IsCapital at CALL time.
+-- LOAD ORDER. LOAD-BEARING: after modules/Store.lua (Store.__parts), and core/BetterWho.lua (NS.addon,
+-- NS.STAND_DOWN), read at FILE SCOPE; modules/StoreKeep.lua's parts and Capture.IsCapital at CALL time.
 
 NS.StoreClean = NS.StoreClean or {}
 local Clean = NS.StoreClean
@@ -80,9 +81,9 @@ local function sweep(jb, list)
     for i = #list, n + 1, -1 do list[i] = nil end
 end
 
--- Whether `p` stays with no sighting left (WHO GOES).
-local function known(p)
-    return parts.keeps(p) or p.inspect ~= nil or p.contacted ~= nil or p.contacts ~= nil
+-- Whether `p` stays with no sighting left (WHO GOES), by the rules `rules`.
+local function known(p, rules)
+    return parts.kept(p, rules) or p.inspect ~= nil or p.contacted ~= nil or p.contacts ~= nil
         or (p.groups ~= nil and #p.groups > 0)
 end
 
@@ -106,7 +107,8 @@ local function visit(jb, key, p)
     if not list then return end
     local gone, oldest = tally(jb, list)
     if gone == 0 then return end
-    local goes = gone == #list and not known(p)
+    -- whom a rule kept as the run began, or keeps now, stays: never one more than the question said
+    local goes = gone == #list and not known(p, jb.rules) and not parts.kept(p, jb.now)
     jb.sightings = jb.sightings + gone
     if goes then jb.players = jb.players + 1 end
     if not jb.remove then return end
@@ -128,6 +130,7 @@ step = function()
     local jb = job
     if not jb then return end
     if NS.Compat.InCombatLockdown() then return again(Clean.COMBAT_WAIT) end
+    jb.now = parts.rules()
     if not jb.walker.Step(Store.CHUNK_MS, jb.visit) then return again(Clean.STEP) end
     finish(jb)
     if jb.done then jb.done({ sightings = jb.sightings, players = jb.players }) end
@@ -151,7 +154,7 @@ local function start(remove, done)
     local refusal = Clean.Refusal()
     if refusal then NS.Print(refusal) return false end
     local jb = { root = parts.home(), walker = Store.PeopleWalker(), remove = remove, done = done,
-        sightings = 0, players = 0 }
+        rules = parts.rules(), sightings = 0, players = 0 }
     jb.visit = function(key, p) visit(jb, key, p) end
     job = jb
     step()

@@ -7,14 +7,17 @@ local _, NS = ...
 -- measure. The header, the tags and the figures stand first, then CS.ORDER, or CS.ROWS for the full card of
 -- anyone but a stranger (CS.IsWide).
 --
+-- THE HEADER STAYS. It stands at the top of the card's own frame, and everything else in the part of the card's
+-- scroller that scrolls, which starts under it.
+--
 -- THE ROWS. Both blocks of a row start at one height, and the next row under the taller. For an inspected player
 -- every block has its place: one with nothing to show says so (NONE), and each is at least as high as the most it
 -- usually holds (room), so a block stands at the same height for everyone. One that holds more moves the rows under
 -- it down. For a player not inspected yet the blocks with nothing are left out, a row with none closes up, and one
 -- left with a single block has it across the card.
 --
--- WHAT OPENS MORE. Talents, Statistics, Whereabouts and Interactions each have a link on their heading line that
--- opens a window over the card (modules/TalentWindow.lua, StatsWindow.lua, Whereabouts.lua, Interactions.lua) for the same person,
+-- WHAT OPENS MORE. Gear, Talents, Statistics, Whereabouts and Interactions each have a link on their heading line that
+-- opens a window over the card (modules/GearWindow.lua, TalentWindow.lua, StatsWindow.lua, Whereabouts.lua, Interactions.lua) for the same person,
 -- which closes with the card's own window (`opts.owner`, modules/Modal.lua).
 --
 -- LOAD ORDER. After modules/CardView.lua and modules/CardData.lua, its file-scope upvalues;
@@ -52,7 +55,7 @@ local NONE = {
 }
 
 -- The lines or the rows of bars each block has room for: the most it holds for nearly everyone.
-local LINES = { statistics = 4, pvp = 3, whereabouts = 4, interactions = CD.INTERACTION_ROWS }
+local LINES = { statistics = 4, pvp = 3, whereabouts = 4, interactions = CD.INTERACTION_ROWS + 1 }
 local TREES, SKILLS, PVE = 3, 5, 5
 
 -- The least height of an inspected player's block `id`, `width` wide.
@@ -111,6 +114,7 @@ function PAINT.interactions(sec, s, width)
     local any = #s.rows > 0
     sec.aside:SetText(CS.CountText(s.groups, s.contacts))
     CV.ShowLink(sec, any)
+    CV.PaintLead(sec, s.lead)
     local list = {}
     for i, r in ipairs(s.rows) do list[i] = { r.day, r.line } end
     local h = CV.PaintLines(sec, list, DAY_W, width)
@@ -131,15 +135,17 @@ local function linked(parent, title, words, tip, onClick)
     return sec
 end
 
---- Build every part of a card into `parent`, kept on `card`: `header`, `tags`, `stats` and `sections` by id.
+--- Build every part of a card, kept on `card`: `header` into `host`, and `tags`, `stats` and `sections` by id into
+--- the content of `card.scroller`, the host's own (CardView.Scroller).
 --- `opts.key()` answers the person a click is for; `opts.actions` are the buttons' ids (Card.BuildActions) and
 --- `opts.onOpen` Open in History's; `opts.onPopOut`, when there is one, gives the header its Pop out button;
 --- `opts.shortForm` are the actions left out for a stranger; `opts.owner` is the card's window, NS.Window or
 --- NS.Popup.
 --- @param card table
---- @param parent table
+--- @param host table
 --- @param opts table
-function CS.Build(card, parent, opts)
+function CS.Build(card, host, opts)
+    local parent = card.scroller.content
     local function on(fn)
         return function()
             local key = opts.key()
@@ -147,12 +153,12 @@ function CS.Build(card, parent, opts)
         end
     end
     card.shortForm = opts.shortForm
-    card.header = CV.BuildHeader(parent, opts.onPopOut and on(opts.onPopOut), function(stars)
+    card.header = CV.BuildHeader(host, opts.onPopOut and on(opts.onPopOut), function(stars)
         on(function(key) NS.Store.SetRating(key, stars) end)()
     end)
     card.tags, card.stats = CV.BuildTags(parent), CV.BuildStats(parent)
     card.sections = {
-        gear         = CV.BuildGear(parent),
+        gear         = CV.BuildGear(parent, on(function(key) NS.GearWindow.Open(key, opts.owner) end)),
         talents      = CV.BuildTalents(parent, on(function(key) NS.Card.Run("talents", key) end),
             on(function(key) NS.TalentWindow.Open(key, opts.owner) end)),
         professions  = CV.BuildSection(parent, L["Professions"]),
@@ -202,20 +208,21 @@ local function paintRow(card, row, y)
 end
 
 --- Paint `key`'s `model` on `card` for a body `width` wide. `card.tagLine` (the window card's line that adds a
---- tag) stands under the tags while `card.tagLineOpen`. Answers the height.
+--- tag) stands under the tags while `card.tagLineOpen`. Answers the height of what scrolls and the header's.
 --- @param card table
 --- @param key string
 --- @param model table
 --- @param width number
 --- @param wide boolean|nil two abreast (CS.ROWS)
---- @return number
+--- @return number, number
 function CS.Paint(card, key, model, width, wide)
     card.model, card.wide, card.width = model, wide == true, width
-    local y = CV.Place(card.header, 0, CV.PaintHeader(card.header, model.verdict, width))
-    y = CV.Place(card.tags, y, CV.PaintTags(card.tags, key, model.verdict.tags, width))
+    local top = CV.Place(card.header, 0, CV.PaintHeader(card.header, model.verdict, width))
+    card.scroller:SetHead(card.header, top)
+    local y = CV.Place(card.tags, 0, CV.PaintTags(card.tags, key, model.verdict.tags, width))
     if card.tagLine then y = CV.Place(card.tagLine, y, card.tagLineOpen and CV.BOX_H + 6 or 0) end
     y = CV.Place(card.stats, y, CV.PaintStats(card.stats, model.stats, width))
-    if not wide then return run(card, CS.ORDER, y) end
+    if not wide then return run(card, CS.ORDER, y), top end
     for _, row in ipairs(CS.ROWS) do y = paintRow(card, row, y) end
-    return y
+    return y, top
 end

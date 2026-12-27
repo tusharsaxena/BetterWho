@@ -40,22 +40,23 @@ each ceiling is the larger figure plus about 2%, in the file.
 
 | Check | Kind (budget) | Largest ms | Bytes | API calls | What it is |
 |---|---|---|---|---|---|
-| `popupOpen` | open (50) | 17 to 23 | 2,232,114 / 2,153,812 | 1,099 / 1,074 | the full card's first open, on the fullest person |
+| `popupOpen` | open (50) | 17 to 23 | 2,507,073 / 2,447,553 | 1,319 / 1,344 | the full card's first open, on the fullest person |
 | `interactionsOpen` | open (50) | 5 to 8 | 939,774 / 935,203 | 1,167 | Interactions' first open, 100 lines |
 | `whereaboutsOpen` | open (50) | 6 to 9 | 1,403,138 / 1,398,247 | 1,244 | Whereabouts' first open, 500 sightings |
-| `talentsOpen` | open (50) | 5 to 15 | 2,983,398 / 1,722,353 | 1,639 / 951 | the talents' first open, every tree drawn |
-| `statisticsOpen` | open (50) | 2 to 5 | 576,140 / 1,162,878 | 339 / 890 | the statistics' first open; WoW Forever's has five sections more (reputation, gear, collection, duels, battlegrounds) and its bars |
-| `popupPerson` | transition (16) | 4 to 5 | 636,547 / 596,351 | 246 / 249 | another person in the open full card |
+| `gearOpen` | open (50) | 3 to 5 | 758,492 / 791,057 | 488 / 512 | the gear window's first open, every slot and the picture |
+| `talentsOpen` | open (50) | 5 to 15 | 2,964,035 / 1,761,838 | 1,639 / 951 | the talents' first open, every tree drawn |
+| `statisticsOpen` | open (50) | 2 to 5 | 585,328 / 1,110,996 | 339 / 890 | the statistics' first open; WoW Forever's has five sections more (reputation, gear, collection, duels, battlegrounds) and its bars |
+| `popupPerson` | transition (16) | 4 to 5 | 687,571 / 654,807 | 411 / 464 | another person in the open full card |
 | `partySummaryOpen` | open (50) | 7 to 11 | 1,784,876 / 1,741,011 | 705 | the party summary's first open after a raid of forty |
 | `searchBuilderOpen` | open (50) | 3 to 6 | 735,407 / 710,009 | 319 | the search builder's first open |
-| `cardFirst` | frame (16) | 8 to 12 | 2,109,124 / 2,056,131 | 1,122 / 1,097 | the first card in the main window, which builds it |
-| `cardPerson` | transition (16) | 3 to 5 | 685,935 / 645,702 | 288 / 291 | another person's card, from the fullest to a sparse one and back |
-| `simStart` | transition (16) | 3 to 4 | 918,455 / 866,337 | 217 / 225 | a simulation's start, the dearest of the four scenarios |
+| `cardFirst` | frame (16) | 8 to 12 | 2,487,893 / 2,370,927 | 1,376 / 1,401 | the first card in the main window, which builds it |
+| `cardPerson` | transition (16) | 3 to 5 | 791,359 / 755,094 | 488 / 541 | another person's card, from the fullest to a sparse one and back |
+| `simStart` | transition (16) | 3 to 4 | 931,841 / 983,034 | 270 / 278 | a simulation's start, the dearest of the four scenarios |
 | `settingsCaptureOpen` | open (50) | 1 to 2 | 188,707 | 7 | the Capture page's first draw, 10 widgets |
 | `settingsZonesTab` | transition (16) | 2 | 1,156,336 / 1,197,296 | 1 | the click onto Never record with forty zones, 126 widgets |
 | `settingsZonesRedraw` | transition (16) | 2 | 1,226,512 / 1,283,216 | 1 | the same list drawn again, as adding or removing a zone does |
-| `settingsDataOpen` | open (50) | 1 | 238,373 | 5 | the Data page's first draw with its history tools, 19 widgets |
-| `settingsDataRedraw` | transition (16) | 1 | 177,867 | 2 | the same body drawn again (the page has one tab) |
+| `settingsDataOpen` | open (50) | 1 | 479,011 | 72 | the Data page's first draw with its history tools and Never delete, 45 widgets, and the first slice of the count of who is kept, whose clock the api calls are |
+| `settingsDataRedraw` | transition (16) | 1 | 416,889 | 2 | the same body drawn again, 43 widgets (the page has one tab) |
 
 Not timed here, because the library draws them: the export window, the debug console, the perf and sim panels and the
 skin picker. The party summary's small notice is one button and two lines on the library's toast.
@@ -131,6 +132,11 @@ trades and duels and the one more person known by a whisper alone.
 busy machine: 96 to 117 on a quiet one, up to 214 beside thirteen copies of the scenario, with the same bytes. Its step ceiling is 350, three
 times the slowest quiet run, and only catches a pass that never gets on.
 
+**The tooltip's lines in the player's order (2026-12-27).** `unitTipHover` kept its ceilings (640 bytes, 11 calls). The new
+`unitTipHoverFull` draws every line there is, 20 of them, for the same 640 bytes and 69 calls: the library reads each
+line's colors at every fill. What the lines say is read once and kept; the counts over everybody, for the item level's
+color and the guild's members met, are made in slices outside a hover (`modules/PersonFacts.lua` through `modules/Reads.lua`).
+
 Recorded, not gated: `NS.Insights.Compute` in one call (about 1 s at 150k; the suites' path, never a
 frame's, and no longer the export's).
 
@@ -150,7 +156,7 @@ size the database loads, prunes and renders inside the budgets on both clients. 
 sightings only. The person summaries have their own: `Store.PEOPLE_CAP`, **30,000 people** (BetterWho#3,
 builder's call: the count every scenario above measures). Keep people for (365 days) bounds them by time;
 in a people-heavy year the prune also drops the people last met longest ago, whole days at a time, until
-they fit, never one the player rated, noted or tagged. When both caps are over in one pass, that pass drops people
+they fit, never one who is kept (`modules/StoreKeep.lua`). When both caps are over in one pass, that pass drops people
 and a fresh pass trims the sightings, so the sightings of the people dropped are not counted twice. The
 over database (32,000 people) exercises it: 29,888 people are left.
 

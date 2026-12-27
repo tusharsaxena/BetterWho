@@ -92,9 +92,10 @@ end
 --- tables: read them, never write them) and answers whether the walk is done. A step stops at
 --- CHUNK_PEOPLE people or `budgetMs`; a nil budget walks to the end in one call. The keys are the
 --- roster's when the walker is made (THE ROSTER: no copy), and a person forgotten since is skipped.
+--- @param from table|nil the root to walk (default: the one on show)
 --- @return table { Step = fn(budgetMs, fn) -> done }
-function Store.PeopleWalker()
-    local r = root()
+function Store.PeopleWalker(from)
+    local r = from or root()
     local keys, n = snapshotKeys(r)
     local pos = 1
     local walker = {}

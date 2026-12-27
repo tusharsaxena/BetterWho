@@ -7,7 +7,7 @@ local addonName, NS = ...
 -- which builds it on the first ShowCard and repaints it on every paint while it shows,
 -- NS.MSG.PERSON_UPDATED for its person included (modules/MainWindow.lua).
 --
--- A card taller than the pane scrolls with the mouse wheel (CardView.Scroller).
+-- A card taller than the pane scrolls under its header with the mouse wheel (CardView.Scroller).
 --
 -- THE NOTE is modules/CardView.lua's (its header says when a draft is saved). A click on one of the header's
 -- stars rates the player at once (NS.Store.SetRating, through modules/CardSections.lua).
@@ -20,7 +20,8 @@ local addonName, NS = ...
 -- ready (never sends), Invite and Add friend act at once, Rescan inspects the person again (gear, talents,
 -- PvP figures and statistics, however new the ones shown are) or says in chat why it cannot, and More opens Ignore, Inspect (only when the
 -- person is a unit the client can inspect now: the target, focus, mouseover or a group member;
--- NS.Inspect.Request, manual), Copy name, Copy talent loadout (Retail, when the inspect cache holds one) and
+-- NS.Inspect.Request, manual), Copy name, Copy talent loadout (Retail, when the inspect cache holds one),
+-- Always keep (ticked while the player marked them so, NS.Store.SetKept; the click turns it) and
 -- Forget player, which asks first (BETTERWHO_FORGET); for someone the store has no record of, Ignore and
 -- Copy name, with Inspect while they are such a unit. Every client call goes through NS.Compat.
 --
@@ -45,11 +46,13 @@ local trim = NS.Shared.Trim
 -- ── the actions (each from a click) ─────────────────────────────────────────────────────────
 
 --- The unit token the person `key` is right now (the target, focus, mouseover or a group member),
---- or nil.
+--- or nil. With `lasting`, never the mouseover, which is another's the moment the mouse moves.
 --- @param key string
+--- @param lasting boolean|nil
 --- @return string|nil
-function Card.UnitFor(key)
-    local units = { "target", "focus", "mouseover" }
+function Card.UnitFor(key, lasting)
+    local units = { "target", "focus" }
+    if not lasting then units[3] = "mouseover" end
     for _, u in ipairs(NS.Compat.GroupUnits()) do units[#units + 1] = u end
     for _, unit in ipairs(units) do
         local who = NS.Compat.UnitPlayer(unit)
@@ -158,6 +161,7 @@ local RUN = {
             or L["Rescanning %s."]):format(name))
         return true
     end,
+    keep    = function(key) return NS.Store.SetKept(key, not NS.Store.IsKept(key)) end,
     forget  = function(key)
         askedRoot = NS.Store.SavedSearches()
         StaticPopup_Show("BETTERWHO_FORGET", CD.ChatName(key) or key, nil, key)
@@ -168,7 +172,7 @@ local RUN = {
 -- The actions that reach another player: refused on a sample person in test mode (NS.TestData.Refused).
 local OUTWARD = { whisper = true, invite = true, friend = true, ignore = true }
 
---- Run one of the card's actions on `key`: whisper, invite, friend, ignore, copy, talents, inspect, rescan or
+--- Run one of the card's actions on `key`: whisper, invite, friend, ignore, copy, talents, inspect, rescan, keep or
 --- forget. Answers whether it acted (forget: whether it asked).
 --- @param action string
 --- @param key string
@@ -200,6 +204,15 @@ local function noLoadout()
     return L["No talent loadout known. Inspecting them may read it."]
 end
 
+--- The Always keep row of a menu about `key`, ticked while they are marked.
+--- @param key string
+--- @return table a W.ContextMenu row
+function Card.KeepRow(key)
+    return { label = L["Always keep"], selected = NS.Store.IsKept(key),
+        tooltip = L["Never delete this player, however long you have not seen them. Pick it again to take it off."],
+        onClick = function() Card.Run("keep", key) end }
+end
+
 local function moreRows(key)
     local p = NS.Store.Person(key)
     local inspectable = canInspect(key)
@@ -215,6 +228,7 @@ local function moreRows(key)
         rows[#rows + 1] = row(L["Copy talent loadout"], "talents",
             not CD.Loadout(p) and noLoadout() or nil)
         rows[#rows + 1] = { divider = true }
+        rows[#rows + 1] = Card.KeepRow(key)
         rows[#rows + 1] = row(L["Forget player"], "forget")
     end
     return rows
@@ -233,7 +247,7 @@ local ACTION = {
         return L["Inspect them again: gear, talents, PvP and statistics. They have to be your target or in your group, and close by."]
     end },
     more    = { 44, L["More"], function(key)
-        return NS.Store.Person(key) and L["Ignore, inspect, copy name, forget"] or L["Ignore, copy name"]
+        return NS.Store.Person(key) and L["Ignore, inspect, copy name, always keep, forget"] or L["Ignore, copy name"]
     end },
 }
 
@@ -300,7 +314,8 @@ function Card.BuildTagLine(parent, keyOf, onClose)
     line.host = parent
     line:Hide()
     line.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function() line:SetTone(NEXT_TONE[line.tone]) end,
-        { height = CV.BOX_H, tip = L["What the tag means: good, caution or bad. Click to change it."] })
+        { height = CV.BOX_H, tip = { L["What the tag means: good, caution or bad."],
+            NS.Tip.Hint(L["Click to change it."]) } })
     line.toneButton:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
     function line:SetTone(tone)
         self.tone = tone
@@ -362,7 +377,7 @@ function Card.Build(host)
     card.scroller = CV.Scroller(host)
     card.scroll, card.content = card.scroller.scroll, card.scroller.content
     card.content:SetWidth(NS.Constants.WINDOW.CARD_W)
-    CS.Build(card, card.content, { owner = NS.Window, actions = { "whisper", "invite", "friend", "rescan", "more" },
+    CS.Build(card, host, { owner = NS.Window, actions = { "whisper", "invite", "friend", "rescan", "more" },
         key = function() return card.key end, onPopOut = function(key) NS.Popup.Show(key) end })
     buildAddTag(card)
     host.card = card
@@ -386,7 +401,7 @@ function Card.Show(host, key)
     end
     card.key = key
     card.scroll:Show()
-    card.scroller:SetContentHeight(CS.Paint(card, key, CD.Build(key), bodyWidth(card)))
+    card.scroller:SetContentHeight((CS.Paint(card, key, CD.Build(key), bodyWidth(card))))
 end
 
 --- Take the built card down (no person picked: something else has its place). Nothing when it is down.
@@ -397,6 +412,7 @@ function Card.Hide(host)
     CV.LeaveNote(card.sections.note)
     resetTagLine(card)
     card.key = nil
+    card.header:Hide()
     card.scroll:Hide()
 end
 

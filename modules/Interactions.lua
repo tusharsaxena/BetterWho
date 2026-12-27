@@ -54,8 +54,9 @@ local function build(f, body)
     f.table = NS.ModalList.New(body, { top = BAR_H + 8, width = WIDTH, cols = COLS,
         cells = function(r) return { NS.ModalList.When(r.t), what(r), r.text, r.place } end,
         tip = function(r)
-            local head = r.text == "" and what(r) or what(r) .. ": " .. r.text
-            return table.concat({ NS.ModalList.When(r.t), head, r.place }, "\n")
+            local Fact = NS.Tip.Fact
+            return NS.Tip.List(Fact(L["When"], NS.ModalList.When(r.t)), Fact(L["What"], what(r), r.how and "sem.info" or nil),
+                Fact(L["Details"], r.text), Fact(L["Where"], r.place))
         end })
     f.list, f.empty = f.table.list, f.table.empty
 end

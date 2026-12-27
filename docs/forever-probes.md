@@ -171,6 +171,25 @@ the talent window says the talents are read at the next inspect. Result:
 comes back. Assumed: it is there while the client holds inspect data (`Compat.InspectTalents`). It only tells one
 build from another with the same points per tree; with none, kept ranks show their own date. Result:
 
+**P-TALENTLINK. A stored build in the game's own window.** What the owner saw on WoW Forever on 2026-12-27: opened by a script, a
+stored build of a player who was not there showed (17/34/0), and an action bar was then blocked in combat
+(`MultiBar6Button1:SetShown()`); opened by a click on a link of the game's own template, the same build showed and
+`/run print(issecurevariable(MultiBar6,"showAllButtons"))` answered `true nil` after the window closed ([taint.md](taint.md)). Left
+to read, on Forever and on Retail, `/reload` first: click **See talents** on the card of an inspected player who is gone, close the
+game's window, type that same line, then fight. Assumed: it answers `true`, no action is blocked, and Retail's window opens the
+build with 0 for its specialization, as Forever's does (`Compat.TalentBuildLink`, `modules/TalentLink.lua`). If it answers false
+or an action is blocked, the link goes and the words are the button everywhere. Result:
+
+**P-MODEL. Your own character in someone else's items.** On Forever and on Retail, type
+`/run local m=CreateFrame("DressUpModel",nil,UIParent) m:SetSize(300,400) m:SetPoint("LEFT") m:SetUnit("player") m:Undress() for _,i in ipairs{12640,14637,15062,19019} do print(i,m:TryOn("item:"..i)) end BWM=m`,
+wait a few seconds, then `/run BWM:TryOn("item:12640") BWM:TryOn("item:19019","MAINHANDSLOT")`, and last, with another player as your
+target, `/run print(BWM:SetUnit("target"))`. `/reload` takes the picture away. Read, for the first line: is your character
+there, does it wear only the four items and none of your own, and what each line prints. For the second: does an item that
+was missing go on now, and is the sword in the main hand. For the third: is the target drawn as they look, and what does
+it print for one far away. Assumed: an item goes on once its data is loaded, whatever the class and the kind of armor, and
+`Undress` leaves nothing of your own (`Compat.TryOnModel`, `modules/GearWindow.lua`). If an item is refused, the picture lacks it
+and its line in the window is still right. Result:
+
 ## Statistics
 
 **P-STATS. Another player's statistics.** On Forever and on Retail, out of combat, with the achievement window

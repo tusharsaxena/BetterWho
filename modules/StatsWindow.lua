@@ -43,7 +43,9 @@ local function bossRows(bosses)
     local out = {}
     for i, b in ipairs(bosses) do
         local place = b.place and b.place ~= "" and " · " .. b.place or ""
-        out[i] = { label = tinted("text.body", b.name) .. place, text = NS.Statistics.Number(b.n), tip = b.name .. place }
+        out[i] = { label = tinted("text.body", b.name) .. place, text = NS.Statistics.Number(b.n),
+            tip = NS.Tip.List(NS.Tip.Fact(L["Place"], b.place), NS.Tip.Fact(L["Kills"], NS.Statistics.Number(b.n))) }
+        out[i].tip.title = b.name
     end
     return out
 end
@@ -63,12 +65,21 @@ local function listed(from, id, title, paint, aside)
     return { id = id, title = title, rows = rows, aside = aside, paint = paint and function(sec, width) return paint(sec, rows, width) end }
 end
 
+-- "21 bosses · 57 kills" over a list of them, the numbers in the body's color; nil for none.
+local function bossAside(bosses)
+    local kills = 0
+    for _, b in ipairs(bosses) do kills = kills + b.n end
+    if kills == 0 then return nil end
+    local words = NS.Statistics.BossCount(#bosses) .. " · " .. (kills == 1 and L["1 kill"] or L["%s kills"]:format(NS.Statistics.Number(kills)))
+    return (words:gsub("%d[%d,]*", function(n) return tinted("text.body", n) end))
+end
+
 local function bossSections(out, data)
     for _, sec in ipairs(data.bossSections or {}) do
         local n = #sec.bosses
         out[#out + 1] = { id = sec.kind, title = sec.label,
             rows = n > 0 and bossRows(sec.bosses) or { { label = L["No kills known"], tip = NS.Statistics.NONE_TIP } },
-            aside = n > 0 and (n == 1 and L["1 boss"] or L["%d bosses"]:format(n)) or nil }
+            aside = bossAside(sec.bosses) }
     end
     return out
 end
@@ -90,7 +101,7 @@ end
 
 -- A row's words on hover: its own `tip`, else its whole label when the row cuts it short.
 local function rowTip(r)
-    return r.tip or (r.k:IsTruncated() == true and r.k:GetText() or nil)
+    return r.tip or r.k:IsTruncated() == true and { NS.Tip.Fact(r.label, r.v:GetText()) } or nil
 end
 
 local function newFigure(sec)
@@ -119,7 +130,7 @@ local function valueWords(e)
     return e.won .. " " .. lost .. (e.percent and " " .. e.percent or "")
 end
 
--- `e.share` of the row's width in the color of the won ones, or of a part of the factions met.
+-- `e.share` of the row's width, in the color of the professions' bars.
 local function paintShare(r, e, width)
     r.track:SetShown(e.share ~= nil)
     r.fill:SetShown(e.share ~= nil and e.share > 0)
@@ -128,13 +139,13 @@ local function paintShare(r, e, width)
     fill(r.track, "divider")
     if e.share > 0 then
         r.fill:SetWidth(math.max(1, width * e.share))
-        fill(r.fill, e.won and "sem.good" or "text.accent")
+        fill(r.fill, "text.accent")
     end
 end
 
 -- Answers the row's height, the gap under it included.
 local function paintFigure(r, e, y, width)
-    r.tip = e.tip
+    r.tip, r.label = e.tip, e.label
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", r:GetParent(), "TOPLEFT", CV.PAD, -y)
     r.k:SetText(tinted(e.lost and "text.body" or "text.muted", e.label))

@@ -76,6 +76,15 @@ spill rule).
   asks, and *Purge history* empties them. Found counts everyone the search found, with a + after
   it when the search was stopped or ended on the floor; one stopped before it found anybody, or run before the count was
   kept, shows none.
+- The words that fill themselves in (builder's calls, feedback round 5): Recent holds what was sent, so a search saved from
+  a Recent row has the values and not the words; one saved from the search box or the results has the words. A word on its own is its own filter:
+  `$myguild$` is `g-"$myguild$"`. A saved search keeps one last run, not one a character: run on two characters in turn, or
+  after a new level or in another zone, each run is a first run. With *Replace /who output* off a typed `/who` is the
+  game's, which knows no words. A guild not loaded yet, for a moment after login, reads as no guild.
+- The default searches: `/who` cannot ask for players without a guild, so the two *No guild* searches ask for the zone or
+  the levels and hide everyone with a guild. They are named in the client's language of the day they were added.
+- The start page's room (the owner's ruling of 2026-12-27): ten saved searches show before their table scrolls and Recent
+  takes the rest, three rows at least; on a screen too small for both the saved ones give way first.
 - The Build window: one form holds one term. A saved search of several terms, joined by " + ", is edited
   as text in one box, so none is lost. The name, guild and zone fields match part of a name, as `/who`
   does. The Race menu lists the races the player's own `/who` can return. The suggestions are the guilds
@@ -94,7 +103,7 @@ spill rule).
   nameplates* the mouse passing over a crowd records, and may inspect, whoever it touches.
 - The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
   already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
-  you, any contact, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
+  you, any contact, an inspect, a contacted mark or a rule of *Never delete* keeps them. What is removed cannot be brought back.
 - Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
   list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS). Contacts follow the
   never-record list alone, by the zone you stand in: a whisper that reaches you there is not kept, wherever the other
@@ -106,8 +115,12 @@ spill rule).
   send counts once the game's own chat line says so, so an addon that rewrites that line stops the count. A name
   typed after `/duel` counts only for someone already in your history. On Retail the names in a chat lockdown (a boss
   fight, a keystone, a rated match) are secret, and those whispers are missed. The newest `NS.Store.CONTACTS_CAP` (50)
-  are kept per person. A contact keeps nobody in the history: someone known by a whisper alone goes *Keep people for*
-  after the first one.
+  are kept per person. While *In contact with you* is on, whoever whispers you once is kept for good; with it off,
+  someone known by a whisper alone goes *Keep people for* after the first one.
+- *In your guild* goes by the guild's name, for a person's guild is kept with no realm: on Retail, members of a guild
+  of the same name on another realm are kept too. A character's guild counts from the first login with it. *Inspected*
+  counts every inspect but those made only because someone was near, so the automatic ones of your target and
+  your group count.
 - The inspect cache (builder's calls, BW-INSPECT): an automatic inspect runs only out of combat,
   with *Inspect automatically* (`capture.inspect`, the Card page) and *Record
   in the open world* on, and not again within *Re-inspect delay* (`capture.reinspect`, an hour by default) of the person's last inspect; a job whose
@@ -117,7 +130,7 @@ spill rule).
   reports only the requests you receive. An inspect of a player already known is stored whatever the sighting
   exclusions say. One of a stranger is stored where a target is recorded, or when made by hand. In a zone on the
   never-record list an inspect by hand shows a stranger's gear, talents and statistics on their card and keeps nothing:
-  one player at a time, gone with the next such inspect or a `/reload`. Rating, noting or tagging them makes them known
+  one player at a time, gone with the next such inspect or a `/reload`. Rating, noting, tagging or marking them makes them known
   by that alone, so their gear leaves the card until the next inspect. And
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are the
   points in each tree and each talent's rank on both clients, and the loadout string where the client makes one.
@@ -186,6 +199,12 @@ spill rule).
   says `hook=none`).
 - Someone new has the lines there are but no *Last seen*. Lines that come while the tooltip is up are added under the
   block; in combat, or with another addon's lines under it, they wait for the next time the tooltip is filled.
+- The item level's color compares with the players of the same level you inspected, so it says how someone stands among them and
+  not in the game. It is white while there are fewer than 20. The cards and the tooltip share it.
+- *Gear gaps* looks at enchants only on someone inspected at the level cap (60 on WoW Forever), and only in the slots the game's data says take
+  one (`defaults/Facts.lua` names the sources). An item that had not loaded counts as neither.
+- *Bosses in this dungeon* shows only where the client's own data ties a boss's statistic to the place. Elsewhere it is left out.
+- Under *Hold Shift*, the number on a tooltip that is already up stays until it is filled again.
 - An encounter (builder's calls) ends after five minutes without a sighting. A nameplate that stays up counts as being
   seen. With nameplates off, someone who stands by unnoticed for longer than that reads as last seen when the mouse,
   the target or the group last found them. A `/reload` picks the encounter up from the kept sightings, so then someone
@@ -247,6 +266,16 @@ spill rule).
 - A section's line and a talent's or profession's bar are sized in screen pixels when they are painted or shown
   (`NS.UI.Rule`, `NS.UI.WholePixels`). After a change of the game's own UI scale an open window keeps the old size until it is
   painted again or reopened: Better Who listens to no scale event.
+- The gear window (feedback 5, `modules/GearWindow.lua`): the client draws another player only while they are near, so
+  for everyone else the picture is your own character, with your race and face, in their items, and it says so. It
+  shows the items as they are, not a changed look the other player chose. The neck, the rings, the trinkets and WoW
+  Forever's ranged weapon are listed but not on the picture. The picture follows your target and focus and your group; someone
+  who walks away without either changing stays on it until the window is painted again. An item no longer in the game
+  keeps its name and has no level. A simulation never shows another player's own picture.
+- See talents (feedback 5, `modules/TalentLink.lua`) opens the game's own talent window only for a stored build of the
+  version this client reads, read with or after the points on the card, and outside a fight. In a fight, in test mode, after a patch
+  that changes the format, and for someone last inspected before this version it opens Better Who's own window instead.
+  The game's window does not close with the card, and Better Who cannot tell when it is open.
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
   search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
   Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
@@ -260,7 +289,7 @@ spill rule).
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
   hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections
-  but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel. Opened
+  but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel under its header. Opened
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
   four switches (`hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) are the Hooks
@@ -382,11 +411,12 @@ spill rule).
   slots were kept) with this client's talent split and PvP figures, titles, guild ranks and on Retail a
   Mythic+ rating (one inspected person has none of it, and nobody has a loadout string, since a made-up one
   would not import), stars (5, 4 and 1; the rest have none), notes, tags, role tags on the last group, a contacted recruit, the guilds *Sample Company*, *Mock Brigade* and
-  *Sample Wardens* and two dozen small ones, three saved searches (one pinned, one reminded, two with
-  what changed) and recent ones. The sample search's last row is a stranger, whose card is the short
+  *Sample Wardens* and two dozen small ones, ten saved searches (the five defaults, whose words take the
+  real character's guild, zone and level; one pinned, one reminded, two with what changed, one last run in another zone) and recent ones. The sample search's last row is a stranger, whose card is the short
   one, and the one before it the whisperer. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
   gear is ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
-  item tooltip; their item levels are sample numbers. The overlay takes the player's writes (stars, a note,
+  item tooltip; their item levels are sample numbers and the enchants on some are real ids. While you are in no instance the
+  cards and the tooltip take you to be in one place this client has bosses for (`TestData.HERE`). The overlay takes the player's writes (stars, a note,
   a tag, Forget, a saved search) and drops them with the sample; the capture engine writes past it,
   so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample group of four then. Whisper, Invite, Add friend,
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.

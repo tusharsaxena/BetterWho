@@ -18,7 +18,7 @@ local FEATURE_PAGES = { "capture", "search", "card", "hooks", "party", "tooltip"
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
 -- its feature, on by default as the UX redesign's spec sets it (2026-12-26); Read
 -- statistics when inspecting as the second feedback round does; In capital cities starts at the players
--- looked up alone, as the owner ruled (2026-12-27). The party
+-- looked up alone, and who the clean-up never deletes with those grouped with and in contact, as the owner ruled (2026-12-27). The party
 -- summary's and the unit tooltip's came with their features too, on as the owner ruled (2026-12-26).
 local TODAY = {
     ["capture.who"] = true, ["capture.world"] = true, ["capture.cities"] = "lookups",
@@ -30,17 +30,34 @@ local TODAY = {
     ["recruit.message"] = "Hi {name}! My guild is recruiting. Would you like an invite?",
     ["global.retention.sightingsDays"] = 30, ["global.retention.peopleDays"] = 365,
     ["global.retention.perPerson"] = 50,
+    ["global.retention.keep.grouped"] = true, ["global.retention.keep.groupedMin"] = 1,
+    ["global.retention.keep.contact"] = true, ["global.retention.keep.guild"] = false,
+    ["global.retention.keep.inspected"] = false, ["global.retention.keep.often"] = false,
+    ["global.retention.keep.oftenMin"] = 10,
     ["party.enabled"] = true, ["party.show"] = "window", ["party.dungeon"] = true, ["party.raid"] = true,
     ["party.world"] = true, ["party.battleground"] = true, ["party.minMinutes"] = 2, ["party.roleTags"] = true,
     ["tooltip.enabled"] = true, ["tooltip.combat"] = true, ["tooltip.modifier"] = "none",
-    ["tooltip.rating"] = true, ["tooltip.tags"] = true, ["tooltip.note"] = true, ["tooltip.groups"] = true,
-    ["tooltip.seen"] = true, ["tooltip.gear"] = true, ["tooltip.raiderio"] = true,
+    ["tooltip.rating"] = true,
 }
 
 local function rowsOn(NS, page)
     local out = {}
     for _, row in ipairs(NS.Schema) do
         if row.page == page then out[#out + 1] = row end
+    end
+    return out
+end
+
+-- Each page's rows as "subsection: label, label", in order, as the approved mockup lays them out.
+local function outline(NS, page)
+    local out, last = {}, nil
+    for _, row in ipairs(rowsOn(NS, page)) do
+        if row.subgroup ~= last then
+            out[#out + 1] = tostring(row.subgroup) .. ": " .. row.label
+            last = row.subgroup
+        else
+            out[#out] = out[#out] .. ", " .. row.label
+        end
     end
     return out
 end
@@ -91,7 +108,12 @@ test("settings: every feature row defaults to what the addon did before the row 
     end
     local zones = NS.FindSchemaRow("capture.zones")
     assertTrue(zones ~= nil and type(zones.default) == "table" and #zones.default == 0, "the zone list starts empty")
-    assertEqual(seen, 37)
+    -- red under: a line order stored as the default, which a later version's new line would shuffle
+    for _, path in ipairs({ "tooltip.order", "tooltip.when" }) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(row ~= nil and type(row.default) == "table" and next(row.default) == nil, path .. " starts empty")
+    end
+    assertEqual(seen, 38)
 end)
 
 test("settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number", function()
@@ -417,6 +439,90 @@ test("settings: Purge history… confirms, refuses in combat, and keeps notes an
     assertEqual(NS.Store.Person(k).note, "healer", "the note stayed")
 end)
 
+test("settings: Purge history… has a box for the kept players too, not ticked each time it asks", function()
+    local NS, m = T.enableAddon()
+    local k
+    local function ask()
+        NS.Store.Record({ name = "Zul", level = 10, zone = "Duskwood", source = "who", t = 1000 })
+        k = NS.Store.Key("Zul")
+        NS.Store.SetKept(k, true)
+        NS.PageRows.AskPurge()
+        return m.__popup("BETTERWHO_PURGE").insertedFrame
+    end
+    local box = ask()
+    assertTrue(box:IsShown())
+    assertFalse(box.everyone)
+    box.check:__fire("OnClick", "LeftButton")
+    m.__answerPopup("BETTERWHO_PURGE", false)
+    assertTrue(NS.Store.IsKept(k), "No purges nobody")
+    -- red under: the box still ticked from the question before
+    assertFalse(ask().everyone)
+    m.__answerPopup("BETTERWHO_PURGE", true)
+    assertTrue(NS.Store.IsKept(k), "unticked, the mark stays")
+    ask().check:__fire("OnClick", "LeftButton")
+    m.__answerPopup("BETTERWHO_PURGE", true)
+    -- red under: a box nobody reads
+    assertEqual(NS.Store.Person(k), nil)
+end)
+
+test("settings: Data > History lays out How long to keep, then Never delete with its count", function()
+    local NS = T.enableAddon()
+    assertEqual(table.concat(outline(NS, "data"), " / "), "How long to keep: Keep sightings for (days), "
+        .. "Maximum sightings per person, Keep people for (days) / Never delete: Grouped with you, Groups it takes, "
+        .. "In contact with you, In your guild, Inspected, Seen often, Times seen it takes")
+    for _, name in ipairs({ "grouped", "often" }) do
+        local row = NS.FindSchemaRow("global.retention.keep." .. name .. "Min")
+        NS.SetByPath("global.retention.keep." .. name, true)
+        assertFalse(row.disabledIf() and true or false)
+        NS.SetByPath("global.retention.keep." .. name, false)
+        -- red under: a minimum that can be set while its rule is off
+        assertTrue(row.disabledIf() and true or false, name)
+    end
+    for _, row in ipairs(rowsOn(NS, "data")) do
+        assertTrue(row.desc:find("every character", 1, true) ~= nil, row.path .. " says it is shared")
+    end
+end)
+
+test("settings: the line under Never delete counts who is kept, again after a rule changes, grouped by thousands", function()
+    local NS = T.enableAddon()
+    for _, name in ipairs({ "Zul", "Pom", "Ash" }) do
+        NS.Store.Record({ name = name, level = 10, zone = "Duskwood", source = "who", t = os.time() })
+    end
+    NS.Store.SetKept(NS.Store.Key("Zul"), true)
+    NS.Store.Person(NS.Store.Key("Pom")).seen = 30
+    local said, real = {}, NS.PageRows.KeptText
+    NS.PageRows.KeptText = function(...) said[#said + 1] = real(...) return said[#said] end
+    showPage(NS, "data")
+    local total = NS.Store.Stats().people
+    local before = tonumber(said[#said]:match("^(%d+) of"))
+    assertEqual(said[#said], ("%d of %d people are kept"):format(before, total))
+    NS.SetByPath("global.retention.keep.often", true)
+    -- red under: a count made once, when the page was drawn
+    assertTrue(tonumber(said[#said]:match("^(%d+) of")) > before)
+    local ctx, n = NS.Helpers.__panelFor("data"), #said
+    NS.Helpers.RefreshPanel(ctx, true)
+    -- red under: a redraw walking everyone again
+    assertEqual(#said, n)
+    ctx.panel:__fire("OnHide")
+    ctx.panel:__fire("OnShow")
+    -- red under: a page shown again with the count of its first show
+    assertTrue(#said > n)
+    -- the client hides the page through the window around it: its own IsShown stays true
+    local visible = ctx.panel.IsVisible
+    ctx.panel:__fire("OnHide")
+    rawset(ctx.panel, "IsVisible", function() return false end)
+    n = #said
+    NS.SetByPath("global.retention.keep.often", false)
+    assertEqual(#said, n, "nobody sees it")
+    NS.Store.Record({ name = "Tam", level = 10, zone = "Duskwood", source = "who", t = os.time() })
+    rawset(ctx.panel, "IsVisible", visible)
+    ctx.panel:__fire("OnShow")
+    -- red under: a count made while the page was hidden, shown as today's
+    assertEqual(said[#said], ("%d of %d people are kept"):format(before, total + 1))
+    NS.PageRows.KeptText = real
+    assertEqual(NS.PageRows.KeptText(21, 1510), "21 of 1,510 people are kept")
+end)
+
 test("settings: Clean up capital nameplates counts, asks with both numbers, removes and says so", function()
     local NS, m = T.enableAddon()
     local function press() m.__popups = {} m.__resetPrinted() NS.PageRows.AskClean() end
@@ -481,20 +587,6 @@ end)
 
 -- ── the Party Summary and Tooltip pages (#5, #6) ─────────────────────────────────────────────
 
--- Each page's rows as "subsection: label, label", in order, as the approved mockup lays them out.
-local function outline(NS, page)
-    local out, last = {}, nil
-    for _, row in ipairs(rowsOn(NS, page)) do
-        if row.subgroup ~= last then
-            out[#out + 1] = tostring(row.subgroup) .. ": " .. row.label
-            last = row.subgroup
-        else
-            out[#out] = out[#out] .. ", " .. row.label
-        end
-    end
-    return out
-end
-
 test("settings: the Party Summary and Tooltip pages lay their rows out as the mockup does", function()
     local NS = T.NS
     -- red under: a row out of its place, or under another heading
@@ -504,7 +596,7 @@ test("settings: the Party Summary and Tooltip pages lay their rows out as the mo
         .. " | Tags: Tag Tank, Healer and DPS")
     assertEqual(table.concat(outline(NS, "tooltip"), " | "),
         "When to show: Show in unit tooltips, Show in combat, Only while holding"
-        .. " | Lines: Rating, Tags, Note, Groups together, Last seen, Gear and talents, Raider.IO score")
+        .. " | Lines, in the order they are shown: Rating, Order of the lines, When each line shows")
 end)
 
 test("settings: every party and tooltip row grays while its page's first switch is off, and says so", function()
@@ -556,33 +648,70 @@ test("settings: the shortest group runs from 0 to 30 minutes, one at a time, and
     assertEqual(NS.GetSetting("party.minMinutes"), 0, "0 asks about every group")
 end)
 
-test("settings: the Raider.IO score line is Retail's alone, on the page too", function()
-    local NS = T.enableAddon()
-    assertEqual(table.concat(NS.FindSchemaRow("tooltip.raiderio").clients or {}, ","), "retail")
-    local ctx, drawn = showPage(NS, "tooltip"), {}
-    local function walk(w)
-        local label = w.labelText or w.__label or w.label
-        if type(label) == "string" then drawn[label] = true end
-        for _, c in ipairs(w.children or {}) do walk(c) end
+-- The Tooltip page's list as "name=mode", and its rows by line id.
+local function lineList(NS)
+    local out, by = {}, {}
+    for i, id in ipairs(NS.TipLines.Shown()) do
+        local row = NS.PageRows.LineRows()[i]
+        assertEqual(row.id, id, "row " .. i)
+        out[i], by[id] = row.name:GetText() .. "=" .. tostring(row.menu:GetValue()), row
     end
-    walk(ctx.scroll)
-    assertTrue(drawn["Gear and talents"], "the page's rows are drawn")
-    -- red under: the row without its clients gate
-    assertEqual(drawn["Raider.IO score"] == true, not T.forever)
+    return out, by
+end
+
+test("settings: the Tooltip page lists the lines in their order, each with Always, With Shift or Never", function()
+    local NS = T.enableAddon()
+    showPage(NS, "tooltip")
+    local list, by = lineList(NS)
+    assertEqual(list[1], "Class, talents and item level=always")
+    assertEqual(list[#list], "Duels=never")
+    -- red under: a line WoW Forever has none of listed there
+    assertEqual(by.raiderio ~= nil, not T.forever)
+    assertEqual(by.class.sub:GetText(), "Class color and icon; item level by rank")
+    by.gold.menu:__fire("OnValueChanged", "shift")
+    assertEqual(NS.TipLines.When("gold"), "shift")
+    assertEqual(NS.db.profile.tooltip.when.gold, "shift")
+    -- a drag, a write from elsewhere and a profile switch all land on the rows, on the same frames
+    local rows, row = #NS.PageRows.LineRows(), NS.PageRows.LineRows()[1]
+    NS.TipLines.Move(2, 1)
+    NS.PageRows.PaintLines()
+    assertEqual(lineList(NS)[1], "Tags=always")
+    NS.Helpers.RefreshPanel(NS.Helpers.__panelFor("tooltip"), true)   -- drawn again, as a tab or a skin does
+    assertEqual(lineList(NS)[1], "Tags=always")
+    -- red under: a set of frames for each time the page is drawn
+    assertEqual(#NS.PageRows.LineRows(), rows)
+    assertTrue(NS.PageRows.LineRows()[1] == row, "the same frame")
+end)
+
+test("settings: the lines' list grays with the page's first switch, and Defaults puts order and choices back", function()
+    local NS = T.enableAddon()
+    local ctx = showPage(NS, "tooltip")
+    NS.TipLines.Move(1, 4)
+    NS.TipLines.SetWhen("note", "never")
+    NS.SetByPath("tooltip.enabled", false)
+    for _, fn in ipairs(ctx.refreshers) do fn() end
+    local _, by = lineList(NS)
+    -- red under: menus that still answer while nothing shows
+    assertTrue(by.note.menu.disabled == true, "grayed")
+    ctx.panel.defaultsOnClick()
+    local list
+    list, by = lineList(NS)
+    assertEqual(list[1] .. ", " .. list[3], "Class, talents and item level=always, Your note=always")
+    assertFalse(by.note.menu.disabled == true)
 end)
 
 test("settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, and does without it", function()
     local NS = T.enableAddon()
     local real, calls = NS.UnitTip, 0
     NS.UnitTip = nil
-    assertTrue(NS.SetByPath("tooltip.note", false), "no unit tooltip module: the row still saves")
+    assertTrue(NS.SetByPath("tooltip.rating", false), "no unit tooltip module: the row still saves")
     NS.UnitTip = {}
-    assertTrue(NS.SetByPath("tooltip.note", true), "nor one with nothing to call")
+    assertTrue(NS.SetByPath("tooltip.rating", true), "nor one with nothing to call")
     local seen
     NS.UnitTip = { ApplySettings = function() calls, seen = calls + 1, NS.db.profile.tooltip.combat end }
     for _, row in ipairs(rowsOn(NS, "tooltip")) do
         calls = 0
-        if row.type == "bool" then NS.SetByPath(row.path, false) else NS.SetByPath(row.path, "shift") end
+        if row.type == "map" then NS.SetByPath(row.path, { "note" }) elseif row.type == "bool" then NS.SetByPath(row.path, false) else NS.SetByPath(row.path, "shift") end
         -- red under: a tooltip row with no onChange
         assertEqual(calls, 1, row.path .. " applies")
     end
@@ -613,15 +742,21 @@ test("settings: each page's Defaults, Reset all settings and a profile switch co
             local other = { ["party.show"] = "notice", ["party.minMinutes"] = 7, ["tooltip.modifier"] = "ctrl" }
             local v = other[row.path]
             if v == nil then v = false end
+            if row.type == "map" then v = { gold = "always" } end
             assertTrue(NS.SetByPath(row.path, v), row.path)
-            assertEqual(NS.GetSetting(row.path), v)
+            if row.type ~= "map" then assertEqual(NS.GetSetting(row.path), v) end
         end
     end
     -- a page's Defaults leaves a row this client does not draw alone (the library's rule)
     local function atDefaults(page, why, drawnOnly)
         for _, row in ipairs(rowsOn(NS, page)) do
             local skip = drawnOnly and row.clients and T.forever
-            assertEqual(skip and row.default or NS.GetSetting(row.path), row.default, row.path .. " after " .. why)
+            local got = NS.GetSetting(row.path)
+            if row.type == "map" then
+                assertTrue(type(got) == "table" and next(got) == nil, row.path .. " empty after " .. why)
+            else
+                assertEqual(skip and row.default or got, row.default, row.path .. " after " .. why)
+            end
         end
     end
     for _, page in ipairs({ "party", "tooltip" }) do

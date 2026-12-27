@@ -11,7 +11,8 @@ local _, NS = ...
 -- prefix as free text); Format writes the canonical text back: the filters in that order, each value
 -- quoted (a quote inside a value is dropped, /who has no escape), then the level, then the free words,
 -- a free word that would read as a level or a filter quoted so it stays free text. Parse(Format(s))
--- gives `s` back. Words writes one or more specs for a player to read ("Guild: RUNT · Priest, Druid ·
+-- gives `s` back. A word that fills itself in (NS.SearchWords: `$myguild$`, `$mylevel-3$`) is carried as it is
+-- written, as a filter's value or as a level's bound; one on its own is read as its own filter. Words writes one or more specs for a player to read ("Guild: RUNT · Priest, Druid ·
 -- 55-60"): what the lists and the saved searches show in place of the syntax. PartWords names the
 -- parts of a search that got no answer.
 --
@@ -43,21 +44,28 @@ local function copy(spec)
     return out
 end
 
--- A level term's bounds, or nil when `word` is not one: "60", "10-20", "45-", "-20".
+-- One bound of a level as a spec holds it: a number, or the level word it is written as; nil for neither.
+local function bound(v)
+    return tonumber(v) or (NS.SearchWords.LevelOffset(v) and v) or nil
+end
+
+-- The bound at the head of `text` (nil for none), and what follows it.
+local function takeBound(text)
+    local head = text:match("^%d+") or text:match("^%$[^%$]*%$")
+    local v = head and bound(head)
+    if not v then return nil, text end
+    return v, text:sub(#head + 1)
+end
+
+-- A level term's bounds, or nil when `word` is not one: "60", "10-20", "45-", "-20", "$mylevel-3$-$mylevel+3$".
 local function levels(word)
-    local a, b = word:match("^(%d+)%-(%d+)$")
-    if a then
-        a, b = tonumber(a), tonumber(b)
-        if a > b then a, b = b, a end
-        return a, b, true
-    end
-    a = word:match("^(%d+)$")
-    if a then return tonumber(a), tonumber(a), true end
-    a = word:match("^(%d+)%-$")
-    if a then return tonumber(a), nil, true end
-    b = word:match("^%-(%d+)$")
-    if b then return nil, tonumber(b), true end
-    return nil, nil, false
+    local lo, rest = takeBound(word)
+    if lo and rest == "" then return lo, lo, true end
+    if rest:sub(1, 1) ~= "-" then return nil, nil, false end
+    local hi, tail = takeBound(rest:sub(2))
+    if tail ~= "" or not (lo or hi) then return nil, nil, false end
+    if type(lo) == "number" and type(hi) == "number" and lo > hi then lo, hi = hi, lo end
+    return lo, hi, true
 end
 
 -- Read one value at `pos`: a quoted run (to the next quote, or the end) or one word. Answers the
@@ -74,6 +82,24 @@ end
 
 local function trim(s)
     return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- Put one unprefixed `value` on the spec: a level, a word that is a filter of its own (NS.SearchWords), or free text.
+local function readBare(spec, free, value, quoted)
+    if not quoted then
+        local lo, hi, isLevel = levels(value)
+        if isLevel then
+            spec.minLevel, spec.maxLevel = lo, hi
+            return
+        end
+        local own = NS.SearchWords.FieldOf(value)
+        if own then
+            spec[own] = value
+            return
+        end
+    end
+    value = trim(value)
+    if value ~= "" then free[#free + 1] = value end
 end
 
 --- Read a /who query's text into a spec (see the file header). Blank or non-string text reads as an
@@ -96,13 +122,7 @@ function Query.Parse(text)
         else
             local quoted = text:sub(s, s) == '"'
             value, pos = readValue(text, s)
-            local lo, hi, isLevel = levels(value)
-            if isLevel and not quoted then
-                spec.minLevel, spec.maxLevel = lo, hi
-            else
-                value = trim(value)
-                if value ~= "" then free[#free + 1] = value end
-            end
+            readBare(spec, free, value, quoted)
         end
     end
     if #free > 0 then spec.free = table.concat(free, " ") end
@@ -115,18 +135,18 @@ end
 
 -- The level part of a spec's text ("10", "10-20", "10-", "-20"), or nil for none.
 local function formatLevels(spec)
-    local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
+    local lo, hi = bound(spec.minLevel), bound(spec.maxLevel)
     if lo and hi and lo == hi then return tostring(lo) end
     if not (lo or hi) then return nil end
     return (lo and tostring(lo) or "") .. "-" .. (hi and tostring(hi) or "")
 end
 
--- A free word as text, quoted when it would read as a level or a prefixed filter; "" for none.
+-- A free word as text, quoted when it would read as a level or a filter; "" for none.
 local function formatFreeWord(word)
     word = word:gsub('"', "")
     local _, _, isLevel = levels(word)
     local prefixed = word:sub(2, 2) == "-" and BY_PREFIX[word:sub(1, 1):lower()]
-    if isLevel or prefixed then return quote(word) end
+    if isLevel or prefixed or NS.SearchWords.FieldOf(word) then return quote(word) end
     return word
 end
 
@@ -158,11 +178,11 @@ local WORDS = {
 }
 
 local function levelWords(spec)
-    local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
-    if lo and hi and lo == hi then return NS.L["Level %d"]:format(lo) end
-    if lo and hi then return ("%d-%d"):format(lo, hi) end
-    if lo then return NS.L["Level %d and up"]:format(lo) end
-    if hi then return NS.L["Up to level %d"]:format(hi) end
+    local lo, hi = bound(spec.minLevel), bound(spec.maxLevel)   -- a number, or a word not filled in
+    if lo and hi and lo == hi then return NS.L["Level %s"]:format(lo) end
+    if lo and hi then return ("%s-%s"):format(lo, hi) end
+    if lo then return NS.L["Level %s and up"]:format(lo) end
+    if hi then return NS.L["Up to level %s"]:format(hi) end
     return nil
 end
 

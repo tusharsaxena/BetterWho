@@ -2,6 +2,7 @@
 -- spec §7): the tiles, the sections (players by class, level band and race, sources, your groups, top zones
 -- and guilds, talent trees, new players a day, your characters) and their colors, the weekday by hour heatmap's buckets, and every figure following the tab's filter bar.
 local T = _G.BW_TEST
+local tipLines = dofile("tests/tip_lines.lua")
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
@@ -105,7 +106,8 @@ test("insights_tiles: sightings, players, guilds, new this week, inspected, grou
         for _, tile in ipairs(I.Tiles(r)) do words[#words + 1] = tile.value .. " " .. tile.caption end
         assertEqual(table.concat(words, " | "), "7 sightings | 3 players | 1 guilds | 1 new this week"
             .. " | 0 inspected | 0 grouped with | 21:00 busiest hour | Stabbz most seen, 4×")
-        assertEqual(I.Tiles(r)[7].tip, "21:00 to 22:00: 4 sightings", "the hover says the whole hour and its count")
+        local hour = I.Tiles(r)[7].tip
+        assertEqual(hour[1] .. "/" .. NS.Tip.Plain({ hour[2] }), "21:00 to 22:00/Sightings: 4", "the hover says the whole hour and its count")
         Store.SetInspect(who("Pom", { class = "MAGE" }), { t = BASE, ilvl = 50 })
         grouped("Pom", 1, { class = "MAGE" })
         grouped("Adeline", 2, { class = "DRUID" })
@@ -146,7 +148,9 @@ test("insights_by_class_level_zone_guild_source: each section's rows, largest fi
     assertEqual(class[2].color, nil, "an unknown class color leaves the bar's own")
     local zones = I.Rows(r, "zone")
     assertEqual(zones[3].frac, 0.5)
-    assertTrue(zones[1].tip ~= nil, "every bar's hover states its number")
+    -- red under: a number with no word for what it counts
+    assertEqual(NS.Tip.Plain(zones[1].tip), zones[1].label .. "\nSightings: " .. zones[1].value, "a zone counts sightings")
+    assertTrue(NS.Tip.Plain(class[2].tip):find("\nPlayers: " .. class[2].value, 1, true) ~= nil, "a class counts players")
 
     -- a long list stops at TOP_N
     Store.Attach({})
@@ -197,7 +201,11 @@ test("insights_heatmap_buckets: weekday by hour, Monday first, and the shades", 
     assertEqual(#drawn.heatCells, 7 * 24, "168 cells")
     local tip = drawn.heatCells[21 + 1]._tip   -- Monday, 21:00
     assertTrue(type(tip) == "table" and tip[1]:find("Monday") ~= nil, "the hover names the day")
-    assertTrue(tip[2]:find("2 sightings") ~= nil, tostring(tip[2]))
+    assertTrue(NS.Tip.Plain({ tip[2] }) == "Sightings: 2", "and the count")
+    -- red under: the library's own hover, which knows no fact and draws a table's address
+    local lines, title = tipLines(M, drawn.heatCells[21 + 1])
+    assertTrue(title:find("Monday", 1, true) ~= nil)
+    assertTrue(tipLines.at(lines, "• Sightings:")[1]:find(" 2$") ~= nil)
 end))
 
 local function settle()
@@ -374,9 +382,9 @@ test("insights_groups: the most grouped players and guilds, ten at most, followi
     assertEqual(rows[1].label .. "=" .. rows[1].value, "Matel=12")
     assertEqual(rows[10].label, "Matec", "the fewest groups drop out")
     assertEqual(rows[1].openKey, Store.Key("Matel", "Realm"))
-    assertEqual(rows[1].tip[2], "Grouped with you 12 times")
+    assertEqual(NS.Tip.Plain(rows[1].tip), NS.Tip.Person("Matel", "MAGE") .. "\nGrouped with you: 12 times\nClick to open their card on the History tab.")
     assertEqual(rowsText(I.Rows(r, "groupGuilds")), "Even=42,Odd=36", "a guild's players' groups, added up")
-    assertEqual(I.Rows(r, "groupGuilds")[1].tip[2], "Players you grouped with: 6")
+    assertEqual(NS.Tip.Plain({ I.Rows(r, "groupGuilds")[1].tip[2] }), "Players you grouped with: 6")
     local mages = I.Compute(with{ class = "MAGE" }, BASE)
     assertEqual(rowsText(I.Rows(mages, "groupPlayers")), "Matel=12", "a filter keeps the people who match")
     assertEqual(mages.tiles.grouped, 1)
@@ -400,6 +408,7 @@ test("insights_race_days_by: races, new players a day over two weeks, and sighti
     assertEqual(#days, 14, "a row a day, the empty ones too")
     assertEqual(days[14].label, os.date("%d-%b", BASE), "today last")
     assertEqual(days[11].n, 1, "Stabbz, three days ago")
+    assertEqual(NS.Tip.Plain({ days[11].tip[2] }), "New players: 1")
     assertEqual(days[4].n, 1, "Adeline, ten days ago")
     assertEqual(days[1].label, os.date("%d-%b", BASE - 13 * D))
     -- midnight is the day's own; a second before it is the day before
@@ -601,7 +610,7 @@ test("insights_mostseen_card: the most seen tile says a click opens the card, on
         local tile
         for _, card in ipairs(d.cards) do if card.key == "mostSeen" then tile = card end end
         local tip = tile.frame._tip
-        assertTrue(type(tip) == "table" and tip[2]:find("card", 1, true) ~= nil, "it says so")
+        assertEqual(NS.Tip.Plain(tip), "Stabbz\nSeen: 4×\nClick to open their card on the History tab.")
         tile.frame:__fire("OnMouseUp", "LeftButton")
         assertEqual(NS.MainWindow.ActiveTab(), "history", "a tab with room for a card")
         assertEqual(NS.MainWindow.CardKey(), Store.Key("Stabbz", "Realm"))

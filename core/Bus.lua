@@ -70,4 +70,7 @@ NS.MSG = Bus.Catalog(addonName, {
     -- modules/WhoRunner.lua when the search runs out of queries or is stopped. Payload: floorHit
     -- (boolean: a query still at the cap could not be split further).
     WHO_DONE = "Ka0s_BetterWho_WhoDone",
+    -- modules/PersonFacts.lua when the counts over everyone (the item levels by level, the members met by guild) are
+    -- ready to answer. No payload.
+    FACTS_READY = "Ka0s_BetterWho_FactsReady",
 })
