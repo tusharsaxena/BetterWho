@@ -233,8 +233,9 @@ Blizzard's source for both clients (2026-12-26), not seen in game (smoke UNITTIP
 from addon code, so it runs under Better Who's taint, and on Retail in combat it may meet secret values. The call is in
 a `pcall`, which hides an error and not taint. Blizzard's source (both clients, 2026-12-26) has
 `RefreshData` as a plain function, not one of the tooltip's secure calls, so the whole rebuild is tainted, which is why
-nothing else here uses it. It has not been seen in game. With
-the setting at *No key*, the default, the call is never made.
+nothing else here uses it. It has not been seen in game. It is made
+out of combat alone, and only while the tooltip's own unit is the player under the mouse; in a fight the client's next
+fill has the lines. With *No key*, the default, Shift still asks for it when a line waits for Shift.
 
 ## The card's and the Guilds tab's actions (`core/Compat.lua`)
 

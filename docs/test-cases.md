@@ -803,12 +803,13 @@ Total.
 - gearwindow_worlds: test mode's sample wears it on the player's character, and a simulation never draws a stranger
 - gearwindow_never_the_games: no file calls the game's inspect or talent window, or opens a panel of the game's
 
-### test_talentlink.lua (8)
+### test_talentlink.lua (9)
 
 - talentlink_text: with a build kept, See talents is the game's own link to it, on both cards
 - talentlink_click: no code of the addon is on the link's click, and nothing is written on its frame
 - talentlink_hover: the link lights up and says what it does, in place of the template's own tooltip
 - talentlink_fallback: without a build the game would open, the words are the button to Better Who's own window
+- talentlink_patched: a build saved before a patch changed its trees, or cut short, is not the game's to open
 - talentlink_no_template: a client without the template keeps the button, and is asked once
 - talentlink_older: a build older than the trees on the card is not the one opened
 - talentlink_combat: a fight puts the button there and its end the link, on a card already open
@@ -1435,7 +1436,7 @@ Total.
 | test_modal.lua | 17 |
 | test_personfacts.lua | 17 |
 | test_gearwindow.lua | 8 |
-| test_talentlink.lua | 8 |
+| test_talentlink.lua | 9 |
 | test_unittip.lua | 43 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 10 |
@@ -1471,4 +1472,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1153** |
+| **Total** | **1154** |

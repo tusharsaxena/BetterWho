@@ -551,10 +551,34 @@ local BUILD_LINK = "talentbuild"
 local LINK_TEMPLATE = "InlineHyperlinkFrameTemplate"
 local BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
--- The version a build's text was written in: its first eight bits, six to a character, the lowest first.
-local function buildVersion(text)
-  local a, b = BASE64:find(text:sub(1, 1), 1, true), BASE64:find(text:sub(2, 2), 1, true)
-  return a and b and (a - 1) + ((b - 1) % 4) * 64
+local HEADER_BITS, HASH_BYTES = 152, 16   -- what a build's text starts with: version 8, specialization 16, hash 16 x 8
+
+-- The number in the `width` bits of the build `text` from bit `at` (0 the first) on, six to a character, the lowest first.
+local function bitsOf(text, at, width)
+  local v = 0
+  for i = 0, width - 1 do
+    local pos = at + i
+    local c = math.floor(pos / 6) + 1
+    local six = (BASE64:find(text:sub(c, c), 1, true) or 1) - 1
+    v = v + math.floor(six / 2 ^ (pos % 6)) % 2 * 2 ^ i
+  end
+  return v
+end
+
+-- Whether the build `text` was made for the talent trees its specialization has now, by the hash of them it carries. The
+-- game asks this when a build is imported and not when one is looked at, where another patch's build shows wrong
+-- talents. A build with no hash (all zero) passes, as it does there; a client that cannot say does not.
+local function isOfTheseTrees(text)
+  local tree = plainNumber(ask(member(_G.C_ClassTalents, "GetTraitTreeForSpec"), bitsOf(text, 8, 16)))
+  local now = tree and ask(member(_G.C_Traits, "GetTreeHash"), tree)
+  if type(now) ~= "table" then return false end
+  local same, empty = true, true
+  for i = 1, HASH_BYTES do
+    local byte = bitsOf(text, 24 + (i - 1) * 8, 8)
+    same = same and byte == plainNumber(now[i])
+    empty = empty and byte == 0
+  end
+  return same or empty
 end
 
 --- A frame in `parent` whose links the game opens itself, made from Blizzard's template, or nil on a client without
@@ -567,7 +591,8 @@ function Compat.NewLinkFrame(parent)
 end
 
 --- `words` as a link to the talent build `text` of a player of `level`, or nil when the client would not open it: no
---- such link type, a text that is no build, or one written in another version than the client reads. The words carry no
+--- such link type, a text that is no build or cut short, or one written in another version than the client reads or for
+--- other talent trees than today's. The words carry no
 --- color, so they take their font string's.
 --- @param text string
 --- @param level number
@@ -575,10 +600,10 @@ end
 --- @return string|nil
 function Compat.TalentBuildLink(text, level, words)
   text, level = plainText(text), plainNumber(level)
-  if not (text and level) or #text < 2 or text:find("[^%w+/=]") then return nil end
+  if not (text and level) or #text * 6 < HEADER_BITS or text:find("[^%w+/=]") then return nil end
   if ask(member(_G.LinkUtil, "IsLinkHandlerRegistered"), BUILD_LINK) ~= true then return nil end
   local version = plainNumber(ask(member(_G.C_Traits, "GetLoadoutSerializationVersion")))
-  if not version or buildVersion(text) ~= version then return nil end
+  if not version or bitsOf(text, 0, 8) ~= version or not isOfTheseTrees(text) then return nil end
   return ("|H%s:0:%d:%s|h%s|h"):format(BUILD_LINK, level, text, words)
 end
 

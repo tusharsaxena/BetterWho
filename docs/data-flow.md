@@ -436,7 +436,7 @@ friend and Ignore go through `NS.Compat` and store nothing.
 The header stands still on both cards and the rest scrolls under it (`CardView.Scroller`'s `SetHead`).
 
 **See talents** is a link the game opens itself (`modules/TalentLink.lua`) when `NS.CardData` has a stored build no older than
-the trees shown, `NS.Compat.TalentBuildLink` finds it written in the version this client reads, and there is no fight. Otherwise,
+the trees shown, `NS.Compat.TalentBuildLink` finds it written in the version this client reads and for the talent trees of now (the hash it carries), and there is no fight. Otherwise,
 as in test mode, a simulation, or for a build kept from an older inspect, it opens Better Who's own window.
 
 **See all**, **See gear** and that **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:

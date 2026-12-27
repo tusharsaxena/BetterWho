@@ -577,10 +577,10 @@ test("unittip_order: the player's own order, and a heading again for a line drag
 end))
 
 test("unittip_shift: lines that wait for Shift are counted, and a press shows them", fresh(function(tip, cfg)
-    local down, asked = false, 0
+    local down, asked, realCombat = false, 0, M.InCombatLockdown
     M.IsShiftKeyDown = function() return down end
     tip.RefreshData = function() asked = asked + 1 end
-    M.__units.mouseover = { name = "Sefa", realm = "Argent Dawn", guid = GUID }
+    pointedAt(tip)
     local function press(key) NS.addon:OnTipModifier("MODIFIER_STATE_CHANGED", key, 1) end
     sighting(T0 - 3 * DAY, "Durotar", { level = 58 })
     press("LSHIFT")
@@ -596,6 +596,17 @@ test("unittip_shift: lines that wait for Shift are counted, and a press shows th
     assertEqual(asked, 1)
     down = true
     assertEqual(hover(tip), plain .. "\nSince you met|+2 levels in 1 d\nInspected|now")
+    -- red under: the game's tooltip filled again from addon code in a fight, where a hidden value can empty it
+    M.InCombatLockdown = function() return true end
+    press("LSHIFT")
+    assertEqual(asked, 1, "in a fight the next fill has the lines")
+    M.InCombatLockdown = realCombat
+    -- red under: a tooltip about no player filled again for the player under the mouse
+    local unit = tip.GetUnit
+    tip.GetUnit = function() return nil end
+    press("LSHIFT")
+    assertEqual(asked, 1)
+    tip.GetUnit = unit
     -- a key of its own: Shift alone shows nothing, both show all
     local ctrl = false
     local real = M.IsControlKeyDown
@@ -819,7 +830,7 @@ end))
 
 test("unittip_modifier: the key it waits for, and a press or release fills the tooltip again", fresh(function(tip, cfg)
     sighting(T0 - 2 * DAY, "Durotar")
-    M.__units.mouseover = { name = "Sefa", realm = "Argent Dawn", guid = GUID }
+    pointedAt(tip)
     local down, asked = false, 0
     M.IsShiftKeyDown = function() return down end
     tip.RefreshData = function() asked = asked + 1 end

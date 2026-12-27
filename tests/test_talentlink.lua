@@ -8,7 +8,27 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 local Store, CD, TL, Compat, Tip = NS.Store, NS.CardData, NS.TalentLink, NS.Compat, NS.Tip
 local NOW = os.time({ year = 2026, month = 12, day = 24, hour = 12 })
 local PLAYER = { name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR" }
-local BUILD = "CMdBLekO+/A="   -- a made-up build whose first eight bits are 2
+local HASH = { 7, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 255 }   -- the made-up tree's
+
+-- A made-up build's text as the client writes one: the version in 8 bits, the specialization in 16, the tree's hash in
+-- 16 times 8 and a few of the talents', the lowest bit first, six to a character.
+local function buildText(version, spec, hash)
+    local bits, out = {}, {}
+    local function put(v, width)
+        for _ = 1, width do bits[#bits + 1], v = v % 2, math.floor(v / 2) end
+    end
+    put(version, 8)
+    put(spec, 16)
+    for i = 1, 16 do put(hash[i], 8) end
+    put(1234567, 28)
+    for i = 1, #bits, 6 do
+        local v = 0
+        for b = 0, 5 do v = v + (bits[i + b] or 0) * 2 ^ b end
+        out[#out + 1] = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"):sub(v + 1, v + 1)
+    end
+    return table.concat(out)
+end
+local BUILD = buildText(2, 1482, HASH)
 local TREES = { { name = "Arms", points = 31 }, { name = "Fury", points = 20 } }
 local LINK = "|Htalentbuild:0:60:" .. BUILD .. "|hSee talents|h"
 
@@ -24,12 +44,14 @@ local function fresh(fn)
     return function()
         local before, realNow, realGroups = Store.Attach({}), CD.now, NS.Groups.now
         local real = { link = M.LinkUtil, version = M.C_Traits.GetLoadoutSerializationVersion, create = M.CreateFrame,
-            combat = M.InCombatLockdown }
-        local w = { key = Store.Key("Dae'gun", "Argent Dawn"), version = 2, known = true, made = {} }
+            combat = M.InCombatLockdown, hash = M.C_Traits.GetTreeHash, class = M.C_ClassTalents }
+        local w = { key = Store.Key("Dae'gun", "Argent Dawn"), version = 2, known = true, made = {}, hash = HASH, trees = { [1482] = 900 } }
         CD.now = function() return NOW end
         NS.Groups.now = CD.now
         M.LinkUtil = { IsLinkHandlerRegistered = function(kind) return w.known and kind == "talentbuild" end }
         M.C_Traits.GetLoadoutSerializationVersion = function() return w.version end
+        M.C_Traits.GetTreeHash = function(tree) return tree == 900 and w.hash or nil end
+        M.C_ClassTalents = setmetatable({ GetTraitTreeForSpec = function(spec) return w.trees[spec] end }, { __index = real.class })
         M.CreateFrame = function(kind, name, parent, template, ...)
             if template ~= "InlineHyperlinkFrameTemplate" then return real.create(kind, name, parent, template, ...) end
             if w.noTemplate then error("Couldn't find inherited node: " .. template) end
@@ -61,7 +83,7 @@ local function fresh(fn)
         NS.MainWindow.ClearCard()
         for k in pairs(TL.__links) do TL.__links[k] = nil end
         M.LinkUtil, M.C_Traits.GetLoadoutSerializationVersion, M.CreateFrame = real.link, real.version, real.create
-        M.InCombatLockdown = real.combat
+        M.InCombatLockdown, M.C_Traits.GetTreeHash, M.C_ClassTalents = real.combat, real.hash, real.class
         CD.now, NS.Groups.now = realNow, realGroups
         Store.Attach(before)
         if not ok then error(err, 0) end
@@ -166,6 +188,30 @@ test("talentlink_fallback: without a build the game would open, the words are th
     is("button", "no build")
     section().link:GetScript("OnClick")(section().link)
     assertTrue(NS.TalentWindow.IsShown(), "today's window")
+end))
+
+test("talentlink_patched: a build saved before a patch changed its trees, or cut short, is not the game's to open", fresh(function(w)
+    local function is(want, why)
+        NS.Popup.Hide()
+        assertEqual((show(w)), want, why)
+    end
+    is("link", "as it starts")
+    -- red under: the version alone looked at; the game then reads the build against other trees and shows wrong talents
+    w.hash = { 7, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 254 }
+    is("button", "the trees are others now")
+    w.hash = nil
+    is("button", "a client that does not say")
+    w.hash, w.trees = HASH, {}
+    is("button", "a specialization this client has no trees for")
+    w.trees = { [1482] = 900 }
+    local at = Store.Person(w.key).inspect
+    at.talents = buildText(2, 1482, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 })
+    is("link", "a build that names no tree, which the game takes too")
+    -- red under: two characters taken for a build; the game then opens on the player's own talents
+    at.talents = "CA"
+    is("button", "cut short")
+    at.talents = BUILD:sub(1, 25)
+    is("button", "a character short of its header")
 end))
 
 test("talentlink_no_template: a client without the template keeps the button, and is asked once", fresh(function(w)

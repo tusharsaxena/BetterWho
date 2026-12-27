@@ -538,7 +538,9 @@ end
 local sample, sampleOf   -- the simulator's sample tooltip (below), and the GUID it is about
 
 -- The key the block or some of its lines wait for went down or up while a player's tooltip is up: the client fills it
--- again, and the hook above adds what belongs there now.
+-- again, and the hook above adds what belongs there now. Not in a fight: filled from addon code, a tooltip with a value
+-- the game hides can come out empty (docs/taint.md), so the client's own next fill has the lines there. And only for the
+-- player the tooltip itself is about.
 NS.addon.OnTipModifier = function(_, _, pressed)
     local cfg = config()
     if not block or not switchedOn(cfg) then return end
@@ -547,6 +549,7 @@ NS.addon.OnTipModifier = function(_, _, pressed)
     if not pressed or pressed ~= "shift" and pressed ~= cfg.modifier then return end
     local tip = GameTooltip
     if not TB.Writable(tip) or tip:IsShown() ~= true then return end
+    if NS.Compat.InCombatLockdown() or not NS.Compat.PointedPlayer(tip) then return end
     local key, p = personOf(tip)
     if key and keyMatters(cfg, pressed, key, p) then NS.Compat.RefreshUnitTooltip(tip) end
 end
