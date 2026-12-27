@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "addon": {
+    "name": "Better Who",
+    "tagline": "A better /who that remembers everyone you meet",
+    "accent": "#1e9be8"
+  },
+  "shots": [
+    {
+      "id": "01-search",
+      "file": "01-search.png",
+      "skin": "ka0s",
+      "setup": [
+        "/bwho test",
+        "Search tab",
+        "Sort by Seen, then click a player with a high count and an eye under Info, so their card fills the right side"
+      ],
+      "shows": "The Better Who window on the Search tab: the search box with Build, Filter and Group, the result rows with their class colors and the Seen and Info columns, and the picked player's card on the right"
+    },
+    {
+      "id": "02-card",
+      "file": "02-card.png",
+      "skin": "ka0s",
+      "setup": [
+        "History tab",
+        "Click the Rating header until the five-star player is on top, then click them",
+        "Press the pop-out mark in the corner of their card, so the full card opens in the middle of the screen",
+        "Drag the card off the main window, or close the main window with /bwho hide"
+      ],
+      "shows": "The five-star player's full card on its own, whole from the title bar to the buttons at the bottom: the stars, tags and note, the gear, talents and professions, the statistics, PvE and PvP figures, and the time spent together"
+    },
+    {
+      "id": "03-party",
+      "file": "03-party.png",
+      "skin": "ka0s",
+      "setup": [
+        "/bwho party (still in test mode)",
+        "Give the four players different stars, and add a tag or two",
+        "Drag it clear of the other windows"
+      ],
+      "shows": "The party summary for The Deadmines with its four players, their role tags, the stars you gave and a note line"
+    },
+    {
+      "id": "04-insights",
+      "file": "04-insights.png",
+      "skin": "ka0s",
+      "setup": [
+        "Close the party summary",
+        "Insights tab",
+        "Make the window as tall as the screen allows, so the charts and the weekday-by-hour grid are both in view"
+      ],
+      "shows": "The Insights tab: the filter bar, the tiles across the top, the charts of who, where and which guild, and the weekday-by-hour grid with its colors"
+    },
+    {
+      "id": "05-tooltip",
+      "file": "05-tooltip.png",
+      "skin": "ka0s",
+      "setup": [
+        "/bwho test to turn test mode off, out of a group and out of combat",
+        "/bwho sim start group, and wait until the last step shows the tank's tooltip",
+        "Move the simulator's step panel away from the tooltip"
+      ],
+      "shows": "The game's player tooltip for the tank with the Better Who block under it: class and talents, item level, professions, boss kills, PvP figures and the group you shared"
+    }
+  ],
+  "slides": [
+    {
+      "id": "01-hero",
+      "layout": "title",
+      "shot": "01-search",
+      "kicker": "PLAYER SEARCH AND HISTORY",
+      "headline": [
+        "Who was that player,",
+        "and have we met?"
+      ],
+      "body": "Search with /who in a real window, and keep a history of everyone you run into:\ntheir gear, their guild, and the time you spent together.",
+      "crop": "auto"
+    },
+    {
+      "id": "02-search",
+      "layout": "callouts",
+      "shot": "01-search",
+      "kicker": "SEARCH",
+      "headline": [
+        "Past the 50-player limit,",
+        "without the syntax"
+      ],
+      "body": "Type a name, guild, zone or level range. Big searches are split into\nsmaller ones, so you can keep going until you have seen everyone.",
+      "callouts": [
+        {
+          "title": "Build a search",
+          "text": "A form for name, guild, class, race, zone and levels",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Seen before?",
+          "text": "How often you have met them, or new",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Filter and group",
+          "text": "Narrow the results, or sort them into guilds and zones",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Their card",
+          "text": "Click anyone to see what you know about them",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "03-card",
+      "layout": "callouts",
+      "shot": "02-card",
+      "kicker": "PLAYER CARD",
+      "headline": [
+        "Everything you know",
+        "about one player"
+      ],
+      "body": "Shift-click a name in chat, or right-click a player, for a card\nfilled in from what you have seen and your last inspect.",
+      "callouts": [
+        {
+          "title": "Stars, tags and notes",
+          "text": "Rate them, tag them, write yourself a reminder",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Gear and talents",
+          "text": "From your last inspect, with the gaps marked",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Boss kills and PvP",
+          "text": "Dungeons, raids, battlegrounds and duels",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Your time together",
+          "text": "Groups, whispers, invites, trades and duels",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "04-tooltip",
+      "layout": "callouts",
+      "shot": "05-tooltip",
+      "kicker": "TOOLTIP",
+      "headline": [
+        "Point at a player,",
+        "know who they are"
+      ],
+      "body": "The game's own tooltip gains what Better Who has on them.\nPick the lines, their order, and which ones wait for Shift.",
+      "callouts": [
+        {
+          "title": "Class and item level",
+          "text": "With the talent split from your last inspect",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "What they have killed",
+          "text": "Dungeon and raid bosses, and their PvP figures",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Where you met",
+          "text": "The last group you shared, and when",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "05-party",
+      "layout": "callouts",
+      "shot": "03-party",
+      "kicker": "AFTER A GROUP",
+      "headline": [
+        "Good group?",
+        "Remember them"
+      ],
+      "body": "When a run ends, the people you played with are listed in one window.\nWhat you write here is on their card the next time you meet.",
+      "callouts": [
+        {
+          "title": "Give them stars",
+          "text": "One to five, a click each",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Role tags",
+          "text": "Tank, Healer or DPS, added when Better Who can tell",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Tags and a note",
+          "text": "For the players you want to find again, or avoid",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "06-insights",
+      "layout": "callouts",
+      "shot": "04-insights",
+      "kicker": "INSIGHTS",
+      "headline": [
+        "See your server",
+        "at a glance"
+      ],
+      "body": "Every sighting adds up: who you meet and group with most,\nwhich guilds and zones are busy, and when.",
+      "callouts": [
+        {
+          "title": "The same filters",
+          "text": "Date, zone, class, guild, stars and more",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Who and where",
+          "text": "The players, guilds and zones you see most",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Busy hours",
+          "text": "A weekday-by-hour grid, from green to red",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "07-skins",
+      "layout": "skins",
+      "kicker": "SKINS",
+      "headline": [
+        "Nine skins,",
+        "one click"
+      ],
+      "body": "The window, the cards and the party summary follow your skin.\nPreview each one live with /bwho skin before you apply it."
+    }
+  ],
+  "skins": {
+    "surface": "the Better Who window in test mode (/bwho skin shows it in test mode while the picker is up), on the Search tab with the same player's card open every time; pick each skin in /bwho skin, Apply, then /bwho test and capture",
+    "shots": {
+      "ka0s": "skin-ka0s.png",
+      "obsidian": "skin-obsidian.png",
+      "azeroth": "skin-azeroth.png",
+      "glass": "skin-glass.png",
+      "contrast": "skin-contrast.png",
+      "ember": "skin-ember.png",
+      "wow": "skin-wow.png",
+      "midnight": "skin-midnight.png",
+      "forever": "skin-forever.png"
+    }
+  }
+}
