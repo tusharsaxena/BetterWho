@@ -73,12 +73,12 @@ local function listOnScreen(frames)
     return not NS.Compat.IsSecret(v) and v == true
 end
 
+local wrap   -- below: the typed /who's wrap, once the setting is on
+
 --- Re-sync Blizzard's list with the rules above: off WHO_LIST_UPDATE while *Replace /who output* is
 --- on, the addon is up and the list is shut; back on it otherwise. Answers whether the list is held
 --- off now. The setting's row (BW-SETTINGS) calls this on a change.
 --- @return boolean
-local wrap   -- below: the typed /who's wrap, once the setting is on
-
 function Hook.Sync()
     wrap()
     local frames = NS.Compat.WhoListFrames()
