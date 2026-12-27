@@ -94,4 +94,4 @@ const draw=m=>{$('gw').innerHTML=`<div>${G.slice(0,6).map(g).join('')}</div><div
 $('why').innerHTML=m=='you'?'The game only draws another player while they are near you. For everyone else the stored items can go on your own character, so you see the outfit but not their face or race. When they are near, you see them.':'The middle keeps only the item level and the date. It is simpler, and never shows a character that is not theirs.';
 document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m))};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>draw(b.dataset.m));draw('you');
-}</script></body></html>
+}</script></body></html>

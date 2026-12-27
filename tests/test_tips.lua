@@ -469,3 +469,106 @@ test("tips_column_heads: every tab's column heads open their tooltip beside the 
     end
     for _, k in ipairs(kinds) do assertTrue(k:find(" body$") ~= nil, k) end
 end)
+
+-- ── one style (BetterWho feedback 5): a fact, a point, a line, a hint ───────────────────────
+
+-- A test body of `fn(drawn)`: `drawn(frame)` hovers it and answers the lines the library was handed, its title too.
+local function styled(fn)
+    return function()
+        local lib = T.mocks.LibStub("LibKa0s-Tooltip-1.0")
+        local real, got = lib.ShowLines, nil
+        lib.ShowLines = function(_, title, lines) got = { title = title, lines = lines } end
+        local ok, err = pcall(fn, function(frame)
+            got = nil
+            frame:__fire("OnEnter")
+            frame:__fire("OnLeave")
+            return got and got.lines, got and got.title
+        end)
+        lib.ShowLines = real
+        if not ok then error(err, 0) end
+    end
+end
+
+local function tipped(text, title)
+    local f = T.mocks.CreateFrame("Frame", nil, T.mocks.UIParent)
+    T.NS.Tip.Attach(f, text, title)
+    return f
+end
+
+-- The skin's `token` as the markup in front of colored words.
+local function code(token)
+    local r, g, b = T.NS.SkinColor(token)
+    return ("|cff%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+end
+
+test("tips_style: a fact is a bullet with a gold label, a point is under it, a hint is last, apart and muted", styled(function(drawn)
+    local Tip = T.NS.Tip
+    local f = tipped(function() return Tip.List(Tip.Fact("Race", "Gnome"), Tip.Fact("Guild", ""), Tip.Fact("Source", "Nameplate", "sem.info"),
+        Tip.Line("Leveled up", "sem.good"), Tip.Head("Most killed"), Tip.Point("Arugal: 3"), Tip.Hint("Click it.")) end, "Someone")
+    local lines, title = drawn(f)
+    assertEqual(title, "Someone")
+    -- red under: a list handed to the library as it stands, or a fact with no value drawn as an empty one
+    assertEqual(#lines, 7, "six lines and the gap over the hint")
+    assertEqual(lines[1][1], code("gtip.title") .. "• Race:|r Gnome")
+    assertEqual(lines[1].token, "gtip.body", "the value in the body color")
+    assertEqual(lines[2].token, "sem.info", "or in one of its own")
+    assertEqual(lines[3][1], "• Leveled up")
+    assertEqual(lines[3].token, "sem.good")
+    assertEqual(lines[4][1], code("gtip.title") .. "• Most killed:|r")
+    assertEqual(lines[5][1], "    • Arugal: 3")
+    assertEqual(lines[6], " ")
+    assertEqual(lines[7][1], "Click it.")
+    assertEqual(lines[7].token, "gtip.muted")
+    assertEqual((Tip.Read(f)), "Race: Gnome\nSource: Nameplate\nLeveled up\nMost killed:\nArugal: 3\nClick it.", "plain for a reader")
+    for _, l in ipairs(lines) do T.kit.assertGlyphSafe(type(l) == "table" and l[1] or l, "a tooltip's line") end
+end))
+
+test("tips_style: a sentence alone stays a sentence, and an empty list shows nothing", styled(function(drawn)
+    local Tip = T.NS.Tip
+    assertEqual(drawn(tipped("What it does."))[1], "What it does.")
+    -- red under: a gap over the only line, or that line muted
+    local lines = drawn(tipped({ Tip.Hint("Click to see who.") }, "Title"))
+    assertEqual(#lines, 1)
+    assertEqual(lines[1], "Click to see who.")
+    assertEqual(drawn(tipped(Tip.List(Tip.Fact("Zone", nil)), "Title")), nil)
+    assertEqual(Tip.Read(tipped({})), nil)
+    -- a list can bring its own title
+    local _, title = drawn(tipped({ title = "Warsong Gulch", Tip.Fact("Won", "3") }))
+    assertEqual(title, "Warsong Gulch")
+end))
+
+test("tips_style: a long value goes on under its own words, not under the bullet", styled(function(drawn)
+    local Tip = T.NS.Tip
+    local names = {}
+    for i = 1, 12 do names[i] = "|cff00ff00First Sample" .. i .. "|r" end
+    local line = drawn(tipped({ Tip.Fact("Names", table.concat(names, ", ")) }))[1]
+    -- red under: the client's own wrap, which starts every further line at the left edge
+    assertEqual(line.wrap, false)
+    local rows = 0
+    for row in (line[1] .. "\n"):gmatch("(.-)\n") do
+        rows = rows + 1
+        if rows > 1 then assertEqual(row:sub(1, 4), "   |", "in line with the words: " .. row) end
+        assertEqual(select(2, row:gsub("|c", "")), select(2, row:gsub("|r", "")), "no color runs over the break")
+    end
+    assertTrue(rows > 1 and rows < 8, rows .. " rows")
+    -- a word with nowhere to break is left to the client
+    assertEqual(drawn(tipped({ Tip.Fact("Text", ("x"):rep(90)) }))[1].wrap, true)
+end))
+
+test("tips_style: the colors are the skin's at the hover, and a name's its class's", styled(function(drawn)
+    local NS, Tip = T.NS, T.NS.Tip
+    local f = tipped({ Tip.Fact("Race", "Gnome") })
+    local real, first = NS.SkinColor, drawn(f)[1][1]
+    NS.SkinColor = function() return 0, 0, 1 end
+    local after = drawn(f)[1][1]
+    NS.SkinColor = function() return nil end
+    local none = drawn(f)[1][1]
+    NS.SkinColor = real
+    -- red under: colors read once, when the tooltip was attached
+    assertTrue(first ~= after)
+    assertEqual(after, "|cff0000ff• Race:|r Gnome")
+    assertEqual(none, "• Race: Gnome", "a skin that leaves the color alone")
+    local r, g, b = NS.Compat.ClassColor("MAGE")
+    assertEqual(Tip.Person("Pom", "MAGE"), r and NS.FilterBar.Tint("Pom", r, g, b) or "Pom")
+    assertEqual(Tip.Person("Pom", nil), "Pom")
+end))

@@ -99,6 +99,7 @@ L["%s, weekends"] = true
 L["%s: %d lines written to the debug console. Use Copy to share it."] = true
 L["%s: %d of the %d points spent"] = true
 L["%s: %s"] = true
+L["%s:"] = true
 L["%s: %s sightings"] = true
 L["%s: empty"] = true
 L["%s: not loaded yet. Inspect again in a moment to read it."] = true

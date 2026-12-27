@@ -222,3 +222,17 @@ test("ui_degraded: with no library the tooltip, the button, the checkbox and the
     NS2.UI.Checkbox(M2.UIParent, "Remind me", function() end):SetChecked(true)
     assertEqual(NS2.UI.PickText(M2.UIParent, "Pick"):GetText(), "Pick")
 end)
+
+test("tip_style_degraded: without the library the client's own tooltip has the same lines", function()
+    local NS2, m = loadDegraded()
+    withTip(m, function(tip)
+        local f = m.CreateFrame("Frame", nil, m.UIParent)
+        NS2.Tip.Attach(f, { NS2.Tip.Fact("Race", "Gnome"), NS2.Tip.Hint("Click it.") }, "Someone")
+        f:__fire("OnEnter")
+        -- red under: a list handed to SetText
+        assertEqual(#tip.lines, 4)
+        assertEqual(tip.lines[1], "Someone")
+        assertTrue(tip.lines[2]:find("• Race:", 1, true) ~= nil and tip.lines[2]:find("Gnome", 1, true) ~= nil, tip.lines[2])
+        assertEqual(tip.lines[4], "Click it.")
+    end)
+end)
