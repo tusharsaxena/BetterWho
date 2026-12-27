@@ -8,6 +8,9 @@ local _, NS = ...
 -- adds comes after the one it follows in the catalog, as the catalog has it, and an id no longer known is passed over.
 -- Every write is one whole table through NS.SetByPath, so a drag is one change.
 --
+-- THE SECTIONS keep their own order (TL.SECTIONS). The player orders the lines inside each, so an order stored before the
+-- sections were fixed keeps what it says of the lines of one section.
+--
 -- LOAD ORDER. Conventional: reads NS.L at FILE SCOPE; the settings at CALL time.
 
 NS.TipLines = NS.TipLines or {}
@@ -18,32 +21,38 @@ local L = NS.L
 TL.MODES = { "always", "shift", "never" }
 TL.ORDER_PATH, TL.WHEN_PATH = "tooltip.order", "tooltip.when"
 
+-- The sections in the order the block has them, whatever the player's order is, and what each is called.
+TL.SECTIONS = { "general", "pve", "pvp", "social" }
+TL.SECTION = { general = L["General"], pve = L["PvE"], pvp = L["PvP"], social = L["Social"] }
+
 -- Each: `id`; `label` and `sub`, what the settings page calls it; `when`, the default; `section`, the heading it stands
--- under ("pve", "pvp", "character"), none for the lines about you and them. `clients`: a line of those clients alone.
+-- under, one of TL.SECTIONS, whose lines stand together here. `clients`: a line of those clients alone.
 TL.CATALOG = {
-    { id = "class", when = "always", label = L["Class, talents and item level"], sub = L["Class color and icon; item level by rank"] },
-    { id = "tags", when = "always", label = L["Tags"] },
-    { id = "note", when = "always", label = L["Your note"] },
-    { id = "seen", when = "always", label = L["Last seen"] },
-    { id = "groups", when = "always", label = L["Groups together"] },
-    { id = "bosses", when = "always", section = "pve", label = L["Boss kills"], sub = L["Kills, and how many different bosses"] },
-    { id = "raiderio", when = "always", section = "pve", clients = { "retail" }, label = L["Raider.IO score"],
+    { id = "class", section = "general", when = "always", label = L["Class, talents and item level"],
+        sub = L["Class color and icon; item level by rank"] },
+    { id = "gaps", section = "general", when = "never", label = L["Gear gaps"], sub = L["Empty slots and items not enchanted"] },
+    { id = "professions", section = "general", when = "shift", label = L["Professions"], sub = L["Icons with the highest skill"] },
+    { id = "against", section = "general", when = "never", label = L["Compared with you"], sub = L["Their item level against yours"] },
+    { id = "inspected", section = "general", when = "shift", label = L["Age of the inspect"] },
+    { id = "leftguild", section = "general", when = "never", label = L["Guild changes"], sub = L["For someone who switched guilds"] },
+    { id = "quests", section = "general", when = "never", label = L["Quests completed"] },
+    { id = "kills", section = "general", when = "never", label = L["Total kills"] },
+    { id = "gold", section = "general", when = "never", label = L["Total gold acquired"] },
+    { id = "bosses", section = "pve", when = "always", label = L["Boss kills"], sub = L["Kills, and how many different bosses"] },
+    { id = "raiderio", section = "pve", when = "always", clients = { "retail" }, label = L["Raider.IO score"],
         sub = L["With the Raider.IO addon"] },
-    { id = "pvp", when = "always", section = "pvp", label = L["PvP rank and kills"] },
-    { id = "battlegrounds", when = "always", section = "pvp", label = L["Battlegrounds"], sub = L["Won, played and share won"] },
-    { id = "professions", when = "shift", label = L["Professions"], sub = L["Icons with the highest skill"] },
-    { id = "against", when = "never", label = L["Compared with you"], sub = L["Their item level against yours"] },
-    { id = "guildmet", when = "never", label = L["Their guild, from your side"], sub = L["How many of its members you have met"] },
-    { id = "levels", when = "shift", label = L["Levels since you first met"] },
-    { id = "gaps", when = "never", label = L["Gear gaps"], sub = L["Empty slots and items not enchanted"] },
-    { id = "leftguild", when = "never", label = L["Guild changes"], sub = L["For someone who switched guilds"] },
-    { id = "history", when = "never", label = L["Your history in short"] },
-    { id = "here", when = "never", section = "pve", label = L["Bosses in this dungeon"], sub = L["Only inside one the game counts"] },
-    { id = "inspected", when = "shift", label = L["Age of the inspect"] },
-    { id = "quests", when = "never", section = "character", label = L["Quests completed"] },
-    { id = "kills", when = "never", section = "character", label = L["Total kills"] },
-    { id = "gold", when = "never", section = "character", label = L["Total gold acquired"] },
-    { id = "duels", when = "never", section = "pvp", label = L["Duels"] },
+    { id = "here", section = "pve", when = "never", label = L["Bosses in this dungeon"], sub = L["Only inside one the game counts"] },
+    { id = "pvp", section = "pvp", when = "always", label = L["PvP rank and kills"] },
+    { id = "battlegrounds", section = "pvp", when = "always", label = L["Battlegrounds"], sub = L["Won, played and share won"] },
+    { id = "duels", section = "pvp", when = "never", label = L["Duels"] },
+    { id = "seen", section = "social", when = "always", label = L["Last seen"] },
+    { id = "groups", section = "social", when = "always", label = L["Groups together"] },
+    { id = "tags", section = "social", when = "always", label = L["Tags"] },
+    { id = "note", section = "social", when = "always", label = L["Your note"] },
+    { id = "history", section = "social", when = "never", label = L["Your history in short"] },
+    { id = "levels", section = "social", when = "shift", label = L["Levels since you first met"] },
+    { id = "guildmet", section = "social", when = "never", label = L["Their guild, from your side"],
+        sub = L["How many of its members you have met"] },
 }
 
 local BY_ID = {}
@@ -85,6 +94,17 @@ local function insert(order, has, line)
     has[line.id] = true
 end
 
+-- `order` with the lines of each section together, the sections in theirs.
+local function grouped(order)
+    local out = {}
+    for _, section in ipairs(TL.SECTIONS) do
+        for _, id in ipairs(order) do
+            if BY_ID[id].section == section then out[#out + 1] = id end
+        end
+    end
+    return out
+end
+
 --- Every line's id in the player's order, those of the other client too: one profile keeps one order on both.
 --- @param cfg table|nil the tooltip's settings (the profile's by default)
 --- @return string[]
@@ -96,7 +116,7 @@ function TL.Order(cfg)
     for _, line in ipairs(TL.CATALOG) do
         if not has[line.id] then insert(order, has, line) end
     end
-    return order
+    return grouped(order)
 end
 
 --- The ids this client has, in the player's order.
@@ -120,14 +140,15 @@ function TL.When(id, cfg)
     return TL.IsMode(mode) and mode or BY_ID[id].when
 end
 
---- Move the line at `from` to `to`, both places in TL.Shown. A line of the other client keeps its neighbors.
+--- Move the line at `from` to `to`, both places in TL.Shown and in one section. A line of the other client keeps its
+--- neighbors.
 --- @param from number
 --- @param to number
 --- @return boolean
 function TL.Move(from, to)
     local shown, order = TL.Shown(), TL.Order()
     local id, target = shown[from], shown[to]
-    if not (id and target) or from == to then return false end
+    if not (id and target) or from == to or BY_ID[id].section ~= BY_ID[target].section then return false end
     for i, other in ipairs(order) do
         if other == id then table.remove(order, i) break end
     end

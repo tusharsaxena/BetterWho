@@ -525,13 +525,24 @@ test("tips_style: a fact is a bullet with a gold label, a point is under it, a h
     assertEqual(lines[2].token, "sem.info", "or in one of its own")
     assertEqual(lines[3][1], "• Leveled up")
     assertEqual(lines[3].token, "sem.good")
-    assertEqual(lines[4][1], code("gtip.title") .. "• Most killed:|r")
+    assertEqual(lines[4][1], code("gtip.title") .. "Most killed|r")
     assertEqual(lines[5][1], "    • Arugal: 3")
     assertEqual(lines[6], " ")
     assertEqual(lines[7][1], "Click it.")
     assertEqual(lines[7].token, "gtip.muted")
-    assertEqual((Tip.Read(f)), "Race: Gnome\nSource: Nameplate\nLeveled up\nMost killed:\nArugal: 3\nClick it.", "plain for a reader")
+    assertEqual((Tip.Read(f)), "Race: Gnome\nSource: Nameplate\nLeveled up\nMost killed\nArugal: 3\nClick it.", "plain for a reader")
     for _, l in ipairs(lines) do T.kit.assertGlyphSafe(type(l) == "table" and l[1] or l, "a tooltip's line") end
+end)
+
+test("tips_style: a row has a name with a place in another color, and its figure in gold on the right", function()
+    local Tip = T.NS.Tip
+    local f = tipped({ Tip.Row("Arugal", "38", "Shadowfang Keep"), Tip.Row("Entered", "5") }, "Kills")
+    local lines = drawn(f)
+    -- red under: the place in the name's color, one line of text with no right side
+    assertEqual(lines[1][1], "Arugal" .. Tip.Tint(" · Shadowfang Keep", "sem.info"))
+    assertEqual(lines[1][2] .. "/" .. lines[1].token .. "/" .. lines[1].rightToken, "38/gtip.value/gtip.title")
+    assertEqual(lines[2][1], "Entered")
+    assertEqual((Tip.Read(f)), "Arugal · Shadowfang Keep: 38\nEntered: 5")
 end)
 
 test("tips_style: a sentence alone stays a sentence, and an empty list shows nothing", function()

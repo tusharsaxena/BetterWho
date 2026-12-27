@@ -196,18 +196,17 @@ NS.STATISTICS = {
             },
             sections = {
                 { kind = "dungeon", label = L["5-player dungeon bosses"], always = true },
+                { kind = "raid10", label = L["10-player raid bosses"], always = true },
                 { kind = "raid20", label = L["20-player raid bosses"], always = true },
                 { kind = "raid40", label = L["40-player raid bosses"], always = true },
-                { kind = "raid10", label = L["10-player raid bosses"] },
                 { kind = "other", label = L["Other bosses"] },
             },
         },
         pve = {
             { label = L["5-player boss kills"], kills = "dungeon", entered = 932, always = true },
-            { label = L["20-player raid boss kills"], kills = "raid20", entered = 934, always = true,
-                note = L["The game counts one boss here, The Wild King. No other 20-player raid boss is counted."] },
-            { label = L["40-player raid boss kills"], kills = "raid40", entered = 64184, always = true,
-                note = L["The game counts one boss here, Onyxia. Others, such as those of Molten Core, are not counted."] },
+            { label = L["10-player raid boss kills"], kills = "raid10", always = true },
+            { label = L["20-player raid boss kills"], kills = "raid20", entered = 934, always = true },
+            { label = L["40-player raid boss kills"], kills = "raid40", entered = 64184, always = true },
         },
     },
 }

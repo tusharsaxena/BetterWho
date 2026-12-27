@@ -42,7 +42,7 @@ local function tinted(token, words) return CV.Tinted(token, words) end
 local function bossRows(bosses)
     local out = {}
     for i, b in ipairs(bosses) do
-        local place = b.place and b.place ~= "" and " · " .. b.place or ""
+        local place = b.place and b.place ~= "" and tinted("sem.info", " · " .. b.place) or ""
         out[i] = { label = tinted("text.body", b.name) .. place, text = NS.Statistics.Number(b.n),
             tip = NS.Tip.List(NS.Tip.Fact(L["Place"], b.place), NS.Tip.Fact(L["Kills"], NS.Statistics.Number(b.n))) }
         out[i].tip.title = b.name

@@ -339,7 +339,7 @@ function TD.Statistics(p)
     for n = 0, 1 do out[CRAFTS[(p.i + n * 3) % #CRAFTS + 1]] = skill end
     for n, id in ipairs(SECONDARY) do out[id] = math.floor(skill / n) end
     for n, id in ipairs(TD.BOSSES[client()]) do
-        out[id] = math.floor((p.i * 7 + n * 11) % 24 * share)
+        out[id] = math.floor((p.i * 7 + n * 7) % 24 * share)
     end
     return out
 end

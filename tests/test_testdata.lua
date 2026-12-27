@@ -292,7 +292,7 @@ test("testsim_statistics: a card's sections from them, one of a read before the 
     assertEqual(sectionOf(1, "statistics").age, nil)
     assertEqual(sectionOf(TD.PLAIN, "pve"), nil, "a card without PvE")
     -- the first is the place test mode says you are in
-    assertEqual(#sectionOf(1, "pve").rows, T.forever and 4 or 6)
+    assertEqual(#sectionOf(1, "pve").rows, T.forever and 5 or 6)
     assertEqual(#sectionOf(1, "professions").rows, 5, "two crafts and the three anyone can learn")
     if T.forever then
         -- red under: a sample world where every raid line reads 0
