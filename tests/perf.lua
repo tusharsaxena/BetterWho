@@ -90,8 +90,14 @@ local function check(name, ok, detail)
     if not ok then checksFailed = checksFailed + 1 end
 end
 print("")
-dofile("tests/perf_bigdata.lua").Run{ NS = NS, mocks = mocks, B = B, Loader = Loader, buildMocks = buildMocks,
+local Big = dofile("tests/perf_bigdata.lua")
+Big.Run{ NS = NS, mocks = mocks, B = B, Loader = Loader, buildMocks = buildMocks,
     check = check }
+
+-- THE OTHER WINDOWS, a person's card, a simulation's start and the settings bodies the addon draws itself:
+-- tests/perf_windows.lua, on an instance of its own, on the same budget run.
+print("")
+dofile("tests/perf_windows.lua").Run{ B = B, PB = PB, Loader = Loader, buildMocks = buildMocks, settle = Big.Settle }
 local budgetsOver = B:finish(true) + checksFailed
 print("")
 
