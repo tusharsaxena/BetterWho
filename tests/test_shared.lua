@@ -1,7 +1,45 @@
 -- tests/test_shared.lua: core/Shared.lua, the small helpers more than one module needs, and the start of the day
 -- on the two days a year the clocks change.
 local T = _G.BW_TEST
+local NS = T.NS
 local test, assertEqual = T.test, T.assertEqual
+local Loader = dofile("tests/_kit/loader.lua")
+
+-- ── the helpers ─────────────────────────────────────────────────────────────────────────────────
+
+test("shared_trim: the blanks at both ends go, those inside stay, and nothing reads as an empty text", function()
+    -- red under: NS.Shared.Trim answering gsub's count too, or raising on nil
+    assertEqual(select("#", NS.Shared.Trim(" a ")), 1, "one answer")
+    assertEqual(NS.Shared.Trim(" \t The  Barrens \n"), "The  Barrens")
+    assertEqual(NS.Shared.Trim(nil), "")
+    assertEqual(NS.Shared.Trim("   "), "")
+    assertEqual(NS.Shared.Trim(60), "60")
+end)
+
+test("shared_bar_inset: the scroll bar and its gap, and none without the library's list", function()
+    -- red under: NS.Shared.BarInset without its guard (a build with no LibKa0s has no VIRTUAL_LIST)
+    local real = NS.Widgets.VIRTUAL_LIST
+    assertEqual(NS.Shared.BarInset(), real.BAR_W + real.BAR_GAP)
+    NS.Widgets.VIRTUAL_LIST = nil
+    local ok, got = pcall(NS.Shared.BarInset)
+    NS.Widgets.VIRTUAL_LIST = real
+    assertEqual(ok, true, tostring(got))
+    assertEqual(got, 0)
+end)
+
+test("shared_one_home: no module keeps its own copy of a shared helper", function()
+    -- red under: a `local function barInset`, `dayStart` or this same `trim` in any file but core/Shared.lua
+    local hits = {}
+    for _, path in ipairs(Loader.tocFiles("BetterWho.toc")) do
+        local f = assert(io.open(path, "rb"))
+        local src = f:read("*a")
+        f:close()
+        for _, copy in ipairs({ "function barInset", "function dayStart", '(tostring(s or ""):gsub("^%s+", "")' }) do
+            if path ~= "core/Shared.lua" and src:find(copy, 1, true) then hits[#hits + 1] = path .. ": " .. copy end
+        end
+    end
+    assertEqual(table.concat(hits, "; "), "")
+end)
 
 -- ── the clock-change days ───────────────────────────────────────────────────────────────────────
 

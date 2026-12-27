@@ -57,7 +57,7 @@ local state = {}    -- root (the saved searches' table it was opened on), savedI
 local known         -- { guild = { [name] = people }, zone = {...} }, counted since the window opened
 local walker, timer -- the count under way
 
-local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local trim = NS.Shared.Trim
 
 -- ── what the store knows ────────────────────────────────────────────────────────────────────
 

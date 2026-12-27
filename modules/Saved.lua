@@ -71,7 +71,7 @@ local pending          -- { id, run, root }: the run Saved.Run started, until it
 local reminded = false -- the login reminder printed this session
 
 local function isSecret(v) return NS.Compat.IsSecret(v) end
-local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local trim = NS.Shared.Trim
 
 local function data() return NS.Store.SavedSearches() end
 

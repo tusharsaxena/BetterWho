@@ -23,7 +23,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/Bus.lua` | `NS.MSG` (strict) and the bus targets |
 | `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: fades, the footer, the search box, the context menu |
 | `core/PoolSetup.lua` | LibKa0s-Pool-1.0 |
-| `core/Shared.lua` | `NS.Shared`, the small helpers more than one module needs: `DayStart`, when a day starts in local time, right on the days the clocks change too |
+| `core/Shared.lua` | `NS.Shared`, the small helpers more than one module needs: `Trim`, a text without the blanks at its ends, `BarInset`, the room a list keeps for its scroll bar, and `DayStart`, when a day starts in local time, right on the days the clocks change too |
 | `core/Tip.lua` | `NS.Tip.Attach(frame, text, title, place)`, every control's tooltip over LibKa0s-Tooltip-1.0 (the client's own without it), and `Read` for the suites |
 | `core/UI.lua` | `NS.UI`: `Button` (plain, primary, or toned good or bad while it can be pressed, a see-through wash with a colored edge; an icon by its words with `icon`), `Checkbox` (a box and its label, no backdrop), `ListRow` (a list row's stripe, hover and picked mark), `TitleBar` (a small window's title bar, marks and mode strips) and `PickText` (an empty pane's centered line) |
 | `core/Stars.lua` | `NS.Stars`, the stars of a rating: the row they are given on, the same stars as text (`Text`) and the rating in words (`Words`, `Line`) |

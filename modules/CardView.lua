@@ -78,7 +78,7 @@ local SLOT_TIP = {
 }
 local SLOT_MARK = { pending = "...", unknown = "?" }
 
-local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local trim = NS.Shared.Trim
 
 -- ── small builders ──────────────────────────────────────────────────────────────────────────
 

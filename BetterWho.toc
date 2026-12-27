@@ -76,7 +76,8 @@ core\Bus.lua
 core\WidgetsSetup.lua
 # Conventional: NS.Pool, read by the window's lists at CALL time.
 core\PoolSetup.lua
-# Conventional: NS.Shared, the small helpers the modules share, called at CALL time.
+# LOAD-BEARING: NS.Shared, the small helpers the modules share; modules\Card.lua, modules\CardView.lua,
+# modules\Saved.lua, modules\SearchBuilder.lua and modules\SearchTab.lua read its Trim at FILE SCOPE.
 core\Shared.lua
 # Conventional: NS.Tip, every control's tooltip, called by the window files at CALL time.
 core\Tip.lua

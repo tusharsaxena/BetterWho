@@ -496,7 +496,7 @@ end
 
 -- ── the actions (each from a click or a key press: a hardware event) ────────────────────────
 
-local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local trim = NS.Shared.Trim
 
 -- The tab's pane, or nil before the window is built.
 local function thePane()
@@ -827,11 +827,6 @@ function ST.LayTrack(track)
     if share > 0 and type(w) == "number" then track.fill:SetWidth(math.max(1, w * share)) end
 end
 
-local function barInset()
-    local V = NS.Widgets.VIRTUAL_LIST
-    return V and (V.BAR_W + V.BAR_GAP) or 0
-end
-
 -- The header's place: under the progress line and its bar, or at the top while they have nothing to say.
 local function placeHeader(pane, lineShown)
     if pane.lineShown == lineShown then return end
@@ -839,7 +834,7 @@ local function placeHeader(pane, lineShown)
     local y = lineShown and -(ST.LINE_H + ST.TRACK_H + 6) or 0
     pane.header:ClearAllPoints()
     pane.header:SetPoint("TOPLEFT", pane.results, "TOPLEFT", 0, y)
-    pane.header:SetPoint("TOPRIGHT", pane.results, "TOPRIGHT", -barInset(), y)
+    pane.header:SetPoint("TOPRIGHT", pane.results, "TOPRIGHT", -NS.Shared.BarInset(), y)
 end
 
 local function buildHeader(pane)
