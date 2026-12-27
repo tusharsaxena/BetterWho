@@ -252,7 +252,7 @@ test("summary_forgotten: someone forgotten drops out, the last one closes the wi
     assertFalse(PS.Open(run("Anna")), "nobody left to show")
 end))
 
-test("summary_card: a name opens the popup card, above the summary", fresh(function()
+test("summary_card: a name opens the full card, above the summary", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))
     click(row(1).name)

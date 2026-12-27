@@ -354,7 +354,7 @@ local function syncWhoHook() if NS.WhoHook and NS.WhoHook.Sync then NS.WhoHook.S
 local function syncHooks() if NS.Hooks and NS.Hooks.Sync then NS.Hooks.Sync() end end
 local function applyCache() PR.ApplyCache() end
 
-local GENERAL, GEAR, POPUP, MESSAGE = L["General"], L["Gear"], L["Popup card"], L["Message"]
+local GENERAL, GEAR, POPUP, MESSAGE = L["General"], L["Gear"], L["Full card"], L["Message"]
 local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
 -- The Party Summary and Tooltip pages: one General tab each, its headings, and the first switch every other row needs.
 local PS, UT = P.party, P.tooltip
@@ -428,10 +428,10 @@ NS.RegisterSchemaRows({
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
       onChange = applyCache },
 
-    -- Hooks > Popup card: the popup card's ways in (spec §3.2 to §3.5).
+    -- Hooks > Full card: the full card's ways in (spec §3.2 to §3.5).
     { path = "hooks.shiftClick", page = "hooks", group = POPUP, type = "bool", default = H.shiftClick,
       label = L["Shift-click a name in chat"],
-      desc = L["Open the popup card when you shift-click a player's name in chat with the chat box closed, and ask /who about them. Default: on."],
+      desc = L["Open the full card when you shift-click a player's name in chat with the chat box closed, and ask /who about them. Default: on."],
       onChange = syncHooks },
     { path = "hooks.chatMenu", page = "hooks", group = POPUP, type = "bool", default = H.chatMenu,
       label = L["Show Better Who on chat name menus"],
@@ -444,7 +444,7 @@ NS.RegisterSchemaRows({
     { path = "hooks.applicant", page = "hooks", group = POPUP, type = "bool", default = H.applicant,
       clients = { "retail" },
       label = L["Show the applicant look-up button"],
-      desc = L["Show a look-up button on each Group Finder applicant, which opens their popup card. Default: on."],
+      desc = L["Show a look-up button on each Group Finder applicant, which opens their full card. Default: on."],
       onChange = syncHooks },
 
     -- Party Summary > General: when it asks, and about which groups (#6; modules/PartyRun.lua reads them).

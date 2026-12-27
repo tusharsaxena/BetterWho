@@ -33,13 +33,13 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T4 window  WINDOW_PERSISTENT, MEDIUM: the Better Who window (modules/Window.lua), toplevel, clamped; its
 --              title-bar marks + CHROME and its test strip + OVERLAY over the window's own level
 --   T4 window  WINDOW_PERSISTENT, MEDIUM: the party summary (modules/PartySummary.lua), when a group ends,
---              toplevel, clamped, under the popup card its names open; its title-bar marks + CHROME
---   T4 window  WINDOW, HIGH: the popup card (modules/Popup.lua), on demand, toplevel, clamped; its title-bar
+--              toplevel, clamped, under the full card its names open; its title-bar marks + CHROME
+--   T4 window  WINDOW, HIGH: the full card (modules/Popup.lua), on demand, toplevel, clamped; its title-bar
 --              marks + CHROME
 --   T6 modal   the four windows over the cards (modules/Modal.lua), one at a time: Interactions, Whereabouts,
 --              Statistics and the talents (modules/Interactions.lua, modules/Whereabouts.lua,
 --              modules/StatsWindow.lua, modules/TalentWindow.lua): DIALOG, toplevel, clamped, over the Better
---              Who window and the popup card; their title-bar marks + CHROME. In the talents a talent is
+--              Who window and the full card; their title-bar marks + CHROME. In the talents a talent is
 --              + CONTENT over its tree, and the line over the trees + CHROME
 --   T6 modal   the search builder (modules/SearchBuilder.lua), on demand from the Search tab: DIALOG, a
 --              child of the Better Who window, toplevel, clamped, its dimming shade under it by OVERLAY;
@@ -73,9 +73,9 @@ C.WINDOW = {
     CARD_W = 350, CARD_MIN = 260, LIST_MIN = 340, PANE_GAP = 6,
 }
 
--- The popup card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed
+-- The full card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed
 -- width. Its height follows its content.
-C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 400 }
+C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 400, WIDE = 560 }   -- WIDE: in two columns
 
 -- The party summary's metrics (modules/PartySummary.lua): its global name (the UISpecialFrames entry), its fixed
 -- width, and the most players it shows before it scrolls.

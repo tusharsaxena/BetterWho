@@ -274,7 +274,7 @@ test("testsim_statistics: a card's sections from them, one of a read before the 
     assertEqual(sectionOf(1, "statistics").age, nil)
     assertEqual(sectionOf(TD.PLAIN, "pve"), nil, "a card without PvE")
     assertEqual(#sectionOf(1, "pve").rows, T.forever and 3 or 5)
-    assertEqual(#sectionOf(1, "professions").rows, 2)
+    assertEqual(#sectionOf(1, "professions").rows, 5, "two crafts and the three anyone can learn")
     if T.forever then
         -- red under: a sample world where every raid line reads 0
         for _, r in ipairs(sectionOf(1, "pve").rows) do assertTrue(r.text ~= "0", r.label) end
@@ -592,7 +592,7 @@ for _, row in ipairs(ENDS) do
             draft(popupNote(), "draft on the popup")
             finish()
             assertFalse(NS.Popup.IsShown(), "the sample's popup closed")
-            assertEqual(NS.MainWindow.CardKey(), nil, "and the full card")
+            assertEqual(NS.MainWindow.CardKey(), nil, "and the window card")
             for _, box in ipairs({ popupNote(), cardNote() }) do
                 box:GetScript("OnEditFocusLost")(box)
             end

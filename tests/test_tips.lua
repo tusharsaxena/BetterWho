@@ -200,7 +200,7 @@ view("test mode: the results, grouped and not", function(w)
     w.look("results grouped")
     NS.SearchTab.SetGroupBy("none")
 end)
-view("the full card, its tag line, and a stranger's", function(w)
+view("the window card, its tag line, and a stranger's", function(w)
     local NS = w.NS
     local key = someone(NS)
     NS.MainWindow.ShowCard(key)

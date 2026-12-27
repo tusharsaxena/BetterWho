@@ -1,7 +1,7 @@
 local addonName, NS = ...
 -- modules/Card.lua — NS.Card, the full character card in the main window's right pane (BW-CARD, spec
 -- §5; the look: docs/superpowers/specs/2026-12-26-ux-redesign-mockups.html). It draws
--- modules/CardData.lua's model through modules/CardSections.lua, the popup card's sections too; its own are
+-- modules/CardData.lua's model through modules/CardSections.lua, the full card's sections too; its own are
 -- the line that adds a tag and the header's Pop out button, which opens the popup for the same person.
 -- Registered into the card host at FILE SCOPE (NS.MainWindow.RegisterCard),
 -- which builds it on the first ShowCard and repaints it on every paint while it shows,
@@ -87,7 +87,7 @@ function Card.ConfirmForget(key)
     return gone
 end
 
---- A pretend history (test mode's, a simulation's) was taken away: the popup and the full card close
+--- A pretend history (test mode's, a simulation's) was taken away: the popup and the window card close
 --- when they show one of its people, so no note typed there makes them a real person.
 --- @param isSample function(key) -> boolean
 function Card.CloseSamples(isSample)
@@ -222,7 +222,7 @@ end
 
 -- Each button: its width, its label and its tooltip for the person `key`.
 local ACTION = {
-    open    = { 104, L["Open full card"], function() return L["Open this player in the Better Who window"] end },
+    open    = { 104, L["Open in History"], function() return L["Open this player on the History tab of the Better Who window"] end },
     whisper = { 62, L["Whisper"], function(key)
         local p = NS.Store.Person(key)
         return L["Open the chat box with a whisper to %s"]:format(p and p.name or CD.ChatName(key) or "?")
@@ -238,7 +238,7 @@ local ACTION = {
 }
 
 --- The row of actions `ids` (of open, whisper, invite, friend, rescan and more, the first the primary button) on
---- the person `keyOf()` answers at the click. `onOpen(key)` is Open full card's.
+--- the person `keyOf()` answers at the click. `onOpen(key)` is Open in History's.
 --- @param parent table
 --- @param ids string[]
 --- @param keyOf function

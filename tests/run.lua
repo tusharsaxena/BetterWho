@@ -151,7 +151,7 @@ Kit.skinSwitch = {
             return NS.Window.Frame()
         end },
         windowSurface("the Better Who window with a person's card", NS.Window, NS.MainWindow.ShowCard),
-        windowSurface("the popup card", NS.Popup, NS.Popup.Show),
+        windowSurface("the full card", NS.Popup, NS.Popup.Show),
         windowSurface("the interactions window", NS.Interactions, NS.Interactions.Open),
         windowSurface("the whereabouts window", NS.Whereabouts, NS.Whereabouts.Open),
         windowSurface("the talents window", NS.TalentWindow, NS.TalentWindow.Open),
@@ -215,6 +215,7 @@ Kit.run{
         "test_searchtab",
         "test_card",
         "test_popup",
+        "test_fullcard",
         "test_modal",
         "test_unittip",
         "test_partysummary",

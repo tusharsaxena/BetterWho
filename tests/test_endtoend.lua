@@ -89,7 +89,7 @@ local function lines(sec)
     return table.concat(out, ",")
 end
 
--- The full card and the popup on `u`, as { name, guild, line, trees, pvp } each.
+-- The window card and the popup on `u`, as { name, guild, line, trees, pvp } each.
 local function fullCard(w, u)
     w.NS.MainWindow.ShowCard(key(w, u))
     local card = w.NS.Window.Frame().cardHost.card
@@ -224,7 +224,7 @@ test("endtoend_group: a group member's title, rank and rating come with the rost
     assertEqual(tag(w, zul(), "grouped"), "Grouped 1×")
 end))
 
-test("endtoend_nearby: a player only ever seen on a nameplate gets a full card from the nearby pass", world(function(w)
+test("endtoend_nearby: a player only ever seen on a nameplate gets a window card from the nearby pass", world(function(w)
     w.units.nameplate7 = daegun()
     w.fire("NAME_PLATE_UNIT_ADDED", "nameplate7")
     w.settle()
@@ -328,7 +328,9 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
         assertEqual(lines(sections.pve), T.forever and "5-player boss kills=9,20-player raid boss kills=0,40-player raid boss kills=0"
             or "5-player dungeons entered=112,Dungeon boss kills=9", name)
         assertTrue(lines(sections.pvp):find("Lifetime kills=1,234,Battlegrounds won / played=41 / 77 · 53%", 1, true) ~= nil, name .. ": " .. lines(sections.pvp))
-        assertEqual(lines(sections.professions), "Secondary=Cooking 300", name)
+        local cooking = sections.professions.rows[1]
+        assertTrue(cooking.name:GetText():find("^Cooking") ~= nil, name)
+        assertEqual(cooking.points:GetText(), T.forever and "300 / 300" or "300", name)
         assertEqual(sections.statistics.aside:GetText() or "", "", name .. ": as new as the gear")
         assertTrue(sections.talents.link:IsShown() and sections.statistics.link:IsShown(), name)
         assertFalse(sections.interactions.link:IsShown(), name .. ": never grouped with")

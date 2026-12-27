@@ -1,12 +1,16 @@
 local _, NS = ...
--- modules/Popup.lua — NS.Popup, the popup card (BW-POPUP, spec §5; the look:
+-- modules/Popup.lua — NS.Popup, the full card (BW-POPUP, spec §5; the look:
 -- docs/superpowers/specs/2026-12-26-ux-redesign-mockups.html): a small standalone window for a quick
 -- look, opened by the hooks (modules/Hooks.lua: a shift-clicked name in chat, the Better Who entry on
--- the player menus, Retail's applicant look-up button) and by the full card's Pop out. It shows the full
--- card's own sections in the same order (modules/CardSections.lua over modules/CardData.lua's model); its
--- buttons are Open full card (which shows the full card in the main window and closes the popup), Whisper,
+-- the player menus, Retail's applicant look-up button) and by the window card's Pop out. It shows the window
+-- card's own sections (modules/CardSections.lua over modules/CardData.lua's model); its
+-- buttons are Open in History (which shows the player on the main window's History tab and closes the popup), Whisper,
 -- Invite, Rescan and More. What is not known is left out, and the height follows what is there, up to the
 -- screen's: a taller card scrolls with the mouse wheel.
+--
+-- TWO COLUMNS. With something to stand in both (CS.IsWide: an inspect with talents or professions, and statistics or
+-- PvP) the card is P.WIDE wide, the gear on one line across it and the rest in two columns under it; else P.WIDTH, one
+-- column. One that widens while it is open, as an inspect lands, is moved back onto the screen (NS.Place).
 --
 -- A STRANGER (RF1). A key the store has never seen still opens the popup: the name from the key and
 -- the line "No /who result; never seen", the stars, the note, and the buttons but Invite. When the shift-click's
@@ -45,12 +49,11 @@ local Popup = NS.Popup
 local L, C = NS.L, NS.Constants
 local CD, CV, CS = NS.CardData, NS.CardView, NS.CardSections
 local P = C.POPUP
-local BODY_W = P.WIDTH - 2      -- inside the window's edge
 local MARGIN, BODY_MIN = 20, 160   -- kept free above and under a scrolling popup; the least its body is cut to
 local SHORT_FORM = { invite = true }   -- the actions a stranger's popup leaves out
 
 local frame, shownKey   -- built on the first Show; the person it shows
-local shownHeight = 0   -- the last paint's height
+local shownHeight, shownWidth = 0, P.WIDTH   -- the last paint's
 local paint
 Popup.__paints = 0      -- how many paints ran (the suites read it)
 
@@ -80,9 +83,9 @@ local function buildTitle(f)
     f.title:SetText(C.BRAND_SHORT)
 end
 
-local function openInMain(key)
+local function openInHistory(key)
     Popup.Hide()
-    NS.MainWindow.ShowCard(key)
+    NS.MainWindow.ShowCard(key, "history")
 end
 
 local function buildBody(f)
@@ -91,10 +94,9 @@ local function buildBody(f)
     body:SetPoint("TOPRIGHT", f.top, "TOPRIGHT", 0, 0)
     body:SetHeight(1)
     f.body, f.scroller = body, CV.Scroller(body)
-    f.scroller.content:SetWidth(BODY_W)
     CS.Build(f, f.scroller.content, { owner = Popup,
         actions = { "open", "whisper", "invite", "rescan", "more" }, shortForm = SHORT_FORM,
-        key = function() return shownKey end, onOpen = openInMain })
+        key = function() return shownKey end, onOpen = openInHistory })
     f.note, f.actions = f.sections.note, f.sections.actions
 end
 
@@ -134,18 +136,24 @@ end
 function paint()
     Popup.__paints = Popup.__paints + 1
     local f, s = frame, frame.scroller
+    local model = Popup.Model(shownKey)
+    local wide, was = CS.IsWide(model), shownWidth
+    shownWidth = wide and P.WIDE or P.WIDTH
+    f:SetWidth(shownWidth)
+    s.content:SetWidth(shownWidth - 2)   -- inside the window's edge
     local chrome = titleHeight() + 2 + NS.Window.ShowStrips(f)
     if f.paintedKey ~= shownKey then
         f.paintedKey = shownKey
         s:ScrollTo(0)
     end
-    local whole = CS.Paint(f, shownKey, Popup.Model(shownKey), BODY_W)
+    local whole = CS.Paint(f, shownKey, model, shownWidth - 2, wide)
     local view = math.min(whole, maxBody(chrome))
     s.scroll:EnableMouseWheel(whole > view)
     f.body:SetHeight(view)
     s:SetContentHeight(whole, view)
     shownHeight = chrome + view
     f:SetHeight(shownHeight)
+    if shownWidth ~= was and Popup.IsShown() then spot.Apply(shownHeight, shownWidth) end   -- kept on the screen
 end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
@@ -161,7 +169,7 @@ function Popup.Key() return shownKey end
 --- @return boolean
 function Popup.IsShown() return frame ~= nil and NS.FadeShown(frame) end
 
---- Show `key`'s popup card (see the header), seen or not. Refused for no key and while stood down,
+--- Show `key`'s full card (see the header), seen or not. Refused for no key and while stood down,
 --- through the one refusal helper.
 --- @param key string
 --- @return boolean
@@ -175,7 +183,7 @@ function Popup.Show(key)
     f:SetScale(NS.GetSetting("scale") or 1)
     paint()
     if not open then
-        spot.Apply(shownHeight)
+        spot.Apply(shownHeight, shownWidth)
         NS.FadeShow(f)
     end
     if another or not open then NS.Card.Run("inspect", key) end
@@ -194,7 +202,7 @@ end
 function Popup.ResetPosition()
     if not NS.db then return end
     NS.db.profile.popup = nil
-    if Popup.IsShown() then spot.Apply(shownHeight) end
+    if Popup.IsShown() then spot.Apply(shownHeight, shownWidth) end
 end
 
 -- A skin switch repaints an open popup.

@@ -1,10 +1,10 @@
--- tests/test_hooks.lua — modules/Hooks.lua: the popup card's ways in from chat, the player menus and
+-- tests/test_hooks.lua — modules/Hooks.lua: the full card's ways in from chat, the player menus and
 -- (Retail) the Group Finder's applicants (spec §3.2 to §3.5, BW-HOOKS).
 --
 -- Each case boots its own addon in a mock holding Blizzard's side: SetItemRef (post-hooked, fired
 -- through the kit's hook record), the modified-click and edit-box reads, the name dialogs, the menu
 -- registry (Menu.ModifyMenu, its callbacks kept per tag) and, on Retail, the applicant row painter and
--- C_LFGList's member read. NS.Popup is stubbed per case (the popup card is BW-POPUP's), so a case
+-- C_LFGList's member read. NS.Popup is stubbed per case (the full card is BW-POPUP's), so a case
 -- reads which key the hook asked it to show.
 local T = _G.BW_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
@@ -65,11 +65,11 @@ local function openMenu(B, tag, contextData)
     return root
 end
 
-test("hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the popup card", function()
+test("hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the full card", function()
     local iNS, m, B, shown = boot()
     -- red under: no SetItemRef post-hook
     shiftClick(m, playerLink(linkName()))
-    assertEqual(#shown, 1, "the popup card opened")
+    assertEqual(#shown, 1, "the full card opened")
     assertEqual(shown[1], iNS.Store.Key(linkName()), "for the clicked player's key")
     -- red under: a hook that sends its own /who on top of the game's (probe P-SHIFT: the game sends
     -- one for the exact name on this click; a second would be throttled)

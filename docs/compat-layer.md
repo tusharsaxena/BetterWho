@@ -68,7 +68,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InspectEntry(config, entryID)` | a talent entry's spell and icon | `C_Traits.GetEntryInfo`, `C_Traits.GetDefinitionInfo` |
 | `HasInspectPvP()` | whether the client has inspect PvP figures at all | `GetInspectHonorData` |
 | `InspectPvP()` | the inspected player's `{ honor, kills, ratings }`; takes no unit; the ratings on Retail only | `GetInspectHonorData`, `GetInspectArenaData`, `C_PaperDollInfo` |
-| `PvPRankTitle(rank, faction, sex)` | WoW Forever's title for a PvP rank (the full card's PvP section), nil for a side not known or a client without the strings | the `PVP_RANK_*` GlobalStrings |
+| `PvPRankTitle(rank, faction, sex)` | WoW Forever's title for a PvP rank (the window card's PvP section), nil for a side not known or a client without the strings | the `PVP_RANK_*` GlobalStrings |
 | `UnitTitle(unit, name)` | the unit's title as a pattern with `%s` for the name, `false` for plainly none, nil for unknown or secret | `UnitPVPName` |
 | `UnitGuild(unit)` | the unit's guild and rank, each nil when unknown or secret | `GetGuildInfo` |
 | `UnitFaction(unit)` | the unit's faction token, or nil; `"player"` is the player's own, and the cards name a faction only when it differs | `UnitFactionGroup` |

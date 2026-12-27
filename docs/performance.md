@@ -40,12 +40,12 @@ each ceiling is the larger figure plus about 2%, in the file.
 
 | Check | Kind (budget) | Largest ms | Bytes | API calls | What it is |
 |---|---|---|---|---|---|
-| `popupOpen` | open (50) | 17 to 23 | 2,232,114 / 2,153,812 | 1,099 / 1,074 | the popup card's first open, on the fullest person |
+| `popupOpen` | open (50) | 17 to 23 | 2,232,114 / 2,153,812 | 1,099 / 1,074 | the full card's first open, on the fullest person |
 | `interactionsOpen` | open (50) | 5 to 8 | 939,774 / 935,203 | 1,167 | Interactions' first open, 100 lines |
 | `whereaboutsOpen` | open (50) | 6 to 9 | 1,403,138 / 1,398,247 | 1,244 | Whereabouts' first open, 500 sightings |
 | `talentsOpen` | open (50) | 5 to 15 | 2,983,398 / 1,722,353 | 1,639 / 951 | the talents' first open, every tree drawn |
 | `statisticsOpen` | open (50) | 2 to 4 | 576,405 / 733,600 | 369 / 457 | the statistics' first open |
-| `popupPerson` | transition (16) | 4 to 5 | 636,547 / 596,351 | 246 / 249 | another person in the open popup card |
+| `popupPerson` | transition (16) | 4 to 5 | 636,547 / 596,351 | 246 / 249 | another person in the open full card |
 | `partySummaryOpen` | open (50) | 7 to 11 | 1,784,876 / 1,741,011 | 705 | the party summary's first open after a raid of forty |
 | `searchBuilderOpen` | open (50) | 3 to 6 | 735,407 / 710,009 | 319 | the search builder's first open |
 | `cardFirst` | frame (16) | 8 to 12 | 2,109,124 / 2,056,131 | 1,122 / 1,097 | the first card in the main window, which builds it |

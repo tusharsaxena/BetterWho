@@ -152,10 +152,10 @@ Blizzard's Who list may load after Better Who (Forever's group finder in particu
 installs what is there; `ADDON_LOADED` retries until the list is hooked. The list's OnShow and OnHide hooks
 cannot be removed: each body returns at once while the addon is stood down. The chat filter can, and is.
 
-## The popup card's ways in (`modules/Hooks.lua`)
+## The full card's ways in (`modules/Hooks.lua`)
 
 Spec §3.2 to §3.5 ask a shift-clicked name in chat, the player menus and (Retail) the Group Finder's
-applicants to open the popup card. Each is a post-hook or Blizzard's own extension point; none calls
+applicants to open the full card. Each is a post-hook or Blizzard's own extension point; none calls
 Blizzard code that writes Blizzard state.
 
 ### Shift-click: a post-hook on SetItemRef
@@ -264,6 +264,6 @@ in-game check.
 
 Probe P-WHO9 ([forever-probes.md](forever-probes.md)) on both clients: the list stays shut, no
 `/who` line prints, the hand-opened list fills and docks, and the taint log names no BetterWho line.
-Probe P-TIP and smoke UNITTIP-5 and UNITTIP-8, with the taint log on, cover the unit tooltip. Probes P-SHIFT and P-MENU2 and smoke HOOKS-1..4 cover the popup card's ways in, the last with the
+Probe P-TIP and smoke UNITTIP-5 and UNITTIP-8, with the taint log on, cover the unit tooltip. Probes P-SHIFT and P-MENU2 and smoke HOOKS-1..4 cover the full card's ways in, the last with the
 taint log on. Smoke CARD-3 covers the card's actions; run it once with `/console taintLog 1`, then type
 a secure slash command such as `/target` in combat, and read `Logs\taint.log`.

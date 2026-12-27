@@ -333,14 +333,16 @@ function MW.Open(tab)
     return true
 end
 
---- Show the window with `key`'s card in the right pane, on the tab it is on (from a wide tab, on
---- History).
+--- Show the window with `key`'s card in the right pane, on `tab` when it names one, else on the tab it is on
+--- (from a wide tab, on History).
 --- @param key string
+--- @param tab string|nil
 --- @return boolean shown
-function MW.ShowCard(key)
+function MW.ShowCard(key, tab)
     if type(key) ~= "string" or key == "" then return false end
     if not NS.Window.Show() then return false end
     NS.SearchBuilder.Close()
+    if TAB_SET[tab] then moveTo(tab) end
     local spec = tabSpecs[MW.ActiveTab()]
     if spec and spec.wide then moveTo(WIDE_CARD_TAB) end
     cardKey = key

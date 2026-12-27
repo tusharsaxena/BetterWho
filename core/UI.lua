@@ -16,7 +16,7 @@ local addonName, NS = ...
 -- THE CHECKBOX is a row: a box and its label, no backdrop and no edge round them, the whole row
 -- taking the click. It paints the state it is handed (`:SetChecked(on)`); the click does not turn it.
 --
--- THE TITLE BAR of a small window (the popup card, the windows over the cards, the party summary) is made here
+-- THE TITLE BAR of a small window (the full card, the windows over the cards, the party summary) is made here
 -- too: the bar it is dragged by, its title, its marks and the mode strips under it.
 --
 -- Without the skin library the builders make the same controls unpainted (core/SkinSetup.lua's inert

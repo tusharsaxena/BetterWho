@@ -84,7 +84,7 @@ core\Tip.lua
 # Conventional: NS.UI, the button, the checkbox row, a small window's title bar and the empty pane's line, called
 # at CALL time.
 core\UI.lua
-# Conventional: NS.Place, where the popup card and the party summary stand, called by both at CALL time.
+# Conventional: NS.Place, where the full card and the party summary stand, called by both at CALL time.
 core\Place.lua
 # Conventional: NS.Stars, the stars of a rating, called by the window files and the tooltip at CALL time.
 core\Stars.lua

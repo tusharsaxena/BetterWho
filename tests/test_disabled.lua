@@ -585,7 +585,7 @@ local function windows(iNS)
     end
     return {
         { "the main window", iNS.Window.Show, iNS.Window.IsShown },
-        { "the popup card", function() iNS.Popup.Show(anna) end, iNS.Popup.IsShown },
+        { "the full card", function() iNS.Popup.Show(anna) end, iNS.Popup.IsShown },
         { "the party summary", function() iNS.PartySummary.Open(run) end, iNS.PartySummary.IsShown },
         { "the search builder", function() iNS.SearchBuilder.Open() end, iNS.SearchBuilder.IsShown },
         { "the interactions", function() iNS.Interactions.Open(anna) end, iNS.Interactions.IsShown },

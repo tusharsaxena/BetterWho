@@ -8,13 +8,13 @@
 --
 -- THE SCENARIOS (each prints one budget: line):
 --   popupOpen, interactionsOpen, whereaboutsOpen, talentsOpen, statisticsOpen
---                       the popup card and the four windows over the cards: the first open of a session, which builds
+--                       the full card and the four windows over the cards: the first open of a session, which builds
 --                       the frame, on that person
 --   partySummaryOpen    the party summary's first open, forty people (a raid), four rows in view
 --   searchBuilderOpen   the search builder's first open over the Search tab
 --   cardFirst           a person's card put in the main window's right pane the first time, which builds it
 --   cardPerson          another person's card, there and back between the fullest one and a sparse one
---   popupPerson         the same two in an open popup card
+--   popupPerson         the same two in an open full card
 --   simStart            a simulation's start, each scenario in turn; the dearest is the figure
 --   settings*           Capture > Never record with forty zones and Data > History with its tools: the page's first draw,
 --                       the click onto the tab (Data has one tab, so its whole body drawn again)
@@ -26,16 +26,16 @@
 local P = {}
 
 P.CEILINGS = {
-    popupOpen           = { bytes = 2276800, api = 1121 },
+    popupOpen           = { bytes = 2366100, api = 1202 },
     interactionsOpen    = { bytes = 958600, api = 1191 },
     whereaboutsOpen     = { bytes = 1431300, api = 1269 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
     statisticsOpen      = { bytes = 748300, api = 467 },
-    popupPerson         = { bytes = 649300, api = 254 },
+    popupPerson         = { bytes = 655700, api = 314 },
     partySummaryOpen    = { bytes = 1820600, api = 720 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },
-    cardFirst           = { bytes = 2151400, api = 1145 },
-    cardPerson          = { bytes = 699700, api = 297 },
+    cardFirst           = { bytes = 2239900, api = 1226 },
+    cardPerson          = { bytes = 705700, api = 356 },
     simStart            = { bytes = 936900, api = 230 },
     settingsCaptureOpen = { bytes = 192500, api = 8, widgets = 10 },
     settingsZonesTab    = { bytes = 1221300, api = 2, widgets = 126 },

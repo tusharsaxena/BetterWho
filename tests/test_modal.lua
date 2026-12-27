@@ -44,7 +44,8 @@ local function fresh(fn)
         Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
-        NS.Statistics = { For = function() return w.stats end, Number = realS.Number, NONE_TIP = realS.NONE_TIP }
+        NS.Statistics = { For = function() return w.stats end, Number = realS.Number, NONE_TIP = realS.NONE_TIP,
+            Rank = realS.Rank, RankEnds = realS.RankEnds }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
         if w.undo then w.undo() end
@@ -149,7 +150,7 @@ test("modal_first_window: the main window built while one is open closes it, so 
     assertEqual(table.concat(m.UISpecialFrames, ","):find("BetterWhoInteractions", 1, true), nil)
 end)
 
--- Press the link of the card part `id` on the full card, or on the popup.
+-- Press the link of the card part `id` on the window card, or on the popup.
 local function pressLink(id, onPopup)
     local card = onPopup and NS.Popup.Frame() or NS.Window.Frame().cardHost.card
     card.sections[id].link:__fire("OnClick", "LeftButton")

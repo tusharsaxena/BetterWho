@@ -232,15 +232,15 @@ spill rule).
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
   search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
   Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
-  first popup card of a session closes one that is open, and so does the first opening of the Better Who window. A window taller than the screen is scaled down to it.
-- The popup card (builder's calls, BW-POPUP, spec §5, and the UX redesign): one popup, reused, so a
+  first full card of a session closes one that is open, and so does the first opening of the Better Who window. A window taller than the screen is scaled down to it.
+- The full card (builder's calls, BW-POPUP, spec §5, and the UX redesign): one popup, reused, so a
   second look takes over the open one where it stands. It opens at the screen's center until it is
   dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
   fits there; *Reset position* puts it back at the center. It hangs from its top, so a player with more to
   show makes it taller downward. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
-  hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the full card's sections
+  hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections
   but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel. Opened
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
@@ -248,14 +248,14 @@ spill rule).
   page's rows, each calling `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's
   applicant rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
-- The popup card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the
+- The full card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the
   card and lets the game's own exact-name `/who` (sent by Blizzard's link handler on that click, probe
   P-SHIFT) refresh it; Better Who sends no second one. That reply refreshes the card through
   `WHO_LIST_UPDATE` when it goes to the list, or from its result line when it prints in chat (read
   with the client's own `WHO_LIST_FORMAT` and `WHO_LIST_GUILD_FORMAT`; race and class are left
   unknown when the line's class is not one of the client's male class names, as a female form in
   some locales is not). Every hook opens
-  the popup card (`NS.Popup.Show`); only an install without it falls back to the main window on the
+  the full card (`NS.Popup.Show`); only an install without it falls back to the main window on the
   person's card (`NS.MainWindow.ShowCard`).
 
 ## History, Insights and Guilds
@@ -373,7 +373,7 @@ spill rule).
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
-- In test mode and a simulation the popup card and the windows over the cards carry the same strip as the main
+- In test mode and a simulation the full card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.
 - The simulator (builder's calls, BW-TESTSIM): four scenarios in `modules/SimScenario.lua`. `who`

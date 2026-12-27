@@ -78,7 +78,7 @@ local RIO_PROFILE = {
     },
 }
 
--- The full card's note box.
+-- The window card's note box.
 local function noteBox() return NS.Window.Frame().cardHost.card.sections.note.box end
 
 -- A section of a model by its id, or nil.
@@ -591,7 +591,7 @@ test("card_tags_row: a click on the player's own tag removes it, on the others n
     assertFalse(chips[2]:IsShown(), "the row follows")
 end))
 
-test("card_controls_tip: every control of the full card has a tooltip, and Whisper is its primary button", fresh(function()
+test("card_controls_tip: every control of the window card has a tooltip, and Whisper is its primary button", fresh(function()
     local key = seeDaegun()
     NS.MainWindow.ShowCard(key)
     local card = NS.Window.Frame().cardHost.card
@@ -925,7 +925,7 @@ end))
 -- NS.Statistics and NS.Talents answering `stats` and `talents` while `fn` runs.
 local function reading(stats, talents, fn)
     local s, t = NS.Statistics, NS.Talents
-    NS.Statistics = { For = function() return stats end, Number = s.Number }
+    NS.Statistics = { For = function() return stats end, Number = s.Number, Rank = s.Rank, RankEnds = s.RankEnds }
     NS.Talents = talents and { For = function() return talents end } or t
     local ok, err = pcall(fn)
     NS.Statistics, NS.Talents = s, t
@@ -938,6 +938,15 @@ local function kv(sec)
         if row:IsShown() then out[#out + 1] = row.k:GetText() .. "=" .. row.v:GetText() end
     end
     return table.concat(out, ",")
+end
+
+-- The professions' names on show, without their ranks.
+local function skills(sec)
+    local out = {}
+    for _, r in ipairs(sec.rows) do
+        if r:IsShown() then out[#out + 1] = r.name:GetText():match("^%a+") end
+    end
+    return table.concat(out, ", ")
 end
 
 test("card_interactions: three at most, the counts and See all; none says so with no button", fresh(function()
@@ -1038,11 +1047,12 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
     end)
 end))
 
-test("card_professions: two lines over Statistics on both cards, each only with something to say", fresh(function()
+test("card_professions: a row each over Statistics on both cards, the primary ones first, gone with none", fresh(function()
     local key = seeDaegun()
     inspect({ [16] = SWORD })
     local lists = { t = NOW - 40 * DAY, summary = { { label = "Total kills", text = "12" } }, pve = {}, secondary = {},
-        primary = { { label = "Mining", text = "300", tip = "Highest" }, { label = "Blacksmithing", text = "285", tip = "Highest" } } }
+        primary = { { label = "Mining", text = "300", n = 300, icon = 1, tip = "Highest" },
+            { label = "Blacksmithing", text = "285", n = 285, icon = 2, tip = "Highest" } } }
     reading(lists, nil, function()
         assertEqual(ids(CD.Build(key)), "verdict,gear,professions,statistics,whereabouts,interactions,note,actions")
         NS.MainWindow.ShowCard(key)
@@ -1050,17 +1060,19 @@ test("card_professions: two lines over Statistics on both cards, each only with 
         for name, sec in pairs({ card = cardSection("professions"), popup = NS.Popup.Frame().sections.professions }) do
             assertTrue(sec:IsShown(), name)
             assertEqual(sec.title:GetText(), "Professions")
-            -- red under: a line for the kind they have none of
-            assertEqual(kv(sec), "Primary=Mining 300 · Blacksmithing 285", name)
-            -- red under: a hover that repeats the cut line, without the old professions' caveat
-            assertEqual(NS.Tip.Read(sec.kv[1]), "Mining 300\nBlacksmithing 285\nHighest", name)
+            assertEqual(skills(sec), "Mining, Blacksmithing", name)
+            -- red under: a hover without the old professions' caveat
+            assertTrue(NS.Tip.Read(sec.rows[1]):find("Highest", 1, true) ~= nil, name)
             assertEqual(sec.aside:GetText(), "inspected 40 d ago", name)
         end
-        lists.primary, lists.secondary = {}, { { label = "Fishing", text = "225" }, { label = "Cooking", text = "150" } }
+        lists.primary, lists.secondary = {}, { { label = "Fishing", text = "225", n = 225 },
+            { label = "Cooking", text = "150", n = 150 } }
         NS.Window.Render()
-        assertEqual(kv(cardSection("professions")), "Secondary=Fishing 225 · Cooking 150")
-        assertEqual(NS.Tip.Read(cardSection("professions").kv[1]), "Fishing 225\nCooking 150")
-        lists.secondary = {}
+        assertEqual(skills(cardSection("professions")), "Fishing, Cooking")
+        lists.primary = { { label = "Mining", text = "300", n = 300, icon = 1 } }
+        NS.Window.Render()
+        assertEqual(skills(cardSection("professions")), "Mining, Fishing, Cooking")
+        lists.primary, lists.secondary = {}, {}
         assertEqual(section(CD.Build(key), "professions"), nil)
         NS.Popup.Hide()
     end)
