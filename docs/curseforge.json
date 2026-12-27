@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "categories": {
+    "main": "Chat & Communication",
+    "additional": [
+      "Guild",
+      "Tooltip"
+    ]
+  },
+  "flags": {
+    "allowComments": true,
+    "unlisted": false,
+    "projectPages": false,
+    "thirdPartyDistribution": true,
+    "automaticPackaging": true
+  },
+  "wiki": "",
+  "donation": null,
+  "socials": [],
+  "relations": [
+    {
+      "project": "EllesmereUI",
+      "type": "Optional Dependency"
+    }
+  ],
+  "logo": {
+    "sha256": "667ea5d00726516996c6f04b363d146dd9bc7a24e8628a46e415151ff9d54465",
+    "date": "2026-12-28"
+  }
+}
