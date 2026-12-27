@@ -56,6 +56,7 @@
 | `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`); otherwise one comparison |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
 | `GUILD_ROSTER_UPDATE` | `addon:OnGuildRosterUpdate` | The guild list came: taken when a search for one's own guild waits for it (`modules/WhoRunner.lua`); otherwise one clock read |
+| `ZONE_CHANGED_NEW_AREA`, `PLAYER_LEVEL_UP`, `PLAYER_GUILD_UPDATE` | `addon:OnMyselfChanged` | The Search tab's start page, when it is on show, is painted again on the next frame: its searches show the values of now (`modules/SearchStart.lua`) |
 | `ADDON_LOADED` | `addon:OnWhoHookAddonLoaded` | Blizzard's Who list loaded after login is hooked once it is there (`modules/WhoHook.lua`) |
 | `ADDON_LOADED` | `addon:OnHooksAddonLoaded` | The Group Finder's applicant painter loaded after login is hooked once it is there (`modules/Hooks.lua`, Retail); shares the event with the row above through the dispatcher |
 | `CHAT_MSG_SYSTEM` | `addon:OnHooksSystemMessage` | For a few seconds after a shift-click, the clicked name's `/who` result line printed in chat is read (`NS.WhoHook.ParseLine`) and recorded (`modules/Hooks.lua`); otherwise one comparison |
@@ -278,7 +279,7 @@ comparison is let go, unless it is no longer ours. The stand-down drops the queu
 ## The /who search
 
 `NS.WhoRunner.Start(textOrSpecs)` (a click or a typed line: `SendWho` needs a hardware event) parses
-the text with `NS.WhoQuery.Parse`, asks for the reply on the list (`NS.Compat.SetWhoToUi(true)`) and
+the text with `NS.WhoQuery.Parse`, fills in its words (below), asks for the reply on the list (`NS.Compat.SetWhoToUi(true)`) and
 sends the first query with `NS.Compat.SendWho(NS.WhoQuery.Format(spec))`, arming a
 `WhoRunner.TIMEOUT` (5 s) timer. `WHO_LIST_UPDATE` reads the rows (`NS.Compat.WhoCount`,
 `NS.Compat.WhoInfo`), hands each to `NS.Capture.FromWho` and merges it into the results by
@@ -504,6 +505,17 @@ Its fields become one spec, `NS.WhoQuery.Format` writes the text it sends on eve
 name, then calls `NS.Saved.Create`, or `Rename` and `Edit`. The guild and zone suggestions are counted
 from the people summaries, a step a frame, as the window opens. It closes with the window, on a fold, a
 tab pick and the stand-down, and when the store's root is swapped under it.
+
+**The words that fill themselves in** (`modules/SearchWords.lua`): `$myguild$`, `$myzone$`, `$mylevel$`, `$myclass$`,
+`$myrace$`, and `$mylevel-3$` or `$mylevel+3$` with any number, held between 1 and the level cap; capitals do not matter.
+`NS.WhoQuery` reads and writes them like any other value, so the box, the Build window and a saved search keep the words.
+`NS.WhoRunner.Start` fills them in once, field by field, before anything is sent: the `/who` and Recent have the values
+(`State().asSent`), the search in hand the words (`State().search`). A word with no value now, or a `$` that belongs to no
+word, refuses the search and says why: in chat for a typed one, in the tooltip of a **Run** or **Search** that is off for
+the others. A saved search with words keeps what its last run sent (`ran`); a run that sends something else is a first run.
+
+The five default searches are put after the saved ones once per history (`NS.Saved.AddDefaults`): by the schema's step 7
+for the real one, and as test mode and a simulation build theirs.
 
 A Run (a click: a saved row's Run, the detail's Run now, a pinned row in the Search tab's Filter menu, or the login
 reminder's chat link, which `modules/Hooks.lua`'s `SetItemRef` post-hook hands to `NS.Saved.OnItemRef`)

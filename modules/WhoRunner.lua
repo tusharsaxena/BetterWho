@@ -12,6 +12,10 @@ local _, NS = ...
 -- (State().wait, which the Search tab counts down), and a search started inside them is set up and not sent: it
 -- waits for Continue the same way. The end of the gap sends nothing by itself.
 --
+-- THE WORDS (modules/SearchWords.lua). Start fills in `$myguild$` and the like once, before anything is sent, so a
+-- search of several queries keeps the values it began with. State().search has the words, State().asSent the values
+-- (Recent's text). A word that cannot be filled in refuses the search, with the reason as Start's second answer.
+--
 -- THE REPLY. WHO_LIST_UPDATE (an NS.FEATURE_EVENTS row) reads the reply's rows through
 -- NS.Compat.WhoInfo, merges them into the results by person key (NS.Store.Key; a person in two
 -- replies is one result, first-seen order, a later row filling the fields the first lacked) and hands
@@ -77,12 +81,12 @@ Runner.TIMEOUT = 5    -- seconds before a reply counts as lost; *Reply timeout*,
 -- One search's state. `queue` holds the specs still to send, head first; `current` the one in flight (waiting)
 -- or the one that timed out (late reply welcome); `sent` and `planned` count the queries sent and known (sent +
 -- queued); `one` says the search began as one query, so its parts differ in levels, race and class alone; `text`
--- is its own text, its first queries written out and joined by " + ". `asking`, `heard`, `lost` and `fromRoster` are
+-- is its own text, its first queries written out and joined by " + ", and `asSent` the same with the words filled in. `asking`, `heard`, `lost` and `fromRoster` are
 -- the guild list's (THE PLAYER'S OWN GUILD).
 local function blank(specs)
     specs = specs or {}
     return { queue = specs, current = nil, waiting = false, timedOut = false, running = specs[1] ~= nil,
-        floorHit = false, stopped = false, sent = 0, planned = #specs, one = #specs == 1, text = nil,
+        floorHit = false, stopped = false, sent = 0, planned = #specs, one = #specs == 1, text = nil, asSent = nil,
         noAnswer = nil, notAsked = nil, asking = false, heard = false, lost = false, fromRoster = nil, results = {}, byKey = {} }
 end
 
@@ -234,24 +238,27 @@ end
 --- Start a search: `/who` text, one spec, or a list of specs run in turn and merged (a saved search's
 --- terms). Clears the last search's results and sends the first query (or holds it, see THE GAP), so it MUST be
 --- called from a hardware-event path (a click, a typed slash line). False, with nothing changed, for a stood-down
---- addon, no query or one the client refuses (an empty query).
+--- addon, no query, one the client refuses (an empty query), or a word with nothing to fill in, which alone answers
+--- why too (see THE WORDS).
 --- @param textOrSpecs string|table
---- @return boolean
+--- @return boolean started, string|nil why
 function Runner.Start(textOrSpecs)
     if NS.IsStoodDown() then return false end
     local specs = specsOf(textOrSpecs)
     if #specs == 0 or NS.WhoQuery.Format(specs[1]) == "" then return false end
+    local filled, why = NS.SearchWords.Fill(specs)
+    if why then return false, why end
     local was, over = s, preview
     -- before the send, which takes the first spec off this same list and whose WHO_PROGRESS already speaks of
     -- the new search
-    local text = textOf(specs)
-    s, serial, preview, run = blank(specs), serial + 1, nil, run + 1
-    s.text = text
+    local asSent = textOf(filled)
+    s, serial, preview, run = blank(filled), serial + 1, nil, run + 1
+    s.text, s.asSent = textOf(specs), asSent
     if not begin() then
         s, serial, preview, run = was, serial - 1, over, run - 1
         return false
     end
-    NS.Saved.NoteRecent(text)
+    NS.Saved.NoteRecent(asSent)
     return true
 end
 
@@ -316,7 +323,8 @@ end
 --- asking (the guild list is awaited), lost (it did not come: Continue sends a /who), fromRoster ("all" or "some"
 --- for a search the guild list answered, whole or narrowed), timedOut, noAnswer and notAsked (the parts missing, in words; "" for the whole search; nil for none, see NOT
 --- COMPLETE), stopped, floorHit, i (queries sent), n (queries known), found (people merged), query (the
---- text in flight, or the next one), search (the search's own text, its queries joined by " + "), serial
+--- text in flight, or the next one), search (the search's own text, its queries joined by " + "), asSent (the same,
+--- its words filled in), serial
 --- (one more for every search started or cleared, and for a preview laid or lifted), run (the runner's own
 --- search alone, the one under a preview included), sample (true while a preview answers) }.
 --- @return table
@@ -324,14 +332,14 @@ function Runner.State()
     if preview then
         return { running = false, waiting = false, ready = false, wait = 0, canContinue = false, timedOut = false,
             stopped = false, floorHit = false, sample = true, i = 1, n = 1, found = #preview.rows,
-            search = preview.text, noAnswer = preview.noAnswer, serial = serial, run = run }
+            search = preview.text, asSent = preview.text, noAnswer = preview.noAnswer, serial = serial, run = run }
     end
     local spec = s.current or s.queue[1]
     local ready = s.running and not (s.waiting or s.asking) and s.queue[1] ~= nil
     local wait = ready and Runner.Wait() or 0
     return { running = s.running, waiting = s.waiting, ready = ready, wait = wait, canContinue = ready and wait <= 0,
         timedOut = s.timedOut, stopped = s.stopped, floorHit = s.floorHit, i = s.sent, n = s.planned,
-        found = #s.results, query = spec and NS.WhoQuery.Format(spec) or nil, search = s.text, serial = serial, run = run,
+        found = #s.results, query = spec and NS.WhoQuery.Format(spec) or nil, search = s.text, asSent = s.asSent, serial = serial, run = run,
         asking = s.asking, lost = s.lost, fromRoster = s.fromRoster,
         noAnswer = s.timedOut and partWords({ s.current }) or s.noAnswer, notAsked = s.notAsked }
 end

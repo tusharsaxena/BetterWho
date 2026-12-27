@@ -28,6 +28,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `CharacterKey`, `RealmKey` | AceDB's character and realm keys | LibKa0s-Compat-1.0; nil without it |
 | `PlayerLevel()` | the player's own level, nil for a secret | `UnitLevel` |
 | `PlayerClass()` | the player's own class token, nil for a secret | `UnitClass` |
+| `PlayerRace()` | the player's own race in the client's language, as `/who` takes it, nil for a secret | `UnitRace` |
 | `InCombatLockdown` | the combat lockdown | the client |
 | `IsInInstance` | inside, and the instance type | the client |
 | `IsInGroup` | whether the player is in a group | the client |

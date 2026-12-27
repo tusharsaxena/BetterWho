@@ -631,6 +631,12 @@ function Compat.PlayerClass()
   return (unitClassRace("player"))
 end
 
+--- The player's own race, localized as /who's r- filter takes it, or nil (no API, a secret).
+--- @return string|nil
+function Compat.PlayerRace()
+  return (select(2, unitClassRace("player")))
+end
+
 --- The player's own level, or nil (no API, a secret).
 --- @return number|nil
 function Compat.PlayerLevel()

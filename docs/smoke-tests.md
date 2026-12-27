@@ -17,12 +17,12 @@ theme, and a retired number is never reused.
 | WINDOW-1..18 | Window | Both | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..23 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
-| BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
+| BUILD-1..9 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
 | CARD-1..38 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..14 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
-| SAVED-1..16 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode |
+| SAVED-1..22 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
 | SETTINGS-1..29 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
@@ -75,7 +75,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Upgrade a real older history. Log out, put a `BetterWho.lua` from a build before the redesign in SavedVariables (its `schemaVersion` is 3; one whose window was small and left on the Saved tab is best) and log in. `/dump BetterWhoDB.global.schemaVersion`, then `/bwho show`.
-- **Expect:** No Lua error. The dump says 4. The window opens on Search with your saved searches listed, no smaller than 1280 x 740 (or as large as the screen lets it be). History still holds the old sightings.
+- **Expect:** No Lua error. The dump says 7. The window opens on Search with your saved searches listed, no smaller than 1280 x 740 (or as large as the screen lets it be). History still holds the old sightings.
 - **Result:**
 
 ### INSTALL-5
@@ -488,6 +488,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Select a saved search and press **Delete**. With the question still up, press **Edit**, then answer Yes. Then type the first letters of a guild you have seen in a new Build window, pick it with Down and Enter, and wait a moment.
 - **Expect:** The question stays above the Build window, and Yes closes that window with the search it was editing. The picked guild's list does not open again until you type.
+- **Result:**
+
+### BUILD-9
+
+- **Client:** Both
+- **Do:** In the Build window type `$myguild$` under Guild, pick **My class** in the Class menu and type `$mylevel-3$` and `$mylevel+3$` in the two Level boxes. Then change Guild to `$myguld$`, and then Level to `abc`.
+- **Expect:** The line under the form shows your own guild, class and levels, and all of what you typed fits in the Level boxes. The wrong word is said to be no word Better Who fills in, and `abc` to be no level; Search and Save are grayed while either stands.
 - **Result:**
 
 ## Character card
@@ -1227,6 +1234,48 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Save a search that needs more than one query (one that shows Continue). Run it, and while Continue is waiting turn test mode on, then off again. Press Continue until the search is done, then select the saved search on the Search tab's start page.
 - **Expect:** Last run says it was just now and Found has the number of players it found. On a second or later run, the new, not online now and leveled-up figures are there too.
+- **Result:**
+
+### SAVED-17
+
+- **Client:** Both
+- **Do:** Log in with a `BetterWhoDB` that holds a few saved searches from the version before, note their order and names, and open the Search tab. Delete *My zone* and `/reload`. Do it on a fresh install too.
+- **Expect:** Your own searches are first, as they were, and *My guild*, *My zone*, *No guild, in my zone*, *Around my level* and *No guild, around my level* follow. The deleted one does not come back. A fresh install lists the five.
+- **Result:**
+
+### SAVED-18
+
+- **Client:** Both
+- **Do:** Press **Run** on each of the five default searches, with **Continue** to the end.
+- **Expect:** *My guild* lists everyone online in your guild at once; *My zone* and *Around my level* find players in your zone and within three levels of yours; the two *No guild* ones show only players without a guild.
+- **Result:**
+
+### SAVED-19
+
+- **Client:** Both
+- **Do:** Run *My guild* and *My zone* on one character. Log in on another, in another guild and zone, and look at the two rows and their detail before and after running them again.
+- **Expect:** What it finds names the guild and the zone of the character you are on. Before the run Found is "-" and the detail names what the last run searched for. The run is a first run: nobody is new or not online.
+- **Result:**
+
+### SAVED-20
+
+- **Client:** Both
+- **Do:** On a character with no guild, hover **Run** on *My guild*. Type `g-"$myguild$"` in the search box and press Enter, then `$nope$`. Join a guild, or go to another zone, with the start page on show.
+- **Expect:** Run is grayed and its tooltip says why. Each typed one prints a chat line and searches for nothing. The rows follow the new guild or zone within a moment.
+- **Result:**
+
+### SAVED-21
+
+- **Client:** Both
+- **Do:** Make the window as small as it goes, with ten saved searches and ten recent ones; do it in test mode too, which has ten saved searches.
+- **Expect:** All ten saved searches show with no scroll bar, and at least nine recent ones under them, which scroll.
+- **Result:**
+
+### SAVED-22
+
+- **Client:** Both
+- **Do:** Type `z-"$myzone$" $mylevel-3$-$mylevel+3$` in the search box, run it, press **Save**, name it, and select it on the start page. Press **Edit**, change only the name and save.
+- **Expect:** The box keeps the words, Recent has your zone and levels in their place, and the saved search finds them again wherever you are. The new name keeps the last run.
 - **Result:**
 
 ## Launcher

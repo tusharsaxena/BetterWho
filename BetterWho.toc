@@ -169,6 +169,9 @@ modules\Statistics.lua
 modules\Talents.lua
 # Conventional: NS.WhoQuery and NS.WhoPlanner (pure), read by the /who runner and the Search tab at CALL time.
 modules\WhoQuery.lua
+# Conventional: NS.SearchWords, the words of a search that fill themselves in ($myguild$), read by modules\WhoQuery.lua,
+# the /who runner, the saved searches and the Build window at CALL time.
+modules\SearchWords.lua
 # Conventional: NS.GuildRoster, the own-guild search out of the guild list, read by the /who runner at CALL time.
 modules\GuildRoster.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
@@ -195,7 +198,8 @@ modules\SearchBuilder.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the Search tab's body into at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE.
 modules\SearchTab.lua
-# LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE. NS.SearchStart,
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its event
+# rows and a step to at FILE SCOPE. NS.SearchStart,
 # the Search tab's start page (the saved and the recent searches), built and painted by modules\SearchTab.lua at
 # CALL time.
 modules\SearchStart.lua

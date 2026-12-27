@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1079%2F1079_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1091%2F1091_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -57,6 +57,11 @@ says how often you've met someone, or *new*, and an eye under Info means Better 
 **Clear** empties the tab for the next search.
 
 ### Saved searches
+
+Five searches are there from the start: your guild, your zone, players around your level, and players
+without a guild in your zone or around your level. They follow whichever character you're on, because a
+search can hold words that fill themselves in: `$myguild$`, `$myzone$`, `$mylevel$`, `$myclass$`, `$myrace$`, and
+sums like `$mylevel-3$`.
 
 Press **Save** to keep a search. With nothing in the search box, the Search tab lists your saved
 searches and the last ten you ran, each with its own **Run** button. You can edit or delete a saved
