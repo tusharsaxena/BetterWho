@@ -46,8 +46,8 @@ spill rule).
   own), never pruned or purged. A blank name is the search itself. A run is always a click (a Run button,
   a pinned row, the login reminder's link): it starts the terms in the `/who` runner, puts the saved
   filters on the Search tab and opens it, where Continue is. The delta is stamped when the runner says
-  `WHO_DONE` for that run (same runner serial); a stopped run, or a search started over it, stamps
-  nothing. Only results that pass the saved filters count, but the filters never decide who is online: a
+  `WHO_DONE` for that run (the runner's `run`, which test mode's sample leaves alone); a stopped run,
+  or a search started over it, stamps nothing. Only results that pass the saved filters count, but the filters never decide who is online: a
   person in the reply whom they now leave out (moved zone, dinged out of the band) is not "not online
   now", and a ding still counts as a level-up. A run that ends on the planner's floor (`floorHit`) is
   partial: stamped `partial` with when and how many, compared with nothing, the last full run's people
