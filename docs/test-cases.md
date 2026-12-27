@@ -454,7 +454,7 @@ Total.
 - runner_idle: IsIdle and SearchText answer as State does, a preview included
 - runner: refuses an empty search
 
-### test_searchwords.lua (13)
+### test_searchwords.lua (15)
 
 - words_round_trip: a search with words reads and writes back with the words, whatever their case
 - words_fill: each word has the player's value of now, the level held between 1 and the cap
@@ -465,6 +465,8 @@ Total.
 - words_saved_row: a row shows the values of now, its Run off with the reason while there is none
 - words_read_once: one paint of the page reads each of the player's values once, and the next one reads them again
 - words_two_characters: a run is compared only with a run of the same filled-in search
+- words_two_realms: the same text sent on another realm or side is another search too
+- words_builder_levels: a level box takes a level from 1 up or a level word, and names anything else
 - words_saved_before: a search saved before this compares with its last run as ever
 - defaults_first_login: a new history has the five searches, once, and one deleted stays away
 - defaults_upgrade: a list saved by the version before keeps its searches, order, names and ids
@@ -1416,7 +1418,7 @@ Total.
 | test_statistics.lua | 33 |
 | test_talents.lua | 12 |
 | test_who.lua | 22 |
-| test_searchwords.lua | 13 |
+| test_searchwords.lua | 15 |
 | test_guildroster.lua | 9 |
 | test_whohook.lua | 9 |
 | test_hooks.lua | 9 |
@@ -1469,4 +1471,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1151** |
+| **Total** | **1153** |

@@ -1111,6 +1111,7 @@ L["debug logging ON"] = true
 L["from Raider.IO"] = true
 L["inspected %s"] = true
 L["Its last run was another search (%s), so nothing is compared."] = true
+L["Its last run was on another realm or faction, so nothing is compared."] = true
 L["Order of the lines"] = true
 L["no holds"] = true
 L["now"] = true

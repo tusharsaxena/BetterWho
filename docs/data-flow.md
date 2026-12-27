@@ -537,7 +537,7 @@ tab pick and the stand-down, and when the store's root is swapped under it.
 `NS.WhoRunner.Start` fills them in once, field by field, before anything is sent: the `/who` and Recent have the values
 (`State().asSent`), the search in hand the words (`State().search`). A word with no value now, or a `$` that belongs to no
 word, refuses the search and says why: in chat for a typed one, in the tooltip of a **Run** or **Search** that is off for
-the others. A saved search with words keeps what its last run sent (`ran`); a run that sends something else is a first run.
+the others. A saved search with words keeps what its last run sent (`ran`) and on which realm and side (`ranAt`); a run that sends something else, or is sent elsewhere, is a first run.
 
 The five default searches are put after the saved ones once per history (`NS.Saved.AddDefaults`): by the schema's step 7
 for the real one, and as test mode and a simulation build theirs.

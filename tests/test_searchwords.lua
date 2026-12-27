@@ -317,6 +317,62 @@ test("words_two_characters: a run is compared only with a run of the same filled
     assertEqual(e.ran, nil)
 end))
 
+test("words_two_realms: the same text sent on another realm or side is another search too", fresh(function(pane)
+    local realm, side = M.GetRealmName, M.UnitFactionGroup
+    local e = S.Create("Around", "$mylevel-3$-$mylevel+3$")
+    local function run(...)
+        assertTrue(S.Run(e.id))
+        reply(...)
+        ST.ToStart()
+        paint(pane)
+    end
+    local function to(name, faction)
+        M.GetRealmName = function() return name end
+        M.UnitFactionGroup = function() return faction, faction end
+    end
+    local ok, err = pcall(function()
+        to("SampleRealm", "Alliance")
+        run(row("Pom"))
+        run(row("Pom"), row("Kim"))
+        assertEqual(S.NewText(e), "+1 new")
+        for _, there in ipairs({ { "OtherRealm", "Alliance" }, { "OtherRealm", "Horde" } }) do
+            to(there[1], there[2])
+            -- red under: the last run told by its text alone, the same on two characters of one level
+            assertTrue(S.IsElsewhere(e))
+            assertEqual(S.FoundText(e), "")
+            assertEqual(S.DeltaLines(e).first, "Its last run was on another realm or faction, so nothing is compared.")
+            run(row("Tam"))
+            assertEqual(e.delta, nil, "a first run")
+            assertFalse(S.IsElsewhere(e))
+        end
+        run(row("Tam"), row("Zul"))
+        assertEqual(S.NewText(e), "+1 new")
+        S.Edit(e.id, "$mylevel$")
+        assertEqual(e.ranAt, nil)
+        -- a run kept before the realm was: told by its text, as it was
+        run(row("Tam"))
+        e.ranAt = nil
+        assertFalse(S.IsElsewhere(e))
+    end)
+    M.GetRealmName, M.UnitFactionGroup = realm, side
+    if not ok then error(err, 0) end
+end))
+
+test("words_builder_levels: a level box takes a level from 1 up or a level word, and names anything else", fresh(function()
+    B.Open({ spec = 'g-"Tin Whistles"' })
+    local f = B.Frame()
+    -- red under: "0" and "-5" dropped without a word, the search then for every level
+    for _, bad in ipairs({ "0", "-5", "1e1", "0x1F", "99999999", "abc" }) do
+        f.boxes.minLevel:SetText(bad)
+        f.boxes.minLevel:__fire("OnTextChanged", true)
+        assertTrue(has(f.sends:GetText(), bad .. " is not a level."), bad .. ": " .. tostring(f.sends:GetText()))
+        assertFalse(f.searchButton:IsEnabled(), bad)
+    end
+    f.boxes.minLevel:SetText("12")
+    f.boxes.minLevel:__fire("OnTextChanged", true)
+    assertTrue(f.searchButton:IsEnabled())
+end))
+
 test("words_saved_before: a search saved before this compares with its last run as ever", fresh(function()
     local e = S.Create("Old", 'g-"Tin Whistles"')
     e.lastRun, e.found, e.last = 5, 1, { [Store.Key("Pom")] = 30 }

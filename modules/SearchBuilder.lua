@@ -124,11 +124,11 @@ local function field(key)
     return v ~= "" and v or nil
 end
 
--- A level field as a spec holds it: a number, or a word that fills itself in; nil for anything else.
+-- A level field as a spec holds it: a number from 1 up, or a word that fills itself in; nil for anything else.
 local function level(key)
     local text = field(key)
-    local v = tonumber(text)
-    if v then return v > 0 and math.floor(v) or nil end
+    local v = text and text:match("^%d%d?%d?$") and tonumber(text)
+    if v then return v > 0 and v or nil end
     return NS.SearchWords.LevelOffset(text) and text or nil
 end
 
@@ -136,7 +136,7 @@ end
 local function notALevel()
     for _, key in ipairs({ "minLevel", "maxLevel" }) do
         local text = field(key)
-        if text and not tonumber(text) and not level(key) then return text end
+        if text and not level(key) then return text end
     end
     return nil
 end

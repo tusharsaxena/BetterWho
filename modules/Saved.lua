@@ -44,7 +44,8 @@ local addonName, NS = ...
 --
 -- THE SAME SEARCH ONLY. A search with words is another search on another character or in another zone. `ran` is
 -- what its last run really sent: a run that sends something else is a first run, and until it runs again the figures
--- of the last one are not shown as this one's (IsElsewhere). A search with no words keeps no `ran`.
+-- of the last one are not shown as this one's (IsElsewhere). The same text finds other people on another realm or side,
+-- so `ranAt` is where it was sent (NS.SearchWords.Side). A search with no words keeps neither.
 --
 -- A FLOOR HIT IS PARTIAL. A run that ends with WHO_DONE(floorHit) listed only the first fifty of a
 -- part it could not split (docs/ARCHITECTURE.md), so its people are not everyone online: it is stamped
@@ -139,7 +140,10 @@ end
 --- Whether the last run of search `e` was of something else than it would send now (see THE SAME SEARCH ONLY).
 --- @param e table
 --- @return boolean
-function S.IsElsewhere(e) return e.ran ~= nil and e.ran ~= S.AsSent(e) end
+function S.IsElsewhere(e)
+    if e.ran == nil then return false end
+    return e.ran ~= S.AsSent(e) or (e.ranAt ~= nil and e.ranAt ~= NS.SearchWords.Side())
+end
 
 --- A saved row's tooltip: what it sends; for a search with words what it sends now, or why it cannot run, and what it
 --- is saved as.
@@ -225,7 +229,7 @@ local function sameFilters(a, b)
 end
 
 local function forgetRun(e)
-    e.lastRun, e.found, e.queries, e.last, e.delta, e.partial, e.ran = nil, nil, nil, nil, nil, nil, nil
+    e.lastRun, e.found, e.queries, e.last, e.delta, e.partial, e.ran, e.ranAt = nil, nil, nil, nil, nil, nil, nil, nil
 end
 
 local function levelWords(v)
@@ -532,8 +536,9 @@ function S.Commit(id, rows, now, queries, partial, asSent)
     local e = S.Get(id)
     if not e then return false end
     local ran = NS.SearchWords.In(e.terms) and asSent or nil
-    if ran ~= e.ran then e.last = nil end
-    e.ran = ran
+    local at = ran and NS.SearchWords.Side() or nil
+    if ran ~= e.ran or (e.ranAt ~= nil and at ~= e.ranAt) then e.last = nil end
+    e.ran, e.ranAt = ran, at
     local d, last, found = S.Delta(e.last, rows, e.filters)
     if partial then
         e.delta, e.partial = nil, true
@@ -571,6 +576,9 @@ end
 function S.DeltaLines(e)
     local d = e and e.delta
     if e and S.IsElsewhere(e) then
+        if e.ran == S.AsSent(e) then
+            return { first = L["Its last run was on another realm or faction, so nothing is compared."] }
+        end
         return { first = L["Its last run was another search (%s), so nothing is compared."]:format(e.ran) }
     end
     if e and e.partial then
