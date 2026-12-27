@@ -11,9 +11,10 @@ local addonName, NS = ...
 -- handler (a /who needs a hardware event, P-WHO1). Recent's Save opens the builder at its name question
 -- with the search filled in (NS.SearchBuilder.Open).
 --
--- THE ROOM. The recent rows are few (NS.Saved.RECENT_CAP) and the saved ones can be many, so the saved
--- table takes what the recent one leaves, never fewer than MIN_ROWS rows; past its room each table scrolls
--- (LibKa0s-Widgets-1.0's VirtualList). The recent table follows right under the saved one. An empty table
+-- THE ROOM (the owner's ruling of 2026-12-27). SAVED_ROWS saved searches show before their table scrolls, whatever
+-- the recent one holds, which takes the rest and never fewer than MIN_ROWS rows of what it has. More saved ones than
+-- that get only the room all the recent ones leave. Where not even that fits, the saved table gives way first, down
+-- to MIN_ROWS rows. Past its room each table scrolls (LibKa0s-Widgets-1.0's VirtualList). The recent table follows right under the saved one. An empty table
 -- keeps EMPTY_ROWS rows' room for the line that says how to fill it. While the window
 -- is being sized the page is laid out again once a frame, from the rows in hand (standalone-windows,
 -- *Resizing*); the searches are read by the paint that follows the release (modules/Window.lua).
@@ -26,6 +27,7 @@ local P = NS.SearchStart
 local L = NS.L
 
 P.ROW_H, P.HEADER_H, P.TITLE_H, P.MIN_ROWS, P.EMPTY_ROWS = 22, 20, 28, 3, 2
+P.SAVED_ROWS = 10   -- saved searches that show before their table scrolls
 local GAP, TABLE_GAP = 4, 12
 local RUN_W, REMOVE_W = 46, 20
 local BAND_EDGE, BAND_ALPHA = 4, 0.18   -- the heading band's left edge, and its wash over the window
@@ -317,10 +319,12 @@ end
 --- @return number
 function P.SavedHeight(room, saved, recent)
     local fixed = P.TITLE_H + P.HEADER_H + 1
-    local want = fixed + math.max(saved, P.EMPTY_ROWS) * P.ROW_H
-    local least = math.min(want, fixed + P.MIN_ROWS * P.ROW_H)
-    local below = fixed + math.max(recent, P.EMPTY_ROWS) * P.ROW_H
-    return math.max(least, math.min(want, room - TABLE_GAP - below))
+    saved, recent = math.max(saved, P.EMPTY_ROWS), math.max(recent, P.EMPTY_ROWS)
+    local function high(rows) return fixed + rows * P.ROW_H end
+    local spare = room - TABLE_GAP
+    local want = math.max(high(math.min(saved, P.SAVED_ROWS)), math.min(high(saved), spare - high(recent)))
+    local give = spare - high(math.min(recent, P.MIN_ROWS))
+    return math.max(high(math.min(saved, P.MIN_ROWS)), math.min(want, give))
 end
 
 -- One table's count, empty line, header and rows.

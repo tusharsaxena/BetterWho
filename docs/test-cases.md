@@ -603,7 +603,7 @@ Total.
 - recent_searches_purged: Purge history empties the table on show; the saved searches stay
 - recent_searches_test_mode: a search over the sample world is noted nowhere
 - search_next_step: Search is primary while idle or with other text; Save needs something to save
-- start_page_room: the recents keep their rows, the saved table takes the rest and never fewer than three
+- start_page_room: ten saved searches show whatever Recent holds, which keeps three rows; the saved give way first
 - search_filters_go: another search, from any way in, starts with no filters, and Save keeps none
 - search_box_typed_twice: the text run before another search is that search's no more
 - search_box_sample: test mode's sample search leaves the box with it, a typed text stays
