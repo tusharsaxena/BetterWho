@@ -42,7 +42,7 @@ Never auto-stage/commit/push and never bump the version without an explicit inst
 
 ## Vendored LibKa0s — the provenance line
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.143.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.144.0 (MIT).
 LibKa0s icons: chevron-down, chevron-right, chevron-up, clear, close, confirm, copy, expand, export, external-link, eye, info, lock, minimise, move, reset, search, settings, sort-down, sort-up, star, unlock, volume-high.
 LibKa0s forever: no.
 
