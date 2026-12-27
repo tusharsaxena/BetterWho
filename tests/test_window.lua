@@ -13,12 +13,36 @@ test("window: Show builds a toplevel, clamped window in the layers table's strat
     NS.Window.Show()
     local f = NS.Window.Frame()
     assertTrue(NS.Window.IsShown(), "shown")
-    assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.WINDOW)
+    assertEqual(f:GetFrameStrata(), "MEDIUM")
     local found = false
     for _, name in ipairs(M.UISpecialFrames) do if name == NS.Window.FRAME_NAME then found = true end end
     assertTrue(found, "registered in UISpecialFrames")
     NS.Window.Hide()
     assertFalse(NS.Window.IsShown(), "hidden")
+end)
+
+test("window: the layers table has the standard's keys, each with its one strata (frame-layering-§1)", function()
+    -- red under: a table keyed WINDOW = MEDIUM, POPUP = HIGH: POPUP is the published key of the menus' own tier
+    local got = {}
+    for key, strata in pairs(NS.Constants.LAYERS.STRATA) do got[#got + 1] = key .. "=" .. strata end
+    table.sort(got)
+    assertEqual(table.concat(got, " "), "MODAL=DIALOG WINDOW=HIGH WINDOW_PERSISTENT=MEDIUM")
+end)
+
+test("window: every strata and level is read from the layers table (frame-layering-§5)", function()
+    -- red under: a typed strata, or a level raised by a bare number (`+ 2` in modules/TalentWindow.lua)
+    local bad = {}
+    for _, path in ipairs(T.loadedAddonFiles) do
+        local f, n = assert(io.open(path, "rb")), 0
+        for line in f:lines() do
+            n = n + 1
+            local typed = line:find('SetFrameStrata%(%s*"') or line:find("SetFrameLevel%(%s*%d")
+                or line:find("GetFrameLevel%(%)%s*[%+%-]%s*%d")
+            if typed then bad[#bad + 1] = path .. ":" .. n end
+        end
+        f:close()
+    end
+    assertEqual(table.concat(bad, ", "), "")
 end)
 
 test("window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)", function()

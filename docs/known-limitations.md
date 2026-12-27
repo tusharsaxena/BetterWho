@@ -240,7 +240,7 @@ spill rule).
   show makes it taller downward. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
-  hold it; its strata is `LAYERS.STRATA.POPUP` (`HIGH`, an on-demand window). It has the full card's sections
+  hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the full card's sections
   but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel. Opened
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
