@@ -3,8 +3,9 @@ local _, NS = ...
 -- LibKa0s-Stepper-1.0 (New), a read made of stages (Chain), and whether the player is in a fight (InFight).
 --
 -- A READ IS STEPPED BY THE LIBRARY (performance-§13): one step a frame, never in the frame that asked, no
--- step in a fight, and nothing left armed at the stand-down. What fits one step (FitsOneStep) the tab reads
--- at once instead, in a fight too, so a small history, or the members of one small guild, never waits.
+-- step in a fight, and nothing left armed at the stand-down. A small history (FitsOneStep), or the members of one
+-- small guild, the tab reads at once instead, in a fight too; what its one step leaves over (many sightings each, a
+-- slow machine) is stepped on through the fight, so a small history never waits (Held).
 --
 -- IN A FIGHT a large read waits for the end. A tab with rows in hand keeps them and starts no re-read; one
 -- without says that it waits (WaitText). Both edges of the fight repaint an open window, which is how the
@@ -17,7 +18,7 @@ local _, NS = ...
 -- WITHOUT THE LIBRARY a read runs to its end at once: there is nothing here to step it with.
 --
 -- LOAD ORDER. After core/BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN),
--- core/LifecycleSetup.lua (NS.Lifecycle) and modules/Store.lua (NS.Store.CHUNK_MS), and before the three tabs,
+-- core/LifecycleSetup.lua (NS.Lifecycle) and modules/Store.lua (NS.Store), and before the three tabs,
 -- which make their reads at FILE SCOPE.
 
 NS.Reads = NS.Reads or {}
@@ -37,38 +38,52 @@ function R.InFight() return fight end
 --- @return boolean
 function R.FitsOneStep(n) return (n or 0) <= NS.Store.CHUNK_PEOPLE end
 
+--- Whether a fight holds the reads of the whole history: it is on, and the history is not a small one.
+--- @return boolean
+function R.Held() return fight and not R.FitsOneStep((NS.Store.RosterStats())) end
+
 --- What a pane with no rows yet says: that it reads, or in a fight that it waits (`paused`, the tab's words).
 --- @param paused string|nil
 --- @return string
 function R.WaitText(paused)
-    if fight then return paused or L["Paused while you are in combat."] end
+    if R.Held() then return paused or L["Paused while you are in combat."] end
     return L["Reading your sightings..."]
 end
 
 --- Make a stepped read. `d`: { name; step = fn(budgetMs) -> done, one step of the tab's own job (a nil budget
 --- runs it to its end); done = fn(now)|nil, once it is finished (`now`: inside Start, so inside a paint);
---- combat = "run"|nil, to step in a fight too }. Start arms the first step for the next frame, or goes on
+--- combat = "run"|nil, to step in a fight whatever the history's size }. Start arms the first step for the next frame, or goes on
 --- after a Cancel; Cancel stops it and keeps the job.
 --- @param d table
 --- @return table { Start, Cancel, IsRunning }
 function R.New(d)
-    local read, st = {}, nil
+    local read, waits, runs = {}, nil, nil
     local function finished(now) if d.done then d.done(now) end end
-    if Lib then
-        st = Lib:New({
-            name = "BetterWho." .. d.name, budget = NS.Store.CHUNK_MS, combat = d.combat, lifecycle = NS.Lifecycle,
+    local function stepper(name, combat)
+        return Lib:New({
+            name = "BetterWho." .. name, budget = NS.Store.CHUNK_MS, combat = combat, lifecycle = NS.Lifecycle,
             step = function() return d.step(NS.Store.CHUNK_MS) end,
             onDone = function() finished(false) end,
             debug = function(tag, message) NS.Debug(tag, "%s", message) end,
         })
     end
+    if Lib then
+        runs = stepper(d.name .. ".small", "run")
+        waits = d.combat == "run" and runs or stepper(d.name, d.combat)
+    end
     function read.Start()
-        if NS.IsStoodDown() or (st and st:Start()) then return end
+        if NS.IsStoodDown() then return end
+        local st = R.FitsOneStep((NS.Store.RosterStats())) and runs or waits
+        if st and st:Start() then return end
         d.step(nil)
         finished(true)
     end
-    function read.Cancel() if st then st:Cancel() end end
-    function read.IsRunning() return st ~= nil and st:IsRunning() end
+    function read.Cancel()
+        if not Lib then return end
+        waits:Cancel()
+        runs:Cancel()
+    end
+    function read.IsRunning() return Lib ~= nil and (waits:IsRunning() or runs:IsRunning()) end
     all[#all + 1] = read
     return read
 end

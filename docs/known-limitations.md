@@ -237,7 +237,8 @@ spill rule).
   second look takes over the open one where it stands. It opens at the screen's center until it is
   dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
   fits there; *Reset position* puts it back at the center. It hangs from its top, so a player with more to
-  show makes it taller downward. It opens from Blizzard's chat and unit menus rather than from a control
+  show makes it taller downward. With something for two columns it is 560 wide and not 400, and one that widens as an
+  inspect lands moves left when it would leave the screen, unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
   hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections

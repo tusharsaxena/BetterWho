@@ -118,6 +118,7 @@ local function build()
     NS.Modal.Close()   -- its name holds the last place for Escape, which this one takes
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, P.NAME) end
     f:SetScript("OnHide", function()
+        f.dragging = false
         CV.LeaveNote(f.note)
         NS.CloseMenu()
         if not f:IsShown() then NS.Modal.OwnerGone(Popup) end   -- hidden with the whole interface it is still open
@@ -153,7 +154,8 @@ function paint()
     s:SetContentHeight(whole, view)
     shownHeight = chrome + view
     f:SetHeight(shownHeight)
-    if shownWidth ~= was and Popup.IsShown() then spot.Apply(shownHeight, shownWidth) end   -- kept on the screen
+    -- kept on the screen; one being dragged is saved where it is dropped
+    if shownWidth ~= was and not f.dragging and Popup.IsShown() then spot.Apply(shownHeight, shownWidth) end
 end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────

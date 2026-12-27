@@ -73,8 +73,8 @@ C.WINDOW = {
     CARD_W = 350, CARD_MIN = 260, LIST_MIN = 340, PANE_GAP = 6,
 }
 
--- The full card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its fixed
--- width. Its height follows its content.
+-- The full card's metrics (modules/Popup.lua): its global name (the UISpecialFrames entry), its two
+-- widths. Its height follows its content.
 C.POPUP = { NAME = "BetterWhoPopup", WIDTH = 400, WIDE = 560 }   -- WIDE: in two columns
 
 -- The party summary's metrics (modules/PartySummary.lua): its global name (the UISpecialFrames entry), its fixed

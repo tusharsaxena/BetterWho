@@ -324,9 +324,7 @@ end
 -- ── the row menu ────────────────────────────────────────────────────────────────────────────
 
 -- Whether a fight holds a re-read of the whole history.
-local function held()
-    return NS.Reads.InFight() and not NS.Reads.FitsOneStep((NS.Store.RosterStats()))
-end
+local held = NS.Reads.Held
 
 -- Bring `key`'s row in hand up to the store while a fight holds the re-read: their newest match now, or no row
 -- once they have none. Everything else is read again after the fight.
@@ -818,10 +816,10 @@ local function dropOtherWorld()
     state.result, state.items, state.itemsKey = nil, nil, nil
 end
 
--- A read in flight in a fight. Rows that answer the filters on show stay, and the read is put off until after the
+-- A read in flight that a fight holds. Rows that answer the filters on show stay, and the read is put off until after the
 -- fight (it would stand in a sort's way); rows of another filter are taken down until it lands.
 local function heedFight()
-    if not (reading() and NS.Reads.InFight()) then return end
+    if not (reading() and held()) then return end
     if state.result and state.result.filter == HV.Version(TAB).filter then
         halt()
         state.job, state.gathered, state.stale, state.lastLoad = nil, state.result.filter, true, 0

@@ -1,6 +1,6 @@
 local _, NS = ...
--- modules/CardSections.lua — NS.CardSections, the one list of a card's sections and their painter: the full
--- card (modules/Card.lua) and the full card (modules/Popup.lua) show the same ones in the same order, each
+-- modules/CardSections.lua — NS.CardSections, the one list of a card's sections and their painter: the window
+-- card (modules/Card.lua) and the full card (modules/Popup.lua) show the same ones, each
 -- laid out for its own width. A section the model (modules/CardData.lua) leaves out is hidden.
 --
 -- THE LAYOUT is a run of CardView.Place calls: every height is counted, none waits on a font string's
@@ -21,7 +21,8 @@ local L = NS.L
 
 local KEY_W, DAY_W = 72, 48
 
---- The sections under the header, the tags and the figures, in order, on both cards.
+--- The sections under the header, the tags and the figures, in the order one column has them. A new one goes in
+--- CS.COLUMNS too.
 CS.ORDER = { "gear", "talents", "professions", "statistics", "pve", "pvp", "whereabouts", "raiderio", "interactions", "note",
     "actions" }
 

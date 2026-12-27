@@ -384,7 +384,8 @@ two do not fit. Under the guild stand five stars (`NS.Stars`, `core/Stars.lua`):
 kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
-whereabouts, the note) and `modules/CardSections.lua` stacks them in one order for both cards: the gear, the
+whereabouts, the note) and `modules/CardSections.lua` stacks them: one column (`CS.ORDER`) in the window card and in a full card
+with little to show, two (`CS.COLUMNS`) in a full card with something for both (`CS.IsWide`); a new section goes in both lists. In one column: the gear, the
 talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open in History among the actions. Both write only through the store's setters

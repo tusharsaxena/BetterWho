@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/Card.lua — NS.Card, the full character card in the main window's right pane (BW-CARD, spec
+-- modules/Card.lua — NS.Card, the window card, in the main window's right pane (BW-CARD, spec
 -- §5; the look: docs/superpowers/specs/2026-12-26-ux-redesign-mockups.html). It draws
 -- modules/CardData.lua's model through modules/CardSections.lua, the full card's sections too; its own are
 -- the line that adds a tag and the header's Pop out button, which opens the popup for the same person.

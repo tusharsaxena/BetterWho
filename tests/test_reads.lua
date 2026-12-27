@@ -215,6 +215,28 @@ for _, tab in ipairs(TABS) do
     end)
 end
 
+for _, tab in ipairs(TABS) do
+    test("reads: a small history too slow for one step still lands in a fight: " .. tab, function()
+        local iNS, m = world(true)
+        local ms = 0
+        m.debugprofilestop = function() ms = ms + 1 return ms end
+        fight(m, true)
+        iNS.MainWindow.Open(tab)
+        settle(m)
+        -- red under: a small read left to a stepper that waits, or dropped by the next paint, for the whole fight
+        assertTrue(result(iNS, tab) ~= nil and not loading(iNS, tab), "it landed")
+        assertEqual(words(iNS, tab), nil)
+        if tab ~= "history" then return end
+        assertTrue(iNS.HistoryTab.DeleteSighting(iNS.HistoryTab.Result().rows[1]))
+        settle(m)
+        assertEqual(rows(iNS):find("Anna", 1, true), nil, "the deleted row went in the fight")
+        iNS.HistoryTab.Set("search", "Berta")
+        settle(m)
+        assertEqual(words(iNS, tab), nil, "a filter does not pause")
+        assertEqual(rows(iNS), "Berta")
+    end)
+end
+
 test("reads: History sorts, groups and folds the rows in hand in a fight", function()
     local iNS, m, walked = world()
     iNS.MainWindow.Open("history")

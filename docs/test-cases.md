@@ -670,11 +670,12 @@ Total.
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
 - popup_stars: the popup's header rates too, a stranger and all, and both cards follow
 
-### test_fullcard.lua (9)
+### test_fullcard.lua (10)
 
 - fullcard_two_columns: gear across, two columns under it, the note and the buttons across
 - fullcard_narrow: with one column's worth to show it is one column, and widens as the inspect lands
 - fullcard_widens_on_screen: one that grows wide at the screen's right edge is moved back onto it
+- fullcard_drag: one that widens while it is dragged is left under the cursor
 - fullcard_history_pane: the card in the window stays one column
 - fullcard_open_history: Open in History shows the player on the History tab from any tab
 - profession_ranks: a skill's rank by its number, at and past every step, on WoW Forever alone
@@ -877,7 +878,7 @@ Total.
 - recruit_seen_lifetime: a recruit's Seen is the lifetime count their card shows, not the sightings kept
 - guilds: every control says what it does, and a row what its cells had no room for
 
-### test_reads.lua (31)
+### test_reads.lua (34)
 
 - reads: a large history is never read in the frame that asked, and the pane says it reads: history
 - reads: a history that fits one step is read in the paint, in a fight too: history
@@ -903,6 +904,9 @@ Total.
 - reads: a fight that ends with the tab off screen reads nothing until it is back: guilds
 - reads: hidden with the whole interface in the middle of a read, it goes on when shown: guilds
 - reads: test mode ended by a fight takes its sample rows with it: guilds
+- reads: a small history too slow for one step still lands in a fight: history
+- reads: a small history too slow for one step still lands in a fight: insights
+- reads: a small history too slow for one step still lands in a fight: guilds
 - reads: History sorts, groups and folds the rows in hand in a fight
 - reads: a filter changed in a fight takes the other filter's rows down until it is read
 - reads: a sighting deleted, and a player forgotten, go from the rows in a fight
@@ -1287,7 +1291,7 @@ Total.
 | test_searchtab.lua | 15 |
 | test_card.lua | 45 |
 | test_popup.lua | 18 |
-| test_fullcard.lua | 9 |
+| test_fullcard.lua | 10 |
 | test_modal.lua | 15 |
 | test_unittip.lua | 30 |
 | test_partysummary.lua | 25 |
@@ -1297,7 +1301,7 @@ Total.
 | test_history.lua | 31 |
 | test_insights.lua | 21 |
 | test_guilds.lua | 24 |
-| test_reads.lua | 31 |
+| test_reads.lua | 34 |
 | test_saved.lua | 14 |
 | test_tips.lua | 8 |
 | test_compat.lua | 14 |
@@ -1324,4 +1328,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1026** |
+| **Total** | **1030** |

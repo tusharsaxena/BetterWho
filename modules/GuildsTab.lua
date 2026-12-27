@@ -324,12 +324,12 @@ local function slotView(slot, key, want, make, a, b)
         slot.key, slot.want, slot.job = key, want, make(a, b)
         if not slot.job then
             slot.items, slot.total, slot.done, slot.key = nil, nil, key, nil
-        elseif not (NS.Reads.FitsOneStep(slot.job.size) and (NS.Reads.InFight() or not reader.IsRunning())
+        elseif not (NS.Reads.FitsOneStep(slot.job.size) and (NS.Reads.Held() or not reader.IsRunning())
             and stepSlot(slot, NS.Store.CHUNK_MS, true)) then
             resume()
         end
     end
-    if slot.job and slot.have ~= want and NS.Reads.InFight() then slot.items, slot.total, slot.have = nil, nil, nil end
+    if slot.job and slot.have ~= want and NS.Reads.Held() then slot.items, slot.total, slot.have = nil, nil, nil end
     return slot.items, slot.total
 end
 
@@ -896,15 +896,15 @@ end
 local function due()
     if state.job then return false end
     if not state.result then return true end
-    if NS.Reads.InFight() and not NS.Reads.FitsOneStep((NS.Store.RosterStats())) then return false end
+    if NS.Reads.Held() then return false end
     return state.stale and time() - state.lastLoad >= GT.RELOAD_S
 end
 
--- A tally of another world (test mode, a simulation) is not this one's; and in a fight a tally read again is put
+-- A tally of another world (test mode, a simulation) is not this one's; and while a fight holds the reads a tally read again is put
 -- off until after it, the one in hand standing meanwhile.
 local function heedWorld()
     if state.world ~= NS.Store.World() then forget() end
-    if state.job and state.result and NS.Reads.InFight() then state.job, state.stale, state.lastLoad = nil, true, 0 end
+    if state.job and state.result and NS.Reads.Held() then state.job, state.stale, state.lastLoad = nil, true, 0 end
 end
 
 --- One paint of the tab (MainWindow's paint while Guilds is the active tab).

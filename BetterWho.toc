@@ -215,7 +215,7 @@ modules\CardSections.lua
 # core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to.
 modules\Card.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and
-# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Popup, the popup
+# core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE; NS.Popup, the full
 # card the hooks open, drawn with modules\CardView.lua's pieces and modules\Card.lua's actions at CALL time.
 modules\Popup.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE, and

@@ -101,11 +101,17 @@ test("fullcard_two_columns: gear across, two columns under it, the note and the 
         assertTrue(at.note.y >= at[id].y + at[id].h, "the note is under " .. id)
     end
     -- the gear on one line
-    local tops = {}
-    for _, b in ipairs(f.sections.gear.cells) do tops[select(5, b:GetPoint(1)) or "?"] = true end
-    local n = 0
-    for _ in pairs(tops) do n = n + 1 end
-    assertEqual(n, 1, "one line of gear")
+    local xs, ys, across, down = {}, {}, 0, 0
+    for _, b in ipairs(f.sections.gear.cells) do
+        rawset(b, "SetPoint", function(_, _, _, _, x, y)
+            if not xs[x] then xs[x], across = true, across + 1 end
+            if not ys[y] then ys[y], down = true, down + 1 end
+        end)
+    end
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, key)
+    for _, b in ipairs(f.sections.gear.cells) do rawset(b, "SetPoint", nil) end
+    assertEqual(down, 1, "one line of gear")
+    assertEqual(across, #NS.Inspect.GEAR_SLOTS, "each slot in its own place")
 end))
 
 test("fullcard_narrow: with one column's worth to show it is one column, and widens as the inspect lands", fresh(function()
@@ -147,6 +153,21 @@ test("fullcard_widens_on_screen: one that grows wide at the screen's right edge 
     rawset(M.UIParent, "GetWidth", w)
     rawset(M.UIParent, "GetHeight", h)
     if not ok then error(err, 0) end
+end))
+
+test("fullcard_drag: one that widens while it is dragged is left under the cursor", fresh(function()
+    local key = seen()
+    Popup.Show(key)
+    local f = watch()
+    f.titleBar:__fire("OnDragStart")
+    rawset(f, "x", nil)
+    inspect(TREES)
+    Store.SetStatistics(ME, { t = NOW, values = SKILLS })
+    assertEqual(f.w, C.POPUP.WIDE)
+    -- red under: the card put back at its old place in the middle of a drag
+    assertEqual(f.x, nil)
+    f.titleBar:__fire("OnDragStop")
+    assertFalse(f.dragging)
 end))
 
 test("fullcard_history_pane: the card in the window stays one column", fresh(function()

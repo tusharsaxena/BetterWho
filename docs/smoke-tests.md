@@ -29,14 +29,14 @@ theme, and a retired number is never reused.
 | TEST-1..19 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
 | SIM-1..10 | Simulator | Both | The simulator's panel, the Sim mode row, the four scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..4 | State | Both | Disable and enable, its windows and reads stopped with it |
-| COMBAT-1..6 | Combat | Both | The panel in combat, a large history opened, read and used in a fight |
+| COMBAT-1..7 | Combat | Both | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
 | PROFILE-1..1 | Profile | Both | A profile switch |
 | CAPTURE-1..10 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction, the history clean-up waiting out a fight |
 | GROUPS-1..7 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..31 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
-| POPUP-1..14 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab |
+| POPUP-1..15 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
 | UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
@@ -226,7 +226,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the Better Who window, pop a player's card out, and from the popup open See talents, then Statistics, Interactions and Whereabouts. Open `/bwho party` after a group. Drag each over the others.
-- **Expect:** The popup card is over the Better Who window and the party summary, each of the four windows is over the popup card, and in the talents window every talent icon and its rank is drawn over its tree's panel.
+- **Expect:** The full card is over the Better Who window and the party summary, each of the four windows is over the full card, and in the talents window every talent icon and its rank is drawn over its tree's panel.
 - **Result:**
 
 ### WINDOW-17
@@ -677,8 +677,8 @@ theme, and a retired number is never reused.
 ### CARD-34
 
 - **Client:** Both
-- **Do:** Target a player up close, open their window card and press Rescan. Press it with nobody targeted, with them far away, and in combat. Drag the divider until the card is at its narrowest.
-- **Expect:** Up close, chat says they are being rescanned, and changed gear, talents and statistics show within seconds even when the last inspect was a moment ago. With nobody targeted or too far away, chat says to target them up close. In combat it says it waits for the end of the fight, and it does. At its narrowest the card puts the last button on a second line, none cut.
+- **Do:** Target a player up close, open their window card and press Rescan. Press it with nobody targeted, with them far away, and in combat.
+- **Expect:** Up close, chat says they are being rescanned, and changed gear, talents and statistics show within seconds even when the last inspect was a moment ago. With nobody targeted or too far away, chat says to target them up close. In combat it says it waits for the end of the fight, and it does.
 - **Result:**
 
 ## History tab
@@ -1661,8 +1661,15 @@ theme, and a retired number is never reused.
 ### COMBAT-6
 
 - **Client:** Both
-- **Do:** In a fight, open a player's card, open the popup card, hover a known player, run a /who from the Search tab, and export History as Current view and as All data, once with the rows on show and once while the tab is paused.
+- **Do:** In a fight, open a player's card, open the full card, hover a known player, run a /who from the Search tab, and export History as Current view and as All data, once with the rows on show and once while the tab is paused.
 - **Expect:** All of them work as out of combat. The export of a paused tab holds the players the filters on show ask for.
+- **Result:**
+
+### COMBAT-7
+
+- **Client:** Both
+- **Do:** With a history of 200 to 400 people, open History in a fight. Delete a sighting from the row menu, forget a player, then change a filter. Open Insights and Guilds.
+- **Expect:** Nothing says it is paused. The deleted and forgotten rows go at once, the filter works, and both tabs show their figures during the fight.
 - **Result:**
 
 ## Profile
@@ -2336,6 +2343,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Open the Better Who window on Search, then on Guilds, then on Insights. Each time open a full card from chat and press Open in History.
 - **Expect:** The full card closes and the window shows that player on the History tab each time.
+- **Result:**
+
+### POPUP-15
+
+- **Client:** Both
+- **Do:** Open the full card of a player up close whom you have never inspected and start dragging it at once. Keep the button down for a few seconds, then let go.
+- **Expect:** The card widens under the cursor as the inspect lands and does not jump back to its old place. It stays where you let go, all of it on the screen.
 - **Result:**
 
 ## Popup hooks

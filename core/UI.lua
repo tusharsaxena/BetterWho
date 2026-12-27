@@ -232,9 +232,13 @@ function UI.TitleBar(f, opts)
     bar:SetHeight(UI.TitleHeight())
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function() f:StartMoving() end)
+    bar:SetScript("OnDragStart", function()
+        f.dragging = true   -- a repaint leaves it under the cursor (modules/Popup.lua)
+        f:StartMoving()
+    end)
     bar:SetScript("OnDragStop", function()
         f:StopMovingOrSizing()
+        f.dragging = false
         if opts.dropped then opts.dropped() end
     end)
     f.titleBar = bar

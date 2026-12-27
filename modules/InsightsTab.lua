@@ -529,7 +529,7 @@ end
 local function due()
     if state.job then return state.computed ~= HV.Version(TAB).filter end
     if not state.result or state.computed ~= HV.Version(TAB).filter then return true end
-    return state.stale and (small() or not NS.Reads.InFight()) and time() - state.lastLoad >= IT.Interval()
+    return state.stale and not NS.Reads.Held() and time() - state.lastLoad >= IT.Interval()
 end
 
 -- Figures of another world (test mode, a simulation) are not this one's: they go, and any tally of them.
@@ -539,10 +539,10 @@ local function dropOtherWorld()
     state.result = nil
 end
 
--- A tally in flight in a fight: figures that answer the filters on show stay, and it is put off until after the
+-- A tally in flight that a fight holds: figures that answer the filters on show stay, and it is put off until after the
 -- fight; figures of another filter are taken down until it lands.
 local function heedFight()
-    if not (state.job and NS.Reads.InFight()) then return end
+    if not (state.job and NS.Reads.Held()) then return end
     if state.result and state.filter == HV.Version(TAB).filter then
         reader.Cancel()
         state.job, state.computed, state.stale, state.lastLoad = nil, state.filter, true, 0

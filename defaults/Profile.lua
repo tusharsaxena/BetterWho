@@ -42,7 +42,7 @@ NS.defaults = {
         -- The ways in that hook the game (spec §3, modules/WhoHook.lua and modules/Hooks.lua; each its own switch, spec §3's
         -- last line). `who` is *Replace /who output*: a typed /who runs in Better Who, and Blizzard's Who
         -- list and the chat's /who lines stay quiet while Better Who searches; off, Blizzard's /who is
-        -- untouched. `whoFrame` opens Better Who beside the Who list the player opens by hand. The popup
+        -- untouched. `whoFrame` opens Better Who beside the Who list the player opens by hand. The full
         -- card's ways in (modules/Hooks.lua): `shiftClick` a shift-clicked player name in chat,
         -- `chatMenu` and `unitMenu` the Better Who entry on the chat-name and unit-frame menus,
         -- `applicant` the look-up button on Group Finder applicants (Retail only).
