@@ -61,7 +61,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Load with only Ka0s Better Who enabled.
-- **Expect:** No Lua error; the addon is listed as Ka0s Better Who with its logo in the AddOns list; `/bwho version` prints 0.1.0.
+- **Expect:** No Lua error; the addon is listed as Ka0s Better Who with its logo in the AddOns list; `/bwho version` prints 2.2.0.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **INSTALL-3.**

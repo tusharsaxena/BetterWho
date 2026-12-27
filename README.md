@@ -22,7 +22,7 @@ WoW Forever only. A Retail version is planned for later.
 
 ## Screenshots
 
-Screenshots come with the first release.
+There are no screenshots yet.
 
 ## Usage
 
@@ -194,7 +194,7 @@ lives.
 
 | Version | Date | Highlights |
 | ------- | ---- | ---------- |
-| 0.1.0 | unreleased | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes and tags<br>- The character card and the full card from chat and player menus<br>- Saved searches you can run again with one click<br>- Search, Guilds, History and Insights tabs<br>- Settings, skins, test mode and the simulator |
+| 2.2.0 | 2026-12-28 | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes, tags and stars<br>- Character cards with gear, talents, statistics and your time together, from chat and player menus<br>- What you know about a player in the game's own tooltip, and a summary when a group ends<br>- Saved searches, and tabs for guilds, history and insights |
 
 ## Credits
 

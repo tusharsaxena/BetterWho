@@ -1,0 +1,1241 @@
+  PASS  loadorder: the runner loads exactly the TOC's files and the library XML's files
+  PASS  loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
+  PASS  loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
+  PASS  toc: the Forever-only shape (clients-§9): Forever's number alone, and the pair that keeps it off Retail
+  PASS  clients: the client is read in core/Compat.lua alone (clients-§3)
+  PASS  loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+  PASS  schema: every row resolves against the defaults tree
+  PASS  schema: every row carries a group, a label and a desc (options-ui-§13)
+  PASS  schema: the Master controls come first, General visibility omitted, Test mode present
+  PASS  schema: a write through the seam lands in the profile and reaches its reaction
+  PASS  schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
+  PASS  schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+  PASS  schema: Reset all settings refuses in combat on the press and on the accept, through the library
+  PASS  settings: the pages register General, the eight feature pages, then Profiles
+  PASS  settings: every feature row defaults to what the addon did before the row (options-ui-§26)
+  PASS  settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
+  PASS  settings: a /bwho set past a number row's range is held inside it (options-ui-§28)
+  PASS  settings: the Hooks and Search switches reach their Sync
+  PASS  settings: the applicant row is Retail's alone
+  PASS  settings: Reply timeout reaches the runner and the shift-click's wait, on every route
+  PASS  settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
+  PASS  settings: Inspect nearby players sits under Inspect automatically and depends on it
+  PASS  settings: Read statistics when inspecting depends on Inspect automatically, as Inspect nearby players does
+  PASS  settings: In capital cities is one dropdown of three choices, and says what still works there
+  PASS  settings: the three switches of a nearby inspect reach one resolved flag, on every route
+  PASS  settings: the capture switches reach the capture
+  PASS  settings: the zone list adds by name or the current zone, refuses a repeat, removes, through the seam
+  PASS  settings: the Capture page's Defaults confirms before it empties the zone list, and refuses in combat
+  PASS  settings: a shorter retention asks first; No writes the old value back, Yes prunes
+  PASS  settings: the Data page's Defaults confirms before it shortens retention, and refuses in combat
+  PASS  settings: the retention is account-wide; a profile switch, reset or copy leaves it alone
+  PASS  settings: Purge history… confirms, refuses in combat, and keeps notes and tags
+  PASS  settings: Purge history… has a box for the kept players too, not ticked each time it asks
+  PASS  settings: Data > History lays out How long to keep, then Never delete with its count
+  PASS  settings: the line under Never delete counts who is kept, again after a rule changes, grouped by thousands
+  PASS  settings: Clean up capital nameplates counts, asks with both numbers, removes and says so
+  PASS  settings: the recruit message reaches the recruiting view's Whisper
+  PASS  settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
+  PASS  settings: the Party Summary and Tooltip pages lay their rows out as the mockup does
+  PASS  settings: every party and tooltip row grays while its page's first switch is off, and says so
+  PASS  settings: the two dropdowns offer their values in order, and the slash takes those and no other
+  PASS  settings: the shortest group runs from 0 to 30 minutes, one at a time, and the slash stays inside
+  PASS  settings: the Tooltip page lists the lines in their order, each with Always, With Shift or Never
+  PASS  settings: the lines' list grays with the page's first switch, and Defaults puts order and choices back
+  PASS  settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, and does without it
+  PASS  settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
+  PASS  retention texts: what keeps a player is a rating, a note or a tag the player added
+  PASS  retention_two_limits: a second question declines the first, and answers only for itself
+  PASS  retention_same_limit_twice: Yes keeps the newest value, No the one confirmed before either
+  PASS  retention_raised_again: a question no longer true is taken down
+  PASS  retention_defaults_open: the Data page's Defaults settles an open question
+  PASS  retention_defaults_measure: Defaults is measured against the confirmed limits, not the asked one
+  PASS  retention_combat: a Yes in combat is refused and puts the old value back
+  PASS  retention_open_question: no prune and no new sighting uses a limit still being asked about
+  PASS  retention_logout: a logout or /reload with the question up counts as No, disabled or not
+  PASS  retention_disable: turning the addon off takes the question down as a No
+  PASS  retention_reread: a profile switch, Reset all settings or another setting's change confirms nothing
+  PASS  retention_no_dialog: a client with no dialog to spare keeps the confirmed value
+  PASS  retention_no_redraws: No has an open page read the value back
+  PASS  keep_less_asks: turning off the rule that keeps someone asks, No keeps it, Yes lets them go
+  PASS  keep_less_minimum: raising how many it takes asks the same way, lowering it does not
+  PASS  keep_less_nobody: with nobody to lose it asks nothing and counts at once
+  PASS  keep_less_ways_out: another question, a logout and the addon turned off all count as No
+  PASS  keep_less_two_rules: a question is counted again once another rule goes, and Yes deletes what it says
+  PASS  keep_less_while_counting: rules turned off, or days accepted, before a count ends start it again
+  PASS  keep_less_declined: the question a newer one puts away starts no count, and the newer one is answered
+  PASS  keep_less_damaged: a stored rule of the wrong type is measured as its default, and asks
+  PASS  keep_less_clean_up: the capital clean-up's question goes when a rule changes under it
+  PASS  keep_less_defaults: Defaults asks when the defaults keep fewer, and not otherwise
+  PASS  locale: the TOC loads one enUS file, locales/enUS.lua
+  PASS  locale: every enUS key is written once
+  PASS  locale: the scan finds routed literals in the addon's files
+  PASS  locale: enUS carries every string routed through NS.L
+  PASS  locale: every enUS key is still read by the addon's files
+  PASS  locale: every string drawn uses only characters each shipped skin's face has (localization-§7)
+  PASS  database: the defaults stamp 0 and the runner raises it to the code's target
+  PASS  database: the runner is idempotent
+  PASS  database: the store is the addon's own; nothing names another addon's SavedVariables
+  PASS  database: a fresh profile wears the library's per-client default skin (skinning-§2)
+  PASS  database: v3 lifts the retention to the account, the longest of every profile, and drops the profile copies
+  PASS  database: v4 starts Times seen from the sightings still kept, at least 1 for a person seen
+  PASS  database: v4 raises a small stored window to 1280 x 740 in every profile, once, a larger dimension kept
+  PASS  database: v5 deletes the saved loot of every group and leaves the rest of the entry
+  PASS  database: v6 turns the two city checkboxes into In capital cities, in every profile
+  PASS  database: v8 turns the tooltip's switches into its lines' choices, in every profile
+  PASS  database: v9 forgets where the full card was last dropped, in every profile, and nothing beside it
+  PASS  database: v10 gives the tooltip's three boss lines the choice and the place of the one before
+  PASS  bus: the message is declared once, PascalCase on the wire
+  PASS  bus: the catalog is strict, so a misspelled constant raises instead of going silent
+  PASS  bus: a subscriber on its own target receives a published message
+  PASS  shared_trim: the blanks at both ends go, those inside stay, and nothing reads as an empty text
+  PASS  shared_bar_inset: the scroll bar and its gap, and none without the library's list
+  PASS  shared_one_home: no module keeps its own copy of a shared helper
+  PASS  shared_day_start_clocks_back: the day the clocks go back starts at midnight
+  PASS  shared_day_start_clocks_forward: the day the clocks go forward starts at midnight
+  PASS  store_record_new
+  PASS  store_cooldown_same_zone_1h
+  PASS  store_level_change_breaks_cooldown
+  PASS  store_guild_change_breaks_cooldown
+  PASS  store_lastseen_updates_when_deduped
+  PASS  store_zone_change_records
+  PASS  key_normalization_sources
+  PASS  store_guid_name_merge
+  PASS  store_prune_30d
+  PASS  store_prune_keeps_noted_people
+  PASS  store_people_365d
+  PASS  store_per_person_cap_50
+  PASS  store_global_cap_drops_oldest
+  PASS  store_people_cap_drops_least_recent: the person summaries have a cap of their own (BetterWho#3)
+  PASS  store_people_cap_with_global_cap: both caps over trims sightings only as far as the global cap needs (BetterWho#3)
+  PASS  store_people_cap_all_kept: people with notes over both caps still end the prune (review of BetterWho#3)
+  PASS  store_forget
+  PASS  store_purge
+  PASS  store_encode_roundtrip
+  PASS  store: a secret name or an unknown source is skipped, a secret field is dropped
+  PASS  store: a walk stepped by the library visits every person in chunks and reports done
+  PASS  store_seen_lifetime: each stored sighting raises Times seen by one, a deduped one does not
+  PASS  store_seen_kept: the count outlives the per-person cap and the prune, and goes with Forget and Purge
+  PASS  store_seen_overlay: test mode reads the sample root's count while the capture counts on the real one
+  PASS  store_stats_inspect: the size estimate counts a stored inspect
+  PASS  store_charclass_person: a character that never logged in with the addon takes the class it was seen with
+  PASS  store_charclass: the player's character is stamped at login with its class
+  PASS  store_roster_walkers_take_no_copy
+  PASS  store_roster_follows_every_write
+  PASS  store_roster_forget_then_record_lists_once
+  PASS  store_roster_compacts_in_slices_and_loses_nobody
+  PASS  store_roster_purge_rebuilds
+  PASS  capture_cities_plates: with Everyone but nameplates a nameplate in a capital is dropped and every other source counts
+  PASS  capture_cities_all: Everyone records the nameplates too
+  PASS  capture_cities_lookups: by default only a /who and what the player asked for by hand are recorded in a capital
+  PASS  capture_cities_inspect: with lookups only, an inspect made by hand is recorded and an automatic one is not
+  PASS  capture_cities_nearby: a nameplate in a capital brings no nearby inspect, also of a known player, unless Everyone
+  PASS  capture_never_stranger: in a zone never recorded an inspect by hand shows a stranger's gear and makes nobody
+  PASS  capture_zone_list
+  PASS  capture_nonplayer_nameplate_ignored
+  PASS  capture_secret_name_skipped
+  PASS  capture_seen_by_character
+  PASS  capture_handler_o1
+  PASS  capture_from_who: the row's fields, a known guildless, the who switch
+  PASS  capture_from_who: Compat.WhoInfo keeps a plain empty guild as known guildless
+  PASS  capture_world_off: the world switch stops every unit source, /who still records
+  PASS  capture_skips_self_and_far_units
+  PASS  capture_group_scan: one debounced pass over the members
+  PASS  capture_inspect_ready: the inspected unit is found by its GUID
+  PASS  capture_events_wired: the five events reach the handlers, and a stood-down addon records nothing
+  PASS  capture_prune_after_login: the stand-up runs the prune in slices
+  PASS  capture_prune_combat: the prune waits out combat, before it starts and between two slices, then goes on
+  PASS  capture_faction: a player of the other faction is recorded from no source, unless they are in your group
+  PASS  capture_faction_neutral: a player with no side of their own yet leaves nobody out
+  PASS  capture_faction_secret: a group's answer the client hides drops no member
+  PASS  keep_defaults: grouped once and contact keep, the other three rules start off
+  PASS  keep_rules: each rule keeps its own people from the prune, and off it keeps nobody
+  PASS  keep_minimums: fewer groups or sightings than it takes keep nobody
+  PASS  keep_contacted: someone reached from the recruiting view counts as contact, a passing inspect as none
+  PASS  keep_sightings_expire: a kept person keeps the summary, their single sightings go
+  PASS  keep_caps: the people cap and the nearby cap pass a kept person over
+  PASS  keep_mark: Always keep holds off the prune and Purge, comes off, and goes with Forget player
+  PASS  keep_purge: Purge leaves nobody a rule alone keeps, and with everyone nobody at all
+  PASS  keep_reasons: every reason in order, the player's own first; none for someone nothing keeps
+  PASS  keep_guilds: the guild of every character counts, an unreadable one clears nothing, leaving does
+  PASS  keep_guild_event: a change of guild is written at once, leaving one after the wait
+  PASS  keep_compat_in_guild: plain answers alone
+  PASS  keep_clean_up: the capital clean-up leaves whom a rule keeps
+  PASS  keep_other_name: a sighting under another guild shows none of the mark
+  PASS  keep_count: kept of everyone, in slices for a large store, a newer count replacing the older
+  PASS  keep_count_lost: only those the setting alone keeps and who are past Keep people for
+  PASS  keep_count_cap: over the people cap the count is what the prune takes, and says how many are the cap's
+  PASS  keep_guest: someone the store does not have is not shown as kept
+  PASS  keep_damaged: a rule's setting or a person's figures of the wrong type stop no prune
+  PASS  keep_sides_rules: a rule turned on while the other faction's clean-up waits counts
+  PASS  keep_prune_restarts: a rule turned off mid-prune lets go those the pass had already kept
+  PASS  storeclean_mixed: capital nameplates go, the rest stays and the summary follows it
+  PASS  storeclean_summary: an older first meeting and a later sighting elsewhere stand
+  PASS  storeclean_people: one with nothing left goes, one known otherwise stays
+  PASS  storeclean_store: the interned names and the roster stay right
+  PASS  storeclean_client: the capitals are this client's
+  PASS  storeclean_steps: a big store is walked a slice at a time, held by combat
+  PASS  storeclean_purged_meanwhile: a purge between two slices leaves the new history alone
+  PASS  storeclean_refused: not in combat, in test mode or with the addon off, and a stand-down drops it
+  PASS  storesides_run: whom only the other side's characters met goes, once, with their sightings
+  PASS  storesides_kept: whom a rule of Never delete keeps stays
+  PASS  storesides_alts: a second character's side finishes what the first could not tell
+  PASS  storesides_both: the Horde character's people stay, and the Alliance ones it never met too
+  PASS  storesides_wait: combat holds it, a side the client does not say starts nothing, what a unit showed outranks the race
+  PASS  groups_open_close
+  PASS  groups_places: an entry keeps the zone and the sub-zone, an old one still reads
+  PASS  groups_count
+  PASS  groups: a /reload inside the group continues the entry, a stale one closes where it was last seen
+  PASS  groups: a pass before the client has loaded the roster closes nothing
+  PASS  groups: a member still loading after a reload keeps their entry, never a second one
+  PASS  groups: a loading member with no readable GUID holds every close until the next pass
+  PASS  groups: a member's secret name is skipped, and a group-only person survives the prune
+  PASS  groups: purge and forget drop the entries
+  PASS  groups_events_wired: the roster, world and logout events, and a stood-down addon records nothing
+  PASS  contacts_whisper: both directions of a talk are one entry with a count, and no word of it is kept
+  PASS  contacts_person: someone unknown is made with who they are, and it is no sighting
+  PASS  contacts_prune: with In contact with you off, a contact lengthens nobody's stay
+  PASS  contacts_skipped: secrets, a game master, Battle.net, yourself and a stood-down addon
+  PASS  contacts_never_zone: nothing is kept in a zone never recorded, and a capital's choice leaves contacts alone
+  PASS  contacts_invites: one sent once the client says so, one received with who sent it
+  PASS  contacts_trade: a trade that opens, whoever asked
+  PASS  contacts_duels: asked by the menu or a typed name, and received
+  PASS  contacts_cap: the oldest entries go past the cap, and Purge keeps none
+  PASS  contacts_typed_duel: a name typed after /duel finds the person and changes nothing of who they are
+  PASS  contacts_noted_first: a contact dates someone who was only noted, so the prune does not take them for old
+  PASS  contacts_overlay: test mode's sample takes none of what happens meanwhile
+  PASS  contacts_other_character: what was said with an earlier one is not the new one's
+  PASS  contacts_faction: nobody of the other faction is made known by a contact, but a member of the group is
+  PASS  contacts_faction_name: a race whose token both sides share goes by its name
+  PASS  ratings_set: one to five whole stars, cleared with none, anything else refused
+  PASS  ratings_kept: a rating survives Purge and the prune, a role tag alone does neither
+  PASS  role_tags: once per role, never beside the same word, never again once removed
+  PASS  stars_row: a click rates, a click on the last star clears, a hover previews
+  PASS  compat_group: a role, a spec's role and the sort of instance, plain values only
+  PASS  groups_synced: a full pass tells who is in the group, one still loading does not
+  PASS  partyrun_complete: the client's word that the run is complete asks at once, and only once
+  PASS  partyrun_left: out of the instance for a minute after a won boss asks; a lost one or a quick return does not
+  PASS  partyrun_boss_kill: BOSS_KILL counts too, a secret answer does not, nor a boss out in the world
+  PASS  partyrun_ghost: nothing is asked of the dead, and a long corpse run is no way out
+  PASS  partyrun_group_ends: the player alone asks, once nobody is back a moment later
+  PASS  partyrun_held: combat and test mode hold the ask, their end lets it through
+  PASS  partyrun_next: another dungeon is a run of its own, the same one again only once a boss dies twice
+  PASS  partyrun_unfinished: a dungeon left with no boss dead gives its name to the group, and the next takes it over
+  PASS  partyrun_battleground: its end asks, or leaving it where the client says nothing; each match is its own
+  PASS  partyrun_settings: the switches, the kinds, the least time together, read when it asks
+  PASS  partyrun_reload: a reload keeps the start and the boss kill, and never asks again
+  PASS  partyrun_reload_over: a group that ended meanwhile is asked about after a reload, never hours later
+  PASS  partyrun_reload_held: an ask held by a fight outlives a reload in it
+  PASS  partyrun_reload_waiting: a reload on the way out, or as the group ends, loses neither ask
+  PASS  partyrun_overlay: the run is kept in the player's own root, never the sample's
+  PASS  partyrun_roles: the assigned role, else the talents when they settle it, else nothing; tagged only when asked
+  PASS  partyrun_unsettled: Feral, an even split and a hybrid's damage trees settle no role
+  PASS  partyrun_forgotten: someone forgotten meanwhile is not listed, and a group of nobody is not asked about
+  PASS  partyrun_stand_down: the addon off forgets the session, and what comes after is read afresh
+  PASS  partyrun_events: every signal is a feature event, so a client that lacks one is tolerated
+  PASS  partyrun_alt: another character has a run of its own, and neither ends nor goes on with the first one's
+  PASS  partyrun_saved_bound: every character's old entry goes at a login, and so does one with no stamp
+  PASS  partyrun_premade: a party goes on through a battleground, whoever loads in first, and each is asked about once
+  PASS  partyrun_two_ends: a match and the party that end in one look are both asked about, in order
+  PASS  partyrun_same_place: a loading screen from one copy of a dungeon into the next, never outside, is seen
+  PASS  partyrun_solo_match: a battleground with no party of one's own is asked about, and leaves nothing behind
+  PASS  partyrun_match_after_dungeon: the dungeon left for a battleground is asked about once, and is still the party's after it
+  PASS  partyrun_repairs: the only complete, after a break for repairs, is no second run
+  PASS  partyrun_turnover: whoever joined after the ask is asked about at the group's end, and nobody twice
+  PASS  partyrun_joined_between: one who joined between two dungeons is asked about with the second, or as it begins when gone
+  PASS  partyrun_held_joiners: those who joined while the ask waited are added to it, and a short group never takes its place
+  PASS  partyrun_minute_alive: the minute outside starts again when the player is back to life, not when a fight ends
+  PASS  partyrun_early_leaver: one who left during the visit that proves the reset is in the new run's list
+  PASS  partyrun_sim_logout: a logout in a simulation leaves the real run stamped, so it is never asked about days later
+  PASS  partyrun_former_member: a new group with someone who had left the old one is another run
+  PASS  partyrun_logout_loading: a logout before the first roster pass does not make an old run new
+  PASS  inspect_forget_drops_asked: Forget and Purge drop an inspect asked for, at any stage, and a new request stores
+  PASS  inspect_other_character: a sighting of another character of the same name takes the old one's inspect away
+  PASS  inspect_queue_throttle
+  PASS  inspect_skips_in_combat
+  PASS  inspect_stores_on_person
+  PASS  inspect: an auto request inside the TTL is fresh; a manual one inspects again
+  PASS  inspect: the switches, non-players, the player and a stood-down addon
+  PASS  inspect: a job whose unit cannot be inspected or left is dropped
+  PASS  inspect: no reply frees the queue after the timeout
+  PASS  inspect: someone else's inspect of a player in sight is read too
+  PASS  inspect: a secret link or level is skipped, an empty read stores nothing
+  PASS  inspect: Blizzard's inspect window holds the queue
+  PASS  inspect: target and roster events request auto inspects, combat's end resumes
+  PASS  inspect: a person met only by an inspect is kept by it through the prune
+  PASS  inspect_events_wired: the events are registered, and a stood-down addon inspects nothing
+  PASS  inspect_slots: every gear slot is an item, empty or pending; WoW Forever's ranged slot is one
+  PASS  inspect_retry: a pending slot is read again until its link loads, and only then is the inspect released
+  PASS  inspect_retry_bounded: the retries stop after about three seconds, and the partial read is tried again soon
+  PASS  inspect_retry_leaves: a target who leaves during the retries keeps what was read
+  PASS  inspect_retry_moved: the player is followed to another unit during the retries
+  PASS  inspect_retry_standdown: a stood-down addon reads no more
+  PASS  inspect_partial_keeps: a later partial read keeps a known link of the same item, and takes a changed one
+  PASS  inspect_level_only: an item level with no item anywhere is gear not loaded, never a bare player
+  PASS  inspect_link_whole: an item's enchant, gems and suffix stay in the stored link
+  PASS  inspect_hidden_item: a slot whose id is a secret holds an item, so the known link stays
+  PASS  inspect_retry_quiet: a retry that learns nothing stores nothing and tells nobody
+  PASS  inspect_partial_kept_link: a read with a slot not loaded is incomplete, even when a kept link fills it
+  PASS  inspect_extra_slots: the shirt and the tabard keep a known link and take one that loads on a retry
+  PASS  inspect_partial_carries: an incomplete read keeps the level, spec and talents it has no answer for
+  PASS  inspect_figures: our own flight stores the trees and, once the honor update has come, the PvP figures
+  PASS  inspect_figures: an honor update before INSPECT_READY counts, and one that never comes ends the hold
+  PASS  inspect_figures: another inspect over ours, or a late update of an earlier one, never lands on the wrong player
+  PASS  inspect_figures: two updates still owed are two not taken, one of them settled in an earlier flight
+  PASS  inspect_figures: two inspects of another addon owe two updates, and an old one owes none
+  PASS  inspect_figures: someone else's inspect gives its player's trees, never PvP figures
+  PASS  inspect_figures: a read without them keeps the last, and a changed specialization drops the trees
+  PASS  inspect_rating: an inspect brings the Mythic+ rating, from a unit no sighting asked
+  PASS  nearby: a nameplate is inspected when nothing waits, marked, and once inside the delay
+  PASS  nearby: ten seconds after any inspect, and behind everything queued
+  PASS  nearby: gone players are dropped, far ones wait, and the note stays small
+  PASS  nearby: never with a switch off, in combat, in an unrecorded zone, or for a creature
+  PASS  nearby: a fight parks it, and its end takes it up again
+  PASS  nearby: any other inspect clears the mark for good, also one that takes the flight over
+  PASS  nearby: Blizzard's inspect window is never taken over, and a stood-down addon notes nobody
+  PASS  nearby_cap: the prune keeps the newest inspects only the nearby pass made, and every person
+  PASS  nearby_handler_o1: a nameplate costs the same in a city of ten as in a store of twenty thousand
+  PASS  when_missing: a member too far away is looked for again until read, and then nothing is left running
+  PASS  when_spacing: the looks for a member who never comes near grow apart, one timer at a time, and end with the group
+  PASS  when_off: no timer runs with the settings off, nor in combat, and combat's end takes it up again
+  PASS  when_silent: a member whose inspect never answers is given up after a few tries
+  PASS  when_partial: a member with an item that never loads is given up by the looks, though another stays out of reach
+  PASS  when_statistics: a look asks for no statistics again of someone who did not answer
+  PASS  when_forgotten: a forgotten member is not read again by itself while the group lasts, until asked for by hand
+  PASS  when_off_queue: turning the automatic inspects off drops the members still waiting, not the one asked for by hand
+  PASS  when_target: a target too far away is looked for again, for a while and never for ever
+  PASS  when_swaps: changing targets does not put off the look for a missing member
+  PASS  when_combat: the end of a fight asks for the target and for whoever of the group is missing
+  PASS  when_ready: a ready check asks for the group, and never for a member inspected within the delay
+  PASS  when_boss: a won boss or a finished run asks for the missing ones, once out of combat; a lost one does not
+  PASS  when_level: a player whose level changed since their last inspect is not fresh any more
+  PASS  when_trade: a trade and a duel request inspect that player
+  PASS  when_wired: every trigger is registered, and a stood-down addon asks for nobody and keeps no timer
+  PASS  when_raid_city: forty in a city are read one at a time, two seconds apart, the crowd not at all
+  PASS  when_look_cost: a look at forty members who are still missing is far under a frame's work
+  PASS  when_raid_statistics: a raid read before gets its statistics one by one, everyone once, a silent one too
+  PASS  when_statistics_by_hand: the one asked for by hand is next, whatever a raid's pass puts behind
+  PASS  when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it
+  PASS  when_lookups_city: with lookups only, the group is still read in a capital and a targeted stranger is not
+  PASS  inspect_stats: asked for once the inspect is over, read when the client names the player, let go
+  PASS  inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
+  PASS  inspect_stats: the unit holds someone else by the time the answer is in: nothing lands on anyone
+  PASS  inspect_stats: anyone else's comparison ends ours, is left alone, and ours gets another turn
+  PASS  inspect_stats: our own calls are no takeover, through the hooks the client runs
+  PASS  inspect_stats: the achievement window holds everything: no start, no read, no clear
+  PASS  inspect_stats: out of combat alone, and after it the player's turn comes
+  PASS  inspect_stats: one asked for by hand goes before those who wait, and no crowd pushes them out
+  PASS  inspect_stats: no answer in time is given up, and the next player asked for
+  PASS  inspect_stats: off with its switch, and not again inside the inspect's TTL
+  PASS  inspect_stats: an inspect by hand reads them again however new they are, an automatic one does not
+  PASS  inspect_stats: a target whose gear is fresh has them read when none are stored, without another inspect
+  PASS  inspect_stats: someone read before the boss kills were gets another turn at once, and only one
+  PASS  inspect_stats: neither the switches off nor combat ask for a fresh target's
+  PASS  inspect_stats: a nearby player with fresh gear and none stored takes the nearby turn for them alone
+  PASS  inspect_stats: the boss kills are asked for by id, on Retail listed once, a few a frame
+  PASS  inspect_stats: the whole list is asked once each, no more than a step's worth a frame, in three frames at most
+  PASS  inspect_stats: a takeover in the middle of the read stores none of it
+  PASS  inspect_stats: Forget and Purge hold against an answer still on its way
+  PASS  inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
+  PASS  inspect_stats: the stand-down lets the comparison go and forgets who waited
+  PASS  inspect_stats_panel: Blizzard's comparison panel does not hear our answers, late ones neither
+  PASS  inspect_stats_panel: it hears again once someone else compares, and at a stand-down
+  PASS  inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not
+  PASS  inspect_stats_panel: one that did not listen is not made to
+  PASS  statistics_parse: counts, with any language's separators
+  PASS  statistics_parse: blanks and what is no count answer nothing
+  PASS  statistics_parse: money in coins, atlases or letters is copper
+  PASS  statistics_store: packed on the person by id, base 36, and read back
+  PASS  statistics_store: a poorer read keeps what it has no answer for, an empty one stores nothing
+  PASS  statistics_store: they go with the person: Forget, and Purge even where a note keeps someone
+  PASS  statistics_store: nobody without an inspect gets any, so a read still waiting brings nobody back
+  PASS  statistics_store: another character of the same name starts from nothing
+  PASS  statistics_store: the prune keeps a recent person and drops them with a capped nearby inspect
+  PASS  statistics_store: the size estimate counts them
+  PASS  statistics_for: sections in order, pairs on one row, blanks left out
+  PASS  statistics_summary: gold, quests and the two kill counts, and nothing the card says elsewhere
+  PASS  statistics_professions: primary and secondary apart, the highest skill first
+  PASS  statistics_for: a pair with one side blank, and amounts under a gold
+  PASS  statistics_for: boss kills by count, the boss and the place out of the client's title
+  PASS  statistics_bosses: a section for each kind of place, a place's bosses together
+  PASS  statistics_bosses: WoW Forever's dungeons by level, equal ones by name, Upper Blackrock Spire over Lower
+  PASS  statistics_bosses: a stored figure that names no place and is on no list is no boss
+  PASS  statistics_for: two statistics of one title are one boss, with the higher count
+  PASS  statistics_pve: WoW Forever's four lines, the smallest first, a 0 shown, and the most killed in the tooltip
+  PASS  statistics_pve: Retail's lines, the entered ones and this expansion's kills, each only with a figure
+  PASS  statistics_pve: the tooltip names the five most killed
+  PASS  statistics_for: nobody, nothing read, and nothing to show
+  PASS  statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it
+  PASS  statistics_ids: WoW Forever's bosses are the fixed list, and Retail's the client's own
+  PASS  statistics_pve_rev: kills never asked for are not drawn as 0
+  PASS  statistics_ids: WoW Forever alone reads the new figures, each id once
+  PASS  statistics_sheet: reputation, gear and collection, the factions of the player's own side
+  PASS  statistics_sheet: nobody met and more at a standing than met are no share
+  PASS  statistics_sheet: won and lost with their share and what else was counted
+  PASS  statistics_sheet: never played is 0 won and 0 lost with no percentage, and never read is not 0
+  PASS  statistics_cards: the new figures reach neither the cards' summary nor PvE
+  PASS  statistics_for: someone known by the window's own figures alone still has the window
+  PASS  talents_read: every rank is packed on the inspect, the layout kept once on its own grid
+  PASS  talents_read: the next of the class costs only the layout's nodes, a new build all of them again
+  PASS  talents_read: a frame's share at a time, and another's inspect in between ends it
+  PASS  talents_read: the PvP figures that come in between two frames of the ranks are kept
+  PASS  talents_read: someone forgotten while the ranks are read is not stored again
+  PASS  talents_read: a secret or a missing piece keeps the split and no node
+  PASS  talents_store: ranks outlive a read without them only while the split is the same
+  PASS  talents_store: another loadout drops the ranks kept, and ranks nobody read again keep their own date
+  PASS  talents_store: another character of the same name takes over nothing
+  PASS  talents_for: the headline, the split and every talent of each tree
+  PASS  talents_for: ranks a later layout does not hold are not known, never a talent at 0
+  PASS  query_parse_all_prefixes
+  PASS  query_roundtrip
+  PASS  planner_bisect_levels
+  PASS  planner_cut_by_reply: a level range is cut where the reply's own levels divide most evenly
+  PASS  planner_race_then_class: one level at the cap splits by race, then by class
+  PASS  planner_unknown_race: a race this client's list lacks means class first, and is then asked for by its name
+  PASS  planner_floor (Review Focus 4)
+  PASS  planner_floor: a level-60 search at the cap for every class stops and says so
+  PASS  runner_merge_dedupe
+  PASS  runner_continue_waits_for_reply
+  PASS  runner_reply_timeout (Review Focus 3)
+  PASS  runner_gap: two /who go out five seconds apart, and never from a timer
+  PASS  runner_gap_stock: the gap a player gets is five seconds
+  PASS  runner_not_complete: a part with no answer is named, also after Stop, and a retry clears it
+  PASS  query_part_words: neighbors are joined, a long list is cut, a list of searches names each
+  PASS  runner_race_unlisted: a reply with a race the client's list lacks is not turned away for it
+  PASS  runner_race_part: a reply of another race is not a race part's
+  PASS  runner_restores_who_routing: a settled query puts SetWhoToUi back where Blizzard keeps it (BetterWho#1)
+  PASS  runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)
+  PASS  runner_records_sightings
+  PASS  runner_idle: IsIdle and SearchText answer as State does, a preview included
+  PASS  runner: refuses an empty search
+  PASS  words_round_trip: a search with words reads and writes back with the words, whatever their case
+  PASS  words_fill: each word has the player's value of now, the level held between 1 and the cap
+  PASS  words_no_value: a word with nothing to fill in, or one that is not known, says so and sends nothing
+  PASS  words_typed: the box keeps the words, the /who has the values, and so has Recent
+  PASS  words_typed_who: a typed /who fills them in too, and one that cannot is not handed to the game
+  PASS  words_builder: the form holds the words, shows the values it sends and says why it cannot
+  PASS  words_saved_row: a row shows the values of now, its Run off with the reason while there is none
+  PASS  words_read_once: one paint of the page reads each of the player's values once, and the next one reads them again
+  PASS  words_two_characters: a run is compared only with a run of the same filled-in search
+  PASS  words_two_realms: the same text sent on another realm or side is another search too
+  PASS  words_builder_levels: a level box takes a level from 1 up or a level word, and names anything else
+  PASS  words_saved_before: a search saved before this compares with its last run as ever
+  PASS  defaults_first_login: a new history has the five searches, once, and one deleted stays away
+  PASS  defaults_upgrade: a list saved by the version before keeps its searches, order, names and ids
+  PASS  defaults_run: the five send what they say, the guild's from the guild list, two of them for the guildless
+  PASS  guildroster_compat: a member online is a /who row with no race, and a secret one is said to be unread
+  PASS  guildroster_covers: only one's own guild by its exact name, with levels or a class besides
+  PASS  guildroster_search: the list is asked for, shown when it comes, and each member online is a sighting
+  PASS  guildroster_off: with the /who capture off the list is shown and nobody is recorded
+  PASS  guildroster_lost: a list that does not come offers /who, sent by a click
+  PASS  guildroster_secret: a list with a member that cannot be read is never called everyone
+  PASS  guildroster_more: an update that says the client may ask again asks, and counts when no other follows
+  PASS  guildroster_stop: Stop and Clear let go of the list
+  PASS  guildroster_event: the update is one of the addon's feature events
+  PASS  whohook_replace_on: a typed /who runs Better Who's search, keeps Blizzard's list shut and its chat lines quiet
+  PASS  whohook_replace_off_passthrough: with Replace /who output off, the typed /who goes to the game as typed, with no Blizzard Lua run under Better Who
+  PASS  whohook: the typed /who is wrapped only once Replace /who output is on with the addon up
+  PASS  whohook_whoframe_opens_alongside: the Who list opened by hand opens Better Who docked beside it
+  PASS  whohook: an already open Better Who is left where it is
+  PASS  whohook: the Who list loaded after login is hooked on its ADDON_LOADED
+  PASS  whohook: Compat's /who seams answer nothing without Blizzard's side
+  PASS  whohook: Compat takes a chat filter out by the client's call, its older one, or says it cannot
+  PASS  whohook: on a client that cannot take the filter out it is added once, and passes every line while off
+  PASS  hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the full card
+  PASS  hooks_shiftclick_chat_reply_recorded: the game's /who reply printed in chat refreshes the clicked person (M3 review)
+  PASS  hooks_open_ends_test_mode: a real player clicked in chat shows their own record, not "never seen"
+  PASS  hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone
+  PASS  hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better Who entry
+  PASS  hooks_applicant_retail_only: a look-up button on each Group Finder applicant, on Retail only
+  PASS  hooks_setting_off: each hook stays out of the way with its setting off, and all while stood down
+  PASS  hooks: Popup absent, a hook opens the main window instead
+  PASS  hooks: Compat's hook seams answer nothing without Blizzard's side
+  PASS  slash: every entry is a positional triple
+  PASS  slash: the reserved verbs are all present, `skin` directly after `config`
+  PASS  slash: /bwho lock and /bwho unlock write `locked` through the seam and echo it
+  PASS  slash: /bwho test flips test mode, and again turns it off
+  PASS  slash: the stub's one library string is pinned to the live major
+  PASS  slash: the stub's capture line comes out of the locale table
+  PASS  slash: on a library-absent load, /bwho enable still lands through writeThrough
+  PASS  slash_bw_claim_free: with /bw free, /bw, /bwho and /betterwho all reach the dispatcher
+  PASS  slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
+  PASS  slash: the /bw check reads the client's hash cache and any alias case
+  PASS  tip_hover: Attach shows the title and the text on hover, reads a function each time, and hides its own
+  PASS  tip_placement: a chrome control's tooltip is asked above it, a body one's beside the window
+  PASS  ui_button_tone: Continue and Stop are a see-through wash with a colored edge and a readable label, on every skin
+  PASS  ui_button_icon: an icon button shows its icon, smaller than the button
+  PASS  ui_button_primary: the next step wears the skin's own primary button
+  PASS  ui_checkbox: a box and a label with no backdrop, painted by SetChecked and clicked anywhere
+  PASS  ui_list_row: the picked row has a black ground and an accent outline, and a pooled row loses them
+  PASS  ui_list_row_pixel: the picked row's four edges are one screen pixel at any scale, and follow a new scale
+  PASS  ui_rule_scale: a new window scale sizes every section line again, with no repaint of its own
+  PASS  ui_picktext: an empty pane's line is centered and muted
+  PASS  ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
+  PASS  tip_style_degraded: without the library the client's own tooltip has the same lines
+  PASS  window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
+  PASS  window: the layers table has the standard's keys, each with its one strata (frame-layering-§1)
+  PASS  window: every strata and level is read from the layers table (frame-layering-§5)
+  PASS  window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
+  PASS  window: the lock mark writes `locked` through the seam, and the lock holds the drag
+  PASS  window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
+  PASS  window: a title-bar drag's end stores the drop point, and Reset position clears it
+  PASS  window: a locked window does not start a drag
+  PASS  window: test mode opens the window with the strip, and off takes both down
+  PASS  window: combat ends test mode (preview-mode)
+  PASS  window: test mode refuses to start in combat
+  PASS  window: Master scale and opacity reach the window
+  PASS  window: the sim strip docks under the title bar while a simulation is active, and hides after
+  PASS  window: the fold collapses the body and a second toggle restores it
+  PASS  window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
+  PASS  window: it opens at 1200 x 660, cut to the screen at the window's scale, and the cut is never stored
+  PASS  window: docked beside the Who list it opens no wider than the room right of it, and stores nothing
+  PASS  window: with less room beside the Who list than its least width it opens at its own place, uncut
+  PASS  window: folded while docked and closed, the next opening away from the list has its full width back
+  PASS  window: a resize keeps the larger stored size of the axis it did not move
+  PASS  window: it never gets smaller than 1200 x 660, and a smaller screen lowers the grip's bounds, never the stored size
+  PASS  window: Reset position and a profile reset open at the new default size
+  PASS  mainwindow_tabs_order: the strip is Search, Guilds, History, Insights, left to right
+  PASS  mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
+  PASS  mainwindow_open_tab_remembered: Open(tab) selects the tab, stores it and the next open keeps it
+  PASS  mainwindow_tab_click: clicking a tab selects it
+  PASS  mainwindow_lazy_build: a registered tab body is built once, on its first show, and refreshed on each paint
+  PASS  mainwindow_showcard: ShowCard opens the window and hands the key to the card host
+  PASS  mainwindow_card_placeholder: with no card picked the right pane says how to pick one
+  PASS  mainwindow_tab_clears_card: picking a tab, another or the same, drops the card for the pick text
+  PASS  mainwindow_pick: the empty right pane shows the tab's own pick text, centered
+  PASS  mainwindow_detail_clear: leaving a tab drops what was selected in it, re-picking it does not
+  PASS  mainwindow_detail_has: a detail with nothing to show leaves the right pane to the pick text
+  PASS  mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on History
+  PASS  splitpane_wide: the left pane spans the host while wide and stops at the right pane otherwise
+  PASS  mainwindow_tab_strip: no line under the tabs, and each tab says what it is for
+  PASS  mainwindow_card_follows_person_updated: the shown card repaints on its person's message only
+  PASS  mainwindow_toggle: Toggle opens a closed window and closes an open one
+  PASS  mainwindow_stood_down: Open and ShowCard refuse while the addon is stood down
+  PASS  mainwindow_fold: the fold hides the tabs and the panes and the expand brings them back
+  PASS  mainwindow_fold_opens: a card, and a search's tab, open a folded window; a plain open leaves it folded
+  PASS  splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
+  PASS  mainwindow: the typed /who's window opens on the Search tab
+  PASS  whoquery_words: a query reads in words, and terms that differ in one field read as one
+  PASS  builder_fields: every field writes its part of the live line, and the levels go in order
+  PASS  builder_opens_filled: from the Search tab's box, and Search sends from the press and closes
+  PASS  builder_keys: Enter searches, Tab walks the boxes, Escape closes this window alone
+  PASS  builder_over_modal: opening it closes a window over the cards, so Escape still closes it alone
+  PASS  builder_my_level: five levels either side, within 1 and the cap
+  PASS  builder_suggestions: guilds and zones the store knows, by start then by how many, and Enter picks without searching
+  PASS  builder_tab_keeps_text: Tab leaves a part of a name as typed, and takes only a suggestion marked with the arrows
+  PASS  builder_save: Save asks for the name in the same window, then keeps the search
+  PASS  builder_edit: a saved search is edited in place; a new name alone keeps its last run
+  PASS  builder_start: what it was handed goes before the saved search's own, and the first box takes the focus
+  PASS  builder_test_mode: it closes when test mode comes or goes, and never writes to the other world's searches
+  PASS  builder_edit_terms: a search of several terms is edited as text and loses none
+  PASS  builder_closes: with a tab pick, the window's body hidden, and the stand-down; it never opens while off
+  PASS  builder_tips: every control says what it does
+  PASS  builder_title: the bare name, then what the window is for
+  PASS  builder_layer: toplevel and clamped at the modal tier, a question asked before it kept over it, the close mark alone in the shared strip
+  PASS  builder_deleted_under_it: the saved search it edits deleted meanwhile closes it; another one's deletion does not
+  PASS  builder_pick_stays_shut: a picked suggestion's list does not open again until the player types
+  PASS  start_page: the saved searches in words with what changed, and the recent ones
+  PASS  start_page_run: a row's Run sends inside the click, and the results take the page's place
+  PASS  start_page_back: Enter on an empty box or its clear mark goes back, never while a search runs
+  PASS  search_box_follows: a search started from a row or the builder is the box's text, whatever it held
+  PASS  start_page_test_mode: going back from the sample search leaves the runner's own alone
+  PASS  start_page_in_flight: a saved search run over one in flight replaces it, and stamps only itself
+  PASS  recent_searches: newest first, each text once, ten at most, only for a search that started
+  PASS  box_after_test_mode: the sample search's text goes with the sample, and what the player typed stays
+  PASS  start_page_one_build: both tables have the same columns, widths and buttons
+  PASS  start_page_buttons: Edit and remove on a saved row, Save and remove on a recent one, Clear all asks
+  PASS  recent_searches_found: a search leaves how many it found when it is done, and a plus when there were more
+  PASS  search_clear: Clear stops the search, empties the box and shows the start page, from anywhere
+  PASS  recent_searches_purged: Purge history empties the table on show; the saved searches stay
+  PASS  recent_searches_test_mode: a search over the sample world is noted nowhere
+  PASS  search_next_step: Search is primary while idle or with other text; Save needs something to save
+  PASS  start_page_room: ten saved searches show whatever Recent holds, which keeps three rows; the saved give way first
+  PASS  search_filters_go: another search, from any way in, starts with no filters, and Save keeps none
+  PASS  search_box_typed_twice: the text run before another search is that search's no more
+  PASS  search_box_sample: test mode's sample search leaves the box with it, a typed text stays
+  PASS  search_over_sample: Search on the sample's own text, the box focused, leaves the text that ran
+  PASS  search_draft_test_mode: text typed over a search in hand outlasts test mode, the sample's does not
+  PASS  search_continue_test_mode: Search still continues a split search, and Save keeps its filters, after test mode
+  PASS  start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
+  PASS  searchtab_filters_local: the filters narrow the results without a new /who
+  PASS  searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
+  PASS  searchtab_old_sort: a sort kept on a column that is gone opens by name, A to Z
+  PASS  searchtab_countdown: Continue counts down each second, lights up at 0 and is what sends
+  PASS  searchtab_countdown_held: a new search inside the gap waits on Continue
+  PASS  searchtab_countdown_stops: Stop, Clear, a finished search, another tab and a shut window end it
+  PASS  searchtab_countdown_disabled: turning the addon off ends the countdown and the wait for the guild list
+  PASS  searchtab_standdown_missing: a search the addon's turning off cut short says what is missing
+  PASS  searchtab_line_room: the line takes the hidden buttons' room, and its tooltip has it whole
+  PASS  searchtab_try_again: an unanswered part says which, and the button says Try again
+  PASS  searchtab_guild_list: the button offers /who when one's guild list did not come
+  PASS  searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it
+  PASS  searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply
+  PASS  searchtab_seen_info: Seen is the lifetime count or new, Info an eye, and both filter
+  PASS  searchtab_name_width: Name is as wide as its names and no wider, the rest to Guild and Zone
+  PASS  searchtab_picked: the picked row wears the black ground and outline
+  PASS  searchtab: a row click shows that person's card
+  PASS  searchtab_colors: a name wears its class's color, and every header says what its column is
+  PASS  searchtab_filter_menu: guilds and zones open by letter once long, and a class wears its color
+  PASS  searchtab_bar_room: the search box keeps its room at every window size, the buttons on a second row when they must
+  PASS  searchtab: an empty box searches nothing and shows the start page
+  PASS  searchtab_filters_test_mode: the real search's filters come back when test mode ends, never on another search
+  PASS  searchtab_paint_state: one paint builds the runner's state once, on the start page and over results
+  PASS  card_hides_empty_sections: a section with no data is left out, the rest keep the spec's order
+  PASS  card_raiderio_absent_hidden: Raider.IO shows only when the addon is loaded, on Retail
+  PASS  card_new_to_you_tag: New to you marks a person with no history before today
+  PASS  card_grouped_tag: Grouped N×, its tooltip with when and where last, from Better Who's own group record
+  PASS  card_interactions_and_whereabouts: the interactions list groups and contacts, newest first; Whereabouts reads the history
+  PASS  card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
+  PASS  card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
+  PASS  card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm
+  PASS  card_note_draft_follows_its_person: a focused draft is saved to its own person, never the next
+  PASS  card_forget_with_a_focused_note: Forget never brings the person back through the note
+  PASS  card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
+  PASS  card_rescan: Rescan inspects the person by hand, and says why when it cannot or must wait
+  PASS  card_actions_wrap: buttons with no room left go on a second line, and the row grows by it
+  PASS  card_age_text: ages read now, minutes, hours, days, months
+  PASS  card_stats: seen, last seen, known for and item level, an unknown figure left out
+  PASS  card_known_for: a first date that came from a contact says met, and no level of a later day
+  PASS  card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending
+  PASS  card_gear_old_inspect: an inspect stored before the slot states draws its items and calls nothing empty
+  PASS  card_header: the class mark, and no specialization in brackets when it is the class's name
+  PASS  card_tags_row: a click on the player's own tag removes it, on the others nothing
+  PASS  card_controls_tip: every control of the window card has a tooltip, and Whisper is its primary button
+  PASS  card_goes: a detail or a wide tab in its place saves the note draft and shuts the tag line
+  PASS  card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole
+  PASS  card_forget_test_mode: the Forget question goes when test mode comes or goes, and its Yes never reaches the other world
+  PASS  card_title: the name wears its title where it fits, the plain name where not, and the tooltip has all of it
+  PASS  card_faction: the header's tooltip names the faction only when it is not the player's own
+  PASS  card_talents: the split over a row a tree, each with its points and its share of them
+  PASS  card_talents_copy: an inspect with only the loadout string still offers its copy where the game can import one
+  PASS  card_pvp: the honor or the rank, the kills and the ratings there are
+  PASS  card_older_figures: talents and PvP figures kept from an older inspect say when they were read
+  PASS  card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO has no score
+  PASS  card_least_width: at the card's least width the talent rows, the header and the copy button stay inside
+  PASS  card_interactions: three at most, the counts and See all; none says so with no button
+  PASS  card_links: Whereabouts' See all needs a sighting, and no link has a line under it
+  PASS  card_statistics: the summary lines between Talents and PvP, and nothing read hides the section
+  PASS  card_pve: its own section between Statistics and PvP on both cards, gone with no figure
+  PASS  card_professions: a row each over Statistics on both cards, the primary ones first, gone with none
+  PASS  card_pvp_statistics: battlegrounds in PvP, and the honorable kills once, the inspect's first
+  PASS  card_talents_reader: NS.Talents' split and trees come first, and give See talents
+  PASS  card_header_top: the class mark's top is level with the top of the name's capitals
+  PASS  card_header_stays: the colored band stands over the scrolling part, which starts under it
+  PASS  card_pop_out: the header's button opens the popup for the same person
+  PASS  card_stars: a click in the header rates at once and repaints, on the last star it clears
+  PASS  card_stars_note: rating someone leaves the note being typed alone
+  PASS  card_stars_height: the header holds the stars under the guild, or in its place with none, and never cuts the mark
+  PASS  card_role_tag: an automatic tag says where it came from and that it stays off, a typed one keeps its words
+  PASS  popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
+  PASS  popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
+  PASS  popup_height: the popup's height follows its content
+  PASS  popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
+  PASS  popup_note: the note is typed in the popup, saved as the card saves it, and never painted over
+  PASS  popup_forget: Forget with a draft in the popup's note never brings the person back
+  PASS  popup_place: every card opens at the screen's center, wherever the last one was dragged
+  PASS  popup_front: a card is brought in front of the windows of its layer each time it is asked for
+  PASS  popup_inspects: opening it asks for an inspect of a unit the client can inspect, once per opening
+  PASS  popup_open_in_main: Open in History shows the player in the main window and closes the card
+  PASS  popup_more: More opens the window card's menu, and a stranger's has only what can be done to a name
+  PASS  popup_kept: a lock by the stars says every reason, and Always keep in the menu puts it on and off
+  PASS  popup_reused: one popup frame, the next Show takes it over
+  PASS  popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
+  PASS  popup_reset_position: Master controls' Reset position puts an open popup back at the screen's center
+  PASS  popup_open_full: Open in History shows the card over a folded window and an open search builder
+  PASS  popup_same_sections: both cards show the same sections, in the same order down each column
+  PASS  popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
+  PASS  popup_header_stays: on a screen too small for the full card its band stands and the rest scrolls
+  PASS  popup_stars: the popup's header rates too, a stranger and all, and both cards follow
+  PASS  popup_guild: the guild's name in a card's header opens the window on that guild
+  PASS  fullcard_two_columns: rows of two blocks, each row level at its top, the gear, the note and the buttons across
+  PASS  fullcard_places: an inspected player's blocks keep their places, an empty one saying nothing is known
+  PASS  fullcard_no_gear: an inspect that read no gear keeps the gear's place too
+  PASS  fullcard_long_block: more than a block's place holds moves the next row down and overlaps nothing
+  PASS  fullcard_not_inspected: only the blocks with something, each across; a stranger's stays narrow
+  PASS  fullcard_lone_block: a row with one block has it across the card
+  PASS  fullcard_widens_on_screen: one that grows wide at the screen's right edge is moved back onto it
+  PASS  fullcard_opens_places: one whose places open as the inspect lands is placed again for its new height
+  PASS  fullcard_drag: one that widens while it is dragged is left under the cursor
+  PASS  fullcard_history_pane: the card in the window stays one column
+  PASS  fullcard_open_history: Open in History shows the player on the History tab from any tab
+  PASS  profession_ranks: a skill's rank by its number, at and past every step, on WoW Forever alone
+  PASS  profession_icons: every profession the client has draws the client's own icon
+  PASS  profession_rows: icon, name, rank and skill on both cards, the learned ones alone
+  PASS  bar_rows: capitals level with the icon's top, the bar 2 high and level with its foot, uncut
+  PASS  bar_rows_pixels: a bar is a whole number of screen pixels at any scale, never none
+  PASS  bar_rows_new_scale: a bar painted before its window took its scale is sized again as it is shown
+  PASS  section_line: one screen pixel at any scale, on the pixel grid, in every section and after a new scale
+  PASS  profession_none: with no profession learned the window's card leaves the section out, the full card says so
+  PASS  modal_open_close: they open for one person, one at a time, over both cards
+  PASS  modal_escape: Escape closes the window over the cards alone, and the next one what is under it
+  PASS  modal_first_popup: a popup built while one is open closes it, so Escape never takes both
+  PASS  modal_first_window: the main window built while one is open closes it, so Escape never takes both
+  PASS  modal_owner: each goes with the card it was opened from, and stays when the other one closes
+  PASS  modal_owner_fold: folding the window closes the one its card opened; its filters keep the owner, another card's link moves it
+  PASS  modal_follows: a change to its person repaints it, nobody else's does, and a forgotten person closes it
+  PASS  modal_stand_down: it comes down with the addon, and does not open while it is down
+  PASS  interactions_rows: newest first with date, place and details, an older entry with a dash
+  PASS  interactions_filter: each choice lists its own with its count, Seen is never under All, another person starts at All
+  PASS  whereabouts_rows: every kept sighting newest first, its level where it changed, and since when
+  PASS  talentwindow_grid: the trees side by side, each talent in its place with its rank and tooltip
+  PASS  talentwindow_fit: Retail's wide trees keep a readable cell and every talent inside its tree
+  PASS  talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
+  PASS  statswindow_sections: three columns of the sections there are, dungeon and raid bosses with their place and count
+  PASS  statswindow_sheet: reputation and collection on the left, duels and battlegrounds in the middle, a bar for the share won
+  PASS  statswindow_screen: a screen too narrow or too low for it draws it smaller, whole
+  PASS  facts_rank: the color is the share of the inspected players of the same level who are lower
+  PASS  facts_rank: white with fewer than 20 of the level, and until the counts are there
+  PASS  facts_counts: a hover never walks everyone; one who changes is counted again, one forgotten goes
+  PASS  facts_order: the counts are right before anyone hears of a change, and a walk begun on it is finished
+  PASS  facts_gaps: a stored inspect whose level is no number has no enchants checked, and no error
+  PASS  facts_counts: another world's counts never answer, and their arrival is told
+  PASS  facts_counts: stood down they are dropped, and nothing is walked
+  PASS  facts_against: their item level against the one you wear, and nothing without either
+  PASS  facts_gaps: empty slots, and items without an enchant in slots that can have one
+  PASS  facts_gaps: a missing enchant counts at the level cap alone, by the level they had at the inspect
+  PASS  facts_gaps: the hands go by what they hold
+  PASS  facts_gaps: an inspect from before the slots were kept says nothing
+  PASS  facts_left: the guild before the present one, and none for who never changed
+  PASS  facts_former: another character of the name has only their own past
+  PASS  facts_levels: the levels gained since you met, and over how long
+  PASS  facts_history: known since, groups and whispers
+  PASS  facts_here: the bosses of the place you are in they have killed, where the client is sure of them
+  PASS  facts_places: every boss the client counts belongs to one place, and none to two
+  PASS  facts_compat: the item's kind and your item level, plain or nothing
+  PASS  cardfacts_ilvl: the figure in its rank's color, and what it is against yours under it
+  PASS  cardfacts_ilvl: lower than yours, the same, and nothing where yours is not known
+  PASS  cardfacts_ilvl: white with few to compare with, which the tooltip says once they are counted
+  PASS  cardfacts_gear: the heading counts the gaps, a red dashed edge and an orange dot mark them
+  PASS  cardfacts_gear: nothing missing leaves the heading and the icons as they were
+  PASS  cardfacts_gear: the item's tooltip says it is not enchanted, and the gear window has the same gaps
+  PASS  cardfacts_guild: how many of its members you have met, beside its name
+  PASS  cardfacts_left: the guild they left stands under the one they are in, once
+  PASS  cardfacts_left: a card painted after it has the line's color back
+  PASS  cardfacts_here: the bosses of the place you are in come first in PvE, only while you are in it
+  PASS  cardfacts_history: your past with them in one line over the interactions
+  PASS  cardfacts_history: someone met today has no line and no room for one
+  PASS  cardfacts_repaint: an open card takes the counts as they arrive, and the place as you enter or leave it
+  PASS  cardfacts_testmode: the sample people show each of it, and each of it missing
+  PASS  gearwindow_slots: every slot in the place the game's window gives it, with its item's name, slot and level
+  PASS  gearwindow_header: who it is, as the card's header has them, and the figures with a tooltip each
+  PASS  gearwindow_words: a slot's three lines stand apart, on the right as on the left
+  PASS  gearwindow_enchant: the enchant by name, and Not enchanted where one is missing
+  PASS  gearwindow_ranks: a slot's level in the color of its rank among that slot of the players inspected at the level
+  PASS  gearwindow_ranks_late: items the client does not hold are asked for, and the colors come when they are there
+  PASS  gearwindow_ranks_many: more items than one look asks for: the looks go on until each was, and the last ones count
+  PASS  gearwindow_reused: a row's rank line is never the last person's, and a stand-down forgets a look under way
+  PASS  gearwindow_shown_late: a client that draws nothing on a hidden frame gets the picture as the window shows
+  PASS  gearwindow_own: someone who is not there: the player's own character in their items, and it says so
+  PASS  gearwindow_near: while the client draws them the picture is them, and it follows the target
+  PASS  gearwindow_kept: a picture of them outlives the window, where the client keeps it, and no other person gets it
+  PASS  gearwindow_away: another race is drawn on the player's character, never by a bare race body
+  PASS  gearwindow_view: the picture turns, moves and zooms by the mouse and by buttons, and goes back
+  PASS  gearwindow_late: an item the client does not hold is asked for, and put on when it comes
+  PASS  gearwindow_no_model: without a model the window has the level and the date, and says nothing of a picture
+  PASS  gearwindow_link: See gear on both cards opens it for stored gear, in combat too, and it goes with its card
+  PASS  gearwindow_worlds: test mode's sample wears it on the player's character, and a simulation never draws a stranger
+  PASS  gearwindow_never_the_games: no file calls the game's inspect or talent window, or opens a panel of the game's
+  PASS  everytip: no figure, line, heading's note or age on the cards and in their windows is without a tooltip
+  PASS  everytip: a line says its whole value, a figure its name, and neither shows color codes as words
+  PASS  talentlink_text: with a build kept, See talents is the game's own link to it, on both cards
+  PASS  talentlink_click: no code of the addon is on the link's click, and nothing is written on its frame
+  PASS  talentlink_hover: the link lights up and says what it does, in place of the template's own tooltip
+  PASS  talentlink_fallback: without a build the game would open, the words are the button to Better Who's own window
+  PASS  talentlink_patched: a build saved before a patch changed its trees, or cut short, is not the game's to open
+  PASS  talentlink_no_template: a client without the template keeps the button, and is asked once
+  PASS  talentlink_older: a build older than the trees on the card is not the one opened
+  PASS  talentlink_combat: a fight puts the button there and its end the link, on a card already open
+  PASS  talentlink_keeps_open: the game's talent window opens beside our windows, and they are Escape's again once it closes
+  PASS  talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down
+  PASS  unittip_known: every line in the mockup's order, under a spacer
+  PASS  unittip_now: someone met just now has the lines there are, and no Last seen
+  PASS  unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out
+  PASS  unittip_inspect_new: a new player's gear shows as soon as it is read, whoever asked for it
+  PASS  unittip_late: an inspect that lands while the tooltip is up adds its lines, without filling it again
+  PASS  unittip_late: not in combat, not for another's tooltip or an item's, nor once the mouse has left
+  PASS  unittip_refilled: a tooltip filled again has the block again, told by the client or not
+  PASS  unittip_stand_together: no Last seen while they keep being seen, then the time before
+  PASS  unittip_plate_reload: a nameplate up for long before a /reload is still the same encounter
+  PASS  unittip_purged_name: after a purge the new bearer of a noted name has only what is theirs
+  PASS  unittip_who_row: a /who row is no meeting, and does not start or stretch one
+  PASS  unittip_plate: a nameplate that stays up is standing together, unhovered
+  PASS  unittip_forgotten: forgetting someone forgets the encounter too
+  PASS  unittip_name_taken: another character of the name never wears the earlier one's words
+  PASS  unittip_name_back: a note or a tag speaks for the new one, the earlier one coming back is known at once
+  PASS  unittip_switches: each line has its switch, and with nothing left there is no header
+  PASS  unittip_nothing: every line of someone only just seen has nothing to show
+  PASS  unittip_class: icon, class color and build on the left, the item level in its rank color on the right
+  PASS  unittip_class: talents read a day or more before the gear say when, and a build alone stands
+  PASS  unittip_bosses: the raids of every size in one line, and one a size for who wants them
+  PASS  unittip_lines: each of the other lines, as the mockup has them
+  PASS  unittip_guildmet: nothing about a guild they are the only one you met of
+  PASS  unittip_here: the bosses of the place you are in, made again when you enter another
+  PASS  unittip_order: the player's own order inside each section, the sections always General, PvE, PvP, Social
+  PASS  unittip_shift: lines that wait for Shift are counted, and a press shows them
+  PASS  unittip_late_section: a late line of another section brings its heading, one of the same section does not
+  PASS  unittip_late_gap: a line that comes under the stars alone brings the header's gap with it
+  PASS  unittip_header: the one header of our tooltip blocks opens it, the stars at its right, nothing made for it
+  PASS  tiplines: every line has a section, and the catalog lists them General, PvE, PvP, Social
+  PASS  unittip_labels: a label is the client's true gray, its value the skin's
+  PASS  tiplines: the stored order and choices, laid over the catalog
+  PASS  tiplines: a drag and a choice are one write each, and a line this client lacks keeps its neighbor
+  PASS  unittip_note_cut: a long note is cut by letters, never inside one
+  PASS  unittip_combat: combat shows it unless its switch is off
+  PASS  unittip_who: secrets, creatures, the player and another character of the name get no block
+  PASS  unittip_secret: an unreadable name and GUID is no block and no error, a name that may be read is enough
+  PASS  unittip_name: someone known from /who alone is found by name
+  PASS  unittip_kept: a repeat hover reads no history; a change, the settings and a minute make the lines again
+  PASS  unittip_once: a second fill call without a clear adds nothing, and nothing is written
+  PASS  unittip_modifier: the key it waits for, and a press or release fills the tooltip again
+  PASS  unittip_hook: a post call where the client has them, else the script, never both, only GameTooltip
+  PASS  unittip_no_library: without LibKa0s-TooltipBlock-1.0 there is no block and no error
+  PASS  unittip_raiderio: Raider.IO's score on Retail, where that addon answers
+  PASS  unittip_perf: the block's fill is noted while a capture is on
+  PASS  unittip_sim: the group scenario ends on the tooltip of someone grouped with
+  PASS  unittip_sim: the town's crowd ends on the tooltip of someone met and inspected just now
+  PASS  summary_rows: the header's figures, and one row a member, unrated first and then by name
+  PASS  summary_ordinals: the count of groups reads as English does
+  PASS  summary_stars: a star rates at once and the row stays where it is
+  PASS  summary_tags: a tag is added on the row and removed by its chip, a role's tag says where it is from
+  PASS  summary_tags_cut: more tags than the line holds end in a chip that counts the rest
+  PASS  summary_note: Enter, leaving the box and closing the window each save it
+  PASS  summary_forty: a raid opens in four rows, scrolls, and no draft crosses to the next person
+  PASS  summary_forgotten: someone forgotten drops out, the last one closes the window
+  PASS  summary_card: a name opens the full card, above the summary
+  PASS  summary_ask: the window by default, or a notice whose click opens it
+  PASS  summary_verb: /bwho party opens the last one again, or says there is none
+  PASS  summary_test_mode: test mode shows a sample group, and what is given there goes with it
+  PASS  summary_place: the center until it is dragged, then the drop, until Reset position
+  PASS  summary_escape: Escape closes it, and a window over the cards takes its place there
+  PASS  summary_stand_down: the addon off closes it and refuses another
+  PASS  summary_scroll_one: a tag being typed survives a scroll by one row, down and up
+  PASS  summary_forgotten_above: a tag being typed survives when someone listed above is forgotten
+  PASS  summary_tag_close: a typed tag is added when the window closes, Escape hides it or another summary opens
+  PASS  summary_tag_scrolled: a tag typed on a row scrolled away is added at Close too
+  PASS  summary_tag_world: a tag typed as test mode starts goes to the real person
+  PASS  summary_ask_waits: an automatic summary waits until the open one is closed
+  PASS  summary_ask_waits_world: one that waits is kept through test mode and dropped with nobody left
+  PASS  summary_logout: what is typed is saved at a logout or a /reload
+  PASS  summary_modal_stays: the first automatic summary leaves a window over the cards open
+  PASS  summary_notice_world: the notice goes when test mode or a simulation starts or stops
+  PASS  endtoend_nameplate: a nameplate alone puts the title and the guild rank on both cards
+  PASS  endtoend_target: a target is inspected and both cards show the talents, and the PvP figures
+  PASS  endtoend_faction: the other faction's player is not recorded, inspected by hand or not
+  PASS  endtoend_faction_asked: no inspect is sent for the other faction, known from before or not
+  PASS  endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect
+  PASS  endtoend_nearby: a player only ever seen on a nameplate gets a window card from the nearby pass
+  PASS  endtoend_two_inspects: two inspects one after the other keep each player's figures their own
+  PASS  endtoend_everywhere: one inspect reaches both cards, their windows and History's tooltip
+  PASS  endtoend_contact: a whisper, a trade and a group reach the card and the Interactions window with their place
+  PASS  endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates
+  PASS  lettermenu_flat: up to 20 options stay plain rows, in case-insensitive order
+  PASS  lettermenu_groups: neighbors share a group up to 12 names, a letter with more stays alone
+  PASS  lettermenu_odd_first_letters: digits, symbols, accents and other alphabets are never lost
+  PASS  lettermenu_marks_selection: the group on the way to the picked option is ticked, alone
+  PASS  lettermenu_split: a letter that outruns the screen splits by its next letters
+  PASS  lettermenu_split_deep: shared beginnings, one alphabet, thousands of names and twins all fit
+  PASS  filterbar_letters: guild and zone open by letter once long; Any and No guild stay on top
+  PASS  filterbar_class_colors: class rows, and Seen by rows where the character's class is known
+  PASS  filterbar_in_force: a dimension or date in force is outlined in the accent, its value in class color
+  PASS  filterbar_seen_info: fixed menus, whatever is stored; outlined in force and gone with Clear
+  PASS  filterbar_tips: every control says what it does, a filter with its whole value as the title
+  PASS  filterbar_rating: any, five stars, four to one and up, not rated; the words on the button
+  PASS  history_filter_each_dimension: every filter keeps players at their newest match, last seen first
+  PASS  history_one_row_a_player: at the newest sighting that matches, under every grouping and a stepped walk
+  PASS  history_seen_and_info: both filter and sort, and an old saved view opens without them
+  PASS  history_rating: filters by that many stars or more, sorts the most first and the unrated last either way
+  PASS  history_rating_cell: the stars in their own column at the least window size, none left on a pooled row
+  PASS  history_insights_every_sighting: Insights still counts every sighting, its seen and info filters too
+  PASS  history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
+  PASS  history_save_reset_clear: Loot History's semantics, only a saved view survives
+  PASS  history_export_csv: Current view and All data, the History columns
+  PASS  history: the level-up mark is read before the filters
+  PASS  history: the sort turns round and keeps blanks last
+  PASS  history_old_sort_opens: a saved view sorted by a column that is gone opens on the one that took it in
+  PASS  history_columns: one time column, the sub-zone is in Zone, every head says what it is
+  PASS  history_wide_columns: Source and Seen by join when there is room, and the tooltip says them either way
+  PASS  history_column_layout: the columns fill any width with no gap larger than another
+  PASS  history_info: an eye for an inspected player, what is known in the tooltip, and none left on a pooled row
+  PASS  history_picked_row: the picked player's row is marked, a group head on the same pooled row is not
+  PASS  history_widths: at the default window size nothing common is cut
+  PASS  history_row_paint: names in class colors, the sub-zone muted, every cell in full in the tooltip
+  PASS  history: the row menu opens the card, whispers, deletes a sighting and forgets
+  PASS  history: the footer says shown of total, players, the database size and the retention
+  PASS  history: a store change is read again on show, at most once every RELOAD_S
+  PASS  history_reread_interval_scales: a slow read waits longer before the next stale re-read
+  PASS  history: a large store is gathered a step at a time
+  PASS  store: Walker steps through every sighting; DeleteSighting drops one
+  PASS  history: NewOrder sorts a step at a time, in the order HV.Order promises
+  PASS  history: NewItems groups a step at a time, the same items HV.Items answers
+  PASS  store: StatsWalker sizes the store a step at a time, as Stats does
+  PASS  history: a re-read lands in steps: no frame sorts, groups or sizes the whole store
+  PASS  history: a sort or a fold re-orders in steps; the rows on show stay until it lands
+  PASS  history: All data's export sorts a step at a time
+  PASS  insights_tiles: sightings, players, guilds, new this week, inspected, grouped with, busiest hour, most seen
+  PASS  insights_by_class_level_zone_guild_source: each section's rows, largest first
+  PASS  insights_heatmap_buckets: weekday by hour, Monday first, and the shades
+  PASS  insights_heatmap_colors_drawn: green for the least, red for the most, an empty hour neutral, a skin switch too
+  PASS  insights_bar_colors: white labels; a level band and a source keep their color whatever their rank
+  PASS  insights_level_slots: every band of the level cap has a palette place of its own
+  PASS  insights_groups: the most grouped players and guilds, ten at most, following the filters
+  PASS  insights_race_days_by: races, new players a day over two weeks, and sightings by your character
+  PASS  insights_trees: what the inspected play, the most spent tree on WoW Forever and the spec on Retail
+  PASS  insights_empty_sections: a section with no data keeps its heading over a muted line
+  PASS  insights_wide: no right pane; tiles in one row, the heatmap across, the charts side by side
+  PASS  insights_heatmap_on_screen: with every list full, the heatmap still fits the stock window unscrolled
+  PASS  insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it
+  PASS  insights_narrow: the tiles wrap to two rows and the charts stack
+  PASS  insights_scroll_clamp: content that got shorter never leaves the scroll past its end
+  PASS  insights_mostseen_card: the most seen tile says a click opens the card, on the History tab
+  PASS  insights_follows_filter: every figure follows the tab's own filter bar
+  PASS  insights: the tally runs a step at a time through the library's stepper and lands once
+  PASS  insights_reread_interval_scales: a slow tally waits longer before the next stale re-read
+  PASS  insights: the footer, the empty line and the export of the figures
+  PASS  insights: a re-read sizes the store in steps, never in the frame the tally lands
+  PASS  guilds_list_counts: Seen, the level-cap count, Active 7 d and Last seen; No guild on top
+  PASS  guilds_list_grouped_zone: how many members you grouped with and where they are most often seen; both sort
+  PASS  guilds_list_live: a member is counted as they stand now, not as the tally found them
+  PASS  guilds_columns: the Guild column stops at its maximum, and what is left is shared
+  PASS  guilds_left_rule: last seen in the guild, later seen in another or in none
+  PASS  recruit_filters: level, class, seen within and the search narrow the unguilded
+  PASS  recruit_contacted_hidden: a contacted player hides until Contacted: Show
+  PASS  recruit_whisper_prefills_never_sends: Whisper opens the chat box with the message; Invite when permitted
+  PASS  guilds: the Compat seams open a whisper and type into the box, and invite through C_GuildInfo
+  PASS  guilds: the tally walks the people a step at a time and lands once
+  PASS  guilds_list_steps: the guild list is read a step at a time and lands G.List's rows
+  PASS  guilds_recruits_steps: the recruiting view is read a step at a time and lands G.Recruits' rows (BetterWho#2)
+  PASS  guilds_detail_steps: a guild's detail is read a step at a time and lands G.Detail's (BetterWho#2)
+  PASS  guilds: the tab reads the recruiting view and the detail in steps, and lands them with a repaint (BetterWho#2)
+  PASS  guilds_open: a guild opened from a card is scrolled to and marked in the list, whatever hides it there
+  PASS  guilds: a busy store does not keep restarting the reads; the detail still lands (review of BetterWho#2)
+  PASS  guilds: the tab lists the guilds, opens the recruiting view and runs /who all of from a click
+  PASS  guilds: with no guild picked the right pane is the pick text alone, every heading and line hidden
+  PASS  guilds: left on the recruiting view, the tab is come back to on the guild list
+  PASS  guilds: while a picked guild is read, or with no one unguilded, the empty pane says so
+  PASS  guilds: the class mix names each class with its count and share, on the bar and in words
+  PASS  guilds: names wear their class color, in the recruits and in a guild's members
+  PASS  guilds: the Class menu's rows wear their class color
+  PASS  recruit_seen_lifetime: a recruit's Seen is the lifetime count their card shows, not the sightings kept
+  PASS  guilds: every control says what it does, and a row what its cells hold
+  PASS  reads: a large history is never read in the frame that asked, and the pane says it reads: history
+  PASS  reads: a history that fits one step is read in the paint, in a fight too: history
+  PASS  reads: opened in a fight a large history waits for its end, and says so: history
+  PASS  reads: a fight that starts in the middle of a read holds it where it is: history
+  PASS  reads: rows in hand stay through a fight, and the store's changes are read after it: history
+  PASS  reads: a fight that ends with the tab off screen reads nothing until it is back: history
+  PASS  reads: hidden with the whole interface in the middle of a read, it goes on when shown: history
+  PASS  reads: test mode ended by a fight takes its sample rows with it: history
+  PASS  reads: a large history is never read in the frame that asked, and the pane says it reads: insights
+  PASS  reads: a history that fits one step is read in the paint, in a fight too: insights
+  PASS  reads: opened in a fight a large history waits for its end, and says so: insights
+  PASS  reads: a fight that starts in the middle of a read holds it where it is: insights
+  PASS  reads: rows in hand stay through a fight, and the store's changes are read after it: insights
+  PASS  reads: a fight that ends with the tab off screen reads nothing until it is back: insights
+  PASS  reads: hidden with the whole interface in the middle of a read, it goes on when shown: insights
+  PASS  reads: test mode ended by a fight takes its sample rows with it: insights
+  PASS  reads: a large history is never read in the frame that asked, and the pane says it reads: guilds
+  PASS  reads: a history that fits one step is read in the paint, in a fight too: guilds
+  PASS  reads: opened in a fight a large history waits for its end, and says so: guilds
+  PASS  reads: a fight that starts in the middle of a read holds it where it is: guilds
+  PASS  reads: rows in hand stay through a fight, and the store's changes are read after it: guilds
+  PASS  reads: a fight that ends with the tab off screen reads nothing until it is back: guilds
+  PASS  reads: hidden with the whole interface in the middle of a read, it goes on when shown: guilds
+  PASS  reads: test mode ended by a fight takes its sample rows with it: guilds
+  PASS  reads: a small history too slow for one step still lands in a fight: history
+  PASS  reads: a small history too slow for one step still lands in a fight: insights
+  PASS  reads: a small history too slow for one step still lands in a fight: guilds
+  PASS  reads: History sorts, groups and folds the rows in hand in a fight
+  PASS  reads: a filter changed in a fight takes the other filter's rows down until it is read
+  PASS  reads: a sighting deleted, and a player forgotten, go from the rows in a fight
+  PASS  reads: the Guilds tab in a fight sorts its list, opens a small guild and lets a contacted recruit go
+  PASS  reads: Current view exports the filters on show while their rows wait for the fight's end
+  PASS  reads: cards, the popup, tooltips and the exports work through a fight
+  PASS  reads: without the library's stepper a read runs at once
+  PASS  saved_crud: make, list, edit, rename, the options and delete; bad input refused
+  PASS  saved_delta: new names, names not online now and level-ups since the last run
+  PASS  saved_login_reminder_never_runs: the login line's link runs it on a click, never by itself
+  PASS  saved_multiterm_merge: each term run in turn, one click each, merged by person
+  PASS  saved_delta_cap: a delta keeps its first 50 people per list and says how many there were
+  PASS  saved_detail: a saved search in the right pane says what changed, and its buttons act
+  PASS  saved_delete_test_mode: the delete question goes when test mode comes or goes, and its Yes never reaches the other world
+  PASS  saved_detail_room: the new names take what the pane leaves them, the options always inside it
+  PASS  saved_delta_filtered_out: a person still in the reply but outside the saved filters is not 'not online now'; a level-up out of the band is a level-up
+  PASS  saved_floor_hit_partial: a run that hit the planner's floor is stamped partial and never compared
+  PASS  saved_run_root_crossing: a run started over test mode's sample root never stamps a real search
+  PASS  saved_run_spans_test_mode: a run that ends after test mode came and went is stamped
+  PASS  saved_run_replaced: a search started over a saved one's run never stamps it
+  PASS  saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after
+  PASS  tips: a bare control is named by where the code keeps it
+  PASS  tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip
+  PASS  tips_facts: in every view, no tooltip has a fact without its bullet, or facts run together in one line
+  PASS  tips_exemptions: every exemption is still met by something on show
+  PASS  tips_disabled_say_why: a disabled button says what it is waiting for
+  PASS  tips_grip_and_strips: the corner says resize, and each strip what its right-click does
+  PASS  tips_menu_rows: a grayed-out menu row says why
+  PASS  tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
+  PASS  tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do
+  PASS  tips_style: a fact is a bullet with a gold label, a point is under it, a hint is last, apart and muted
+  PASS  tips_style: a row has a name with a place in another color, and its figure in gold on the right
+  PASS  tips_style: a sentence alone stays a sentence, and an empty list shows nothing
+  PASS  tips_style: a long value goes on under its own words, not under the bullet
+  PASS  tips_style: the colors are the skin's at the hover, and a name's its class's
+  PASS  tips_menus: every menu row a click acts on says what it does
+  PASS  tips_search_data: a result says all its row shows, and so do the bar, a group's heading and the footer
+  PASS  tips_start_data: the saved and recent searches say all their rows show, and what the counts count
+  PASS  tips_saved_data: a saved search's name, what it finds and its new players say what they are
+  PASS  tips_history_data: a sighting says every cell of its row, whatever the list has room for
+  PASS  tips_guilds_data: a guild, a recruit and a member say every cell, and the detail what its lines are
+  PASS  tips_insights_data: each tile says what it counts, and so do the map's hours, days and colors
+  PASS  tips_windows_data: the windows over the cards say what their columns and counts are
+  PASS  tips_party_data: the party summary's figures and its people's lines say what they are
+  PASS  tips_hover_text: a hover over words lets a click through and says nothing over none
+  PASS  compat: the client key matches the kit profile this run loads
+  PASS  compat: every world read answers a plain value, and the API's absence answers no
+  PASS  compat: a secret unit name is never answered
+  PASS  compat: the simulator wraps every member that is not a fact of the install (Sim-1.0 H2)
+  PASS  compat: InstanceInfo names the instance only inside one, and skips a secret
+  PASS  compat: a unit whose name the client has not loaded (Unknown) is no player yet
+  PASS  compat_classes_per_client: each client splits by its own classes, never a filtered Retail list
+  PASS  compat_classes_per_client: races follow the client and the player's faction, neutral ones in both
+  PASS  compat_secret_skip: a secret /who field is dropped, a secret name drops the whole row
+  PASS  compat: a /who row's gender reads in UnitSex's numbering, as a unit's sex does (BW-VFY-M2)
+  PASS  compat_secret_skip: IsSecret is the client's guard, and the seams degrade without their APIs
+  PASS  compat: the inspect reads skip secrets, zeros and absent APIs; talents are Retail's alone
+  PASS  compat: the worn item's id tells a hidden one from none, and the item load request is guarded
+  PASS  compat: a PvP rank's own title by side and sex, and the player's side
+  PASS  compat_title: the name's place in UnitPVPName's answer is a %s, wherever it stands
+  PASS  compat_title: on WoW Forever the answer may hold only the first name
+  PASS  compat_title: a secret answer, a missing API and no unit are unknown
+  PASS  compat_unit_player: the title, the rank and the faction come with the unit; a rank never without its guild
+  PASS  compat_mplus: Retail's season rating; 0, a secret and a raise are unknown, and WoW Forever is never asked
+  PASS  compat_trees: each client's trees in order with the points spent
+  PASS  compat_trees: WoW Forever leaves an empty tree out of its answer, which is 0 points
+  PASS  compat_trees: one unreadable tree is no split at all, and a sealed table is never indexed
+  PASS  compat_pvp: the honor level and kills on both clients, the ratings on Retail, a zero rating left out
+  PASS  compat_inspect_window: Blizzard's talent window over an inspected player counts as inspecting
+  PASS  capture_unit_facts: every unit source stores the title, the rank and the faction; the rating not from a nameplate
+  PASS  store_unit_facts: a deduped sighting refreshes them, nil never clears, false clears a title
+  PASS  store_guild_rank: another guild, or none, takes the old rank with it
+  PASS  store_quiet_dedupe: PERSON_UPDATED goes out for a deduped sighting only when something changed
+  PASS  store_titled: a stored pattern is filled in by hand, and a damaged one is no title
+  PASS  store_old_person: a person and an inspect from before these fields still read and take new ones
+  PASS  sim: the instance is the library's, its verb /bwho sim
+  PASS  sim: Sim mode reads the panel and ToggleSim opens and closes it
+  PASS  sim: each refusal answers its own line, and none answers nil
+  PASS  sim: the sample people are the library's, per client
+  PASS  sim: the stand-down stops a session and closes the panel
+  PASS  testsim_scenarios: who, guild, world, group and party are listed, each with a timeline
+  PASS  testsim_guarded: nothing outward reaches the client while a session runs
+  PASS  testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
+  PASS  testsim_guild: one's own guild comes from the list, another guild loses a reply and is said not complete
+  PASS  testsim_world: a nameplate burst, the cooldown, a level-up, a change of guild, a duel and an invite
+  PASS  testsim_group: a dungeon run opens entries, names the dungeon, records an invite, a talk, a trade and gear
+  PASS  testsim_party: a dungeon run ends in the party summary, through the real engine
+  PASS  testsim_party_waits: a real group's summary held as a session starts is shown once it stops
+  PASS  testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
+  PASS  testsim_tooltip: the lines of an inspected player can be seen in the dungeon run, and Shift fills the sample again
+  PASS  testsim_talent_source: a tree is its own group on WoW Forever, its own currency or hero tree on Retail
+  PASS  testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
+  PASS  testsim_purge_refused: Purge history refuses while a session runs
+  PASS  testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
+  PASS  testsim_draft: a note being typed as a session starts or stops never crosses into the other history
+  PASS  testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
+  PASS  testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs
+  PASS  testsim_lookup_key: Look up your target ends the simulation before it reads the target
+  PASS  testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
+  PASS  testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
+  PASS  testsim_real_untouched: the real history comes back unchanged when test mode ends
+  PASS  testsim_capture_live: a sighting captured while test mode is on lands in the real history
+  PASS  testsim_combat_ends: combat ends test mode and takes the sample world away
+  PASS  testsim_purge_refused: Purge history refuses in test mode and empties nothing
+  PASS  testsim_no_invented_id: every sample item link names one of the real items
+  PASS  testsim_talents: every rank is one of the client's own nodes, spends the split and leaves no real layout
+  PASS  testsim_talents: the layouts are made once a session, and test mode's second start draws the same
+  PASS  testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one
+  PASS  testsim_statistics: the window's own sections, with a battleground never played and figures never read among them
+  PASS  testsim_statistics: a card's sections from them, one of a read before the gear, and a card without PvE
+  PASS  testsim_fullcard: the sample world shows a block with its figures, one with nothing known and one left out
+  PASS  testsim_statistics: every kind of boss there is, in the client's own ids
+  PASS  testsim_interactions: one person's groups and contacts fill more than the window, every kind and direction among them
+  PASS  testsim_met_by_whisper: one sample person is known by a whisper alone, in the sample search's list
+  PASS  testsim_seen_by: "seen by" names the library's sample you, never the real character
+  PASS  testsim_refuse_during_sim: test mode refuses to start while a simulation runs
+  PASS  testsim_no_sample_literals: no Sample or Mock person literal lives in the shipped code
+  PASS  testsim_actions_refused: the card's and the recruiting view's actions refuse on a sample person
+  PASS  testsim_capture_fields_true: a sighting captured in test mode reads back its own zone, guild and seen-by
+  PASS  testsim_seers_class: test mode's "seen by" characters carry a class, and the real store gets none of them
+  PASS  testsim_gear_slots: a sample person's gear says which slots are empty, one is still loading, one is old
+  PASS  testsim_shown: sample people wear titles and ranks, with talents, PvP figures and a rating for this client, and one has none of it
+  PASS  testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get
+  PASS  testsim_heatmap: the sample week has quiet and busy hours, every sighting in the past
+  PASS  testsim_not_complete: the sample search shows a part that got no answer
+  PASS  testsim_stranger: the sample search's last person has no history, and is still a sample
+  PASS  testsim_searches: a saved search with new names, and recent ones of several kinds
+  PASS  testsim_draft_switch: a note being typed on a sample player goes with the sample
+  PASS  testsim_draft_combat: a note being typed on a sample player goes with the sample
+  PASS  testsim_draft_standDown: a note being typed on a sample player goes with the sample
+  PASS  testsim_draft_kept: a real player's note being typed is saved before the sample world covers it
+  PASS  testsim_popup_strip: the popup says test mode under its title bar, makes room for it, and ends the mode
+  PASS  testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it
+  PASS  testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
+  PASS  testsim_ratings: sample people show every state of the stars, and a group wears its automatic role tags
+  PASS  testsim_kept: a sample person is marked Always keep and has more reasons than one, and one is not kept
+  PASS  launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
+  PASS  launcher: left-click opens the settings panel through the same opener as /bwho config
+  PASS  launcher: the menu is Enabled, Locked, Test mode, Sim mode, Show window in that order (launcher-§2)
+  PASS  launcher: each entry runs the verb's own handler and reads its state
+  PASS  keybinds: Bindings.xml is two CLICK lines in this addon's category, no header, no default
+  PASS  keybinds: the bound button is plain and runs the window's one toggle handler
+  PASS  keybinds: a press while stood down refuses on the toggle verb's line
+  PASS  keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+  PASS  keybinds: Look up your target opens the target's card and inspects them, as the unit menu's entry does
+  PASS  skin: this addon is a registered owner wearing its stored choice
+  PASS  skin: writing the skin row applies it through the owner
+  PASS  skin: the picker's preview is the test mode (skinning-§10)
+  PASS  skin: /bwho skin opens the library's picker
+  PASS  skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+  PASS  skin: every figure box has the one look (skinning-§12)
+  PASS  perf: the perf window's title is the short brand
+  PASS  perf: windowRender is noted while a capture is on, and nothing is noted while off
+  PASS  parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
+  PASS  parity: the DebugLog stub carries the whole live surface
+  PASS  parity: the Options stub carries every helper the degraded build can reach
+  PASS  parity: the Slash stub carries every dispatcher member the addon calls
+  PASS  parity: the Launcher stub carries the whole live surface
+  PASS  parity: the Lifecycle stub carries the whole live surface
+  PASS  parity: the Bus stub carries the library's whole surface
+  PASS  parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
+  PASS  parity: the Perf and Widgets stubs carry every member the addon reaches
+  PASS  parity: the degraded load completes: options, slash, launcher and the window answer
+  PASS  libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
+  PASS  tests/_kit is the test kit that shipped with that release
+  PASS  the automated-test runner is recorded executable (100755)
+  PASS  disabled 1: the enabled addon registers something to stand down from
+  PASS  disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
+  PASS  disabled 4: no timer is left armed
+  PASS  disabled 4b: a raising stand-down step still leaves nothing registered or armed
+  PASS  disabled 5: every frame that was on screen is hidden, and Show refuses
+  PASS  disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
+  PASS  disabled 7: every live verb answers, and each feature verb refuses on one line
+  PASS  disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing
+  PASS  disabled 8: the launcher's clicks and the key bindings while disabled
+  PASS  disabled 9: re-enabling restores the registration set from current state
+  PASS  disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+  PASS  disabled 4c: no re-read or layout the addon timed itself is left armed: search
+  PASS  disabled 4c: no re-read or layout the addon timed itself is left armed: history
+  PASS  disabled 4c: no re-read or layout the addon timed itself is left armed: insights
+  PASS  disabled 4c: no re-read or layout the addon timed itself is left armed: guilds
+  PASS  disabled 4d: the Insights figures' last two frames are not left armed
+  PASS  disabled 4e: turned off at any frame of a read, nothing is left armed: the history
+  PASS  disabled 4e: turned off at any frame of a read, nothing is left armed: a sort of it
+  PASS  disabled 4e: turned off at any frame of a read, nothing is left armed: a fold of it
+  PASS  disabled 4e: turned off at any frame of a read, nothing is left armed: the figures
+  PASS  disabled 4e: turned off at any frame of a read, nothing is left armed: the guilds
+  PASS  disabled 4e: turned off at any frame of a read, nothing is left armed: a guild's detail
+  PASS  disabled 4f: a read that waits out a fight does not wake once the addon is off
+  PASS  disabled 5b: every window the addon owns comes down, and none opens while disabled
+  PASS  disabled 6b: the hooks that cannot be removed write, print, show and time nothing
+  PASS  disabled 6c: the stand-up catches up with what the hooks skipped
+  PASS  disabled 6d: the chat filter comes out with the addon and goes back in once
+  PASS  disabled 7c: each live verb gives its normal output while disabled
+  PASS  diagnostics: the console's title is the short brand, the report's markers the full one
+  PASS  diagnostics: the report carries this addon's sections and raises in none
+  PASS  diagnostics: stood down, the state section says so and reads nothing else
+  PASS  diagnostics: the integrations section names the client, the /bw claim, the sim, the launcher and the hooks
+  PASS  diagnostics: the history's build at load has its line, its time and memory (performance-§14)
+  PASS  docs_message_bus: every NS.MSG constant and its wire name is in docs/message-bus.md
+  PASS  docs_map: every docs/ page is in the Documentation map and every row names a file that exists
+  PASS  docs_hub_spill: no ARCHITECTURE.md content section passes the spill threshold (~60 lines)
+  PASS  docs_smoke: every check has Do, Expect and Result, and the index counts each theme
+  PASS  docs_readme: canonical section order, no placeholder or numbered list, tests badge equals the inventory
+  PASS  diagnostics contract: both forms run the report
+  PASS  diagnostics contract: the debug word is matched in any case
+  PASS  diagnostics contract: both markers carry the brand and the end counts the report
+  PASS  diagnostics contract: the report appends after what the console already holds
+  PASS  diagnostics contract: the report lands with logging off and turns it on for the session
+  SKIP  diagnostics contract: an addon that opts out lands the report and leaves logging off — this addon keeps the default (Kit.diagnostics.enablesLogging is not false), so its report turns logging on; the case above holds it
+  PASS  diagnostics contract: with logging already on, the report writes no second enable line
+  PASS  diagnostics contract: both forms run while the addon is disabled
+  PASS  diagnostics contract: no other name runs the report
+  PASS  eol: every tracked file carries the terminator .gitattributes declares for it
+  PASS  eol: .gitattributes is line-endings-§5's canonical body for this repo kind
+  PASS  prose: no authored file carries a British spelling from localization-§5's published list
+  PASS  prose: the gate carries localization-§5's two lists whole, and nothing of its own
+  PASS  prose self-test: the carve-out suppresses the named generated folder, and only it
+  PASS  prose self-test: a path the carve-out does not name is not covered by one that looks like it
+  PASS  prose self-test: a carve-out that is not a set of path strings is a failure, not a silence
+  PASS  prose self-test: a TOC's file lines are read as paths, and its directives and comments are not
+  PASS  prose self-test: a .pkgmeta's ignore block is read, and the keys around it are not
+  PASS  prose self-test: an ignore entry covers a path exactly, by folder, and by wildcard
+  PASS  prose self-test: the carve-out admits a generated dump and refuses a file the TOC loads
+  PASS  prose self-test: a waiver-file exclusion meets the same two refusals as the carve-out
+  PASS  prose self-test: each list is refused on the matching rule its own scan uses
+  PASS  prose self-test: the scan and the refusals read the added exclusions through one reader
+  PASS  prose self-test: a narrowing is refused by what it suppresses, not by how it is written
+  PASS  prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+  PASS  prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
+  PASS  prose self-test: a malformed waived is a failure, not a silence
+  PASS  layoutcap: every authored file over the 1500-line cap is named in the census
+  PASS  layoutcap: no census row outlives the breach it records
+  PASS  layoutcap: every over-cap census row carries one of layout-§1's three terminal states
+  PASS  layoutcap: the census and the exempt set agree about which paths were exempted
+  PASS  layoutcap: an empty census is written as a result rather than left standing empty
+  PASS  layoutcap self-test: the parser reads the census nested under the register, and stops there
+  PASS  layoutcap self-test: a census outside its register, or at the wrong level, is not read
+  PASS  layoutcap self-test: an over-cap file missing from the census is reported, and an exempt one is not
+  PASS  layoutcap self-test: a census row that outlives its breach is reported
+  PASS  layoutcap self-test: an over-cap row that names no terminal state is reported
+  PASS  layoutcap self-test: the census and the exempt set are held to naming the same paths
+  PASS  layoutcap self-test: a census that states nothing is told apart from one that states none
+  PASS  layoutcap self-test: the exempt set takes folders as well as paths
+  PASS  lizard sighted: every hazard lizard loses a function over is neutralized
+  PASS  lizard sighted: fields, strings, comments and look-alike names come through unchanged
+  PASS  lizard sighted: a method definition is rewritten to its dot form with self
+  PASS  lizard sighted: no line is added or removed, CRLF included
+  PASS  lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
+  PASS  lizard sighted: listedCounts reads the per-file table, once per file
+  PASS  lizard sighted: parity names every file whose counts differ, and only those
+  PASS  lizard sighted: lizard lists every function of a hazard fixture once it is sanitized
+  PASS  skin values: every host row carries its file, substring, why and a cause id or kit row category
+  PASS  skin values: no typed value outside the kit's categories and the host's rows
+  PASS  skin values: the check is falsifiable, a planted value of each shape is reported
+  PASS  skin switch: the check is falsifiable, a surface that redraws a literal is reported
+  PASS  skin switch: the check is falsifiable, a bar whose texture never moves is reported
+  PASS  skin switch: the Better Who window changes
+  PASS  skin switch: the Better Who window changes with the Scope ignored
+  PASS  skin switch: the Better Who window in test mode changes
+  PASS  skin switch: the Better Who window in test mode changes with the Scope ignored
+  PASS  skin switch: the Better Who window with a person's card changes
+  PASS  skin switch: the Better Who window with a person's card changes with the Scope ignored
+  PASS  skin switch: the full card changes
+  PASS  skin switch: the full card changes with the Scope ignored
+  PASS  skin switch: the interactions window changes
+  PASS  skin switch: the interactions window changes with the Scope ignored
+  PASS  skin switch: the whereabouts window changes
+  PASS  skin switch: the whereabouts window changes with the Scope ignored
+  PASS  skin switch: the gear window changes
+  PASS  skin switch: the gear window changes with the Scope ignored
+  PASS  skin switch: the talents window changes
+  PASS  skin switch: the talents window changes with the Scope ignored
+  PASS  skin switch: the statistics window changes
+  PASS  skin switch: the statistics window changes with the Scope ignored
+  PASS  skin switch: the search builder changes
+  PASS  skin switch: the search builder changes with the Scope ignored
+  PASS  skin switch: the party summary changes
+  PASS  skin switch: the party summary changes with the Scope ignored
+  PASS  skin switch: the party summary's notice changes
+  PASS  skin switch: the party summary's notice changes with the Scope ignored
+  PASS  skin switch: the export window changes
+  PASS  skin switch: the export window changes with the Scope ignored
+  PASS  skin switch: the debug console changes
+  PASS  skin switch: the debug console changes with the Scope ignored
+  PASS  client globals: no call of a global a client lacks
+  PASS  client globals: every allowlist row has a reason and a finding to excuse
+  PASS  client globals: the check is falsifiable, a planted bare call is flagged for both clients
+  PASS  toc paths: every core/modules/settings path a TOC comment names exists
+  PASS  toc paths: the check is falsifiable, a planted stale path fails and a live one passes
+  PASS  foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+  PASS  foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+  PASS  foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
+1238 passed, 0 failed, 1 skipped, 1239 total

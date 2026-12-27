@@ -1,0 +1,69 @@
+budget: windowOpen open ok ms=3.961/100 bytes=1426229/1457300 api=440/457
+budget: windowRepaint repaint ok ms=0.163/32 bytes=2576/2600 api=0/1
+budget: windowFold transition ok ms=0.205/32 bytes=3280/3300 api=2/3
+budget: testModeToggle transition ok ms=16.057/32 bytes=2163275/2359500 api=1206/1476
+budget: reportDiagnostics frame ok ms=0.975/32 bytes=72100/72900 api=6/6
+budget: unitTipHover frame ok ms=0.385/32 bytes=640/700 api=13/15
+unitTipHoverFull: 21 lines
+budget: unitTipHoverFull frame ok ms=0.613/32 bytes=640/700 api=69/75
+
+  built the full database (150,000 sightings) in 2120 ms
+budget: nameplate_burst_capital_new frame ok ms=14.371/32 bytes=1503377/1504000 api=5700/5820
+budget: nameplate_burst_capital_deduped frame ok ms=13.938/32 bytes=992829/1013000 api=5700/5820
+budget: nameplate_burst_nearby frame ok ms=2.259/32 bytes=75993/77500 api=601/615
+budget: nameplate_event step ok ms=0.248/10 bytes=3505/3520 api=19/20
+budget: walker_snapshot step ok ms=0.013/10 bytes=696/800 api=0/0
+budget: peoplewalker_snapshot step ok ms=0.010/10 bytes=352/400 api=0/0
+budget: statswalker_snapshot step ok ms=0.017/10 bytes=976/1000 api=0/0
+budget: history_render_150k_open open ok ms=3.738/100 bytes=699204/709600 api=215/224
+budget: history_render_150k step ok ms=5.246/10 bytes=38165757/43700000 api=1068/1745 steps=356/570
+PASS  history_render_150k: every sighting read  (150000)
+PASS  history_render_150k: one row a player  (30000)
+budget: history_render_150k_repaint repaint ok ms=0.290/32 bytes=1540/1600 api=0/5
+budget: insights_compute_150k_open open ok ms=3.587/100 bytes=639686/654900 api=244/253
+budget: insights_compute_150k step ok ms=6.541/10 bytes=28319904/28967000 api=3938/4710 steps=374/600
+PASS  insights_compute_150k: every sighting tallied
+budget: insights_layout_150k frame ok ms=20.110/32 bytes=4250774/4362000 api=1631/1707
+  insights_compute_150k_onecall: 999.8 ms (one call, not a frame's work)
+budget: guilds_read_150k_open open ok ms=8.955/100 bytes=985213/1004800 api=346/357
+budget: guilds_read_150k step ok ms=6.261/10 bytes=4676216/4767000 api=262/400 steps=87/130
+PASS  guilds_read_150k: every person tallied
+budget: guilds_read_150k_repaint repaint ok ms=0.713/32 bytes=941/1000 api=0/1
+budget: guilds_noguild_150k step ok ms=4.481/10 bytes=24299344/30200000 api=164/284 steps=41/75
+PASS  guilds_noguild_150k: every unguilded player read  (8969 of 8969)
+PASS  guilds_noguild_150k: No guild's detail landed
+budget: prune_150k_chunked step ok ms=7.547/10 bytes=45304/46000 api=2/3 steps=38/70
+  prune_150k_chunked: 24066 people, 60089 sightings left
+budget: prune_160k_global_cap step ok ms=7.467/10 bytes=88376/88500 api=2/3 steps=132/350
+  prune_160k_global_cap: 148025 sightings left (cap 150000)
+PASS  prune_160k_global_cap: the global cap holds
+PASS  prune_160k_global_cap: the people cap holds  (29605)
+budget: load_150k frame ok ms=52.370/100 bytes=6394630/6612800 api=0
+
+budget: popupOpen open ok ms=18.501/100 bytes=2500377/2557300 api=1361/1371
+budget: interactionsOpen open ok ms=7.049/100 bytes=989014/1010500 api=1172/1196
+budget: whereaboutsOpen open ok ms=7.054/100 bytes=1467771/1499100 api=1250/1275
+budget: gearOpen open ok ms=12.051/100 bytes=1802534/1842000 api=1092/1114
+budget: talentsOpen open ok ms=5.683/100 bytes=1805373/3043100 api=955/1672
+budget: statisticsOpen open ok ms=6.401/100 bytes=1175053/1201800 api=921/940
+budget: popupPerson transition ok ms=4.499/32 bytes=658327/701400 api=465/474
+budget: partySummaryOpen open ok ms=9.472/100 bytes=1956160/2005800 api=722/737
+budget: searchBuilderOpen open ok ms=5.370/100 bytes=716053/750200 api=320/326
+budget: cardFirst frame ok ms=11.896/32 bytes=2480660/2537700 api=1418/1430
+budget: cardPerson transition ok ms=7.285/32 bytes=758555/807200 api=542/552
+budget: simStart transition ok ms=3.766/32 bytes=942106/1002700 api=278/284
+budget: settingsCaptureOpen open ok ms=0.763/100 bytes=188963/192500 api=7/8 widgets=10/10
+budget: settingsZonesTab transition ok ms=1.384/32 bytes=1156336/1221300 api=1/2 widgets=126/126
+budget: settingsZonesRedraw transition ok ms=1.826/32 bytes=1226512/1308900 api=1/2 widgets=126/126
+budget: settingsDataOpen open ok ms=1.472/100 bytes=479605/489000 api=72/80 widgets=45/45
+budget: settingsDataRedraw transition ok ms=2.104/32 bytes=417914/426000 api=2/3 widgets=43/43
+budget: 44 checks, 0 over (factor 2)
+
+Ka0s Better Who — offline perf  (v0.1.0, label 'offline')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+windowRenderOff            1000      0.01521          0.0        480.0
+windowRenderOn             1000      0.01517          0.0        480.9
+settingsRead              10000      0.00052          0.0          0.0
+
+timings are for orientation only — compare scenarios within a run, never across machines
