@@ -357,3 +357,127 @@ test("disabled 10: releasing ONE hold does not resurrect an addon the other hold
         regSet = regSet, label = "BetterWho",
     }
 end)
+
+-- ── what the ten steps above did not reach (BW-006) ─────────────────────────────────────────
+--
+-- Each case boots its own addon, so no timer or open window of another suite is counted here.
+
+local APPLICANT_PAINTER = "LFGListApplicationViewer_UpdateApplicantMember"
+
+-- Blizzard's side of every one-way hook, built in the mock before any addon file loads.
+local function blizzard(m)
+    local B = { filters = {}, menus = {}, sent = {} }
+    m.__blizzard = B
+    m.SlashCmdList, m.hash_SlashCmdList = { WHO = function() end }, {}
+    B.events = m.CreateFrame("Frame")
+    B.events:RegisterEvent("WHO_LIST_UPDATE")
+    if T.forever then
+        B.list = B.events
+        m.LFGWhoListFrame, m.LFGParentFrame = B.list, m.CreateFrame("Frame")
+        m.LFGParentFrame:Hide()
+    else
+        B.list = m.CreateFrame("Frame", nil, B.events)
+        m.FriendsFrame, m.WhoFrame = B.events, B.list
+        B.events:Hide()
+    end
+    B.list:Hide()
+    m.ChatFrameUtil = {
+        GetActiveWindow = function() return nil end,
+        AddMessageEventFilter = function(event, fn) B.filters[#B.filters + 1] = { event = event, fn = fn } end,
+        RemoveMessageEventFilter = function(event, fn)
+            for i = #B.filters, 1, -1 do
+                if B.filters[i].event == event and B.filters[i].fn == fn then table.remove(B.filters, i) end
+            end
+        end,
+    }
+    m.Menu = { ModifyMenu = function(tag, fn) B.menus[#B.menus + 1] = { tag = tag, fn = fn } end }
+    m.SetItemRef, m.StartDuel, m[APPLICANT_PAINTER] = function() end, function() end, function() end
+    m.IsModifiedClick = function(action) return action == "CHATLINK" end
+    m.StaticPopup_Visible = function() return nil end
+    m.C_LFGList = { GetApplicantMemberInfo = function() return "Zul-Stormrage" end }
+    m.C_FriendList = { SendWho = function(text) B.sent[#B.sent + 1] = text end, SetWhoToUi = function() end,
+        GetNumWhoResults = function() return 0, 0 end, GetWhoInfo = function() return nil end }
+end
+
+-- Fire what is due until nothing is left to run: the login's own timers, a tab's read.
+local function settle(m)
+    for _ = 1, 200 do if m.__fireTimers() == 0 then return end end
+    error("the timers never ran out", 0)
+end
+
+-- A fresh addon with three people in its history, its login timers run and its clock standing still.
+local function lone()
+    local iNS, m = T.enableAddon{ mock = blizzard }
+    local now = os.time()
+    m.time = function(t) if t then return os.time(t) end return now end
+    for i, name in ipairs({ "Anna", "Berta", "Clara" }) do
+        iNS.Store.Record{ name = name, realm = "Realm", level = 50 + i, guild = "RUNT", race = "Human", class = "ROGUE",
+            zone = "Westfall", source = "who", t = now - i * 60 }
+    end
+    settle(m)
+    return iNS, m, m.__blizzard
+end
+
+-- What a store change on show, or a drag, times on a tab. The next-frame steps of a read in flight are
+-- not covered here: each case waits for the read to land first.
+local function touch(iNS, tab)
+    if tab == "search" then
+        iNS.Window.Frame().panes.search.start:__fire("OnSizeChanged")
+    else
+        iNS.bus:SendMessage(iNS.MSG.PERSON_UPDATED, nil)
+    end
+end
+
+for _, tab in ipairs({ "search", "history", "insights", "guilds" }) do
+    test("disabled 4c: no re-read or layout the addon timed itself is left armed: " .. tab, function()
+        local iNS, m = lone()
+        iNS.MainWindow.Open(tab)
+        settle(m)
+        touch(iNS, tab)
+        assertTrue(#m.__timers() >= 1, "precondition: the tab timed something")
+        -- one more change comes while the addon is going down, after the tab's own step and with the window
+        -- still up (a note being typed is saved there)
+        -- red under: no NS.IsStoodDown() check where the timer is set: its flag outlives the canceled timer
+        iNS.STAND_DOWN[#iNS.STAND_DOWN + 1] = function() touch(iNS, tab) end
+        iNS.SetByPath("enabled", false)
+        -- red under: a bare C_Timer.After in onSize (SearchStart), onPersonUpdated (HistoryTab, InsightsTab)
+        -- or timeReload (GuildsTab), which nothing can cancel
+        assertEqual(#m.__timers(), 0, "timers left armed on a stood-down addon")
+        iNS.SetByPath("enabled", true)
+        iNS.MainWindow.Open(tab)
+        settle(m)
+        touch(iNS, tab)
+        -- red under: the timer canceled and its flag (relayDue, pendingUntil, timerPending) left standing,
+        -- which keeps the next change from ever being timed
+        assertTrue(#m.__timers() >= 1, "a change after the re-enable is timed again")
+    end)
+end
+
+-- Frames of the Insights tally until `there()`; answers the addon standing at that frame.
+local function insightsAt(there)
+    local iNS, m = lone()
+    iNS.MainWindow.Open("insights")
+    settle(m)
+    iNS.Store.CHUNK_PEOPLE = 1
+    local walkers, make = 0, iNS.Store.StatsWalker
+    iNS.Store.StatsWalker = function(...) walkers = walkers + 1 return make(...) end
+    iNS.InsightsTab.Reload()
+    for _ = 1, 50 do
+        if there(iNS, walkers) then return iNS, m end
+        m.__fireTimers()
+    end
+    error("the tally never got there", 0)
+end
+
+test("disabled 4d: the Insights figures' last two frames are not left armed", function()
+    -- red under: a bare C_Timer.After before the size's first step (InsightsTab, the tally's landing)
+    local iNS, m = insightsAt(function(_, walkers) return walkers > 0 end)
+    assertTrue(iNS.InsightsTab.Loading() and #m.__timers() >= 1, "precondition: the size waits for its frame")
+    iNS.SetByPath("enabled", false)
+    assertEqual(#m.__timers(), 0, "the size's first step is left armed")
+    -- red under: a bare C_Timer.After before the repaint of the landed figures
+    iNS, m = insightsAt(function(i) return not i.InsightsTab.Loading() end)
+    assertTrue(#m.__timers() >= 1, "precondition: the repaint waits for its frame")
+    iNS.SetByPath("enabled", false)
+    assertEqual(#m.__timers(), 0, "the landed figures' repaint is left armed")
+end)

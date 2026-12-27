@@ -789,19 +789,21 @@ NS.MainWindow.RegisterTab(TAB, {
 -- the addon and replays on the stand-up (core/Bus.lua).
 local function onPersonUpdated()
     state.stale = true
-    if time() < state.pendingUntil or not shownOnTab() then return end
-    if not (C_Timer and C_Timer.After) then return end
+    if NS.IsStoodDown() or time() < state.pendingUntil or not shownOnTab() then return end
     local wait = HT.Interval()
     state.pendingUntil = time() + wait
-    C_Timer.After(wait, function()
+    NS.addon:ScheduleTimer(function()
         if shownOnTab() then NS.Window.Render() end
-    end)
+    end, wait)
 end
 HT.__ev = NS.NewBusTarget()
 if HT.__ev then HT.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, onPersonUpdated) end
 
+-- The stand-down cancels every timer after its steps run (core/BetterWho.lua), so the timed re-read only
+-- needs forgetting, or the next change would not be timed.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     HT.Cancel()
+    state.pendingUntil = 0
     local win = NS.ExportWindow and NS.ExportWindow(true)
     if win then win:Hide() end
 end

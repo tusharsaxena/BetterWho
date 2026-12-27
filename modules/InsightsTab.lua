@@ -106,11 +106,7 @@ function IT.Reload()
         -- no repaint from inside the paint that started it; the layout paints a frame after the last
         -- step, which already spent its budget (BW-PERF: the two in one frame were 13 ms headless)
         if not sync and NS.Window.IsShown() then
-            if C_Timer and C_Timer.After then
-                C_Timer.After(0, function() if NS.Window.IsShown() then NS.Window.Render() end end)
-            else
-                NS.Window.Render()
-            end
+            NS.addon:ScheduleTimer(function() if NS.Window.IsShown() then NS.Window.Render() end end, 0)
         end
     end
     -- the store's size, a step a frame after the tally
@@ -123,8 +119,8 @@ function IT.Reload()
     handle = NS.Insights.Run(HV.View(TAB), time(), function(r)
         if serial ~= state.serial then return end
         stats = NS.Store.StatsWalker()
-        if sync or not (C_Timer and C_Timer.After) then return size(r) end
-        C_Timer.After(0, function() size(r) end)
+        if sync then return size(r) end
+        NS.addon:ScheduleTimer(function() size(r) end, 0)
     end)
     sync = false
     if not landed then state.handle = handle end
@@ -577,15 +573,19 @@ NS.MainWindow.RegisterTab(TAB, {
 -- down with the addon and replays on the stand-up (core/Bus.lua).
 local function onPersonUpdated()
     state.stale = true
-    if time() < state.pendingUntil or not shownOnTab() then return end
-    if not (C_Timer and C_Timer.After) then return end
+    if NS.IsStoodDown() or time() < state.pendingUntil or not shownOnTab() then return end
     local wait = IT.Interval()
     state.pendingUntil = time() + wait
-    C_Timer.After(wait, function()
+    NS.addon:ScheduleTimer(function()
         if shownOnTab() then NS.Window.Render() end
-    end)
+    end, wait)
 end
 IT.__ev = NS.NewBusTarget()
 if IT.__ev then IT.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, onPersonUpdated) end
 
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() IT.Cancel() end
+-- The stand-down cancels every timer after its steps run (core/BetterWho.lua), so the timed re-read only
+-- needs forgetting, or the next change would not be timed.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    IT.Cancel()
+    state.pendingUntil = 0
+end

@@ -187,8 +187,9 @@ modules\SearchBuilder.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the Search tab's body into at FILE SCOPE, and
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from at FILE SCOPE.
 modules\SearchTab.lua
-# Conventional: NS.SearchStart, the Search tab's start page (the saved and the recent searches), built and
-# painted by modules\SearchTab.lua at CALL time.
+# LOAD-BEARING: after core\BetterWho.lua (NS.STAND_DOWN), which it appends a step to at FILE SCOPE. NS.SearchStart,
+# the Search tab's start page (the saved and the recent searches), built and painted by modules\SearchTab.lua at
+# CALL time.
 modules\SearchStart.lua
 # LOAD-BEARING: after core\Bus.lua (NS.MSG, NS.NewBusTarget), which it makes its bus target from, and
 # core\UI.lua (NS.UI), whose heights it reads, both at FILE SCOPE; it writes its confirm into

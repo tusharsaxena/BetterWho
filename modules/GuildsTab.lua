@@ -122,15 +122,16 @@ local function shownOnTab()
 end
 
 -- One timed re-read RELOAD_S seconds on, unless one is already timed: it folds a held store change in
--- when no read is in flight, then repaints the tab if it is on show.
+-- when no read is in flight, then repaints the tab if it is on show. The addon's own timer, so the
+-- stand-down cancels it (slash-commands-§7); a change that comes in the middle of a stand-down times none.
 local function timeReload()
-    if state.timerPending or not (C_Timer and C_Timer.After) then return end
+    if state.timerPending or NS.IsStoodDown() then return end
     state.timerPending = true
-    C_Timer.After(GT.RELOAD_S, function()
+    NS.addon:ScheduleTimer(function()
         state.timerPending = false
         if storeDirty and not GT.Loading() then storeDirty, version = false, version + 1 end
         if shownOnTab() then NS.Window.Render() end
-    end)
+    end, GT.RELOAD_S)
 end
 
 --- Tally the people again: the first step now, the rest a step a frame. The views on show stay until
@@ -1137,4 +1138,11 @@ end
 GT.__ev = NS.NewBusTarget()
 if GT.__ev then GT.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, onPersonUpdated) end
 
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() GT.Cancel() end
+-- The stand-down cancels every timer after its steps run (core/BetterWho.lua), so the timed re-read only
+-- needs forgetting. What it would have read, and a tally cut short, are read at the first paint after the
+-- stand-up.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    GT.Cancel()
+    state.timerPending, state.stale, state.lastLoad = false, true, 0
+    storeDirty, version = false, version + 1
+end
