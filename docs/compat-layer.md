@@ -43,6 +43,9 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `RestoreWhoToUi()` | puts the reply routing back where Blizzard keeps it: `SetWhoToUi(WhoListShown())` (BetterWho#1) | `C_FriendList.SetWhoToUi` |
 | `WhoCount()` | rows in the last reply, and the total matched | `C_FriendList.GetNumWhoResults` |
 | `WhoInfo(i)` | row `i` as `{ name, realm, fullName, guild, level, race, class, classToken, zone, sex }` | `C_FriendList.GetWhoInfo` |
+| `RequestGuildRoster()` | asks the server for the player's guild list (`GUILD_ROSTER_UPDATE` follows; the client asks at most about every 10 seconds); needs no hardware event; false with no API | `C_GuildInfo.GuildRoster` |
+| `GuildRosterCount()` | members in the client's guild list, and how many are online in the game | `GetNumGuildMembers` |
+| `GuildMember(i)` | member `i` while online, as `{ name, realm, fullName, level, class, classToken, zone }`; else nil and `"offline"`, `"secret"` (the name or presence cannot be read) or nothing (no such member) | `GetGuildRosterInfo` |
 | `WhoListFrames()` | Blizzard's Who list as `{ events, list, dock }`, or nil while not loaded: Retail `FriendsFrame`, `WhoFrame`, `FriendsFrame`; WoW Forever `LFGWhoListFrame`, `LFGWhoListFrame`, `LFGParentFrame` (per-client names, clients-§5) | the client's frames ([taint.md](taint.md)) |
 | `SlashWho()`, `SetSlashWho(fn)` | the typed `/who`'s handler, and replacing it (false with nothing to replace) | `SlashCmdList.WHO` |
 | `WhoListDisabled()` | whether the game has `/who` switched off (a kiosk, the `IngameWhoListDisabled` rule) | `Kiosk`, `C_GameRules` |
@@ -128,9 +131,9 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 The client and name members and `PlayerClass` are pure: the simulator never wraps them, and neither does it wrap
 `IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `SpellIcon`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
 `StatisticName`, `HookNotifyInspect`, `HookComparison`, the hook installs `HookSetItemRef`, `HookApplicantMember` and `HookStartDuel`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
-`WhoListDisabled`, `AddChatFilter`, `RemoveChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
+`WhoListDisabled`, `AddChatFilter`, `RemoveChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the guild list's (`GuildRosterCount`, `GuildMember`), the inspect reads (`CanInspect`
 through `InspectTalents`, the rest of `core/CompatInspect.lua` and `core/CompatStats.lua`), `Races`, the four sighting reads, what a contact is read from (`PlayerFacts`, `TradePartner`, `DuelerGUID`, `InvitedName`), `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
-simulation can answer them (scripted `/who` replies and the players a scenario shows among them). `StartComparison` answers false there, so no statistics are asked for.
+simulation can answer them (scripted `/who` replies and the players a scenario shows among them). `StartComparison` answers false there, so no statistics are asked for, and `RequestGuildRoster` asks nobody.
 
 ## The probed seams
 

@@ -16,18 +16,18 @@ theme, and a retired number is never reused.
 | SLASH-1..3 | Slash | Both | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
 | WINDOW-1..18 | Window | Both | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
-| SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
+| SEARCH-1..23 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
 | CARD-1..36 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..13 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
-| GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
+| GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..16 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
 | SETTINGS-1..29 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
-| TEST-1..19 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
-| SIM-1..10 | Simulator | Both | The simulator's panel, the Sim mode row, the four scenarios, the refusals, a forgotten player, a stop on the start page |
+| TEST-1..20 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
+| SIM-1..11 | Simulator | Both | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..4 | State | Both | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | Both | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
 | PROFILE-1..1 | Profile | Both | A profile switch |
@@ -279,7 +279,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Search something that matches more than 50 people (`1-90` on Retail, `1-60` on WoW Forever). Go on with Continue, then with Enter in the box, then with the Search button.
-- **Expect:** While a reply is awaited the line reads "Searching 1 of 3 · 50 found"; once it lands, "Search 2 of 3 is ready · 50 found so far". Each of the three sends the next part. A part that cannot be split says "50+ (could not split further)".
+- **Expect:** While a reply is awaited the line reads "Searching 1 of 3 · 50 found"; once it lands, "50 found so far · more to find". Each of the three sends the next part once Continue has counted down. A part that cannot be split says "50+ (could not split further)".
 - **Result:**
 
 ### SEARCH-3
@@ -303,7 +303,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** During a search past the 50 cap, watch the buttons on the progress line and hover each, then press **Stop** half way. Do it in each skin you use, EllesmereUI's too if you have it.
-- **Expect:** Continue is a see-through green and Stop a see-through red, each with a colored edge, stronger under the mouse, the label readable. Continue shows only while a press would send something, Stop while the search runs. After Stop the line says "Stopped after i of n · N found", both are gone, and the people found stay.
+- **Expect:** Continue is a see-through green and Stop a see-through red, each with a colored edge, stronger under the mouse, the label readable, "Continue in 5 s" too. Continue shows only while a part is next, Stop while the search runs. After Stop the line says the search is not complete and which levels are missing, both are gone, and the people found stay.
 - **Result:**
 
 ### SEARCH-6
@@ -381,6 +381,55 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Rate a player who comes up in a search, then hover their row. Rate someone with no guild and hover their row in Guilds > No guild.
 - **Expect:** Each tooltip says "Your rating: 4 stars" with the number you gave.
+- **Result:**
+
+### SEARCH-17
+
+- **Client:** Both
+- **Do:** Search something with more than 50 people. Watch the button after the reply, press it and Enter while it counts, then press it at 0.
+- **Expect:** "Continue in 5 s" counts down once a second, grayed; pressing it or Enter sends nothing. At 0 it turns green and reads Continue, and by itself it sends nothing. The press is answered. No `ADDON_ACTION_BLOCKED` error.
+- **Result:**
+
+### SEARCH-18
+
+- **Client:** Both
+- **Do:** Run a small search, and within 2 seconds search something else. Then do the same with a typed `/who`.
+- **Expect:** The second search shows as "Ready to search" with Continue counting down, and its text in the box. Continue at 0 sends it and it is answered.
+- **Result:**
+
+### SEARCH-19
+
+- **Client:** Both
+- **Do:** Search another large guild, for example `g-"<guild>"`, to the end. Do it again and press **Stop** after the second part.
+- **Expect:** The first cut falls where the people are, not at the middle level, and a full level is split by race. The finished search says nothing about missing parts. The stopped one says "Not complete", how many it found and which levels are missing, and hovering the line shows it whole.
+- **Result:**
+
+### SEARCH-20
+
+- **Client:** Both
+- **Do:** Start a search that needs Continue. While it counts down switch to History and back, then press **Clear**; start another and shut the window with it counting, then open it again.
+- **Expect:** The figure is right each time you come back. After Clear the start page shows and nothing counts. No Lua error.
+- **Result:**
+
+### SEARCH-21
+
+- **Client:** Both
+- **Do:** In a guild, search it by its full name: `g-"<your guild>"`. Then the same with levels, for example `g-"<your guild>" 60`. Compare with the guild window.
+- **Expect:** "n found · everyone online in your guild" within a moment, with no Continue, also past 50. The names, levels and zones match the guild window, and Race is filled for players you have seen. With levels only those show. Your guild window still shows or hides offline members as before. Each player has a new sighting in History.
+- **Result:**
+
+### SEARCH-22
+
+- **Client:** Both
+- **Do:** Search part of your guild's name. Then `g-"<your guild>" z-"<a zone>"`.
+- **Expect:** Each is a normal `/who`: no line about your guild.
+- **Result:**
+
+### SEARCH-23
+
+- **Client:** Retail
+- **Do:** In combat in a dungeon or raid, search your own guild by its full name.
+- **Expect:** Either the members show, or after the reply timeout the line says your guild's list did not come and the button offers **Use /who**, which works. No Lua error.
 - **Result:**
 
 ## Build window
@@ -1038,6 +1087,13 @@ theme, and a retired number is never reused.
 - **Expect:** Each sorts and turns round. At the least size normal guild and zone names are not cut. Wider, Guild and Usual zone stop growing and the counts spread out.
 - **Result:**
 
+### GLD-10
+
+- **Client:** Both
+- **Do:** On the Guilds tab pick your own guild and press **/who all of <Guild> ›**.
+- **Expect:** The Search tab opens and shows everyone online in your guild at once, with no Continue. No `ADDON_ACTION_BLOCKED` error.
+- **Result:**
+
 ## Saved searches
 
 ### SAVED-1
@@ -1238,9 +1294,9 @@ theme, and a retired number is never reused.
 ### SETTINGS-7
 
 - **Client:** Both
-- **Do:** Search > General: set *Reply timeout* to 2, then press Search twice quickly so the server throttles the second query.
-- **Expect:** About 2 seconds after the throttled query the chat says no reply came and Continue is offered again. Set it back to 5.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** Search > General: set *Reply timeout* to 2 and untick *Replace /who output*. Type `/who 60`, then press Search on the Search tab within a second, so the server leaves the second query unanswered.
+- **Expect:** About 2 seconds after the unanswered query the chat says no reply came, the line says the search is not complete, and the button reads "Try again in 3 s", then "Try again". Put both settings back.
+- **Result:**
 
 ### SETTINGS-8
 
@@ -1533,13 +1589,20 @@ theme, and a retired number is never reused.
 - **Expect:** Test mode ends and the sample players leave the tab at once, with the paused words in their place. Your own history shows after the fight.
 - **Result:**
 
+### TEST-20
+
+- **Client:** Both
+- **Do:** Turn on test mode on the Search tab.
+- **Expect:** The line over the sample results says "Not complete" and names some levels that got no answer.
+- **Result:**
+
 ## Simulator
 
 ### SIM-1
 
 - **Client:** Both
 - **Do:** `/bwho sim`.
-- **Expect:** The sim panel opens listing the scenarios who, world, group and party; `/bwho sim stop` says nothing is running.
+- **Expect:** The sim panel opens listing the scenarios who, guild, world, group and party; `/bwho sim stop` says nothing is running.
 - **Result:**
 
 ### SIM-2
@@ -1603,6 +1666,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** `/bwho sim start party` and let it play to the end. Wait a few seconds, then `/bwho sim stop`.
 - **Expect:** The summary opens by itself a few seconds after the last step, with the sim strip, The Deadmines and about 72 minutes. It closes with the simulation, and none of its players is in your history.
+- **Result:**
+
+### SIM-11
+
+- **Client:** Both
+- **Do:** `/bwho sim start guild` and let it play.
+- **Expect:** A sample guild shows whole after the second step. Then another guild finds 50, Continue counts down, the next part gets no answer, and the search ends with "Not complete" and the levels missing. After `/bwho sim stop` a search of your own is sent at once.
 - **Result:**
 
 ## State

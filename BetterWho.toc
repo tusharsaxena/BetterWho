@@ -169,6 +169,8 @@ modules\Statistics.lua
 modules\Talents.lua
 # Conventional: NS.WhoQuery and NS.WhoPlanner (pure), read by the /who runner and the Search tab at CALL time.
 modules\WhoQuery.lua
+# Conventional: NS.GuildRoster, the own-guild search out of the guild list, read by the /who runner at CALL time.
+modules\GuildRoster.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_DOWN), which it appends its
 # WHO_LIST_UPDATE row and a step to at FILE SCOPE; NS.WhoRunner, read by the Search tab and the /who hook at CALL time.
 modules\WhoRunner.lua

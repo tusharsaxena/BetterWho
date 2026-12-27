@@ -186,7 +186,7 @@ view("a search that waits for Continue, then one with its reply outstanding", fu
     w.look("search under way")
     NS.addon.OnWhoListUpdate(NS.addon, "WHO_LIST_UPDATE")
     NS.Window.Render()
-    assertTrue(NS.WhoRunner.State().canContinue, "the search waits for Continue")
+    assertTrue(NS.WhoRunner.State().ready, "the search waits for Continue")
     w.look("search waiting")
     NS.WhoRunner.Stop()
     NS.WhoRunner.Clear()

@@ -4,7 +4,7 @@ local addonName, NS = ...
 -- (core/SimSetup.lua) to one session with Sim:New and publishes it as NS.Sim. Everything that is
 -- Better Who's own lives on NS.SimHost, never on the library's instance.
 --
--- THE SCENARIOS (who, world, group, party) and the world they play in are modules/SimScenario.lua's, filled
+-- THE SCENARIOS (who, guild, world, group, party) and the world they play in are modules/SimScenario.lua's, filled
 -- into Host.SCENARIOS, which Start reads at call time (Sim minor 2).
 --
 -- SAVED DATA STAYS UNTOUCHED (H4). Prepare attaches a fresh scratch root to the store
@@ -26,8 +26,9 @@ local addonName, NS = ...
 -- THE THREE SURFACES (H7): the `sim` verb (settings/Slash.lua), the launcher's Sim mode entry and the
 -- Master controls Sim mode checkbox, all through core/SimSetup.lua's one pair.
 --
--- THE CLOCK. The group's (NS.Groups.now) runs `ahead` of the real one by what the scenario let pass, so an hour
--- in a dungeon takes no hour. The stop gives the real one back.
+-- THE CLOCK. The group's (NS.Groups.now) and the /who runner's (NS.WhoRunner.UseClock) run `ahead` of the real one
+-- by what the scenario let pass, so an hour in a dungeon takes no hour and a step never waits for the gap between
+-- two /who. The stop gives the real ones back.
 --
 -- WHAT REFUSES A START (H1): stood down, test mode on, in combat, in an instance, in a group. The
 -- library reads the refusal inside the seam's Live, so the live world answers, never a simulated one.
@@ -90,10 +91,11 @@ function Host.Prepare(session, def, _, ready)
     touched = {}
     session.bwScratch = scratch
     local w = Host.NewWorld(def and def.people and def.people() or {})
-    if def == Host.SCENARIOS.defs.who then w.whoRows = Host.WhoRows() end
+    if def and def.fill then def.fill(w) end
     session.bwWorld = w
     session.bwNow = NS.Groups.now
     NS.Groups.now = function() return session.bwNow() + w.ahead end
+    session.bwClock = NS.WhoRunner.UseClock({ now = function() return GetTime() + w.ahead end })
     clearEngine()
     storeChanged()
     if NS.Window and NS.Window.Show then NS.Window.Show() end
@@ -135,6 +137,7 @@ function Host.Cleanup(session)
     if session and session.bwAttached then
         NS.CardView.SettleDrafts()
         NS.Groups.now = session.bwNow
+        NS.WhoRunner.UseClock(session.bwClock)
         NS.Store.Attach(session.bwHome)
         session.bwAttached = false
         local people, changed = session.bwScratch.people or {}, touched or {}

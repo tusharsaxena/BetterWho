@@ -537,6 +537,18 @@ test("testsim_heatmap: the sample week has quiet and busy hours, every sighting 
     assertTrue(n >= 4 and shades[0] and shades[NS.Heatmap.STEPS], "the cells take several shades: " .. n)
 end))
 
+test("testsim_not_complete: the sample search shows a part that got no answer", fresh(function()
+    NS.ToggleTestMode()
+    local st = NS.WhoRunner.State()
+    -- red under: a sample search whose line has nothing to say
+    local lo, hi = tostring(st.noAnswer):match("^level (%d+) to (%d+)$")
+    assertTrue(lo ~= nil, tostring(st.noAnswer))
+    assertTrue(NS.SearchTab.ProgressLine(st) ~= nil)
+    for _, r in ipairs(NS.WhoRunner.Results()) do
+        assertTrue(r.level < tonumber(lo) or r.level > tonumber(hi), "nobody listed is in the missing part")
+    end
+end))
+
 test("testsim_stranger: the sample search's last person has no history, and is still a sample", fresh(function(real)
     NS.ToggleTestMode()
     local rows = NS.WhoRunner.Results()

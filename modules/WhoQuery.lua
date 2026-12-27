@@ -12,14 +12,18 @@ local _, NS = ...
 -- quoted (a quote inside a value is dropped, /who has no escape), then the level, then the free words,
 -- a free word that would read as a level or a filter quoted so it stays free text. Parse(Format(s))
 -- gives `s` back. Words writes one or more specs for a player to read ("Guild: RUNT · Priest, Druid ·
--- 55-60"): what the lists and the saved searches show in place of the syntax.
+-- 55-60"): what the lists and the saved searches show in place of the syntax. PartWords names the
+-- parts of a search that got no answer.
 --
 -- THE PLANNER (spec §4.2). A reply at the cap means more people matched than the server listed, so
--- Split cuts the query into parts that each match fewer: a level range is bisected; a single level is
--- split by this client's classes (NS.Compat.Classes, through ClassName for the c- filter's spelling),
--- then a single level and class by the races the player's /who can see (NS.Compat.Races). A query
--- with one level, a class and a race cannot be cut further: Split returns an empty list with
--- floorHit (Review Focus 4), and the runner reports "could not split further" instead of looping.
+-- Split cuts the query into parts that each match fewer, by what the reply itself showed: a level range is
+-- cut where the reply's own levels divide most evenly (its middle when no level was read); a single level is
+-- split by the races the player's /who can see (NS.Compat.Races), then by this client's classes
+-- (NS.Compat.Classes, through ClassName for the c- filter's spelling). NOBODY LEFT OUT: a race in the reply
+-- that this client's list lacks would be in none of the race parts, so class is then used first, and a race
+-- split after it asks for that race too, by the name the reply gave. A query with one level, a class and a
+-- race cannot be cut further: Split returns an empty list with floorHit (Review Focus 4), and the runner
+-- reports "could not split further" instead of looping.
 
 NS.WhoQuery = NS.WhoQuery or {}
 NS.WhoPlanner = NS.WhoPlanner or {}
@@ -218,44 +222,146 @@ function Query.Words(specs)
     return table.concat(parts, " + ")
 end
 
---- The parts a query should be cut into after its reply (spec §4.2). `gotCap` is whether that reply
---- reached the server's cap; under it there is nothing to split. A level range (no level means 1 to
---- NS.Compat.MaxLevel()) is bisected; a single level is split by class, then by race; one level with
---- a class and a race is the floor: an empty list, with `floorHit` both as its field and as the second
---- return. Each part is a fresh copy; `spec` is never changed.
+--- The class token a spec's class names, when it is one of this client's class names (the planner writes
+--- ClassName's); nil for no class or any other word.
+--- @param spec table
+--- @return string|nil
+function Query.ClassToken(spec)
+    local want = type(spec.class) == "string" and spec.class:lower()
+    if not want then return nil end
+    for _, token in ipairs(NS.Compat.Classes()) do
+        local name = NS.Compat.ClassName(token)
+        if name and name:lower() == want then return token end
+    end
+    return nil
+end
+
+Query.PARTS_SHOWN = 3   -- how many parts PartWords names
+
+-- A part's levels inside a sentence: "level 54 to 60".
+local function levelPart(spec)
+    local lo, hi = tonumber(spec.minLevel), tonumber(spec.maxLevel)
+    if lo and hi and lo == hi then return NS.L["level %d"]:format(lo) end
+    if lo and hi then return NS.L["level %d to %d"]:format(lo, hi) end
+    if lo then return NS.L["level %d and up"]:format(lo) end
+    return hi and NS.L["up to level %d"]:format(hi) or nil
+end
+
+-- What sets a part apart from the search it was cut from.
+local function partText(spec)
+    local out = {}
+    out[#out + 1] = levelPart(spec)
+    out[#out + 1] = spec.race
+    out[#out + 1] = spec.class
+    return table.concat(out, " ")
+end
+
+-- `specs` with neighbors in level, alike in race and class, as one.
+local function joined(specs)
+    local out = {}
+    for _, spec in ipairs(specs) do
+        local last = out[#out]
+        if last and last.maxLevel and spec.minLevel == last.maxLevel + 1 and last.race == spec.race and last.class == spec.class then
+            last.maxLevel = spec.maxLevel
+        else
+            out[#out + 1] = copy(spec)
+        end
+    end
+    return out
+end
+
+--- Parts of a search in words, inside a sentence: "level 54 to 60", "level 60 Orc, level 60 Troll and 4 more".
+--- `one`: they were all cut from one query, so only levels, race and class are named ("" for that query whole);
+--- else each is named in full, as Words does.
+--- @param specs table[]
+--- @param one boolean
+--- @return string
+function Query.PartWords(specs, one)
+    local list, out = one and joined(specs) or specs, {}
+    for i = 1, math.min(#list, Query.PARTS_SHOWN) do
+        out[i] = one and partText(list[i]) or Query.Words(list[i])
+    end
+    local text = table.concat(out, ", ")
+    if #list > Query.PARTS_SHOWN then return NS.L["%s and %d more"]:format(text, #list - Query.PARTS_SHOWN) end
+    return text
+end
+
+-- The level a range is cut after: under or over the reply's middle level, whichever divides the reply more
+-- evenly; the middle of the range with no level read.
+local function cutAfter(lo, hi, rows)
+    local seen = {}
+    for _, r in ipairs(rows) do
+        local lv = tonumber(r.level)
+        if lv and lv >= lo and lv <= hi then seen[#seen + 1] = lv end
+    end
+    if #seen == 0 then return math.floor((lo + hi) / 2) end
+    table.sort(seen)
+    local mid, under, over = seen[math.ceil(#seen / 2)], 0, 0
+    for _, lv in ipairs(seen) do
+        if lv < mid then under = under + 1 elseif lv > mid then over = over + 1 end
+    end
+    if mid == lo then return lo end
+    if mid == hi then return hi - 1 end
+    return under >= over and mid - 1 or mid
+end
+
+local function byLevel(spec, lo, hi, rows)
+    local cut = cutAfter(lo, hi, rows)
+    local a, b = copy(spec), copy(spec)
+    a.minLevel, a.maxLevel = lo, cut
+    b.minLevel, b.maxLevel = cut + 1, hi
+    return { a, b }
+end
+
+-- One part a value of `field`, at the one level `lo`.
+local function byField(spec, lo, field, values)
+    local parts = {}
+    for i, v in ipairs(values) do
+        local p = copy(spec)
+        p.minLevel, p.maxLevel, p[field] = lo, lo, v
+        parts[i] = p
+    end
+    return parts
+end
+
+local function classNames()
+    local out = {}
+    for _, token in ipairs(NS.Compat.Classes()) do out[#out + 1] = NS.Compat.ClassName(token) end
+    return out
+end
+
+-- The races to ask for, and whether the reply showed one the client's list lacks (added at the end).
+local function raceNames(rows)
+    local out, known, more = NS.Compat.Races(), {}, false
+    for _, race in ipairs(out) do known[race:lower()] = true end
+    for _, r in ipairs(rows) do
+        local race = r.race
+        if type(race) == "string" and race ~= "" and not known[race:lower()] then
+            known[race:lower()], more = true, true
+            out[#out + 1] = race
+        end
+    end
+    return out, more
+end
+
+--- The parts a query should be cut into after its reply (see THE PLANNER). `gotCap` is whether that reply
+--- reached the server's cap; under it there is nothing to split. `rows` is what the reply listed
+--- (NS.Compat.WhoInfo's shape). A level range (no level means 1 to NS.Compat.MaxLevel()) is cut in two; a single
+--- level is split by race, then by class; one level with a class and a race is the floor: an empty list, with
+--- `floorHit` both as its field and as the second return. Each part is a fresh copy; `spec` is never changed.
 --- @param spec table
 --- @param gotCap boolean
+--- @param rows table[]|nil
 --- @return table parts, boolean floorHit
-function Planner.Split(spec, gotCap)
-    local parts = {}
-    if not gotCap or type(spec) ~= "table" then return parts, false end
+function Planner.Split(spec, gotCap, rows)
+    if not gotCap or type(spec) ~= "table" then return {}, false end
+    rows = rows or {}
     local lo = tonumber(spec.minLevel) or 1
     local hi = tonumber(spec.maxLevel) or NS.Compat.MaxLevel()
     if hi < lo then hi = lo end
-    if lo < hi then
-        local mid = math.floor((lo + hi) / 2)
-        local a, b = copy(spec), copy(spec)
-        a.minLevel, a.maxLevel = lo, mid
-        b.minLevel, b.maxLevel = mid + 1, hi
-        parts[1], parts[2] = a, b
-        return parts, false
-    end
-    if not spec.class then
-        for _, token in ipairs(NS.Compat.Classes()) do
-            local p = copy(spec)
-            p.minLevel, p.maxLevel, p.class = lo, hi, NS.Compat.ClassName(token)
-            if p.class then parts[#parts + 1] = p end
-        end
-    elseif not spec.race then
-        for _, race in ipairs(NS.Compat.Races()) do
-            local p = copy(spec)
-            p.minLevel, p.maxLevel, p.race = lo, hi, race
-            parts[#parts + 1] = p
-        end
-    end
-    if #parts == 0 then
-        parts.floorHit = true
-        return parts, true
-    end
-    return parts, false
+    if lo < hi then return byLevel(spec, lo, hi, rows), false end
+    local races, unknown = raceNames(rows)
+    if not spec.race and (spec.class or not unknown) then return byField(spec, lo, "race", races), false end
+    if not spec.class then return byField(spec, lo, "class", classNames()), false end
+    return { floorHit = true }, true
 end

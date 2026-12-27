@@ -295,7 +295,8 @@ function GT.SetRecruitFilter(field, value)
     changed()
 end
 
---- Run /who all of `guild` on the Search tab. MUST run from a click.
+--- Run /who all of `guild` on the Search tab (one's own guild comes from the guild list instead, modules/WhoRunner.lua).
+--- MUST run from a click.
 --- @param guild string
 --- @return boolean sent
 function GT.WhoAllOf(guild)
