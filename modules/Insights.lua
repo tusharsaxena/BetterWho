@@ -356,6 +356,18 @@ local function thousands(n)
 end
 I.Thousands = thousands
 
+-- What each tile counts, its hover: over the sightings the filters keep.
+local TILE_TIP = {
+    sightings   = { L["Sightings"], L["Every time you saw someone, as far as the filters keep it."] },
+    players     = { L["Players"], L["How many different players you saw."] },
+    guilds      = { L["Guilds"], L["How many different guilds those players were in."] },
+    newThisWeek = { L["New this week"], L["Those of the players you first saw in the last 7 days."] },
+    inspected   = { L["Inspected"], L["Those of the players you have inspected."] },
+    grouped     = { L["Grouped with"], L["Those of the players you have been in a group with."] },
+    hour        = { L["Busiest hour"], L["The hour of the day with the most sightings."] },
+    mostSeen    = { L["Most seen"], L["The player you have seen the most times."] },
+}
+
 --- The eight tiles, in the mockup's order: { key, value, caption, tip } with the words on show.
 --- @param r table a result
 --- @return table[]
@@ -363,17 +375,17 @@ function I.Tiles(r)
     local t = r.tiles
     local hour, seen = t.hour, t.mostSeen
     return {
-        { key = "sightings", value = thousands(t.sightings), caption = L["sightings"] },
-        { key = "players", value = thousands(t.players), caption = L["players"] },
-        { key = "guilds", value = thousands(t.guilds), caption = L["guilds"] },
-        { key = "newThisWeek", value = thousands(t.newThisWeek), caption = L["new this week"] },
-        { key = "inspected", value = thousands(t.inspected), caption = L["inspected"] },
-        { key = "grouped", value = thousands(t.grouped), caption = L["grouped with"] },
+        { key = "sightings", value = thousands(t.sightings), caption = L["sightings"], tip = TILE_TIP.sightings },
+        { key = "players", value = thousands(t.players), caption = L["players"], tip = TILE_TIP.players },
+        { key = "guilds", value = thousands(t.guilds), caption = L["guilds"], tip = TILE_TIP.guilds },
+        { key = "newThisWeek", value = thousands(t.newThisWeek), caption = L["new this week"], tip = TILE_TIP.newThisWeek },
+        { key = "inspected", value = thousands(t.inspected), caption = L["inspected"], tip = TILE_TIP.inspected },
+        { key = "grouped", value = thousands(t.grouped), caption = L["grouped with"], tip = TILE_TIP.grouped },
         { key = "hour", value = hour and L["%02d:00"]:format(hour.hour) or I.NONE, caption = L["busiest hour"],
-            tip = hour and { I.HourLabel(hour.hour), NS.Tip.Fact(L["Sightings"], thousands(hour.n)) } or nil },
+            tip = hour and { I.HourLabel(hour.hour), NS.Tip.Fact(L["Sightings"], thousands(hour.n)) } or TILE_TIP.hour },
         { key = "mostSeen", value = seen and seen.name or I.NONE,
             caption = seen and L["most seen, %s×"]:format(thousands(seen.n)) or L["most seen"],
-            openKey = seen and seen.key, n = seen and seen.n },
+            tip = TILE_TIP.mostSeen, openKey = seen and seen.key, n = seen and seen.n },
     }
 end
 

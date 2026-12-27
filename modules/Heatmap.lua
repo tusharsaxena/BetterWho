@@ -98,6 +98,13 @@ local function makeLabel(ctx, parent)
     f.text = ctx.text(f, ctx.fonts.axis, "RIGHT")
     f.text:SetAllPoints(f)
     f.text:SetWordWrap(false)
+    f:EnableMouse(true)
+    f:SetScript("OnEnter", function(self)
+        local tip = self._tip
+        if type(tip) == "function" then tip = tip(self._at) end
+        ctx:showTip(self, tip)
+    end)
+    f:SetScript("OnLeave", function() ctx.hideTip() end)
     f._reskin = paintLabel
     paintLabel(ctx, f)
     return f
@@ -112,10 +119,10 @@ local function placeAt(f, parent, x, y, w, h)
     return f
 end
 
--- One label: `at` = { x, y, w, h }.
-local function placeLabel(ctx, pool, words, at, justify, color)
+-- One label: `at` = { x, y, w, h }; `tip` its hover, or a function of its number `n` that answers it.
+local function placeLabel(ctx, pool, words, at, justify, tip, n, color)
     local f = placeAt(ctx:acquire(pool, makeLabel), ctx.content, at[1], at[2], at[3], at[4])
-    f._color = color
+    f._color, f._tip, f._at = color, tip, n
     paintLabel(ctx, f)
     f.text:SetJustifyH(justify)
     f.text:SetText(words)
@@ -133,8 +140,8 @@ end
 local function placeLegend(ctx, pools, grid, right, y)
     local legend, strip = grid.legend, HM.STEPS * HM.LEGEND_CELL
     local x = right - HM.LEGEND_LABEL - strip
-    placeLabel(ctx, pools.labels, legend.few, { x - HM.LEGEND_LABEL - 6, y, HM.LEGEND_LABEL, HM.AXIS_H }, "RIGHT")
-    placeLabel(ctx, pools.labels, legend.many, { x + strip + 6, y, HM.LEGEND_LABEL - 6, HM.AXIS_H }, "LEFT")
+    placeLabel(ctx, pools.labels, legend.few, { x - HM.LEGEND_LABEL - 6, y, HM.LEGEND_LABEL, HM.AXIS_H }, "RIGHT", legend.tip)
+    placeLabel(ctx, pools.labels, legend.many, { x + strip + 6, y, HM.LEGEND_LABEL - 6, HM.AXIS_H }, "LEFT", legend.tip)
     for i = 1, HM.STEPS do
         placeCell(ctx, pools.legend, i, grid, legend.tip,
             { x + (i - 1) * HM.LEGEND_CELL, y - 2, HM.LEGEND_CELL, HM.LEGEND_H })
@@ -145,6 +152,7 @@ end
 --- `pad` margins. grid: { rows = { label... }, cols = n, colLabel = fn(c) -> string|nil (the axis
 --- labels under the grid; nil leaves a column unlabeled), count = fn(r, c) -> number, max = number
 --- (the largest count), info = fn(r, c, n) -> the hover (a string, or lines: a title then strings),
+--- rowTip, colTip = fn(r), fn(c) -> a label's hover|nil, read when it is pointed at,
 --- ramp = fn() -> { low, middle, high } (HM.Color), rowColor = fn() -> the row labels' color|nil,
 --- legend = { few, many, tip }|nil }.
 --- Columns are numbered from 1. `pool` names the cells' pool `pool .. "Labels"` the labels' and
@@ -165,7 +173,7 @@ function HM.Render(ctx, pool, header, grid, y, w, pad)
     local cells = {}
     for r = 1, nRows do
         local top = y - (r - 1) * pitchY
-        placeLabel(ctx, pools.labels, grid.rows[r], { pad, top, HM.LABEL_W - 4, HM.CELL_H }, "RIGHT", grid.rowColor)
+        placeLabel(ctx, pools.labels, grid.rows[r], { pad, top, HM.LABEL_W - 4, HM.CELL_H }, "RIGHT", grid.rowTip, r, grid.rowColor)
         for c = 1, nCols do
             local n = grid.count(r, c) or 0
             cells[#cells + 1] = placeCell(ctx, pools.cells, HM.Shade(n, grid.max), grid,
@@ -176,7 +184,7 @@ function HM.Render(ctx, pool, header, grid, y, w, pad)
     for c = 1, nCols do
         local words = grid.colLabel and grid.colLabel(c)
         if words then
-            placeLabel(ctx, pools.labels, words, { x0 + (c - 1) * pitchX, axisY - 2, pitchX * 3, HM.AXIS_H - 2 }, "LEFT")
+            placeLabel(ctx, pools.labels, words, { x0 + (c - 1) * pitchX, axisY - 2, pitchX * 3, HM.AXIS_H - 2 }, "LEFT", grid.colTip, c)
         end
     end
     return axisY - HM.AXIS_H - HM.SECTION_GAP, cells

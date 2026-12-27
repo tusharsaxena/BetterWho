@@ -78,6 +78,53 @@ function FB.ClassOf(dim, value)
     return nil
 end
 
+-- ── what a choice does ──────────────────────────────────────────────────────────────────────
+
+--- A menu row's tooltip that names the row's own label in place of the %s in `words`. The menu calls it at the hover,
+--- so a menu of every guild makes no text for each.
+--- @param words string
+--- @return function
+function FB.LabelTip(words)
+    return function(row, opt) NS.Tip.Show(row, words:format(opt.label)) end
+end
+
+FB.NO_GUILD_TIP = L["Show only players without a guild."]
+local ANY_TIP = L["Take this filter off."]
+local LABEL_TIP = {
+    class = FB.LabelTip(L["Show only %s players."]), race = FB.LabelTip(L["Show only %s players."]),
+    level = FB.LabelTip(L["Show only players of level %s."]), zone = FB.LabelTip(L["Show only players seen in %s."]),
+    guild = FB.LabelTip(L["Show only members of %s."]), by = FB.LabelTip(L["Show only players %s saw."]),
+}
+local VALUE_TIP = {
+    source = { who = L["Show only players found by a /who search."], nameplate = L["Show only players whose nameplate you saw."],
+        target = L["Show only players you had as your target."], mouseover = L["Show only players you pointed at."],
+        group = L["Show only players who were in your group."], inspect = L["Show only players seen when you inspected them."] },
+    info = { yes = L["Show only players you have inspected."], no = L["Show only players you have not inspected."] },
+    seen = { once = L["Show only players you have seen one time."], new = L["Show only players you had not seen before."] },
+    rating = { [5] = L["Show only players you gave 5 stars."], [1] = L["Show only players you have rated."],
+        none = L["Show only players you have not rated."] },
+}
+local COUNT_TIP = { seen = L["Show only players you have seen %d times or more."],
+    rating = L["Show only players you gave %d stars or more."] }
+
+-- What picking `value` of the filter `dim` does, as its menu row's tooltip.
+local function choiceTip(dim, value)
+    local fixed = VALUE_TIP[dim]
+    return fixed and fixed[value] or COUNT_TIP[dim] and COUNT_TIP[dim]:format(value) or LABEL_TIP[dim]
+end
+
+local GROUP_TIP = { none = L["List the people with no headings."], guild = L["Put people of the same guild under one heading."],
+    zone = L["Put people seen in the same zone under one heading."], class = L["Put people of the same class under one heading."],
+    day = L["Put people last seen on the same day under one heading."],
+    source = L["Put people you saw in the same way under one heading."] }
+local DATE_TIP = { all = L["Show what you saw at any time."], today = L["Show only what you saw today."],
+    ["7d"] = L["Show only what you saw in the last 7 days."], ["30d"] = L["Show only what you saw in the last 30 days."] }
+
+--- What grouping a list by `g` does, in both tabs' Group menus.
+--- @param g string
+--- @return string
+function FB.GroupTip(g) return GROUP_TIP[g] end
+
 -- ── the menus ───────────────────────────────────────────────────────────────────────────────
 
 -- The dimensions whose menu opens by letter once it is long.
@@ -94,9 +141,9 @@ function FB.Radio(spec, field, options, isSel)
     local function row(o)
         local r, g, b = NS.Compat.ClassColor(FB.ClassOf(field, o.value))
         return { label = o.label, radio = true, selected = isSel(o.value), color = r and { r, g, b } or nil,
-            onClick = function() spec.set(field, o.value) end }
+            tooltip = choiceTip(field, o.value), onClick = function() spec.set(field, o.value) end }
     end
-    local rows = { { label = L["Any"], radio = true, selected = isSel(nil),
+    local rows = { { label = L["Any"], radio = true, selected = isSel(nil), tooltip = ANY_TIP,
         onClick = function() spec.set(field, nil) end } }
     if BY_LETTER[field] then
         for _, r in ipairs(NS.LetterMenu.Rows(options, row)) do rows[#rows + 1] = r end
@@ -125,7 +172,7 @@ function FB.DimRows(spec, dim)
     if dim == "guild" then
         local rows = FB.Radio(spec, "guild", options, function(x) return not v.noGuild and v.guild == x end)
         table.insert(rows, 2, { label = L["No guild"], radio = true, selected = v.noGuild == true,
-            onClick = function() spec.set("noGuild", true) end })
+            tooltip = FB.NO_GUILD_TIP, onClick = function() spec.set("noGuild", true) end })
         return rows
     end
     return FB.Radio(spec, dim, options, function(x) return v[dim] == x end)
@@ -136,7 +183,7 @@ local function groupRows(spec)
     local rows, v = {}, HV.View(spec.tab)
     for _, g in ipairs(HV.GROUPS) do
         rows[#rows + 1] = { label = HV.GROUP_LABEL[g], radio = true, selected = v.groupBy == g,
-            onClick = function() spec.set("groupBy", g) end }
+            tooltip = FB.GroupTip(g), onClick = function() spec.set("groupBy", g) end }
     end
     return rows
 end
@@ -146,7 +193,7 @@ local function dateRows(spec)
     local rows, v = {}, HV.View(spec.tab)
     for _, d in ipairs(HV.DATES) do
         rows[#rows + 1] = { label = HV.DATE_LABEL[d], radio = true, selected = v.date == d,
-            onClick = function() spec.set("date", d) end }
+            tooltip = DATE_TIP[d], onClick = function() spec.set("date", d) end }
     end
     return rows
 end

@@ -5,7 +5,7 @@ local addonName, NS = ...
 --
 -- `ModalList.New(body, spec)` fills `body` from `spec.top` under its top edge to `spec.bottom` over its lower one:
 --   width   the window's own width
---   cols    { { label, percent of the width }, ... }
+--   cols    { { label, percent of the width, what the column holds (its tooltip) }, ... }
 --   cells   fn(item) -> one text a column; nil or "" for an unknown one, drawn as a muted dash, false for nothing
 --   tip     fn(item) -> the row's tooltip, where a line too long for its column is read whole
 -- and answers `{ head, list, empty }`: `list` the VirtualList (nil without the library), `empty` the font string
@@ -47,6 +47,8 @@ local function buildHead(body, spec)
         return fs
     end)
     NS.Skin.SortHeaderBar(head, { texts = texts, arrows = arrows })
+    for i, col in ipairs(spec.cols) do NS.UI.HoverText(head, texts[i], col[3], col[1]) end
+    head.texts = texts
     return head
 end
 

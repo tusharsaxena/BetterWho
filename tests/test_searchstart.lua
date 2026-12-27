@@ -97,7 +97,7 @@ test("start_page: the saved searches in words with what changed, and the recent 
     assertTrue(found:find("^2 ") ~= nil and found:find("+1 new", 1, true) ~= nil, found)
     assertEqual(saved[2].cells.finds:GetText(), "Priest, Druid · Level 60")
     assertEqual(saved[2].cells.last:GetText(), "never")
-    assertEqual((NS.Tip.Read(saved[2])), "Sends: 60 c-Priest · 60 c-Druid\nClick for what changed since its last run.")
+    assertEqual((NS.Tip.Read(saved[2])), "What it finds: Priest, Druid · Level 60\nLast run: never\nSends: 60 c-Priest · 60 c-Druid\nClick for what changed since its last run.")
     assertEqual(saved[2].cells.found:GetText(), "-", "never run")
     assertEqual(recent[1].cells.name:GetText(), 'z-"Westfall" 10-20')
     assertEqual(recent[1].cells.finds:GetText(), "Zone: Westfall · 10-20")

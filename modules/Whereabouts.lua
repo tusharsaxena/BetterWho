@@ -12,7 +12,10 @@ local W = NS.Whereabouts
 local L = NS.L
 
 local WIDTH, HEIGHT, FOOT_H = 720, 420, 20
-local COLS = { { L["When"], 20 }, { L["Zone"], 28 }, { L["Sub-zone"], 28 }, { L["How"], 14 }, { L["Level"], 10 } }
+local COLS = { { L["When"], 20, L["When you saw them, the newest first."] }, { L["Zone"], 28, L["The zone they were in."] },
+    { L["Sub-zone"], 28, L["The place in that zone."] },
+    { L["How"], 14, L["How you saw them: /who, a nameplate, your target, a mouseover, your group or an inspect."] },
+    { L["Level"], 10, L["Their level then, where it is not the one of the sighting before."] } }
 
 local shownKey
 
@@ -27,6 +30,7 @@ local function build(f, body)
     f.list = f.table.list
     f.kept = NS.CardView.Text(body, nil, "text.muted")
     f.kept:SetPoint("BOTTOMLEFT", body, "BOTTOMLEFT", 6, 0)
+    NS.UI.HoverText(body, f.kept, L["Every sighting of them still in your history. Older ones may have been deleted: the settings say how long one is kept."])
 end
 
 local function paint(f, _, key)

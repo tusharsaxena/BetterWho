@@ -350,7 +350,7 @@ test("searchtab_line_room: the line takes the hidden buttons' room, and its tool
     -- red under: a line cut short of the room Continue and Stop no longer take
     assertEqual(edge(), pane.progressLine)
     -- red under: missing parts past the line's end that can be read nowhere
-    assertEqual((NS.Tip.Read(pane.progressLine)), pane.progress:GetText())
+    assertEqual((NS.Tip.Read(pane.progressLine)), pane.progress:GetText() .. "\nDone: 33%")
 end))
 
 test("searchtab_try_again: an unanswered part says which, and the button says Try again", counting(function(pane, pass)
@@ -508,13 +508,13 @@ test("searchtab_seen_info: Seen is the lifetime count or new, Info an eye, and b
     assertEqual(rowOf(pane, "Zul").cells.seen:GetText(), "1×", "a tag: no longer new")
     assertTrue(rowOf(pane, "Kim").info:IsShown(), "the eye")
     assertFalse(rowOf(pane, "Zul").info:IsShown())
-    assertEqual((NS.Tip.Read(rowOf(pane, "Kim"))), "Inspected: 2 h ago\nClick to see their card.")
+    assertTrue(NS.Tip.Read(rowOf(pane, "Kim")):find("\nInspected: 2 h ago\nClick to see their card.", 1, true) ~= nil)
     assertTrue(NS.Tip.Read(pane.box):find('\nZone: z-"..."\nLevel: 10-20', 1, true) ~= nil, "a line for each part of the syntax")
     -- red under: no title, so a name the column cuts is read nowhere
     local kim = rowOf(pane, "Kim").item.row
     assertEqual(select(2, NS.Tip.Read(rowOf(pane, "Kim"))), NS.Tip.Person("Kim", kim.classToken))
     Store.SetRating(Store.Key("Kim"), 4)
-    assertEqual((NS.Tip.Read(rowOf(pane, "Kim"))), "Inspected: 2 h ago\nYour rating: 4 stars\nClick to see their card.")
+    assertTrue(NS.Tip.Read(rowOf(pane, "Kim")):find("\nInspected: 2 h ago\nYour rating: 4 stars\nClick to see their card.", 1, true) ~= nil)
     -- red under: the rating in words alone, or in the color of the rest
     local stars = tipLines.at(tipLines(M, rowOf(pane, "Kim")), "Your rating:")
     assertEqual(select(2, stars[1]:gsub("|T", "")), 5, stars[1])
@@ -526,7 +526,7 @@ test("searchtab_seen_info: Seen is the lifetime count or new, Info an eye, and b
     Store.SetRating(Store.Key("Bob"), 1)
     assertFalse(select(2, ST.Seen(Store.Key("Bob"))))
     assertTrue(ST.Known(Store.Key("Bob")))
-    assertEqual((NS.Tip.Read(rowOf(pane, "Bob"))), "Your rating: 1 star\nClick to see their card.")
+    assertTrue(NS.Tip.Read(rowOf(pane, "Bob")):find("\nYour rating: 1 star\nClick to see their card.", 1, true) ~= nil)
     Store.SetRating(Store.Key("Bob"), nil)
     ST.SetFilter("seen", 2)
     assertEqual(names(ST.View()), "Kim")

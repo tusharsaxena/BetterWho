@@ -20,7 +20,7 @@ local addonName, NS = ...
 -- A ROW'S COLORS AND TOOLTIP. The player and the class wear the player's class color, Seen by that of the
 -- character (NS.Store.CharClass, once known); they are set on every bind, so a pooled row never keeps the
 -- last one's and a skin switch repaints them with the window. The tooltip says the full date, a level-up,
--- what an inspect holds, and in full every cell a column cuts or the list has no room for.
+-- every other cell in full, whatever the list has room for, and what an inspect holds.
 --
 -- THE MODEL IS modules/HistoryView.lua's: the views (live, saved, stock; Save / Reset / Clear), the
 -- matcher, the gather, the order and the groups. The filter bar is modules/FilterBar.lua's, shared
@@ -96,6 +96,9 @@ HT.COLUMNS = {
     { key = "by",     label = L["Seen by"], width = 78, wideNames = 108, extra = true,
         tip = L["Which of your characters saw them."] },
 }
+
+-- What the database's size in a footer is, here and on the Insights tab.
+HT.DATABASE_TIP = L["About how much memory your history takes. The settings say how long it is kept."]
 
 local state = {
     job = nil,          -- the read or re-order in flight (job.kind "read" or "rework")
@@ -374,12 +377,13 @@ end
 function HT.RowMenu(row)
     local key = row.key
     return {
-        { label = L["Open card"], onClick = function() NS.MainWindow.ShowCard(key) end },
-        { label = L["Whisper"], onClick = function() NS.Card.Run("whisper", key) end },
+        { label = L["Open card"], tooltip = L["Show their card on the right."], onClick = function() NS.MainWindow.ShowCard(key) end },
+        { label = L["Whisper"], tooltip = L["Open the chat box with a whisper to them."], onClick = function() NS.Card.Run("whisper", key) end },
         { divider = true },
-        { label = L["Delete the sighting of %s"]:format(HV.CELL.when(row)), onClick = function() HT.DeleteSighting(row) end },
+        { label = L["Delete the sighting of %s"]:format(HV.CELL.when(row)),
+            tooltip = L["Delete this one sighting. Their other sightings stay."], onClick = function() HT.DeleteSighting(row) end },
         NS.Card.KeepRow(key),
-        { label = L["Forget player"], onClick = function() NS.Card.Run("forget", key) end },
+        { label = L["Forget player"], tooltip = L["Delete everything kept about them, after asking."], onClick = function() NS.Card.Run("forget", key) end },
     }
 end
 
@@ -469,6 +473,15 @@ function HT.FooterText()
         left = L["Showing %s of %s"]:format(thousands(r.players), HV.CountText(r.people, r.sightings))
     end
     return left, L["Database ~%s · kept %d days"]:format(size(state.bytes), keptDays())
+end
+
+--- What the footer's lines are, by side (MainWindow's footerTip); nil while it says what is waited for.
+--- @param side string "left" or "right"
+--- @return string|nil
+function HT.FooterTip(side)
+    if waiting() then return nil end
+    if side == "right" then return HT.DATABASE_TIP end
+    return L["The players the filters keep, out of everyone in your history, and how often you saw them."]
 end
 
 -- What the list says when it shows no row.
@@ -617,13 +630,6 @@ local function plainCell(key, r)
     return sub == "" and zone or zone .. " · " .. sub
 end
 
--- Whether a row's column does not show all its words: cut, or left out of a list with no room for it.
-local function unread(row, key)
-    if not row.layout[key] then return true end
-    local fs = row.cells[key]
-    return fs:GetUnboundedStringWidth() > fs:GetWidth() + 0.5
-end
-
 -- A column's color in the tooltip, where it has one of its own.
 local FACT_COLOR = {
     class  = function(r) return NS.Tip.Class(r.class) end,
@@ -631,7 +637,7 @@ local FACT_COLOR = {
     source = function() return "sem.info" end,
 }
 
--- The fact for what the column `c` had no room for: none for those the title and the first line say.
+-- The fact for the column `c`: none for those the title and the first line say.
 local function cellFact(c, r)
     if c.key == "player" or c.key == "when" then return nil end
     if c.key == "rating" then return NS.Stars.Line(r.rating) end
@@ -640,12 +646,12 @@ local function cellFact(c, r)
 end
 
 -- A sighting row's tooltip (see the header).
-local function sightingTip(row, r)
+local function sightingTip(r)
     local Tip = NS.Tip
-    local lines = { Tip.Fact(L["Seen"], date("%d %b %Y, %H:%M", r.t)) }
+    local lines = { Tip.Fact(L["Last seen"], date("%d %b %Y, %H:%M", r.t)) }
     if r.up then lines[2] = Tip.Line(L["Leveled up since the last sighting"], "sem.good") end
     for _, c in ipairs(HT.COLUMNS) do
-        if not c.icon and unread(row, c.key) then lines[#lines + 1] = cellFact(c, r) end
+        if not c.icon then lines[#lines + 1] = cellFact(c, r) end
     end
     for _, line in ipairs(r.info and HV.InfoLines(NS.Store.Person(r.key)) or {}) do lines[#lines + 1] = line end
     lines[#lines + 1] = Tip.Hint(L["Click for their card, right-click for more."])
@@ -655,7 +661,7 @@ end
 local function rowTip(row)
     local it = row.item
     if not it then return nil end
-    if it.kind == "row" then return sightingTip(row, it.row) end
+    if it.kind == "row" then return sightingTip(it.row) end
     return it.collapsed and L["Click to unfold this group."] or L["Click to fold this group."]
 end
 
@@ -865,6 +871,7 @@ NS.MainWindow.RegisterTab(TAB, {
     build = HT.Build,
     refresh = HT.Refresh,
     footer = function() return HT.FooterText() end,
+    footerTip = HT.FooterTip,
 })
 
 -- The store's changes mark the rows stale; while the tab is on show, one re-read is timed HT.Interval()

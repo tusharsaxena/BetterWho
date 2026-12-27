@@ -34,3 +34,14 @@ function Shared.DayStart(t)
     d.hour, d.min, d.sec, d.isdst = 0, 0, 0, nil
     return time(d)
 end
+
+--- What is known of the stored person `p`, a tooltip's facts (NS.Tip): level, race, class, guild and where they were
+--- last. Empty for nothing known.
+--- @param p table
+--- @return table
+function Shared.PersonLines(p)
+    local L, Fact = NS.L, NS.Tip.Fact
+    return NS.Tip.List(Fact(L["Level"], p.level and tostring(p.level)), Fact(L["Race"], p.race),
+        Fact(L["Class"], NS.Compat.ClassName(p.class), NS.Tip.Class(p.class)), Fact(L["Guild"], p.guild),
+        Fact(L["Zone"], p.lastZone))
+end

@@ -727,7 +727,8 @@ function S.MenuRows()
     for _, e in ipairs(data().list) do
         if e.pin then
             local id, why = e.id, S.WhyNot(e)
-            rows[#rows + 1] = { label = e.name, keepOpen = true, disabled = why ~= nil, tooltip = why, onClick = function()
+            rows[#rows + 1] = { label = e.name, keepOpen = true, disabled = why ~= nil,
+                tooltip = why or L["Runs this search now."], onClick = function()
                 S.Run(id)
                 NS.CloseMenu()
             end }
@@ -735,7 +736,7 @@ function S.MenuRows()
     end
     local off = not NS.SearchTab.CanSave()
     rows[#rows + 1] = { label = L["Save this search"], disabled = off,
-        tooltip = off and NS.SearchTab.NO_SAVE_TIP or nil,
+        tooltip = off and NS.SearchTab.NO_SAVE_TIP or L["Keep this search to run again."],
         onClick = function() NS.SearchTab.SaveSearch() end }
     return rows
 end

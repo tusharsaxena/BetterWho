@@ -127,6 +127,15 @@ local function buildActions(row, t)
     end
 end
 
+-- A row's tooltip: what the search finds, when it last ran and what that found, uncut, then the table's own lines.
+local function rowTip(t, item)
+    local cells, Fact = t.cells(item), NS.Tip.Fact
+    local lines = NS.Tip.List(Fact(L["What it finds"], cells.finds), Fact(L["Last run"], cells.last),
+        Fact(L["Found"], cells.found ~= NONE and cells.found or nil))
+    for _, line in ipairs(t.tip(item)) do lines[#lines + 1] = line end
+    return lines
+end
+
 local function createRow(t)
     return function(row)
         row.cells = {}
@@ -137,7 +146,8 @@ local function createRow(t)
         row:SetScript("OnClick", function(self) if self.item and t.click then t.click(self.item) end end)
         row:SetScript("OnEnter", function(self) self.hot = true NS.UI.ListRow(self, rowState(t, self)) end)
         row:SetScript("OnLeave", function(self) self.hot = false NS.UI.ListRow(self, rowState(t, self)) end)
-        NS.Tip.Attach(row, function(self) return self.item and t.tip(self.item) end)
+        NS.Tip.Attach(row, function(self) return self.item and rowTip(t, self.item) end,
+            function(self) return self.item and self.item.name end)
     end
 end
 
@@ -191,6 +201,7 @@ local function buildBand(host, t)
     t.titleText:SetText(t.title)
     t.countText = text(band, "GameFontHighlight", "text.body")
     t.countText:SetPoint("LEFT", t.titleText, "RIGHT", 8, 0)
+    NS.UI.HoverText(band, t.countText, t.countTip)
     if t.hint then
         t.hintText = text(band, "GameFontHighlightSmall", "text.body")
         t.hintText:SetPoint("RIGHT", band, "RIGHT", -8, 0)
@@ -205,7 +216,7 @@ local function buildBand(host, t)
 end
 
 -- One table under its band, in its own frame `t.host`: { columns, title, hint, clear, empty, actions, click,
--- tip, cells, isSelected }, `items` set at the paint.
+-- tip, countTip, cells, isSelected }, `items` set at the paint.
 local function buildTable(parent, t)
     local host = CreateFrame("Frame", nil, parent)
     t.host, t.items = host, {}
@@ -244,6 +255,7 @@ local function foundOrNone(words) return words ~= "" and words or NONE end
 local function savedTable()
     return {
         columns = P.SAVED, title = L["Saved searches"], hint = L["click a row for what changed since last run"],
+        countTip = L["How many searches you have saved."],
         empty = L["No saved searches yet. Type a search above, or fill one in with Build…, then press Save."],
         actions = {
             { key = "run", label = L["Run"], width = RUN_W, tip = RUN_TIP,
@@ -266,6 +278,7 @@ end
 local function recentTable()
     return {
         columns = P.RECENT, title = L["Recent"], clear = function() NS.SavedDetail.AskClearRecent() end,
+        countTip = L["How many searches you ran lately. The last %d are kept."]:format(NS.Saved.RECENT_CAP),
         empty = L["No recent searches yet. The searches you run are listed here."],
         actions = {
             { key = "run", label = L["Run"], width = RUN_W, tip = RUN_TIP,

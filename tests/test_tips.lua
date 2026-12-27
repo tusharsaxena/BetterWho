@@ -17,8 +17,6 @@ local EXEMPT = {
       is = function(f, w) return w.notice ~= nil and f == w.notice end },
     { name = "a list's scroll bar", why = "LibKa0s-Widgets' own slider; it looks and drags like every scroll bar in the game",
       is = function(f) return f.__frameType == "Slider" end },
-    { name = "a group's head in the search results", why = "a line of text in a pooled row: a click on it does nothing",
-      is = function(f, w) return f.pane == w.window.panes.search and f.item ~= nil and f.item.kind == "group" end },
     { name = "a suggestion under a box", why = "LibKa0s-Widgets' own row, the name it would fill in; the box's tooltip says names are suggested",
       is = function(f)
           local box = rawget(f.__parent, "__parent")
