@@ -11,7 +11,7 @@ local _, NS = ...
 -- stands by; the logout moves the last time of everyone whose nameplate is up (PlatesNear). A sighting costs two lookups here, a new encounter one small table.
 --
 -- ANOTHER CHARACTER. A name can pass to someone else, and only the GUID tells. The inspect and the statistics go
--- then. The note, the rating, the tags, the groups and the contacts are the player's own record and stay, with
+-- then. The note, the rating, the tags, the *Always keep* mark, the groups and the contacts are the player's own record and stay, with
 -- `person.former = { guid, t, seen }`: whose they are, since when the name is another's, and the times seen by
 -- then. Store.Bearer leaves them out. The mark goes when the player rates, notes or tags under the name again
 -- (modules/StoreNotes.lua), and when the earlier GUID is back. A person whose GUID was not known is taken for
@@ -150,6 +150,7 @@ function Store.Bearer(p)
     local out = {}
     for k, v in pairs(p) do out[k] = v end
     out.note, out.rating, out.tags, out.contacts, out.groups = nil, nil, nil, nil, {}
+    out.kept = nil
     out.seen = math.max(1, (p.seen or 0) - (f.seen or 0))
     for _, g in ipairs(p.groups or {}) do
         if g.start >= f.t then out.groups[#out.groups + 1] = g end

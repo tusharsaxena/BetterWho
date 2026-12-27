@@ -195,6 +195,7 @@ Kit.run{
         "test_store",
         "test_store_roster",
         "test_capture",
+        "test_storekeep",
         "test_storeclean",
         "test_storesides",
         "test_groups",

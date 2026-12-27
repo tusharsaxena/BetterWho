@@ -25,8 +25,8 @@ theme, and a retired number is never reused.
 | SAVED-1..22 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
-| SETTINGS-1..29 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
-| TEST-1..20 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
+| SETTINGS-1..33 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| TEST-1..21 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
 | SIM-1..11 | Simulator | Both | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..4 | State | Both | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | Both | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
@@ -807,6 +807,20 @@ theme, and a retired number is never reused.
 - **Expect:** It has the color, the place and the hover of **See gear**, and a tooltip that names the game's window, never an error or an empty box. It is cut with the card and cannot be clicked where it is hidden. Shift puts a link in the chat box. In the fight it opens Better Who's own window, and after the fight the game's again.
 - **Result:**
 
+### CARD-60
+
+- **Client:** Both
+- **Do:** Open the card of a player nothing keeps, press More and pick Always keep. Hover the lock beside the stars. Give them stars and hover it again. Then pick Always keep once more and take the stars off.
+- **Expect:** A small lock shows beside the stars as soon as one thing keeps them, in the skin's color and level with the stars. Its tooltip says "Kept: marked Always keep", then a list with "rated" first. The menu row is ticked while the mark is on. With nothing left the lock goes.
+- **Result:**
+
+### CARD-61
+
+- **Client:** Both
+- **Do:** In the History tab right-click a player, pick Always keep, and right-click again. Open their full card.
+- **Expect:** The row stands above Forget player and is ticked the second time. The full card has the lock too.
+- **Result:**
+
 ## History tab
 
 ### HIST-1
@@ -1441,8 +1455,8 @@ theme, and a retired number is never reused.
 ### SETTINGS-12
 
 - **Client:** Both
-- **Do:** Data > History: read the readout under the three rows; the clean-up's line and button stand between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
-- **Expect:** The readout shows people, sightings and the database size. The question names the contacts among what goes, and says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note or a tag of your own, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
+- **Do:** Data > History: read the readout under *Stored history*; the clean-up's line and button stand between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
+- **Expect:** The readout shows people, sightings and the database size. The question names the contacts among what goes, and says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note, a tag of your own or the *Always keep* mark, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
 - **Result:**
 
 ### SETTINGS-13
@@ -1562,6 +1576,34 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Data > History: with every limit at its default, lower Keep people for from 365 to 30, leave the question up and press the page's Defaults. Lower it again and, with the question up, type /bwho disable. Then type /bwho enable.
 - **Expect:** Both times the question closes by itself and Keep people for is 365.
+- **Result:**
+
+### SETTINGS-30
+
+- **Client:** Both
+- **Do:** Data > History: read the page from the top. Hover each row under Never delete, turn Seen often on and off, and turn Grouped with you off and on.
+- **Expect:** The headings are How long to keep, Never delete and Stored history. Every row says its default. Groups it takes and Times seen it takes are gray while their rule is off. The line under the rows says how many people are kept, such as "21 of 1,510 people are kept", and changes with each rule.
+- **Result:**
+
+### SETTINGS-31
+
+- **Client:** Both
+- **Do:** With players in your history you grouped with more than 30 days ago, set Keep people for to 30 and answer Yes. Turn Grouped with you off and press No. Turn it off again and press Yes, then wait ten seconds and open the History tab.
+- **Expect:** The question says how many players would be deleted. No turns the row back on. After Yes those players are gone, unless a rating, a note, a tag, the Always keep mark or another rule keeps them.
+- **Result:**
+
+### SETTINGS-32
+
+- **Client:** Both
+- **Do:** Mark a player Always keep. Data > History > Purge history…: look at the question, tick its box, press No, and press the button again. Press Yes with the box not ticked. Then once more with it ticked.
+- **Expect:** The box and its words stand inside the dialog, between the question and the buttons, and nothing overlaps. It is not ticked when the question comes back. The first Yes leaves the marked player with the mark and no history; the second leaves nobody. No other addon's or game's question shows the box after.
+- **Result:**
+
+### SETTINGS-33
+
+- **Client:** Both
+- **Do:** Turn In your guild on with a character in a guild, and look at a guild member's card. Log in with a character in another guild and look at a member of each guild. Leave a guild with a character, wait ten seconds and look again.
+- **Expect:** The lock says "in your guild" for the members of both guilds, and for the guild you left only while another of your characters is in it.
 - **Result:**
 
 ## Test mode
@@ -1706,6 +1748,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Turn on test mode on the Search tab.
 - **Expect:** The line over the sample results says "Not complete" and names some levels that got no answer.
+- **Result:**
+
+### TEST-21
+
+- **Client:** Both
+- **Do:** Turn on test mode and open sample players' cards from the History tab, among them the one with four stars.
+- **Expect:** One has a lock whose tooltip gives several reasons, "marked Always keep" among them, and some have no lock.
 - **Result:**
 
 ## Simulator

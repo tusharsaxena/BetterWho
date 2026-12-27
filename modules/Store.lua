@@ -72,8 +72,8 @@ local DAY = 86400
 Store.GLOBAL_CAP = 150000
 -- The people cap (BetterWho#3, builder's call): the person summaries the perf scenarios measure. Keep
 -- people for bounds them by time; in a people-heavy year (most players seen once) this bounds them by
--- count too, the people last with the player longest ago going first, never one the player rated,
--- noted or tagged.
+-- count too, the people last with the player longest ago going first, never one who is kept
+-- (modules/StoreKeep.lua).
 Store.PEOPLE_CAP = 30000
 -- A walk's step (modules/StoreWalk.lua) takes this many people at most, inside its time budget.
 Store.CHUNK_PEOPLE = 400
@@ -136,6 +136,7 @@ local function root()
 end
 
 local pruneState   -- the running Prune pass (see Store.Prune)
+local pruneRules   -- who that pass keeps (modules/StoreKeep.lua); nil once a rule changed under it
 
 -- THE ROSTER (BW-PERF), runtime only and never saved: per root, every key that has a person or a
 -- sighting list, in an append-only array `list[1..n]` with `has[key]`. Every write that creates a
@@ -485,11 +486,11 @@ end
 
 local held = {}   -- a retention limit's name -> the confirmed value, while a lower one is being asked about
 
---- Go by `value` for the retention limit `name` (sightingsDays, peopleDays, perPerson) whatever is stored, or
---- with nil by the stored one again. settings/PageRows.lua holds a limit while its question is open, so neither
---- the prune nor a new sighting deletes by a value nobody confirmed.
+--- Go by `value` for the retention limit `name` (sightingsDays, peopleDays, perPerson, or a setting of
+--- modules/StoreKeep.lua's rules) whatever is stored, or with nil by the stored one again. settings/PageRows.lua
+--- holds one while its question is open, so neither the prune nor a new sighting deletes by a value nobody confirmed.
 --- @param name string
---- @param value number|nil
+--- @param value number|boolean|nil
 function Store.HoldLimit(name, value) held[name] = value end
 
 local function limit(ret, name)
@@ -828,10 +829,11 @@ local function unitPerson(r, key, name, realm, who, t)
     return p
 end
 
---- What modules/StoreWalk.lua, StoreInspect.lua, StoreStats.lua, StoreNotes.lua, StoreEncounter.lua, StoreContacts.lua and StoreClean.lua, this store's other files, write through. Nothing else may use it.
+--- What modules/StoreWalk.lua, StoreInspect.lua, StoreStats.lua, StoreNotes.lua, StoreEncounter.lua, StoreContacts.lua,
+--- StoreKeep.lua (which adds `kept` and `rules`) and StoreClean.lua, this store's other files, write through. Nothing else may use it.
 Store.__parts = { home = home, root = root, b36 = b36, resolveKey = resolveKey, unitPerson = unitPerson, putRating = putRating,
     personFor = personFor, clock = clock, snapshotKeys = snapshotKeys, changed = changed, plainNumber = plainNumber, plainText = plainText,
-    cooldown = function() return (config()) end, un36 = un36,
+    cooldown = function() return (config()) end, un36 = un36, held = held,
     zoneId = function(r, zone) return idField(r.intern.zones, zone) end }
 
 -- `key`'s open group entry (always the newest), or nil.
@@ -934,11 +936,12 @@ end
 
 -- ── retention ────────────────────────────────────────────────────────────────────────────────
 
--- Whether the player's own words keep `p` from the prune and Purge: a note, a rating or a tag they typed. An
--- automatic tag (modules/StoreNotes.lua) keeps nobody.
+-- Whether the player's own words keep `p` from the prune and Purge: a note, a rating, a tag they typed or the
+-- *Always keep* mark. An automatic tag (modules/StoreNotes.lua) keeps nobody. What the player set to be kept
+-- besides (modules/StoreKeep.lua, `parts.kept`) holds the prune and the caps off, never Purge.
 local function keeps(p)
     if p == nil then return false end
-    if (p.note ~= nil and p.note ~= "") or p.rating ~= nil then return true end
+    if p.kept or (p.note ~= nil and p.note ~= "") or p.rating ~= nil then return true end
     if not p.tags then return false end   -- the prune asks this of everyone: no table made to walk (BW-PERF)
     for _, tag in ipairs(p.tags) do
         if not tag.auto then return true end
@@ -947,9 +950,9 @@ local function keeps(p)
 end
 
 -- Whether `p`'s inspect is one only the nearby pass asked for and nothing else keeps: the cap on those
--- drops the oldest. A note, a rating, a typed tag or a group with the player keeps it.
-local function nearbyOnly(p)
-    return p ~= nil and p.inspect ~= nil and p.inspect.nearby == true and not keeps(p)
+-- drops the oldest. Whatever keeps the person (`kept`, already asked), or a group with the player, keeps it.
+local function nearbyOnly(p, kept)
+    return p ~= nil and p.inspect ~= nil and p.inspect.nearby == true and not kept
         and not (p.groups and #p.groups > 0)
 end
 
@@ -991,6 +994,7 @@ local function dropPerson(r, key)
 end
 
 Store.__parts.keeps, Store.__parts.dropPerson, Store.__parts.dropList = keeps, dropPerson, dropList
+Store.__parts.lastActive = lastActive
 
 -- Drop from `list` every sighting older than `cutoff`, then down to `cap`; answers the count left.
 local function trim(list, cutoff, cap, hist)
@@ -1020,18 +1024,18 @@ end
 local function pruneOne(r, st, key)
     local p, list = r.people[key], r.sightings[key]
     if p then
-        local active = lastActive(p, st.now)
-        if not keeps(p) and active < st.peopleCutoff then
+        local active, kept = lastActive(p, st.now), Store.__parts.kept(p, pruneRules)
+        if not kept and active < st.peopleCutoff then
             dropPerson(r, key)
             st.removed = true
             return
         end
         st.people = st.people + 1
-        if not keeps(p) then
+        if not kept then
             local d = math.floor(active / DAY)
             st.phist[d] = (st.phist[d] or 0) + 1
         end
-        if nearbyOnly(p) then
+        if nearbyOnly(p, kept) then
             local at = p.inspect.t or 0
             st.nearby, st.nhist[at] = st.nearby + 1, (st.nhist[at] or 0) + 1
         end
@@ -1061,6 +1065,7 @@ end
 local function startPrune(r, now)
     local _, sightDays, peopleDays, perPerson = config()
     local keys, n = snapshotKeys(r)
+    pruneRules = pruneRules or Store.__parts.rules()   -- a second pass goes by the first one's
     return {
         root = r, keys = keys, n = n, pos = 1, phase = 1, total = 0, hist = {}, perPerson = perPerson, now = now,
         sightCutoff = now - sightDays * DAY, peopleCutoff = now - peopleDays * DAY, people = 0, phist = {},
@@ -1068,16 +1073,23 @@ local function startPrune(r, now)
     }
 end
 
--- Phase 2, per key: the people cap (a person last with the player before its cutoff goes, never one with a
--- note or a tag), then the nearby inspects' cap (the inspect goes, the person stays), then the global
+--- The rules of who is kept changed (modules/StoreKeep.lua): a pass under way starts over by the new ones.
+function Store.__parts.restartPrune() pruneRules = nil end
+
+--- The time before which someone last with the player goes, as of `now`.
+function Store.__parts.peopleCutoff(now) return now - select(3, config()) * DAY end
+
+-- Phase 2, per key: the people cap (a person last with the player before its cutoff goes, never one who is
+-- kept), then the nearby inspects' cap (the inspect goes, the person stays), then the global
 -- cap's cutoff on what is left.
 local function capOne(r, st, key)
     local p = r.people[key]
-    if st.peopleCap and p and not keeps(p) and lastActive(p, st.now) < st.peopleCap then
+    local kept = p ~= nil and Store.__parts.kept(p, pruneRules)
+    if st.peopleCap and p and not kept and lastActive(p, st.now) < st.peopleCap then
         dropPerson(r, key)
         return
     end
-    if st.nearbyCap and nearbyOnly(p) and (p.inspect.t or 0) < st.nearbyCap then p.inspect, p.stats = nil, nil end
+    if st.nearbyCap and nearbyOnly(p, kept) and (p.inspect.t or 0) < st.nearbyCap then p.inspect, p.stats = nil, nil end
     local list = st.capCutoff and r.sightings[key]
     if list then
         trim(list, st.capCutoff, st.perPerson)
@@ -1118,8 +1130,8 @@ local function startCaps(st)
     st.phase, st.pos, st.removed = 2, 1, true
     -- the people cap first: the sightings of the people it drops would still count toward the global
     -- cap's cutoff, so with both over, this pass drops people and the next pass (Store.Prune starts it
-    -- at once) measures the sightings again. That second pass applies both, so people a note or a tag
-    -- keeps past the people cap never restart it again.
+    -- at once) measures the sightings again. That second pass applies both, so people who are kept
+    -- past the people cap never restart it again.
     if st.people > Store.PEOPLE_CAP then
         st.peopleCap = cutoffOf(st.phist, st.people - Store.PEOPLE_CAP, DAY)
     end
@@ -1155,8 +1167,8 @@ local function pruneSlice(st, budgetMs, start)
 end
 
 --- Prune for at most `budgetMs` (spec §6.5): sightings older than Keep sightings for, the per-person
---- cap, people not seen for Keep people for (never one with a note or tag), then the people cap (the
---- least recently met first, whole days, never one with a note or tag), the nearby inspects past
+--- cap, people not seen for Keep people for (never one who is kept, modules/StoreKeep.lua), then the people cap
+--- (the least recently met first, whole days, never one who is kept), the nearby inspects past
 --- NEARBY_CAP (the oldest first, the person kept) and the global cap, oldest first, then the roster compacted when a quarter of it is gone. Resumable: call once per
 --- frame until it answers true. A pass walks the roster as it was when the pass started (THE ROSTER),
 --- so records made between slices are safe (a person added mid-pass waits for the next).
@@ -1168,7 +1180,14 @@ function Store.Prune(now, budgetMs)
     -- the clock starts before a new pass's key snapshot, so the first slice spends its budget on
     -- the snapshot and stops (BW-PERF: about 5 ms over 30,000 people headless)
     local start = clock()
-    if not pruneState or pruneState.root ~= r then pruneState = startPrune(r, now) end
+    if not pruneState or pruneState.root ~= r then
+        pruneRules = nil
+        pruneState = startPrune(r, now)
+    elseif not pruneRules then
+        local removed = pruneState.removed
+        pruneState = startPrune(r, now)
+        pruneState.removed = removed
+    end
     local st = pruneState
     if not pruneSlice(st, budgetMs or 5, start) then return false end
     pruneState = nil
@@ -1217,17 +1236,19 @@ end
 
 --- Purge all history (spec §6.5): every sighting and every person summary, groups with you
 --- included, and the recent searches, whose text can hold a player's name (the saved ones stay). A
---- person the player rated, noted or tagged keeps that and who they are (name, realm, GUID, race,
---- class, sex); their history goes. PERSON_UPDATED fires once with a nil key (everyone changed).
-function Store.Purge()
+--- person the player rated, noted, tagged or marked *Always keep* keeps that and who they are (name, realm, GUID,
+--- race, class, sex); their history goes. With `everyone` they go too. PERSON_UPDATED fires once with a nil key
+--- (everyone changed).
+--- @param everyone boolean|nil
+function Store.Purge(everyone)
     local r = root()
     if NS.Inspect then NS.Inspect.Forget(nil) end
     local kept = {}
     for key, p in pairs(r.people) do
-        if keeps(p) then
+        if not everyone and keeps(p) then
             kept[key] = { key = key, guid = p.guid, name = p.name, realm = p.realm, class = p.class,
                 race = p.race, sex = p.sex, note = p.note, tags = p.tags,
-                rating = p.rating, noAuto = p.noAuto, former = p.former, levels = {}, guilds = {} }
+                rating = p.rating, kept = p.kept, noAuto = p.noAuto, former = p.former, levels = {}, guilds = {} }
             if p.former then p.former.seen = nil end
         end
     end

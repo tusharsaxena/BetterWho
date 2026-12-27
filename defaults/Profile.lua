@@ -76,6 +76,10 @@ NS.defaults = {
     -- `retention` is account-wide (the owner's ruling of 2026-12-25), like the history it prunes: raw sightings
     -- are kept `sightingsDays`, a person's summary `peopleDays` after they were last seen, and at most
     -- `perPerson` sightings per person (newest kept). Schema step 3 (core/Database.lua) lifted it out of the profiles.
+    -- `retention.keep` is who the clean-up never deletes, however long unseen (modules/StoreKeep.lua), as the owner
+    -- ruled (2026-12-27): grouped with the player at least `groupedMin` times, in contact, in one of their guilds, inspected
+    -- and not in passing, seen at least `oftenMin` times.
     global = { schemaVersion = 0, minimap = { hide = false },
-        retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50 } },
+        retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50,
+            keep = { grouped = true, groupedMin = 1, contact = true, guild = false, inspected = false, often = false, oftenMin = 10 } } },
 }

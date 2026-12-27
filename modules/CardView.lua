@@ -24,6 +24,9 @@ local _, NS = ...
 -- THE STARS (NS.Stars) stand under the guild's line, or in its place for someone with none, and the header is
 -- as high as they need. A click hands the new rating to the card (`onRate`); the paint shows the stored one.
 --
+-- THE LOCK beside the stars says that the clean-up never deletes this player; its tooltip has every reason
+-- (NS.StoreKeep.Reasons). Someone nothing keeps has none.
+--
 -- THE GEAR GRID has two rows, every slot of the model drawn: a worn item (its icon under an edge in its
 -- quality's color, the item's own tooltip), an empty slot (dim), one not loaded yet (dim, with dots) and
 -- one the last inspect did not read (dim, with a question mark: an inspect stored before the slot states).
@@ -52,7 +55,7 @@ if TipLib and type(TipLib.PlaceOr) ~= "function" then TipLib = nil end   -- a co
 CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H = 8, 15, 22, 20
 local PAD, LINE, TITLE, BOX_H = CV.PAD, CV.LINE, CV.TITLE, CV.BOX_H
 local HEADER_H, MARK, NAME_H = 66, 46, 20   -- HEADER_H: the least
-local STAR, STAR_GAP = 16, 4
+local STAR, STAR_GAP, LOCK = 16, 4, 12
 local MARK_TOP, CAP_INSET, POP_W = 10, 0.2, 18
 local CHIP_H, CHIP_GAP, CHIP_MIN = 18, 5, 24
 local MORE_W = CHIP_MIN + 2 * CHIP_GAP   -- kept free for the chip that counts the tags left out
@@ -497,8 +500,29 @@ local function buildPopOut(h, onPopOut)
     return b
 end
 
+-- The lock's reasons, read at the hover (THE LOCK).
+local function lockTip(lock)
+    local why = NS.StoreKeep.Reasons(NS.Store.Person(lock.key))
+    if #why < 2 then return NS.Tip.List(NS.Tip.Fact(L["Kept"], why[1])) end
+    local out = { NS.Tip.Head(L["Kept"]) }
+    for _, reason in ipairs(why) do out[#out + 1] = NS.Tip.Point(reason) end
+    return out
+end
+
+local function buildLock(h)
+    local lock = CreateFrame("Frame", nil, h)
+    lock:SetSize(LOCK, LOCK)
+    lock:SetPoint("LEFT", h.stars, "RIGHT", 8, 0)
+    lock.icon = lock:CreateTexture(nil, "ARTWORK")
+    lock.icon:SetAllPoints(lock)
+    NS.Skin.Mark(lock.icon, { art = NS.Icon("lock") })
+    NS.Tip.Attach(lock, lockTip)
+    lock:Hide()
+    return lock
+end
+
 --- The header: `name`, `realm`, `line`, `guild`, the `band` behind them, the class mark (`icon`, or
---- the class's `initial`), the row of `stars` and, with `onPopOut`, the Pop out button (`popOut`).
+--- the class's `initial`), the row of `stars`, the `lock` and, with `onPopOut`, the Pop out button (`popOut`).
 --- @param parent table
 --- @param onPopOut function|nil
 --- @param onRate function onRate(stars) at a click on a star, 0 to clear
@@ -531,6 +555,7 @@ function CV.BuildHeader(parent, onPopOut, onRate)
     h.realm:SetPoint("RIGHT", h, "RIGHT", -h.inset, 0)
     h.line, h.guild = CV.Text(h), CV.Text(h, nil, "text.heading")
     h.stars = NS.Stars.New(h, STAR, onRate)
+    h.lock = buildLock(h)
     NS.Tip.Attach(h, headerTip, headerTipTitle)
     return h
 end
@@ -615,6 +640,8 @@ function CV.PaintHeader(h, vm, width)
     local x = PAD + 2 + MARK + 12
     paintName(h, vm, math.max(1, width - x - h.inset))
     h.stars:Set(vm.rating)
+    h.lock.key = vm.kept
+    h.lock:SetShown(vm.kept ~= nil)
     return layHeader(h, vm.guild, x)
 end
 

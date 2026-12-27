@@ -790,3 +790,17 @@ test("testsim_ratings: sample people show every state of the stars, and a group 
     -- red under: a sample rating written to the real history
     for _, p in pairs(real.people) do assertTrue(p.rating == nil and p.tags == nil) end
 end))
+
+test("testsim_kept: a sample person is marked Always keep and has more reasons than one, and one is not kept", fresh(function(real)
+    NS.ToggleTestMode()
+    local marked, free = nil, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        if Store.IsKept(key) then marked = key end
+        if #NS.StoreKeep.Reasons(Store.Person(key)) == 0 then free = free + 1 end
+    end
+    assertTrue(marked ~= nil)
+    -- red under: a sample lock whose tooltip never shows its list
+    assertTrue(#NS.StoreKeep.Reasons(Store.Person(marked)) > 1)
+    assertTrue(free > 0, "a card with no lock")
+    for _, p in pairs(real.people) do assertEqual(p.kept, nil) end
+end))

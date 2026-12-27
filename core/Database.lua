@@ -18,8 +18,8 @@ local function liftRetention(sv)
         local r = type(profile.retention) == "table" and profile.retention or {}
         best = best or {}
         for k, dv in pairs(d) do
-            local v = tonumber(r[k]) or dv
-            if v > (best[k] or 0) then best[k] = v end
+            local v = type(dv) == "number" and (tonumber(r[k]) or dv)   -- `keep` came later and was never a profile's
+            if v and v > (best[k] or 0) then best[k] = v end
         end
         profile.retention = nil
     end

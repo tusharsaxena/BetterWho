@@ -1,9 +1,10 @@
--- tests/test_retention.lua: the question a shorter retention asks (BETTERWHO_SHORTEN, settings/PageRows.lua).
+-- tests/test_retention.lua: the question a shorter retention asks (BETTERWHO_SHORTEN, settings/PageRows.lua), and the
+-- one a rule of Never delete asks when it keeps fewer (BETTERWHO_KEEP_LESS).
 -- Until it is answered nothing may be deleted by the new limit, and every way out but Yes puts the last
 -- confirmed value back: No, another question, combat, a logout or /reload, the addon turned off.
 
 local T = _G.BW_TEST
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 local Q = "BETTERWHO_SHORTEN"
 local SIGHTINGS, PEOPLE, CAP = "global.retention.sightingsDays", "global.retention.peopleDays", "global.retention.perPerson"
@@ -186,4 +187,90 @@ test("retention_no_redraws: No has an open page read the value back", function()
     w.answer(false)
     w.NS.Helpers.RefreshScalars = real
     assertEqual(seen, 365)
+end)
+
+-- ── a rule that keeps fewer (Never delete) ───────────────────────────────────────────────────
+
+local KQ = "BETTERWHO_KEEP_LESS"
+local GROUPED, MIN, OFTEN = "global.retention.keep.grouped", "global.retention.keep.groupedMin", "global.retention.keep.often"
+
+-- `start`, with Keep people for at its 30 days and Zul, 100 days gone, kept by one group with the player alone.
+local function startKept()
+    local w = start()
+    w.NS.db.global.people[w.key].groups = { { start = os.time() - 100 * DAY, stop = os.time() - 100 * DAY + 60 } }
+    w.set(PEOPLE, 30)
+    w.answer(true)
+    w.prune()
+    w.known("precondition: the group keeps them")
+    w.m.__popups = {}
+    function w.answerKept(yes) w.m.__answerPopup(KQ, yes) end
+    return w
+end
+
+test("keep_less_asks: turning off the rule that keeps someone asks, No keeps it, Yes lets them go", function()
+    for _, yes in ipairs({ false, true }) do
+        local w = startKept()
+        w.set(GROUPED, false)
+        assertEqual(w.m.__popups[1], KQ)
+        local d = w.m.__popup(KQ)
+        assertEqual(d.text_arg1 .. "|" .. d.text_arg2, "Turn off Grouped with you?|1")
+        w.prune()
+        -- red under: the rules read straight from the settings while the question is up
+        w.known("nobody goes while it asks")
+        w.answerKept(yes)
+        assertEqual(w.NS.GetSetting(GROUPED), not yes)
+        w.prune()
+        assertEqual(w.NS.db.global.people[w.key] ~= nil, not yes)
+    end
+end)
+
+test("keep_less_minimum: raising how many it takes asks the same way, lowering it does not", function()
+    local w = startKept()
+    w.set(MIN, 2)
+    -- red under: a higher minimum taken for a longer limit
+    assertEqual(w.m.__popup(KQ).text_arg1, "Change Groups it takes to 2?")
+    w.answerKept(false)
+    assertEqual(w.NS.GetSetting(MIN), 1)
+    w.NS.db.global.people[w.key].groups[2] = { start = os.time() - 100 * DAY, stop = os.time() - 100 * DAY + 60 }
+    w.m.__popups = {}
+    w.set(MIN, 2)
+    assertEqual(#w.m.__popups, 0, "two groups still keep them")
+    w.set(MIN, 1)
+    w.set(OFTEN, true)
+    assertEqual(#w.m.__popups, 0, "keeping more asks nothing")
+end)
+
+test("keep_less_nobody: with nobody to lose it asks nothing and counts at once", function()
+    local w = startKept()
+    w.NS.Store.SetNote(w.key, "Good tank")
+    w.NS.db.global.people[w.key].note = "Good tank"
+    w.set(GROUPED, false)
+    assertEqual(#w.m.__popups, 0)
+    assertEqual(w.NS.GetSetting(GROUPED), false)
+    -- red under: the old value held for good once no question came
+    assertFalse(w.NS.StoreKeep.ByRule({ groups = { {}, {} } }, w.NS.StoreKeep.Rules()))
+end)
+
+test("keep_less_ways_out: another question, a logout and the addon turned off all count as No", function()
+    local acts = {
+        other   = function(w) w.set(CAP, 10) end,
+        logout  = function(w) w.m.__logout() end,
+        disable = function(w) w.set("enabled", false) end,
+    }
+    for name, act in pairs(acts) do
+        local w = startKept()
+        w.set(GROUPED, false)
+        assertTrue(w.m.__popup(KQ) ~= nil, name .. ": precondition")
+        act(w)
+        assertEqual(w.NS.GetSetting(GROUPED), true, name)
+        if name ~= "logout" then assertEqual(w.m.__popup(KQ), nil, name .. ": no question left") end
+    end
+end)
+
+test("keep_less_defaults: Defaults asks when the defaults keep fewer, and not otherwise", function()
+    local w = start()
+    assertEqual(w.NS.PageRows.DefaultsShortens(), false)
+    w.set(OFTEN, true)
+    -- red under: Defaults measured by the day limits alone
+    assertEqual(w.NS.PageRows.DefaultsShortens(), true)
 end)

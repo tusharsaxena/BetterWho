@@ -29,7 +29,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
 | `test_schema` | every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
 | `test_settings` | the eight feature pages (Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data): each row's default, range and effect, the zone list, the confirms, Purge history…, the readout, the Party Summary and Tooltip rows' layout, graying and choices, and the tooltip's re-read |
-| `test_retention` | the question a shorter retention asks: two limits, one limit twice, Defaults, combat, a logout, the addon turned off, and no deletion before the answer |
+| `test_retention` | the question a shorter retention asks: two limits, one limit twice, Defaults, combat, a logout, the addon turned off, and no deletion before the answer; the same for a rule of Never delete that keeps fewer |
 | `test_locale` | enUS carries every routed key and nothing the addon's files no longer read |
 | `test_database` | the migration runner, the store's own name, the per-client default skin |
 | `test_bus` | the message catalog |
@@ -47,6 +47,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_inspect_stats` | the statistics read: one comparison at a time and whose answer it is, a takeover, the achievement window, combat, the timeout, the boss list on each client, someone read before it had them, secret answers, the stand-down |
 | `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the professions, the PvE rows, the sections and the boss kills by kind and level, the window's own sections with none, 0 and not known, each client's list |
 | `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |
+| `test_storekeep` | who is never deleted: each rule and its minimum, the caps, the *Always keep* mark, Purge with and without its box, every reason in order, the characters' guilds, the counts |
 | `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
 | `test_storesides` | the one-time clean-up of the other faction's players: who goes, alts of either side, once a character, combat |
 | `test_gearwindow` | the gear window: every slot's place, name and level, whose picture it shows, items that load late, no model, its link and owner, test mode and a simulation, and that no file opens the game's own inspect or talent window |

@@ -71,6 +71,18 @@ test("storesides_run: whom only the other side's characters met goes, once, with
     assertTrue(Store.Person(key("Foe")) ~= nil, "a character's clean-up runs once")
 end))
 
+test("storesides_kept: whom a rule of Never delete keeps stays", fresh(function()
+    local keep = NS.db.global.retention.keep
+    see("Foe", "Orc", "Orla")
+    see("Theirs", "Orc", "Orla")
+    Store.Person(key("Foe")).seen = 20
+    keep.often = true
+    run()
+    keep.often = false
+    -- red under: this clean-up asking the player's own words alone
+    assertEqual(left(), "Foe")
+end))
+
 test("storesides_alts: a second character's side finishes what the first could not tell", fresh(function()
     people()
     run()

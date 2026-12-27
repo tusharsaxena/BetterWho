@@ -13,7 +13,8 @@ local _, NS = ...
 -- THE HEADER AND THE TAGS (`verdict`): name, `titled` (the name in its title's stored pattern, nil without
 -- one), realm, "Level 60 Orc Warrior (Arms)" (no specialization when its name is the class's, as WoW
 -- Forever's class-wide one is), the guild and the rank in it, `faction` (its name, only when it is not the
--- player's own), `rating` (their stars, nil for none), and the tags in this order: Grouped N× (Better Who's own group record, spec §6.6), M+
+-- player's own), `rating` (their stars, nil for none), `kept` (their key while the clean-up never deletes them,
+-- NS.StoreKeep), and the tags in this order: Grouped N× (Better Who's own group record, spec §6.6), M+
 -- <score> (Raider.IO's, else the client's own rating), New to you (no history before today:
 -- modules/SearchTab.lua's Known), then the player's own
 -- tags with their tone (good, caution, bad), among them the ones Better Who added from a role (info). Each
@@ -226,6 +227,7 @@ local function verdict(key, p, rio, now)
     if v.line == "" and NS.Store.SeenCount(key) == 0 then v.line, v.stranger = L["Never seen"], true end
     if not blank(p.guild) then v.guild, v.guildRank = p.guild, str(p.guildRank) end
     v.titled, v.faction = titled(p, v.name), otherFaction(p.faction)
+    v.kept = NS.StoreKeep.Keeps(p) and key or nil
     local tags = v.tags
     tags[#tags + 1] = groupedTag(key, now)
     tags[#tags + 1] = mplusTag(p, rio)

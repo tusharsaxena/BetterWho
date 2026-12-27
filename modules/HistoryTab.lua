@@ -5,7 +5,7 @@ local addonName, NS = ...
 -- seen, Player, Lvl with a level-up mark, Race, Class, Guild, Zone with the sub-zone after it in the muted
 -- color, Rating, Seen, Info, and Source and Seen by on a wide list), the filter bar (Group by; Date; the search box;
 -- Save, Reset, Clear, Export; Source, Zone, Class, Level, Guild, Seen by, Seen, Info, Rating), sortable headers,
--- group heads that fold, the row menu (Open card, Whisper, Delete the sighting on show, Forget player) and
+-- group heads that fold, the row menu (Open card, Whisper, Delete the sighting on show, Always keep, Forget player) and
 -- the footer (players, sightings, the database's size). A row click shows that person's card in the right
 -- pane (NS.MainWindow.ShowCard).
 --
@@ -368,7 +368,7 @@ function HT.DeleteSighting(row)
 end
 
 --- The row menu for `row`: Open card, Whisper, Delete the sighting on show (named by its time, since a
---- player's other sightings stay), Forget player (W.ContextMenu rows).
+--- player's other sightings stay), Always keep, Forget player (W.ContextMenu rows).
 --- @param row table
 --- @return table[]
 function HT.RowMenu(row)
@@ -378,6 +378,7 @@ function HT.RowMenu(row)
         { label = L["Whisper"], onClick = function() NS.Card.Run("whisper", key) end },
         { divider = true },
         { label = L["Delete the sighting of %s"]:format(HV.CELL.when(row)), onClick = function() HT.DeleteSighting(row) end },
+        NS.Card.KeepRow(key),
         { label = L["Forget player"], onClick = function() NS.Card.Run("forget", key) end },
     }
 end

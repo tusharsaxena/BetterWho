@@ -26,6 +26,9 @@ local _, NS = ...
 -- the confirmed one (Store.HoldLimit), and every way out but Yes counts as No: another limit's question, a Yes
 -- in combat, the addon turned off, a logout or /reload (core/BetterWho.lua). Each question carries its own
 -- record as the dialog's data, for the client hides a visible dialog before it shows the name again.
+-- A RULE THAT KEEPS FEWER ASKS TOO (BETTERWHO_KEEP_LESS). Turning off one of *Never delete*'s rules, or raising how many
+-- it takes, goes the same way, once NS.StoreKeep.CountLost has found that the next prune would delete someone for it;
+-- the old rule holds while it counts. With nobody to lose it asks nothing.
 -- A bulk write (a page's Defaults, Reset all settings) never asks here; it starts the prune. Each has its own confirmation first: the Data page's Defaults asks (BETTERWHO_DATA_DEFAULTS,
 -- settings/Pages.lua) whenever PR.DefaultsShortens says it would lower a retention, and Reset all
 -- settings always asks. Raising a value deletes nothing and asks nothing.
@@ -56,9 +59,12 @@ end
 
 local function off(path) return NS.GetSetting(path) == false end
 
-local RETENTION = { "global.retention.sightingsDays", "global.retention.peopleDays", "global.retention.perPerson" }
+local LIMITS = { "global.retention.sightingsDays", "global.retention.peopleDays", "global.retention.perPerson" }
+local KEEP = "global.retention.keep."
+local RETENTION = { LIMITS[1], LIMITS[2], LIMITS[3], KEEP .. "grouped", KEEP .. "groupedMin", KEEP .. "contact",
+    KEEP .. "guild", KEEP .. "inspected", KEEP .. "often", KEEP .. "oftenMin" }
 local confirmed = {}   -- path -> the retention value last confirmed (account-wide, re-read on every profile event)
-local asks = {}        -- path -> the open question about it, { path, value, old }; its value is not confirmed
+local asks = {}        -- path -> the open question about it, { path, value, old, dialog once it shows }; its value is not confirmed
 
 -- The unit tooltip re-reads its settings (modules/UnitTip.lua).
 local function applyUnitTip()
@@ -170,7 +176,31 @@ StaticPopupDialogs.BETTERWHO_SHORTEN = {
     OnHide       = function(_, ask) PR.DeclineShorten(ask) end,
 }
 
+StaticPopupDialogs.BETTERWHO_KEEP_LESS = {
+    text         = L["%s Players that nothing else keeps, and that you have not seen for longer than Keep people for, are deleted: %s. This cannot be undone."],
+    button1      = YES,
+    button2      = NO,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+    OnAccept     = StaticPopupDialogs.BETTERWHO_SHORTEN.OnAccept,
+    OnHide       = StaticPopupDialogs.BETTERWHO_SHORTEN.OnHide,
+}
+
 local function limitName(path) return path:match("[^%.]+$") end
+
+local function isRule(path) return path:sub(1, #KEEP) == KEEP end
+
+-- A rule of who is kept counts from now on: a prune under way, the page's count and the locks on the cards follow.
+local function ruleApplied(path)
+    if not isRule(path) then return end
+    NS.StoreKeep.Changed()
+    if PR.OnKeepChanged then PR.OnKeepChanged() end
+    if not NS.bus then return end
+    for _, key in pairs({ NS.Popup.Key() or false, NS.MainWindow.CardKey() or false }) do
+        if key then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, key) end
+    end
+end
 
 local function open(ask)
     asks[ask.path] = ask
@@ -190,6 +220,7 @@ end
 function PR.AcceptShorten(ask)
     if not take(ask) then return end
     confirmed[ask.path] = ask.value
+    ruleApplied(ask.path)
     prune()
 end
 
@@ -201,22 +232,26 @@ function PR.DeclineShorten(ask)
     if NS.Helpers.RefreshScalars then NS.Helpers.RefreshScalars() end
 end
 
---- Answer every open question No and take the dialog down.
-function PR.DeclineOpen()
+--- Answer every open question No and take the dialog down. With `but`, a question about to show, only the others
+--- already on screen.
+--- @param but table|nil
+function PR.DeclineOpen(but)
     for _, path in ipairs(RETENTION) do
-        if asks[path] then
-            PR.DeclineShorten(asks[path])
-            StaticPopup_Hide("BETTERWHO_SHORTEN")
+        local ask = asks[path]
+        if ask and ask ~= but and (ask.dialog or not but) then
+            PR.DeclineShorten(ask)
+            if ask.dialog then StaticPopup_Hide(ask.dialog) end
         end
     end
 end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() PR.DeclineOpen() end
 
---- Whether restoring the Data page's defaults would lower a retention (and so delete history), measured from
---- the confirmed value while a lower one is being asked about.
+--- Whether restoring the Data page's defaults would lower a retention or keep fewer players (and so delete history),
+--- measured from the confirmed value while another is being asked about.
 --- @return boolean
 function PR.DefaultsShortens()
-    for _, path in ipairs(RETENTION) do
+    if NS.StoreKeep.DefaultsKeepLess() then return true end
+    for _, path in ipairs(LIMITS) do
         local row, value = NS.FindSchemaRow(path), asks[path] and asks[path].old or NS.GetSetting(path)
         if row and type(value) == "number" and type(row.default) == "number" and value > row.default then
             return true
@@ -228,32 +263,90 @@ end
 -- A value that asks nothing: it is the confirmed one, and a question still open about its limit is settled.
 local function settle(path, value)
     confirmed[path] = value
-    if take(asks[path]) then StaticPopup_Hide("BETTERWHO_SHORTEN") end
+    local ask = asks[path]
+    if take(ask) and ask.dialog then StaticPopup_Hide(ask.dialog) end
+    ruleApplied(path)
+end
+
+local function show(ask, dialog, a, b)
+    ask.dialog = dialog
+    PR.DeclineOpen(ask)
+    -- No dialog to spare: nobody can say Yes.
+    if not StaticPopup_Show(dialog, a, b, ask) then PR.DeclineShorten(ask) end
+end
+
+-- "1,204", as the History tab writes it.
+local function thousands(n)
+    local HT = NS.HistoryTab
+    return HT and HT.Thousands and HT.Thousands(n) or tostring(n)
+end
+
+local function askShorten(ask)
+    show(ask, "BETTERWHO_SHORTEN", retentionLabel(ask.path), tostring(ask.value))
+end
+
+local function askKeepLess(ask)
+    NS.StoreKeep.CountLost(limitName(ask.path), function(n)
+        if asks[ask.path] ~= ask then return end
+        if n == 0 then return PR.AcceptShorten(ask) end
+        local label = retentionLabel(ask.path)
+        show(ask, "BETTERWHO_KEEP_LESS", ask.value == false and L["Turn off %s?"]:format(label)
+            or L["Change %s to %s?"]:format(label, tostring(ask.value)), thousands(n))
+    end)
+end
+
+-- Whether `value` deletes more than `old` does: a smaller limit; a rule turned off, or one that takes more.
+local function shorter(path, old, value)
+    if type(value) == "boolean" then return old == true and not value end
+    if type(old) ~= "number" or type(value) ~= "number" then return false end
+    if isRule(path) then return value > old end
+    return value < old
 end
 
 local function retentionChanged(path)
     return function(value)
         local old = confirmed[path]
-        local lower = type(old) == "number" and type(value) == "number" and value < old
+        local less = shorter(path, old, value)
         local inBulk = NS.SchemaRuntime.InBulk and NS.SchemaRuntime.InBulk()
-        if not lower or inBulk or type(StaticPopup_Show) ~= "function" then
+        if not less or inBulk or type(StaticPopup_Show) ~= "function" then
             settle(path, value)
-            if lower then prune() end
+            if less then prune() end
             return
         end
-        local ask = { path = path, value = value, old = old }
+        local ask, was = { path = path, value = value, old = old }, asks[path]
         open(ask)
-        -- No dialog to spare: nobody can say Yes.
-        if not StaticPopup_Show("BETTERWHO_SHORTEN", retentionLabel(path), tostring(value), ask) then
-            PR.DeclineShorten(ask)
-        end
+        -- the question about the value before this one, whose rule may need a count first
+        if was and was.dialog then StaticPopup_Hide(was.dialog) end
+        if isRule(path) then askKeepLess(ask) else askShorten(ask) end
     end
 end
 
 -- ── Purge history… (BETTERWHO_PURGE) ─────────────────────────────────────────────────────────
 
+-- The question's own box, laid into the dialog as the frame StaticPopup_Show takes (`insertedFrame`): the dialog
+-- makes room for it, hides it and gives it back.
+local purgeBox
+
+local function setEveryone(on)
+    purgeBox.everyone = on
+    purgeBox.check:SetChecked(on)
+end
+
+local function uncheckedPurgeBox()
+    if not purgeBox then
+        purgeBox = CreateFrame("Frame", nil, UIParent)
+        purgeBox:Hide()
+        purgeBox.check = NS.UI.Checkbox(purgeBox, L["Delete those players too, with their ratings, notes and tags"],
+            function() setEveryone(not purgeBox.everyone) end)
+        purgeBox.check:SetPoint("CENTER")
+        purgeBox:SetSize(purgeBox.check:GetSize())   -- the dialog grows to it
+    end
+    setEveryone(false)
+    return purgeBox
+end
+
 StaticPopupDialogs.BETTERWHO_PURGE = {
-    text         = L["Purge every sighting, group, contact and inspect Better Who has recorded, on every character, and the recent searches? Ratings, notes, tags and saved searches are kept. This cannot be undone."],
+    text         = L["Purge every sighting, group, contact and inspect Better Who has recorded, on every character, and the recent searches? Players you rated, noted, tagged or marked Always keep stay with that alone, and so do the saved searches. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -262,7 +355,7 @@ StaticPopupDialogs.BETTERWHO_PURGE = {
     OnAccept     = function()
         -- The popup sits at DIALOG, above the page's combat cover, so the accept asks too.
         if refusedInCombat("purge", "history") then return end
-        PR.Purge()
+        PR.Purge(purgeBox ~= nil and purgeBox.everyone)
     end,
 }
 
@@ -279,15 +372,16 @@ end
 --- or a simulation is on.
 function PR.AskPurge()
     if refusedInCombat("purge", "history") or refusedInPreview() then return end
-    StaticPopup_Show("BETTERWHO_PURGE")
+    StaticPopup_Show("BETTERWHO_PURGE", nil, nil, nil, uncheckedPurgeBox())
 end
 
---- Empty the history (NS.Store.Purge) and say so. Answers false, with nothing purged, while test
---- mode or a simulation is on.
+--- Empty the history (NS.Store.Purge) and say so; with `everyone`, of the players it would keep too. Answers false,
+--- with nothing purged, while test mode or a simulation is on.
+--- @param everyone boolean|nil
 --- @return boolean
-function PR.Purge()
+function PR.Purge(everyone)
     if refusedInPreview() then return false end
-    NS.Store.Purge()
+    NS.Store.Purge(everyone)
     NS.Print(L["History purged."])
     if PR.OnPurged then PR.OnPurged() end
     return true
@@ -295,14 +389,8 @@ end
 
 -- ── Clean up capital nameplates (BETTERWHO_CLEAN_PLATES) ─────────────────────────────────────
 
--- "1,204", as the History tab writes it.
-local function thousands(n)
-    local HT = NS.HistoryTab
-    return HT and HT.Thousands and HT.Thousands(n) or tostring(n)
-end
-
 StaticPopupDialogs.BETTERWHO_CLEAN_PLATES = {
-    text         = L["Remove %s nameplate sightings in capital cities, and %s players seen nowhere else? Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you stay. This cannot be undone."],
+    text         = L["Remove %s nameplate sightings in capital cities, and %s players seen nowhere else? Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you stay, and so does everyone Never delete keeps. This cannot be undone."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -348,6 +436,14 @@ function PR.StorageText()
     return L["%s people · %s sightings · about %s"]:format(n(st.people), n(st.sightings), size)
 end
 
+--- "21 of 1,510 people are kept", under *Never delete*'s rows (NS.StoreKeep.Count).
+--- @param kept number
+--- @param people number
+--- @return string
+function PR.KeptText(kept, people)
+    return L["%s of %s people are kept"]:format(thousands(kept), thousands(people))
+end
+
 -- ── the rows ─────────────────────────────────────────────────────────────────────────────────
 
 local function syncWhoHook() if NS.WhoHook and NS.WhoHook.Sync then NS.WhoHook.Sync() end end
@@ -356,6 +452,10 @@ local function applyCache() PR.ApplyCache() end
 
 local GENERAL, GEAR, POPUP, MESSAGE = L["General"], L["Gear"], L["Full card"], L["Message"]
 local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
+-- Data > History's headings; settings/Pages.lua draws a line under the second.
+local HOW_LONG, K = L["How long to keep"], R.keep
+PR.NEVER = L["Never delete"]
+local function ruleOff(name) return function() return off(KEEP .. name) end end
 -- The Party Summary and Tooltip pages: one General tab each, its headings, and the first switch every other row needs.
 local PS, UT = P.party, P.tooltip
 local WHEN, WHICH, TAGS = L["When a group ends"], L["For these groups"], L["Tags"]
@@ -535,20 +635,55 @@ NS.RegisterSchemaRows({
       label = L["Recruit message"],
       desc = L["What Whisper types into the chat box in the Guilds tab's No guild view. {name} stands for the player's name. Nothing is sent until you press Enter, and an empty message types the default. Default: Hi {name}! My guild is recruiting. Would you like an invite?"] },
 
-    -- Data > History: the retention (spec §6.5), then the readout and Purge history… (settings/Pages.lua).
-    { path = "global.retention.sightingsDays", page = "data", group = PR.HISTORY_TAB, type = "number",
+    -- Data > History: the retention (spec §6.5) and who it passes over, then the readout and Purge history… (settings/Pages.lua).
+    { path = "global.retention.sightingsDays", page = "data", group = PR.HISTORY_TAB, subgroup = HOW_LONG, type = "number",
       default = R.sightingsDays, min = 1, max = 365, step = 1,
       label = L["Keep sightings for (days)"],
       desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Shared by every character. Default: 30 days."],
       onChange = retentionChanged("global.retention.sightingsDays") },
-    { path = "global.retention.peopleDays", page = "data", group = PR.HISTORY_TAB, type = "number",
-      default = R.peopleDays, min = 30, max = 1825, step = 5,
-      label = L["Keep people for (days)"],
-      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a rating, a note or a tag you added is always kept; a shorter value asks first. Shared by every character. Default: 365 days."],
-      onChange = retentionChanged("global.retention.peopleDays") },
-    { path = "global.retention.perPerson", page = "data", group = PR.HISTORY_TAB, type = "number",
+    { path = "global.retention.perPerson", page = "data", group = PR.HISTORY_TAB, subgroup = HOW_LONG, type = "number",
       default = R.perPerson, min = 5, max = 500, step = 5,
       label = L["Maximum sightings per person"],
       desc = L["The most sightings kept for one player; the oldest go first. A smaller value asks first. Shared by every character. Default: 50."],
       onChange = retentionChanged("global.retention.perPerson") },
+    { path = "global.retention.peopleDays", page = "data", group = PR.HISTORY_TAB, subgroup = HOW_LONG, type = "number",
+      default = R.peopleDays, min = 30, max = 1825, step = 5,
+      label = L["Keep people for (days)"],
+      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a rating, a note or a tag you added, or one you marked Always keep, is always kept, and so is everyone the choices under Never delete name; a shorter value asks first. Shared by every character. Default: 365 days."],
+      onChange = retentionChanged("global.retention.peopleDays") },
+    { path = KEEP .. "grouped", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
+      default = K.grouped, startsLine = true,
+      label = L["Grouped with you"],
+      desc = L["Never delete players you have been in a group with. Turning it off asks first if anyone would be deleted. Shared by every character. Default: on."],
+      onChange = retentionChanged(KEEP .. "grouped") },
+    { path = KEEP .. "groupedMin", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "number",
+      default = K.groupedMin, min = 1, max = 50, step = 1,
+      label = L["Groups it takes"],
+      desc = L["How many groups with you it takes to be kept. A higher number asks first if anyone would be deleted. Shared by every character. Default: 1. Needs Grouped with you."],
+      disabledIf = ruleOff("grouped"), onChange = retentionChanged(KEEP .. "groupedMin") },
+    { path = KEEP .. "contact", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
+      default = K.contact, startsLine = true,
+      label = L["In contact with you"],
+      desc = L["Never delete players you had a whisper, an invite, a trade or a duel with, whoever began it. Turning it off asks first if anyone would be deleted. Shared by every character. Default: on."],
+      onChange = retentionChanged(KEEP .. "contact") },
+    { path = KEEP .. "guild", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
+      default = K.guild,
+      label = L["In your guild"],
+      desc = L["Never delete players last seen in the guild of any of your characters. A character's guild is known once you have logged in with it. Turning it off asks first if anyone would be deleted. Shared by every character. Default: off."],
+      onChange = retentionChanged(KEEP .. "guild") },
+    { path = KEEP .. "inspected", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
+      default = K.inspected, startsLine = true,
+      label = L["Inspected"],
+      desc = L["Never delete players who were inspected. An inspect made only because they were nearby does not count. Turning it off asks first if anyone would be deleted. Shared by every character. Default: off."],
+      onChange = retentionChanged(KEEP .. "inspected") },
+    { path = KEEP .. "often", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
+      default = K.often, startsLine = true,
+      label = L["Seen often"],
+      desc = L["Never delete players you have seen many times. Turning it off asks first if anyone would be deleted. Shared by every character. Default: off."],
+      onChange = retentionChanged(KEEP .. "often") },
+    { path = KEEP .. "oftenMin", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "number",
+      default = K.oftenMin, min = 2, max = 200, step = 1,
+      label = L["Times seen it takes"],
+      desc = L["How many times you must have seen them. A higher number asks first if anyone would be deleted. Shared by every character. Default: 10. Needs Seen often."],
+      disabledIf = ruleOff("often"), onChange = retentionChanged(KEEP .. "oftenMin") },
 })

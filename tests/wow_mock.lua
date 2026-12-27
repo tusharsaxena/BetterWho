@@ -12,7 +12,8 @@ local installPaint    = dofile("tests/_kit/mock_paint.lua")
 -- name, hidden before the name is shown again, so its OnHide runs with the OLD data; OnAccept, OnCancel and
 -- OnHide handed the dialog and its data; a pressed button hides the dialog unless its handler answers true.
 -- `__popups` and `__popupsHidden` list the names asked to show and to hide. `__popupsFull` = true stands for a
--- client with no dialog to spare: StaticPopup_Show answers nil and shows nothing.
+-- client with no dialog to spare: StaticPopup_Show answers nil and shows nothing. A frame handed over as
+-- `insertedFrame` stands in the dialog while it is up, and is hidden and let go before OnHide.
 local function installPopups(M)
     local shown = {}   -- name -> the visible dialog
     M.StaticPopupDialogs = {}
@@ -20,10 +21,12 @@ local function installPopups(M)
     local function hide(dialog)
         if not dialog or shown[dialog.which] ~= dialog then return end
         shown[dialog.which] = nil
+        if dialog.insertedFrame then dialog.insertedFrame:Hide() end
+        dialog.insertedFrame = nil
         local info = M.StaticPopupDialogs[dialog.which]
         if info.OnHide then info.OnHide(dialog, dialog.data) end
     end
-    M.StaticPopup_Show = function(which, a, b, data)
+    M.StaticPopup_Show = function(which, a, b, data, insertedFrame)
         local info = M.StaticPopupDialogs[which]
         if not info then error("Dialog " .. tostring(which) .. " does not exist.") end
         M.__popups[#M.__popups + 1] = which
@@ -33,7 +36,8 @@ local function installPopups(M)
             if info.OnCancel then info.OnCancel(old, old.data, "override") end
         end
         if M.__popupsFull then return nil end
-        local dialog = { which = which, text_arg1 = a, text_arg2 = b, data = data }
+        local dialog = { which = which, text_arg1 = a, text_arg2 = b, data = data, insertedFrame = insertedFrame }
+        if insertedFrame then insertedFrame:Show() end
         shown[which] = dialog
         if info.OnShow then info.OnShow(dialog, data) end
         return dialog

@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (30)
+### test_settings.lua (33)
 
 - settings: the pages register General, the eight feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -48,6 +48,9 @@ Total.
 - settings: the Data page's Defaults confirms before it shortens retention, and refuses in combat
 - settings: the retention is account-wide; a profile switch, reset or copy leaves it alone
 - settings: Purge history… confirms, refuses in combat, and keeps notes and tags
+- settings: Purge history… has a box for the kept players too, not ticked each time it asks
+- settings: Data > History lays out How long to keep, then Never delete with its count
+- settings: the line under Never delete counts who is kept, again after a rule changes, grouped by thousands
 - settings: Clean up capital nameplates counts, asks with both numbers, removes and says so
 - settings: the recruit message reaches the recruiting view's Whisper
 - settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…
@@ -60,7 +63,7 @@ Total.
 - settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
 - retention texts: what keeps a player is a rating, a note or a tag the player added
 
-### test_retention.lua (12)
+### test_retention.lua (17)
 
 - retention_two_limits: a second question declines the first, and answers only for itself
 - retention_same_limit_twice: Yes keeps the newest value, No the one confirmed before either
@@ -74,6 +77,11 @@ Total.
 - retention_reread: a profile switch, Reset all settings or another setting's change confirms nothing
 - retention_no_dialog: a client with no dialog to spare keeps the confirmed value
 - retention_no_redraws: No has an open page read the value back
+- keep_less_asks: turning off the rule that keeps someone asks, No keeps it, Yes lets them go
+- keep_less_minimum: raising how many it takes asks the same way, lowering it does not
+- keep_less_nobody: with nobody to lose it asks nothing and counts at once
+- keep_less_ways_out: another question, a logout and the addon turned off all count as No
+- keep_less_defaults: Defaults asks when the defaults keep fewer, and not otherwise
 
 ### test_locale.lua (6)
 
@@ -174,6 +182,26 @@ Total.
 - capture_faction_neutral: a player with no side of their own yet leaves nobody out
 - capture_faction_secret: a group's answer the client hides drops no member
 
+### test_storekeep.lua (17)
+
+- keep_defaults: grouped once and contact keep, the other three rules start off
+- keep_rules: each rule keeps its own people from the prune, and off it keeps nobody
+- keep_minimums: fewer groups or sightings than it takes keep nobody
+- keep_contacted: someone reached from the recruiting view counts as contact, a passing inspect as none
+- keep_sightings_expire: a kept person keeps the summary, their single sightings go
+- keep_caps: the people cap and the nearby cap pass a kept person over
+- keep_mark: Always keep holds off the prune and Purge, comes off, and goes with Forget player
+- keep_purge: Purge leaves nobody a rule alone keeps, and with everyone nobody at all
+- keep_reasons: every reason in order, the player's own first; none for someone nothing keeps
+- keep_guilds: the guild of every character counts, an unreadable one clears nothing, leaving does
+- keep_guild_event: a change of guild is written at once, leaving one after the wait
+- keep_compat_in_guild: plain answers alone
+- keep_clean_up: the capital clean-up leaves whom a rule keeps
+- keep_other_name: a sighting under another guild shows none of the mark
+- keep_count: kept of everyone, in slices for a large store, a newer count replacing the older
+- keep_count_lost: only those the setting alone keeps and who are past Keep people for
+- keep_prune_restarts: a rule turned off mid-prune lets go those the pass had already kept
+
 ### test_storeclean.lua (8)
 
 - storeclean_mixed: capital nameplates go, the rest stays and the summary follows it
@@ -185,9 +213,10 @@ Total.
 - storeclean_purged_meanwhile: a purge between two slices leaves the new history alone
 - storeclean_refused: not in combat, in test mode or with the addon off, and a stand-down drops it
 
-### test_storesides.lua (4)
+### test_storesides.lua (5)
 
 - storesides_run: whom only the other side's characters met goes, once, with their sightings
+- storesides_kept: whom a rule of Never delete keeps stays
 - storesides_alts: a second character's side finishes what the first could not tell
 - storesides_both: the Horde character's people stay, and the Alliance ones it never met too
 - storesides_wait: combat holds it, a side the client does not say starts nothing, what a unit showed outranks the race
@@ -209,7 +238,7 @@ Total.
 
 - contacts_whisper: both directions of a talk are one entry with a count, and no word of it is kept
 - contacts_person: someone unknown is made with who they are, and it is no sighting
-- contacts_prune: a contact lengthens nobody's stay, and a person it made goes as one from /who does
+- contacts_prune: with In contact with you off, a contact lengthens nobody's stay
 - contacts_skipped: secrets, a game master, Battle.net, yourself and a stood-down addon
 - contacts_never_zone: nothing is kept in a zone never recorded, and a capital's choice leaves contacts alone
 - contacts_invites: one sent once the client says so, one received with who sent it
@@ -704,7 +733,7 @@ Total.
 - card_stars_height: the header holds the stars under the guild, or in its place with none, and never cuts the mark
 - card_role_tag: an automatic tag says where it came from and that it stays off, a typed one keeps its words
 
-### test_popup.lua (19)
+### test_popup.lua (20)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -717,6 +746,7 @@ Total.
 - popup_inspects: opening it asks for an inspect of a unit the client can inspect, once per opening
 - popup_open_in_main: Open in History shows the player in the main window and closes the card
 - popup_more: More opens the window card's menu, and a stranger's has only what can be done to a name
+- popup_kept: a lock by the stars says every reason, and Always keep in the menu puts it on and off
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 - popup_reset_position: Master controls' Reset position puts the popup back at the screen's center
@@ -1099,7 +1129,7 @@ Total.
 - testsim_lookup_key: Look up your target ends the simulation before it reads the target
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (36)
+### test_testdata.lua (37)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -1137,6 +1167,7 @@ Total.
 - testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it
 - testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
 - testsim_ratings: sample people show every state of the stars, and a group wears its automatic role tags
+- testsim_kept: a sample person is marked Always keep and has more reasons than one, and one is not kept
 
 ### test_launcher.lua (4)
 
@@ -1358,8 +1389,8 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 30 |
-| test_retention.lua | 12 |
+| test_settings.lua | 33 |
+| test_retention.lua | 17 |
 | test_locale.lua | 6 |
 | test_database.lua | 9 |
 | test_bus.lua | 3 |
@@ -1367,8 +1398,9 @@ Total.
 | test_store.lua | 27 |
 | test_store_roster.lua | 5 |
 | test_capture.lua | 23 |
+| test_storekeep.lua | 17 |
 | test_storeclean.lua | 8 |
-| test_storesides.lua | 4 |
+| test_storesides.lua | 5 |
 | test_groups.lua | 10 |
 | test_contacts.lua | 15 |
 | test_ratings.lua | 6 |
@@ -1392,7 +1424,7 @@ Total.
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 23 |
 | test_card.lua | 46 |
-| test_popup.lua | 19 |
+| test_popup.lua | 20 |
 | test_fullcard.lua | 19 |
 | test_modal.lua | 17 |
 | test_gearwindow.lua | 8 |
@@ -1411,7 +1443,7 @@ Total.
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
 | test_sim.lua | 23 |
-| test_testdata.lua | 36 |
+| test_testdata.lua | 37 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 6 |
@@ -1432,4 +1464,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1118** |
+| **Total** | **1146** |

@@ -645,7 +645,7 @@ test("history: the row menu opens the card, whispers, deletes a sighting and for
     local labels = {}
     for _, m in ipairs(menu) do labels[#labels + 1] = m.label or "-" end
     assertEqual(table.concat(labels, ","), "Open card,Whisper,-,Delete the sighting of "
-        .. os.date("%d %b %H:%M", NOW - H) .. ",Forget player")
+        .. os.date("%d %b %H:%M", NOW - H) .. ",Always keep,Forget player")
 
     menu[1].onClick()
     assertEqual(NS.MainWindow.CardKey(), row.key, "Open card")
@@ -665,6 +665,11 @@ test("history: the row menu opens the card, whispers, deletes a sighting and for
 
     local before = #M.__popups
     menu[5].onClick()
+    assertTrue(Store.IsKept(row.key), "Always keep marks them")
+    assertTrue(HT.RowMenu(row)[5].selected, "and the menu ticks it")
+    HT.RowMenu(row)[5].onClick()
+    assertFalse(Store.IsKept(row.key), "a second click takes it off")
+    menu[6].onClick()
     assertEqual(M.__popups[before + 1], "BETTERWHO_FORGET", "Forget player asks first")
     NS.MainWindow.ClearCard()
 end))

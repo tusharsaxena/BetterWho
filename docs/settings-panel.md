@@ -11,7 +11,7 @@
 | Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
 | Tooltip | What the game's unit tooltip adds about a player: when it shows, and which lines |
 | Recruit | The recruit message the Guilds tab's Whisper types |
-| Data | The retention, the storage readout, *Clean up capital nameplates* and *Purge history…* |
+| Data | The retention, who is never deleted, the storage readout, *Clean up capital nameplates* and *Purge history…* |
 | Profiles | AceDB profiles |
 
 ## The tree
@@ -67,19 +67,25 @@
 - **Recruit**
   - *Message*: Recruit message (`recruit.message`, an edit box at full width).
 - **Data**
-  - *History*: Keep sightings for (days) (`global.retention.sightingsDays`, 1 to 365), Keep people for (days)
-    (`global.retention.peopleDays`, 30 to 1825, step 5), Maximum sightings per person
-    (`global.retention.perPerson`, 5 to 500, step 5), each shared by every character; then the storage readout (people, sightings, the database size; read when the tab
+  - *History*, every row shared by every character. *How long to keep*: Keep sightings for (days)
+    (`global.retention.sightingsDays`, 1 to 365), Maximum sightings per person (`global.retention.perPerson`, 5 to 500,
+    step 5), Keep people for (days) (`global.retention.peopleDays`, 30 to 1825, step 5). *Never delete*, a rule a row
+    (`global.retention.keep.*`): Grouped with you with Groups it takes (`grouped`, `groupedMin`, 1 to 50), In contact with
+    you (`contact`), In your guild (`guild`), Inspected (`inspected`), Seen often with Times seen it takes (`often`,
+    `oftenMin`, 2 to 200), each number gray while its rule is off; then how many people are kept, counted in slices as the page
+    shows and again after a rule changes, never at a redraw. *Stored history*: the storage readout (people, sightings, the database size; read when the tab
     draws and after a purge or a clean-up), **Clean up capital nameplates** under a line saying what it does, and
     **Purge history…** last (options-ui-§21). The clean-up counts first, says so when there is nothing to clean,
     else asks with the numbers (`BETTERWHO_CLEAN_PLATES`), and prints what it removed; the press and the accept
     refuse in combat, in test mode, in a simulation and while one is still working. A row change that lowers a
     retention asks first (`BETTERWHO_SHORTEN`): Yes starts the chunked prune, No or Escape writes the
-    last confirmed value back, and so do a question about another limit, a Yes in combat, turning the addon off
+    last confirmed value back. A rule turned off, or a minimum raised, goes the same way with a question of its own
+    (`BETTERWHO_KEEP_LESS`), which says how many players the next prune would delete for it; the old rule holds while they are
+    counted, and with none it asks nothing. No is also the answer of a question about another limit, a Yes in combat, turning the addon off
     and a logout or `/reload`; until the answer, `NS.Store` keeps to the confirmed value (`Store.HoldLimit`). The page's **Defaults** asks first (`BETTERWHO_DATA_DEFAULTS`) when it
-    would lower a retention, and refuses in combat on the press and the accept; one that only raises
+    would lower a retention or keep fewer players, and refuses in combat on the press and the accept; one that only raises
     or keeps them resets at once. Reset all settings asks its own confirmation. Either bulk write then
-    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`), takes the recent searches too, keeps ratings, notes, tags and saved searches, and refuses in combat on the press and the accept.
+    starts the prune. Purge history… confirms (`BETTERWHO_PURGE`), takes the recent searches too, keeps ratings, notes, tags, the *Always keep* mark and saved searches, and refuses in combat on the press and the accept. Its box, not ticked each time it opens, deletes the players it would keep too.
 - **Profiles**: AceDBOptions.
 
 ## Builder's calls (BW-SETTINGS)
@@ -107,7 +113,7 @@
 
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
-| The history's people cap | `modules/Store.lua` `Store.PEOPLE_CAP` | 30,000 people | The person-summary count the perf scenarios measure (BetterWho#3), so the roster, the people walk and the Guilds tally stay inside the budgets; a rating, a note or a tag of your own still keeps anyone | A perf scenario measures a larger safe count, or a player asks for a smaller one | 2026-12-25, BetterWho#3 (builder's call) |
+| The history's people cap | `modules/Store.lua` `Store.PEOPLE_CAP` | 30,000 people | The person-summary count the perf scenarios measure (BetterWho#3), so the roster, the people walk and the Guilds tally stay inside the budgets; whoever is kept stays over it | A perf scenario measures a larger safe count, or a player asks for a smaller one | 2026-12-25, BetterWho#3 (builder's call) |
 | The history's global cap | `modules/Store.lua` `Store.GLOBAL_CAP` | 150,000 sightings | Set from the perf scenarios (spec §6.5, BW-PERF), so the database loads, prunes and renders inside the budgets; a higher player value would break them | BW-PERF measures a different safe cap, or a player asks for a smaller one | 2026-12-25, BW-SETTINGS (builder's call); kept by BW-PERF from the 150k scenarios, 2026-12-25 |
 | The prune's pace | `modules/Capture.lua` `PRUNE_DELAY`, `PRUNE_MS`, `PRUNE_STEP` | 10 seconds after login, 4 ms a slice, a slice a frame | A frame-budget value with no player meaning | The perf budgets change | 2026-12-25, BW-SETTINGS |
 | The server's rows per `/who` reply | `modules/WhoRunner.lua` `Runner.CAP` | 50 | A client limit (P-WHO3) | The server changes its cap | 2026-12-25, BW-SETTINGS |

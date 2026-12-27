@@ -136,6 +136,15 @@ function Compat.UnitGuild(unit)
   return guild, guild and plainText(rank) or nil
 end
 
+--- Whether the player is in a guild, whatever its name says yet; nil when that cannot be told (no API, a secret).
+--- @return boolean|nil
+function Compat.InGuild()
+  if not IsInGuild then return nil end
+  local v = IsInGuild()
+  if Compat.IsSecret(v) then return nil end
+  return v and true or false
+end
+
 --- `unit`'s faction token ("Alliance", "Horde", "Neutral"), the player's own for "player", or nil (no API,
 --- a secret, none).
 --- @param unit string

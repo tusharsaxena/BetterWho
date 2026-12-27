@@ -319,13 +319,54 @@ test("popup_more: More opens the window card's menu, and a stranger's has only w
         Popup.Show(seeDaegun())
         local more = Popup.Frame().actions.buttons.more
         click(more)
-        assertEqual(table.concat(labels, ","), "Ignore,Inspect,Copy name,Copy talent loadout,Forget player")
+        assertEqual(table.concat(labels, ","), "Ignore,Inspect,Copy name,Copy talent loadout,Always keep,Forget player")
         Popup.Show(Store.Key("Nobody", "Argent Dawn"))
         click(more)
         assertEqual(table.concat(labels, ","), "Ignore,Copy name")
         assertEqual(NS.Tip.Read(more), "Ignore, copy name")
     end)
     NS.ContextMenu = real
+    if not ok then error(err, 0) end
+end))
+
+test("popup_kept: a lock by the stars says every reason, and Always keep in the menu puts it on and off", fresh(function()
+    local realMenu, rows = NS.ContextMenu, nil
+    NS.ContextMenu = function(_, r) rows = r end
+    local function keepRow()
+        click(Popup.Frame().actions.buttons.more)
+        for _, r in ipairs(rows) do if r.label == "Always keep" then return r end end
+    end
+    local ok, err = pcall(function()
+        local key = seeDaegun()
+        Popup.Show(key)
+        local lock = Popup.Frame().header.lock
+        assertFalse(lock:IsShown(), "nothing keeps them")
+        assertFalse(keepRow().selected)
+        keepRow().onClick()
+        -- red under: a mark that repaints nothing
+        assertTrue(lock:IsShown())
+        assertEqual(NS.Tip.Read(lock), "Kept: marked Always keep")
+        assertTrue(keepRow().selected)
+        Store.SetRating(key, 5)
+        local both = NS.Tip.Read(lock)
+        assertTrue(both:find("rated", 1, true) ~= nil and both:find("marked Always keep", 1, true) ~= nil, both)
+        keepRow().onClick()
+        assertEqual(NS.Tip.Read(lock), "Kept: rated")
+        Store.SetRating(key, nil)
+        -- red under: a lock never taken off
+        assertFalse(lock:IsShown())
+        -- a rule changed on the settings page reaches the card on show
+        Store.Person(key).seen = 30
+        NS.SetByPath("global.retention.keep.often", true)
+        local on = lock:IsShown()
+        NS.SetByPath("global.retention.keep.often", false)
+        assertTrue(on)
+        assertFalse(lock:IsShown())
+        Popup.Show(Store.Key("Nobody", "Argent Dawn"))
+        assertFalse(lock:IsShown(), "a stranger")
+    end)
+    NS.ContextMenu = realMenu
+    NS.SetByPath("global.retention.keep.often", false)
     if not ok then error(err, 0) end
 end))
 

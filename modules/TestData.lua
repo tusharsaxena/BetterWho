@@ -14,11 +14,12 @@ local _, NS = ...
 -- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
 -- one person with more groups and contacts than the interactions window shows at once, of every kind (TD.REGULAR);
 -- one known by a whisper alone (TD.Whisperer), next to last in the sample search; players rated
--- five, four and one star among many not rated, the last group with the role tags Better Who adds; and a stranger (TD.Stranger), the last row of the
+-- five, four and one star among many not rated, one of them marked Always keep (TD.KEPT), so the lock on their card has
+-- more than one reason, the last group with the role tags Better Who adds; and a stranger (TD.Stranger), the last row of the
 -- sample search, whom the store has never seen, so their card is the short one.
 --
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
--- root through NS.Store's own API (Record, OpenGroup, AddContact, SetInspect, SetNote...), with the
+-- root through NS.Store's own API (Record, OpenGroup, AddContact, SetInspect, SetNote, SetKept...), with the
 -- scratch attached for the length of the build; Enter lays that root over the real one
 -- (NS.Store.Overlay) and lays the sample search over the runner's (NS.WhoRunner.Preview), so every tab,
 -- the card and the popup read sample data exactly as they read real data. Exit takes both away and
@@ -63,6 +64,7 @@ TD.PENDING_SLOT = 15
 TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states, and no figures
 TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures, rating or statistics
 TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older, from before the window's own sections
+TD.KEPT = 2            -- the person marked Always keep, who was in groups too
 TD.REGULAR = 3         -- the person with the most groups and contacts
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
@@ -537,6 +539,7 @@ local function notes(Store, people, now)
     Store.SetRating(key(people[3]), 1)
     Store.AddTag(key(healer), L["Great healer"], "good")
     Store.AddTag(key(people[3]), L["Stood in fire"], "caution")
+    Store.SetKept(key(people[TD.KEPT]), true)
     for i = 2, 5 do Store.AddRoleTag(key(people[i]), people[i].role) end   -- the last group's
     if recruit then
         Store.SetNote(key(recruit), L["Asked about joining. Whispered back."])

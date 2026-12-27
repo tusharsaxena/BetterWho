@@ -167,6 +167,11 @@ function P.UnitGuild(_, unit)
     return unit == "player" and w and w.ownGuild or nil
 end
 
+function P.InGuild()
+    local w = Host.World()
+    return w ~= nil and w.ownGuild ~= nil
+end
+
 function P.GuildRosterCount()
     local w = Host.World()
     local n = w and w.members and #w.members or 0

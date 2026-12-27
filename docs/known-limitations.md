@@ -103,7 +103,7 @@ spill rule).
   nameplates* the mouse passing over a crowd records, and may inspect, whoever it touches.
 - The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
   already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
-  you, any contact, an inspect or a contacted mark keeps them. What is removed cannot be brought back.
+  you, any contact, an inspect, a contacted mark or a rule of *Never delete* keeps them. What is removed cannot be brought back.
 - Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
   list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS). Contacts follow the
   never-record list alone, by the zone you stand in: a whisper that reaches you there is not kept, wherever the other
@@ -115,8 +115,12 @@ spill rule).
   send counts once the game's own chat line says so, so an addon that rewrites that line stops the count. A name
   typed after `/duel` counts only for someone already in your history. On Retail the names in a chat lockdown (a boss
   fight, a keystone, a rated match) are secret, and those whispers are missed. The newest `NS.Store.CONTACTS_CAP` (50)
-  are kept per person. A contact keeps nobody in the history: someone known by a whisper alone goes *Keep people for*
-  after the first one.
+  are kept per person. While *In contact with you* is on, whoever whispers you once is kept for good; with it off,
+  someone known by a whisper alone goes *Keep people for* after the first one.
+- *In your guild* goes by the guild's name, for a person's guild is kept with no realm: on Retail, members of a guild
+  of the same name on another realm are kept too. A character's guild counts from the first login with it. *Inspected*
+  counts every inspect but those made only because someone was near, so the automatic ones of your target and
+  your group count.
 - The inspect cache (builder's calls, BW-INSPECT): an automatic inspect runs only out of combat,
   with *Inspect automatically* (`capture.inspect`, the Card page) and *Record
   in the open world* on, and not again within *Re-inspect delay* (`capture.reinspect`, an hour by default) of the person's last inspect; a job whose
@@ -126,7 +130,7 @@ spill rule).
   reports only the requests you receive. An inspect of a player already known is stored whatever the sighting
   exclusions say. One of a stranger is stored where a target is recorded, or when made by hand. In a zone on the
   never-record list an inspect by hand shows a stranger's gear, talents and statistics on their card and keeps nothing:
-  one player at a time, gone with the next such inspect or a `/reload`. Rating, noting or tagging them makes them known
+  one player at a time, gone with the next such inspect or a `/reload`. Rating, noting, tagging or marking them makes them known
   by that alone, so their gear leaves the card until the next inspect. And
   an inspect keeps the person for *Keep people for* as a sighting does. Talents are the
   points in each tree and each talent's rank on both clients, and the loadout string where the client makes one.

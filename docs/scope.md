@@ -33,7 +33,8 @@ Two more features bring those answers to the player:
   score. It only reads the history. Someone met just now has the lines there are, all but *Last seen*.
 
 Stars count as the player's own words, as a note does: nobody rated is pruned or purged, and they are not *New to
-you*. A role tag Better Who added by itself keeps nobody and makes nobody known.
+you*; the *Always keep* mark counts the same. A role tag Better Who added by itself keeps nobody and makes nobody known.
+Who else the clean-up never deletes is the player's choice, in Data > History's *Never delete*: Purge does not ask it.
 
 ## What it deliberately does not do
 

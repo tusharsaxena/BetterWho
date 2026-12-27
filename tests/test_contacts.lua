@@ -88,7 +88,8 @@ test("contacts_person: someone unknown is made with who they are, and it is no s
     assertEqual(#Store.Contacts(zul), 1)
 end))
 
-test("contacts_prune: a contact lengthens nobody's stay, and a person it made goes as one from /who does", world(function(w)
+test("contacts_prune: with In contact with you off, a contact lengthens nobody's stay", world(function(w)
+    w.NS.db.global.retention.keep.contact = false
     local Store = w.NS.Store
     local days = w.NS.db.global.retention.peopleDays
     local function prune(t) repeat until Store.Prune(t, 1000) end

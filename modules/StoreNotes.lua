@@ -9,12 +9,14 @@ local _, NS = ...
 -- ("TANK", "HEALER", "DAMAGER") the person had in a group with the player. person.noAuto[token] is one the
 -- player removed, which is never added again.
 --
--- WHAT KEEPS A PERSON. A note, a rating and a tag the player typed are never pruned or purged
--- (modules/Store.lua's keeps). An automatic tag keeps nobody: with it everyone the player ever grouped with
--- would stay for good. It goes with the person, and stays with one kept for another reason.
+-- person.kept = true is the player's *Always keep* mark.
+--
+-- WHAT KEEPS A PERSON. A note, a rating, a tag the player typed and the mark are never pruned or purged
+-- (modules/Store.lua's keeps; the rules that keep others from the prune are modules/StoreKeep.lua's). An automatic
+-- tag is no word of theirs and keeps nobody. It goes with the person, and stays with one kept for another reason.
 --
 -- WHOSE WORDS. When a name has passed to another character (`person.former`, modules/StoreEncounter.lua), a rating,
--- a note or a tag given under it again takes the person for the player's own once more. Taking one away does not.
+-- a note, a tag or the mark given under it again takes the person for the player's own once more. Taking one away does not.
 --
 -- WHICH ROOT. What the player does goes to test mode's sample while one is laid over (modules/Store.lua, THE
 -- OVERLAY); AddRoleTag is the group engine's and writes the real history.
@@ -57,7 +59,30 @@ function Store.SetRating(key, stars)
     return true
 end
 
---- Whether the player's own words say something of the person `p`: a note, a rating or a tag they typed (WHAT
+--- Mark `key` *Always keep*, or take the mark off. Someone never seen is made for it, as for a rating. Answers
+--- whether it was done.
+--- @param key string
+--- @param on boolean
+--- @return boolean
+function Store.SetKept(key, on)
+    local p
+    if on then p = personFor(key) else p = Store.Person(key) end
+    if not p then return false end
+    p.kept = on and true or nil
+    if on then p.former = nil end
+    changed(key)
+    return true
+end
+
+--- Whether the player marked `key` *Always keep*.
+--- @param key string
+--- @return boolean
+function Store.IsKept(key)
+    local p = Store.Person(key)
+    return p ~= nil and p.kept == true
+end
+
+--- Whether the player's own words say something of the person `p`: a note, a rating, a tag they typed or the mark (WHAT
 --- KEEPS A PERSON), so they count as known. An automatic tag alone says nothing.
 --- @param p table|nil
 --- @return boolean

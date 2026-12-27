@@ -18,7 +18,7 @@ local FEATURE_PAGES = { "capture", "search", "card", "hooks", "party", "tooltip"
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
 -- its feature, on by default as the UX redesign's spec sets it (2026-12-26); Read
 -- statistics when inspecting as the second feedback round does; In capital cities starts at the players
--- looked up alone, as the owner ruled (2026-12-27). The party
+-- looked up alone, and who the clean-up never deletes with those grouped with and in contact, as the owner ruled (2026-12-27). The party
 -- summary's and the unit tooltip's came with their features too, on as the owner ruled (2026-12-26).
 local TODAY = {
     ["capture.who"] = true, ["capture.world"] = true, ["capture.cities"] = "lookups",
@@ -30,6 +30,10 @@ local TODAY = {
     ["recruit.message"] = "Hi {name}! My guild is recruiting. Would you like an invite?",
     ["global.retention.sightingsDays"] = 30, ["global.retention.peopleDays"] = 365,
     ["global.retention.perPerson"] = 50,
+    ["global.retention.keep.grouped"] = true, ["global.retention.keep.groupedMin"] = 1,
+    ["global.retention.keep.contact"] = true, ["global.retention.keep.guild"] = false,
+    ["global.retention.keep.inspected"] = false, ["global.retention.keep.often"] = false,
+    ["global.retention.keep.oftenMin"] = 10,
     ["party.enabled"] = true, ["party.show"] = "window", ["party.dungeon"] = true, ["party.raid"] = true,
     ["party.world"] = true, ["party.battleground"] = true, ["party.minMinutes"] = 2, ["party.roleTags"] = true,
     ["tooltip.enabled"] = true, ["tooltip.combat"] = true, ["tooltip.modifier"] = "none",
@@ -41,6 +45,20 @@ local function rowsOn(NS, page)
     local out = {}
     for _, row in ipairs(NS.Schema) do
         if row.page == page then out[#out + 1] = row end
+    end
+    return out
+end
+
+-- Each page's rows as "subsection: label, label", in order, as the approved mockup lays them out.
+local function outline(NS, page)
+    local out, last = {}, nil
+    for _, row in ipairs(rowsOn(NS, page)) do
+        if row.subgroup ~= last then
+            out[#out + 1] = tostring(row.subgroup) .. ": " .. row.label
+            last = row.subgroup
+        else
+            out[#out] = out[#out] .. ", " .. row.label
+        end
     end
     return out
 end
@@ -91,7 +109,7 @@ test("settings: every feature row defaults to what the addon did before the row 
     end
     local zones = NS.FindSchemaRow("capture.zones")
     assertTrue(zones ~= nil and type(zones.default) == "table" and #zones.default == 0, "the zone list starts empty")
-    assertEqual(seen, 37)
+    assertEqual(seen, 44)
 end)
 
 test("settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number", function()
@@ -417,6 +435,78 @@ test("settings: Purge history… confirms, refuses in combat, and keeps notes an
     assertEqual(NS.Store.Person(k).note, "healer", "the note stayed")
 end)
 
+test("settings: Purge history… has a box for the kept players too, not ticked each time it asks", function()
+    local NS, m = T.enableAddon()
+    local k
+    local function ask()
+        NS.Store.Record({ name = "Zul", level = 10, zone = "Duskwood", source = "who", t = 1000 })
+        k = NS.Store.Key("Zul")
+        NS.Store.SetKept(k, true)
+        NS.PageRows.AskPurge()
+        return m.__popup("BETTERWHO_PURGE").insertedFrame
+    end
+    local box = ask()
+    assertTrue(box:IsShown())
+    assertFalse(box.everyone)
+    box.check:__fire("OnClick", "LeftButton")
+    m.__answerPopup("BETTERWHO_PURGE", false)
+    assertTrue(NS.Store.IsKept(k), "No purges nobody")
+    -- red under: the box still ticked from the question before
+    assertFalse(ask().everyone)
+    m.__answerPopup("BETTERWHO_PURGE", true)
+    assertTrue(NS.Store.IsKept(k), "unticked, the mark stays")
+    ask().check:__fire("OnClick", "LeftButton")
+    m.__answerPopup("BETTERWHO_PURGE", true)
+    -- red under: a box nobody reads
+    assertEqual(NS.Store.Person(k), nil)
+end)
+
+test("settings: Data > History lays out How long to keep, then Never delete with its count", function()
+    local NS = T.enableAddon()
+    assertEqual(table.concat(outline(NS, "data"), " / "), "How long to keep: Keep sightings for (days), "
+        .. "Maximum sightings per person, Keep people for (days) / Never delete: Grouped with you, Groups it takes, "
+        .. "In contact with you, In your guild, Inspected, Seen often, Times seen it takes")
+    for _, name in ipairs({ "grouped", "often" }) do
+        local row = NS.FindSchemaRow("global.retention.keep." .. name .. "Min")
+        NS.SetByPath("global.retention.keep." .. name, true)
+        assertFalse(row.disabledIf() and true or false)
+        NS.SetByPath("global.retention.keep." .. name, false)
+        -- red under: a minimum that can be set while its rule is off
+        assertTrue(row.disabledIf() and true or false, name)
+    end
+    for _, row in ipairs(rowsOn(NS, "data")) do
+        assertTrue(row.desc:find("every character", 1, true) ~= nil, row.path .. " says it is shared")
+    end
+end)
+
+test("settings: the line under Never delete counts who is kept, again after a rule changes, grouped by thousands", function()
+    local NS = T.enableAddon()
+    for _, name in ipairs({ "Zul", "Pom", "Ash" }) do
+        NS.Store.Record({ name = name, level = 10, zone = "Duskwood", source = "who", t = os.time() })
+    end
+    NS.Store.SetKept(NS.Store.Key("Zul"), true)
+    NS.Store.Person(NS.Store.Key("Pom")).seen = 30
+    local said, real = {}, NS.PageRows.KeptText
+    NS.PageRows.KeptText = function(...) said[#said + 1] = real(...) return said[#said] end
+    showPage(NS, "data")
+    local total = NS.Store.Stats().people
+    local before = tonumber(said[#said]:match("^(%d+) of"))
+    assertEqual(said[#said], ("%d of %d people are kept"):format(before, total))
+    NS.SetByPath("global.retention.keep.often", true)
+    -- red under: a count made once, when the page was drawn
+    assertTrue(tonumber(said[#said]:match("^(%d+) of")) > before)
+    local ctx, n = NS.Helpers.__panelFor("data"), #said
+    NS.Helpers.RefreshPanel(ctx, true)
+    -- red under: a redraw walking everyone again
+    assertEqual(#said, n)
+    ctx.panel:__fire("OnHide")
+    ctx.panel:__fire("OnShow")
+    -- red under: a page shown again with the count of its first show
+    assertTrue(#said > n)
+    NS.PageRows.KeptText = real
+    assertEqual(NS.PageRows.KeptText(21, 1510), "21 of 1,510 people are kept")
+end)
+
 test("settings: Clean up capital nameplates counts, asks with both numbers, removes and says so", function()
     local NS, m = T.enableAddon()
     local function press() m.__popups = {} m.__resetPrinted() NS.PageRows.AskClean() end
@@ -480,20 +570,6 @@ test("settings: every feature page draws each of its tabs; Data ends with the re
 end)
 
 -- ── the Party Summary and Tooltip pages (#5, #6) ─────────────────────────────────────────────
-
--- Each page's rows as "subsection: label, label", in order, as the approved mockup lays them out.
-local function outline(NS, page)
-    local out, last = {}, nil
-    for _, row in ipairs(rowsOn(NS, page)) do
-        if row.subgroup ~= last then
-            out[#out + 1] = tostring(row.subgroup) .. ": " .. row.label
-            last = row.subgroup
-        else
-            out[#out] = out[#out] .. ", " .. row.label
-        end
-    end
-    return out
-end
 
 test("settings: the Party Summary and Tooltip pages lay their rows out as the mockup does", function()
     local NS = T.NS

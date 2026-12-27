@@ -41,8 +41,10 @@ P.CEILINGS = {
     settingsCaptureOpen = { bytes = 192500, api = 8, widgets = 10 },
     settingsZonesTab    = { bytes = 1221300, api = 2, widgets = 126 },
     settingsZonesRedraw = { bytes = 1308900, api = 2, widgets = 126 },
-    settingsDataOpen    = { bytes = 243200, api = 6, widgets = 19 },
-    settingsDataRedraw  = { bytes = 181500, api = 3, widgets = 17 },
+    -- 26 widgets more since Never delete's rows and headings (feedback round 5, task K); its open also takes the first
+    -- slice of the count of who is kept, whose api calls are the slice's clock
+    settingsDataOpen    = { bytes = 489000, api = 80, widgets = 45 },
+    settingsDataRedraw  = { bytes = 426000, api = 3, widgets = 43 },
 }
 
 local ZONES, RAID, FILL = 40, 40, { sightings = 500, groups = 50, contacts = 50 }
