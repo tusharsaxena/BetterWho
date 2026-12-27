@@ -154,6 +154,8 @@ test("testsim_guild: one's own guild comes from the list, another guild loses a 
     local gap = NS.WhoRunner.GAP
     NS.WhoRunner.GAP = 5
     local realFL, sent = M.C_FriendList, 0
+    -- a real search of an earlier case may have gone out on this same standing clock
+    local before = NS.WhoRunner.Wait()
     M.C_FriendList = { SendWho = function() sent = sent + 1 end, SetWhoToUi = function() end }
     local ok, err = pcall(function()
         assertTrue(NS.Sim:Start({ scenario = "guild" }), "started")
@@ -178,7 +180,7 @@ test("testsim_guild: one's own guild comes from the list, another guild loses a 
         assertEqual(sent, 0, "the client heard nothing")
         assertEqual(#NS.Sim:Steps(), 5)
         NS.Sim:Stop()
-        assertEqual(NS.WhoRunner.Wait(), 0, "what a session sent holds back no real search")
+        assertEqual(NS.WhoRunner.Wait(), before, "what a session sent holds back no real search")
     end)
     M.C_FriendList, NS.WhoRunner.GAP = realFL, gap
     if not ok then error(err, 0) end
