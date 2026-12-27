@@ -96,9 +96,9 @@ local function session(fn)
     end
 end
 
-test("testsim_scenarios: who, world, group and party are listed, each with a timeline", function()
+test("testsim_scenarios: who, guild, world, group and party are listed, each with a timeline", function()
     local SC = NS.SimHost.SCENARIOS
-    assertEqual(table.concat(SC.names, ","), "who,world,group,party")
+    assertEqual(table.concat(SC.names, ","), "who,guild,world,group,party")
     for _, name in ipairs(SC.names) do
         local steps = SC.defs[name].timeline(SC.defs[name], {})
         assertTrue(#steps >= 3, name .. " has steps")
@@ -130,10 +130,13 @@ test("testsim_who: a split search with scripted replies runs through the real ru
     local Host = NS.SimHost
     local rows = Host.WhoRows()
     assertTrue(#rows > Host.CAP, "more people than one reply lists")
+    local gap = NS.WhoRunner.GAP
+    NS.WhoRunner.GAP = 5   -- red under: a step played inside the gap, whose Continue is refused
     assertTrue(NS.Sim:Start({ scenario = "who" }), "started")
     local steps = #NS.Sim:Steps()
     assertTrue(steps >= 3, "the first reply is split: " .. steps .. " queries")
     assertEqual(playAll(), steps, "every step played")
+    NS.WhoRunner.GAP = gap
     local st = NS.WhoRunner.State()
     assertFalse(st.running, "the search finished")
     assertEqual(st.i, steps, "one query per step")
@@ -145,6 +148,40 @@ test("testsim_who: a split search with scripted replies runs through the real ru
     assertEqual(Store.Person(key), nil, "the simulated people went with the session")
     assertTrue(Store.Person(Store.Key("Realperson", "Argent Dawn")) ~= nil, "the real history is back")
     assertEqual(#NS.WhoRunner.Results(), 0, "the simulated search is cleared")
+end))
+
+test("testsim_guild: one's own guild comes from the list, another guild loses a reply and is said not complete", session(function()
+    local gap = NS.WhoRunner.GAP
+    NS.WhoRunner.GAP = 5
+    local realFL, sent = M.C_FriendList, 0
+    M.C_FriendList = { SendWho = function() sent = sent + 1 end, SetWhoToUi = function() end }
+    local ok, err = pcall(function()
+        assertTrue(NS.Sim:Start({ scenario = "guild" }), "started")
+        NS.Sim:Step()
+        assertTrue(NS.WhoRunner.State().asking, "the list is asked for")
+        NS.Sim:Step()
+        local st = NS.WhoRunner.State()
+        assertEqual(st.fromRoster, "all")
+        assertEqual(st.found, NS.SimHost.OWN_GUILD)
+        NS.Sim:Step()
+        st = NS.WhoRunner.State()
+        assertTrue(st.running and st.ready and st.wait > 0, "the other guild's next part waits its turn")
+        NS.Sim:Step()
+        assertTrue(NS.WhoRunner.State().waiting)
+        M.__fireTimers()
+        assertTrue(NS.WhoRunner.State().timedOut, "its reply is lost")
+        NS.Sim:Step()
+        st = NS.WhoRunner.State()
+        assertFalse(st.running)
+        assertTrue(NS.SearchTab.ProgressLine(st):find("^Not complete: 50 found · level %d+ to %d+ got no answer") ~= nil,
+            tostring(NS.SearchTab.ProgressLine(st)))
+        assertEqual(sent, 0, "the client heard nothing")
+        assertEqual(#NS.Sim:Steps(), 5)
+        NS.Sim:Stop()
+        assertEqual(NS.WhoRunner.Wait(), 0, "what a session sent holds back no real search")
+    end)
+    M.C_FriendList, NS.WhoRunner.GAP = realFL, gap
+    if not ok then error(err, 0) end
 end))
 
 test("testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it", session(function()

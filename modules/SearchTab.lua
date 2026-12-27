@@ -22,6 +22,12 @@ local addonName, NS = ...
 -- runs in the same runner, so its text shows in the box and its people in the list. A search that starts,
 -- from any way in, clears the right pane.
 --
+-- THE WAIT (feedback round 4). The game answers one /who every few seconds (NS.WhoRunner.GAP), so Continue counts
+-- down ("Continue in 4 s") and lights up at 0; the press is what sends. The figure is repainted when it changes, by
+-- one timer that lives only while there is something to count and this tab is on show. A part that got no answer
+-- is named on the line and the button says Try again; one's own guild is read from the guild list, and when that
+-- does not come the button offers /who.
+--
 -- THE BOX SAYS WHAT RAN. A search a control here started (a saved or recent row, Run now, a pinned search, the
 -- login reminder's link, the builder) is written into the box, which lets go of the keys (ST.ShowSearch). A
 -- typed /who is written too, but never into a box being typed in. When that search goes with nothing in its
@@ -438,27 +444,53 @@ end
 
 -- ── the lines ───────────────────────────────────────────────────────────────────────────────
 
+-- The parts missing, or nil for a search with none to name (NS.WhoRunner's NOT COMPLETE).
+local function missingLine(st)
+    local rest = st.notAsked ~= "" and st.notAsked or nil
+    if not (st.noAnswer or rest) then return nil end
+    local line = L["Not complete: %d found"]:format(st.found or 0)
+    if st.noAnswer then
+        line = line .. " · " .. (st.noAnswer == "" and L["no answer came"] or L["%s got no answer"]:format(st.noAnswer))
+    end
+    return rest and line .. " · " .. L["%s not finished"]:format(rest) or line
+end
+
+-- The line of a search still running.
+local function runningLine(st)
+    if st.asking then return L["Reading your guild's list"] end
+    if st.lost then return L["Your guild's list did not come · /who can look instead"] end
+    if not st.ready then return L["Searching %d of %d · %d found"]:format(st.i, st.n, st.found) end
+    if st.i == 0 then return L["Ready to search · the game answers one /who every few seconds"] end
+    return L["%d found so far · more to find"]:format(st.found)
+end
+
+-- The line of a search that is over, or nil for nothing to say.
+local function endedLine(st)
+    if st.stopped then return L["Stopped after %d of %d · %d found"]:format(st.i, st.n, st.found) end
+    if st.fromRoster == "all" then return L["%d found · everyone online in your guild"]:format(st.found) end
+    if st.fromRoster then return L["%d found · everyone online in your guild who matches"]:format(st.found) end
+    return st.floorHit and L["%d found"]:format(st.found) or nil
+end
+
 --- The progress line for runner state `st` (NS.WhoRunner.State's shape), or nil when there is
 --- nothing to say: no search, or one that finished cleanly. A floor hit is said in every state
 --- (Review Focus 4).
 --- @param st table
 --- @return string|nil
 function ST.ProgressLine(st)
-    local line
-    local i, n, found = st.i or 0, st.n or 0, st.found or 0
-    if st.running and st.timedOut then
-        line = L["No reply to search %d of %d · %d found · press Continue to try again"]:format(i, n, found)
-    elseif st.running and st.canContinue then
-        line = L["Search %d of %d is ready · %d found so far"]:format(i + 1, n, found)
-    elseif st.running then
-        line = L["Searching %d of %d · %d found"]:format(i, n, found)
-    elseif st.stopped then
-        line = L["Stopped after %d of %d · %d found"]:format(i, n, found)
-    elseif st.floorHit then
-        line = L["%d found"]:format(found)
-    end
+    local line = missingLine(st) or (st.running and runningLine or endedLine)(st)
     if line and st.floorHit then line = line .. " · " .. L["50+ (could not split further)"] end
     return line
+end
+
+--- What the green button says for runner state `st`: what a press does, and how long until it can (THE WAIT).
+--- @param st table
+--- @return string
+function ST.NextLabel(st)
+    local secs = math.ceil(st.wait or 0)
+    if st.lost then return secs > 0 and L["Use /who in %d s"]:format(secs) or L["Use /who"] end
+    if st.timedOut then return secs > 0 and L["Try again in %d s"]:format(secs) or L["Try again"] end
+    return secs > 0 and L["Continue in %d s"]:format(secs) or L["Continue"]
 end
 
 -- Whether the start page is on show: no search in hand.
@@ -490,7 +522,8 @@ end
 local function emptyText(st, shown, total)
     if total > 0 and shown == 0 then return L["No one matches the filters."] end
     if total > 0 then return nil end
-    if st.running then return L["Waiting for the reply."] end
+    if st.waiting or st.asking then return L["Waiting for the reply."] end
+    if st.running then return L["Nobody found so far."] end
     return L["No one matched that search."]
 end
 
@@ -588,7 +621,7 @@ end
 
 --- Search for `text`, or continue the search in hand when it can go on and `text` is its own (or the
 --- text this tab last ran). No text goes back to the start page. MUST run from a hardware-event path.
---- Answers whether a query was sent.
+--- Answers whether a search was started (one inside the runner's gap waits for Continue) or a query sent.
 --- @param text string
 --- @param pane table|nil the tab's pane when `text` is its box's (it remembers what it ran); nil from any
 ---   other control, whose text the box then takes
@@ -795,9 +828,9 @@ local function buildProgress(pane)
     pane.stopButton = NS.UI.Button(line, 56, L["Stop"], function() NS.WhoRunner.Stop() end,
         { height = ST.LINE_H - 2, tone = "bad", tip = L["Keep what was found and stop here."], tipPlace = "chrome" })
     pane.stopButton:SetPoint("RIGHT", line, "RIGHT", 0, 0)
-    pane.continueButton = NS.UI.Button(line, 80, L["Continue"], function() NS.WhoRunner.Continue() end,
+    pane.continueButton = NS.UI.Button(line, 116, L["Continue"], function() NS.WhoRunner.Continue() end,
         { height = ST.LINE_H - 2, tone = "good", tipPlace = "chrome",
-          tip = L["The game allows one /who per click. This sends the next one."] })
+          tip = L["The game allows one /who per click, and answers one every few seconds. This sends the next one."] })
     pane.continueButton:SetPoint("RIGHT", pane.stopButton, "LEFT", -GAP, 0)
     local fs = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("LEFT", line, "LEFT", 2, 0)
@@ -1035,13 +1068,42 @@ end
 
 -- ── the paint ───────────────────────────────────────────────────────────────────────────────
 
-local function paintProgress(pane, st)
+local countdown      -- the timer until the button's figure changes (THE WAIT), nil while nothing counts
+local paintProgress
+
+--- The countdown's timer, or nil while nothing is counted (the suites).
+--- @return any
+function ST.CountdownTimer() return countdown end
+
+local function stopCountdown()
+    if countdown then NS.addon:CancelTimer(countdown) end
+    countdown = nil
+end
+
+local function onCountdown()
+    countdown = nil
+    if NS.IsStoodDown() or not (NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search") then return end
+    paintProgress(thePane(), NS.WhoRunner.State())
+end
+
+-- Count on for state `st`: the next repaint a moment after the whole seconds left change.
+local function setCountdown(st)
+    stopCountdown()
+    local wait = st.wait or 0
+    if wait > 0 then
+        countdown = NS.addon:ScheduleTimer(onCountdown, wait - math.ceil(wait) + 1.05)
+    end
+end
+
+paintProgress = function(pane, st)
+    setCountdown(st)
     local text = ST.ProgressLine(st)
     pane.progress:SetText(text or "")
     pane.progress:SetShown(text ~= nil)
     pane.progressLine:SetShown(text ~= nil)
     pane.stopButton:SetShown(st.running == true)
-    pane.continueButton:SetShown(st.canContinue == true)
+    pane.continueButton:SetShown(st.ready == true)
+    pane.continueButton.text:SetText(ST.NextLabel(st))
     pane.continueButton:SetEnabled(st.canContinue == true)
     pane.track.share = (st.n or 0) > 0 and math.min(1, (st.i or 0) / st.n) or 0
     ST.LayTrack(pane.track)
@@ -1177,7 +1239,12 @@ function ST.Refresh(pane)
     local start = atStart(st)
     pane.start:SetShown(start)
     pane.results:SetShown(not start)
-    if start then NS.SearchStart.Refresh(pane.start) else paintResults(pane, st) end
+    if start then
+        stopCountdown()
+        NS.SearchStart.Refresh(pane.start)
+    else
+        paintResults(pane, st)
+    end
 end
 
 -- The empty right pane's line: on a start page with saved searches, what their rows show there.
@@ -1233,3 +1300,6 @@ if ST.__ev then
         end
     end)
 end
+
+-- The stand-down cancels every timer after its steps run; the handle only needs forgetting.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() countdown = nil end

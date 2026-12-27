@@ -354,6 +354,131 @@ test("runner_reply_timeout (Review Focus 3)", fresh(function(heard)
     assertEqual(#server.sent, 1)
 end))
 
+-- `fn(pass, heard)` with the gap on and a clock of its own, which `pass(secs)` moves on.
+local function gapped(fn)
+    return fresh(function(heard)
+        local now = 100
+        local gap = Runner.GAP
+        Runner.GAP = 5
+        local clock = Runner.UseClock({ now = function() return now end })
+        local ok, err = pcall(fn, function(secs) now = now + secs end, heard)
+        Runner.Stop()
+        Runner.UseClock(clock)
+        Runner.GAP = gap
+        if not ok then error(err, 0) end
+    end)
+end
+
+test("runner_gap: two /who go out five seconds apart, and never from a timer", gapped(function(pass, heard)
+    install(function(text)
+        if text == "1-60" then return rowsNamed("Lo", 50), 120 end
+        return {}
+    end)
+    assertTrue(Runner.Start("1-60"))
+    assertEqual(#server.sent, 1, "nothing sent before it: at once")
+    reply()
+    local st = Runner.State()
+    -- red under: a Continue that sends as soon as the reply is in
+    assertTrue(st.ready, "there is a next part")
+    assertEqual(st.wait, 5)
+    assertFalse(st.canContinue)
+    assertFalse(Runner.Continue(), "pressed too early: nothing sent")
+    assertEqual(#server.sent, 1)
+    pass(3.5)
+    assertEqual(Runner.State().wait, 1.5)
+    pass(1.5)
+    M.__fireTimers()
+    assertEqual(#server.sent, 1, "no timer sends one")
+    assertTrue(Runner.State().canContinue)
+    assertTrue(Runner.Continue())
+    assertEqual(#server.sent, 2)
+    reply()
+    -- a new search inside the gap is set up and waits for Continue
+    local done = #heard.done
+    assertTrue(Runner.Start("n-Zul"), "the search is taken")
+    assertEqual(#server.sent, 2, "but not sent")
+    st = Runner.State()
+    assertTrue(st.running and st.ready)
+    assertFalse(st.waiting)
+    assertEqual(st.i, 0)
+    assertEqual(st.search, 'n-"Zul"')
+    assertEqual(#heard.done, done)
+    pass(5)
+    M.__fireTimers()
+    assertEqual(#server.sent, 2, "still only a click sends it")
+    assertTrue(Runner.Continue())
+    assertEqual(server.sent[3], 'n-"Zul"')
+end))
+
+test("runner_gap_stock: the gap a player gets is five seconds", function()
+    -- red under: another figure than the one measured in the game (docs/forever-quirks.md)
+    assertEqual(T.newAddon().WhoRunner.GAP, 5)
+end)
+
+test("runner_not_complete: a part with no answer is named, also after Stop, and a retry clears it", fresh(function()
+    install(function(text)
+        if text:find("1-60", 1, true) then return rowsNamed("Lo", 50, { fullGuildName = "Silver Harbor", level = 54 }), 108 end
+        return {}
+    end)
+    assertTrue(Runner.Start('g-"Silver Harbor" 1-60'))
+    reply()
+    local st = Runner.State()
+    assertEqual(st.noAnswer, nil, "a part not sent yet has not failed")
+    assertTrue(Runner.Continue())
+    server.pending = nil
+    M.__fireTimers()
+    st = Runner.State()
+    -- red under: a state that says only that something timed out
+    assertEqual(st.noAnswer, "level 1 to 53")
+    assertEqual(st.notAsked, nil, "while it runs, the rest is still to come")
+    assertTrue(Runner.Stop())
+    st = Runner.State()
+    assertEqual(st.noAnswer, "level 1 to 53")
+    assertEqual(st.notAsked, "level 54 to 60")
+    -- answered at the second try
+    assertTrue(Runner.Start('g-"Silver Harbor" 1-60'))
+    reply()
+    assertTrue(Runner.Continue())
+    server.pending = nil
+    M.__fireTimers()
+    assertTrue(Runner.Continue())
+    reply()
+    assertEqual(Runner.State().noAnswer, nil)
+    assertTrue(Runner.Continue())
+    reply()
+    st = Runner.State()
+    assertFalse(st.running)
+    assertEqual(st.noAnswer, nil, "every part was answered")
+    assertEqual(st.notAsked, nil)
+    -- a search with one query and no answer has no part to name
+    assertTrue(Runner.Start('g-"Silver Harbor"'))
+    server.pending = nil
+    M.__fireTimers()
+    assertEqual(Runner.State().noAnswer, "")
+end))
+
+test("query_part_words: neighbors are joined, a long list is cut, a list of searches names each", function()
+    local function part(lo, hi, race, class) return { guild = "RUNT", minLevel = lo, maxLevel = hi, race = race, class = class } end
+    assertEqual(Query.PartWords({ part(1, 20), part(21, 40), part(60, 60) }, true), "level 1 to 40, level 60")
+    assertEqual(Query.PartWords({ part(60, 60, "Orc"), part(60, 60, "Troll", "Mage") }, true), "level 60 Orc, level 60 Troll Mage")
+    local many = {}
+    for i, race in ipairs({ "Orc", "Troll", "Tauren", "Undead", "Goblin" }) do many[i] = part(60, 60, race) end
+    assertEqual(Query.PartWords(many, true), "level 60 Orc, level 60 Troll, level 60 Tauren and 2 more")
+    assertEqual(Query.PartWords({ { guild = "RUNT" } }, true), "", "the whole search")
+    assertEqual(Query.PartWords({ part(45), part(nil, 20) }, true), "level 45 and up, up to level 20")
+    assertEqual(Query.PartWords({ { guild = "RUNT" }, { zone = "Durotar" } }, false), "Guild: RUNT, Zone: Durotar")
+end)
+
+test("runner_race_part: a reply of another race is not a race part's", fresh(function()
+    local races = NS.Compat.Races()
+    install(function() return { row("Kim", { raceStr = races[2] }) } end)
+    assertTrue(Runner.Start({ minLevel = 60, maxLevel = 60, race = races[1] }))
+    reply()
+    -- red under: a judge that asks for level and class alone
+    assertEqual(#Runner.Results(), 0)
+    assertTrue(Runner.State().waiting)
+end))
+
 test("runner_restores_who_routing: a settled query puts SetWhoToUi back where Blizzard keeps it (BetterWho#1)", fresh(function()
     -- Blizzard keeps the flag true while its Who list shows and false otherwise (Retail WhoFrame's
     -- OnShow/OnHide, WoW Forever LFGWhoListFrame's), so once its query is settled the runner sets it back to

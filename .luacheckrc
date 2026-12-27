@@ -33,6 +33,7 @@ read_globals = {
   "LOCALIZED_CLASS_NAMES_MALE", "C_ClassColor", "RAID_CLASS_COLORS",
   -- the sighting reads (core/Compat.lua, probes P-NAMEPLATE and P-ZONE)
   "UnitIsPlayer", "UnitGUID", "UnitLevel", "UnitRace", "UnitSex", "UnitIsVisible", "UnitExists", "GetGuildInfo",
+  "C_GuildInfo", "GetNumGuildMembers", "GetGuildRosterInfo",   -- the guild list
   "GetRealZoneText", "GetSubZoneText", "GetNumGroupMembers", "IsInRaid", "GetInstanceInfo",
   -- the inspect cache's reads (core/Compat.lua, probes P-INSPECT and P-TALENTS)
   "CheckInteractDistance", "NotifyInspect", "ClearInspectPlayer", "hooksecurefunc", "GetInventoryItemLink", "GetInventoryItemID",

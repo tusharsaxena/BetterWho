@@ -571,6 +571,20 @@ function TD.SearchRows(people)
     return rows, ("1-%d"):format(NS.Compat.MaxLevel())
 end
 
+--- The part of the sample search shown as unanswered, in words: the widest run of levels nobody in `rows` has.
+--- @param rows table[]
+--- @return string
+function TD.SearchMissing(rows)
+    local has, cap = {}, NS.Compat.MaxLevel()
+    for _, r in ipairs(rows) do has[r.level] = true end
+    local lo, hi, from = 1, 1, nil
+    for lv = 1, cap do
+        if has[lv] then from = nil else from = from or lv end
+        if from and lv - from > hi - lo then lo, hi = from, lv end
+    end
+    return NS.WhoQuery.PartWords({ { minLevel = lo, maxLevel = hi } }, true)
+end
+
 --- Build the sample world into a fresh scratch root stamped from `now`, and answer it. The real
 --- root is attached again before this returns.
 --- @param now number|nil
@@ -647,7 +661,7 @@ function TD.Enter()
     local rows, text = TD.SearchRows(people)
     for _, row in ipairs(rows) do sampleKeys[row.key] = true end   -- the stranger is in no list of the store's
     overlaid = NS.Store.Overlay(root)
-    NS.WhoRunner.Preview(rows, text)
+    NS.WhoRunner.Preview(rows, text, TD.SearchMissing(rows))
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
     NS.Debug("Test", "sample world shown: %d people", #people)
 end

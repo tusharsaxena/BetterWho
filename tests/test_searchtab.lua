@@ -209,17 +209,167 @@ test("searchtab_old_sort: a sort kept on a column that is gone opens by name, A 
     assertTrue(ST.Sort().desc, "the first click on Name turns it round")
 end))
 
+-- `fn(pane, pass)`: the tab on show with a search past the cap answered once, the gap on, its own clock moved on
+-- by `pass(secs)`.
+local function counting(fn)
+    return fresh(function()
+        local now = 100
+        local gap = Runner.GAP
+        Runner.GAP = 5
+        local clock = Runner.UseClock({ now = function() return now end })
+        local ok, err = pcall(function()
+            local fifty = {}
+            for i = 1, 50 do fifty[i] = row("Lo" .. string.char(96 + i % 26 + 1) .. string.char(96 + math.floor(i / 26) + 1)) end
+            install(function(text) if text == "1-60" then return fifty, 108 end return {} end)
+            NS.MainWindow.Open("search")
+            local pane = NS.Window.Frame().panes.search
+            pane.box:SetText("1-60")
+            pane.searchButton:GetScript("OnClick")(pane.searchButton, "LeftButton")
+            reply()
+            fn(pane, function(secs) now = now + secs end)
+        end)
+        Runner.Stop()
+        Runner.UseClock(clock)
+        Runner.GAP = gap
+        if not ok then error(err, 0) end
+    end)
+end
+
+-- The one timer the countdown waits on, or nil.
+local function tick()
+    local t = ST.CountdownTimer()
+    return t and M.__timers[#M.__timers].delay or nil
+end
+
+test("searchtab_countdown: Continue counts down each second, lights up at 0 and is what sends", counting(function(pane, pass)
+    local b = pane.continueButton
+    -- red under: a button that offers a press the server will not answer
+    assertTrue(b:IsShown())
+    assertFalse(b:IsEnabled())
+    assertEqual(b.text:GetText(), "Continue in 5 s")
+    assertEqual(pane.progress:GetText(), "50 found so far · more to find")
+    pass(1.5)
+    M.__fireTimers()
+    assertEqual(b.text:GetText(), "Continue in 4 s", "3.5 seconds left")
+    assertTrue(tick() > 0.5 and tick() < 0.6, "the next repaint is when the figure changes")
+    pane.box:GetScript("OnEnterPressed")(pane.box)
+    assertEqual(#server.sent, 1, "Enter too early sends nothing")
+    pass(3.6)
+    M.__fireTimers()
+    assertTrue(b:IsEnabled())
+    assertEqual(b.text:GetText(), "Continue")
+    assertEqual(ST.CountdownTimer(), nil, "nothing left to count")
+    assertEqual(#server.sent, 1, "the end of the wait sends nothing")
+    b:GetScript("OnClick")(b, "LeftButton")
+    assertEqual(#server.sent, 2)
+end))
+
+test("searchtab_countdown_held: a new search inside the gap waits on Continue", counting(function(pane, pass)
+    pane.box:SetText("n-Zul")
+    pane.searchButton:GetScript("OnClick")(pane.searchButton, "LeftButton")
+    assertEqual(#server.sent, 1)
+    assertEqual(pane.progress:GetText(), "Ready to search · the game answers one /who every few seconds")
+    assertEqual(pane.continueButton.text:GetText(), "Continue in 5 s")
+    assertEqual(pane.empty:GetText(), "Nobody found so far.")
+    pass(6)
+    M.__fireTimers()
+    pane.box:GetScript("OnEnterPressed")(pane.box)
+    assertEqual(server.sent[2], 'n-"Zul"')
+end))
+
+test("searchtab_countdown_stops: Stop, Clear, a finished search, another tab and a shut window end it", counting(function(pane, pass)
+    assertTrue(ST.CountdownTimer() ~= nil)
+    pane.stopButton:GetScript("OnClick")(pane.stopButton, "LeftButton")
+    -- red under: a timer that goes on after Stop
+    assertEqual(ST.CountdownTimer(), nil, "Stop")
+    local function again()
+        pass(10)
+        assertTrue(Runner.Start("1-60"))
+        reply()
+        NS.Window.Render()
+        assertTrue(ST.CountdownTimer() ~= nil, "counting again")
+    end
+    again()
+    pane.clearButton:GetScript("OnClick")(pane.clearButton, "LeftButton")
+    assertEqual(ST.CountdownTimer(), nil, "Clear")
+    again()
+    NS.MainWindow.Open("history")
+    M.__fireTimers()
+    assertEqual(ST.CountdownTimer(), nil, "no repaint for a tab that is not on show")
+    NS.MainWindow.Open("search")
+    assertTrue(ST.CountdownTimer() ~= nil, "and on again with the tab")
+    NS.Window.Hide()
+    M.__fireTimers()
+    assertEqual(ST.CountdownTimer(), nil, "a shut window")
+    Runner.Stop()
+    NS.MainWindow.Open("search")
+    pass(10)
+    assertTrue(Runner.Start("n-Zul"))
+    reply()
+    assertFalse(Runner.State().running)
+    assertEqual(ST.CountdownTimer(), nil, "a finished search")
+end))
+
+test("searchtab_countdown_disabled: turning the addon off ends the countdown and the wait for the guild list", function()
+    local iNS, m = T.enableAddon()
+    m.C_FriendList = { SendWho = function() end, SetWhoToUi = function() end,
+        GetNumWhoResults = function() return 0, 80 end, GetWhoInfo = function() end }
+    iNS.MainWindow.Open("search")
+    assertTrue(iNS.SearchTab.Submit("1-60"))
+    iNS.addon.OnWhoListUpdate(iNS.addon, "WHO_LIST_UPDATE")
+    iNS.Window.Render()
+    assertTrue(iNS.SearchTab.CountdownTimer() ~= nil, "counting")
+    iNS.StandDown()
+    -- red under: a handle kept past the stand-down, which cancels every timer
+    assertEqual(iNS.SearchTab.CountdownTimer(), nil)
+    assertFalse(iNS.WhoRunner.State().running)
+    assertFalse(iNS.WhoRunner.Continue())
+end)
+
+test("searchtab_try_again: an unanswered part says which, and the button says Try again", counting(function(pane, pass)
+    pass(5)
+    assertTrue(Runner.Continue())
+    server.pending = nil
+    M.__fireTimers()
+    assertEqual(pane.progress:GetText(), "Not complete: 50 found · level 1 to 59 got no answer")
+    assertEqual(pane.continueButton.text:GetText(), "Try again in 5 s")
+    pass(5)
+    M.__fireTimers()
+    assertEqual(pane.continueButton.text:GetText(), "Try again")
+    pane.stopButton:GetScript("OnClick")(pane.stopButton, "LeftButton")
+    assertEqual(pane.progress:GetText(), "Not complete: 50 found · level 1 to 59 got no answer · level 60 not finished")
+end))
+
+test("searchtab_guild_list: the button offers /who when one's guild list did not come", function()
+    assertEqual(ST.NextLabel({ ready = true, lost = true, wait = 0 }), "Use /who")
+    assertEqual(ST.NextLabel({ ready = true, lost = true, wait = 1.2 }), "Use /who in 2 s")
+end)
+
 test("searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it", fresh(function()
     -- the pure line, state by state
     assertEqual(ST.ProgressLine({ running = false }), nil, "no search, no line")
     assertEqual(ST.ProgressLine({ running = true, waiting = true, i = 4, n = 6, found = 143 }),
         "Searching 4 of 6 · 143 found")
-    assertEqual(ST.ProgressLine({ running = true, canContinue = true, i = 3, n = 6, found = 143 }),
-        "Search 4 of 6 is ready · 143 found so far")
-    assertEqual(ST.ProgressLine({ running = true, canContinue = true, timedOut = true, i = 2, n = 6, found = 9 }),
-        "No reply to search 2 of 6 · 9 found · press Continue to try again")
+    -- red under: a line that reads like a total while more is to come
+    assertEqual(ST.ProgressLine({ running = true, ready = true, i = 3, n = 6, found = 143 }),
+        "143 found so far · more to find")
+    assertEqual(ST.ProgressLine({ running = true, ready = true, i = 0, n = 1, found = 0 }),
+        "Ready to search · the game answers one /who every few seconds")
+    assertEqual(ST.ProgressLine({ running = true, ready = true, timedOut = true, noAnswer = "level 54 to 60", i = 2, n = 6, found = 56 }),
+        "Not complete: 56 found · level 54 to 60 got no answer")
+    assertEqual(ST.ProgressLine({ running = true, ready = true, timedOut = true, noAnswer = "", i = 1, n = 1, found = 0 }),
+        "Not complete: 0 found · no answer came")
     assertEqual(ST.ProgressLine({ running = false, stopped = true, i = 2, n = 6, found = 9 }),
         "Stopped after 2 of 6 · 9 found")
+    assertEqual(ST.ProgressLine({ stopped = true, noAnswer = "level 54 to 59", notAsked = "level 60", i = 2, n = 3, found = 56 }),
+        "Not complete: 56 found · level 54 to 59 got no answer · level 60 not finished")
+    assertEqual(ST.ProgressLine({ stopped = true, notAsked = "", i = 0, n = 1, found = 0 }), "Stopped after 0 of 1 · 0 found")
+    assertEqual(ST.ProgressLine({ running = true, asking = true, i = 0, n = 1, found = 0 }), "Reading your guild's list")
+    assertEqual(ST.ProgressLine({ running = true, ready = true, lost = true, i = 0, n = 1, found = 0 }),
+        "Your guild's list did not come · /who can look instead")
+    assertEqual(ST.ProgressLine({ fromRoster = "all", i = 1, n = 1, found = 108 }), "108 found · everyone online in your guild")
+    assertEqual(ST.ProgressLine({ fromRoster = "some", i = 1, n = 1, found = 12 }),
+        "12 found · everyone online in your guild who matches")
     assertEqual(ST.ProgressLine({ running = false, floorHit = true, i = 30, n = 30, found = 450 }),
         "450 found · 50+ (could not split further)")
     assertEqual(ST.ProgressLine({ running = false, i = 1, n = 1, found = 5 }), nil, "a clean finish needs no line")
@@ -246,7 +396,7 @@ test("searchtab_progress_line: the line follows the runner, Continue comes with 
     assertTrue(pane.track ~= nil and pane.progressLine:IsShown(), "the line and its bar show")
     assertTrue(pane.stopButton:IsShown(), "Stop shows while a search runs")
     reply()
-    assertEqual(pane.progress:GetText(), "Search 2 of 3 is ready · 50 found so far",
+    assertEqual(pane.progress:GetText(), "50 found so far · more to find",
         "the reply repaints the line by itself")
     assertTrue(pane.continueButton:IsShown() and pane.continueButton:IsEnabled(), "Continue comes with the reply")
     assertEqual(("%.2f"):format(pane.track.share), "0.33", "the bar: 1 of 3")
@@ -271,7 +421,7 @@ test("searchtab_progress_line: the line follows the runner, Continue comes with 
     reply()
     pane.stopButton:GetScript("OnClick")(pane.stopButton, "LeftButton")
     assertFalse(Runner.State().running)
-    assertEqual(pane.progress:GetText(), "Stopped after 1 of 3 · 50 found")
+    assertEqual(pane.progress:GetText(), "Not complete: 50 found · level 1 to 60 not finished")
 
     -- a typed /who (another way in) shows its text in the box
     NS.WhoRunner.Start("n-Zul")

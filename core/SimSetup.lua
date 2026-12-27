@@ -20,7 +20,7 @@ local addonName, NS = ...
 -- (GlobalString), the hooks' installs (HookNotifyInspect, HookComparison, HookSetItemRef, HookApplicantMember, HookStartDuel),
 -- the client's names of statistics (StatisticName) and Blizzard's /who surfaces
 -- (WhoListFrames, SlashWho, SetSlashWho, WhoListDisabled, AddChatFilter, RemoveChatFilter). The /who reads (SendWho,
--- WhoCount, WhoInfo, DefaultWhoQuery), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
+-- WhoCount, WhoInfo, DefaultWhoQuery), the guild list's (GuildRosterCount, GuildMember), the inspect reads (CanInspect, InInspectRange, NotifyInspect,
 -- ClearInspectPlayer, IsInspectFrameShown, InventoryItemLink, InventoryItemID, RequestItemData,
 -- InspectItemLevel, InspectSpecID, InspectTalents, InspectTrees, HasInspectPvP, InspectPvP, the talents one by
 -- one and the statistics' comparison), what a unit
@@ -33,7 +33,7 @@ local addonName, NS = ...
 --
 -- GUARDED. Every outward member answers the guard while a session runs, never the client, so a
 -- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*): the /who
--- query and its routing, the inspect request and the statistics' comparison (the scenario's providers answer
+-- query and its routing, the request for the guild list, the inspect request and the statistics' comparison (the scenario's providers answer
 -- those instead), the releases, the item load request, and the card's and the recruiting view's actions, which print one line instead.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
@@ -66,7 +66,7 @@ end
 local function quietly() return true end
 local function refused() return false end
 local GUARDED = {
-  SendWho = quietly, SetWhoToUi = quietly, NotifyInspect = quietly, ClearInspectPlayer = quietly,
+  SendWho = quietly, SetWhoToUi = quietly, RequestGuildRoster = quietly, NotifyInspect = quietly, ClearInspectPlayer = quietly,
   RequestItemData = quietly, StartComparison = refused, ClearComparison = quietly,
   SendTell = simulatedAction, OpenWhisper = simulatedAction, InviteByName = simulatedAction,
   AddFriend = simulatedAction, AddIgnore = simulatedAction, GuildInvite = simulatedAction,
