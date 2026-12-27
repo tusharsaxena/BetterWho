@@ -263,6 +263,57 @@ test("talentlink_combat: a fight puts the button there and its end the link, on 
     assertEqual((corner(section())), "none", "an edge shows nothing the card did not have")
 end))
 
+-- The names of ours the client's walk for Escape and for a new window would hide.
+local function ours()
+    local out = {}
+    for _, n in ipairs(M.UISpecialFrames) do if n:find("^BetterWho%a+$") then out[#out + 1] = n end end
+    return table.concat(out, ",")
+end
+
+test("talentlink_keeps_open: the game's talent window opens beside our windows, and they are Escape's again once it closes", fresh(function(w)
+    NS.Window.Show()
+    show(w)
+    local e, before = TL.Of(section()), ours()
+    assertTrue(before:find("BetterWhoPopup", 1, true) ~= nil and before:find("BetterWhoWindow", 1, true) ~= nil, before)
+    local up, spells, held = false, M.PlayerSpellsFrame, false
+    M.PlayerSpellsFrame = { IsShown = function() return up end }
+    local realHeld = Compat.MouseHeld
+    Compat.MouseHeld = function() return held end
+    local ok, err = pcall(function()
+        NS.addon.OnTalentLinkMouse()
+        assertEqual(ours(), before, "a click anywhere else")
+        e.frame:GetScript("OnHyperlinkEnter")(e.frame, "talentbuild:0:60:" .. BUILD, LINK, e.text, 0, 0, 10, 10)
+        assertEqual(ours(), before, "Escape is theirs while the mouse only rests on the link")
+        held = true
+        NS.addon.OnTalentLinkMouse()
+        -- red under: the game's window closing the card and the window behind it as it opens
+        assertEqual(ours(), "")
+        M.__fireTimers()
+        assertEqual(ours(), "", "the button is still down")
+        held, up = false, true
+        for _ = 1, 3 do M.__fireTimers() end
+        assertEqual(ours(), "", "Escape closes the talents first")
+        -- a window of ours opened and closed meanwhile leaves no name behind
+        NS.StatsWindow.Open(w.key)
+        NS.StatsWindow.Close()
+        assertEqual(ours(), "")
+        up = false
+        M.__fireTimers()
+        assertEqual(ours(), before)
+        -- pressed and let go beside the link: nothing opened
+        NS.addon.OnTalentLinkMouse()
+        M.__fireTimers()
+        assertEqual(ours(), before)
+        NS.addon.OnTalentLinkMouse()
+        assertEqual(ours(), "")
+        for _, fn in ipairs(NS.STAND_DOWN) do if fn == NS.Modal.StandBack then fn() end end
+        assertEqual(ours(), before, "given back as the addon stands down")
+    end)
+    Compat.MouseHeld, M.PlayerSpellsFrame = realHeld, spells
+    NS.Modal.StandBack()
+    if not ok then error(err, 0) end
+end))
+
 test("talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down", function()
     local seen = {}
     for _, row in ipairs(NS.FEATURE_EVENTS) do seen[row[2]] = row[1] end

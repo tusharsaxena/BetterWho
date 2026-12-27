@@ -204,11 +204,17 @@ local function noLoadout()
     return L["No talent loadout known. Inspecting them may read it."]
 end
 
+-- The tick after a row's words. The menu's own (`selected`) moves the words of that row alone to the right.
+local function ticked(words, on)
+    local art = on and NS.Icon("confirm")
+    return art and words .. " " .. NS.Skin.MarkText(art, 12) or words
+end
+
 --- The Always keep row of a menu about `key`, ticked while they are marked.
 --- @param key string
 --- @return table a W.ContextMenu row
 function Card.KeepRow(key)
-    return { label = L["Always keep"], selected = NS.Store.IsKept(key),
+    return { label = ticked(L["Always keep"], NS.Store.IsKept(key)),
         tooltip = L["Never delete this player, however long you have not seen them. Pick it again to take it off."],
         onClick = function() Card.Run("keep", key) end }
 end
@@ -216,20 +222,21 @@ end
 local function moreRows(key)
     local p = NS.Store.Person(key)
     local inspectable = canInspect(key)
-    -- `off`: why the row is grayed out, nil for one that acts
-    local function row(label, action, off)
-        return { label = label, disabled = off ~= nil, tooltip = off, onClick = function() Card.Run(action, key) end }
+    -- `tip`: what it does; `off`: why the row is grayed out, nil for one that acts
+    local function row(label, action, tip, off)
+        return { label = label, disabled = off ~= nil, tooltip = off or tip, onClick = function() Card.Run(action, key) end }
     end
-    local rows = { row(L["Ignore"], "ignore") }
+    local rows = { row(L["Ignore"], "ignore", L["Put them on your ignore list: you see no messages from them."]) }
     if p or inspectable then rows[#rows + 1] = row(L["Inspect"], "inspect",
-        not inspectable and L["Target them up close to inspect them."] or nil) end
-    rows[#rows + 1] = row(L["Copy name"], "copy")
+        L["Read their gear, talents and statistics now."], not inspectable and L["Target them up close to inspect them."] or nil) end
+    rows[#rows + 1] = row(L["Copy name"], "copy", L["Show their full name, ready to copy."])
     if p then
         rows[#rows + 1] = row(L["Copy talent loadout"], "talents",
-            not CD.Loadout(p) and noLoadout() or nil)
+            L["Show their talent loadout, ready to copy."], not CD.Loadout(p) and noLoadout() or nil)
         rows[#rows + 1] = { divider = true }
         rows[#rows + 1] = Card.KeepRow(key)
-        rows[#rows + 1] = row(L["Forget player"], "forget")
+        rows[#rows + 1] = row(L["Forget player"], "forget",
+            L["Delete everything Better Who has about them. It asks first."])
     end
     return rows
 end

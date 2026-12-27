@@ -607,6 +607,7 @@ end
 -- walk over the list, which is what closed this window, goes on past it.
 local function swapEscape(from, to)
     if type(UISpecialFrames) ~= "table" then return end
+    NS.Modal.StandBack()
     for i, name in ipairs(UISpecialFrames) do
         if name == from then
             UISpecialFrames[i] = to

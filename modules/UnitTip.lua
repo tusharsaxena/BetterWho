@@ -104,7 +104,7 @@ local function statsOf(c)
 end
 
 -- Each: fn(c) -> one row of LibKa0s-TooltipBlock-1.0's AppendRows or a list of them, nil with nothing to show. A row with
--- a left token of none has it in LABEL, its right side in the skin's value color.
+-- a left token of none has the client's gray (labelTone), its right side in the skin's value color.
 local LINES = {}
 
 function LINES.tags(c)
@@ -302,7 +302,12 @@ function LINES.duels(c)
     return { left = L["Duels won / fought"], right = L["%s / %s"]:format(NS.Statistics.Number(won or 0), NS.Statistics.Number(all)) }
 end
 
-local LABEL = "gtip.subtle"   -- a neutral gray: the skin's muted one is a tan beside white
+-- A label's color on `row`: the client's own gray, that of a poor item. The skin's muted one is a tan beside white.
+local function labelTone(row)
+    row.lr, row.lg, row.lb = NS.Compat.QualityColor(0)
+    if not row.lr then row.lt = "gtip.subtle" end
+end
+
 
 -- The line `id` as it goes on the block, { id, section, shift, rows }, or nil: switched off, or nothing to show.
 local function lineOf(id, c, cfg)
@@ -341,7 +346,7 @@ local function lay(rows, lines, withShift, last)
             if line.section ~= last then rows[#rows + 1] = { left = NS.TipLines.SECTION[line.section], lt = "gtip.title" } end
             last = line.section
             for _, row in ipairs(line.rows) do
-                row.lt = row.lt or not row.lr and LABEL or nil
+                if not (row.lt or row.lr) then labelTone(row) end
                 rows[#rows + 1] = row
             end
         end

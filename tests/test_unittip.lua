@@ -691,16 +691,18 @@ test("tiplines: every line has a section, and the catalog lists them General, Pv
     assertEqual(table.concat(seen, ","), "general,pve,pvp,social")
 end)
 
-test("unittip_labels: a label is a neutral gray, its value the skin's", fresh(function(tip, cfg)
+test("unittip_labels: a label is the client's true gray, its value the skin's", fresh(function(tip, cfg)
     sighting(T0 - 2 * DAY, "Durotar")
-    local added = {}
+    local added, real = {}, NS.Compat.QualityColor
+    NS.Compat.QualityColor = function(q) if q == 0 then return 0x9d / 255, 0x9d / 255, 0x9d / 255 end return real(q) end
     tip.AddDoubleLine = function(_, left, right, ...) added[left] = { right, ... } tip:AddLine(left) end
     cfg.rating = false
     UnitTip.ApplySettings()
     hover(tip)
+    NS.Compat.QualityColor = real
     local got = added["Last seen"]
-    -- red under: the skin's muted color, a warm tan
-    assertTrue(got[2] == got[3] and got[3] == got[4], ("%s %s %s"):format(tostring(got[2]), tostring(got[3]), tostring(got[4])))
+    -- red under: the skin's muted color, a warm tan, or its lighter gray
+    for i = 2, 4 do assertEqual(math.floor(got[i] * 255 + 0.5), 0x9d, "channel " .. i) end
 end))
 
 test("tiplines: the stored order and choices, laid over the catalog", fresh(function(_, cfg)

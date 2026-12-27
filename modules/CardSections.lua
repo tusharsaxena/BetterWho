@@ -35,13 +35,14 @@ local KEY_W, DAY_W = 72, 48
 CS.ORDER = { "gear", "talents", "professions", "statistics", "pve", "pvp", "whereabouts", "raiderio", "interactions", "note",
     "actions" }
 
---- The same sections as the full card stands them: each row its blocks from left to right, a block one section or
---- several under each other.
+--- The same sections as the full card stands them: each row its blocks from left to right, two of about one height, a
+--- block one section or several under each other.
 CS.ROWS = {
     { { "gear" } },
-    { { "talents" }, { "statistics" } },
-    { { "professions" }, { "pve", "pvp" } },
-    { { "whereabouts" }, { "interactions" } },
+    { { "talents" }, { "professions" } },
+    { { "statistics" }, { "pve" } },
+    { { "whereabouts" }, { "pvp" } },
+    { { "interactions" } },
     { { "raiderio" } },
     { { "note" } },
     { { "actions" } },

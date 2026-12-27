@@ -80,7 +80,7 @@ local function watch()
 end
 
 -- Both columns' blocks, row by row.
-local ROWS = { { "talents", "statistics" }, { "professions", "pve", "pvp" }, { "whereabouts", "interactions" } }
+local ROWS = { { "talents", "professions" }, { "statistics", "pve" }, { "whereabouts", "pvp" } }
 
 test("fullcard_two_columns: rows of two blocks, each row level at its top, the gear, the note and the buttons across", fresh(function()
     local key = seen()
@@ -90,7 +90,7 @@ test("fullcard_two_columns: rows of two blocks, each row level at its top, the g
     local f = watch()
     local at, half = places(f, key), (C.POPUP.WIDE - 2) / 2
     assertEqual(f.w, C.POPUP.WIDE)
-    for _, id in ipairs({ "gear", "note", "actions" }) do assertTrue(at[id].spans and at[id].x == 0, id .. " spans") end
+    for _, id in ipairs({ "gear", "interactions", "note", "actions" }) do assertTrue(at[id].spans and at[id].x == 0, id .. " spans") end
     local under = at.gear.y + at.gear.h
     for _, row in ipairs(ROWS) do
         local left, right, foot = at[row[1]], at[row[2]], 0
@@ -104,8 +104,8 @@ test("fullcard_two_columns: rows of two blocks, each row level at its top, the g
         end
         under = foot
     end
-    assertTrue(at.pvp.y >= at.pve.y + at.pve.h, "PvP under PvE")
-    assertTrue(at.note.y >= under)
+    -- red under: a tall block beside a short one, the card higher for the empty room
+    assertTrue(at.interactions.y >= under and at.note.y >= at.interactions.y + at.interactions.h)
     assertEqual(f.sections.pve.link, nil, "one See all, beside Statistics")
     -- the gear on one line
     local xs, ys, across, down = {}, {}, 0, 0
@@ -190,10 +190,10 @@ test("fullcard_long_block: more than a block's place holds moves the next row do
     assertTrue(at.professions.h > before.professions.h, "the case holds more than the place")
     -- red under: every row at a fixed height
     assertTrue(at.whereabouts.y >= at.professions.y + at.professions.h)
-    assertEqual(at.interactions.y, at.whereabouts.y)
+    assertEqual(at.pvp.y, at.whereabouts.y)
 end))
 
-test("fullcard_not_inspected: only the blocks with something, still two abreast; a stranger's stays narrow", fresh(function()
+test("fullcard_not_inspected: only the blocks with something, each across; a stranger's stays narrow", fresh(function()
     local key = Store.Key(ME.name, ME.realm)
     Popup.Show(key)
     local f = watch()
@@ -203,8 +203,8 @@ test("fullcard_not_inspected: only the blocks with something, still two abreast;
     local at = places(f, key)
     assertEqual(f.w, C.POPUP.WIDE, "seen")
     -- red under: one column until an inspect, or rows of nothing
-    assertEqual(at.whereabouts.y, at.interactions.y)
-    assertEqual(at.interactions.x, (C.POPUP.WIDE - 2) / 2)
+    assertTrue(at.whereabouts.spans and at.interactions.spans)
+    assertTrue(at.interactions.y >= at.whereabouts.y + at.whereabouts.h)
     for _, id in ipairs({ "gear", "talents", "statistics", "professions", "pve", "pvp" }) do assertEqual(at[id], nil, id) end
     inspect()
     assertTrue(places(f, key).talents ~= nil, "the places open as the inspect lands")

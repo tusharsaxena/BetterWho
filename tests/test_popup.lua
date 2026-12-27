@@ -334,19 +334,22 @@ test("popup_kept: a lock by the stars says every reason, and Always keep in the 
     NS.ContextMenu = function(_, r) rows = r end
     local function keepRow()
         click(Popup.Frame().actions.buttons.more)
-        for _, r in ipairs(rows) do if r.label == "Always keep" then return r end end
+        for _, r in ipairs(rows) do if r.label and r.label:find("^Always keep") then return r end end
     end
     local ok, err = pcall(function()
         local key = seeDaegun()
         Popup.Show(key)
         local lock = Popup.Frame().header.lock
         assertFalse(lock:IsShown(), "nothing keeps them")
-        assertFalse(keepRow().selected)
+        assertEqual(keepRow().label, "Always keep")
         keepRow().onClick()
         -- red under: a mark that repaints nothing
         assertTrue(lock:IsShown())
         assertEqual(NS.Tip.Read(lock), "Kept: marked Always keep")
-        assertTrue(keepRow().selected)
+        -- red under: the menu's own tick, which moves the words of this row alone to the right
+        assertFalse(keepRow().selected == true)
+        assertTrue(keepRow().label:find("^Always keep .*|T.*confirm") ~= nil, keepRow().label)
+        for _, r in ipairs(rows) do assertTrue(r.divider or type(r.tooltip) == "string", tostring(r.label) .. " says what it does") end
         Store.SetRating(key, 5)
         local both = NS.Tip.Read(lock)
         assertTrue(both:find("rated", 1, true) ~= nil and both:find("marked Always keep", 1, true) ~= nil, both)
@@ -450,7 +453,7 @@ test("popup_same_sections: both cards show the same sections, in the same order 
     assertEqual(order(NS.Window.Frame().cardHost.card), "gear,talents,pvp,whereabouts,interactions,note,actions")
     -- two abreast: the ones that start together in either order, by name here
     -- red under: the full card without the blocks nothing is known for
-    assertEqual(order(f), "gear,statistics,talents,professions,pve,pvp,interactions,whereabouts,note,actions")
+    assertEqual(order(f), "gear,professions,talents,pve,statistics,pvp,whereabouts,interactions,note,actions")
     assertEqual(f.header.line:GetText():find("(31/20/0)", 1, true) ~= nil, T.forever == true)
     assertEqual(f.sections.talents.rows[1].name:GetText(), "Arms")
 end))

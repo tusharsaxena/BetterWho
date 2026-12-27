@@ -788,6 +788,17 @@ local function isShown(frame)
   return v == true
 end
 
+--- Whether the game's talent window is on the screen. Read only: nothing of it is called but IsShown.
+--- @return boolean
+function Compat.TalentWindowShown() return isShown(_G.PlayerSpellsFrame) end
+
+--- Whether a mouse button is down.
+--- @return boolean
+function Compat.MouseHeld()
+  local down = type(IsMouseButtonDown) == "function" and IsMouseButtonDown()
+  return not isSecret(down) and down == true
+end
+
 --- True when the player is inspecting someone by hand: Blizzard's inspect window is open, or its talent
 --- window shows an inspected player's talents (PlayerSpellsFrame:GetInspectUnit, which outlives the
 --- inspect window). Another inspect then would swap the player shown.

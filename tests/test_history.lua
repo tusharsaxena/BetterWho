@@ -666,7 +666,7 @@ test("history: the row menu opens the card, whispers, deletes a sighting and for
     local before = #M.__popups
     menu[5].onClick()
     assertTrue(Store.IsKept(row.key), "Always keep marks them")
-    assertTrue(HT.RowMenu(row)[5].selected, "and the menu ticks it")
+    assertTrue(HT.RowMenu(row)[5].label:find("|T", 1, true) ~= nil, "and the menu ticks it")
     HT.RowMenu(row)[5].onClick()
     assertFalse(Store.IsKept(row.key), "a second click takes it off")
     menu[6].onClick()
