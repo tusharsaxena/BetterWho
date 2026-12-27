@@ -742,7 +742,7 @@ function TD.Enter()
     for _, row in ipairs(rows) do sampleKeys[row.key] = true end   -- the stranger is in no list of the store's
     overlaid = NS.Store.Overlay(root)
     NS.WhoRunner.Preview(rows, text, TD.SearchMissing(rows))
-    if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
+    NS.Store.Changed(nil)
     NS.Debug("Test", "sample world shown: %d people", #people)
 end
 
@@ -756,6 +756,6 @@ function TD.Exit()
     overlaid = nil
     NS.WhoRunner.Preview(nil)
     NS.Card.CloseSamples(function(key) return sampleKeys[key] == true end)
-    if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
+    NS.Store.Changed(nil)
     NS.Debug("Test", "sample world taken away")
 end

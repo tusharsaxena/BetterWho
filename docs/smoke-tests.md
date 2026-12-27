@@ -825,7 +825,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Inspect players under the level cap (60 on WoW Forever) and at it, one with a two-handed weapon, one with all their gear enchanted.
-- **Expect:** Under the cap no item has a dot. The empty off hand beside a two-handed weapon has no red edge. The one with everything has the heading as before, "inspected 1 min ago". The dots match the items' own tooltips.
+- **Expect:** Under the cap no item has a dot. The empty off hand beside a two-handed weapon has no red edge. The one with everything has the heading as before, "inspected 1 min ago". The dots match the items' own tooltips. The tooltip of an item with a dot ends on "Not enchanted", and still does on the first hover of an item the game had to load.
 - **Result:**
 
 ### CARD-48

@@ -19,7 +19,7 @@ local _, NS = ...
 --
 -- MET is someone Better Who has a GUID for: seen, grouped with or in touch. A /who row alone gives none.
 --
--- LOAD ORDER. LOAD-BEARING: after core/Bus.lua (NS.MSG, NS.NewBusTarget), core/BetterWho.lua (NS.STAND_DOWN) and
+-- LOAD ORDER. LOAD-BEARING: after core/Bus.lua (NS.MSG), core/BetterWho.lua (NS.STAND_DOWN) and
 -- modules/Reads.lua (NS.Reads.New), all used at FILE SCOPE; the store, defaults/Facts.lua and the rest at CALL time.
 
 NS.PersonFacts = NS.PersonFacts or {}
@@ -118,21 +118,21 @@ local function forget()
     counts, making = nil, nil
 end
 
-local ev = NS.NewBusTarget()
-if ev then
-    ev:RegisterMessage(NS.MSG.PERSON_UPDATED, function(_, key)
-        if key == nil then
-            read.Cancel()
-            making = nil
-            if counts then counts.stale = true end
-            return
-        end
-        local here = NS.Store.World()
-        for _, c in ipairs({ counts or false, making or false }) do
-            -- straight from the world's own people: a guest, whom nothing keeps, is not counted
-            if c and c.root == here then count(c, key, here.people[key]) end
-        end
-    end)
+--- The person `key` changed, or with nil everyone did. NS.Store.Changed calls it before NS.MSG.PERSON_UPDATED goes out and
+--- it is no listener of that message: those are called in no order, and a card called first would paint the old counts.
+--- @param key string|nil
+function PF.Changed(key)
+    if key == nil then
+        read.Cancel()
+        making = nil
+        if counts then counts.stale = true end
+        return
+    end
+    local here = NS.Store.World()
+    for _, c in ipairs({ counts or false, making or false }) do
+        -- straight from the world's own people: a guest, whom nothing keeps, is not counted
+        if c and c.root == here then count(c, key, here.people[key]) end
+    end
 end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = forget   -- what changes while the addon is down is not heard
 
@@ -237,7 +237,8 @@ function PF.Gaps(key)
     local ins = p and p.inspect
     if not (ins and ins.slots) then return nil end
     local cfg = config()
-    local out = { empty = 0, bare = 0, at = {}, checked = (ins.level or 0) >= (cfg.enchantLevel or NS.Compat.MaxLevel()) }
+    local level = type(ins.level) == "number" and ins.level or 0   -- a damaged save's may be anything
+    local out = { empty = 0, bare = 0, at = {}, checked = level >= (cfg.enchantLevel or NS.Compat.MaxLevel()) }
     for _, slot in ipairs(NS.Inspect.GEAR_SLOTS) do
         local gap = gapAt(ins, slot, out.checked and cfg.enchant or nil)
         if gap then out.at[slot], out[gap] = gap, out[gap] + 1 end
