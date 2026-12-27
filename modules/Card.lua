@@ -40,7 +40,7 @@ local TONE_TOKEN = CV.TONE_TOKEN
 local TONE_LABEL = { good = L["Good"], caution = L["Caution"], bad = L["Bad"] }
 local NEXT_TONE = { good = "caution", caution = "bad", bad = "good" }
 
-local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local trim = NS.Shared.Trim
 
 -- ── the actions (each from a click) ─────────────────────────────────────────────────────────
 

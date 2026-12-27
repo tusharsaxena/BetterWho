@@ -56,15 +56,10 @@ local function text(parent, template, token)
     return fs
 end
 
-local function barInset()
-    local V = NS.Widgets.VIRTUAL_LIST
-    return V and (V.BAR_W + V.BAR_GAP) or 0
-end
-
 local function buildHeader(host, columns)
     local head = CreateFrame("Frame", nil, host)
     head:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -P.TITLE_H)
-    head:SetPoint("TOPRIGHT", host, "TOPRIGHT", -barInset(), -P.TITLE_H)
+    head:SetPoint("TOPRIGHT", host, "TOPRIGHT", -NS.Shared.BarInset(), -P.TITLE_H)
     head:SetHeight(P.HEADER_H)
     head.cols, head.columns = {}, columns
     local texts, arrows = {}, {}

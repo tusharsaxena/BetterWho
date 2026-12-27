@@ -19,14 +19,9 @@ local ML = NS.ModalList
 
 local HEAD_H, ROW_H, CELL_PAD = 20, 20, 6
 
-local function barInset()
-    local V = NS.Widgets.VIRTUAL_LIST
-    return V and V.BAR_W + V.BAR_GAP or 0
-end
-
 -- `make(i)`'s font string for each column, laid across `parent`.
 local function columns(parent, spec, make)
-    local x, room = 0, spec.width - 2 * NS.Modal.PAD - barInset()
+    local x, room = 0, spec.width - 2 * NS.Modal.PAD - NS.Shared.BarInset()
     local out = {}
     for i, col in ipairs(spec.cols) do
         local w = math.floor(room * col[2] / 100)
@@ -41,7 +36,7 @@ end
 local function buildHead(body, spec)
     local head = CreateFrame("Frame", nil, body)
     head:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -spec.top)
-    head:SetPoint("TOPRIGHT", body, "TOPRIGHT", -barInset(), -spec.top)
+    head:SetPoint("TOPRIGHT", body, "TOPRIGHT", -NS.Shared.BarInset(), -spec.top)
     head:SetHeight(HEAD_H)
     local arrows = {}
     local texts = columns(head, spec, function(i)

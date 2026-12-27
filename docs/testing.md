@@ -33,6 +33,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_locale` | enUS carries every routed key and nothing the addon's files no longer read |
 | `test_database` | the migration runner, the store's own name, the per-client default skin |
 | `test_bus` | the message catalog |
+| `test_shared` | the helpers the modules share; the start of the day on both clock-change days, in a child `lua` started in New York's time zone rule (`tests/dst_probe.lua`) |
 | `test_store` | the person key, the record and its cooldown, retention and the caps, forget, purge, the encoding |
 | `test_store_roster` | the store's roster: the key list every walk and prune takes without a copy, kept by every write, compacted by the prune |
 | `test_capture` | the sighting sources, the exclusions, the secret skips, the O(1) handler, the after-login prune |

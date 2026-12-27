@@ -326,19 +326,13 @@ end
 
 local function blank(x) return x == nil or x == "" end
 
-local function dayStart(now)
-    local d = date("*t", now)
-    d.hour, d.min, d.sec = 0, 0, 0
-    return time(d)
-end
-
 --- The earliest time the view's date filter keeps (0 for any time).
 --- @param view table
 --- @param now number
 --- @return number
 function HV.Cutoff(view, now)
     local d = view.date
-    if d == "today" then return dayStart(now) end
+    if d == "today" then return NS.Shared.DayStart(now) end
     if d == "7d" then return now - 7 * DAY end
     if d == "30d" then return now - 30 * DAY end
     return 0

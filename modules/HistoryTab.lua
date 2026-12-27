@@ -448,11 +448,6 @@ local BAR = {
 --- @return table[]
 function HT.DimRows(dim) return NS.FilterBar.DimRows(BAR, dim) end
 
-local function barInset()
-    local V = NS.Widgets.VIRTUAL_LIST
-    return V and (V.BAR_W + V.BAR_GAP) or 0
-end
-
 --- The columns inside `total` pixels, { [key] = { x, w } }: Zone up to its `full` width, then every column
 --- stretched alike to fill it. The `extra` ones are left out (no entry) unless every column has the pixels it needs.
 --- @param total number
@@ -500,7 +495,7 @@ end
 local function buildHeader(pane, above)
     local head = CreateFrame("Frame", nil, pane)
     head:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2)
-    head:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", -barInset(), -2)
+    head:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", -NS.Shared.BarInset(), -2)
     head:SetHeight(HT.HEADER_H)
     pane.columns = {}
     local texts, arrows = {}, {}

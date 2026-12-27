@@ -371,11 +371,6 @@ local function searchBox(parent, hint, onChange, tip)
     return box
 end
 
-local function barInset()
-    local V = NS.Widgets.VIRTUAL_LIST
-    return V and (V.BAR_W + V.BAR_GAP) or 0
-end
-
 -- The flexible columns' widths inside `room` pixels, by their shares: one that reaches its `max` stops
 -- there and the rest share what it leaves. Answers the widths by key and the pixels nobody took.
 local function flexWidths(columns, room)
@@ -427,7 +422,7 @@ end
 local function buildHeader(parent, above, columns, onSort)
     local head = CreateFrame("Frame", nil, parent)
     head:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2)
-    head:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", -barInset(), -2)
+    head:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", -NS.Shared.BarInset(), -2)
     head:SetHeight(GT.HEADER_H)
     head.cols, head.columns = {}, columns
     local texts, arrows = {}, {}
@@ -997,7 +992,7 @@ function GT.BuildDetail(host)
     host.header = buildHeader(body, members, MEMBER_COLUMNS, nil)
     host.header:ClearAllPoints()
     host.header:SetPoint("TOPLEFT", members, "BOTTOMLEFT", 0, -6)
-    host.header:SetPoint("RIGHT", body, "RIGHT", -PAD - barInset(), 0)
+    host.header:SetPoint("RIGHT", body, "RIGHT", -PAD - NS.Shared.BarInset(), 0)
     host.listHost = CreateFrame("Frame", nil, body)
     host.listHost:SetPoint("TOPLEFT", host.header, "BOTTOMLEFT", 0, -1)
     host.listHost:SetPoint("BOTTOMRIGHT", host.note, "TOPRIGHT", 0, 4)

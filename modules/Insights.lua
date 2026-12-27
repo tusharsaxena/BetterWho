@@ -283,9 +283,7 @@ local function newDays(now)
     noon.hour, noon.min, noon.sec, noon.isdst = 12, 0, 0, nil
     noon = time(noon)
     for i = 1, I.DAYS do
-        local d = date("*t", noon - (I.DAYS - i) * 86400)
-        d.hour, d.min, d.sec, d.isdst = 0, 0, 0, nil
-        starts[i], counts[i] = time(d), 0
+        starts[i], counts[i] = NS.Shared.DayStart(noon - (I.DAYS - i) * 86400), 0
     end
     return starts, counts
 end
