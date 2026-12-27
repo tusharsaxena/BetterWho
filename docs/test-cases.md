@@ -452,6 +452,21 @@ Total.
 - runner_idle: IsIdle and SearchText answer as State does, a preview included
 - runner: refuses an empty search
 
+### test_searchwords.lua (12)
+
+- words_round_trip: a search with words reads and writes back with the words, whatever their case
+- words_fill: each word has the player's value of now, the level held between 1 and the cap
+- words_no_value: a word with nothing to fill in, or one that is not known, says so and sends nothing
+- words_typed: the box keeps the words, the /who has the values, and so has Recent
+- words_typed_who: a typed /who fills them in too, and one that cannot is not handed to the game
+- words_builder: the form holds the words, shows the values it sends and says why it cannot
+- words_saved_row: a row shows the values of now, its Run off with the reason while there is none
+- words_two_characters: a run is compared only with a run of the same filled-in search
+- words_saved_before: a search saved before this compares with its last run as ever
+- defaults_first_login: a new history has the five searches, once, and one deleted stays away
+- defaults_upgrade: a list saved by the version before keeps its searches, order, names and ids
+- defaults_run: the five send what they say, the guild's from the guild list, two of them for the guildless
+
 ### test_guildroster.lua (9)
 
 - guildroster_compat: a member online is a /who row with no race, and a secret one is said to be unread
@@ -501,7 +516,7 @@ Total.
 - slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
 - slash: the /bw check reads the client's hash cache and any alias case
 
-### test_ui.lua (11)
+### test_ui.lua (12)
 
 - tip_hover: Attach shows the title and the text on hover, reads a function each time, and hides its own
 - tip_placement: a chrome control's tooltip is asked above it, a body one's beside the window
@@ -514,6 +529,7 @@ Total.
 - ui_rule_scale: a new window scale sizes every section line again, with no repaint of its own
 - ui_picktext: an empty pane's line is centered and muted
 - ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
+- tip_style_degraded: without the library the client's own tooltip has the same lines
 
 ### test_window.lua (22)
 
@@ -603,7 +619,7 @@ Total.
 - recent_searches_purged: Purge history empties the table on show; the saved searches stay
 - recent_searches_test_mode: a search over the sample world is noted nowhere
 - search_next_step: Search is primary while idle or with other text; Save needs something to save
-- start_page_room: the recents keep their rows, the saved table takes the rest and never fewer than three
+- start_page_room: ten saved searches show whatever Recent holds, which keeps three rows; the saved give way first
 - search_filters_go: another search, from any way in, starts with no filters, and Save keeps none
 - search_box_typed_twice: the text run before another search is that search's no more
 - search_box_sample: test mode's sample search leaves the box with it, a typed text stays
@@ -1004,16 +1020,21 @@ Total.
 - saved_run_replaced: a search started over a saved one's run never stamps it
 - saved_pin_menu_open: a pinned row's /who goes out with the menu still open, and the menu closes after
 
-### test_tips.lua (8)
+### test_tips.lua (13)
 
 - tips: a bare control is named by where the code keeps it
 - tips_every_control: in every view, whatever a player can click, type in, tick or drag has a tooltip
+- tips_facts: in every view, no tooltip has a fact without its bullet, or facts run together in one line
 - tips_exemptions: every exemption is still met by something on show
 - tips_disabled_say_why: a disabled button says what it is waiting for
 - tips_grip_and_strips: the corner says resize, and each strip what its right-click does
 - tips_menu_rows: a grayed-out menu row says why
 - tips_can_fail: a bare button, box, clickable frame or silenced tooltip is caught by name
 - tips_column_heads: every tab's column heads open their tooltip beside the window, as its rows do
+- tips_style: a fact is a bullet with a gold label, a point is under it, a hint is last, apart and muted
+- tips_style: a sentence alone stays a sentence, and an empty list shows nothing
+- tips_style: a long value goes on under its own words, not under the bullet
+- tips_style: the colors are the skin's at the hover, and a name's its class's
 
 ### test_compat.lua (14)
 
@@ -1358,11 +1379,12 @@ Total.
 | test_statistics.lua | 33 |
 | test_talents.lua | 12 |
 | test_who.lua | 22 |
+| test_searchwords.lua | 12 |
 | test_guildroster.lua | 9 |
 | test_whohook.lua | 9 |
 | test_hooks.lua | 9 |
 | test_slash.lua | 10 |
-| test_ui.lua | 11 |
+| test_ui.lua | 12 |
 | test_window.lua | 22 |
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 19 |
@@ -1384,7 +1406,7 @@ Total.
 | test_guilds.lua | 24 |
 | test_reads.lua | 34 |
 | test_saved.lua | 14 |
-| test_tips.lua | 8 |
+| test_tips.lua | 13 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
 | test_sim.lua | 23 |
@@ -1409,4 +1431,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1099** |
+| **Total** | **1117** |

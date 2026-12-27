@@ -1,6 +1,7 @@
 -- tests/test_unittip.lua: modules/UnitTip.lua, the block under the game's unit tooltip (BetterWho#5), and its
 -- client reads in core/CompatTooltip.lua. The tooltip is a stand-in whose lines are named globals, as the client's.
 local T = _G.BW_TEST
+local tipLines = dofile("tests/tip_lines.lua")
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
@@ -109,9 +110,13 @@ test("unittip_known: every line in the mockup's order, under a spacer", fresh(fu
     local headline = NS.Talents.For(KEY).headline
     local seen = Store.SeenCount(KEY)
     -- red under: a line out of order, the present sighting read as the last, a second line of the note
-    assertEqual(hover(tip), table.concat({ " ", "Better Who|*****", "Tank, Friendly", "“Knows every pull.”",
-        "Grouped 1×|The Deadmines, 3 d ago", "Last seen|Azshara, 2 h ago · " .. seen .. "×",
-        "Item level 61|" .. headline .. " · 2 d ago" }, "\n"))
+    assertEqual(hover(tip), table.concat({ " ", "Better Who|*****", "• Tags: Tank, Friendly", "• Note: “Knows every pull.”",
+        "• Grouped 1×|The Deadmines, 3 d ago", "• Last seen|Azshara, 2 h ago · " .. seen .. "×",
+        "• Item level 61|" .. headline .. " · 2 d ago" }, "\n"))
+    -- red under: a label in the muted color it had, or the tags' words in the label's
+    local tags = tip.lines[3][1]
+    assertEqual(tags:sub(1, 10), tipLines.code(NS, "gtip.title"), tags)
+    assertTrue(tags:find("|r ", 1, true) ~= nil, "the label's color ends with the label")
 end))
 
 test("unittip_now: someone met just now has the lines there are, and no Last seen", fresh(function(tip)
@@ -120,9 +125,9 @@ test("unittip_now: someone met just now has the lines there are, and no Last see
     assertEqual(hover(tip), "", "nothing to say yet")
     Store.AddRoleTag(KEY, "HEALER")
     -- red under: the lines kept for players you already know
-    assertEqual(hover(tip), " \nBetter Who\nHealer")
+    assertEqual(hover(tip), " \nBetter Who\n• Tags: Healer")
     Store.SetRating(KEY, 2)
-    assertEqual(hover(tip), " \nBetter Who|*****\nHealer")
+    assertEqual(hover(tip), " \nBetter Who|*****\n• Tags: Healer")
 end))
 
 test("unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out", fresh(function(tip, cfg)
@@ -158,7 +163,7 @@ test("unittip_inspect_new: a new player's gear shows as soon as it is read, whoe
     assertEqual(point(tip, 0), "")
     Store.SetInspect(WARRIOR, { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
     -- red under: no lines for a stranger, the owner's own first report
-    assertEqual(point(tip, 3), " \nBetter Who\nItem level 61")
+    assertEqual(point(tip, 3), " \nBetter Who\n• Item level 61")
     assertEqual(Store.Person(KEY).inspect.first, nil, "nothing asks for the first inspect's date any more")
 end))
 
@@ -182,14 +187,14 @@ test("unittip_late: an inspect that lands while the tooltip is up adds its lines
     assertEqual(linesOf(tip) .. tip.shows, "Sefa0", "a sighting has nothing to say")
     Store.SetInspect(WARRIOR, { t = T0, ilvl = 61, items = {} })
     -- red under: a new hover needed
-    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\nItem level 61")
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\n• Item level 61")
     assertEqual(tip.shows, 1, "shown again, so it takes the new size")
     -- a line that is there stays as it is, a new one goes under the block's last
     Store.SetInspect(WARRIOR, { t = T0, ilvl = 62, items = {} })
     assertEqual(tip.shows, 1)
     Store.SetNote(KEY, "Fine")
-    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\nItem level 61\n“Fine”")
-    assertEqual(hover(tip), " \nBetter Who\n“Fine”\nItem level 62", "in order at the next fill")
+    assertEqual(linesOf(tip), "Sefa\n \nBetter Who\n• Item level 61\n• Note: “Fine”")
+    assertEqual(hover(tip), " \nBetter Who\n• Note: “Fine”\n• Item level 62", "in order at the next fill")
     -- another addon's line under ours: ours would stand apart, so it waits
     tip:AddLine("Not ours")
     Store.AddTag(KEY, "Friendly", "good")
@@ -283,7 +288,7 @@ test("unittip_purged_name: after a purge the new bearer of a noted name has only
     Store.SetInspect({ name = "Sefa", realm = "Argent Dawn", guid = NEW.guid, class = "PRIEST" },
         { t = T0 + 2, ilvl = 61, items = {}, nearby = true })
     -- red under: the earlier one's note, or the day the name passed as a last sighting
-    assertEqual(hover(tip, NEW), " \nBetter Who\nItem level 61")
+    assertEqual(hover(tip, NEW), " \nBetter Who\n• Item level 61")
 end))
 
 test("unittip_who_row: a /who row is no meeting, and does not start or stretch one", fresh(function(tip)
@@ -351,7 +356,7 @@ test("unittip_name_taken: another character of the name never wears the earlier 
     -- red under: one star and the note under a stranger, once the pointer has recorded them
     assertEqual(point(tip, 0, NEW), "")
     for i = 1, 5 do assertEqual(point(tip, i, NEW), "", "however often they are recorded") end
-    assertEqual(point(tip, 2 * DAY + 5, NEW), " \nBetter Who\nLast seen|Durotar, 2 d ago · 2×", "their own past alone")
+    assertEqual(point(tip, 2 * DAY + 5, NEW), " \nBetter Who\n• Last seen|Durotar, 2 d ago · 2×", "their own past alone")
     local p = Store.Person(KEY)
     assertEqual(p.rating, 1, "nothing is deleted")
     assertEqual(p.note, "Left mid-boss")
@@ -410,7 +415,7 @@ test("unittip_switches: each line has its switch, and with nothing left there is
     Store.SetNote(KEY, "Good")
     cfg.rating, cfg.note = false, false
     UnitTip.ApplySettings()
-    assertEqual(hover(tip), " \nBetter Who\nLast seen|Durotar, 2 d ago · 1×")
+    assertEqual(hover(tip), " \nBetter Who\n• Last seen|Durotar, 2 d ago · 1×")
     cfg.seen = false
     UnitTip.ApplySettings()
     -- red under: a lone header under every known player

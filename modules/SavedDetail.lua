@@ -142,7 +142,10 @@ local function buildButtons(host)
     host.run = NS.UI.Button(host, 80, L["Run now"], function()
         local e = entry()
         if e then NS.Saved.Run(e.id) end
-    end, { tone = "good", tip = L["Runs this search now."] })
+    end, { tone = "good", tip = function()
+        local e = entry()
+        return e and NS.Saved.WhyNot(e) or L["Runs this search now."]
+    end })
     host.run:SetPoint("TOPLEFT", host.sub, "BOTTOMLEFT", 0, -8)
     host.edit = NS.UI.Button(host, 60, L["Edit"], function()
         NS.SearchBuilder.Open({ savedId = D.Selected() })
@@ -152,11 +155,12 @@ local function buildButtons(host)
     host.delete:SetPoint("LEFT", host.edit, "RIGHT", GAP, 0)
 end
 
--- The three figures: { delta key, label, the figure's own color (nil for the usual one), the names' line, what it means }.
+-- The three figures: { delta key, label, the figure's own color (nil for the usual one), the names' line, what it means,
+-- that line's color in the tooltip }.
 local STATS = {
-    { "new", L["new"], "sem.good", "new", L["Found this time and not the time before."] },
+    { "new", L["new"], "sem.good", "new", L["Found this time and not the time before."], "sem.good" },
     { "gone", L["not online"], nil, "gone", L["Found the time before and not online this time."] },
-    { "ups", L["leveled up"], nil, "ups", L["Found both times, at a higher level this time."] },
+    { "ups", L["leveled up"], nil, "ups", L["Found both times, at a higher level this time."], "sem.good" },
 }
 
 local function buildStats(host)
@@ -166,7 +170,7 @@ local function buildStats(host)
         NS.Tip.Attach(c, function()
             local e = entry()
             local names = e and NS.Saved.DeltaLines(e)[s[4]]
-            return names and (s[5] .. "\n" .. names) or s[5]
+            return names and { s[5], NS.Tip.Line(names, s[6]) } or s[5]
         end)
         if i == 1 then
             c:SetPoint("TOPLEFT", host.run, "BOTTOMLEFT", 0, -BIG)
@@ -300,7 +304,7 @@ end
 -- The line under the name: what it finds, and how many queries the last run took when it was split.
 local function subLine(e)
     local s = NS.Saved.WhatText(e)
-    if e.queries and e.queries > #e.terms then s = s .. " · " .. L["split into %d searches"]:format(e.queries) end
+    if e.queries and e.queries > #e.terms and not NS.Saved.IsElsewhere(e) then s = s .. " · " .. L["split into %d searches"]:format(e.queries) end
     return s
 end
 
@@ -313,7 +317,7 @@ end
 -- The figures of the last run's changes, once two runs compare; before that, the one line that says why
 -- there are none.
 local function paintStats(host, e)
-    local compared = e.delta ~= nil
+    local compared = NS.Saved.DeltaOf(e) ~= nil
     for i, s in ipairs(STATS) do
         local n = NS.Saved.DeltaCount(e, s[1])
         host.stats[i]:SetShown(compared)
@@ -333,8 +337,9 @@ function D.Refresh(host)
     host.sub:SetText(subLine(e))
     host.remind:SetChecked(e.remind)
     host.pin:SetChecked(e.pin)
+    host.run:SetEnabled(NS.Saved.WhyNot(e) == nil)
     paintStats(host, e)
-    local d = e.delta
+    local d = NS.Saved.DeltaOf(e)
     host.newKeys = d and d.new or {}
     local n = #host.newKeys
     for _, k in ipairs({ "newTitle", "newHint", "names" }) do host[k]:SetShown(n > 0) end

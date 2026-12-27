@@ -30,6 +30,17 @@
   surface's next step takes `primary = true`; Continue and Stop take `tone`.
 - Anything else a player can hover (a box, a header, a row) takes `NS.Tip.Attach(frame, text, title,
   place)`, `place` `"chrome"` for a bar's or a modal's control.
+- **How a tooltip reads.** One plain sentence stays a sentence. Two facts or more are a list of lines, made with
+  `core/Tip.lua` and never put together from `"%s: %s"` and line breaks (`tests/test_tips.lua` `tips_facts` finds those):
+  - `Tip.Fact(label, value, color)`: a bullet, the label in the title's gold, the value in the body color or its own
+    (`sem.info` for how someone was seen, `sem.good` for a level gained and for won, `sem.bad` for lost, `text.accent`
+    for a rating). It is nil without a value, so put facts in `Tip.List(...)`, which leaves those out.
+  - `Tip.Line(text, color)`: a bullet without a label. `Tip.Head(label)` with `Tip.Point(text)` under it: a list in a fact.
+  - `Tip.Hint(text)`: what a click does, last, after a gap, muted.
+  - A player's name in a title or a value is `Tip.Person(name, class)`, their class's color; a class is colored with
+    `Tip.Class(token)`.
+  - The bullet is U+2022, which every font LibKa0s ships has. The colors are read at the hover, so a skin switch shows
+    at once.
 - A player's name takes `NS.Compat.ClassColor`; everything else a skin token.
 
 ## Add a section to the cards

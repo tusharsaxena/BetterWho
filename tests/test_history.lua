@@ -2,6 +2,7 @@
 -- History tab's one row a player, its filters (each dimension), its group heads, Save / Reset / Clear with Loot History's
 -- semantics, the export, the level-up mark, the row menu, the footer and the stale re-read.
 local T = _G.BW_TEST
+local tipLines = dofile("tests/tip_lines.lua")
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
@@ -516,13 +517,15 @@ test("history_info: an eye for an inspected player, what is known in the tooltip
         assertEqual(rows[3].item.row.name, "Pom")
         assertTrue(rows[3].eye:IsShown(), "Pom was inspected")
         assertFalse(rows[1].eye:IsShown(), "Stabbz was not inspected")
-        local want = "Inspected " .. os.date("%d-%b-%Y", NOW - 2 * D) .. ": gear, item level 62, talents, PvP"
+        local want = "Inspected: " .. os.date("%d %b %Y", NOW - 2 * D) .. "\nGear, item level 62\nTalents, PvP"
         local text = NS.Tip.Read(rows[3])
         assertTrue(text:find(want .. "\n", 1, true) ~= nil, text)
         assertEqual(NS.Tip.Read(rows[1]):find("Inspected", 1, true), nil)
         Store.Person(Store.Key("Pom", "Realm")).stats = { t = NOW, p = "" }
         text = NS.Tip.Read(rows[3])
-        assertTrue(text:find("PvP, statistics", 1, true) ~= nil, text)
+        assertTrue(text:find("Talents, PvP, statistics", 1, true) ~= nil, text)
+        -- red under: what is known on the date's own line, or beside it with no mark
+        assertEqual(tipLines.at(tipLines(M, rows[3]), "Gear, item level")[1], "    • Gear, item level 62")
         HT.Set("sort", "info")   -- Pom first: every row shows someone else
         assertTrue(rows[1].eye:IsShown(), "the eye went with Pom")
         assertFalse(rows[3].eye:IsShown())
@@ -604,8 +607,19 @@ test("history_row_paint: names in class colors, the sub-zone muted, a cut cell i
 
         local text, title = NS.Tip.Read(row)
         assertTrue(title:find("Stabbz", 1, true) ~= nil, title)
-        assertTrue(text:find(os.date("%d-%b-%Y %H:%M", NOW - 3 * D), 1, true) ~= nil, "the full date: " .. text)
+        assertTrue(text:find("Seen: " .. os.date("%d %b %Y, %H:%M", NOW - 3 * D), 1, true) ~= nil, "the full date: " .. text)
         assertTrue(text:find("Leveled up", 1, true) ~= nil, "the up mark in words")
+        local lines = tipLines(M, row)
+        -- red under: the lines as one text in one color
+        assertEqual(tipLines.at(lines, "Leveled up").token, "sem.good")
+        assertEqual(tipLines.at(lines, "Seen:")[1]:sub(1, 10), tipLines.code(NS, "gtip.title"), "a gold label")
+        assertEqual(lines[#lines - 1], " ", "what a click does stands apart")
+        assertEqual(lines[#lines].token, "gtip.muted")
+        sized(pane, 818)
+        lines = tipLines(M, pane.list.rows[1])
+        assertEqual(tipLines.at(lines, "Source:").token, "sem.info")
+        assertEqual(rgb(unpack(tipLines.at(lines, "Seen by:").color)), "1.00 0.49 0.04", "Seen by in the character's class color")
+        sized(pane, 1300)
         assertEqual(text:find("Zone: ", 1, true), nil, "nothing is cut")
         c.zone.GetUnboundedStringWidth = function() return 999 end
         text = NS.Tip.Read(row)

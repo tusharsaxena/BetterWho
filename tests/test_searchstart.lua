@@ -97,7 +97,7 @@ test("start_page: the saved searches in words with what changed, and the recent 
     assertTrue(found:find("^2 ") ~= nil and found:find("+1 new", 1, true) ~= nil, found)
     assertEqual(saved[2].cells.finds:GetText(), "Priest, Druid · Level 60")
     assertEqual(saved[2].cells.last:GetText(), "never")
-    assertEqual((NS.Tip.Read(saved[2])), "Sends 60 c-Priest · 60 c-Druid")
+    assertEqual((NS.Tip.Read(saved[2])), "Sends: 60 c-Priest · 60 c-Druid\nClick for what changed since its last run.")
     assertEqual(saved[2].cells.found:GetText(), "-", "never run")
     assertEqual(recent[1].cells.name:GetText(), 'z-"Westfall" 10-20')
     assertEqual(recent[1].cells.finds:GetText(), "Zone: Westfall · 10-20")
@@ -476,10 +476,17 @@ test("search_next_step: Search is primary while idle or with other text; Save ne
     assertTrue(pane.searchButton.primary, "another search typed")
 end))
 
-test("start_page_room: the recents keep their rows, the saved table takes the rest and never fewer than three", function()
+test("start_page_room: ten saved searches show whatever Recent holds, which keeps three rows; the saved give way first", function()
     local fixed = P.TITLE_H + P.HEADER_H + 1
+    local LEAST = 547   -- the page's height in the smallest window
+    -- red under: the saved table given what ten recent rows leave (eight rows and a half)
+    assertEqual(P.SavedHeight(LEAST, 10, 10), fixed + 10 * P.ROW_H, "ten and ten, the smallest window")
+    local left = math.floor((LEAST - P.SavedHeight(LEAST, 10, 10) - 12 - fixed) / P.ROW_H)
+    assertEqual(left, 9, "whole recent rows beside them")
+    assertEqual(P.SavedHeight(LEAST, 40, 10), fixed + 10 * P.ROW_H, "more saved than ten scroll")
+    assertEqual(P.SavedHeight(LEAST, 40, 3), LEAST - 12 - fixed - 3 * P.ROW_H, "but take room no recent one needs")
     assertEqual(P.SavedHeight(600, 4, 3), fixed + 4 * P.ROW_H, "both fit")
-    assertEqual(P.SavedHeight(400, 40, 3), 400 - 12 - fixed - 3 * P.ROW_H, "many saved: the rest of the room")
+    assertEqual(P.SavedHeight(380, 10, 10), 380 - 12 - fixed - 3 * P.ROW_H, "a small screen: Recent keeps three rows")
     assertEqual(P.SavedHeight(200, 40, 10), fixed + 3 * P.ROW_H, "never fewer than three")
     assertEqual(P.SavedHeight(400, 40, 0), 400 - 12 - fixed - 2 * P.ROW_H, "no recents: room for their empty line")
     assertEqual(P.SavedHeight(600, 0, 0), fixed + 2 * P.ROW_H, "room for the empty line")

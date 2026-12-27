@@ -149,6 +149,13 @@ local function settle()
     end
 end
 
+-- A name's tooltip: what the line under it says, uncut.
+local function nameTip(p)
+    local Fact = NS.Tip.Fact
+    return NS.Tip.List(Fact(L["Level"], p.level and tostring(p.level)), Fact(L["Class"], NS.Compat.ClassName(p.class), NS.Tip.Class(p.class)),
+        Fact(L["Guild"], p.guild), NS.Tip.Hint(L["Click to open their card."]))
+end
+
 local function buildName(row, p)
     local b = CreateFrame("Button", nil, p)
     b:SetHeight(18)
@@ -156,9 +163,9 @@ local function buildName(row, p)
     b.text = CV.Text(b, "GameFontNormalLarge", "text.heading")
     b.text:SetPoint("LEFT", b, "LEFT", 0, 0)
     b:SetScript("OnClick", function() NS.Popup.Show(row.item.key) end)
-    NS.Tip.Attach(b, function()
-        return (row.who:GetText() or "") .. "\n" .. L["Click to open their card."]
-    end, function() return b.text:GetText() end)
+    NS.Tip.Attach(b, function() return nameTip(NS.Store.Person(row.item.key) or {}) end, function()
+        return NS.Tip.Person(b.text:GetText() or "", (NS.Store.Person(row.item.key) or {}).class)
+    end)
     row.name = b
 end
 

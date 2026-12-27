@@ -593,6 +593,10 @@ test("testsim_searches: a saved search with new names, and recent ones of severa
         most = math.max(most, NS.Saved.DeltaCount(e, "new"))
     end
     assertTrue(most >= 3, "several new names: " .. most)
+    -- red under: a sample list that leaves the start page's tenth row, or a run made elsewhere, unseen
+    assertEqual(NS.Saved.Count(), NS.SearchStart.SAVED_ROWS)
+    assertEqual(NS.Saved.List()[1].name, "My guild", "the defaults, as every history has")
+    assertTrue(NS.Saved.IsElsewhere(NS.Saved.List()[2]), "one whose last run was in another zone")
     local recent = NS.Saved.Recent()
     assertTrue(#recent >= 4, "recent searches: " .. #recent)
     local several = false

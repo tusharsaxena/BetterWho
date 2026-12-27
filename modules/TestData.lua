@@ -544,15 +544,24 @@ local function notes(Store, people, now)
     end
 end
 
--- The saved searches: three, one pinned and one reminded, two with a last run and what changed.
+-- The saved searches: the five defaults, as every history has, and five more, so the start page's ten rows show:
+-- one pinned, one reminded, one of several terms. Three have a last run, two of those with what changed; *My zone* last ran in another zone.
 local function saved(people, now, maxLevel)
     local S = NS.Saved
     if not (S and S.Create) then return end
     local function k(p) return NS.Store.Key(who(p).name, who(p).realm) end
+    S.AddDefaults(NS.Store.SavedSearches())
+    local zone = S.List()[2]
+    zone.lastRun, zone.found, zone.queries, zone.last = now - HOUR * 2, 21, 1, { [k(people[4])] = people[4].level }
+    zone.ran = ('z-"%s"'):format(TD.ZONES[#TD.ZONES][1])
     local mage = NS.Compat.ClassName("MAGE") or "Mage"
     local a = S.Create(L["Mages at the cap"], ('c-"%s" %d'):format(mage, maxLevel))
     local b = S.Create(L["Guild check"], ('g-"%s"'):format(TD.GUILDS[1]))
     S.Create(L["Recruits"], ("%d-%d"):format(math.max(1, maxLevel - 10), maxLevel), { noGuild = true })
+    S.Create(L["Rival guild"], ('g-"%s"'):format(TD.GUILDS[2]))
+    local priest = NS.Compat.ClassName("PRIEST") or "Priest"
+    S.Create(L["Healers near you"], { ('c-"%s" $mylevel-3$-$mylevel+3$'):format(priest),
+        ('c-"%s" $mylevel-3$-$mylevel+3$'):format(NS.Compat.ClassName("DRUID") or "Druid") })
     if a then
         a.lastRun, a.found, a.queries = now - HOUR * 5, 6, 1
         a.last = { [k(people[3])] = maxLevel }
@@ -567,7 +576,6 @@ local function saved(people, now, maxLevel)
             ups = { { key = k(people[29]), from = people[29].level - 1, to = people[29].level } } }
         S.SetOption(b.id, "remind", true)
     end
-    local priest = NS.Compat.ClassName("PRIEST") or "Priest"
     -- each with how many it found; the third was stopped at the cap
     local function recent(text, t, found, partial)
         S.NoteRecent(text, t)

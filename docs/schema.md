@@ -65,7 +65,7 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (6) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (7) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `sides` | none (made by `NS.StoreSides`) | the faction of each of the player's characters, by the key a sighting's `by` has; a character listed has had its clean-up of the other faction |
@@ -73,7 +73,7 @@
 | `partyRun` | none (made while in a group) | the group each of the player's characters is followed in for the party summary, below; owner and only writer: `modules/PartyRun.lua`. A character's is gone once its group is over and no summary waits, or at the first login more than ten minutes after its last |
 | `talentLayouts` | none (made by the first inspect that reads one) | where each talent stands, shared by every player of a class: below; owner and only writer: `modules/StoreStats.lua` (`SetTalentLayout`, from `modules/Talents.lua`). Not history: prune and purge leave it alone |
 | `charClass` | none (made by `NS.Store.SetCharClass`) | the class token of each of the player's own characters, `charClass[name]` by its "seen by" name (`NS.Compat.CharacterKey`), stamped at login; read through `NS.Store.CharClass`; owner and only writer: `modules/Store.lua`. Not history: prune and purge leave it alone |
-| `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
+| `saved` | none (made by `NS.Store` on first use, `{ list = {}, nextId = 1 }`; the default searches are put in by step 7) | the saved searches, below; made and handed out by `modules/Store.lua` (`SavedSearches`), written by `modules/Saved.lua` alone |
 
 ## The history store (`BetterWhoDB.global`, account-wide)
 
@@ -86,7 +86,7 @@
 | `guids[guid]` | the key a GUID was last seen under |
 | `intern.zones`, `intern.guilds`, `intern.chars` | the zone and sub-zone names, guild names and "seen by" character keys the packed strings index (1-based) |
 | `groupsOpen[key]` | `true` for each person whose newest group entry is still open, so a new session closes the stale ones without walking everyone |
-| `saved` | the saved searches (BW-SAVED): `nextId`, and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild, seen, info }|nil, remind, pin, created, lastRun, found, queries, partial, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }}, counts = { [list] = n }|nil } }` (each of the delta's lists holds at most `NS.Saved.DELTA_CAP`, 50, people; `counts` has the whole number of a list that was cut; the run fields absent before the first run; `delta` absent after a first run; `partial = true` only after a run that hit the planner's floor, which keeps the last full run's `last` and has no `delta`). Written by `modules/Saved.lua` alone; prune and purge never touch it |
+| `saved` | the saved searches (BW-SAVED): `nextId`, `defaults` (true once the five default searches were put in, so one deleted stays away), and `list` in the order made, each `{ id, name, terms = {text...}, filters = { level = {min, max}, class, race, zone, guild, noGuild, seen, info }|nil, remind, pin, created, lastRun, found, queries, partial, ran, last = { [key] = level }, delta = { new = {key...}, gone = {key...}, ups = {{ key, from, to }}, counts = { [list] = n }|nil } }` (each of the delta's lists holds at most `NS.Saved.DELTA_CAP`, 50, people; `counts` has the whole number of a list that was cut; the run fields absent before the first run; `delta` absent after a first run; `ran`, only on a search with words that fill themselves in such as `$myguild$`, is what its last run sent, its terms joined by `" + "`: `last` and `delta` belong to that search alone; `partial = true` only after a run that hit the planner's floor, which keeps the last full run's `last` and has no `delta`). Written by `modules/Saved.lua` alone; prune and purge never touch it |
 | `recentSearches` | the recent searches, newest first, each `{ text, t, found|nil, partial|nil }`: the search's text (its terms joined by `" + "`), when it started, how many people it found, and `partial = true` when it was stopped or ended at the planner's floor (the last two stamped when it is done; an older entry has neither), each text once, at most `NS.Saved.RECENT_CAP` (10). Absent until the first search. Every search that really starts is noted, a typed `/who` included; a search started over test mode's sample world is not. Written by `modules/Saved.lua` alone (`NoteRecent`, `StampRecent`, `RemoveRecent`, `ClearRecent`); prune never touches it, and *Purge all history* empties it (`NS.Store.Purge`), since a search can hold a player's name |
 
 **Times seen**, `seen`, is a lifetime count (`NS.Store.SeenCount`): one more each time a new sighting is
@@ -279,3 +279,5 @@ ruling of 2026-12-26); it cannot be brought back.
 Version 6 puts `capture.cities` in the place of two checkboxes, in every profile:
 `capture.capitals` off becomes `"lookups"`, `capture.skipCapitalPlates` off (with the first on) `"all"`, and anything
 else stores nothing, so the default rules; the two old keys are removed.
+Version 7 puts the five default searches after the saved ones (`NS.Saved.AddDefaults`, once: `saved.defaults`). Nothing saved before is
+touched, and a search saved before has no `ran`, so its next run compares as ever.

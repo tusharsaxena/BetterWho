@@ -330,8 +330,8 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
     fullCard(w, daegun())
     for name, sections in pairs({ card = NS.Window.Frame().cardHost.card.sections, popup = NS.Popup.Frame().sections }) do
         assertEqual(lines(sections.statistics), GOLD, name)
-        assertEqual(lines(sections.pve), T.forever and "5-player boss kills=9,20-player raid boss kills=0,40-player raid boss kills=0"
-            or "5-player dungeons entered=112,Dungeon boss kills=9", name)
+        assertEqual((lines(sections.pve):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), T.forever and "5-player boss kills=9 · 1 boss,20-player raid boss kills=0,40-player raid boss kills=0"
+            or "5-player dungeons entered=112,Dungeon boss kills=9 · 1 boss", name)
         assertTrue(lines(sections.pvp):find("Lifetime kills=1,234,Battlegrounds won / played=41 / 77 · 53%", 1, true) ~= nil, name .. ": " .. lines(sections.pvp))
         assertCooking(sections.professions.rows[1], name)
         assertEqual(sections.statistics.aside:GetText() or "", "", name .. ": as new as the gear")
@@ -363,7 +363,7 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
     assertEqual(row.item.row.key, k)
     assertTrue(row.eye:IsShown())
     local tip = NS.Tip.Read(row)
-    assertTrue(tip:find("gear, item level 61, talents, PvP, statistics", 1, true) ~= nil, tip)
+    assertTrue(tip:find("Gear, item level 61\nTalents, PvP, statistics", 1, true) ~= nil, tip)
 end))
 
 test("endtoend_contact: a whisper, a trade and a group reach the card and the Interactions window with their place", world(function(w)

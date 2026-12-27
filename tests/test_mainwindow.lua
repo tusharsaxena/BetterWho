@@ -106,11 +106,14 @@ end)
 
 test("mainwindow_card_placeholder: with no card picked the right pane says how to pick one", function()
     fresh()
+    local before = NS.Store.Attach({})   -- a history with no saved search
     NS.MainWindow.Open()
     local ph = NS.Window.Frame().cardHost.placeholder
     assertTrue(ph:IsShown(), "the empty card line shows")
-    assertEqual(ph:GetText(), "Pick a player to see their card.")
+    local says = ph:GetText()
     NS.Window.Hide()
+    NS.Store.Attach(before)
+    assertEqual(says, "Pick a player to see their card.")
 end)
 
 -- A stand-in body for `key` for the length of `fn`, the real one put back after.

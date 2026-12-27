@@ -88,20 +88,30 @@ local function toned(tag)
     return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), tag.text)
 end
 
--- Each: fn(key, person, now, before) -> left, right, left token, wrap. `before` = { cutoff, t, zone }: what came up
--- to `cutoff` is before this encounter, and `t` and `zone` are the last time it remembers.
+-- A line's label as every tooltip of ours has it (core/Tip.lua, THE STYLE): a bullet, in the title's gold.
+local BULLET = "• "
+local function labeled(label, words) return NS.Tip.Tint(BULLET .. L["%s:"]:format(label), "gtip.title") .. " " .. words end
+
+-- The block's row for what a line answered (LINES below).
+local function rowOf(id, left, right, whole)
+    if whole then return { id = id, left = left, wrap = true, lt = "gtip.body" } end
+    return { id = id, left = BULLET .. left, right = right, lt = "gtip.title", rt = "gtip.body" }
+end
+
+-- Each: fn(key, person, now, before) -> its label, its value; or a whole line, nil, true, which wraps.
+-- `before` = { cutoff, t, zone }: what came up to `cutoff` is before this encounter, and `t` and `zone` are the last time it remembers.
 local LINES = {}
 
 function LINES.tags(_, p)
     local words = {}
     for i, tag in ipairs(p.tags or {}) do words[i] = toned(tag) end
     if #words == 0 then return nil end
-    return table.concat(words, ", "), nil, "gtip.body", true
+    return labeled(L["Tags"], table.concat(words, ", ")), nil, true
 end
 
 function LINES.note(_, p)
     local first = p.note and p.note:match("%S[^\r\n]*")
-    return first and L["“%s”"]:format(cut(first, UnitTip.NOTE_MAX)), nil, "gtip.body", true
+    return first and labeled(L["Note"], L["“%s”"]:format(cut(first, UnitTip.NOTE_MAX))), nil, true
 end
 
 -- "Blackmaw Hold, 3 d ago", or the age alone for a place not known.
@@ -174,8 +184,8 @@ local function build(key, p, cfg, now)
     local rows = { { left = " " }, { left = NS.Constants.BRAND_SHORT, right = stars ~= "" and stars or nil, lt = "gtip.title" } }
     for _, id in ipairs(ORDER) do
         if cfg[id] then
-            local left, right, token, wrap = LINES[id](key, p, now, before)
-            if left then rows[#rows + 1] = { id = id, left = left, right = right, lt = token or "gtip.muted", wrap = wrap } end
+            local left, right, whole = LINES[id](key, p, now, before)
+            if left then rows[#rows + 1] = rowOf(id, left, right, whole) end
         end
     end
     return (#rows > 2 or stars ~= "") and rows

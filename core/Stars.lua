@@ -1,7 +1,7 @@
 local _, NS = ...
 -- core/Stars.lua: NS.Stars, a rating of 1 to 5 stars: the row of stars a rating is given on (New) and the same
 -- stars as text for a list cell or a tooltip line (Text). One icon, the library's `star`, in the accent color
--- when given and muted when not. Words and Line say a rating in words.
+-- when given and muted when not. Words says a rating in words, Line is a tooltip's line of it.
 --
 -- THE CLICK. A star rates with its number; the one the rating already ends on clears it. The row never turns
 -- itself: `onPick(stars)` gets the new rating (0 to clear) and the owner calls Set with what was stored. While
@@ -16,6 +16,7 @@ Stars.COUNT = 5
 local GAP = 2
 local OFF_TOKEN, ON_TOKEN = "text.muted", "text.accent"
 local OFF_ALPHA = 0.35
+local LINE_SIZE = 12   -- a star in a tooltip's line
 
 local function paint(row, n)
     for i, b in ipairs(row.stars) do
@@ -30,10 +31,14 @@ end
 --- @return string
 function Stars.Words(n) return n == 1 and NS.L["1 star"] or NS.L["%d stars"]:format(n) end
 
---- A tooltip's line for the rating `n`: "Your rating: 4 stars". Nil for none.
+--- A tooltip's line for the rating `n` (NS.Tip.Fact): "Your rating" and the stars. Nil for none.
 --- @param n number|nil
---- @return string|nil
-function Stars.Line(n) return n and NS.L["Your rating: %s"]:format(Stars.Words(n)) or nil end
+--- @return table|nil
+function Stars.Line(n)
+    if not n then return nil end
+    local drawn = Stars.Text(n, LINE_SIZE)
+    return NS.Tip.Fact(NS.L["Your rating"], Stars.Words(n), ON_TOKEN, drawn ~= "" and drawn or nil)
+end
 
 local function newStar(row, i, size, onPick)
     local b = CreateFrame("Button", nil, row)

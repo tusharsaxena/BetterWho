@@ -1,6 +1,7 @@
 -- tests/test_searchtab.lua — modules/SearchTab.lua (BW-SEARCH, spec §4.1, §4.2): the Search tab's local
 -- filters, its sort and grouping, its progress line with Continue and Stop, and the footer's count.
 local T = _G.BW_TEST
+local tipLines = dofile("tests/tip_lines.lua")
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
@@ -507,9 +508,17 @@ test("searchtab_seen_info: Seen is the lifetime count or new, Info an eye, and b
     assertEqual(rowOf(pane, "Zul").cells.seen:GetText(), "1×", "a tag: no longer new")
     assertTrue(rowOf(pane, "Kim").info:IsShown(), "the eye")
     assertFalse(rowOf(pane, "Zul").info:IsShown())
-    assertEqual((NS.Tip.Read(rowOf(pane, "Kim"))), "Inspected 2 h ago\nClick to see their card.")
+    assertEqual((NS.Tip.Read(rowOf(pane, "Kim"))), "Inspected: 2 h ago\nClick to see their card.")
+    assertTrue(NS.Tip.Read(pane.box):find('\nZone: z-"..."\nLevel: 10-20', 1, true) ~= nil, "a line for each part of the syntax")
+    -- red under: no title, so a name the column cuts is read nowhere
+    local kim = rowOf(pane, "Kim").item.row
+    assertEqual(select(2, NS.Tip.Read(rowOf(pane, "Kim"))), NS.Tip.Person("Kim", kim.classToken))
     Store.SetRating(Store.Key("Kim"), 4)
-    assertEqual((NS.Tip.Read(rowOf(pane, "Kim"))), "Inspected 2 h ago\nYour rating: 4 stars\nClick to see their card.")
+    assertEqual((NS.Tip.Read(rowOf(pane, "Kim"))), "Inspected: 2 h ago\nYour rating: 4 stars\nClick to see their card.")
+    -- red under: the rating in words alone, or in the color of the rest
+    local stars = tipLines.at(tipLines(M, rowOf(pane, "Kim")), "Your rating:")
+    assertEqual(select(2, stars[1]:gsub("|T", "")), 5, stars[1])
+    assertEqual(stars.token, "text.accent")
     -- red under: a rating not read as the player's own words, or a role tag read as them
     assertTrue(select(2, ST.Seen(Store.Key("Bob"))), "new")
     Store.AddRoleTag(Store.Key("Bob"), "TANK")
@@ -610,7 +619,10 @@ test("searchtab_colors: a name wears its class's color, and every header says wh
         end
         local _, g = seen.cells.name:GetTextColor()
         assertEqual(g, 0.5, "Kim, a mage")
-        for key, b in pairs(pane.columns) do assertTrue(NS.Tip.Read(b) ~= nil, "a tooltip on " .. key) end
+        for key, b in pairs(pane.columns) do
+            -- red under: a head that sorts and does not say so
+            assertTrue(tostring(NS.Tip.Read(b)):find("\nClick to sort by it, and again to turn the order round.", 1, true) ~= nil, key)
+        end
     end)
     M.RAID_CLASS_COLORS = real
     if not ok then error(err, 0) end

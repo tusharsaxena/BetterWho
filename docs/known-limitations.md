@@ -76,6 +76,15 @@ spill rule).
   asks, and *Purge history* empties them. Found counts everyone the search found, with a + after
   it when the search was stopped or ended on the floor; one stopped before it found anybody, or run before the count was
   kept, shows none.
+- The words that fill themselves in (builder's calls, feedback round 5): Recent holds what was sent, so a search saved from
+  a Recent row has the values and not the words; one saved from the search box or the results has the words. A word on its own is its own filter:
+  `$myguild$` is `g-"$myguild$"`. A saved search keeps one last run, not one a character: run on two characters in turn, or
+  after a new level or in another zone, each run is a first run. With *Replace /who output* off a typed `/who` is the
+  game's, which knows no words. A guild not loaded yet, for a moment after login, reads as no guild.
+- The default searches: `/who` cannot ask for players without a guild, so the two *No guild* searches ask for the zone or
+  the levels and hide everyone with a guild. They are named in the client's language of the day they were added.
+- The start page's room (the owner's ruling of 2026-12-27): ten saved searches show before their table scrolls and Recent
+  takes the rest, three rows at least; on a screen too small for both the saved ones give way first.
 - The Build window: one form holds one term. A saved search of several terms, joined by " + ", is edited
   as text in one box, so none is lost. The name, guild and zone fields match part of a name, as `/who`
   does. The Race menu lists the races the player's own `/who` can return. The suggestions are the guilds
@@ -392,8 +401,8 @@ spill rule).
   slots were kept) with this client's talent split and PvP figures, titles, guild ranks and on Retail a
   Mythic+ rating (one inspected person has none of it, and nobody has a loadout string, since a made-up one
   would not import), stars (5, 4 and 1; the rest have none), notes, tags, role tags on the last group, a contacted recruit, the guilds *Sample Company*, *Mock Brigade* and
-  *Sample Wardens* and two dozen small ones, three saved searches (one pinned, one reminded, two with
-  what changed) and recent ones. The sample search's last row is a stranger, whose card is the short
+  *Sample Wardens* and two dozen small ones, ten saved searches (the five defaults, whose words take the
+  real character's guild, zone and level; one pinned, one reminded, two with what changed, one last run in another zone) and recent ones. The sample search's last row is a stranger, whose card is the short
   one, and the one before it the whisperer. "Seen by" is the library's sample "you" and a crowd alt, never the real character. The
   gear is ten real items both clients hold (`TestData.GEAR`), so no invented id reaches an
   item tooltip; their item levels are sample numbers. The overlay takes the player's writes (stars, a note,

@@ -208,6 +208,7 @@ Kit.run{
         "test_statistics",
         "test_talents",
         "test_who",
+        "test_searchwords",
         "test_guildroster",
         "test_whohook",
         "test_hooks",

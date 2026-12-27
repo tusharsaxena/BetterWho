@@ -285,7 +285,7 @@ button hands to the talent window: the same problem one step on. **See gear** op
 picture is a `DressUpModel` frame that Better Who made and calls (`SetUnit`, `Undress`, `TryOn`): no Blizzard Lua runs,
 nothing of Blizzard's is written, and the frame is not protected, so it opens and closes in combat.
 
-Smoke CARD-41 and CARD-42 are the checks in a fight, with the taint log on.
+Smoke CARD-42 and CARD-43 are the checks in a fight, with the taint log on.
 
 ## Not yet read in source (the card's actions, BW-DOCS)
 

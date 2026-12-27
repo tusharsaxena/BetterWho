@@ -90,6 +90,7 @@ function Host.Prepare(session, def, _, ready)
     session.bwAttached = true
     touched = {}
     session.bwScratch = scratch
+    NS.Saved.AddDefaults(NS.Store.SavedSearches())   -- as every history has (modules/Saved.lua's THE DEFAULTS)
     local w = Host.NewWorld(def and def.people and def.people() or {})
     if def and def.fill then def.fill(w) end
     session.bwWorld = w
