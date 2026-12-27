@@ -639,7 +639,9 @@ function ST.Submit(text, pane)
         return false
     end
     local terms = NS.Saved.Terms(text)
-    if not NS.WhoRunner.Start(#terms > 1 and terms or text) then return false end
+    local sent, why = NS.WhoRunner.Start(#terms > 1 and terms or text)
+    if why then NS.Print(why) end
+    if not sent then return false end
     if pane then
         pane.ranText, pane.ranRun = text, NS.WhoRunner.State().run
         ST.PaintBar(pane)   -- the start's own paint did not know the text yet
@@ -783,7 +785,7 @@ local function buildBox(pane, bar)
     end
     box:HookScript("OnEnterPressed", function(self) ST.Submit(self:GetText(), pane) end)
     if box.clear then box.clear:HookScript("OnClick", function() ST.ToStart() end) end
-    NS.Tip.Attach(box, L["Type a name, a guild, a zone or levels like 10-20. The full /who syntax works too: n-\"name\" g-\"guild\" c-\"class\" r-\"race\" z-\"zone\" 10-20."],
+    NS.Tip.Attach(box, L["Type a name, a guild, a zone or levels like 10-20. The full /who syntax works too: n-\"name\" g-\"guild\" c-\"class\" r-\"race\" z-\"zone\" 10-20."] .. "\n" .. NS.SearchBuilder.WORDS_TIP,
         nil, "chrome")
     return box
 end
