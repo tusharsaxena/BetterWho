@@ -20,7 +20,7 @@ theme, and a retired number is never reused.
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
 | CARD-1..38 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
-| INS-1..13 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
+| INS-1..14 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..16 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
@@ -1011,6 +1011,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Open Insights beside Loot History's Farm Session panel, then switch skins with `/bwho skin`. Narrow the window as far as it goes.
 - **Expect:** Every tile has its small gray caption on top and its larger white figure under it, centered, on the same card as the Farm Session boxes. The tiles are the size they were, a caption that wraps stays clear of its figure, and all of it follows the skin.
+- **Result:**
+
+### INS-14
+
+- **Client:** Both
+- **Do:** Open Insights with plenty of history (or test mode), wide and then as narrow as it goes. Change the skin and the window's scale.
+- **Expect:** In every section the bars start a small gap after the longest name and end a small gap before the numbers, and all bars of a section start and end level. No text is over a bar and no name or number is newly cut.
 - **Result:**
 
 ## Guilds tab

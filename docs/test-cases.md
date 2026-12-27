@@ -348,7 +348,7 @@ Total.
 - when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it
 - when_lookups_city: with lookups only, the group is still read in a capital and a targeted stranger is not
 
-### test_inspect_stats.lua (24)
+### test_inspect_stats.lua (25)
 
 - inspect_stats: asked for once the inspect is over, read when the client names the player, let go
 - inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
@@ -366,6 +366,7 @@ Total.
 - inspect_stats: neither the switches off nor combat ask for a fresh target's
 - inspect_stats: a nearby player with fresh gear and none stored takes the nearby turn for them alone
 - inspect_stats: the boss kills are asked for by id, on Retail listed once, a few a frame
+- inspect_stats: the whole list is asked once each, no more than a step's worth a frame, in three frames at most
 - inspect_stats: a takeover in the middle of the read stores none of it
 - inspect_stats: Forget and Purge hold against an answer still on its way
 - inspect_stats: secret answers are skipped one by one, and a client without the API is never asked
@@ -375,7 +376,7 @@ Total.
 - inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not
 - inspect_stats_panel: one that did not listen is not made to
 
-### test_statistics.lua (26)
+### test_statistics.lua (33)
 
 - statistics_parse: counts, with any language's separators
 - statistics_parse: blanks and what is no count answer nothing
@@ -403,6 +404,13 @@ Total.
 - statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it
 - statistics_ids: WoW Forever's bosses are the fixed list, and Retail's the client's own
 - statistics_pve_rev: kills never asked for are not drawn as 0
+- statistics_ids: WoW Forever alone reads the new figures, each id once
+- statistics_sheet: reputation, gear and collection, the factions of the player's own side
+- statistics_sheet: nobody met and more at a standing than met are no share
+- statistics_sheet: won and lost with their share and what else was counted
+- statistics_sheet: never played is 0 won and 0 lost with no percentage, and never read is not 0
+- statistics_cards: the new figures reach neither the cards' summary nor PvE
+- statistics_for: someone known by the window's own figures alone still has the window
 
 ### test_talents.lua (12)
 
@@ -419,22 +427,42 @@ Total.
 - talents_for: ranks a later layout does not hold are not known, never a talent at 0
 - talents_retail: a hero tree is the one the player uses, a free node goes where it stands, other specializations' are left out
 
-### test_who.lua (14)
+### test_who.lua (22)
 
 - query_parse_all_prefixes
 - query_roundtrip
 - planner_bisect_levels
-- planner_class_then_race
+- planner_cut_by_reply: a level range is cut where the reply's own levels divide most evenly
+- planner_race_then_class: one level at the cap splits by race, then by class
+- planner_unknown_race: a race this client's list lacks means class first, and is then asked for by its name
 - planner_floor (Review Focus 4)
 - planner_floor: a level-60 search at the cap for every class stops and says so
 - runner_merge_dedupe
 - runner_continue_waits_for_reply
 - runner_reply_timeout (Review Focus 3)
+- runner_gap: two /who go out five seconds apart, and never from a timer
+- runner_gap_stock: the gap a player gets is five seconds
+- runner_not_complete: a part with no answer is named, also after Stop, and a retry clears it
+- query_part_words: neighbors are joined, a long list is cut, a list of searches names each
+- runner_race_unlisted: a reply with a race the client's list lacks is not turned away for it
+- runner_race_part: a reply of another race is not a race part's
 - runner_restores_who_routing: a settled query puts SetWhoToUi back where Blizzard keeps it (BetterWho#1)
 - runner_foreign_reply_not_merged: a reply that cannot be the query's is recorded, never merged (M3 review)
 - runner_records_sightings
 - runner_idle: IsIdle and SearchText answer as State does, a preview included
 - runner: refuses an empty search
+
+### test_guildroster.lua (9)
+
+- guildroster_compat: a member online is a /who row with no race, and a secret one is said to be unread
+- guildroster_covers: only one's own guild by its exact name, with levels or a class besides
+- guildroster_search: the list is asked for, shown when it comes, and each member online is a sighting
+- guildroster_off: with the /who capture off the list is shown and nobody is recorded
+- guildroster_lost: a list that does not come offers /who, sent by a click
+- guildroster_secret: a list with a member that cannot be read is never called everyone
+- guildroster_more: an update that says the client may ask again asks, and counts when no other follows
+- guildroster_stop: Stop and Clear let go of the list
+- guildroster_event: the update is one of the addon's feature events
 
 ### test_whohook.lua (9)
 
@@ -473,7 +501,7 @@ Total.
 - slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
 - slash: the /bw check reads the client's hash cache and any alias case
 
-### test_ui.lua (10)
+### test_ui.lua (11)
 
 - tip_hover: Attach shows the title and the text on hover, reads a function each time, and hides its own
 - tip_placement: a chrome control's tooltip is asked above it, a body one's beside the window
@@ -483,6 +511,7 @@ Total.
 - ui_checkbox: a box and a label with no backdrop, painted by SetChecked and clicked anywhere
 - ui_list_row: the picked row has a black ground and an accent outline, and a pooled row loses them
 - ui_list_row_pixel: the picked row's four edges are one screen pixel at any scale, and follow a new scale
+- ui_rule_scale: a new window scale sizes every section line again, with no repaint of its own
 - ui_picktext: an empty pane's line is centered and muted
 - ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
 
@@ -583,11 +612,19 @@ Total.
 - search_continue_test_mode: Search still continues a split search, and Save keeps its filters, after test mode
 - start_page_drag: a drag lays the page out once a frame and reads the searches once, at its end
 
-### test_searchtab.lua (15)
+### test_searchtab.lua (23)
 
 - searchtab_filters_local: the filters narrow the results without a new /who
 - searchtab_sort: every column sorts both ways, ties by name, and Group by heads the groups
 - searchtab_old_sort: a sort kept on a column that is gone opens by name, A to Z
+- searchtab_countdown: Continue counts down each second, lights up at 0 and is what sends
+- searchtab_countdown_held: a new search inside the gap waits on Continue
+- searchtab_countdown_stops: Stop, Clear, a finished search, another tab and a shut window end it
+- searchtab_countdown_disabled: turning the addon off ends the countdown and the wait for the guild list
+- searchtab_standdown_missing: a search the addon's turning off cut short says what is missing
+- searchtab_line_room: the line takes the hidden buttons' room, and its tooltip has it whole
+- searchtab_try_again: an unanswered part says which, and the button says Try again
+- searchtab_guild_list: the button offers /who when one's guild list did not come
 - searchtab_progress_line: the line follows the runner, Continue comes with the reply, Stop ends it
 - searchtab_press_while_waiting: Enter or Search on the running search's text does nothing until the reply
 - searchtab_seen_info: Seen is the lifetime count or new, Info an eye, and both filter
@@ -670,20 +707,29 @@ Total.
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
 - popup_stars: the popup's header rates too, a stranger and all, and both cards follow
 
-### test_fullcard.lua (10)
+### test_fullcard.lua (19)
 
-- fullcard_two_columns: gear across, two columns under it, the note and the buttons across
-- fullcard_narrow: with one column's worth to show it is one column, and widens as the inspect lands
+- fullcard_two_columns: rows of two blocks, each row level at its top, the gear, the note and the buttons across
+- fullcard_places: an inspected player's blocks keep their places, an empty one saying nothing is known
+- fullcard_no_gear: an inspect that read no gear keeps the gear's place too
+- fullcard_long_block: more than a block's place holds moves the next row down and overlaps nothing
+- fullcard_not_inspected: only the blocks with something, still two abreast; a stranger's stays narrow
+- fullcard_lone_block: a row with one block has it across the card
 - fullcard_widens_on_screen: one that grows wide at the screen's right edge is moved back onto it
+- fullcard_opens_places: one whose places open as the inspect lands is placed again for its new height
 - fullcard_drag: one that widens while it is dragged is left under the cursor
 - fullcard_history_pane: the card in the window stays one column
 - fullcard_open_history: Open in History shows the player on the History tab from any tab
 - profession_ranks: a skill's rank by its number, at and past every step, on WoW Forever alone
 - profession_icons: every profession the client has draws the client's own icon
 - profession_rows: icon, name, rank and skill on both cards, the learned ones alone
-- profession_none: with no profession learned the section is left out
+- bar_rows: capitals level with the icon's top, the bar 2 high and level with its foot, uncut
+- bar_rows_pixels: a bar is a whole number of screen pixels at any scale, never none
+- bar_rows_new_scale: a bar painted before its window took its scale is sized again as it is shown
+- section_line: one screen pixel at any scale, on the pixel grid, in every section and after a new scale
+- profession_none: with no profession learned the window's card leaves the section out, the full card says so
 
-### test_modal.lua (15)
+### test_modal.lua (17)
 
 - modal_open_close: they open for one person, one at a time, over both cards
 - modal_escape: Escape closes the window over the cards alone, and the next one what is under it
@@ -699,7 +745,9 @@ Total.
 - talentwindow_grid: the trees side by side, each talent in its place with its rank and tooltip
 - talentwindow_fit: Retail's wide trees keep a readable cell and every talent inside its tree
 - talentwindow_no_layout: the split alone says the talents are read at the next inspect; nothing read, no window
-- statswindow_sections: two columns of the sections there are, dungeon and raid bosses with their place and count
+- statswindow_sections: three columns of the sections there are, dungeon and raid bosses with their place and count
+- statswindow_sheet: reputation and collection on the left, duels and battlegrounds in the middle, a bar for the share won
+- statswindow_screen: a screen too narrow or too low for it draws it smaller, whole
 
 ### test_unittip.lua (30)
 
@@ -979,16 +1027,17 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (22)
+### test_sim.lua (23)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
 - sim: each refusal answers its own line, and none answers nil
 - sim: the sample people are the library's, per client
 - sim: the stand-down stops a session and closes the panel
-- testsim_scenarios: who, world, group and party are listed, each with a timeline
+- testsim_scenarios: who, guild, world, group and party are listed, each with a timeline
 - testsim_guarded: nothing outward reaches the client while a session runs
 - testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
+- testsim_guild: one's own guild comes from the list, another guild loses a reply and is said not complete
 - testsim_world: a nameplate burst records sightings, the cooldown dedupes, a level-up breaks it
 - testsim_group: a dungeon run opens entries, names the dungeon, records a whisper, a trade and gear
 - testsim_party: a dungeon run ends in the party summary, through the real engine
@@ -1004,7 +1053,7 @@ Total.
 - testsim_lookup_key: Look up your target ends the simulation before it reads the target
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (33)
+### test_testdata.lua (36)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -1015,7 +1064,9 @@ Total.
 - testsim_talents: every rank is one of the client's own nodes, spends the split and leaves no real layout
 - testsim_talents: the layouts are made once a session, and test mode's second start draws the same
 - testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one
+- testsim_statistics: the window's own sections, with a battleground never played and figures never read among them
 - testsim_statistics: a card's sections from them, one of a read before the gear, and a card without PvE
+- testsim_fullcard: the sample world shows a block with its figures, one with nothing known and one left out
 - testsim_statistics: every kind of boss there is, in the client's own ids
 - testsim_interactions: one person's groups and contacts fill more than the window, every kind and direction among them
 - testsim_met_by_whisper: one sample person is known by a whisper alone, in the sample search's list
@@ -1029,6 +1080,7 @@ Total.
 - testsim_shown: sample people wear titles and ranks, with talents, PvP figures and a rating for this client, and one has none of it
 - testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get
 - testsim_heatmap: the sample week has quiet and busy hours, every sighting in the past
+- testsim_not_complete: the sample search shows a part that got no answer
 - testsim_stranger: the sample search's last person has no history, and is still a sample
 - testsim_searches: a saved search with new names, and recent ones of several kinds
 - testsim_draft_switch: a note being typed on a sample player goes with the sample
@@ -1276,23 +1328,24 @@ Total.
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 22 |
-| test_inspect_stats.lua | 24 |
-| test_statistics.lua | 26 |
+| test_inspect_stats.lua | 25 |
+| test_statistics.lua | 33 |
 | test_talents.lua | 12 |
-| test_who.lua | 14 |
+| test_who.lua | 22 |
+| test_guildroster.lua | 9 |
 | test_whohook.lua | 9 |
 | test_hooks.lua | 9 |
 | test_slash.lua | 10 |
-| test_ui.lua | 10 |
+| test_ui.lua | 11 |
 | test_window.lua | 22 |
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 19 |
 | test_searchstart.lua | 23 |
-| test_searchtab.lua | 15 |
+| test_searchtab.lua | 23 |
 | test_card.lua | 45 |
 | test_popup.lua | 18 |
-| test_fullcard.lua | 10 |
-| test_modal.lua | 15 |
+| test_fullcard.lua | 19 |
+| test_modal.lua | 17 |
 | test_unittip.lua | 30 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 10 |
@@ -1306,8 +1359,8 @@ Total.
 | test_tips.lua | 8 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 22 |
-| test_testdata.lua | 33 |
+| test_sim.lua | 23 |
+| test_testdata.lua | 36 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 6 |
@@ -1328,4 +1381,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1030** |
+| **Total** | **1079** |
