@@ -517,6 +517,11 @@ test("statswindow_sheet: reputation and collection on the left, duels and battle
         y = r.at[2] - r.size[2]
     end
     assertTrue(-y <= s.battlegrounds.size[2], "the last row is inside the section")
+    -- red under: the smaller line hung by its row's middle too, which leaves it no height
+    for _, fs in ipairs({ rows[1].k, rows[1].note }) do
+        assertTrue(fs:GetNumPoints() == 2)
+        for n = 1, 2 do assertTrue((fs:GetPoint(n)):find("TOP", 1, true) == 1, tostring((fs:GetPoint(n)))) end
+    end
     -- red under: another player's rows left standing
     w.sheet = { battlegrounds = { { label = "All battlegrounds", text = "4 won", won = "4 won" } } }
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
