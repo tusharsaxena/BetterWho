@@ -492,7 +492,7 @@ end
 
 --- Add `fn(chatFrame, event, msg, ...)` to the chat's message filters for `event` (a true answer drops
 --- the line). ChatFrameUtil.AddMessageEventFilter, else the older ChatFrame_AddMessageEventFilter.
---- Additive, so call it once. False with neither.
+--- Additive, so call it once per RemoveChatFilter. False with neither.
 --- @param event string
 --- @param fn function
 --- @return boolean
@@ -504,6 +504,25 @@ function Compat.AddChatFilter(event, fn)
     return true
   end
   local old = _G.ChatFrame_AddMessageEventFilter
+  if type(old) ~= "function" then return false end
+  old(event, fn)
+  return true
+end
+
+--- Take `fn`, the same function AddChatFilter was given, out of `event`'s message filters:
+--- ChatFrameUtil.RemoveMessageEventFilter, else the older ChatFrame_RemoveMessageEventFilter. False with
+--- neither, and the filter is still in.
+--- @param event string
+--- @param fn function
+--- @return boolean
+function Compat.RemoveChatFilter(event, fn)
+  if type(event) ~= "string" or type(fn) ~= "function" then return false end
+  local util = _G.ChatFrameUtil
+  if type(util) == "table" and type(util.RemoveMessageEventFilter) == "function" then
+    util.RemoveMessageEventFilter(event, fn)
+    return true
+  end
+  local old = _G.ChatFrame_RemoveMessageEventFilter
   if type(old) ~= "function" then return false end
   old(event, fn)
   return true

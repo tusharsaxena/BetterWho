@@ -38,8 +38,9 @@ local _, NS = ...
 -- window (NS.Window.DockBeside; a window already open stays put). The list's searches are recorded as
 -- sightings by the runner's WHO_LIST_UPDATE handler whatever the hooks say (spec §3.6).
 --
--- THE HOOKS (HookScript on the list, the chat filter) cannot be removed: each body returns at once
--- while stood down. The list's Blizzard addon may load after login: ADDON_LOADED retries the install
+-- THE HOOKS (HookScript on the list) cannot be removed: each body returns at once while stood down. The
+-- chat filter can: the stand-down takes it out and the stand-up puts it back; on a client with no call for
+-- it, it stays in and lets every line pass. The list's Blizzard addon may load after login: ADDON_LOADED retries the install
 -- until the list is hooked.
 
 NS.WhoHook = NS.WhoHook or {}
@@ -339,7 +340,10 @@ end
 
 -- ── the install ─────────────────────────────────────────────────────────────────────────────
 
---- Hook the list and add the chat filter, each once and each when the client has it; then re-sync
+-- One reference for the filter's whole life: the client takes it out by the function it was given.
+local function chatFilter(...) return Hook.ChatFilter(...) end
+
+--- Hook the list, once, and add the chat filter unless it is in, each when the client has it; then re-sync
 --- the list (which wraps the typed /who once the setting is on). Run by the stand-up and by
 --- ADDON_LOADED.
 function Hook.Install()
@@ -352,7 +356,7 @@ function Hook.Install()
         end
     end
     if not filterOn then
-        filterOn = NS.Compat.AddChatFilter("CHAT_MSG_SYSTEM", function(...) return Hook.ChatFilter(...) end)
+        filterOn = NS.Compat.AddChatFilter("CHAT_MSG_SYSTEM", chatFilter)
     end
     Hook.Sync()
 end
@@ -377,10 +381,11 @@ EV[#EV + 1] = { "ADDON_LOADED", "OnWhoHookAddonLoaded" }
 Hook.__ev = NS.NewBusTarget()
 if Hook.__ev then Hook.__ev:RegisterMessage(NS.MSG.WHO_PROGRESS, onProgress) end
 
--- The stand-down gives the list its event back and ends the quiet window; the stand-up installs
--- (once) and takes it again.
+-- The stand-down gives the list its event back, ends the quiet window and takes the chat filter out; the
+-- stand-up installs what is missing and takes the event again.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     quietUntil = 0
+    if filterOn and NS.Compat.RemoveChatFilter("CHAT_MSG_SYSTEM", chatFilter) then filterOn = false end
     Hook.Sync()
 end
 NS.STAND_UP[#NS.STAND_UP + 1] = function() Hook.Install() end

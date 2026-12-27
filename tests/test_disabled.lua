@@ -481,3 +481,17 @@ test("disabled 4d: the Insights figures' last two frames are not left armed", fu
     iNS.SetByPath("enabled", false)
     assertEqual(#m.__timers(), 0, "the landed figures' repaint is left armed")
 end)
+
+test("disabled 6d: the chat filter comes out with the addon and goes back in once", function()
+    -- red under: a stand-down that leaves the CHAT_MSG_SYSTEM filter in (modules/WhoHook.lua)
+    local iNS, _, B = lone()
+    assertEqual(#B.filters, 1, "precondition: one filter while up")
+    for round = 1, 2 do
+        iNS.SetByPath("enabled", false)
+        assertEqual(#B.filters, 0, "the filter is called for every system line while disabled, round " .. round)
+        assertFalse(iNS.WhoHook.State().filter)
+        iNS.SetByPath("enabled", true)
+        assertEqual(#B.filters, 1, "one filter after the re-enable, round " .. round)
+        assertTrue(iNS.WhoHook.State().filter)
+    end
+end)

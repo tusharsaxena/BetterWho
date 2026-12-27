@@ -346,7 +346,7 @@ Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: every 
 registration dropped, the sim stopped and its panel closed, test mode ended, the window hidden, and
 the open group entries stamped (`NS.Store.StampGroups`) and the session's open set forgotten, the party
 summary closed and the group it followed stamped, the unit tooltip's post call taken out and its kept lines dropped, and
-Blizzard's Who list given its `WHO_LIST_UPDATE` back (the typed `/who` passes straight to Blizzard). The
+Blizzard's Who list given its `WHO_LIST_UPDATE` back, the chat filter taken out (the typed `/who` passes straight to Blizzard). The
 stand-up replays the bus record and re-registers from current state (slash-commands-§7).
 
 ## Test mode and the simulator

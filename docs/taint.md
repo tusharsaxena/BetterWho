@@ -129,8 +129,11 @@ still print its rows and the total in chat. One `CHAT_MSG_SYSTEM` message filter
 `@1b7e710:Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameFilters.lua:202-205`, the same at
 `@2b3f093`) drops the lines the client's own `WHO_LIST_FORMAT`, `WHO_LIST_GUILD_FORMAT` and
 `WHO_NUM_RESULTS` describe, and only inside a quiet window: from a Better Who query's send until its
-reply (or the timeout) plus two seconds. Outside it, with the setting off or stood down, every line
-passes at the cost of one comparison, and a secret line is never read. events-frames-taint-§5
+reply (or the timeout) plus two seconds. Outside it, or with the setting off, every line
+passes at the cost of one comparison, and a secret line is never read. The stand-down takes the filter out
+(`ChatFrameUtil.RemoveMessageEventFilter`, `ChatFrameFilters.lua:207` at both commits, by the same function
+it was added with) and the stand-up adds it again, so a disabled Better Who hears no system line. On a client with
+no removal call it stays in, once, and lets every line pass. events-frames-taint-§5
 prefers overriding GlobalStrings to a filter; that does not fit here, because the lines must stay
 as they are for every `/who` that is not Better Who's.
 
@@ -146,8 +149,8 @@ is left where it is. The list's searches are recorded as sightings by the runner
 ### Load order
 
 Blizzard's Who list may load after Better Who (Forever's group finder in particular). The stand-up
-installs what is there; `ADDON_LOADED` retries until the list is hooked. The hooks cannot be removed:
-each body returns at once while the addon is stood down.
+installs what is there; `ADDON_LOADED` retries until the list is hooked. The list's OnShow and OnHide hooks
+cannot be removed: each body returns at once while the addon is stood down. The chat filter can, and is.
 
 ## The popup card's ways in (`modules/Hooks.lua`)
 

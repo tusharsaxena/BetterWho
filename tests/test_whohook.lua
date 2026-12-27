@@ -261,3 +261,38 @@ test("whohook: Compat's /who seams answer nothing without Blizzard's side", func
     m.SlashCmdList, m.FriendsFrame, m.WhoFrame, m.LFGWhoListFrame, m.LFGParentFrame =
         saved[1], saved[2], saved[3], saved[4], saved[5]
 end)
+
+test("whohook: Compat takes a chat filter out by the client's call, its older one, or says it cannot", function()
+    local C, m = T.NS.Compat, T.mocks
+    local util, old = m.ChatFrameUtil, m.ChatFrame_RemoveMessageEventFilter
+    local fn, out = function() end, {}
+    local function note(which) return function(event, f) out[#out + 1] = { which, event, f } end end
+    local ok, err = pcall(function()
+        m.ChatFrameUtil = { RemoveMessageEventFilter = note("new") }
+        m.ChatFrame_RemoveMessageEventFilter = note("old")
+        assertTrue(C.RemoveChatFilter("CHAT_MSG_SYSTEM", fn))
+        assertEqual(out[1][1], "new")
+        assertEqual(out[1][2], "CHAT_MSG_SYSTEM")
+        assertEqual(out[1][3], fn, "by the reference it was added with")
+        m.ChatFrameUtil = nil
+        assertTrue(C.RemoveChatFilter("CHAT_MSG_SYSTEM", fn))
+        assertEqual(out[2][1], "old")
+        m.ChatFrame_RemoveMessageEventFilter = nil
+        assertFalse(C.RemoveChatFilter("CHAT_MSG_SYSTEM", fn), "no way out")
+        assertFalse(C.RemoveChatFilter(nil, fn))
+        assertFalse(C.RemoveChatFilter("CHAT_MSG_SYSTEM", nil))
+        assertEqual(#out, 2)
+    end)
+    m.ChatFrameUtil, m.ChatFrame_RemoveMessageEventFilter = util, old
+    if not ok then error(err, 0) end
+end)
+
+test("whohook: on a client that cannot take the filter out it is added once, and passes every line while off", function()
+    -- red under: a stand-down that forgets a filter it could not remove, so each re-enable adds another
+    local iNS, _, B = boot()
+    iNS.SetByPath("enabled", false)
+    assertEqual(#B.filters, 1, "precondition: this client has no removal call")
+    assertFalse(dropped(B, WHO_LINE), "every line passes while off")
+    iNS.SetByPath("enabled", true)
+    assertEqual(#B.filters, 1, "not added a second time")
+end)
