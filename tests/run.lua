@@ -135,6 +135,7 @@ Kit.run{
         "test_locale",
         "test_database",
         "test_bus",
+        "test_shared",
         "test_store",
         "test_store_roster",
         "test_capture",

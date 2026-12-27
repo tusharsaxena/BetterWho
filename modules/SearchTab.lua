@@ -215,12 +215,6 @@ end
 
 local function blank(v) return v == nil or v == "" end
 
-local function dayStart(now)
-    local d = date("*t", now)
-    d.hour, d.min, d.sec = 0, 0, 0
-    return time(d)
-end
-
 -- Whether person `p` carries a note, a rating, a tag you typed or a group with you.
 local function hasRecord(p)
     return NS.Store.OwnWords(p) or (p.groups and #p.groups > 0) or false
@@ -236,7 +230,7 @@ function ST.Known(key, now)
     if not p then return false end
     if hasRecord(p) then return true end
     now = now or time()
-    return type(p.firstSeen) == "number" and p.firstSeen < dayStart(now)
+    return type(p.firstSeen) == "number" and p.firstSeen < NS.Shared.DayStart(now)
 end
 
 --- What Seen says of `key` (see SEEN in the header): the lifetime count, and whether they are new.
