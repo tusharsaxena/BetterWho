@@ -141,6 +141,23 @@ test("guilds_list_grouped_zone: how many members you grouped with and where they
         assertEqual(names(G.List(r, { now = NOW, sort = "zone", desc = true })), "No guild,RUNT,Stormchasers")
     end))
 
+test("guilds_list_live: a member is counted as they stand now, not as the tally found them", fresh(function()
+    local r = G.Compute(NOW)
+    record("Stabbz", { guild = "Stormchasers", t = NOW - 60 })
+    Store.Forget(Store.Key("Verse", "Realm"))
+    local fuel = Store.Person(Store.Key("Fuel", "Realm"))
+    fuel.lastSeen, fuel.lastZone, fuel.groups = nil, "", {}
+    local runt = G.List(r, { now = NOW, text = "runt" })[2]
+    -- red under: a member counted without looking at their guild, or a forgotten one read
+    assertEqual(runt.seen, 1, "Stabbz has moved on and Verse is forgotten")
+    assertEqual(runt.active, 0)
+    assertEqual(runt.last, nil)
+    assertEqual(runt.grouped, 0, "an empty list of groups is none")
+    assertEqual(runt.zone, nil, "nor is an empty zone one")
+    -- red under: someone never seen passing the Seen window
+    assertEqual(#G.List(r, { now = NOW, text = "runt", within = 3650 }), 1, "no last seen is outside any window")
+end))
+
 test("guilds_columns: the Guild column stops at its maximum, and what is left is shared", fresh(function()
     -- red under: one flexible column that takes every spare pixel
     NS.MainWindow.Open("guilds")

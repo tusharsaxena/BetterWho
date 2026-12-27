@@ -215,11 +215,16 @@ local function newRow(g)
     return row
 end
 
--- One member counted on `row` where they stand: still in the guild and seen since `cutoff` (the same test
--- the detail's walk makes). Their last zone goes into `zones` (usualZone).
+-- Whether `p` is counted for `guild` where they stand: still in it and seen since `cutoff` (the same test the
+-- detail's walk makes). Nil for someone forgotten since the tally.
+local function isCounted(p, guild, cutoff)
+    return p and p.guild == guild and (not cutoff or (p.lastSeen or 0) >= cutoff)
+end
+
+-- One member counted on `row`, when they are (isCounted). Their last zone goes into `zones` (usualZone).
 local function countMember(row, p, cutoff, cap, activeSince, zones)
-    local last = p and p.lastSeen
-    if not (p and p.guild == row.guild and (not cutoff or (last or 0) >= cutoff)) then return end
+    if not isCounted(p, row.guild, cutoff) then return end
+    local last = p.lastSeen
     row.seen = row.seen + 1
     if p.level == cap then row.max = row.max + 1 end
     if (last or 0) >= activeSince then row.active = row.active + 1 end

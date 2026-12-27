@@ -271,6 +271,37 @@ test("builder_edit: a saved search is edited in place; a new name alone keeps it
     assertFalse(B.Open({ savedId = 999 }), "no such search")
 end))
 
+test("builder_start: what it was handed goes before the saved search's own, and the first box takes the focus", fresh(function()
+    assertFalse(B.Open({ savedId = 999 }))
+    -- red under: the window opened before the search is looked for
+    assertFalse(NS.Window.IsShown(), "a search that is gone opens nothing")
+    -- a table of fields fills the form as it is
+    assertTrue(B.Open({ spec = { guild = "RUNT", class = "Mage", minLevel = 10 } }))
+    local f = B.Frame()
+    assertEqual(B.Text(), 'g-"RUNT" c-"Mage" 10-')
+    assertTrue(f.boxes.name:HasFocus(), "the form starts at its first box")
+    assertFalse(f.rows.saveAs:IsShown())
+    -- a list of texts, one or several
+    B.Open({ spec = { "n-Pom" } })
+    assertEqual(f.boxes.name:GetText(), "Pom")
+    B.Open({ spec = { "n-Pom", "n-Zul" }, name = "Both" })
+    assertEqual(f.boxes.terms:GetText(), "n-Pom + n-Zul")
+    -- red under: the focus given to a box out of sight
+    assertTrue(f.boxes.terms:HasFocus(), "several terms start at the text")
+    assertEqual(f.boxes.saveAs:GetText(), "Both", "the name it was handed")
+    B.Open({ spec = "", saving = true })
+    -- red under: a name asked for with nothing to keep
+    assertFalse(f.rows.saveAs:IsShown(), "nothing to save yet")
+    assertTrue(f.boxes.name:HasFocus())
+    -- over a saved search, a text and a name of its own
+    local e = S.Create("Healers", "60 c-Priest")
+    B.Open({ savedId = e.id, spec = "n-Pom", name = "Poms" })
+    assertEqual(f.boxes.name:GetText(), "Pom")
+    -- red under: the saved search's own name put first
+    assertEqual(f.boxes.saveAs:GetText(), "Poms")
+    assertTrue(f.rows.saveAs:IsShown(), "still the saved search's edit")
+end))
+
 test("builder_test_mode: it closes when test mode comes or goes, and never writes to the other world's searches", fresh(function()
     local e = S.Create("REAL ONE", 'g-"RealGuild"')
     e.lastRun = 100
