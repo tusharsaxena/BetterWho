@@ -3,8 +3,16 @@ local _, NS = ...
 -- (clients-§5). Data: modules/InspectStats.lua reads the ids, modules/Statistics.lua draws the rows.
 --
 -- `rows`, in the order they are shown: { id, section, label }, `section` one of character, combat, pvp, instances,
--- primary, secondary (the professions, whose figure is the highest skill ever reached). `money` marks an amount in copper. A row is a pair when it names a second statistic: `id` counts the
--- won ones, `played` all of them, or `lost` the others.
+-- primary, secondary (the professions, whose figure is the highest skill ever reached), or one of the statistics
+-- window's own (SHEET below). `money` marks an amount in copper. A row is a pair when it names a second statistic: `id`
+-- counts the won ones, `played` all of them, or `lost` the others.
+--
+-- SHEET. WoW Forever's reputation, gear, collection, duels and battlegrounds are drawn by the statistics window alone
+-- (NS.Statistics.Sheet), never by a card. Such a row can have `of`, the statistic its figure is a part of; `side`, the
+-- faction it is for (both sides' are read, the player's own is drawn); `counts`, what else a battleground counted, each
+-- { id, one, many }; and `card`, the label the cards' PvP section has for it. `since` is the NS.STATISTICS_REV that
+-- first read it, none for the first list's: a read older than that says nothing of it, where a later one without a
+-- figure is a 0. `bosses.since` is the same for the boss kills. Retail's own set is issue #7.
 --
 -- `bosses` are the statistics that count one boss's kills each. `kinds` sorts their ids: dungeon, raid10, raid20,
 -- raid40, or raid where the size is not one alone. With a `category` the client lists them at run time (Retail: this
@@ -26,7 +34,7 @@ local _, NS = ...
 -- stand at 150 too. Retail has none: its skills go by expansion, with no one highest.
 --
 -- NS.STATISTICS_REV: raise it when a client gets ids it did not have, and everyone read before is read once more
--- at their next chance (modules/InspectStats.lua). 2 brought the boss kills.
+-- at their next chance (modules/InspectStats.lua). 2 brought the boss kills, 3 WoW Forever's own sections.
 --
 -- Every id was checked against each client's own Achievement table (Retail 12.1.7, WoW Forever 1.60.1.71619,
 -- 2026-12-26). WoW Forever's 934 counts 20-player raids, Retail's 25-player ones; Forever has no 1540, and three
@@ -53,17 +61,17 @@ local ICONS = {
         [1537] = 136248, [1541] = 134366, [1542] = 136249, [1524] = 133971, [281] = 135966, [1519] = 136245 },
 }
 
-local function build(raids, crafts, icons)
+-- `fights` are the battlegrounds' and the duels' rows.
+local function build(fights, raids, crafts, icons)
     local rows = {
         row(328, "character", L["Total gold acquired"], { money = true }),
         row(98, "character", L["Quests completed"]),
         row(1197, "combat", L["Total kills"]),
         row(107, "combat", L["Creatures killed"]),
         row(588, "pvp", L["Honorable kills"]),
-        row(840, "pvp", L["Battlegrounds won / played"], { played = 839 }),
-        row(319, "pvp", L["Duels won / played"], { lost = 320 }),
-        row(932, "instances", L["5-player dungeons entered"]),
     }
+    for _, r in ipairs(fights) do rows[#rows + 1] = r end
+    rows[#rows + 1] = row(932, "instances", L["5-player dungeons entered"])
     for _, r in ipairs(raids) do rows[#rows + 1] = r end
     for _, r in ipairs({
         row(1527, "primary", L["Alchemy"]), row(1532, "primary", L["Blacksmithing"]),
@@ -82,15 +90,48 @@ end
 
 local RECENT = L["Bosses of this expansion."]
 
-NS.STATISTICS_REV = 2
+-- WoW Forever's own sections (SHEET), in the order each lists them.
+local function sheet()
+    local FLAGS = { L["1 flag captured"], L["%s flags captured"] }
+    local BASES = { L["1 base assaulted"], L["%s bases assaulted"] }
+    local TOWERS = { L["1 tower captured"], L["%s towers captured"] }
+    local DEFENDED, RETURNED = { L["%s defended"], L["%s defended"] }, { L["%s returned"], L["%s returned"] }
+    local function count(id, words) return { id = id, one = words[1], many = words[2] } end
+    local function ground(id, played, label, ...) return row(id, "battlegrounds", label, { played = played, since = 3, counts = { ... } }) end
+    return {
+        row(840, "battlegrounds", L["All battlegrounds"], { played = 839, card = L["Battlegrounds won / played"] }),
+        ground(105, 52, L["Warsong Gulch"], count(395, FLAGS), count(586, RETURNED)),
+        ground(51, 55, L["Arathi Basin"], count(64348, BASES), count(64349, DEFENDED)),
+        ground(49, 53, L["Alterac Valley"], count(394, TOWERS), count(393, DEFENDED)),
+        ground(64176, 64179, L["Darkspear Islands"], count(64352, FLAGS), count(64350, BASES), count(64351, DEFENDED)),
+        row(319, "duels", L["Duels"], { lost = 320 }),
+        row(377, "reputation", L["Exalted"], { of = 931, since = 3 }),
+        row(378, "reputation", L["Revered or higher"], { of = 931, since = 3 }),
+        row(529, "reputation", L["Honored or higher"], { of = 931, since = 3 }),
+        row(1466, "reputation", L["Alliance factions at Exalted"], { side = "Alliance", since = 3 }),
+        row(926, "reputation", L["Horde factions at Exalted"], { side = "Horde", since = 3 }),
+        row(927, "gear", L["Epic items worn"], { since = 3 }),
+        row(342, "gear", L["Epic items acquired"], { since = 3 }),
+        row(341, "gear", L["Epic items looted"], { since = 3 }),
+        row(336, "gear", L["Legendary items acquired"], { since = 3 }),
+        row(339, "collection", L["Mounts"], { since = 3 }),
+        row(338, "collection", L["Vanity pets"], { since = 3 }),
+    }
+end
+
+NS.STATISTICS_REV = 3
 
 NS.STATISTICS = {
     retail = {
         rows = build({
+            row(840, "pvp", L["Battlegrounds won / played"], { played = 839 }),
+            row(319, "pvp", L["Duels won / played"], { lost = 320 }),
+        }, {
             row(933, "instances", L["10-player raids entered"]),
             row(934, "instances", L["25-player raids entered"]),
         }, { row(1540, "primary", L["Jewelcrafting"]) }, ICONS.retail),
         bosses = {
+            since = 2,
             category = 15542,
             kinds = {
                 dungeon = { { 41293, 41295 }, { 61215, 61217 }, { 61273, 61275 }, { 61511, 61513 }, { 61650, 61661 },
@@ -114,12 +155,13 @@ NS.STATISTICS = {
         },
     },
     forever = {
-        rows = build({
+        rows = build(sheet(), {
             row(934, "instances", L["20-player raids entered"]),
             row(64184, "instances", L["40-player raids entered"]),
         }, {}, ICONS.forever),
         ranks = { { 75, L["Apprentice"] }, { 150, L["Journeyman"] }, { 225, L["Expert"] }, { 300, L["Artisan"] } },
         bosses = {
+            since = 2,
             kinds = {
                 dungeon = {
                     { level = 60, 63574, 63590, 63592, 63593 }, -- Nanaya, Cinder, Bolt, Snowtalon (Shaper's Terrace)

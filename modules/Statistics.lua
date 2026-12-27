@@ -8,6 +8,10 @@ local _, NS = ...
 -- its kind that file's. Two statistics of one title are one boss: the higher count is shown, never their sum, since
 -- both may have counted the same kill.
 --
+-- THE SHEET (Statistics.Sheet) is what the statistics window alone draws: WoW Forever's reputation, gear, collection,
+-- duels and battlegrounds, every row of them always there. A read that asked for a figure and got none is a 0, since the
+-- client writes no 0 of its own; one by an older list than the figure's `since` never asked, and it reads "not known".
+--
 -- THE ORDER of the boss kills is the places': where that file gives them a level the highest first, equal ones by
 -- name, else the place with the most kills first. A place's bosses stand together, the most killed first.
 --
@@ -27,6 +31,7 @@ local HONORABLE, BATTLEGROUNDS = 588, 840
 Statistics.TOP_BOSSES = 5
 -- What a hover says of no kills: the client hides some (defaults/Statistics.lua).
 Statistics.NONE_TIP = L["0 can also mean that the game did not show this player's kills."]
+Statistics.ZERO_TIP = L["0 can also mean that the game did not show this figure."]
 
 --- This client's statistics (defaults/Statistics.lua), Retail's for a client that is neither.
 --- @return table
@@ -65,12 +70,15 @@ local function pairText(won, all)
         L["%s lost"]:format(thousands(all - won))
 end
 
+-- The sections the window alone draws (THE SHEET).
+local SHEET = { reputation = true, gear = true, collection = true, duels = true, battlegrounds = true }
+
 -- One row of the list as { label, text, tip, n, icon }, or nil when it is blank.
 local function drawn(row, values)
     local n = values[row.id]
     local all = row.played and values[row.played]
     if row.lost and (n or values[row.lost]) then all = (n or 0) + (values[row.lost] or 0) end
-    local r = { label = row.label, n = n, icon = row.icon }
+    local r = { label = row.card or row.label, n = n, icon = row.icon }
     if all then
         r.text, r.tip = pairText(n, all)
     elseif not n then
@@ -118,12 +126,29 @@ end
 
 -- ── the bosses ───────────────────────────────────────────────────────────────────────────────
 
--- A client's statistics -> { kinds = { [id] = kind }, places = { [id] = its place's entry in `kinds` } }.
+-- A client's statistics -> { ids = its rows' ids in order, taken = { [id] = true } of them, kinds = { [id] = kind },
+-- places = { [id] = its place's entry in `kinds` } }.
 local listed = setmetatable({}, { __mode = "k" })
+
+-- Every id `config`'s rows read, each once, as a list and as a set.
+local function rowIDs(config)
+    local ids, taken = {}, {}
+    local function add(id)
+        if id and not taken[id] then ids[#ids + 1], taken[id] = id, true end
+    end
+    for _, row in ipairs(config.rows) do
+        add(row.id)
+        add(row.played or row.lost)
+        add(row.of)
+        for _, c in ipairs(row.counts or {}) do add(c.id) end
+    end
+    return ids, taken
+end
 
 local function listOf(config)
     if listed[config] then return listed[config] end
     local out = { kinds = {}, places = {} }
+    out.ids, out.taken = rowIDs(config)
     for kind, entries in pairs(config.bosses.kinds) do
         for _, entry in ipairs(entries) do
             if entry.level then
@@ -136,6 +161,11 @@ local function listOf(config)
     listed[config] = out
     return out
 end
+
+--- The ids `config`'s (this client's by default) rows read, each once, the bosses' not among them. Read it, never write it.
+--- @param config table|nil
+--- @return number[]
+function Statistics.IDs(config) return listOf(config or Statistics.Config()).ids end
 
 --- Every boss statistic `config` (this client's by default) names, { [id] = kind }. Read it, never write it.
 --- @param config table|nil
@@ -164,14 +194,10 @@ end
 -- The boss kills among `values`: every id no row reads. One the client cannot name is left out, and so is one on no
 -- list whose title names no place ("Has Died"): an earlier version stored such figures, and they count no boss.
 local function bossRows(config, values)
-    local taken, out, titled = {}, {}, {}
+    local out, titled = {}, {}
     local list = listOf(config)
-    for _, row in ipairs(config.rows) do
-        taken[row.id] = true
-        if row.played or row.lost then taken[row.played or row.lost] = true end
-    end
     for id, n in pairs(values) do
-        local title = not taken[id] and NS.Compat.StatisticName(id)
+        local title = not list.taken[id] and NS.Compat.StatisticName(id)
         local name, place
         if title then name, place = Statistics.BossTitle(title) end
         if name and (place or list.kinds[id]) then
@@ -253,6 +279,14 @@ local function pveRows(config, drawnRows, bosses, asked)
     return out
 end
 
+-- Whether `values` has a figure of the window's own sections.
+local function hasSheet(config, values)
+    for _, row in ipairs(config.rows) do
+        if SHEET[row.section] and (values[row.id] or values[row.played or row.lost or 0]) then return true end
+    end
+    return false
+end
+
 -- ── what is drawn ────────────────────────────────────────────────────────────────────────────
 
 local function bySkill(a, b)
@@ -261,11 +295,12 @@ local function bySkill(a, b)
 end
 
 --- Someone's statistics as they are drawn, or nil with nothing to show: { t, character, combat, pvp, instances,
---- primary, secondary, summary, pve, honorable, battlegrounds, bosses, bossSections }. Each list is
+--- primary, secondary, summary, pve, honorable, battlegrounds, sheet, bosses, bossSections }. Each list is
 --- { { label, text, tip?, icon? } } and may be empty, but the bosses': `bosses` is { { name, place?, n, kind, level?, first? } },
 --- the most killed first, and `bossSections` the same ones as the window lists them, { { kind, label, bosses } }.
 --- `primary` and `secondary` are the professions, the highest skill first, `summary` and `pve` the cards' lines, and
---- `honorable` and `battlegrounds` two of `pvp`'s rows, nil while not known.
+--- `honorable` and `battlegrounds` two rows for the cards' PvP, nil while not known. `sheet` says that Statistics.Sheet
+--- has a figure to show.
 --- @param key string
 --- @return table|nil
 function Statistics.For(key)
@@ -275,12 +310,12 @@ function Statistics.For(key)
     local out = { t = stored.t, character = {}, combat = {}, pvp = {}, instances = {}, primary = {}, secondary = {},
         summary = {} }
     for _, row in ipairs(config.rows) do
-        local r = drawn(row, stored.values)
-        if r then
-            local list = out[row.section]
-            list[#list + 1], byID[row.id] = r, r
-        end
+        local r = (not SHEET[row.section] or row.card) and drawn(row, stored.values)
+        local list = out[row.section]
+        if r then byID[row.id] = r end
+        if r and list then list[#list + 1] = r end
     end
+    out.sheet = hasSheet(config, stored.values)
     for _, id in ipairs(SUMMARY) do out.summary[#out.summary + 1] = byID[id] end
     out.honorable, out.battlegrounds = byID[HONORABLE], byID[BATTLEGROUNDS]
     table.sort(out.primary, bySkill)
@@ -288,7 +323,93 @@ function Statistics.For(key)
     for _, r in ipairs(out.primary) do r.tip = L["The highest skill reached. A profession they gave up may still be listed."] end
     out.bosses = bossRows(config, stored.values)
     out.bossSections = bossSections(config, out.bosses)
-    out.pve = pveRows(config, byID, out.bosses, (stored.rev or 0) >= NS.STATISTICS_REV)
-    if next(byID) == nil and #out.bosses == 0 then return nil end
+    out.pve = pveRows(config, byID, out.bosses, (stored.rev or 0) >= config.bosses.since)
+    if next(byID) == nil and #out.bosses == 0 and not out.sheet then return nil end
     return out
+end
+
+-- ── the statistics window's own sections (THE SHEET) ─────────────────────────────────────────
+
+-- The figure `id` of `row` in `read` (Store.Statistics' answer): 0 for one asked for without an answer, nil for one that
+-- read never asked for.
+local function figure(read, row, id)
+    return read.values[id] or (read.rev or 0) >= (row.since or 0) and 0 or nil
+end
+
+-- A row nobody asked about yet.
+local function unread(row)
+    return { label = row.label, text = L["not known"], muted = true,
+        tip = L["Their statistics were last read before Better Who asked for this one. Inspect them again to fill it in."] }
+end
+
+-- A count, with the share it is of another one where it is a part (`of`).
+local function countRow(row, read)
+    local n, all = figure(read, row, row.id), row.of and figure(read, row, row.of)
+    if not n then return unread(row) end
+    return { label = row.label, n = n, text = thousands(n), muted = n == 0, tip = n == 0 and Statistics.ZERO_TIP or nil,
+        share = all and all > 0 and math.min(1, n / all) or nil }
+end
+
+-- What else a battleground counted, "12 flags captured · 3 returned"; nil with nothing at all.
+local function alsoCounted(row, read)
+    local parts, sum = {}, 0
+    for i, c in ipairs(row.counts or {}) do
+        local n = figure(read, row, c.id) or 0
+        parts[i], sum = (n == 1 and c.one or c.many):format(thousands(n)), sum + n
+    end
+    return sum > 0 and table.concat(parts, " · ") or nil
+end
+
+-- Put the lost ones into `r`, a row of `won` fights, and the share won: 0 and no percentage with none fought.
+local function addLost(r, won, lost)
+    local all = won + lost
+    r.lost, r.share = L["%s lost"]:format(thousands(lost)), all > 0 and won / all or 0
+    r.percent = all > 0 and L["%d%%"]:format(math.floor(r.share * 100 + 0.5)) or nil
+    r.text = r.won .. " · " .. r.lost .. (r.percent and " · " .. r.percent or "")
+end
+
+-- Won and lost; the won ones alone where the client gave fewer played than won.
+local function foughtRow(row, read)
+    local won, other = figure(read, row, row.id), figure(read, row, row.played or row.lost)
+    if not (won or other) then return unread(row) end
+    won, other = won or 0, other or 0
+    local r = { label = row.label, n = won, won = L["%s won"]:format(thousands(won)), note = alsoCounted(row, read) }
+    local lost = row.lost and other or other - won
+    r.text = r.won
+    if lost >= 0 then addLost(r, won, lost) end
+    local tips = { L["%s: %s"]:format(r.label, r.text) }
+    tips[2] = r.note or won + other == 0 and Statistics.ZERO_TIP or nil
+    r.tip = table.concat(tips, "\n")
+    return r
+end
+
+-- "20 factions met", or nil while not known.
+local function metWords(config, read)
+    for _, row in ipairs(config.rows) do
+        local met = row.of and figure(read, row, row.of)
+        if met then return met == 1 and L["1 faction met"] or L["%s factions met"]:format(thousands(met)) end
+    end
+    return nil
+end
+
+--- What the statistics window alone shows of someone (THE SHEET), or nil with no statistics or on a client that has none
+--- of it: { reputation, gear, collection, duels, battlegrounds, met }, each a list of { label, text, muted?, tip?, share?,
+--- note?, won?, lost?, percent? }; `share` (0 to 1) is its bar, and `won`, `lost` and `percent` are the parts of `text` on a
+--- row of fights. `met` counts the factions met.
+--- @param key string
+--- @return table|nil
+function Statistics.Sheet(key)
+    local config, read = Statistics.Config(), NS.Store.Statistics(key)
+    if not read then return nil end
+    local person = NS.Store.Person(key)
+    local side = person and person.faction or NS.Compat.UnitFaction("player")
+    local out, any = { met = metWords(config, read) }, false
+    for _, row in ipairs(config.rows) do
+        if SHEET[row.section] and (not row.side or row.side == side) then
+            local list = out[row.section] or {}
+            list[#list + 1] = ((row.played or row.lost) and foughtRow or countRow)(row, read)
+            out[row.section], any = list, true
+        end
+    end
+    return any and out or nil
 end

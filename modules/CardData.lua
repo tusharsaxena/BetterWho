@@ -402,6 +402,7 @@ end
 function CD.Statistics(key)
     local read = NS.Statistics.For(key)
     if not read then return nil end
+    if read.sheet then return read end
     for _, id in ipairs({ "summary", "character", "combat", "pvp", "instances", "primary", "secondary", "bosses" }) do
         if read[id] and #read[id] > 0 then return read end
     end
@@ -426,8 +427,12 @@ local function skillRow(r)
         share = highest and math.min(1, r.n / highest), marks = highest and NS.Statistics.RankEnds() }
 end
 
--- The professions learned, the primary ones first; one never learned has no figure, so it has no row.
-local function professions(read, age)
+--- The professions section of `read` (NS.Statistics.For's answer), the primary ones first, or nil with none: one never
+--- learned has no figure, so it has no row. The statistics window draws it too.
+--- @param read table|nil
+--- @param age string|nil
+--- @return table|nil
+function CD.Professions(read, age)
     local rows = {}
     for _, list in ipairs({ read and read.primary or {}, read and read.secondary or {} }) do
         for _, r in ipairs(list) do rows[#rows + 1] = skillRow(r) end
@@ -635,7 +640,7 @@ function CD.Build(key)
     list[#list + 1] = talents(key, p, now)
     local read = p and CD.Statistics(key)
     local age = read and p.inspect and olderAge(p.inspect, read.t, now) or nil
-    list[#list + 1] = professions(read, age)
+    list[#list + 1] = CD.Professions(read, age)
     local figures, pve = statistics(read, age)
     list[#list + 1] = figures
     list[#list + 1] = pve

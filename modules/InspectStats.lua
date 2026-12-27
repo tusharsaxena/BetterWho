@@ -204,10 +204,7 @@ end
 -- The ids of one read, the rows' and then the bosses', and how many are the rows'.
 local function idsOf(bossIDs)
     local out = {}
-    for _, row in ipairs(NS.Statistics.Config().rows) do
-        out[#out + 1] = row.id
-        out[#out + 1] = row.played or row.lost
-    end
+    for i, id in ipairs(NS.Statistics.IDs()) do out[i] = id end
     local rows = #out
     for _, id in ipairs(bossIDs) do out[#out + 1] = id end
     return out, rows
