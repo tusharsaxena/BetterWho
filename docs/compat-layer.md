@@ -48,6 +48,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `WhoListDisabled()` | whether the game has `/who` switched off (a kiosk, the `IngameWhoListDisabled` rule) | `Kiosk`, `C_GameRules` |
 | `DefaultWhoQuery()` | the query an empty `/who` searches (the zone and the levels around the player's), or nil | `WhoFrame_GetDefaultWhoCommand` (a getter) |
 | `AddChatFilter(event, fn)` | adds a chat message filter; false with no API | `ChatFrameUtil.AddMessageEventFilter`, else `ChatFrame_AddMessageEventFilter` |
+| `RemoveChatFilter(event, fn)` | takes that same function out again; false with no API, and the filter stays | `ChatFrameUtil.RemoveMessageEventFilter`, else `ChatFrame_RemoveMessageEventFilter` |
 | `CanInspect(unit)` | whether `unit` can be inspected now | `CanInspect` |
 | `InInspectRange(unit)` | whether `unit` is in inspect range (true with no API, false for a secret) | `CheckInteractDistance` |
 | `NotifyInspect(unit)` | asks the client to inspect `unit`; answers whether it was called | `NotifyInspect` |
@@ -127,7 +128,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 The client and name members and `PlayerClass` are pure: the simulator never wraps them, and neither does it wrap
 `IsSecret`, `Classes`, `ClassName`, `ClassColor`, `MaxLevel`, the card's `SpecName`, `SpecIcon`, `SpellIcon`, `ItemIcon` and `QualityColor`, `ModifyMenus`, `GlobalString`,
 `StatisticName`, `HookNotifyInspect`, `HookComparison`, the hook installs `HookSetItemRef`, `HookApplicantMember` and `HookStartDuel`, or Blizzard's `/who` surfaces (`WhoListFrames`, `SlashWho`, `SetSlashWho`,
-`WhoListDisabled`, `AddChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
+`WhoListDisabled`, `AddChatFilter`, `RemoveChatFilter`). The three world reads, the `/who` reads (`DefaultWhoQuery` among them), the inspect reads (`CanInspect`
 through `InspectTalents`, the rest of `core/CompatInspect.lua` and `core/CompatStats.lua`), `Races`, the four sighting reads, what a contact is read from (`PlayerFacts`, `TradePartner`, `DuelerGUID`, `InvitedName`), `InstanceInfo` and the card's `RaiderIOProfile` and actions (`SendTell`, `InviteByName`, `AddFriend`, `AddIgnore`), and the recruiting view's (`OpenWhisper`, `CanGuildInvite`, `GuildInvite`), are wrapped by `core/SimSetup.lua`, so a
 simulation can answer them (scripted `/who` replies and the players a scenario shows among them). `StartComparison` answers false there, so no statistics are asked for.
 

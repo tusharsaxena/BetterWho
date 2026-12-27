@@ -301,8 +301,8 @@ spill rule).
 - The Insights tab (builder's calls, BW-INS): the filter bar is the History tab's
   (`modules/FilterBar.lua`, shared, not copied) on its own view (`savedViews.insights`; Save / Reset /
   Clear as on History) without Group by, which orders rows and Insights has none (the mockup's Group menu
-  is left out on purpose). The figures (`modules/Insights.lua`) are a tally driven through
-  `NS.Store.AllSightings`, a step a frame: it reads the person fields as the
+  is left out on purpose). The figures (`modules/Insights.lua`) are a tally over
+  `NS.Store.Walker`, a step a frame: it reads the person fields as the
   History gather does, then keeps counters only, never the rows. Caching: only the last result is kept,
   keyed by the view's filter version; a store change is read again at most once every `IT.Interval()`
   seconds while the tab is on show (`RELOAD_S`, 2, or three times the last tally's length, BW-PERF); nothing is computed off screen; the layout is redrawn only when the

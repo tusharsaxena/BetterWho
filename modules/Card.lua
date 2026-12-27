@@ -26,7 +26,7 @@ local addonName, NS = ...
 --
 -- LOAD ORDER. After modules/MainWindow.lua, which it registers the card into at FILE SCOPE, and
 -- modules/CardSections.lua, modules/CardView.lua and modules/CardData.lua, file-scope upvalues, and core/Bus.lua (NS.MSG,
--- NS.NewBusTarget), its bus target's maker.
+-- NS.NewBusTarget), its bus target's maker, and core/BetterWho.lua (NS.STAND_DOWN), which it appends a step to.
 
 NS.Card = NS.Card or {}
 local Card = NS.Card
@@ -66,6 +66,8 @@ end
 local copyWindow
 local function copy(text)
     if not text then return false end
+    local refusal = NS.StoodDownRefusal()
+    if refusal then NS.Print(refusal) return false end
     if not copyWindow and type(NS.Widgets.CopyWindow) == "function" then
         copyWindow = NS.Widgets.CopyWindow({ addonName = addonName, name = "BetterWhoCopyWindow", title = L["Copy"] })
     end
@@ -399,3 +401,6 @@ function Card.Hide(host)
 end
 
 NS.MainWindow.RegisterCard({ build = Card.Build, show = Card.Show, hide = Card.Hide })
+
+-- The stand-down: the copy window comes down with the addon (slash-commands-§7).
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() if copyWindow then copyWindow:Hide() end end

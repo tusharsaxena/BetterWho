@@ -335,13 +335,16 @@ test("guilds: the tally walks the people a step at a time and lands once", fresh
     Store.CHUNK_PEOPLE = 2
     local ok, err = pcall(function()
         local landed
-        G.Run(NOW, function(r) landed = r end)
+        local job = G.NewWalk(NOW)
+        NS.Reads.New({ name = "test", step = job.Step, done = function() landed = job.Result() end }).Start()
         assertEqual(landed, nil, "ten people take five steps")
         for _ = 1, 20 do if landed then break end M.__fireTimers() end
         assertTrue(landed ~= nil, "landed")
         assertEqual(landed.players, 8)
         local again
-        G.Run(NOW, function(r) again = r end).Cancel()
+        local read = NS.Reads.New({ name = "test", step = G.NewWalk(NOW).Step, done = function() again = true end })
+        read.Start()
+        read.Cancel()
         for _ = 1, 20 do M.__fireTimers() end
         assertEqual(again, nil, "a canceled run never lands")
     end)
@@ -661,7 +664,7 @@ test("guilds: while a picked guild is read, or with no one unguilded, the empty 
     local realDetail = G.NewDetail
     G.NewDetail = function() return { Step = function() return false end, Result = function() end } end
     GT.Select("RUNT")
-    local reading = host.placeholder:GetText()
+    local reading = host.loading:IsShown() and not host.placeholder:IsShown() and host.loading.label:GetText()
     GT.Cancel()
     G.NewDetail = function() return nil end
     GT.Select("")

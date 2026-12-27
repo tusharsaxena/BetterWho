@@ -451,9 +451,10 @@ local function openWaiting()
 end
 
 --- A group is done (modules/PartyRun.lua): the window or the notice, as profile.party.show has it. It waits
---- while another one is up.
+--- while another one is up. Nothing comes up while stood down.
 --- @param run table
 function PS.Ask(run)
+    if NS.IsStoodDown() then return false end
     if not busy() then return show(run) end
     waiting, look = run, look or NS.addon:ScheduleTimer(openWaiting, WAIT)
 end

@@ -224,6 +224,7 @@ Kit.run{
         "test_history",
         "test_insights",
         "test_guilds",
+        "test_reads",
         "test_saved",
         "test_tips",
         "test_compat",

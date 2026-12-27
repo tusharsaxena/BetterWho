@@ -40,7 +40,8 @@ local _, NS = ...
 --
 -- THE PRUNE. Every stand-up arms the retention prune (NS.Store.Prune) a few seconds later and runs it
 -- one slice a frame until it is done (spec §6.5); the stand-down's CancelAllTimers stops it, and the
--- next stand-up resumes it. A stood-down addon records nothing and arms nothing.
+-- next stand-up resumes it. In combat no slice runs, the first or a later one: it looks again every
+-- PRUNE_COMBAT_WAIT seconds and goes on where it was (performance-§14). A stood-down addon records nothing and arms nothing.
 
 NS.Capture = NS.Capture or {}
 local Capture = NS.Capture
@@ -49,6 +50,7 @@ Capture.GROUP_DELAY = 1    -- seconds: a burst of GROUP_ROSTER_UPDATE becomes on
 Capture.PRUNE_DELAY = 10   -- seconds after a stand-up before the first prune slice
 Capture.PRUNE_MS    = 4    -- one prune slice's budget, inside the 16 ms frame
 Capture.PRUNE_STEP  = 0    -- seconds between slices (AceTimer floors it at a frame)
+Capture.PRUNE_COMBAT_WAIT = 5   -- seconds between two looks while combat holds it
 
 --- The clock a sighting is stamped with (seconds). A field so the suites can hold it still.
 --- @return number
@@ -286,13 +288,17 @@ end
 local function pruneStep()
     pruneTimer = nil
     if NS.IsStoodDown() then return end
+    if NS.Compat.InCombatLockdown() then
+        pruneTimer = addon:ScheduleTimer(pruneStep, Capture.PRUNE_COMBAT_WAIT)
+        return
+    end
     if not NS.Store.Prune(Capture.now(), Capture.PRUNE_MS) then
         pruneTimer = addon:ScheduleTimer(pruneStep, Capture.PRUNE_STEP)
     end
 end
 
 --- Arm the retention prune `delay` seconds from now (default Capture.PRUNE_DELAY), unless one is
---- already armed. It runs a slice a frame until NS.Store.Prune answers done.
+--- already armed. It runs a slice a frame until NS.Store.Prune answers done, waiting out combat.
 --- @param delay number|nil
 function Capture.SchedulePrune(delay)
     if pruneTimer or NS.IsStoodDown() then return end

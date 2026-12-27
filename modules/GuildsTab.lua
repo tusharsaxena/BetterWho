@@ -15,13 +15,18 @@ local addonName, NS = ...
 -- NAMES wear their class color, in both lists. Every control has a tooltip (NS.Tip): the bars' controls
 -- above themselves, the rest beside the window. A row's names what its cells had no room for.
 --
--- THE MODEL IS modules/Guilds.lua's. The tally walks the people a step a frame (NS.Guilds.Run) and only
+-- THE MODEL IS modules/Guilds.lua's. The tally walks the people a step a frame (NS.Guilds.NewWalk) and only
 -- the last result is kept; the list, the detail and the recruits are read from it a step a frame once a
 -- paint asks (NS.Guilds.NewList, NewRecruits, NewDetail; what is on show stays until the read lands), so a
 -- filter change, the Seen window or a contacted mark needs no new tally. A store change
 -- (NS.MSG.PERSON_UPDATED) repaints the views at once and marks the tally stale: while the tab is on
 -- show it is read again at most once every RELOAD_S seconds, and when the tab is next shown otherwise.
--- Nothing is computed while the tab is not on show.
+-- Nothing is computed while the tab is not on show. The tally and the views share one stepped read (NS.Reads,
+-- LibKa0s-Stepper-1.0); what fits one step, such as one small guild's detail, is read at once.
+--
+-- IN A FIGHT the large reads wait for its end (modules/Reads.lua). What is on show stays: the guild list still
+-- sorts, and a recruit just whispered or forgotten still leaves the recruits. A view with nothing to show for the
+-- filters on it says that it waits.
 --
 -- STATE (builder's call): session-only, all of it (the view, the selected guild, the list's filter,
 -- window and sort, the recruiting filters). The stock list window is the last 30 days (the mockup's);
@@ -45,6 +50,11 @@ local TAB = "guilds"
 GT.RELOAD_S = 2
 GT.BAR_H, GT.HEADER_H, GT.ROW_H, GT.LINE = 24, 20, 18, 14
 local GAP, PAD, MIX_H = 4, 8, 10
+local PAUSED = {
+    list    = L["Paused while you are in combat. Your guilds show when the fight ends."],
+    recruit = L["Paused while you are in combat. The players without a guild show when the fight ends."],
+    detail  = L["Paused while you are in combat. This guild shows when the fight ends."],
+}
 
 GT.WINDOWS = { 0, 1, 7, 30, 90 }
 local WINDOW_LABEL = { [0] = L["Any time"], [1] = L["Today"], [7] = L["Last 7 days"], [30] = L["Last 30 days"],
@@ -94,7 +104,7 @@ local MEMBER_COLUMNS = {
 
 local function stockState()
     return {
-        handle = nil, serial = 0, result = nil, resultSerial = 0, stale = false, lastLoad = 0, timerPending = false,
+        job = nil, world = nil, result = nil, resultSerial = 0, stale = false, lastLoad = 0, timerPending = false,
         mode = "list", selected = nil,
         list = { text = "", within = 30, sort = "seen", desc = true },
         recruit = { level = nil, classes = {}, within = 0, showContacted = false, text = "" },
@@ -104,12 +114,12 @@ local state = stockState()
 local version = 0   -- one more per filter, sort, view or store change (the views' cache key)
 -- The views read in steps (NS.Guilds.NewList, NewRecruits and NewDetail; BW-PERF, BetterWho#2): per view
 -- the job in flight and the cache key it is for, and the last result landed (`items`, and the recruiting
--- view's `total`) and its key. What is on show stays until the next lands.
-local function newSlot() return { key = nil, job = nil, done = nil, items = nil, total = nil } end
+-- view's `total`), its key and the filter it was read for (`have`; the job's is `want`). What is on show stays
+-- until the next lands.
+local function newSlot() return { key = nil, job = nil, want = nil, done = nil, have = nil, items = nil, total = nil } end
 local slots = { list = newSlot(), recruit = newSlot(), detail = newSlot() }
 local list = slots.list
-local pumping = false   -- a step is timed for the next frame (see pump)
-local pumpGen = 0       -- one more per Cancel, so a step timed before it never runs
+local filters = { list = 0, recruit = 0 }   -- one more per change of that view's filters, the sort apart
 -- A store change while a read is in flight is held here rather than put in the views' key, so a busy store
 -- (a capital's nameplates) never restarts the reads before they land; it is folded in by the timed
 -- re-read, at most once every RELOAD_S (review of BetterWho#2).
@@ -122,61 +132,104 @@ local function shownOnTab()
 end
 
 -- One timed re-read RELOAD_S seconds on, unless one is already timed: it folds a held store change in
--- when no read is in flight, then repaints the tab if it is on show.
+-- when no read is in flight, then repaints the tab if it is on show. The addon's own timer, so the
+-- stand-down cancels it (slash-commands-§7); a change that comes in the middle of a stand-down times none.
 local function timeReload()
-    if state.timerPending or not (C_Timer and C_Timer.After) then return end
+    if state.timerPending or NS.IsStoodDown() then return end
     state.timerPending = true
-    C_Timer.After(GT.RELOAD_S, function()
+    NS.addon:ScheduleTimer(function()
         state.timerPending = false
         if storeDirty and not GT.Loading() then storeDirty, version = false, version + 1 end
         if shownOnTab() then NS.Window.Render() end
-    end)
+    end, GT.RELOAD_S)
 end
 
---- Tally the people again: the first step now, the rest a step a frame. The views on show stay until
---- it lands.
+-- The reads share one step a frame (NS.Store.CHUNK_MS): the tally, then the first view with a job in this order,
+-- so two views opened by one click (No guild's recruiting view and its detail) never double a frame's work.
+local ORDER = { "list", "recruit", "detail" }
+
+local function activeSlot()
+    for _, name in ipairs(ORDER) do
+        if slots[name].job then return slots[name] end
+    end
+    return nil
+end
+
+-- What just landed is painted, but not from inside the paint that asked for it.
+local function landed(now)
+    if not now and shownOnTab() then NS.Window.Render() end
+end
+
+local function stepTally(budgetMs, now)
+    if not state.job.Step(budgetMs) then return false end
+    state.result, state.job = state.job.Result(), nil
+    state.resultSerial, version = state.resultSerial + 1, version + 1
+    landed(now)
+    return true
+end
+
+local function stepSlot(slot, budgetMs, now)
+    if not slot.job.Step(budgetMs) then return false end
+    slot.items, slot.total = slot.job.Result()
+    slot.done, slot.have, slot.job = slot.key, slot.want, nil
+    landed(now)
+    return true
+end
+
+-- One step of the first read in flight (NS.Reads.New's; a nil budget, with no library to step it, runs every
+-- one to its end). Answers whether none is left.
+local function step(budgetMs)
+    repeat
+        local slot = activeSlot()
+        if state.job then stepTally(budgetMs, budgetMs == nil) elseif slot then stepSlot(slot, budgetMs, budgetMs == nil) end
+    until budgetMs or not GT.Loading()
+    return not GT.Loading()
+end
+
+local reader = NS.Reads.New({ name = "Guilds", step = step, done = function()
+    -- every read landed: a store change held during them is read at the next timed re-read
+    if storeDirty then timeReload() end
+end })
+
+-- Go on with the reads in flight.
+local function resume()
+    if GT.Loading() and not reader.IsRunning() then reader.Start() end
+end
+
+--- Tally the people again: at once when they fit one step, else a step a frame from the next one. The views on
+--- show stay until it lands.
 function GT.Reload()
-    if state.handle then state.handle.Cancel() end
-    state.serial = state.serial + 1
-    local serial, sync, landed = state.serial, true, false
-    state.stale, state.lastLoad = false, time()
-    local handle = NS.Guilds.Run(time(), function(r)
-        if serial ~= state.serial then return end
-        landed = true
-        state.handle, state.result = nil, r
-        state.resultSerial, version = state.resultSerial + 1, version + 1
-        -- no repaint from inside the paint that started it
-        if not sync and NS.Window.IsShown() then NS.Window.Render() end
-    end)
-    sync = false
-    if not landed then state.handle = handle end
+    state.stale, state.lastLoad, state.world = false, time(), NS.Store.World()
+    state.job = NS.Guilds.NewWalk(time())
+    if not (NS.Reads.FitsOneStep((NS.Store.RosterStats())) and stepTally(NS.Store.CHUNK_MS, true)) then resume() end
 end
 
---- Stop the tally in flight (the stand-down, the suites).
+--- Stop the reads in flight (the stand-down, the suites).
 function GT.Cancel()
-    if state.handle then state.handle.Cancel() end
-    state.serial = state.serial + 1
-    state.handle = nil
+    reader.Cancel()
+    state.job = nil
     for _, slot in pairs(slots) do slot.key, slot.job = nil, nil end
-    pumping, pumpGen = false, pumpGen + 1
+end
+
+-- Drop what was read: the tally and every view of it.
+local function forget()
+    GT.Cancel()
+    state.result, storeDirty = nil, false
+    for _, slot in pairs(slots) do slot.items, slot.total, slot.done, slot.have = nil, nil, nil, nil end
+    version = version + 1
 end
 
 --- Back to the stock state, the tally dropped (the suites).
 function GT.ResetState()
-    GT.Cancel()
-    local serial = state.serial
+    forget()
     state = stockState()
-    state.serial = serial
-    storeDirty = false
-    for _, slot in pairs(slots) do slot.items, slot.total, slot.done = nil, nil, nil end
-    version = version + 1
 end
 
 --- Whether a tally, or a view read after it (the guild list, the recruiting view, a guild's detail), is in
 --- flight.
 --- @return boolean
 function GT.Loading()
-    if state.handle ~= nil then return true end
+    if state.job ~= nil then return true end
     for _, slot in pairs(slots) do
         if slot.job ~= nil then return true end
     end
@@ -216,21 +269,24 @@ function GT.Back()
 end
 
 --- Set one of the list's fields: text, within (days, 0 any time), sort (a column; the same column
---- again turns its direction round).
+--- again turns its direction round). A sort puts the rows in hand in order and reads nothing again.
 function GT.SetListFilter(field, value)
     local f = state.list
-    if field == "sort" then
-        if f.sort == value then f.desc = not f.desc else f.sort, f.desc = value, value ~= "name" and value ~= "zone" end
-    else
-        f[field] = value
+    if field ~= "sort" then
+        f[field], filters.list = value, filters.list + 1
+        return changed()
     end
-    changed()
+    if f.sort == value then f.desc = not f.desc else f.sort, f.desc = value, value ~= "name" and value ~= "zone" end
+    if list.items then list.items = NS.Guilds.SortList(list.items, f.sort, f.desc) end
+    if list.job then return changed() end   -- the list being read was asked for in the old order
+    if NS.Window.IsShown() then NS.Window.Render() end
 end
 
 --- Set one of the recruiting filters: level ({lo, hi} or nil), within (days, 0 any time),
 --- showContacted, text, or class (a token toggled in or out of the set; nil clears it).
 function GT.SetRecruitFilter(field, value)
     local f = state.recruit
+    filters.recruit = filters.recruit + 1
     if field == "class" then
         if value == nil then f.classes = {} else f.classes[value] = not f.classes[value] or nil end
     else
@@ -259,56 +315,21 @@ local function listOpts()
     return { now = time(), within = f.within, text = f.text, sort = f.sort, desc = f.desc }
 end
 
--- The reads share one step a frame (NS.Store.CHUNK_MS), the first with a job in this order, so two
--- views opened by one click (No guild's recruiting view and its detail) never double a frame's work.
-local ORDER = { "list", "recruit", "detail" }
-
-local function activeSlot()
-    for _, name in ipairs(ORDER) do
-        if slots[name].job then return slots[name] end
-    end
-    return nil
-end
-
--- One step of the first read in flight; one that lands repaints (unless this is the paint that asked),
--- and while any read is left the next step is a frame on.
-local function pump(sync, gen)
-    if gen and gen ~= pumpGen then return end
-    pumping = false
-    local slot = activeSlot()
-    if not slot then return end
-    if slot.job.Step(NS.Store.CHUNK_MS) then
-        slot.items, slot.total = slot.job.Result()
-        slot.done, slot.job = slot.key, nil
-        if not sync and shownOnTab() then NS.Window.Render() end
-    end
-    if not activeSlot() then
-        -- every read landed: a store change held during them is read at the next timed re-read
-        if storeDirty then timeReload() end
-        return
-    end
-    if pumping then return end
-    if C_Timer and C_Timer.After then
-        pumping = true
-        local g = pumpGen
-        C_Timer.After(0, function() pump(false, g) end)
-    else
-        pump(sync)
-    end
-end
-
--- `slot`'s result for the cache key `key`: the last landed, a new read (`make(a, b)`, a job or nil)
--- started when it is for another key, its first step inside this paint when no other read waits for its
--- frame. Answers items, total.
-local function slotView(slot, key, make, a, b)
+-- `slot`'s result for the cache key `key`: the last landed, a new read (`make(a, b)`, a job or nil) started when
+-- it is for another key. One small enough is read inside this paint, when no other read waits for its frame or a
+-- fight holds the rest. `want` is the filter asked for: in a fight, rows of another one are dropped. Answers
+-- items, total.
+local function slotView(slot, key, want, make, a, b)
     if slot.done ~= key and slot.key ~= key then
-        slot.key, slot.job = key, make(a, b)
+        slot.key, slot.want, slot.job = key, want, make(a, b)
         if not slot.job then
             slot.items, slot.total, slot.done, slot.key = nil, nil, key, nil
-        elseif not pumping then
-            pump(true)
+        elseif not (NS.Reads.FitsOneStep(slot.job.size) and (NS.Reads.InFight() or not reader.IsRunning())
+            and stepSlot(slot, NS.Store.CHUNK_MS, true)) then
+            resume()
         end
     end
+    if slot.job and slot.have ~= want and NS.Reads.InFight() then slot.items, slot.total, slot.have = nil, nil, nil end
     return slot.items, slot.total
 end
 
@@ -322,20 +343,27 @@ end
 
 local function makeDetail(selected, within) return NS.Guilds.NewDetail(state.result, selected, time(), within) end
 
+-- Whether `slot`'s view has nothing to show while it, or the tally before it, is read.
+local function waiting(slot)
+    if not state.result then return state.job ~= nil end
+    return slot.job ~= nil and slot.items == nil
+end
+
 local function listView(key)
-    return slotView(list, key, makeList) or {}
+    return slotView(list, key, filters.list, makeList) or {}
 end
 
 local function recruitView(key)
-    local items, total = slotView(slots.recruit, key, makeRecruits)
+    local items, total = slotView(slots.recruit, key, filters.recruit, makeRecruits)
     return items or {}, total or 0
 end
 
 --- The footer's line: the list's "612 guilds · 9140 players", or the recruiting view's "3 of 402
---- unguilded players match" ("Reading your sightings..." before the first tally lands).
+--- unguilded players match"; or that it reads, or waits out a fight, while the view has no rows to show.
 --- @return string
 function GT.FooterText(pane)
-    if not state.result then return state.handle and L["Reading your sightings..."] or "" end
+    if waiting(state.mode == "recruit" and slots.recruit or list) then return NS.Reads.WaitText() end
+    if not state.result then return "" end
     if state.mode == "recruit" then return NS.Guilds.RecruitFooter(#(pane and pane.items or {}), pane and pane.total) end
     return NS.Guilds.ListFooter(pane and pane.items or {})
 end
@@ -658,10 +686,7 @@ local function paintListView(pane, v)
     local key = version .. ":" .. state.resultSerial
     v.items = state.result and listView(key) or {}
     pane.items, pane.total = v.items, nil
-    local reading = not state.result and state.handle or (state.result and not list.items and list.job)
-    local empty = reading and L["Reading your sightings..."] or nil
-    v.host.empty:SetText(empty or "")
-    v.host.empty:SetShown(empty ~= nil)
+    NS.SetLoading(v.host, waiting(list) and NS.Reads.WaitText(PAUSED.list) or nil)
     if v.list then v.list:Refresh() end
 end
 
@@ -833,8 +858,7 @@ local function paintRecruitBars(v)
 end
 
 local function recruitEmpty(v)
-    if not state.result then return state.handle and L["Reading your sightings..."] or nil end
-    if not slots.recruit.items and slots.recruit.job then return L["Reading your sightings..."] end
+    if not state.result or waiting(slots.recruit) then return nil end
     if (v.total or 0) == 0 then return L["No unguilded player seen yet."] end
     if #v.items == 0 then return L["No one matches the filters."] end
     return nil
@@ -850,6 +874,7 @@ local function paintRecruitView(pane, v)
         v.items, v.total = {}, 0
     end
     pane.items, pane.total = v.items, v.total
+    NS.SetLoading(v.host, waiting(slots.recruit) and NS.Reads.WaitText(PAUSED.recruit) or nil)
     local empty = recruitEmpty(v)
     v.host.empty:SetText(empty or "")
     v.host.empty:SetShown(empty ~= nil)
@@ -864,19 +889,30 @@ function GT.Build(pane)
     pane.listView = buildListView(pane)
     pane.recruitView = buildRecruitView(pane)
     pane.items = {}
+    NS.Reads.FollowPane(pane, reader.Cancel, resume)
 end
 
--- Whether the tally must be read again: none yet, or stale and the re-read interval has passed.
+-- Whether the tally must be read again: none yet, or stale, the re-read interval passed and no fight holding it.
 local function due()
-    if state.handle then return false end
+    if state.job then return false end
     if not state.result then return true end
+    if NS.Reads.InFight() and not NS.Reads.FitsOneStep((NS.Store.RosterStats())) then return false end
     return state.stale and time() - state.lastLoad >= GT.RELOAD_S
+end
+
+-- A tally of another world (test mode, a simulation) is not this one's; and in a fight a tally read again is put
+-- off until after it, the one in hand standing meanwhile.
+local function heedWorld()
+    if state.world ~= NS.Store.World() then forget() end
+    if state.job and state.result and NS.Reads.InFight() then state.job, state.stale, state.lastLoad = nil, true, 0 end
 end
 
 --- One paint of the tab (MainWindow's paint while Guilds is the active tab).
 --- @param pane table
 function GT.Refresh(pane)
+    heedWorld()
     if due() then GT.Reload() end
+    resume()
     local recruit = state.mode == "recruit"
     pane.listView:SetShown(not recruit)
     pane.recruitView:SetShown(recruit)
@@ -1050,10 +1086,8 @@ local function zonesText(zones)
     return table.concat(zones, ", ")
 end
 
--- The empty pane's words: a guild picked but still being read says so, and beside the recruits (No guild
--- picked, no detail of it) the thing to pick is a player.
+-- The empty pane's words: beside the recruits (No guild picked, no detail of it) the thing to pick is a player.
 local function pickWords()
-    if state.selected and (not state.result or slots.detail.job) then return L["Reading your sightings..."] end
     if state.mode == "recruit" then return L["Pick a player to see their card."] end
     return L["Pick a guild to see who you have seen in it."]
 end
@@ -1079,20 +1113,29 @@ local function paintDetail(host, d)
     if host.list then host.list:Refresh() end
 end
 
+-- What the right pane says while the guild picked is still being read, or nil.
+local function detailWait()
+    if not state.selected then return nil end
+    if not slots.detail.job and (state.result or not state.job) then return nil end
+    return NS.Reads.WaitText(state.selected == NS.Guilds.NO_GUILD and PAUSED.recruit or PAUSED.detail)
+end
+
 --- One paint of the detail view (MainWindow's paint while the tab's detail is on show).
 --- @param host table
 function GT.RefreshDetail(host)
     local key = version .. ":" .. state.resultSerial .. ":" .. tostring(state.selected)
     local d
     if state.result and state.selected then
-        local selected, filters = state.selected, state.mode == "recruit" and state.recruit or state.list
-        d = slotView(slots.detail, key, makeDetail, selected, filters.within)
+        local selected, within = state.selected, (state.mode == "recruit" and state.recruit or state.list).within
+        d = slotView(slots.detail, key, selected .. ":" .. tostring(within), makeDetail, selected, within)
         -- the last detail landed stays on show only while it is the selected guild's
         if d and d.guild ~= selected then d = nil end
     end
     host.detail = d
     host.body:SetShown(d ~= nil)
-    host.placeholder:SetShown(d == nil)
+    local words = d == nil and detailWait() or nil
+    NS.SetLoading(host, words)
+    host.placeholder:SetShown(d == nil and words == nil)
     if d then paintDetail(host, d) else host.placeholder:SetText(pickWords()) end
 end
 
@@ -1120,16 +1163,38 @@ NS.MainWindow.RegisterTab(TAB, {
     detail = { build = GT.BuildDetail, refresh = GT.RefreshDetail, clear = GT.ClearSelection },
 })
 
+-- In a fight the recruits may wait to be read again: one just contacted (hidden unless shown) or forgotten leaves
+-- the rows in hand now, so nobody is whispered twice.
+local function dropRecruit(key)
+    local items, p = slots.recruit.items, NS.Store.Person(key)
+    if not items or (p and not (p.contacted and not state.recruit.showContacted)) then return end
+    for i, row in ipairs(items) do
+        if row.key == key then
+            table.remove(items, i)
+            if state.mode == "recruit" and shownOnTab() then NS.Window.Render() end
+            return
+        end
+    end
+end
+
 -- A store change repaints the views (a contacted mark, a note) and marks the tally stale; while the
 -- tab is on show, one re-read is timed RELOAD_S seconds on. On this file's own bus target
 -- (architecture-§4), which the bus record takes down with the addon and replays on the stand-up
 -- (core/Bus.lua).
-local function onPersonUpdated()
+local function onPersonUpdated(_, key)
     state.stale = true
+    if key and NS.Reads.InFight() then dropRecruit(key) end
     if GT.Loading() then storeDirty = true else version = version + 1 end
     if shownOnTab() then timeReload() end
 end
 GT.__ev = NS.NewBusTarget()
 if GT.__ev then GT.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, onPersonUpdated) end
 
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() GT.Cancel() end
+-- The stand-down cancels every timer after its steps run (core/BetterWho.lua), so the timed re-read only
+-- needs forgetting. What it would have read, and a tally cut short, are read at the first paint after the
+-- stand-up.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    GT.Cancel()
+    state.timerPending, state.stale, state.lastLoad = false, true, 0
+    storeDirty, version = false, version + 1
+end
