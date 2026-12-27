@@ -55,7 +55,7 @@ local NONE = {
 }
 
 -- The lines or the rows of bars each block has room for: the most it holds for nearly everyone.
-local LINES = { statistics = 4, pvp = 3, whereabouts = 4, interactions = CD.INTERACTION_ROWS }
+local LINES = { statistics = 4, pvp = 3, whereabouts = 4, interactions = CD.INTERACTION_ROWS + 1 }
 local TREES, SKILLS, PVE = 3, 5, 5
 
 -- The least height of an inspected player's block `id`, `width` wide.
@@ -114,6 +114,7 @@ function PAINT.interactions(sec, s, width)
     local any = #s.rows > 0
     sec.aside:SetText(CS.CountText(s.groups, s.contacts))
     CV.ShowLink(sec, any)
+    CV.PaintLead(sec, s.lead)
     local list = {}
     for i, r in ipairs(s.rows) do list[i] = { r.day, r.line } end
     local h = CV.PaintLines(sec, list, DAY_W, width)

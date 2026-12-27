@@ -57,7 +57,7 @@
 | `PLAYER_LOGOUT` | `addon:OnSummaryLogout`, `addon:OnCaptureLogout` | Saves a note or a tag being typed (`CardView.SettleDrafts`); moves the last time seen of everyone whose nameplate is up (`Store.PlatesNear`) |
 | `PLAYER_LOGOUT` | `addon:OnPartyLogout` | Stamps the saved group, so the next session can tell an old one |
 | `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`), and Shift does where a line waits for it; otherwise one comparison |
-| `PLAYER_ENTERING_WORLD` | `addon:OnTipPlace` | Another place: the tooltip lines kept are dropped, since they may name its bosses |
+| `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnFactsPlace` | Another place: `FACTS_READY` goes out, so the open cards are painted again and the kept tooltip lines dropped, since they may name its bosses (`modules/PersonFacts.lua`) |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
 | `GUILD_ROSTER_UPDATE` | `addon:OnGuildRosterUpdate` | The guild list came: taken when a search for one's own guild waits for it (`modules/WhoRunner.lua`); otherwise one clock read |
 | `ZONE_CHANGED_NEW_AREA`, `PLAYER_LEVEL_UP`, `PLAYER_GUILD_UPDATE` | `addon:OnMyselfChanged` | The Search tab's start page, when it is on show, is painted again on the next frame: its searches show the values of now (`modules/SearchStart.lua`) |
@@ -446,6 +446,11 @@ group; never the mouse's), else one's own character in the stored items. The sta
 adds `NS.Statistics.Sheet`, what no card shows: WoW Forever's reputation, gear, collection, duels and battlegrounds. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).
+
+**What `NS.PersonFacts` knows** is on both cards as in the tooltip: the item level's color and yours beside it, the gaps on the gear's
+slots and counted in its heading, the guild's members met, the guild they left, the bosses of the place you are in first in
+PvE, and your past in one line over the interactions. What has nothing to say takes no room. An open card is painted again on
+`FACTS_READY`: when the counts are there, and when you enter another place.
 
 ## The History tab
 

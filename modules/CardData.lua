@@ -25,7 +25,11 @@ local _, NS = ...
 --
 -- GEAR has every slot of NS.Inspect.GEAR_SLOTS in `slots`, in that order, each { slot, state, link }:
 -- "item", "empty", "pending" (not loaded yet), or "unknown", a slot an inspect stored before the states
--- were kept has no link for. `loaded` counts the slots not pending.
+-- were kept has no link for. `loaded` counts the slots not pending. `gaps` = { empty, bare }, nil with none, and `gap` on
+-- the slots they are in, are NS.PersonFacts.Gaps' ("bare": an item without an enchant); the gear window has neither.
+--
+-- WHAT NS.PersonFacts KNOWS stands where it belongs, left out with nothing to say: the item level's `token` and `note`,
+-- `verdict.guildMet`, the whereabouts' `left`, the PvE section's first row, and the interactions' `lead`.
 --
 -- EVERY `tip` is what NS.Tip.Attach takes: a sentence, or the lines of core/Tip.lua's style.
 --
@@ -225,6 +229,8 @@ local function verdict(key, p, rio, now)
     -- a bare record made by a note is still someone never seen
     if v.line == "" and NS.Store.SeenCount(key) == 0 then v.line, v.stranger = L["Never seen"], true end
     if not blank(p.guild) then v.guild, v.guildRank = p.guild, str(p.guildRank) end
+    local met = v.guild and NS.PersonFacts.GuildMet(key)
+    v.guildMet = met and met.n > 1 and met.n or nil   -- the only one you met of it is no news
     v.titled, v.faction = titled(p, v.name), otherFaction(p.faction)
     local tags = v.tags
     tags[#tags + 1] = groupedTag(key, now)
@@ -312,6 +318,30 @@ local function metText(key, p)
         NS.Tip.Fact(L["Level then"], leveled and p.firstLevel and tostring(p.firstLevel) or nil))
 end
 
+-- What `against` (NS.PersonFacts.Against) comes to under the figure, or nil: { text, token }.
+local function againstYou(against)
+    if not against then return nil end
+    local d = against.diff
+    if d == 0 then return { text = L["same as you"], token = "text.muted" } end
+    if d > 0 then return { text = L["+%d over you"]:format(d), token = "sem.good" } end
+    return { text = L["%d under you"]:format(-d), token = "sem.bad" }
+end
+
+-- The item level as a figure: the text in its rank's color (`token`), what it is against yours (`note`), and a tooltip that
+-- says what the color goes by.
+local function itemLevel(key, p)
+    local r, Fact = NS.PersonFacts.Rank(key), NS.Tip.Fact
+    if not r then return nil end
+    local token, against, level = NS.PersonFacts.RankToken(r.band), NS.PersonFacts.Against(key), p.inspect.level
+    local out = { text = tostring(r.ilvl), token = token, note = againstYou(against) }
+    out.tip = NS.Tip.List(L["Average equipped item level, from the last inspect"],
+        r.share and Fact(L["Higher than"], L["%d%% of the %d you inspected at level %d"]
+            :format(math.floor(r.share * 100 + 0.5), r.of, level), token)
+            or r.of > 0 and L["White until you inspected %d players of level %d"]:format(NS.PersonFacts.MIN_RANKED, level) or nil,
+        Fact(L["Yours"], against and tostring(against.yours)))
+    return out
+end
+
 local function stats(key, p, now)
     local out = {}
     if not p then return out end
@@ -331,11 +361,7 @@ local function stats(key, p, now)
     if p.firstSeen then
         out.known = { text = CD.Span(now - p.firstSeen), tip = metText(key, p) }
     end
-    local ilvl = p.inspect and p.inspect.ilvl
-    if type(ilvl) == "number" then
-        out.ilvl = { text = tostring(math.floor(ilvl + 0.5)),
-            tip = L["Average equipped item level, from the last inspect"] }
-    end
+    out.ilvl = itemLevel(key, p)
     return out
 end
 
@@ -359,6 +385,16 @@ local function gear(p, now)
         g.slots[i] = { slot = slot, state = state, link = link }
     end
     g.loaded = #g.slots - g.pending
+    return g
+end
+
+-- What NS.PersonFacts.Gaps finds missing, on the gear section `g` of `key`: `gap` ("empty", "bare") on its slots and `gaps`,
+-- { empty, bare }, nil with nothing missing.
+local function markGaps(key, g)
+    local gaps = g and NS.PersonFacts.Gaps(key)
+    if not gaps or gaps.empty + gaps.bare == 0 then return g end
+    g.gaps = gaps
+    for _, cell in ipairs(g.slots) do cell.gap = gaps.at[cell.slot] end
     return g
 end
 
@@ -436,10 +472,21 @@ function CD.Statistics(key)
     return nil
 end
 
+-- The PvE rows of `read`, the bosses of the place you are in before them.
+local function pveRows(key, read)
+    local here, rows = NS.PersonFacts.Here(key), read.pve or {}
+    if not here then return rows end
+    local words = here.kind == "raid" and L["%s, this raid"] or L["%s, this dungeon"]
+    local count = (here.all == 1 and L["%d of 1 boss"] or L["%d of %d bosses"]):format(here.killed, here.all)
+    table.insert(rows, 1, { label = words:format(here.place), text = count, labelToken = "text.body",
+        tip = NS.Tip.List(NS.Tip.Fact(here.place, count), L["The bosses here they have killed, of those the game counts"]) })
+    return rows
+end
+
 -- The statistics' and the PvE section, nil for one with nothing to say.
-local function statistics(read, age)
+local function statistics(key, read, age)
     if not read then return nil end
-    local rows = read.pve or {}
+    local rows = pveRows(key, read)
     return { id = "statistics", rows = read.summary or {}, age = age },
         #rows > 0 and { id = "pve", rows = rows, age = age } or nil
 end
@@ -580,11 +627,21 @@ function CD.Interactions(key)
     return out
 end
 
+-- "Known for 12 d · grouped 2× · whispered", or nil. Someone met today and nothing else has none.
+local function lead(key, now)
+    local r, words = NS.PersonFacts.History(key), {}
+    if not r then return nil end
+    if r.since and now - r.since >= DAY then words[1] = L["Known for %s"]:format(CD.Span(now - r.since)) end
+    if r.grouped > 0 then words[#words + 1] = L["grouped %d×"]:format(r.grouped) end
+    if r.whispered then words[#words + 1] = L["whispered"] end
+    return words[1] and table.concat(words, " · ") or nil
+end
+
 -- The latest few, and how many there are; for someone only ever named, none.
-local function interactions(key, stranger)
+local function interactions(key, stranger, now)
     local all = CD.Interactions(key)
     if stranger and #all.rows == 0 then return nil end
-    local s = { id = "interactions", rows = {}, groups = all.groups, contacts = all.contacts }
+    local s = { id = "interactions", rows = {}, groups = all.groups, contacts = all.contacts, lead = lead(key, now) }
     for i = 1, math.min(#all.rows, CD.INTERACTION_ROWS) do s.rows[i] = all.rows[i] end
     return s
 end
@@ -660,6 +717,11 @@ local function whereabouts(key, p, now)
     local sub = s.last and lastSubzone(key, p)
     if sub then s.last = s.last .. " · " .. sub end
     s.guilds, s.guildsTip = guildHistory(p, now)
+    local left = s.guilds and NS.PersonFacts.LeftGuild(key)
+    if left and left.t then
+        s.guilds = blank(p.guild) and L["No guild"] or p.guild
+        s.left = L["left %s %s"]:format(left.guild, CD.Age(left.t, now))
+    end
     if not (s.last or s.zones or s.pace or s.guilds) then return nil end
     s.seen = NS.Store.Sightings(key)() ~= nil
     return s
@@ -683,12 +745,12 @@ function CD.Build(key)
         verdict = v, stats = stats(key, p, now), sections = {} }
     local list = m.sections
     list[#list + 1] = { id = "verdict" }
-    list[#list + 1] = gear(p, now)
+    list[#list + 1] = markGaps(key, gear(p, now))
     list[#list + 1] = talents(key, p, now)
     local read = p and CD.Statistics(key)
     local age = read and p.inspect and olderAge(p.inspect, read.t, now) or nil
     list[#list + 1] = CD.Professions(read, age)
-    local figures, pve = statistics(read, age)
+    local figures, pve = statistics(key, read, age)
     list[#list + 1] = figures
     list[#list + 1] = pve
     list[#list + 1] = pvp(p, read, now)
@@ -697,7 +759,7 @@ function CD.Build(key)
         rio.id = "raiderio"
         list[#list + 1] = rio
     end
-    if p then list[#list + 1] = interactions(key, m.stranger) end
+    if p then list[#list + 1] = interactions(key, m.stranger, now) end
     list[#list + 1] = { id = "note", text = p and p.note or "" }
     list[#list + 1] = { id = "actions" }
     return m

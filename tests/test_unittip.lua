@@ -555,7 +555,7 @@ test("unittip_here: the bosses of the place you are in, made again when you ente
     assertEqual(only(tip, cfg, "here"), "")
     ctx.inInstance, ctx.instanceType, ctx.instanceName = true, "party", "Blackrock Spire"
     ctx.instanceMapID = T.forever and 229 or 2805
-    NS.addon:OnTipPlace()
+    NS.addon:OnFactsPlace()
     local text = hover(tip)
     for k in pairs(ctx) do ctx[k] = nil end
     for k, v in pairs(was) do ctx[k] = v end

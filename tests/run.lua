@@ -103,7 +103,10 @@ Kit.diagnostics = {
 -- each with why it stays a value.
 Kit.skinValues = {
     calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
-    rows  = {},
+    rows  = {
+        { file = "modules/CardView.lua", substring = "TempPortraitAlphaMask", category = "white base for tinting",
+            why = "a white disc for the dot of an item without an enchant, colored by two skin tokens where it is drawn" },
+    },
 }
 
 -- A sample person every window over the cards has something to say about, in test mode's world.
@@ -224,6 +227,7 @@ Kit.run{
         "test_fullcard",
         "test_modal",
         "test_personfacts",
+        "test_cardfacts",
         "test_gearwindow",
         "test_talentlink",
         "test_unittip",

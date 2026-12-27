@@ -28,7 +28,7 @@ Every wire name is `Ka0s_BetterWho_<Event>`, the event PascalCase and named for 
 | `WHO_RESULTS` | `Ka0s_BetterWho_WhoResults` | `modules/WhoRunner.lua` after a reply is merged into the results | none | `modules/SearchTab.lua` (repaints the results list of an open window on the Search tab) |
 | `WHO_DONE` | `Ka0s_BetterWho_WhoDone` | `modules/WhoRunner.lua` when the search runs out of queries or is stopped | `floorHit` (boolean: a query still at the cap could not be split further) | `modules/SearchTab.lua` (the final progress line, "50+ (could not split further)" on a floor hit); `modules/Saved.lua` (stamps the recent search with what it found, and the saved search's run when the runner serial is that run's) |
 | `GROUP_SYNCED` | `Ka0s_BetterWho_GroupSynced` | `modules/Groups.lua` after a roster pass that knew who is in the group (never one with a member still loading) | none; `NS.Groups.Open()` lists them | the party summary (`modules/PartyRun.lua`) |
-| `FACTS_READY` | `Ka0s_BetterWho_FactsReady` | `modules/PersonFacts.lua` once its counts over everyone (item levels by level, members met by guild) are ready to answer | none | `modules/UnitTip.lua` (drops the kept tooltip lines, so the next fill has the item level's rank color) |
+| `FACTS_READY` | `Ka0s_BetterWho_FactsReady` | `modules/PersonFacts.lua` once its counts over everyone (item levels by level, members met by guild) are ready to answer, and as you enter another place | none | `modules/MainWindow.lua` and `modules/Popup.lua` (paint an open card again), `modules/UnitTip.lua` (drops the kept tooltip lines, so the next fill has the item level's rank color) |
 
 ## Adding one
 
