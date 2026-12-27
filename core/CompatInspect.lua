@@ -590,6 +590,13 @@ function Compat.NewLinkFrame(parent)
   return ok and type(frame) == "table" and frame or nil
 end
 
+-- Whether `text` is a build this client would open as it was saved.
+local function isReadable(text)
+  if #text * 6 < HEADER_BITS or text:find("[^%w+/=]") then return false end
+  local version = plainNumber(ask(member(_G.C_Traits, "GetLoadoutSerializationVersion")))
+  return version ~= nil and bitsOf(text, 0, 8) == version and isOfTheseTrees(text)
+end
+
 --- `words` as a link to the talent build `text` of a player of `level`, or nil when the client would not open it: no
 --- such link type, a text that is no build or cut short, or one written in another version than the client reads or for
 --- other talent trees than today's. The words carry no
@@ -600,10 +607,9 @@ end
 --- @return string|nil
 function Compat.TalentBuildLink(text, level, words)
   text, level = plainText(text), plainNumber(level)
-  if not (text and level) or #text * 6 < HEADER_BITS or text:find("[^%w+/=]") then return nil end
+  if not (text and level) then return nil end
   if ask(member(_G.LinkUtil, "IsLinkHandlerRegistered"), BUILD_LINK) ~= true then return nil end
-  local version = plainNumber(ask(member(_G.C_Traits, "GetLoadoutSerializationVersion")))
-  if not version or bitsOf(text, 0, 8) ~= version or not isOfTheseTrees(text) then return nil end
+  if not isReadable(text) then return nil end
   return ("|H%s:0:%d:%s|h%s|h"):format(BUILD_LINK, level, text, words)
 end
 

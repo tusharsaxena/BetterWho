@@ -569,18 +569,19 @@ local function nameList(keys, total, fmt)
     return text
 end
 
+-- Why the last run of `e` is not compared with here, when it was another search (IsElsewhere).
+local function elsewhereWords(e)
+    if e.ran == S.AsSent(e) then return L["Its last run was on another realm or faction, so nothing is compared."] end
+    return L["Its last run was another search (%s), so nothing is compared."]:format(e.ran)
+end
+
 --- What changed on search `e` in words, naming the first NAMES_SHOWN (the detail's tooltips): { new,
 --- gone, ups }, each nil when empty; or { first }, the reason there is nothing to compare.
 --- @param e table
 --- @return table
 function S.DeltaLines(e)
     local d = e and e.delta
-    if e and S.IsElsewhere(e) then
-        if e.ran == S.AsSent(e) then
-            return { first = L["Its last run was on another realm or faction, so nothing is compared."] }
-        end
-        return { first = L["Its last run was another search (%s), so nothing is compared."]:format(e.ran) }
-    end
+    if e and S.IsElsewhere(e) then return { first = elsewhereWords(e) } end
     if e and e.partial then
         return { first = L["Partial run: a part over %d could not be split, so nothing is compared."]:format(
             NS.WhoRunner.CAP) }

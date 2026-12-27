@@ -535,6 +535,12 @@ local function keyMatters(cfg, pressed, key, p)
     return got.more > 0 and (cfg.modifier == "none" or NS.Compat.ModifierDown(cfg.modifier))
 end
 
+-- Whether `tip` may be filled again now: up, about the player under the mouse, and no fight.
+local function canRefill(tip)
+    local Compat = NS.Compat
+    return TB.Writable(tip) and tip:IsShown() == true and not Compat.InCombatLockdown() and Compat.PointedPlayer(tip) ~= nil
+end
+
 local sample, sampleOf   -- the simulator's sample tooltip (below), and the GUID it is about
 
 -- The key the block or some of its lines wait for went down or up while a player's tooltip is up: the client fills it
@@ -548,8 +554,7 @@ NS.addon.OnTipModifier = function(_, _, pressed)
     pressed = not NS.Compat.IsSecret(pressed) and type(pressed) == "string" and pressed:sub(2):lower() or nil
     if not pressed or pressed ~= "shift" and pressed ~= cfg.modifier then return end
     local tip = GameTooltip
-    if not TB.Writable(tip) or tip:IsShown() ~= true then return end
-    if NS.Compat.InCombatLockdown() or not NS.Compat.PointedPlayer(tip) then return end
+    if not canRefill(tip) then return end
     local key, p = personOf(tip)
     if key and keyMatters(cfg, pressed, key, p) then NS.Compat.RefreshUnitTooltip(tip) end
 end
