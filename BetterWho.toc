@@ -235,6 +235,10 @@ modules\UnitTip.lua
 # (NS.MSG, NS.NewBusTarget), its bus target's maker, and modules\CardData.lua, modules\CardView.lua and
 # modules\Card.lua, its file-scope upvalues; NS.PartySummary, opened by modules\PartyRun.lua at CALL time.
 modules\PartySummary.lua
+# LOAD-BEARING: after modules\Store.lua (NS.Store.CHUNK_MS), core\LifecycleSetup.lua and core\BetterWho.lua
+# (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), read at FILE SCOPE, and before the three tabs, which
+# make their stepped reads from NS.Reads at FILE SCOPE.
+modules\Reads.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua

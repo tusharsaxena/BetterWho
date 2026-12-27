@@ -177,6 +177,32 @@ function NS.BareFooter(parent, opts)
     return foot
 end
 
+-- How far a pane's loading words stand from its edges: where its other empty words are.
+local LOADING_X, LOADING_Y = 12, 24
+
+--- Say `words` in `pane` while it waits for its rows (the library's W.LoadingState, performance-§13), or take
+--- them down for nil. Made on the pane's first wait, as `pane.loading`; the words wrap inside the pane. Without
+--- the library every read runs at once (modules/Reads.lua), so nothing waits and nothing is drawn.
+--- @param pane table the pane or list it covers
+--- @param words string|nil
+function NS.SetLoading(pane, words)
+    local ls = pane.loading
+    if not words then
+        if ls then ls:Hide() end
+        return
+    end
+    if not ls then
+        if not (W and W.LoadingState) then return end
+        ls = W.LoadingState(pane, { owner = addonName, anchor = "TOP" })
+        ls.label:ClearAllPoints()
+        ls.label:SetPoint("TOPLEFT", ls.frame, "TOPLEFT", LOADING_X, -LOADING_Y)
+        ls.label:SetPoint("TOPRIGHT", ls.frame, "TOPRIGHT", -LOADING_X, -LOADING_Y)
+        ls.label:SetWordWrap(true)
+        pane.loading = ls
+    end
+    ls:Show(words)
+end
+
 local exportHandle   -- NS.ExportWindow's one handle, made on the first ask
 
 --- The addon's ONE export modal handle (LibKa0s-Export-1.0's Window, LibKa0s v1.129.0): the Data set

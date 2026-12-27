@@ -418,8 +418,8 @@ local function lone()
     return iNS, m, m.__blizzard
 end
 
--- What a store change on show, or a drag, times on a tab. The next-frame steps of a read in flight are
--- not covered here: each case waits for the read to land first.
+-- What a store change on show, or a drag, times on a tab. Each case waits for a read in flight to land first
+-- (4e is the read's own steps).
 local function touch(iNS, tab)
     if tab == "search" then
         iNS.Window.Frame().panes.search.start:__fire("OnSizeChanged")
@@ -480,6 +480,76 @@ test("disabled 4d: the Insights figures' last two frames are not left armed", fu
     assertTrue(#m.__timers() >= 1, "precondition: the repaint waits for its frame")
     iNS.SetByPath("enabled", false)
     assertEqual(#m.__timers(), 0, "the landed figures' repaint is left armed")
+end)
+
+-- What starts a large read on each tab; `there` says when it is done.
+local READS = {
+    { "the history", function(i) i.MainWindow.Open("history") end, function(i) return i.HistoryTab.Loading() end },
+    { "a sort of it", function(i, m)
+        i.MainWindow.Open("history")
+        settle(m)
+        i.HistoryTab.Set("sort", "level")
+    end, function(i) return i.HistoryTab.Loading() end },
+    { "a fold of it", function(i, m)
+        i.MainWindow.Open("history")
+        i.HistoryTab.Set("groupBy", "guild")
+        settle(m)
+        i.HistoryTab.ToggleGroup("RUNT")
+    end, function(i) return i.HistoryTab.Loading() end },
+}
+
+for _, read in ipairs(READS) do
+    local name, begin, loading = read[1], read[2], read[3]
+    test("disabled 4e: turned off at any frame of a read, nothing is left armed: " .. name, function()
+        local frames = 0
+        -- each round stands the addon down one frame further in, until the read is done before that
+        for at = 0, 60 do
+            local iNS, m = lone()
+            iNS.Store.CHUNK_PEOPLE, iNS.HistoryView.STEP_OPS = 1, 1
+            begin(iNS, m)
+            for _ = 1, at do m.__fireTimers() end
+            if not loading(iNS) then break end
+            frames = frames + 1
+            assertTrue(#m.__timers() >= 1, "precondition: a step is armed at frame " .. at)
+            iNS.SetByPath("enabled", false)
+            -- red under: a read stepped by a bare C_Timer.After, or a stepper the stand-down does not cancel
+            assertEqual(#m.__timers(), 0, "a step left armed at frame " .. at)
+            m.__fire("PLAYER_REGEN_ENABLED")
+            assertEqual(#m.__timers(), 0, "a fight's end wakes nothing")
+            iNS.SetByPath("enabled", true)
+            begin(iNS, m)
+            settle(m)
+            assertFalse(loading(iNS), "the read lands after the re-enable")
+        end
+        assertTrue(frames >= 2, "the read took steps: " .. frames)
+    end)
+end
+
+test("disabled 4f: a read that waits out a fight does not wake once the addon is off", function()
+    for _, tab in ipairs({ "history" }) do
+        local iNS, m = lone()
+        iNS.Store.CHUNK_PEOPLE = 1
+        m.InCombatLockdown = function() return true end
+        m.__fire("PLAYER_REGEN_DISABLED")
+        iNS.MainWindow.Open(tab)
+        settle(m)
+        iNS.SetByPath("enabled", false)
+        m.InCombatLockdown = function() return false end
+        m.__fire("PLAYER_REGEN_ENABLED")
+        -- red under: a stepper made with no `lifecycle` and canceled by neither stand-down step (modules/Reads.lua's
+        -- and the tab's own); any one of the three holds this
+        assertEqual(#m.__timers(), 0, tab)
+        iNS.SetByPath("enabled", true)
+        -- red under: a stand-down that keeps the fight it was in, and a stand-up that does not ask the client
+        assertFalse(iNS.Reads.InFight(), "the fight that ended while off is over")
+        iNS.MainWindow.Open(tab)
+        settle(m)
+        assertTrue(iNS.Window.Frame().foot.left:GetText():find("3 ", 1, true) ~= nil, tab .. ": read, with no fight left standing")
+        iNS.SetByPath("enabled", false)
+        m.InCombatLockdown = function() return true end
+        iNS.SetByPath("enabled", true)
+        assertTrue(iNS.Reads.InFight(), "turned on in the middle of a fight, with no first edge heard")
+    end
 end)
 
 -- Every window the addon owns: how it opens, and whether it is up (nil: any new frame on screen).

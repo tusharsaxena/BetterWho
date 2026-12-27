@@ -204,6 +204,11 @@ function Store.Overlay(tbl)
     return before
 end
 
+--- What the store reads now: the player's own history, or the sample world test mode or a simulation laid
+--- over it. To compare only, so a tab knows that its rows came from another one. Never read or written.
+--- @return table
+function Store.World() return root() end
+
 --- Create the store's tables (the schema step 2 migration, core/Database.lua).
 function Store.EnsureTables(r)
     ensure(r)
