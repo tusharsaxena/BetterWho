@@ -44,7 +44,7 @@ each ceiling is the larger figure plus about 2%, in the file.
 | `interactionsOpen` | open (50) | 5 to 8 | 939,774 / 935,203 | 1,167 | Interactions' first open, 100 lines |
 | `whereaboutsOpen` | open (50) | 6 to 9 | 1,403,138 / 1,398,247 | 1,244 | Whereabouts' first open, 500 sightings |
 | `talentsOpen` | open (50) | 5 to 15 | 2,983,398 / 1,722,353 | 1,639 / 951 | the talents' first open, every tree drawn |
-| `statisticsOpen` | open (50) | 2 to 4 | 576,405 / 733,600 | 369 / 457 | the statistics' first open |
+| `statisticsOpen` | open (50) | 2 to 5 | 576,140 / 1,162,878 | 339 / 890 | the statistics' first open; WoW Forever's has five sections more (reputation, gear, collection, duels, battlegrounds) and its bars |
 | `popupPerson` | transition (16) | 4 to 5 | 636,547 / 596,351 | 246 / 249 | another person in the open full card |
 | `partySummaryOpen` | open (50) | 7 to 11 | 1,784,876 / 1,741,011 | 705 | the party summary's first open after a raid of forty |
 | `searchBuilderOpen` | open (50) | 3 to 6 | 735,407 / 710,009 | 319 | the search builder's first open |

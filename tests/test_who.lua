@@ -155,24 +155,66 @@ test("planner_bisect_levels", function()
     same(spec, { minLevel = 1, maxLevel = 60 })
 end)
 
-test("planner_class_then_race", function()
-    local classes = NS.Compat.Classes()
-    local parts = Planner.Split({ minLevel = 60, maxLevel = 60, zone = "Durotar" }, true)
-    assertEqual(#parts, #classes, "a single level at the cap splits by this client's classes")
-    for i, token in ipairs(classes) do
-        same(parts[i], { minLevel = 60, maxLevel = 60, zone = "Durotar", class = NS.Compat.ClassName(token) },
-            "class " .. token)
+-- `n` reply rows (Compat.WhoInfo's shape) at each of `levels`, a list of { level, n }.
+local function atLevels(levels, race)
+    local out = {}
+    for _, l in ipairs(levels) do
+        for _ = 1, l[2] do out[#out + 1] = { level = l[1], race = race } end
     end
-    local races = NS.Compat.Races()
-    parts = Planner.Split({ minLevel = 60, maxLevel = 60, class = "Mage" }, true)
-    assertEqual(#parts, #races, "a class at one level still at the cap splits by race")
+    return out
+end
+
+test("planner_cut_by_reply: a level range is cut where the reply's own levels divide most evenly", function()
+    local function cut(spec, levels)
+        local parts = Planner.Split(spec, true, atLevels(levels))
+        assertEqual(#parts, 2)
+        assertEqual(parts[1].maxLevel + 1, parts[2].minLevel, "the two halves leave no level out")
+        assertEqual(parts[1].minLevel, spec.minLevel)
+        assertEqual(parts[2].maxLevel, spec.maxLevel)
+        return parts[1].maxLevel
+    end
+    local all = { minLevel = 1, maxLevel = 60 }
+    -- red under: the middle of the range, whatever the reply shows (30 every time)
+    assertEqual(cut(all, { { 12, 10 }, { 44, 14 }, { 58, 26 } }), 57, "24 under, 26 over")
+    assertEqual(cut(all, { { 12, 26 }, { 58, 24 } }), 12)
+    assertEqual(cut(all, { { 60, 50 } }), 59, "everyone at the cap: the cap alone, then the rest")
+    assertEqual(cut(all, { { 1, 50 } }), 1, "everyone at the first level: that level alone")
+    assertEqual(cut({ minLevel = 20, maxLevel = 40 }, { { 30, 50 } }), 29)
+    assertEqual(cut({ minLevel = 30, maxLevel = 40 }, { { 30, 50 } }), 30, "and then on its own")
+    assertEqual(cut(all, {}), 30, "a reply with no level read: the middle")
+end)
+
+test("planner_race_then_class: one level at the cap splits by race, then by class", function()
+    local races, classes = NS.Compat.Races(), NS.Compat.Classes()
+    local rows = atLevels({ { 60, 50 } }, races[1])
+    local parts = Planner.Split({ minLevel = 60, maxLevel = 60, zone = "Durotar" }, true, rows)
+    -- red under: class first
+    assertEqual(#parts, #races, "a single level at the cap splits by the races the player's /who can see")
     for i, race in ipairs(races) do
-        same(parts[i], { minLevel = 60, maxLevel = 60, class = "Mage", race = race }, "race " .. race)
+        same(parts[i], { minLevel = 60, maxLevel = 60, zone = "Durotar", race = race }, "race " .. race)
     end
-    -- a search that named a race splits by class, keeping the race
-    parts = Planner.Split({ minLevel = 60, maxLevel = 60, race = "Orc" }, true)
-    assertEqual(#parts, #classes)
-    assertEqual(parts[1].race, "Orc")
+    parts = Planner.Split({ minLevel = 60, maxLevel = 60, race = "Orc" }, true, rows)
+    assertEqual(#parts, #classes, "a race at one level still at the cap splits by class")
+    for i, token in ipairs(classes) do
+        same(parts[i], { minLevel = 60, maxLevel = 60, race = "Orc", class = NS.Compat.ClassName(token) }, "class " .. token)
+    end
+    parts = Planner.Split({ minLevel = 60, maxLevel = 60, class = "Mage" }, true, rows)
+    assertEqual(#parts, #races, "a search that named a class splits by race, keeping the class")
+    assertEqual(parts[1].class, "Mage")
+end)
+
+test("planner_unknown_race: a race this client's list lacks means class first, and is then asked for by its name", function()
+    local races, classes = NS.Compat.Races(), NS.Compat.Classes()
+    local rows = atLevels({ { 60, 49 } }, races[1])
+    rows[50] = { level = 60, race = "Moonfolk" }
+    local parts = Planner.Split({ minLevel = 60, maxLevel = 60 }, true, rows)
+    -- red under: a split by the listed races, which no Moonfolk is in
+    assertEqual(#parts, #classes, "by class, so nobody is left out")
+    assertEqual(parts[1].race, nil)
+    parts = Planner.Split(parts[1], true, rows)
+    -- red under: the listed races alone, once class is spent
+    assertEqual(#parts, #races + 1)
+    assertEqual(parts[#parts].race, "Moonfolk")
 end)
 
 test("planner_floor (Review Focus 4)", function()
@@ -183,18 +225,18 @@ test("planner_floor (Review Focus 4)", function()
 end)
 
 test("planner_floor: a level-60 search at the cap for every class stops and says so", fresh(function(heard)
-    -- every reply fits its query (the runner refuses one that cannot): the c- filter's class
+    -- every reply fits its query (the runner refuses one that cannot): the c- and r- filters' class and race
     install(function(text)
         local want = text:match('c%-"([^"]+)"')
         local token = "WARRIOR"
         for _, t in ipairs(NS.Compat.Classes()) do
             if want and NS.Compat.ClassName(t) == want then token = t end
         end
-        return rowsNamed("Cap", 50, { filename = token })
+        return rowsNamed("Cap", 50, { filename = token, raceStr = text:match('r%-"([^"]+)"') or NS.Compat.Races()[1] })
     end)
     assertTrue(Runner.Start("60"))
     local classes, races = #NS.Compat.Classes(), #NS.Compat.Races()
-    local bound = 1 + classes + classes * races
+    local bound = 1 + races + races * classes
     local sent = 1
     reply()
     while Runner.Continue() do
@@ -202,7 +244,7 @@ test("planner_floor: a level-60 search at the cap for every class stops and says
         assertTrue(sent <= bound, "the planner keeps splitting past its floor")
         reply()
     end
-    assertEqual(sent, bound, "every class, then every race of each, then stop")
+    assertEqual(sent, bound, "every race, then every class of each, then stop")
     assertEqual(#heard.done, 1)
     assertEqual(heard.done[1], true, "WHO_DONE carries floorHit")
     assertTrue(Runner.State().floorHit)
@@ -263,11 +305,11 @@ test("runner_continue_waits_for_reply", fresh(function(heard)
     assertEqual(st.found, 50)
     assertEqual(#heard.done, 0, "not done while halves are left")
     assertTrue(Runner.Continue())
-    assertEqual(server.sent[2], "1-30")
+    assertEqual(server.sent[2], "1-59", "everyone listed was 60: the rest first, then 60 alone")
     assertFalse(Runner.Continue(), "waits again")
     reply()
     assertTrue(Runner.Continue())
-    assertEqual(server.sent[3], "31-60")
+    assertEqual(server.sent[3], "60")
     reply()
     assertFalse(Runner.State().running)
     assertFalse(Runner.Continue(), "nothing left")
@@ -310,6 +352,140 @@ test("runner_reply_timeout (Review Focus 3)", fresh(function(heard)
     assertEqual(#Runner.Results(), 1)
     assertFalse(Runner.State().running, "the late reply finished the search")
     assertEqual(#server.sent, 1)
+end))
+
+-- `fn(pass, heard)` with the gap on and a clock of its own, which `pass(secs)` moves on.
+local function gapped(fn)
+    return fresh(function(heard)
+        local now = 100
+        local gap = Runner.GAP
+        Runner.GAP = 5
+        local clock = Runner.UseClock({ now = function() return now end })
+        local ok, err = pcall(fn, function(secs) now = now + secs end, heard)
+        Runner.Stop()
+        Runner.UseClock(clock)
+        Runner.GAP = gap
+        if not ok then error(err, 0) end
+    end)
+end
+
+test("runner_gap: two /who go out five seconds apart, and never from a timer", gapped(function(pass, heard)
+    install(function(text)
+        if text == "1-60" then return rowsNamed("Lo", 50), 120 end
+        return {}
+    end)
+    assertTrue(Runner.Start("1-60"))
+    assertEqual(#server.sent, 1, "nothing sent before it: at once")
+    reply()
+    local st = Runner.State()
+    -- red under: a Continue that sends as soon as the reply is in
+    assertTrue(st.ready, "there is a next part")
+    assertEqual(st.wait, 5)
+    assertFalse(st.canContinue)
+    assertFalse(Runner.Continue(), "pressed too early: nothing sent")
+    assertEqual(#server.sent, 1)
+    pass(3.5)
+    assertEqual(Runner.State().wait, 1.5)
+    pass(1.5)
+    M.__fireTimers()
+    assertEqual(#server.sent, 1, "no timer sends one")
+    assertTrue(Runner.State().canContinue)
+    assertTrue(Runner.Continue())
+    assertEqual(#server.sent, 2)
+    reply()
+    -- a new search inside the gap is set up and waits for Continue
+    local done = #heard.done
+    assertTrue(Runner.Start("n-Zul"), "the search is taken")
+    assertEqual(#server.sent, 2, "but not sent")
+    st = Runner.State()
+    assertTrue(st.running and st.ready)
+    assertFalse(st.waiting)
+    assertEqual(st.i, 0)
+    assertEqual(st.search, 'n-"Zul"')
+    assertEqual(#heard.done, done)
+    pass(5)
+    M.__fireTimers()
+    assertEqual(#server.sent, 2, "still only a click sends it")
+    assertTrue(Runner.Continue())
+    assertEqual(server.sent[3], 'n-"Zul"')
+end))
+
+test("runner_gap_stock: the gap a player gets is five seconds", function()
+    -- red under: another figure than the one measured in the game (docs/forever-quirks.md)
+    assertEqual(T.newAddon().WhoRunner.GAP, 5)
+end)
+
+test("runner_not_complete: a part with no answer is named, also after Stop, and a retry clears it", fresh(function()
+    install(function(text)
+        if text:find("1-60", 1, true) then return rowsNamed("Lo", 50, { fullGuildName = "Silver Harbor", level = 54 }), 108 end
+        return {}
+    end)
+    assertTrue(Runner.Start('g-"Silver Harbor" 1-60'))
+    reply()
+    local st = Runner.State()
+    assertEqual(st.noAnswer, nil, "a part not sent yet has not failed")
+    assertTrue(Runner.Continue())
+    server.pending = nil
+    M.__fireTimers()
+    st = Runner.State()
+    -- red under: a state that says only that something timed out
+    assertEqual(st.noAnswer, "level 1 to 53")
+    assertEqual(st.notAsked, nil, "while it runs, the rest is still to come")
+    assertTrue(Runner.Stop())
+    st = Runner.State()
+    assertEqual(st.noAnswer, "level 1 to 53")
+    assertEqual(st.notAsked, "level 54 to 60")
+    -- answered at the second try
+    assertTrue(Runner.Start('g-"Silver Harbor" 1-60'))
+    reply()
+    assertTrue(Runner.Continue())
+    server.pending = nil
+    M.__fireTimers()
+    assertTrue(Runner.Continue())
+    reply()
+    assertEqual(Runner.State().noAnswer, nil)
+    assertTrue(Runner.Continue())
+    reply()
+    st = Runner.State()
+    assertFalse(st.running)
+    assertEqual(st.noAnswer, nil, "every part was answered")
+    assertEqual(st.notAsked, nil)
+    -- a search with one query and no answer has no part to name
+    assertTrue(Runner.Start('g-"Silver Harbor"'))
+    server.pending = nil
+    M.__fireTimers()
+    assertEqual(Runner.State().noAnswer, "")
+end))
+
+test("query_part_words: neighbors are joined, a long list is cut, a list of searches names each", function()
+    local function part(lo, hi, race, class) return { guild = "RUNT", minLevel = lo, maxLevel = hi, race = race, class = class } end
+    assertEqual(Query.PartWords({ part(1, 20), part(21, 40), part(60, 60) }, true), "level 1 to 40, level 60")
+    assertEqual(Query.PartWords({ part(60, 60, "Orc"), part(60, 60, "Troll", "Mage") }, true), "level 60 Orc, level 60 Troll Mage")
+    local many = {}
+    for i, race in ipairs({ "Orc", "Troll", "Tauren", "Undead", "Goblin" }) do many[i] = part(60, 60, race) end
+    assertEqual(Query.PartWords(many, true), "level 60 Orc, level 60 Troll, level 60 Tauren and 2 more")
+    assertEqual(Query.PartWords({ { guild = "RUNT" } }, true), "", "the whole search")
+    assertEqual(Query.PartWords({ part(45), part(nil, 20) }, true), "level 45 and up, up to level 20")
+    assertEqual(Query.PartWords({ { guild = "RUNT" }, { zone = "Durotar" } }, false), "Guild: RUNT, Zone: Durotar")
+end)
+
+test("runner_race_unlisted: a reply with a race the client's list lacks is not turned away for it", fresh(function()
+    install(function() return { row("Kim", { raceStr = "Moonfolk" }) } end)
+    assertTrue(Runner.Start({ minLevel = 60, maxLevel = 60, race = NS.Compat.Races()[1] }))
+    reply()
+    -- red under: a race word nobody can place read as another race, so the part is never answered however often it is tried
+    assertFalse(Runner.State().waiting)
+    assertEqual(#Runner.Results(), 1)
+end))
+
+test("runner_race_part: a reply of another race is not a race part's", fresh(function()
+    local races = NS.Compat.Races()
+    install(function() return { row("Kim", { raceStr = races[2] }) } end)
+    assertTrue(Runner.Start({ minLevel = 60, maxLevel = 60, race = races[1] }))
+    reply()
+    -- red under: a judge that asks for level and class alone
+    assertEqual(#Runner.Results(), 0)
+    assertTrue(Runner.State().waiting)
 end))
 
 test("runner_restores_who_routing: a settled query puts SetWhoToUi back where Blizzard keeps it (BetterWho#1)", fresh(function()

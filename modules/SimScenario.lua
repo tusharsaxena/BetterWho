@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/SimScenario.lua — the simulator's four scenarios and the world they play in (preview-mode,
+-- modules/SimScenario.lua — the simulator's five scenarios and the world they play in (preview-mode,
 -- *The in-game simulator*; BW-TESTSIM). modules/Sim.lua binds the session; this file fills
 -- NS.SimHost.SCENARIOS in place (the library reads it at call time) and registers the seam's providers.
 --
@@ -16,6 +16,8 @@ local _, NS = ...
 --   who    a search past the 50 cap with scripted replies: sixty people over every level, so the first
 --          reply is at the cap and the planner splits it; each step sends the next query (Start, then
 --          Continue) and fires the reply the server would send for the query actually sent.
+--   guild  two guilds: your own, shown whole from the guild list when it comes, then another one with /who, whose
+--          second query gets no reply, so the search ends saying which part is missing.
 --   world  a nameplate burst in a town: a crowd arrives, part of it again inside the cooldown
 --          (deduped), a target and a mouseover, a level-up that breaks the cooldown, another zone, and a capital,
 --          where nameplates are left out by default (`capture.cities`); then someone met on the way is inspected,
@@ -48,6 +50,8 @@ Host.SCENARIOS = SC
 
 Host.WHO_CROWD = 55      -- crowd people in the who scenario (sixty with the five)
 Host.WORLD_CROWD = 40    -- crowd people in the world and group scenarios
+Host.GUILD_CROWD = 60    -- crowd people in the guild scenario
+Host.OWN_GUILD = 12      -- how many of them are in the player's own guild; the rest, past the cap, in another
 Host.CAP = 50            -- rows one scripted reply lists (the server's cap, P-WHO3)
 
 -- ── the world (host fields on the session table, H-rulings C.4) ───────────────────────────────
@@ -156,6 +160,26 @@ function P.IsInGroup()
 end
 
 function P.InCombatLockdown() return false end
+
+-- The player's own guild and its list, in the scenario that has one.
+function P.UnitGuild(_, unit)
+    local w = Host.World()
+    return unit == "player" and w and w.ownGuild or nil
+end
+
+function P.GuildRosterCount()
+    local w = Host.World()
+    local n = w and w.members and #w.members or 0
+    return n, n
+end
+
+function P.GuildMember(_, i)
+    local w = Host.World()
+    local row = w and w.members and w.members[i]
+    if not row then return nil end
+    return { name = row.name, realm = row.realm, fullName = row.fullName, level = row.level, class = row.class,
+        classToken = row.classToken, zone = row.zone }
+end
 
 -- The query actually sent is the one the next reply answers.
 function P.SendWho(_, text)
@@ -389,10 +413,12 @@ function Host.Reply(rows, text)
     return { rows = out, total = total }
 end
 
---- The who scenario's people as /who rows: sixty, their levels spread evenly over every level.
+--- The who scenario's people as /who rows: sixty (or the five and `crowd` more), their levels spread evenly over
+--- every level.
+--- @param crowd number|nil
 --- @return table[]
-function Host.WhoRows()
-    local people, rows, maxLevel = TD.People(Host.WHO_CROWD), {}, NS.Compat.MaxLevel()
+function Host.WhoRows(crowd)
+    local people, rows, maxLevel = TD.People(crowd or Host.WHO_CROWD), {}, NS.Compat.MaxLevel()
     local n = #people
     for i, p in ipairs(people) do
         local w = TD.Who(p)
@@ -405,6 +431,19 @@ function Host.WhoRows()
     return rows
 end
 
+--- Fill world `w` for the guild scenario: Host.OWN_GUILD sample people in the player's own guild, the others in
+--- another one.
+--- @param w table
+function Host.FillGuilds(w)
+    w.ownGuild, w.members, w.whoRows = TD.GUILDS[1], {}, {}
+    for i, row in ipairs(Host.WhoRows(Host.GUILD_CROWD)) do
+        -- one in five, so the levels stay spread over both
+        local own = i % 5 == 0 and #w.members < Host.OWN_GUILD
+        row.guild = TD.GUILDS[own and 1 or 2]
+        table.insert(own and w.members or w.whoRows, row)
+    end
+end
+
 -- The queries the runner will send for `text` over `rows`, in order (the runner's own queue rule:
 -- each reply's parts go ahead of the rest).
 local function plan(rows, text)
@@ -414,7 +453,7 @@ local function plan(rows, text)
         local q = NS.WhoQuery.Format(spec)
         out[#out + 1] = q
         local reply = Host.Reply(rows, q)
-        local parts = NS.WhoPlanner.Split(spec, #reply.rows >= Host.CAP or reply.total > #reply.rows)
+        local parts = NS.WhoPlanner.Split(spec, #reply.rows >= Host.CAP or reply.total > #reply.rows, reply.rows)
         for i = #parts, 1, -1 do table.insert(queue, 1, parts[i]) end
     end
     return out
@@ -437,13 +476,38 @@ local function counted(fn)
         (after.deduped or 0) - (before.deduped or 0))
 end
 
+-- Send the step's query, the gap before it let pass on the session's clock. False when the runner refuses it.
+local function sendQuery(step, w)
+    w.ahead = w.ahead + NS.WhoRunner.Wait()
+    if step.first then return NS.WhoRunner.Start(step.text) end
+    return NS.WhoRunner.Continue()
+end
+
 function OPS.whoQuery(step, w)
-    local ok
-    if step.first then ok = NS.WhoRunner.Start(step.text) else ok = NS.WhoRunner.Continue() end
-    if not ok then return L["Not sent"] end
+    if not sendQuery(step, w) then return L["Not sent"] end
     w.reply = Host.Reply(w.whoRows, w.lastQuery)
     NS.Sim:Fire("WHO_LIST_UPDATE")
     return L["%d of %d listed"]:format(#w.reply.rows, w.reply.total)
+end
+
+-- A query the server leaves unanswered: the runner's own timeout says so a few seconds later.
+function OPS.whoLost(step, w)
+    return sendQuery(step, w) and L["No reply"] or L["Not sent"]
+end
+
+function OPS.whoStop()
+    NS.WhoRunner.Stop()
+    return L["%d found"]:format(NS.WhoRunner.State().found)
+end
+
+function OPS.guildAsk(step)
+    NS.WhoRunner.Start(step.text)
+    return NS.WhoRunner.State().asking and L["The list is asked for"] or L["Not sent"]
+end
+
+function OPS.guildCame()
+    NS.Sim:Fire("GUILD_ROSTER_UPDATE", false)
+    return L["%d found"]:format(NS.WhoRunner.State().found)
 end
 
 function OPS.nameplates(step, w)
@@ -585,6 +649,7 @@ end
 SC.defs.who = {
     label = L["A /who search past the 50 cap"],
     people = function() return {} end,
+    fill = function(w) w.whoRows = Host.WhoRows() end,
     timeline = function()
         local steps = {}
         for i, q in ipairs(plan(Host.WhoRows(), Host.WhoText())) do
@@ -594,6 +659,25 @@ SC.defs.who = {
                 { text = q, first = i == 1 })
         end
         return steps
+    end,
+}
+
+SC.defs.guild = {
+    label = L["Your own guild, and another one"],
+    people = function() return {} end,
+    fill = Host.FillGuilds,
+    timeline = function()
+        local own, other = NS.Guilds.WhoText(TD.GUILDS[1]), NS.Guilds.WhoText(TD.GUILDS[2])
+        return {
+            step("guildAsk", L["Search: %s"]:format(own), L["Your own guild: the game's guild list is asked for, and no /who is sent."],
+                { text = own }),
+            step("guildCame", L["The guild list comes"], L["Everyone online in your guild shows at once."]),
+            step("whoQuery", L["Search: %s"]:format(other),
+                L["Another guild needs /who: the reply is at the cap, and Continue counts down to the next one."],
+                { text = other, first = true }),
+            step("whoLost", L["A part gets no answer"], L["The next query is sent and no reply comes, so a few seconds later the line says which part is missing."]),
+            step("whoStop", L["Stop"], L["The search ends, and still says it is not complete."]),
+        }
     end,
 }
 
@@ -674,4 +758,4 @@ SC.defs.party = {
     end,
 }
 
-SC.names = { "who", "world", "group", "party" }
+SC.names = { "who", "guild", "world", "group", "party" }

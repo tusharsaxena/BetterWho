@@ -179,8 +179,10 @@ test("statistics_for: sections in order, pairs on one row, blanks left out", fre
     assertEqual(s.character[1].tip, "4,812g 37s 5c")
     -- red under: honorable kills, battlegrounds and duels among the kills of creatures
     assertEqual(texts(s.combat), "Total kills=31,770")
-    assertEqual(texts(s.pvp), "Honorable kills=289; Battlegrounds won / played=41 / 77 · 53%; Duels won / played=18 / 25 · 72%")
-    assertEqual(s.pvp[2].tip, "36 lost")
+    -- WoW Forever's window has battlegrounds and duels in sections of their own (Statistics.Sheet)
+    assertEqual(texts(s.pvp), T.forever and "Honorable kills=289"
+        or "Honorable kills=289; Battlegrounds won / played=41 / 77 · 53%; Duels won / played=18 / 25 · 72%")
+    assertEqual(s.battlegrounds.tip, "36 lost")
     assertEqual(texts(s.instances), "5-player dungeons entered=112; "
         .. (T.forever and "20-player" or "25-player") .. " raids entered=6")
     assertEqual(texts(s.secondary), "Cooking=300")
@@ -210,11 +212,14 @@ test("statistics_for: a pair with one side blank, and amounts under a gold", fre
     local s = Statistics.For(key)
     assertEqual(texts(s.character), "Total gold acquired=12s")
     -- red under: a lost streak shown as nothing at all
-    assertEqual(texts(s.pvp), "Battlegrounds won / played=0 / 5 · 0%; Duels won / played=0 / 3 · 0%")
+    if not T.forever then
+        assertEqual(texts(s.pvp), "Battlegrounds won / played=0 / 5 · 0%; Duels won / played=0 / 3 · 0%")
+    end
+    assertEqual(s.battlegrounds.text, "0 / 5 · 0%")
     Store.Attach({})
     key = put({ [840] = 4, [1541] = 75 })
     s = Statistics.For(key)
-    assertEqual(texts(s.pvp), "Battlegrounds won / played=4", "played not known: no share made up")
+    assertEqual(s.battlegrounds.label .. "=" .. s.battlegrounds.text, "Battlegrounds won / played=4", "played not known: no share made up")
     assertEqual(#s.summary, 0, "neither a battleground nor a skill is a summary line")
 end))
 
@@ -355,18 +360,27 @@ test("statistics_for: nobody, nothing read, and nothing to show", fresh(function
     assertEqual(Statistics.For(put({ [77777] = 9 })), nil)
 end))
 
-test("statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it", function()
+-- Every id `client`'s rows read, as a set, each row checked on the way: a known section, a label, no id twice.
+local function rowIds(client, rows)
     local sections = { character = true, combat = true, pvp = true, instances = true, primary = true, secondary = true }
-    for client, config in pairs(NS.STATISTICS) do
-        local seen = {}
-        for _, r in ipairs(config.rows) do
-            assertTrue(sections[r.section], client .. " " .. tostring(r.section))
-            assertTrue(type(r.label) == "string" and r.label ~= "", client .. " label")
-            for _, id in ipairs({ r.id, r.played or r.lost }) do
-                assertTrue(not seen[id], client .. " reads " .. id .. " twice")
-                seen[id] = true
-            end
+    local sheet = { reputation = true, gear = true, collection = true, duels = true, battlegrounds = true }
+    local seen = {}
+    for _, r in ipairs(rows) do
+        assertTrue(sections[r.section] or client == "forever" and sheet[r.section], client .. " " .. tostring(r.section))
+        assertTrue(type(r.label) == "string" and r.label ~= "", client .. " label")
+        local ids = { r.id, r.played or r.lost }
+        for _, c in ipairs(r.counts or {}) do ids[#ids + 1] = c.id end
+        for _, id in ipairs(ids) do
+            assertTrue(not seen[id], client .. " reads " .. id .. " twice")
+            seen[id] = true
         end
+    end
+    return seen
+end
+
+test("statistics_ids: each client's rows are whole, once each, and what a client lacks is not in it", function()
+    for client, config in pairs(NS.STATISTICS) do
+        local seen = rowIds(client, config.rows)
         for _, r in ipairs(config.pve) do
             assertTrue(r.kills and type(r.label) == "string" or r.entered ~= nil, client .. " pve row")
             assertTrue(not r.entered or seen[r.entered], client .. " shows " .. tostring(r.entered) .. " unread")
@@ -409,4 +423,136 @@ test("statistics_pve_rev: kills never asked for are not drawn as 0", fresh(funct
     Store.SetStatistics(WHO, { t = T0 + 1, values = { [98] = 10 } })
     -- red under: a 0 for someone read with a list that had no bosses
     assertEqual(#Statistics.For(key).pve, 0)
+    Store.SetStatistics(WHO, { t = T0 + 2, values = { [98] = 10 }, rev = 2 })
+    -- red under: the bosses' number compared with today's, which later figures raised
+    assertEqual(#Statistics.For(key).pve, 3, "the second list had the bosses")
+end))
+
+-- ── the window's own sections (WoW Forever) ──────────────────────────────────────────────────
+
+local NEW = { 377, 378, 529, 931, 1466, 926, 927, 342, 341, 336, 339, 338, 105, 52, 395, 586, 51, 55, 64348, 64349, 49, 53, 394,
+    393, 64176, 64179, 64352, 64350, 64351 }
+
+-- A sheet's rows as "label=text (note)".
+local function noted(list)
+    local out = {}
+    for i, r in ipairs(list) do out[i] = r.label .. "=" .. r.text .. (r.note and " (" .. r.note .. ")" or "") end
+    return table.concat(out, "; ")
+end
+
+local function side(faction)
+    local who = {}
+    for k, v in pairs(WHO) do who[k] = v end
+    who.faction = faction
+    return who
+end
+
+test("statistics_ids: WoW Forever alone reads the new figures, each id once", function()
+    local function has(client)
+        local seen = {}
+        for _, id in ipairs(Statistics.IDs(NS.STATISTICS[client])) do
+            assertTrue(not seen[id], client .. " asks for " .. id .. " twice")
+            seen[id] = true
+        end
+        return seen
+    end
+    local forever, retail = has("forever"), has("retail")
+    for _, id in ipairs(NEW) do
+        -- red under: an id left off the list, or asked of Retail (its own set is issue #7)
+        assertTrue(forever[id], "forever " .. id)
+        assertTrue(not retail[id], "retail " .. id)
+    end
+    for _, id in ipairs({ 840, 839, 319, 320 }) do assertTrue(forever[id] and retail[id], "both " .. id) end
+    assertEqual(NS.STATISTICS_REV, 3, "those read before are read once more")
+end)
+
+test("statistics_sheet: reputation, gear and collection, the factions of the player's own side", fresh(function()
+    local values = { [377] = 2, [378] = 5, [529] = 9, [931] = 20, [1466] = 2, [926] = 7, [927] = 4, [342] = 1023, [341] = 11,
+        [339] = 4, [338] = 7 }
+    local key = put(values, T0, side("Alliance"))
+    if not T.forever then return assertEqual(Statistics.Sheet(key), nil) end
+    local s = Statistics.Sheet(key)
+    assertEqual(s.met, "20 factions met")
+    -- red under: the other side's factions, or both sides'
+    assertEqual(noted(s.reputation), "Exalted=2; Revered or higher=5; Honored or higher=9; Alliance factions at Exalted=2")
+    assertEqual(s.reputation[2].share, 0.25)
+    assertEqual(s.reputation[4].share, nil, "a figure of its own, no part of those met")
+    -- red under: a figure that was asked for and is none left out
+    assertEqual(noted(s.gear), "Epic items worn=4; Epic items acquired=1,023; Epic items looted=11; Legendary items acquired=0")
+    assertEqual(noted(s.collection), "Mounts=4; Vanity pets=7")
+    Store.Attach({})
+    s = Statistics.Sheet(put(values, T0, side("Horde")))
+    assertEqual(s.reputation[4].label .. s.reputation[4].text, "Horde factions at Exalted7")
+end))
+
+test("statistics_sheet: nobody met and more at a standing than met are no share", fresh(function()
+    if not T.forever then return end
+    -- red under: a division by none, or a bar longer than its track
+    assertEqual(Statistics.Sheet(put({ [98] = 1 })).reputation[1].share, nil)
+    assertEqual(Statistics.Sheet(put({ [529] = 9, [931] = 4 })).reputation[3].share, 1)
+    assertEqual(Statistics.Sheet(put({ [931] = 1 })).met, "1 faction met")
+end))
+
+test("statistics_sheet: won and lost with their share and what else was counted", fresh(function()
+    if not T.forever then return end
+    local s = Statistics.Sheet(put({ [319] = 10, [320] = 1, [840] = 17, [839] = 26, [105] = 8, [52] = 10, [395] = 12, [586] = 3,
+        [51] = 5, [55] = 8, [64348] = 21, [64349] = 9, [49] = 3, [53] = 5, [394] = 1, [393] = 2,
+        [64176] = 1, [64179] = 3, [64352] = 1, [64350] = 6, [64351] = 1 }))
+    assertEqual(noted(s.duels), "Duels=10 won · 1 lost · 91%")
+    assertEqual(noted(s.battlegrounds), "All battlegrounds=17 won · 9 lost · 65%; "
+        .. "Warsong Gulch=8 won · 2 lost · 80% (12 flags captured · 3 returned); "
+        .. "Arathi Basin=5 won · 3 lost · 63% (21 bases assaulted · 9 defended); "
+        .. "Alterac Valley=3 won · 2 lost · 60% (1 tower captured · 2 defended); "
+        .. "Darkspear Islands=1 won · 2 lost · 33% (1 flag captured · 6 bases assaulted · 1 defended)")
+    assertEqual(s.battlegrounds[2].share, 0.8)
+end))
+
+test("statistics_sheet: never played is 0 won and 0 lost with no percentage, and never read is not 0", fresh(function()
+    if not T.forever then return end
+    local key = put({ [98] = 10 })
+    local s = Statistics.Sheet(key)
+    -- red under: a battleground never played left out, or 0 of 0 as a percentage
+    assertEqual(noted(s.duels) .. "; " .. noted(s.battlegrounds), "Duels=0 won · 0 lost; All battlegrounds=0 won · 0 lost; "
+        .. "Warsong Gulch=0 won · 0 lost; Arathi Basin=0 won · 0 lost; Alterac Valley=0 won · 0 lost; "
+        .. "Darkspear Islands=0 won · 0 lost")
+    assertEqual(s.duels[1].share, 0)
+    -- a read by the list before these figures
+    Store.Attach({})
+    Store.SetInspect(WHO, { t = T0, ilvl = 60 })
+    key = Store.SetStatistics(WHO, { t = T0, values = { [98] = 10, [840] = 2, [839] = 4 }, rev = 2 })
+    s = Statistics.Sheet(key)
+    -- red under: a 0 made up for someone nobody asked about
+    assertEqual(noted(s.battlegrounds), "All battlegrounds=2 won · 2 lost · 50%; Warsong Gulch=not known; "
+        .. "Arathi Basin=not known; Alterac Valley=not known; Darkspear Islands=not known")
+    assertEqual(noted(s.duels), "Duels=0 won · 0 lost", "asked for from the first list on")
+    assertEqual(noted(s.gear), "Epic items worn=not known; Epic items acquired=not known; Epic items looted=not known; "
+        .. "Legendary items acquired=not known")
+    assertEqual(s.met, nil)
+    assertTrue(s.gear[1].muted and s.battlegrounds[2].share == nil)
+    -- played not answered: the won ones alone, never a loss below none
+    Store.Attach({})
+    assertEqual(noted({ Statistics.Sheet(put({ [840] = 4 })).battlegrounds[1] }), "All battlegrounds=4 won")
+    assertEqual(Statistics.Sheet("nobody"), nil)
+end))
+
+test("statistics_cards: the new figures reach neither the cards' summary nor PvE", fresh(function()
+    local values = { [98] = 10 }
+    for i, id in ipairs(NEW) do values[id] = 1000 + i end
+    values[840], values[839] = 17, 26
+    local with = Statistics.For(put(values))
+    Store.Attach({})
+    local without = Statistics.For(put({ [98] = 10, [840] = 17, [839] = 26 }))
+    -- red under: a new figure on a card
+    for _, id in ipairs({ "summary", "pve", "pvp", "character", "combat", "instances", "primary", "secondary" }) do
+        assertEqual(texts(with[id]), texts(without[id]), id)
+    end
+    assertEqual(#with.bosses, 0, "nor among the bosses")
+    assertEqual(with.battlegrounds.label .. "=" .. with.battlegrounds.text, "Battlegrounds won / played=17 / 26 · 65%")
+end))
+
+test("statistics_for: someone known by the window's own figures alone still has the window", fresh(function()
+    local key = put({ [339] = 4 })
+    -- red under: no way to the only figures there are
+    assertEqual(NS.CardData.Statistics(key) ~= nil, T.forever)
+    assertEqual(NS.CardData.Statistics(put({ [840] = 4 }, T0 + 1)) ~= nil, true)
 end))

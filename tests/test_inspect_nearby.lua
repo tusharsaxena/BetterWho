@@ -35,6 +35,10 @@ local function fresh(fn)
         Inspect.Reset()
         NS.addon:CancelAllTimers()
         local clock = 100
+        -- no statistics owed: whether they are hangs on what an earlier suite asked this player for, so these
+        -- cases would pass or fail with the order of the suites
+        local missing = NS.InspectStats.Missing
+        NS.InspectStats.Missing = function() return false end
         local real = { now = Inspect.now, stamp = Inspect.stamp, cnow = Capture.now, combat = M.InCombatLockdown }
         Inspect.now = function() return clock end
         Inspect.stamp = function() return T0 + clock end
@@ -51,6 +55,7 @@ local function fresh(fn)
         NS.PageRows.ApplyCache()
         M.__inspect, ctx.zone = {}, zone
         Inspect.now, Inspect.stamp, Capture.now, M.InCombatLockdown = real.now, real.stamp, real.cnow, real.combat
+        NS.InspectStats.Missing = missing
         Inspect.Reset()
         Store.Attach(before)
         if not ok then error(err, 0) end

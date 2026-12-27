@@ -190,6 +190,20 @@ test("ui_list_row_pixel: the picked row's four edges are one screen pixel at any
     if not ok then error(err, 0) end
 end)
 
+test("ui_rule_scale: a new window scale sizes every section line again, with no repaint of its own", function()
+    local host, real = M.CreateFrame("Frame", nil, M.UIParent), M.PixelUtil
+    local rule = NS.UI.Rule(host)
+    host.GetEffectiveScale = function() return 0.8 end
+    M.PixelUtil = { GetPixelToUIUnitFactor = function() return 768 / 1440 end }
+    NS.Window.Show()
+    local ok, err = pcall(NS.Window.ApplySettings)
+    M.PixelUtil = real
+    NS.Window.Hide()
+    if not ok then error(err, 0) end
+    -- red under: a line sized once, 1 pixel or 2 after the scale slider moved
+    assertEqual(rule:GetHeight(), 768 / 1440 / 0.8)
+end)
+
 test("ui_picktext: an empty pane's line is centered and muted", function()
     local fs = NS.UI.PickText(M.CreateFrame("Frame", nil, M.UIParent), "Pick a guild")
     assertEqual(fs:GetText(), "Pick a guild")

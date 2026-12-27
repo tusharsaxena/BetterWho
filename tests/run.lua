@@ -25,6 +25,9 @@ NS.addon:OnInitialize()
 -- The first-run skin picker previews through test mode; the suites that want it open it themselves.
 NS.db.profile.skin.pickerSeen = true
 NS.HideSkinPicker()
+-- The suites' clock stands still and their /who server answers at once, so the gap between two sends is off in the
+-- shared instance. The cases about it put it on (test_who, test_searchtab, test_sim).
+NS.WhoRunner.GAP = 0
 
 -- The live halves the surface-parity cases compare each degradation stub against.
 Kit.setSurfaceSource{
@@ -204,6 +207,7 @@ Kit.run{
         "test_statistics",
         "test_talents",
         "test_who",
+        "test_guildroster",
         "test_whohook",
         "test_hooks",
         "test_slash",

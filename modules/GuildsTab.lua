@@ -295,7 +295,8 @@ function GT.SetRecruitFilter(field, value)
     changed()
 end
 
---- Run /who all of `guild` on the Search tab. MUST run from a click.
+--- Run /who all of `guild` on the Search tab (one's own guild comes from the guild list instead, modules/WhoRunner.lua).
+--- MUST run from a click.
 --- @param guild string
 --- @return boolean sent
 function GT.WhoAllOf(guild)
@@ -945,11 +946,9 @@ local function sectionTitle(host, label, anchor, y)
     local fs = text(host, "GameFontNormalSmall", "text.heading")
     fs:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, y)
     fs:SetText(label)
-    local rule = host:CreateTexture(nil, "ARTWORK")
-    rule:SetHeight(1)
+    local rule = NS.UI.Rule(host)
     rule:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -2)
     rule:SetPoint("RIGHT", host, "RIGHT", -PAD, 0)
-    NS.Skin.Divider(rule, { token = "tab.rule" })
     return fs
 end
 

@@ -363,6 +363,7 @@ local function opacity() return NS.GetSetting("alpha") or 1 end
 -- follow it). The opacity is the fader's resting alpha.
 local function applyLook()
     frame:SetScale(NS.GetSetting("scale") or 1)
+    NS.UI.FitRules()
     if frame.fader then frame.fader:SetRestingAlpha(opacity()) else frame:SetAlpha(opacity()) end
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)

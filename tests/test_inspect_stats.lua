@@ -453,6 +453,35 @@ test("inspect_stats: the boss kills are asked for by id, on Retail listed once, 
     if not ok then error(err, 0) end
 end))
 
+test("inspect_stats: the whole list is asked once each, no more than a step's worth a frame, in three frames at most", fresh(function()
+    local statistics = { [588] = "289", [840] = "17", [839] = "26", [105] = "8", [931] = "20" }
+    M.__units.target = unitRow{ statistics = statistics }
+    local real, asked, frame, most = M.GetComparisonStatistic, {}, 0, 0
+    M.GetComparisonStatistic = function(id)
+        asked[id], frame = (asked[id] or 0) + 1, frame + 1
+        return real(id)
+    end
+    local frames = 0
+    local ok, err = pcall(function()
+        inspect()
+        M.__fireTimers()
+        answer(A)
+        repeat
+            frames, most, frame = frames + 1, math.max(most, frame), 0
+            M.__fireTimers()
+        until statsOf() or frames > 10
+        most = math.max(most, frame)
+        for _, id in ipairs(NS.Statistics.IDs()) do assertEqual(asked[id], 1, "statistic " .. id) end
+        -- red under: a figure of the window's own sections never asked for, or the longer list read in one frame
+        assertTrue(most <= IS.STEP and frames <= 3, most .. " a frame, " .. frames .. " frames")
+        assertEqual(statsOf().values[105], T.forever and 8 or nil)
+        assertEqual(statsOf().values[931], T.forever and 20 or nil)
+        assertEqual(statsOf().rev, 3)
+    end)
+    M.GetComparisonStatistic = real
+    if not ok then error(err, 0) end
+end))
+
 test("inspect_stats: a takeover in the middle of the read stores none of it", fresh(function()
     M.__units.target = unitRow()
     IS.STEP = 5

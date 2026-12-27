@@ -251,10 +251,10 @@ test("popup_place_offscreen: a place off a now smaller screen opens on screen", 
         return at
     end
     local at = open(1000, 800, 1)
-    assertEqual(at[4], 1000 - P.WIDTH, "its right edge on the screen's")
+    assertEqual(at[4], 1000 - P.WIDE, "its right edge on the screen's")
     assertEqual(at[5], 800, "its top on the screen's")
-    at = open(1000, 800, 2)
-    assertEqual(at[4], 500 - P.WIDTH, "the offsets count in the popup's own scale")
+    at = open(1200, 800, 2)
+    assertEqual(at[4], 600 - P.WIDE, "the offsets count in the popup's own scale")
     assertEqual(at[5], 400)
     NS.db.profile.popup.point = { "TOPLEFT", "BOTTOMLEFT", -900, 4 }
     at = open(1000, 800, 1)
@@ -401,15 +401,15 @@ test("popup_same_sections: both cards show the same sections, in the same order 
             rawset(sec, "SetPoint", nil)
             if sec:IsShown() then out[#out + 1] = { id = id, y = sec.top } end
         end
-        table.sort(out, function(a, b) return a.y > b.y end)
+        table.sort(out, function(a, b) return a.y > b.y or a.y == b.y and a.id < b.id end)
         for i, e in ipairs(out) do out[i] = e.id end
         return table.concat(out, ",")
     end
     local f = Popup.Frame()
     assertEqual(order(NS.Window.Frame().cardHost.card), "gear,talents,pvp,whereabouts,interactions,note,actions")
-    local two = order(f)   -- talents and PvP start side by side
-    assertTrue(two == "gear,talents,pvp,whereabouts,interactions,note,actions" or #two == #order(
-        NS.Window.Frame().cardHost.card) and two:match("^gear,.*talents.*whereabouts.*,note,actions$") ~= nil, two)
+    -- two abreast: the ones that start together in either order, by name here
+    -- red under: the full card without the blocks nothing is known for
+    assertEqual(order(f), "gear,statistics,talents,professions,pve,pvp,interactions,whereabouts,note,actions")
     assertEqual(f.header.line:GetText():find("(31/20/0)", 1, true) ~= nil, T.forever == true)
     assertEqual(f.sections.talents.rows[1].name:GetText(), "Arms")
 end))

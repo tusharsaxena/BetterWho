@@ -16,6 +16,10 @@ local addonName, NS = ...
 -- THE CHECKBOX is a row: a box and its label, no backdrop and no edge round them, the whole row
 -- taking the click. It paints the state it is handed (`:SetChecked(on)`); the click does not turn it.
 --
+-- A SECTION'S LINE (UI.Rule) is one screen pixel high at any scale and wherever it stands: it is sized in pixels,
+-- as it is made, shown and fitted (UI.FitRule), and drawn on the pixel grid, so it is never cut over two rows of them.
+-- A talent's or a profession's bar is held to whole pixels the same way (UI.KeepPixels).
+--
 -- THE TITLE BAR of a small window (the full card, the windows over the cards, the party summary) is made here
 -- too: the bar it is dragged by, its title, its marks and the mode strips under it.
 --
@@ -198,6 +202,46 @@ function UI.ListRow(row, state)
         row.pickMark:SetShown(on)
         row.pickGround:SetShown(on)
     end
+end
+
+--- `units` as the nearest whole number of screen pixels on `frame`, one at least, in its units.
+--- @param frame table
+--- @param units number
+--- @return number
+function UI.WholePixels(frame, units)
+    local px = NS.PixelSize(frame, 1)
+    return math.max(1, math.floor(units / px + 0.5)) * px
+end
+
+local rules = setmetatable({}, { __mode = "k" })   -- each texture of UI.KeepPixels -> its height in units
+
+--- Size a texture of UI.KeepPixels' (a UI.Rule line, a bar) for the scale its frame has now.
+--- @param rule table
+function UI.FitRule(rule) rule:SetHeight(UI.WholePixels(rule:GetParent(), rules[rule])) end
+
+--- Every line and bar for a scale that was just changed under them.
+function UI.FitRules() for rule in pairs(rules) do UI.FitRule(rule) end end
+
+--- Keep `tex`, on `host`, `units` high in whole screen pixels (one for 0), now, at each show and at UI.FitRules: a
+--- window over the cards is painted before it takes its scale.
+--- @param host table
+--- @param tex table
+--- @param units number
+function UI.KeepPixels(host, tex, units)
+    tex:SetSnapToPixelGrid(true)
+    rules[tex] = units
+    UI.FitRule(tex)
+    host:HookScript("OnShow", function() UI.FitRule(tex) end)
+end
+
+--- The line under a section's title on `host`, for the caller to anchor by its top.
+--- @param host table
+--- @return table
+function UI.Rule(host)
+    local rule = host:CreateTexture(nil, "ARTWORK")
+    NS.Skin.Divider(rule, { token = "tab.rule" })
+    UI.KeepPixels(host, rule, 0)
+    return rule
 end
 
 local function titleMarks(f, bar, opts)

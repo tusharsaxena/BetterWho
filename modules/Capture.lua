@@ -6,7 +6,7 @@ local _, NS = ...
 -- THE SOURCES. NAME_PLATE_UNIT_ADDED (players only), PLAYER_TARGET_CHANGED, UPDATE_MOUSEOVER_UNIT,
 -- GROUP_ROSTER_UPDATE (each member, one pass a second after a burst settles) and INSPECT_READY (the
 -- unit holding the inspected GUID) arrive through NS.FEATURE_EVENTS; WHO_LIST_UPDATE belongs to the
--- /who runner, which hands each row to Capture.FromWho. Everywhere, instances included (owner).
+-- /who runner, which hands each row to Capture.FromWho, and each member online of a guild list searched the same way. Everywhere, instances included (owner).
 -- A unit source records the player's zone and sub-zone, so a unit out of sight (a group member in
 -- another zone) is skipped rather than placed where the player stands.
 --

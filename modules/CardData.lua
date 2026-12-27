@@ -34,7 +34,8 @@ local _, NS = ...
 -- specialization does on Retail.
 --
 -- STATISTICS, PVE AND PROFESSIONS are NS.Statistics.For's. The `rows` of the first two are its `summary` and `pve`,
--- { { label, text, tip } }; both have See all, so with PvE there and no summary line Statistics is left out.
+-- { { label, text, tip } }. Statistics has See all, the only way to the statistics window, so it is there whenever
+-- anything was read, its `rows` empty with no summary line.
 -- Professions' are { { key, value, tip = } }, Primary and Secondary, each on one line ("Mining 300 · Blacksmithing 285")
 -- and only where there is one; the tip has a profession on each line.
 --
@@ -402,6 +403,7 @@ end
 function CD.Statistics(key)
     local read = NS.Statistics.For(key)
     if not read then return nil end
+    if read.sheet then return read end
     for _, id in ipairs({ "summary", "character", "combat", "pvp", "instances", "primary", "secondary", "bosses" }) do
         if read[id] and #read[id] > 0 then return read end
     end
@@ -411,9 +413,9 @@ end
 -- The statistics' and the PvE section, nil for one with nothing to say.
 local function statistics(read, age)
     if not read then return nil end
-    local summary, rows = read.summary or {}, read.pve or {}
-    local pve = #rows > 0 and { id = "pve", rows = rows, age = age } or nil
-    return (#summary > 0 or not pve) and { id = "statistics", rows = summary, age = age } or nil, pve
+    local rows = read.pve or {}
+    return { id = "statistics", rows = read.summary or {}, age = age },
+        #rows > 0 and { id = "pve", rows = rows, age = age } or nil
 end
 
 -- One profession as a bar's row (CardView.PaintBars): "135 / 300" with its rank, or the number alone where the client
@@ -423,11 +425,15 @@ local function skillRow(r)
     local value = highest and ("%d / %d"):format(r.n, highest) or r.text
     local tip = rank and L["%s: %s"]:format(r.label, rank .. " · " .. value) or L["%s: %s"]:format(r.label, value)
     return { name = r.label, note = rank, value = value, icon = r.icon, tip = r.tip and tip .. "\n" .. r.tip or tip,
-        share = highest and math.min(1, r.n / highest), marks = highest and NS.Statistics.RankEnds() }
+        share = highest and math.min(1, r.n / highest) }
 end
 
--- The professions learned, the primary ones first; one never learned has no figure, so it has no row.
-local function professions(read, age)
+--- The professions section of `read` (NS.Statistics.For's answer), the primary ones first, or nil with none: one never
+--- learned has no figure, so it has no row. The statistics window draws it too.
+--- @param read table|nil
+--- @param age string|nil
+--- @return table|nil
+function CD.Professions(read, age)
     local rows = {}
     for _, list in ipairs({ read and read.primary or {}, read and read.secondary or {} }) do
         for _, r in ipairs(list) do rows[#rows + 1] = skillRow(r) end
@@ -619,7 +625,8 @@ end
 --- The card for `key` (see the header): { key, known, stranger, verdict = { name, realm, classToken,
 --- titled, line, guild, guildRank, faction, tags = {{ kind, tone, text, tip, index }} }, stats = { seen, last, known, ilvl },
 --- sections = {{ id, ... }} }. Every section in `sections` has data; `verdict`, `note` and `actions` are
---- always there. `known`: the store has a record; `stranger`: nothing on it but a note, or no record.
+--- always there. `known`: the store has a record; `stranger`: nothing on it but a note, or no record; `inspected`:
+--- an inspect of them is stored.
 --- @param key string
 --- @return table
 function CD.Build(key)
@@ -627,15 +634,15 @@ function CD.Build(key)
     local p = NS.Store.Person(key)
     local rio = raiderIO(p)
     local v = verdict(key, p, rio, now)
-    local m = { key = key, known = p ~= nil, stranger = v.stranger == true, verdict = v, stats = stats(key, p, now),
-        sections = {} }
+    local m = { key = key, known = p ~= nil, stranger = v.stranger == true, inspected = p ~= nil and p.inspect ~= nil,
+        verdict = v, stats = stats(key, p, now), sections = {} }
     local list = m.sections
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = gear(p, now)
     list[#list + 1] = talents(key, p, now)
     local read = p and CD.Statistics(key)
     local age = read and p.inspect and olderAge(p.inspect, read.t, now) or nil
-    list[#list + 1] = professions(read, age)
+    list[#list + 1] = CD.Professions(read, age)
     local figures, pve = statistics(read, age)
     list[#list + 1] = figures
     list[#list + 1] = pve

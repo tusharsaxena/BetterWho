@@ -49,7 +49,7 @@ test("compat: the simulator wraps every member that is not a fact of the install
         "IsInspectFrameShown", "InventoryItemLink", "InventoryItemID", "RequestItemData", "InspectItemLevel", "InspectSpecID", "InspectTalents",
         "InspectTrees", "InspectPvP", "HasInspectPvP", "InspectTalentSource", "InspectNode", "StartComparison",
         "ClearComparison", "ComparisonStatistic", "IsAchievementWindowShown", "UnitTitle", "UnitGuild", "UnitFaction", "MythicPlusRating",
-        "DefaultWhoQuery" }) do
+        "DefaultWhoQuery", "RequestGuildRoster", "GuildRosterCount", "GuildMember" }) do
         assertTrue(wrapped[k], k .. " is wrapped by the seam")
     end
     for _, k in ipairs({ "IsForever", "ClientKey", "UnitCharacterName", "PlayerClass", "IsSecret", "Classes", "ClassName",

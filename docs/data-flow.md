@@ -55,6 +55,7 @@
 | `PLAYER_LOGOUT` | `addon:OnPartyLogout` | Stamps the saved group, so the next session can tell an old one |
 | `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`); otherwise one comparison |
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
+| `GUILD_ROSTER_UPDATE` | `addon:OnGuildRosterUpdate` | The guild list came: taken when a search for one's own guild waits for it (`modules/WhoRunner.lua`); otherwise one clock read |
 | `ADDON_LOADED` | `addon:OnWhoHookAddonLoaded` | Blizzard's Who list loaded after login is hooked once it is there (`modules/WhoHook.lua`) |
 | `ADDON_LOADED` | `addon:OnHooksAddonLoaded` | The Group Finder's applicant painter loaded after login is hooked once it is there (`modules/Hooks.lua`, Retail); shares the event with the row above through the dispatcher |
 | `CHAT_MSG_SYSTEM` | `addon:OnHooksSystemMessage` | For a few seconds after a shift-click, the clicked name's `/who` result line printed in chat is read (`NS.WhoHook.ParseLine`) and recorded (`modules/Hooks.lua`); otherwise one comparison |
@@ -262,7 +263,7 @@ queues the player, a raid's worth at most (`IS.QUEUE_CAP`, 40), unless their fig
 delay*. One asked for by hand goes before the others, is never pushed out and has no limit on the wait; the others wait
 five minutes at most (`IS.KEEP`). One comparison
 runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then `INSPECT_ACHIEVEMENT_READY`
-naming that GUID, while the unit still holds it. The figures are then read 40 a frame, each text turned into a number
+naming that GUID, while the unit still holds it. The figures are then read 40 a frame (WoW Forever's list takes three frames), each text turned into a number
 (`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
 (`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are a fixed list on
 WoW Forever (`defaults/Statistics.lua`), where the client can mark one hidden, likely until your own character has the kill (not proven). On Retail they are listed from the client's
@@ -282,11 +283,16 @@ sends the first query with `NS.Compat.SendWho(NS.WhoQuery.Format(spec))`, arming
 `WhoRunner.TIMEOUT` (5 s) timer. `WHO_LIST_UPDATE` reads the rows (`NS.Compat.WhoCount`,
 `NS.Compat.WhoInfo`), hands each to `NS.Capture.FromWho` and merges it into the results by
 `NS.Store.Key`. A reply at the cap (50 rows, or a total above the rows shown) goes to
-`NS.WhoPlanner.Split`: a level range is bisected, a single level split by class, then by race, and
-one level with a class and a race is the floor (`floorHit`). The parts go to the head of the queue;
-`NS.WhoRunner.Continue` (the Continue button, a click) sends the next once the reply is in. No reply
-within the timeout puts the query back, enables Continue and says so in chat; a late reply before
-Continue still counts. Once a query is settled (its reply taken, its timeout, Stop, Clear) the runner
+`NS.WhoPlanner.Split` with its rows: a level range is cut where the reply's own levels divide most evenly, a
+single level split by race, then by class, and one level with a class and a race is the floor (`floorHit`). A race in
+the reply that the client's list lacks means class first, and that race is asked for by name after it. The parts go to
+the head of the queue; `NS.WhoRunner.Continue` (the Continue button, a click) sends the next once the reply is in and
+`WhoRunner.GAP` (5 s) has passed since the last send. A search started inside the gap is set up, noted under Recent
+and not sent: it waits for Continue too. The Search tab counts the seconds down (`State().wait`) with one timer that
+lives only while there is something to count and the tab shows; no timer ever sends. No reply
+within the timeout puts the query back, offers it again as **Try again** and says so in chat; a late reply before
+that still counts. `State().noAnswer` names the part without an answer, after Stop and the stand-down too, and `State().notAsked` the
+parts never sent; a search whose parts were all answered has neither. Once a query is settled (its reply taken, its timeout, Stop, Clear) the runner
 puts the routing back where Blizzard keeps it (`NS.Compat.RestoreWhoToUi`: on the list while Blizzard's Who
 list shows, in chat otherwise; BetterWho#1). The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULTS` and
 `WHO_DONE(floorHit)`; the Search tab (`modules/SearchTab.lua`) hears all three and repaints its progress
@@ -294,8 +300,19 @@ line, its Continue and Stop buttons and its list, read from `NS.WhoRunner.State`
 `NS.WhoRunner.Results` (filtered, sorted and grouped there, never sent again). Seen and Info come from the
 store: *new* is someone with no note, stars, tag of your own or group first seen after the search began. **Clear** drops the search,
 even one waiting for a reply, its results and its filters, and shows the start page. A reply that cannot be the waiting query's (a row outside its levels, or of
-another class when it names one) counts as one no search asked for. A reply no search asked for (Blizzard's Who list, another addon) is recorded
-as sightings and never merged. The stand-down drops the search and keeps its results.
+another class or race when it names one) counts as one no search asked for. A reply no search asked for (Blizzard's Who list, another addon) is recorded
+as sightings and never merged. The stand-down drops the search and keeps its results and what was missing.
+
+### One's own guild
+
+A search whose every query names the player's own guild by its whole name, with at most levels or a class besides
+(`NS.GuildRoster.Covers`), sends no `/who`. The runner asks for the guild list (`NS.Compat.RequestGuildRoster`) and
+waits up to the reply timeout for `GUILD_ROSTER_UPDATE`; a list updated in the last 10 seconds
+(`WhoRunner.ROSTER_FRESH`) is taken on the next frame, since the client asks the server no sooner. `NS.GuildRoster.Read` answers every
+member online, and each goes to `NS.Capture.FromWho` as a `/who` row does (source `who`, the same settings), the race and sex from
+the history where it knows them. An update whose argument says the client may ask again is asked for again, and is
+taken at the timeout when no other followed. No list, or one with a member that cannot be read, ends in
+`State().lost`: the green button then sends the same search as a `/who`. The player's *show offline* choice is never touched.
 
 ## The /who hooks
 
@@ -384,8 +401,11 @@ two do not fit. Under the guild stand five stars (`NS.Stars`, `core/Stars.lua`):
 kept from an older inspect than the gear (`treesT`, `pvp.t`); the M+ tag from
 Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
-whereabouts, the note) and `modules/CardSections.lua` stacks them: one column (`CS.ORDER`) in the window card and in a full card
-with little to show, two (`CS.COLUMNS`) in a full card with something for both (`CS.IsWide`); a new section goes in both lists. In one column: the gear, the
+whereabouts, the note) and `modules/CardSections.lua` stacks them: one column (`CS.ORDER`) in the window card and in a stranger's
+full card, rows of two blocks (`CS.ROWS`) in everyone else's (`CS.IsWide`): Talents beside Statistics, Professions beside PvE
+over PvP, Whereabouts beside Interactions, both starting level. For an inspected player each block keeps its place, at least as high as
+the most it usually holds, and says so when nothing is known; more than that moves the next row down. Before an inspect the
+blocks with nothing are left out and their rows close up. A new section goes in both lists. In one column: the gear, the
 talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open in History among the actions. Both write only through the store's setters
@@ -396,7 +416,8 @@ or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, In
 friend and Ignore go through `NS.Compat` and store nothing.
 
 **See all** and **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
-`modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. Each reads the same model whole,
+`modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. The statistics window
+adds `NS.Statistics.Sheet`, what no card shows: WoW Forever's reputation, gear, collection, duels and battlegrounds. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).
 
@@ -463,7 +484,7 @@ so a filter or a contacted mark repaints without a new tally; each `NS.MSG.PERSO
 tally stale and, while the tab is on show, times one re-read two seconds on. Whisper and Guild invite
 write the person's contacted mark through `NS.Store.MarkContacted`; Whisper hands the chat box the
 recruit message (`profile.recruit.message`) and sends nothing. **/who all of <guild> ›** hands the Search
-tab a `g-"<guild>"` search (`NS.SearchTab.Submit`, the `/who` runner). Leaving the tab drops the selected
+tab a `g-"<guild>"` search (`NS.SearchTab.Submit`, the `/who` runner; one's own guild comes from the guild list). Leaving the tab drops the selected
 guild.
 
 ## The start page and the saved searches

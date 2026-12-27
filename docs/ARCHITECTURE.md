@@ -13,7 +13,7 @@ and recent searches), Guilds, History and Insights. Around them: the settings (G
 pages), the slash commands, the launcher, test mode with its sample world, the simulator's four
 scenarios and the diagnostics report.
 
-It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.144.0, vendored
+It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.145.0, vendored
 whole into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a
 degradation stub (library-stack-§7). One codebase and one TOC serve both clients
 (`## Interface: 120107, 16001`); every client difference goes through `core/Compat.lua` (clients-§3,
@@ -40,7 +40,7 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   window or a notice (`modules/PartySummary.lua`).
 - **The unit tooltip:** the lines under the game's own (`modules/UnitTip.lua`).
 - **`/who`:** the query and the split planner (`modules/WhoQuery.lua`), the runner
-  (`modules/WhoRunner.lua`) and the hooks on the game's own `/who` (`modules/WhoHook.lua`).
+  (`modules/WhoRunner.lua`), one's own guild from the guild list (`modules/GuildRoster.lua`) and the hooks on the game's own `/who` (`modules/WhoHook.lua`).
 - **The window:** the shell (`modules/Window.lua`), its tabs and two panes (`modules/MainWindow.lua`,
   `modules/SplitPane.lua`).
 - **Search:** the tab (`modules/SearchTab.lua`), its start page (`modules/SearchStart.lua`), the *Build a
@@ -103,7 +103,7 @@ sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMO
 `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`, `PLAYER_REGEN_ENABLED`); what sets off an automatic inspect, in
 `modules/InspectWhen.lua` (`PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `PLAYER_REGEN_ENABLED`, `READY_CHECK`,
 `ENCOUNTER_END`, `BOSS_KILL`, the three run-complete events, `TRADE_SHOW`, `DUEL_REQUESTED`); the statistics read in `modules/InspectStats.lua`
-(`INSPECT_ACHIEVEMENT_READY`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE`; `ADDON_LOADED`
+(`INSPECT_ACHIEVEMENT_READY`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE` and `GUILD_ROSTER_UPDATE` (one's own guild); `ADDON_LOADED`
 for Blizzard's Who list (`modules/WhoHook.lua`) and the Group Finder's applicant painter
 (`modules/Hooks.lua`); and `CHAT_MSG_SYSTEM` again, the shift-click's `/who` line read for a few seconds
 (`modules/Hooks.lua`). The stand-down drops them and the stand-up re-registers them

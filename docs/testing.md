@@ -12,7 +12,7 @@ Better Who ships on Retail and WoW Forever, so **both profiles are the commit ga
 each run must end with 0 failed. Long runs go through the bounded runner,
 `~/.claude/dev-copilot/bin/ka0s-bounded lua tests/run.lua`.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.144.0; never edited: a
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.145.0; never edited: a
 kit problem is fixed upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s
 files and the TOC's files into one shared mocked environment (over `tests/wow_mock.lua`, a thin
 extender of the kit's base mock), runs `OnInitialize`, and declares every suite: the addon's own under
@@ -45,13 +45,14 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_inspect_nearby` | whose talents and PvP figures a read may take, the wait for the honor event, the nearby pass behind the queue and its cap, its O(1) handler |
 | `test_inspect_when` | what sets off an automatic inspect, the looks for members and a target out of range and their end, a raid in a city staying cheap, a request by hand going first |
 | `test_inspect_stats` | the statistics read: one comparison at a time and whose answer it is, a takeover, the achievement window, combat, the timeout, the boss list on each client, someone read before it had them, secret answers, the stand-down |
-| `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the professions, the PvE rows, the sections and the boss kills by kind and level, each client's list |
+| `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the professions, the PvE rows, the sections and the boss kills by kind and level, the window's own sections with none, 0 and not known, each client's list |
 | `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |
 | `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
 | `test_storesides` | the one-time clean-up of the other faction's players: who goes, alts of either side, once a character, combat |
 | `test_modal` | the windows over the cards: one at a time, Escape, the owner each closes with, the repaint, the stand-down, and what Interactions, Whereabouts, the talents and the statistics draw |
 | `test_partysummary` | the party summary: its rows and their fixed order, the stars, tags and notes given there, forty people in four rows with no draft crossing over or lost, a typed tag kept as the window goes, one summary waiting while the player types, someone forgotten, the notice, `/bwho party`, test mode, its place, the stand-down |
-| `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner and its reply timeout |
+| `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner, the gap between two sends, its reply timeout and the parts without an answer |
+| `test_guildroster` | one's own guild from the guild list: which searches it answers, the wait for it, what is recorded, a list that does not come or cannot be read |
 | `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |
 | `test_hooks` | the full card's ways in: shift-click, the player menus' entry, Retail's applicant button, the switches |
 | `test_slash` | `NS.COMMANDS`, the reserved verbs, `slash_bw_claim_free`, `slash_bw_claim_taken` |
@@ -60,9 +61,9 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_mainwindow` | the window's body: the tab strip and its order, the two panes and their widths, the remembered tab, the tab and card registries, `Open`, `ShowCard`, `Toggle`, the fold over the body |
 | `test_searchbuilder` | the Build a search window: the form's text, the menus and suggestions, the keys, Save and Edit, its title and layer, every way it closes; a query in words |
 | `test_searchstart` | the Search tab's start page: the saved and recent tables, their rows' buttons, what a click runs or shows, the ways back to it, the recent searches' rules, which button is the next step |
-| `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue and Stop, Clear, Seen and Info, the Name column's width, the footer, the filters put back after test mode |
+| `test_searchtab` | the Search tab: the filters, the sort and grouping, the progress line with Continue, its countdown and Stop, Clear, Seen and Info, the Name column's width, the footer, the filters put back after test mode |
 | `test_card` | the card's model and the window card: the sections in order, the header's title, rank and faction, the four figures, the gear's slot states, the talents, the professions, the statistics, the PvE and PvP lines, the interactions, the tags, Raider.IO on Retail, the stars in the header and its height, the note, the actions, the Forget question across test mode, and the pieces both cards share |
-| `test_fullcard` | the full card in two columns: when it is wide, where each section stands, kept on the screen as it widens, Open in History from every tab; the profession rows: the ranks, the icons, the bar, the learned ones alone |
+| `test_fullcard` | the full card in two columns: when it is wide, where each section stands, the place each keeps with nothing known, the rows closed up before an inspect, kept on the screen as it widens, Open in History from every tab; the profession rows: the ranks, the icons, the learned ones alone; the bars level with their icons and the section lines, in whole screen pixels |
 | `test_popup` | the full card: the window card's sections, a tall one scrolled, its place (the center, the drop, a smaller screen, Reset position), the note typed in it, the stars, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
 | `test_unittip` | the block under the unit tooltip: a player met just now, lines that come while it is up, a tooltip filled again, what counts as this encounter, another character who took the name, each line and its switch, the lines kept and dropped, the modifier key, the two hooks, secrets, the library absent, the simulator's sample |
 | `test_endtoend` | a nameplate, a target, a group member and a nearby player from the client's event through the capture, the store and the inspect to both cards, on each client's own answers, nothing written by hand; two inspects in a row |
@@ -75,7 +76,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_tips` | every control has a tooltip: each view of the window, both cards and the search builder walked in a recording client, every control on show hovered, a bare one named; what is off says why; column heads placed beside the window |
 | `test_compat` | the client key per profile, the world reads, the instance read, the inspect reads, secrets, the seam's wrapped set |
 | `test_compat_inspect` | the title pattern, the guild rank, the rating, the talent trees and the PvP figures as each client answers them, missing and secret answers |
-| `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the four scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
+| `test_sim` | the Sim mode pair, the refusals, the sample people, the stand-down, the five scenarios through the real engine, the guarded members, nothing saved across a session (H4), the seam's wrapped set |
 | `test_testdata` | test mode's sample world through the real store: the people, sightings, groups, gear with every slot state, ratings and a role tag, titles, ranks, talents and PvP figures for this client, guilds and zones past a flat menu, the week's quiet and busy hours, saved and recent searches, the stranger, the real history untouched, a note being typed as it starts or ends, capture underneath, combat, the refusals, the strip on the popup and the windows over the cards, real item ids only, no sample-name literal in shipped code |
 | `test_launcher` | the broker object and its five-entry menu |
 | `test_keybinds` | Bindings.xml and the toggle button |

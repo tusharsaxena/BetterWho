@@ -9,14 +9,25 @@ spill rule).
 
 - The `/who` runner (builder's calls, BW-WHO): it asks for every reply on the Who list
   (`SetWhoToUi(true)`, probe P-WHO4) before each send. A reply carries no tag naming its query, so one that arrives while a search waits is
-  judged against it: a row outside the query's levels, or of another class when the query names one
+  judged against it: a row outside the query's levels, or of another class or race when the query names one
   the client knows, makes it someone else's reply (recorded as sightings, never merged; the query keeps
   waiting). Another `/who` whose reply happens to fit the waiting query (a narrower one) is still
-  merged into the results. A lost reply is retried by
-  Continue after *Reply timeout* (`search.replyTimeout`, 5 seconds by default). A single level, class and race still at the cap is the floor: the
+  merged into the results. A lost reply is offered again (**Try again**)
+  after *Reply timeout* (`search.replyTimeout`, 5 seconds by default). A single level, class and race still at the cap is the floor: the
   search ends with `floorHit` and lists the first fifty. The planner's parts run depth first.
   Its callers are the Search tab, a typed `/who`, a saved search's run and the Guilds tab's **/who all
   of**.
+- The gap between two `/who` (the owner's ruling of 2026-12-27): 5 seconds from send to send, on both clients, though it was
+  measured on WoW Forever alone and the exact limit is not known. Only Better Who's own searches are
+  counted. A `/who` sent by Blizzard's list, a shift-clicked name, another addon or, with *Replace /who output* off, a
+  typed line is not, so a search right after one may get no reply and has to be tried again.
+- A search said to be complete is complete for the moments it ran: someone who hides from `/who`, or who logs in, logs out
+  or gains a level while it runs, can still be missed. The parts it says are missing are named three at most, then "and n more".
+- One's own guild (builder's calls, feedback round 4): only its whole name counts, capitals or not, so part of the name, or
+  the name with a player, race, zone or free word, is a `/who` as before. A guild whose name holds yours ("Copper Lanterns
+  II") is then not in the results, as `/who` would list it. Someone online in the phone app alone is left
+  out. A member whose race the history does not know has none in the list. A list with a member whose name or presence is secret
+  (Retail in combat) is not shown as everyone: `/who` is offered. A saved search of several terms uses the list only when each term does.
 - The `/who` hooks (builder's calls, BW-WHOHOOK, [taint.md](taint.md)): with *Replace /who output*
   off, Blizzard's list is untouched, so a Better Who search (the Search tab) pops it as a
   typed `/who` would. While the setting is on, a search made in Blizzard's list with that list shut
@@ -142,7 +153,11 @@ spill rule).
   Molten Core and the like are not counted. It has two statistics for Baron Rivendare, shown as one row with the higher
   count. A profession's figure is the highest skill ever reached, so one given up may still be listed; the tooltip says
   so. Retail's places have no level in Better Who's data, so they are listed by kills. A figure is as old as the date
-  beside the section, and a read never takes away one already known.
+  beside the section, and a read never takes away one already known. The client writes a statistic that is 0 as none, so the
+  statistics window shows 0 for whatever it asked for and got no figure of, and its tooltip says that the game may not
+  have shown it. *Not known* there means that the player was last read before Better Who asked for that figure. Retail has
+  no reputation, gear, collection or single battlegrounds yet (issue #7). *Alliance factions at Exalted* or the Horde's is
+  chosen by the player's faction, or by your own where theirs was never read.
 - Nearby inspects (X1) are kept for 500 players at most, the newest, one every ten seconds at most, so in a
   crowd most people pass without one. A player further than inspect range is skipped until they come closer.
 - Not read at all: achievements and achievement points, and a guild's member count.
@@ -222,13 +237,16 @@ spill rule).
   loadout string is not readable text, so the Talents section offers to copy it, and the More menu too. Inspect is offered only
   while the person is the target, focus, mouseover or a group member the client can inspect. Forget
   player asks first (`BETTERWHO_FORGET`) and closes the card. Interactions shows the newest
-  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics four; **See all** opens the rest. Whereabouts' **See all** lists every sighting still
+  `NS.CardData.INTERACTION_ROWS` (3) lines and Statistics four; **See all** opens the rest. PvE has no **See all** of its own: the one beside Statistics opens the same window. Whereabouts' **See all** lists every sighting still
   kept, so it goes back no further than *Keep sightings for* and the cap per player.
 - The gear grid shows the sixteen slots that count (seventeen on WoW Forever, with the ranged slot); the
   shirt and the tabard are left out. An item the client had not loaded shows dim with dots and counts as
   not loaded in "15 of 16 slots"; Better Who reads it again five times over three seconds, then leaves it
   for the next inspect. An inspect stored before the slots were kept shows a question mark on each slot it
   has no item for, until that player is inspected again.
+- A section's line and a talent's or profession's bar are sized in screen pixels when they are painted or shown
+  (`NS.UI.Rule`, `NS.UI.WholePixels`). After a change of the game's own UI scale an open window keeps the old size until it is
+  painted again or reopened: Better Who listens to no scale event.
 - The windows over the cards (feedback 2, `modules/Modal.lua`): one at a time; opening one closes the *Build a
   search* window too. Each belongs to the window whose card opened it: closing the popup, or closing or folding the
   Better Who window, closes its own and leaves the other's. Each opens at the center of the screen; where it is dragged holds until the next `/reload`. The
@@ -237,8 +255,8 @@ spill rule).
   second look takes over the open one where it stands. It opens at the screen's center until it is
   dragged, then where it was last dropped (`profile.popup.point`), moved onto the screen when it no longer
   fits there; *Reset position* puts it back at the center. It hangs from its top, so a player with more to
-  show makes it taller downward. With something for two columns it is 560 wide and not 400, and one that widens as an
-  inspect lands moves left when it would leave the screen, unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
+  show makes it taller downward. It is 560 wide, its blocks two abreast, for anyone but a stranger, whose card is 400, and one that widens as the
+  first sighting lands, or taller as the inspect does, is moved when it would leave the screen (one never dragged is centered again), unless it is being dragged. It opens from Blizzard's chat and unit menus rather than from a control
   on a Better Who window, so it is not a companion window (standalone-windows, *Title-bar controls*):
   it carries settings and close, no lock and no minimize (the popup carve-out), and *Lock frame* does not
   hold it; its strata is `LAYERS.STRATA.WINDOW` (`HIGH`, an on-demand window). It has the window card's sections
@@ -377,10 +395,11 @@ spill rule).
 - In test mode and a simulation the full card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.
-- The simulator (builder's calls, BW-TESTSIM): four scenarios in `modules/SimScenario.lua`. `who`
+- The simulator (builder's calls, BW-TESTSIM): five scenarios in `modules/SimScenario.lua`. `who`
   runs a search for every level over sixty sample people, so the first reply is at the cap and the
   real planner splits it; each step sends the runner's next query and fires the reply the server would
-  send for the query actually sent. `world` is a nameplate burst in a town outside the capitals (twelve
+  send for the query actually sent. `guild` searches the player's own guild, whose list comes at the next step, then
+  another guild with `/who`, whose second query gets no reply. A step's query skips the gap on the session's own clock. `world` is a nameplate burst in a town outside the capitals (twelve
   new, then six again inside the cooldown, a target, a mouseover, a level-up, six in the next zone). `group` is a
   Deadmines run (a group forms, enters, the tank is inspected, one member whispers and one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72

@@ -16,27 +16,27 @@ theme, and a retired number is never reused.
 | SLASH-1..3 | Slash | Both | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
 | WINDOW-1..18 | Window | Both | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
-| SEARCH-1..16 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip |
+| SEARCH-1..23 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..8 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it |
-| CARD-1..34 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions |
+| CARD-1..38 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
-| INS-1..13 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
-| GLD-1..9 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone |
+| INS-1..14 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
+| GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..16 | Saved searches | Both | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode |
 | LAUNCH-1..2 | Launcher | Both | The minimap button and its menu |
 | PANEL-1..3 | Panel | Both | The landing page, General, the Minimap button row, Reset all settings |
 | SETTINGS-1..29 | Feature pages | Both | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
-| TEST-1..19 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
-| SIM-1..10 | Simulator | Both | The simulator's panel, the Sim mode row, the four scenarios, the refusals, a forgotten player, a stop on the start page |
+| TEST-1..20 | Test mode | Both | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
+| SIM-1..11 | Simulator | Both | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..4 | State | Both | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | Both | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
 | PROFILE-1..1 | Profile | Both | A profile switch |
 | CAPTURE-1..10 | Capture | Both | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction, the history clean-up waiting out a fight |
 | GROUPS-1..7 | Groups | Both | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
 | PARTY-1..26 | Party summary | Both | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..31 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
+| INSPECT-1..32 | Inspect | Both | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | Both | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
-| POPUP-1..15 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens |
+| POPUP-1..17 | Full card | Both | A known player's full card, a stranger's, its place (center, drop, smaller screen, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..6 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover |
 | UNITTIP-1..15 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, combat, each line's switch, the hook on each client |
@@ -279,7 +279,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Search something that matches more than 50 people (`1-90` on Retail, `1-60` on WoW Forever). Go on with Continue, then with Enter in the box, then with the Search button.
-- **Expect:** While a reply is awaited the line reads "Searching 1 of 3 · 50 found"; once it lands, "Search 2 of 3 is ready · 50 found so far". Each of the three sends the next part. A part that cannot be split says "50+ (could not split further)".
+- **Expect:** While a reply is awaited the line reads "Searching 1 of 3 · 50 found"; once it lands, "50 found so far · more to find". Each of the three sends the next part once Continue has counted down. A part that cannot be split says "50+ (could not split further)".
 - **Result:**
 
 ### SEARCH-3
@@ -303,7 +303,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** During a search past the 50 cap, watch the buttons on the progress line and hover each, then press **Stop** half way. Do it in each skin you use, EllesmereUI's too if you have it.
-- **Expect:** Continue is a see-through green and Stop a see-through red, each with a colored edge, stronger under the mouse, the label readable. Continue shows only while a press would send something, Stop while the search runs. After Stop the line says "Stopped after i of n · N found", both are gone, and the people found stay.
+- **Expect:** Continue is a see-through green and Stop a see-through red, each with a colored edge, stronger under the mouse, the label readable, "Continue in 5 s" too. Continue shows only while a part is next, Stop while the search runs. After Stop the line says the search is not complete and which levels are missing, both are gone, and the people found stay.
 - **Result:**
 
 ### SEARCH-6
@@ -381,6 +381,55 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Rate a player who comes up in a search, then hover their row. Rate someone with no guild and hover their row in Guilds > No guild.
 - **Expect:** Each tooltip says "Your rating: 4 stars" with the number you gave.
+- **Result:**
+
+### SEARCH-17
+
+- **Client:** Both
+- **Do:** Search something with more than 50 people. Watch the button after the reply, press it and Enter while it counts, then press it at 0.
+- **Expect:** "Continue in 5 s" counts down once a second, grayed; pressing it or Enter sends nothing. At 0 it turns green and reads Continue, and by itself it sends nothing. The press is answered. No `ADDON_ACTION_BLOCKED` error.
+- **Result:**
+
+### SEARCH-18
+
+- **Client:** Both
+- **Do:** Run a small search, and within 2 seconds search something else. Then do the same with a typed `/who`.
+- **Expect:** The second search shows as "Ready to search" with Continue counting down, and its text in the box. Continue at 0 sends it and it is answered.
+- **Result:**
+
+### SEARCH-19
+
+- **Client:** Both
+- **Do:** Search another large guild, for example `g-"<guild>"`, to the end. Do it again and press **Stop** after the second part.
+- **Expect:** The first cut falls where the people are, not at the middle level, and a full level is split by race. The finished search says nothing about missing parts. The stopped one says "Not complete", how many it found and which levels are missing, and hovering the line shows it whole.
+- **Result:**
+
+### SEARCH-20
+
+- **Client:** Both
+- **Do:** Start a search that needs Continue. While it counts down switch to History and back, then press **Clear**; start another and shut the window with it counting, then open it again.
+- **Expect:** The figure is right each time you come back. After Clear the start page shows and nothing counts. No Lua error.
+- **Result:**
+
+### SEARCH-21
+
+- **Client:** Both
+- **Do:** In a guild, search it by its full name: `g-"<your guild>"`. Then the same with levels, for example `g-"<your guild>" 60`. Compare with the guild window.
+- **Expect:** "n found · everyone online in your guild" within a moment, with no Continue, also past 50. The names, levels and zones match the guild window, and Race is filled for players you have seen. With levels only those show. Your guild window still shows or hides offline members as before. Each player has a new sighting in History.
+- **Result:**
+
+### SEARCH-22
+
+- **Client:** Both
+- **Do:** Search part of your guild's name. Then `g-"<your guild>" z-"<a zone>"`.
+- **Expect:** Each is a normal `/who`: no line about your guild.
+- **Result:**
+
+### SEARCH-23
+
+- **Client:** Retail
+- **Do:** In combat in a dungeon or raid, search your own guild by its full name.
+- **Expect:** Either the members show, or after the reply timeout the line says your guild's list did not come and the button offers **Use /who**, which works. No Lua error.
 - **Result:**
 
 ## Build window
@@ -559,7 +608,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the window card and the full card of a player you have inspected and grouped with. Compare them from top to bottom.
-- **Expect:** The same sections with the same figures: one under the other in the window card, in two columns in the full card. Only the window card has **+ tag**.
+- **Expect:** The same sections with the same figures: one under the other in the window card, two abreast in the full card. Only the window card has **+ tag**, and only the full card says so where nothing is known.
 - **Result:**
 
 ### CARD-18
@@ -594,7 +643,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** On the card of an inspected player press **See all** beside Statistics.
-- **Expect:** The card has total gold acquired, quests completed, total kills and creatures killed. The window has Character, Combat (the two kill counts), PvP (honorable kills, battlegrounds, duels), and Dungeons and raids on the left, and on the right Professions (Primary, then Secondary, the highest skill first) and the boss kills, a place's bosses together. WoW Forever: a section each for 5-player dungeons, 20-player and 40-player raids, "No kills known" in one with none, and 10-player raids only with a kill; the highest dungeon first, Upper Blackrock Spire before Lower. Retail: dungeon, raid and other bosses, the most killed place first. A long list scrolls with the wheel, and the foot says when they were inspected.
+- **Expect:** The card has total gold acquired, quests completed, total kills and creatures killed. The window has three columns. Left: Character and Professions, drawn as on the card with icon, skill and, on WoW Forever, rank and bar. Middle: Combat (the two kill counts) and PvP. Right: Dungeons and raids and the boss kills, a place's bosses together. On Retail PvP has the honorable kills, battlegrounds and duels, and there is no Reputation, Gear, Collection, Duels or Battlegrounds section. A column with nothing is left out and the others are wider. WoW Forever: a section each for 5-player dungeons, 20-player and 40-player raids, "No kills known" in one with none, and 10-player raids only with a kill; the highest dungeon first, Upper Blackrock Spire before Lower. Retail: dungeon, raid and other bosses, the most killed place first. A long list scrolls with the wheel, and the foot says when they were inspected.
 - **Result:**
 
 ### CARD-23
@@ -656,8 +705,8 @@ theme, and a retired number is never reused.
 ### CARD-31
 
 - **Client:** Both
-- **Do:** Open the card of a player inspected after a dungeon run, then the full card of the same player. Hover each row of **PvE** and press its **See all**. Then open the card of a low-level player with no dungeon.
-- **Expect:** PvE stands between Statistics and PvP on both. WoW Forever: 5-player, 20-player raid and 40-player raid boss kills, 0 too, for the low-level player as well; a hover gives the dungeons or raids entered and the most killed bosses, and for the raids that only The Wild King or Onyxia is counted. Retail: dungeons and raids entered, and this expansion's boss kills, only those there are, so the low-level player has no PvE section. See all opens the statistics window. No label is cut, in the window at its least width either.
+- **Do:** Open the card of a player inspected after a dungeon run, then the full card of the same player. Hover each row of **PvE**. Press **See all** beside Statistics. Then open the card of a low-level player with no dungeon.
+- **Expect:** PvE stands between Statistics and PvP on the window card, and over PvP beside Professions on the full card. WoW Forever: 5-player, 20-player raid and 40-player raid boss kills, 0 too, for the low-level player as well; a hover gives the dungeons or raids entered and the most killed bosses, and for the raids that only The Wild King or Onyxia is counted. Retail: dungeons and raids entered, and this expansion's boss kills, only those there are, so the low-level player has no PvE section on the window card. PvE itself has no See all; the one beside Statistics opens the statistics window. No label is cut, in the window at its least width either.
 - **Result:**
 
 ### CARD-32
@@ -671,7 +720,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Open the card and the full card of an inspected player with professions, and of one with none. Hover each row. Do it once with the window at its least width.
-- **Expect:** Professions has a row for each profession learned and none for the others, the two crafts first: the game's own icon with no frame around it and the name. On WoW Forever the rank stands after the name in gray, the skill reads like 135 / 300, and the bar has a mark at 75, 150 and 225. On Retail the number stands alone, with no rank and no bar. The hover says a craft they gave up may still be listed. With no profession the section is left out.
+- **Expect:** Professions has a row for each profession learned and none for the others, the two crafts first: the game's own icon with no frame around it and the name. On WoW Forever the rank stands after the name in gray, the skill reads like 135 / 300, and the bar runs under both in one piece, with no cuts. On Retail the number stands alone, with no rank and no bar. The hover says a craft they gave up may still be listed. With no profession the section is left out of the window card, and the full card says none are known.
 - **Result:**
 
 ### CARD-34
@@ -679,6 +728,34 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Target a player up close, open their window card and press Rescan. Press it with nobody targeted, with them far away, and in combat.
 - **Expect:** Up close, chat says they are being rescanned, and changed gear, talents and statistics show within seconds even when the last inspect was a moment ago. With nobody targeted or too far away, chat says to target them up close. In combat it says it waits for the end of the fight, and it does.
+- **Result:**
+
+### CARD-35
+
+- **Client:** Both
+- **Do:** Look closely at the talents and, on WoW Forever, the professions of an inspected player on the window card, the full card and the statistics window. Switch through the skins, then set the window's scale to 80% and to 120%.
+- **Expect:** The top of the capitals is level with the top of the icon and the bar's foot with the icon's foot. The bar is thin, close under the words, in one piece, and every bar is equally high.
+- **Result:**
+
+### CARD-36
+
+- **Client:** Both
+- **Do:** Compare the lines under the section titles on the window card, the full card, the statistics window and a guild's detail. Drag the full card about, scroll the window card, and change the window's scale and the game's UI scale (after the UI scale, close and open the windows).
+- **Expect:** Every line is exactly one screen pixel high, all the time. None is thicker than another and none disappears.
+- **Result:**
+
+### CARD-37
+
+- **Client:** WoW Forever
+- **Do:** Inspect a level 60 player who plays battlegrounds, open **See all** beside Statistics and compare it with the game's own comparison of statistics with that player. Do the same with a low-level player who never entered a battleground.
+- **Expect:** Under Professions stand Reputation (Exalted, Revered or higher, Honored or higher, each with a bar, "20 factions met" on its heading line, and one line for Alliance or Horde factions at Exalted, the player's own side), Gear (epic items worn, acquired and looted, legendary items acquired) and Collection (mounts, vanity pets). Under PvP stand Duels and Battlegrounds: all of them, Warsong Gulch, Arathi Basin, Alterac Valley and Darkspear Islands, each with won, lost and the percentage, a green bar for the share won, and a smaller line for flags, bases or towers. Every figure is the game's. The low-level player has every battleground with 0 won and 0 lost, an empty bar and no percentage. No label is cut and nothing overlaps. Neither card shows any of these new figures.
+- **Result:**
+
+### CARD-38
+
+- **Client:** Both
+- **Do:** Open the statistics window at the default *Scale*, then with *Scale* as high as it goes, then on a small screen (or a small game window). Scroll with the wheel and drag it. In test mode open it for several sample players, and switch the skin with it open.
+- **Expect:** The window is always whole on the screen, drawn smaller where it would not fit, and the wheel reaches its last line. Among the sample players on WoW Forever one has figures that read "not known", and some have never played Darkspear Islands. The bars and gray words take the new skin's colors at once.
 - **Result:**
 
 ## History tab
@@ -936,6 +1013,13 @@ theme, and a retired number is never reused.
 - **Expect:** Every tile has its small gray caption on top and its larger white figure under it, centered, on the same card as the Farm Session boxes. The tiles are the size they were, a caption that wraps stays clear of its figure, and all of it follows the skin.
 - **Result:**
 
+### INS-14
+
+- **Client:** Both
+- **Do:** Open Insights with plenty of history (or test mode), wide and then as narrow as it goes. Change the skin and the window's scale.
+- **Expect:** In every section the bars start a small gap after the longest name and end a small gap before the numbers, and all bars of a section start and end level. No text is over a bar and no name or number is newly cut.
+- **Result:**
+
 ## Guilds tab
 
 ### GLD-1
@@ -1022,6 +1106,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Click the Grouped and the Usual zone headers twice each. Then widen the window to the width of the screen.
 - **Expect:** Each sorts and turns round. At the least size normal guild and zone names are not cut. Wider, Guild and Usual zone stop growing and the counts spread out.
+- **Result:**
+
+### GLD-10
+
+- **Client:** Both
+- **Do:** On the Guilds tab pick your own guild and press **/who all of <Guild> ›**.
+- **Expect:** The Search tab opens and shows everyone online in your guild at once, with no Continue. No `ADDON_ACTION_BLOCKED` error.
 - **Result:**
 
 ## Saved searches
@@ -1224,9 +1315,9 @@ theme, and a retired number is never reused.
 ### SETTINGS-7
 
 - **Client:** Both
-- **Do:** Search > General: set *Reply timeout* to 2, then press Search twice quickly so the server throttles the second query.
-- **Expect:** About 2 seconds after the throttled query the chat says no reply came and Continue is offered again. Set it back to 5.
-- **Result:** 2026-12-25, Retail 120107 + Forever 16001: passed (owner ruling).
+- **Do:** Search > General: set *Reply timeout* to 2 and untick *Replace /who output*. Type `/who 60`, then press Search on the Search tab within a second, so the server leaves the second query unanswered.
+- **Expect:** About 2 seconds after the unanswered query the chat says no reply came, the line says the search is not complete, and the button reads "Try again in 3 s", then "Try again". Put both settings back.
+- **Result:**
 
 ### SETTINGS-8
 
@@ -1519,13 +1610,20 @@ theme, and a retired number is never reused.
 - **Expect:** Test mode ends and the sample players leave the tab at once, with the paused words in their place. Your own history shows after the fight.
 - **Result:**
 
+### TEST-20
+
+- **Client:** Both
+- **Do:** Turn on test mode on the Search tab.
+- **Expect:** The line over the sample results says "Not complete" and names some levels that got no answer.
+- **Result:**
+
 ## Simulator
 
 ### SIM-1
 
 - **Client:** Both
 - **Do:** `/bwho sim`.
-- **Expect:** The sim panel opens listing the scenarios who, world, group and party; `/bwho sim stop` says nothing is running.
+- **Expect:** The sim panel opens listing the scenarios who, guild, world, group and party; `/bwho sim stop` says nothing is running.
 - **Result:**
 
 ### SIM-2
@@ -1589,6 +1687,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** `/bwho sim start party` and let it play to the end. Wait a few seconds, then `/bwho sim stop`.
 - **Expect:** The summary opens by itself a few seconds after the last step, with the sim strip, The Deadmines and about 72 minutes. It closes with the simulation, and none of its players is in your history.
+- **Result:**
+
+### SIM-11
+
+- **Client:** Both
+- **Do:** `/bwho sim start guild` and let it play.
+- **Expect:** A sample guild shows whole after the second step. Then another guild finds 50, Continue counts down, the next part gets no answer, and the search ends with "Not complete" and the levels missing. After `/bwho sim stop` a search of your own is sent at once.
 - **Result:**
 
 ## State
@@ -2208,6 +2313,13 @@ theme, and a retired number is never reused.
 - **Expect:** No Lua error naming Blizzard_AchievementUI, and the players' statistics are on their cards. The comparison window fills with that player's points and achievements as always.
 - **Result:**
 
+### INSPECT-32
+
+- **Client:** WoW Forever
+- **Do:** With a history from before this version, open the statistics window of a player whose statistics were read then. Target them up close, wait ten seconds with the window open, and then target them again and read `/bwho diagnostics`.
+- **Expect:** At first Reputation, Gear, Collection and the single battlegrounds read "not known", not 0, and a hover says to inspect them again; their gold, kills, duels, all battlegrounds and boss kills are there as before, also on the card. After the new read the figures fill in by themselves. The second time `asked` does not grow.
+- **Result:**
+
 ## /who hooks
 
 ### WHOHOOK-1
@@ -2327,15 +2439,15 @@ theme, and a retired number is never reused.
 ### POPUP-12
 
 - **Client:** Both
-- **Do:** Open the full card of a player you have inspected, with professions and statistics. Then open one of a player you have only seen, and target that player up close with the card open.
-- **Expect:** The first is wide: the gear on one line, then talents, professions and whereabouts on the left beside statistics, PvE, PvP and interactions on the right, with the note and the buttons across the bottom. Nothing overlaps or is cut. The second is one narrow column and widens by itself as the inspect lands.
+- **Do:** Open the full card of a player you have inspected, with professions and statistics. Then shift-click the name of someone you have never seen.
+- **Expect:** The first is wide: the gear on one line, then Talents beside Statistics, Professions beside PvE with PvP under it, and Whereabouts beside Interactions, both parts of a row starting on the same line, with the note and the buttons across the bottom. Nothing overlaps or is cut. The second is one narrow column and widens by itself when the `/who` reply lands.
 - **Result:**
 
 ### POPUP-13
 
 - **Client:** Both
-- **Do:** Drag the full card of a player you have only seen to the right edge of the screen, then inspect them.
-- **Expect:** As it widens it moves left so that all of it is on the screen. Closed and opened again on a player seen but never inspected, it opens where you dropped it.
+- **Do:** Close the full card. Shift-click someone never seen, and drag the narrow card to the right edge of the screen before the `/who` reply lands (or use a name that is not found and is then seen in the world).
+- **Expect:** As it widens it moves left so that all of it is on the screen. Closed and opened again on someone else never seen, it opens where you dropped it.
 - **Result:**
 
 ### POPUP-14
@@ -2348,8 +2460,22 @@ theme, and a retired number is never reused.
 ### POPUP-15
 
 - **Client:** Both
-- **Do:** Open the full card of a player up close whom you have never inspected and start dragging it at once. Keep the button down for a few seconds, then let go.
-- **Expect:** The card widens under the cursor as the inspect lands and does not jump back to its old place. It stays where you let go, all of it on the screen.
+- **Do:** Shift-click someone never seen and start dragging the narrow card at once. Keep the button down until the `/who` reply lands, then let go.
+- **Expect:** The card widens under the cursor and does not jump back to its old place. It stays where you let go, all of it on the screen.
+- **Result:**
+
+### POPUP-16
+
+- **Client:** Both
+- **Do:** With the full card open and left where it is, look at three players you have inspected: one with everything known, one with a single profession, one low level with no talents. Then at someone with more professions than five, a craft given up among them, if you have one.
+- **Expect:** Talents, Statistics, Professions, PvE, PvP, Whereabouts and Interactions stand the same way under the gear for all three. A part with nothing says so in gray, such as "No talents known", with no link beside it. More professions than five push Whereabouts and Interactions down together, and nothing overlaps.
+- **Result:**
+
+### POPUP-17
+
+- **Client:** Both
+- **Do:** Open the full card of a player you have seen but never inspected, standing out of reach. Then of a player up close whom you have never inspected.
+- **Expect:** The first is as wide as any other but short: Whereabouts beside Interactions right under the figures, then the note and the buttons, with no empty part. The second starts the same way, and the other parts open in their places when the inspect lands; the whole card is still on the screen then, centered again if you never dragged it.
 - **Result:**
 
 ## Popup hooks

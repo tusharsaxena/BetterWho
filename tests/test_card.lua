@@ -925,7 +925,7 @@ end))
 -- NS.Statistics and NS.Talents answering `stats` and `talents` while `fn` runs.
 local function reading(stats, talents, fn)
     local s, t = NS.Statistics, NS.Talents
-    NS.Statistics = { For = function() return stats end, Number = s.Number, Rank = s.Rank, RankEnds = s.RankEnds }
+    NS.Statistics = { For = function() return stats end, Sheet = function() end, Number = s.Number, Rank = s.Rank, Config = s.Config }
     NS.Talents = talents and { For = function() return talents end } or t
     local ok, err = pcall(fn)
     NS.Statistics, NS.Talents = s, t
@@ -1029,20 +1029,22 @@ test("card_pve: its own section between Statistics and PvP on both cards, gone w
         NS.MainWindow.ShowCard(key)
         NS.Popup.Show(key)
         for name, sec in pairs({ card = cardSection("pve"), popup = NS.Popup.Frame().sections.pve }) do
-            assertTrue(sec:IsShown() and sec.link:IsShown(), name)
+            assertTrue(sec:IsShown(), name)
+            -- red under: a second See all to the same window
+            assertEqual(sec.link, nil, name)
             assertEqual(kv(sec), "5-player boss kills=38,20-player raid boss kills=0", name)
             assertEqual(NS.Tip.Read(sec.pairs[1]), "Most killed:\nA: 5", name)
             assertEqual(sec.aside:GetText(), "inspected 40 d ago", name)
         end
-        cardSection("pve").link:__fire("OnClick", "LeftButton")
+        -- nothing for the summary: Statistics stays, the only way to the window
+        lists.summary, lists.instances = {}, { { label = "5-player dungeons entered", text = "4" } }
+        NS.Window.Render()
+        local sec = cardSection("statistics")
+        assertTrue(sec:IsShown() and sec.link:IsShown())
+        assertEqual(sec.none:GetText(), "See all has every figure read")
+        sec.link:__fire("OnClick", "LeftButton")
         assertTrue(NS.StatsWindow.IsShown() and NS.StatsWindow.Key() == key)
         NS.StatsWindow.Close()
-        -- nothing for the summary: PvE's See all is enough
-        lists.summary = {}
-        assertEqual(section(CD.Build(key), "statistics"), nil)
-        lists.pve = {}
-        lists.secondary = { { label = "Fishing", text = "300" } }
-        assertTrue(section(CD.Build(key), "statistics") ~= nil, "the only way to the window")
         NS.Popup.Hide()
     end)
 end))

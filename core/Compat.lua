@@ -365,12 +365,21 @@ end
 -- known one (P-WHO2 confirms Forever's field).
 local WHO_SEX = { [0] = 2, [1] = 3 }
 
+-- A listed character's whole name as name and realm: with regional names (WoW Forever, forever-quirks-§4) the
+-- name is whole and the realm nil; otherwise "Name-Realm" is split at its first hyphen (a character name never
+-- holds one).
+local function listedName(full)
+  if not Compat.RegionalNames() then
+    local n, r = full:match("^([^%-]+)%-(.+)$")
+    if n then return n, r end
+  end
+  return full, nil
+end
+
 --- Row `i` of the last /who reply as a plain table, each field skipped when secret or blank (except
 --- the guild, "" for a guildless player, the store's known "no guild"):
---- { name, realm, fullName, guild, level, race, class, classToken, zone, sex (UnitSex's 2/3) }. With regional names
---- (WoW Forever, forever-quirks-§4) the name is whole and the realm nil; otherwise "Name-Realm" is
---- split at its first hyphen (a character name never holds one). Nil when the row or its name is
---- missing or secret (P-WHO2, P-WHO8).
+--- { name, realm, fullName, guild, level, race, class, classToken, zone, sex (UnitSex's 2/3) }, the name and
+--- realm as listedName has them. Nil when the row or its name is missing or secret (P-WHO2, P-WHO8).
 --- @param i number
 --- @return table|nil
 function Compat.WhoInfo(i)
@@ -380,11 +389,7 @@ function Compat.WhoInfo(i)
   if isSecret(row) or type(row) ~= "table" then return nil end
   local full = plainText(row.fullName)
   if not full then return nil end
-  local name, realm = full, nil
-  if not Compat.RegionalNames() then
-    local n, r = full:match("^([^%-]+)%-(.+)$")
-    if n then name, realm = n, r end
-  end
+  local name, realm = listedName(full)
   return {
     name = name, realm = realm, fullName = full,
     -- "" is a plain empty guild, a known guildless player (BW-CAPTURE); a secret is skipped
@@ -396,6 +401,47 @@ function Compat.WhoInfo(i)
     zone = plainText(row.area),
     sex = WHO_SEX[plainNumber(row.gender) or -1],
   }
+end
+
+-- ── The player's guild list (modules/GuildRoster.lua, probe P-ROSTER) ────────────────────────
+-- C_GuildInfo.GuildRoster asks the server for the list, at most about every 10 seconds, and needs no hardware
+-- event; GUILD_ROSTER_UPDATE follows. The reads answer what the client holds, which may be old until then. In
+-- Retail combat an answer may be secret. SetGuildRosterShowOffline is the player's own choice: never called.
+
+--- Ask the server for the player's guild list. False with no API.
+--- @return boolean
+function Compat.RequestGuildRoster()
+  local gi = C_GuildInfo
+  if not (gi and gi.GuildRoster) then return false end
+  gi.GuildRoster()
+  return true
+end
+
+--- How many members the client's guild list holds, and how many of them are online in the game. 0, 0 with no
+--- API, no guild or secret counts.
+--- @return number total, number online
+function Compat.GuildRosterCount()
+  if not GetNumGuildMembers then return 0, 0 end
+  local total, online = GetNumGuildMembers()
+  return plainNumber(total) or 0, plainNumber(online) or 0
+end
+
+--- Member `i` of the guild list while they are online in the game, in WhoInfo's shape: { name, realm, fullName,
+--- level, class, classToken, zone }, each field but the name skipped when secret or blank (the list has no race).
+--- Else nil and why: "offline" (the phone app is no presence in the game), "secret" for one whose name or
+--- presence cannot be read, or nil for no such member.
+--- @param i number
+--- @return table|nil row, string|nil why
+function Compat.GuildMember(i)
+  if not (GetGuildRosterInfo and plainNumber(i)) then return nil end
+  local full, _, _, level, class, zone, _, _, online, _, token, _, _, mobile = GetGuildRosterInfo(i)
+  if isSecret(full) or isSecret(online) or isSecret(mobile) then return nil, "secret" end
+  full = plainText(full)
+  if not full then return nil end
+  if not online or mobile then return nil, "offline" end
+  local name, realm = listedName(full)
+  return { name = name, realm = realm, fullName = full, level = plainNumber(level), class = plainText(class),
+    classToken = plainText(token), zone = plainText(zone) }
 end
 
 -- ── Blizzard's /who surfaces (modules/WhoHook.lua; docs/taint.md, probes P-WHO4, P-WHO9) ──────

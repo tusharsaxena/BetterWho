@@ -35,7 +35,8 @@
 ## Add a section to the cards
 
 - Put its model in `modules/CardData.lua`'s `Build`, left out without data.
-- Add its id to `CS.ORDER` in `modules/CardSections.lua`, with a line that builds it and one that paints it from
+- Add its id to `CS.ORDER` and `CS.ROWS` in `modules/CardSections.lua` (and to `NONE` and `room` when it keeps its place with
+  nothing to show), with a line that builds it and one that paints it from
   `NS.CardView`'s pieces (`BuildSection`, `PaintLines`, `PaintPairs`, `AddLink`). Both cards show it.
 - Give it sample data (below), and cover it in `tests/test_card.lua` and `tests/test_popup.lua`.
 
@@ -51,6 +52,10 @@
 - Add a row to this client's list in `defaults/Statistics.lua` (its id, section and label), and the label to
   `locales/enUS.lua`. An id that exists on one client only goes in that client's list. The read, the store and
   the window need nothing else; `tests/test_statistics.lua` holds each row whole and once.
+- One for the statistics window alone goes in WoW Forever's `sheet()` in that file, in one of the window's own sections
+  (`reputation`, `gear`, `collection`, `duels`, `battlegrounds`), with `since`, the new `NS.STATISTICS_REV`: a player read
+  before then shows it as *not known* and not as 0. A new section also goes in `SHEET` (`modules/Statistics.lua`) and in a
+  column of `modules/StatsWindow.lua`. Give it a sample figure in `modules/TestData.lua` (`FIGURE`).
 - A new boss kill goes in `bosses.kinds` under its kind (`dungeon`, `raid10`, `raid20`, `raid40`, `raid`), on WoW Forever in
   its place's entry with the place's level, which orders the window. A new kind needs a row in `bosses.sections`. On Retail the
   client lists them by itself, and one in no kind shows under *Other bosses*. The boss and the place come from the client's title.

@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1030%2F1030_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1079%2F1079_passing-green)
 
 Better Who is a better `/who`. Type a search and the results land in a window you can sort,
 filter and click through, instead of scrolling past in chat. Searches that hit the game's 50-player
@@ -47,8 +47,10 @@ works too. If you never learned it, press **Build…** and fill in a form: name,
 zone and levels, with guilds and zones you've seen suggested as you type. **My level** fills in five
 levels either side of yours.
 
-When a search comes back with 50 people, Better Who splits it by level, then class, then race. The
-game only allows a search on a click, so a **Continue** button with a green edge waits for you before each part.
+When a search comes back with 50 people, Better Who splits it by level, then race, then class. The
+game only allows a search on a click, and only one every few seconds, so a **Continue** button counts down and waits for
+you before each part. If a part gets no answer, the line above the list says which one. Your own guild needs none of
+this: search its full name and everyone online shows at once.
 **Stop** keeps what you've found so far. **Filter** narrows the results without searching
 again, **Group** sorts them into guilds, zones or classes, and the column headers sort. Seen
 says how often you've met someone, or *new*, and an eye under Info means Better Who has inspected them.
@@ -155,7 +157,7 @@ addons and never sends anything over the addon channel.
 | Why doesn't `/bw` open Better Who? | Another addon got there first, usually BigWigs. Better Who never takes a command away from another addon, so use `/bwho`. |
 | Can I get the old `/who` back? | Untick **Replace /who output** on the Search page and `/who` behaves as it did without Better Who. Everything it finds is still recorded. |
 | Does it share my history with anyone? | No. Nothing leaves your client, and no other player's addon is asked about anyone. |
-| Why does a search keep asking me to click Continue? | The game only sends a `/who` when you click or press a key, so each part of a split search waits for you. |
+| Why does a search keep asking me to click Continue? | The game only sends a `/who` when you click or press a key, so each part of a split search waits for you. It counts down first because a `/who` sent too soon gets no answer. |
 | Does it work on WoW Forever? | Yes, the same download runs on Retail and WoW Forever. Mythic+ ratings, Raider.IO, rated PvP and the Group Finder applicant button are Retail only. |
 
 ## Troubleshooting
@@ -165,7 +167,7 @@ addons and never sends anything over the addon channel.
 | The window won't open | Check the addon is on with `/bwho enable`. Test mode and the simulator won't start in combat. |
 | The window is off screen | Open the settings and press **Reset position** under Master controls. It puts the small card back in the middle too. |
 | Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player and pick **Inspect** in the card's More menu. |
-| A search says no reply came | The server throttles fast searches. Wait a moment and press **Continue**. |
+| A search says it's not complete | The server left a part unanswered. Press **Try again**. |
 | Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. In capital cities only players you look up count, unless you pick another choice under **In capital cities** there. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
 
