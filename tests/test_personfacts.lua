@@ -109,13 +109,61 @@ test("facts_counts: a hover never walks everyone; one who changes is counted aga
         Store.Forget(Store.Key("Extra2", "Argent Dawn"))
         assertEqual(PF.GuildMet(KEY).n, 4)
         assertEqual(walks, before, "counted from the change alone")
-        NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil)
+        Store.Changed(nil)
         assertEqual(PF.GuildMet(KEY).n, 4, "the old counts answer until the new are there")
         settle()
         assertEqual(walks, before + 1, "a change to everyone has them walked again")
     end)
     Store.PeopleWalker = real
     if not ok then error(err, 0) end
+end))
+
+test("facts_order: the counts are right before anyone hears of a change, and a walk begun on it is finished", fresh(function()
+    for i = 1, 5 do seen(person(i), T0, { guild = "Sample Company" }) end
+    crowd(18, 1, 60)
+    seen(WHO, T0)
+    Store.SetInspect(WHO, { t = T0, ilvl = 99, items = {} })
+    ready()
+    -- a card that hears first of all: what it would paint as the message goes out
+    local heard, told = {}, 0
+    local send, target = NS.bus.SendMessage, NS.NewBusTarget()
+    target:RegisterMessage(NS.MSG.FACTS_READY, function() told = told + 1 end)
+    NS.bus.SendMessage = function(self, msg, key)
+        if msg == NS.MSG.PERSON_UPDATED then
+            PF.Ready()
+            local met, rank = PF.GuildMet(KEY), PF.Rank(KEY)   -- neither in the sample world
+            heard[#heard + 1] = (rank and rank.band or "") .. (met and met.n or 0)
+        end
+        return send(self, msg, key)
+    end
+    local ok, err = pcall(function()
+        Store.SetInspect(person(20), { t = T0, ilvl = 5, items = {} })
+        -- red under: the counts kept by a listener of the same message, which half the time hears it after the card
+        assertEqual(heard[#heard], "orange0", "the twentieth inspect")
+        seen(WHO, T0 + HOUR, { guild = "Sample Company" })
+        assertEqual(heard[#heard], "orange6")
+        for _, change in ipairs({ Store.Changed, NS.TestData.Enter, NS.TestData.Exit }) do
+            settle()
+            told = 0
+            change()
+            settle()
+            -- red under: the walk the card's paint began canceled by the same message, and nobody told
+            assertEqual(told, 1)
+            assertTrue(PF.Ready())
+        end
+    end)
+    NS.TestData.Exit()
+    NS.bus.SendMessage = send
+    target:UnregisterAllMessages()
+    if not ok then error(err, 0) end
+end))
+
+test("facts_gaps: a stored inspect whose level is no number has no enchants checked, and no error", fresh(function()
+    Store.SetInspect(WHO, { t = T0, items = { [1] = "|Hitem:1:::|h" }, slots = { [1] = "item", [2] = "empty" } })
+    Store.Person(KEY).inspect.level = "60"
+    -- red under: a damaged save's text compared with a number, and the card not drawn
+    local gaps = PF.Gaps(KEY)
+    assertEqual(gaps.empty .. "|" .. gaps.bare .. "|" .. tostring(gaps.checked), "1|0|false")
 end))
 
 test("facts_counts: another world's counts never answer, and their arrival is told", fresh(function()

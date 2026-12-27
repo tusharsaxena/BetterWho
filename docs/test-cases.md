@@ -802,11 +802,13 @@ Total.
 - statswindow_sheet: reputation and collection on the left, duels and battlegrounds in the middle, a bar for the share won
 - statswindow_screen: a screen too narrow or too low for it draws it smaller, whole
 
-### test_personfacts.lua (17)
+### test_personfacts.lua (19)
 
 - facts_rank: the color is the share of the inspected players of the same level who are lower
 - facts_rank: white with fewer than 20 of the level, and until the counts are there
 - facts_counts: a hover never walks everyone; one who changes is counted again, one forgotten goes
+- facts_order: the counts are right before anyone hears of a change, and a walk begun on it is finished
+- facts_gaps: a stored inspect whose level is no number has no enchants checked, and no error
 - facts_counts: another world's counts never answer, and their arrival is told
 - facts_counts: stood down they are dropped, and nothing is walked
 - facts_against: their item level against the one you wear, and nothing without either
@@ -1483,7 +1485,7 @@ Total.
 | test_popup.lua | 20 |
 | test_fullcard.lua | 19 |
 | test_modal.lua | 17 |
-| test_personfacts.lua | 17 |
+| test_personfacts.lua | 19 |
 | test_cardfacts.lua | 14 |
 | test_gearwindow.lua | 8 |
 | test_talentlink.lua | 9 |
@@ -1522,4 +1524,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1196** |
+| **Total** | **1198** |

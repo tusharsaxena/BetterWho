@@ -479,8 +479,14 @@ end
 -- ── messages ─────────────────────────────────────────────────────────────────────────────────
 
 local function changed(key)
+    NS.PersonFacts.Changed(key)
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, key) end
 end
+
+--- Tell that the person `key` changed, or with nil that everyone did: the one sender of NS.MSG.PERSON_UPDATED. The counts
+--- over everyone are put right first, so whoever hears it reads the new ones.
+--- @param key string|nil
+function Store.Changed(key) changed(key) end
 
 -- ── the record ───────────────────────────────────────────────────────────────────────────────
 

@@ -64,7 +64,7 @@ local function clearEngine()
 end
 
 local function storeChanged()
-    if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, nil) end
+    NS.Store.Changed(nil)
     NS.SearchTab.WorldChanged()
 end
 
