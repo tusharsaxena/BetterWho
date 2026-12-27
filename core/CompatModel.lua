@@ -46,6 +46,52 @@ end
 --- @return boolean
 function Compat.ShowOwnModel(model) return did(model, "SetUnit", "player") end
 
+-- The body (NS.RACE_MODELS) of the race the client calls `race`, for `sex` in UnitSex's numbering, or nil.
+local function bodyOf(race, sex)
+  local fn = C_CreatureInfo and C_CreatureInfo.GetRaceInfo
+  if type(fn) ~= "function" or type(race) ~= "string" then return nil end
+  for id, body in pairs(NS.RACE_MODELS or {}) do
+    local ok, info = pcall(fn, id)
+    if ok and type(info) == "table" and info.raceName == race then return body[sex == 3 and 2 or 1] end
+  end
+  return nil
+end
+
+--- Show the body of `race` (its name in the client's language) and `sex` on `model`, with a face of the client's. False
+--- where it is the player's own, whose own character is the better picture, or the client cannot.
+--- @param model table
+--- @param race string|nil
+--- @param sex number|nil UnitSex's numbering (3 is female)
+--- @return boolean
+function Compat.ShowRaceModel(model, race, sex)
+  local mine, own = UnitRace("player"), UnitSex("player")
+  if isSecret(mine) or isSecret(own) or (race == mine and (sex or own) == own) then return false end
+  local body = bodyOf(race, sex)
+  return body ~= nil and did(model, "SetDisplayInfo", body)
+end
+
+--- Look at `model` turned by `turn` (an angle), from `near` times its usual distance, moved aside by `x` and up by `y`.
+--- @param model table
+--- @param turn number
+--- @param near number
+--- @param x number
+--- @param y number
+function Compat.SetModelView(model, turn, near, x, y)
+  did(model, "SetFacing", turn)
+  did(model, "SetCamDistanceScale", near)
+  did(model, "SetPosition", 0, x, y)
+end
+
+--- Where the mouse is, in the units of `frame`; nil when unreadable.
+--- @param frame table
+--- @return number|nil x, number|nil y
+function Compat.CursorPosition(frame)
+  local x, y = GetCursorPosition()
+  local scale = frame:GetEffectiveScale()
+  if isSecret(x) or isSecret(y) or isSecret(scale) or not (x and y and scale) or scale <= 0 then return nil end
+  return x / scale, y / scale
+end
+
 --- Take everything off `model`.
 --- @param model table
 --- @return boolean

@@ -117,6 +117,8 @@ defaults\Statistics.lua
 # Conventional: NS.FACTS, the enchantable slots and the bosses of each instance per client, read by
 # modules\PersonFacts.lua at CALL time.
 defaults\Facts.lua
+# Conventional: NS.RACE_MODELS, read by core\CompatModel.lua at CALL time.
+defaults\RaceModels.lua
 
 # Modules
 # Conventional: NS.Store, the history store, read by the capture, /who and window modules at CALL time.
@@ -269,6 +271,8 @@ modules\PersonFacts.lua
 # LOAD-BEARING: after modules\Reads.lua (NS.Reads.New) and core\BetterWho.lua (NS.STAND_DOWN), used at FILE SCOPE;
 # NS.SlotRanks, read by modules\GearWindow.lua at CALL time.
 modules\SlotRanks.lua
+# Conventional: NS.ModelView, called by modules\GearWindow.lua as it builds.
+modules\ModelView.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua

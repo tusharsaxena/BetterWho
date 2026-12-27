@@ -63,7 +63,7 @@
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (9) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (10) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `retention.keep.grouped`, `.groupedMin`, `.contact`, `.guild`, `.inspected`, `.often`, `.oftenMin` | `true`, `1`, `true`, `false`, `false`, `false`, `10` | who the prune never deletes, however long unseen (the owner's ruling of 2026-12-27), account-wide like the limits; Data > History's *Never delete* (1 to 50 groups, 2 to 200 times seen; keeping fewer asks first when it would delete someone, `BETTERWHO_KEEP_LESS`); read by `modules/StoreKeep.lua`. Added with defaults alone, no migration |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |

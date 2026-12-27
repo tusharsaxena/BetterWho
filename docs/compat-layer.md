@@ -113,6 +113,9 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `QualityColor(q)` | an item quality's r, g, b, the client's own, or nil | `C_Item.GetItemQualityColor`, `ITEM_QUALITY_COLORS` |
 | `NewDressModel(parent)` | a model frame that can be dressed (the gear window's), or nil on a client without one | `CreateFrame("DressUpModel")` |
 | `ShowUnitModel(model, unit)`, `ShowOwnModel(model)` | puts a unit, or the player's own character, on the model; answers whether the client did (probe P-MODEL). Never a unit in a simulation | the model's `SetUnit` |
+| `ShowRaceModel(model, race, sex)` | puts the default body of a race on the model, by the race's name in the client's language; false for the player's own race and sex, or one the client has no body for (probe P-RACEBODY) | `C_CreatureInfo.GetRaceInfo`, the model's `SetDisplayInfo` |
+| `SetModelView(model, turn, near, x, y)` | how the model is looked at | the model's `SetFacing`, `SetCamDistanceScale`, `SetPosition` |
+| `CursorPosition(frame)` | where the mouse is, in the frame's units | `GetCursorPosition` |
 | `UndressModel(model)`, `TryOnModel(model, link, hand)` | takes everything off the model, or puts an item on it, a weapon in `hand` | the model's `Undress`, `TryOn` |
 | `ItemLoaded(link)` | whether the client holds the item's data, and the item's id; asks for one it does not hold (`ITEM_DATA_LOAD_RESULT` follows), in a simulation too | `C_Item.IsItemDataCachedByID`, `C_Item.RequestLoadItemDataByID` |
 | `ItemLevel(link)` | the level of the very item the link names, or nil | `C_Item.GetDetailedItemLevelInfo` |

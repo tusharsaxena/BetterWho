@@ -98,7 +98,7 @@ Total.
 - locale: every enUS key is still read by the addon's files
 - locale: every string drawn uses only characters each shipped skin's face has (localization-§7)
 
-### test_database.lua (11)
+### test_database.lua (12)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -111,6 +111,7 @@ Total.
 - database: v6 turns the two city checkboxes into In capital cities, in every profile
 - database: v8 turns the tooltip's switches into its lines' choices, in every profile
 - database: v9 forgets where the full card was last dropped, in every profile, and nothing beside it
+- database: v10 gives the tooltip's three boss lines the choice and the place of the one before
 
 ### test_bus.lua (3)
 
@@ -851,7 +852,7 @@ Total.
 - cardfacts_repaint: an open card takes the counts as they arrive, and the place as you enter or leave it
 - cardfacts_testmode: the sample people show each of it, and each of it missing
 
-### test_gearwindow.lua (16)
+### test_gearwindow.lua (18)
 
 - gearwindow_slots: every slot in the place the game's window gives it, with its item's name, slot and level
 - gearwindow_header: who it is, as the card's header has them, and the figures with a tooltip each
@@ -864,6 +865,8 @@ Total.
 - gearwindow_shown_late: a client that draws nothing on a hidden frame gets the picture as the window shows
 - gearwindow_own: someone who is not there: the player's own character in their items, and it says so
 - gearwindow_near: while the client draws them the picture is them, and it follows the target
+- gearwindow_race: someone away is drawn as one of their race and sex, not as the player's
+- gearwindow_view: the picture turns, moves and zooms by the mouse and by buttons, and goes back
 - gearwindow_late: an item the client does not hold is asked for, and put on when it comes
 - gearwindow_no_model: without a model the window has the level and the date, and says nothing of a picture
 - gearwindow_link: See gear on both cards opens it for stored gear, in combat too, and it goes with its card
@@ -909,7 +912,7 @@ Total.
 - unittip_nothing: every line of someone only just seen has nothing to show
 - unittip_class: icon, class color and build on the left, the item level in its rank color on the right
 - unittip_class: talents read a day or more before the gear say when, and a build alone stands
-- unittip_bosses: kills and how many bosses, each size on its own line
+- unittip_bosses: the raids of every size in one line, and one a size for who wants them
 - unittip_lines: each of the other lines, as the mockup has them
 - unittip_guildmet: nothing about a guild they are the only one you met of
 - unittip_here: the bosses of the place you are in, made again when you enter another
@@ -1490,7 +1493,7 @@ Total.
 | test_settings.lua | 34 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
-| test_database.lua | 11 |
+| test_database.lua | 12 |
 | test_bus.lua | 3 |
 | test_shared.lua | 5 |
 | test_store.lua | 27 |
@@ -1527,7 +1530,7 @@ Total.
 | test_modal.lua | 17 |
 | test_personfacts.lua | 19 |
 | test_cardfacts.lua | 14 |
-| test_gearwindow.lua | 16 |
+| test_gearwindow.lua | 18 |
 | test_everytip.lua | 2 |
 | test_talentlink.lua | 10 |
 | test_unittip.lua | 45 |
@@ -1566,4 +1569,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1232** |
+| **Total** | **1235** |

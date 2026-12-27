@@ -38,11 +38,13 @@ local P = {}
 -- rank for each slot and starts the count of the slots; both have hover frames over their figures (1,716,283 and
 -- 1,178,147 bytes; 1,085 and 921 calls).
 
+-- gearOpen again (feedback 7): the picture's five buttons and its controls (1,913,666 bytes, 1,123 calls).
+
 P.CEILINGS = {
     popupOpen           = { bytes = 2557300, api = 1371 },
     interactionsOpen    = { bytes = 1010500, api = 1196 },
     whereaboutsOpen     = { bytes = 1499100, api = 1275 },
-    gearOpen            = { bytes = 1750700, api = 1107 },
+    gearOpen            = { bytes = 1952000, api = 1146 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
     statisticsOpen      = { bytes = 1201800, api = 940 },
     popupPerson         = { bytes = 701400, api = 474 },

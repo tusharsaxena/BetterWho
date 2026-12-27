@@ -300,6 +300,10 @@ local function onLeave(frame)
     end
 end
 
+--- Take `frame`'s tooltip away while the mouse is still on it (a drag begins).
+--- @param frame table
+function Tip.Hide(frame) onLeave(frame) end
+
 --- Give `frame` a tooltip (see the header). A plain frame takes the mouse from here on.
 --- @param frame table
 --- @param text string|table|function a string, a list of lines (THE STYLE), or fn(frame) -> either, or nil

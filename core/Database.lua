@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 9
+NS.SCHEMA_VERSION = 10
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -96,6 +96,33 @@ end
 -- 8 -> 9 (feedback round 6): every full card opens at the screen's center, so where it was last dropped is not kept.
 local function dropCardPlace(_, profile) if type(profile) == "table" then profile.popup = nil end end
 
+-- 9 -> 10 (feedback round 7): the unit tooltip's one line of boss kills is three, which keep its choice and its place.
+local BOSS_LINES = { "dungeons", "raids", "otherbosses" }
+
+local function splitWhen(when)
+    if type(when) ~= "table" or not when.bosses then return end
+    for _, id in ipairs(BOSS_LINES) do when[id] = when[id] or when.bosses end
+    when.bosses = nil
+end
+
+local function splitOrder(order)
+    for i, id in ipairs(type(order) == "table" and order or {}) do
+        if id == "bosses" then
+            order[i] = BOSS_LINES[1]
+            table.insert(order, i + 1, BOSS_LINES[2])
+            table.insert(order, i + 2, BOSS_LINES[3])
+            return
+        end
+    end
+end
+
+local function splitBosses(_, profile)
+    local tip = type(profile) == "table" and profile.tooltip
+    if type(tip) ~= "table" then return end
+    splitWhen(tip.when)
+    splitOrder(tip.order)
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
@@ -107,6 +134,7 @@ local STEPS = {
     { to = 7, run = defaultSearches },
     { to = 8, perProfile = true, run = tipLines },
     { to = 9, perProfile = true, run = dropCardPlace },
+    { to = 10, perProfile = true, run = splitBosses },
 }
 
 function NS:InitDB()

@@ -792,10 +792,11 @@ end
 --- @return boolean
 function Compat.TalentWindowShown() return isShown(_G.PlayerSpellsFrame) end
 
---- Whether a mouse button is down.
+--- Whether a mouse button is down, `button` alone when given.
+--- @param button string|nil
 --- @return boolean
-function Compat.MouseHeld()
-  local down = type(IsMouseButtonDown) == "function" and IsMouseButtonDown()
+function Compat.MouseHeld(button)
+  local down = type(IsMouseButtonDown) == "function" and IsMouseButtonDown(button)
   return not isSecret(down) and down == true
 end
 

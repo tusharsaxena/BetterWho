@@ -488,7 +488,7 @@ test("unittip_class: talents read a day or more before the gear say when, and a 
     assertEqual(only(tip, cfg, "class"), "General\n" .. build .. " · 3 d ago")
 end))
 
-test("unittip_bosses: kills and how many bosses, each size on its own line", fresh(function(tip, cfg)
+test("unittip_bosses: the raids of every size in one line, and one a size for who wants them", fresh(function(tip, cfg)
     Store.SetInspect(WARRIOR, { t = T0, ilvl = 61, items = {} })
     local real = M.GetAchievementInfo
     local byID = NS.Compat.StatisticName
@@ -497,10 +497,20 @@ test("unittip_bosses: kills and how many bosses, each size on its own line", fre
         if T.forever then
             stats({ [1092] = 56, [1093] = 1, [1098] = 1204 })
             -- red under: kills alone, or "1 bosses"
-            assertEqual(only(tip, cfg, "bosses"), "PvE\n5-player|57 · 2 bosses\n10-player|0\n20-player|0\n40-player|1,204 · 1 boss")
+            assertEqual(only(tip, cfg, "dungeons"), "PvE\nDungeon bosses|57 · 2 bosses")
+            assertEqual(only(tip, cfg, "raids"), "PvE\nRaid bosses|1,204 · 1 boss")
+            assertEqual(only(tip, cfg, "raid10"), "PvE\n10-player|0")
+            assertEqual(only(tip, cfg, "raid40"), "PvE\n40-player|1,204 · 1 boss")
+            assertEqual(only(tip, cfg, "otherbosses"), "")
+            stats({ [63581] = 2, [63580] = 3, [1098] = 1204 })
+            -- red under: the largest raids alone
+            assertEqual(only(tip, cfg, "raids"), "PvE\nRaid bosses|1,209 · 3 bosses")
+            assertEqual(only(tip, cfg, "dungeons"), "PvE\nDungeon bosses|57 · 2 bosses", "none of them there")
+            for _, id in ipairs({ "raid10", "raid20", "raid40" }) do assertEqual(NS.TipLines.Line(id).when, "never") end
         else
             stats({ [41293] = 56, [41294] = 1, [61276] = 4 })
-            assertEqual(only(tip, cfg, "bosses"), "PvE\nDungeons|57 · 2 bosses\nRaids|4 · 1 boss")
+            assertEqual(only(tip, cfg, "dungeons"), "PvE\nDungeon bosses|57 · 2 bosses")
+            assertEqual(only(tip, cfg, "raids"), "PvE\nRaid bosses|4 · 1 boss")
         end
     end)
     NS.Compat.StatisticName, M.GetAchievementInfo = byID, real
@@ -518,7 +528,7 @@ test("unittip_lines: each of the other lines, as the mockup has them", fresh(fun
     Store.CloseGroup(KEY, T0 - DAY + HOUR)
     Store.AddContact(WARRIOR, { t = T0, kind = "whisper" })
     Store.SetInspect(WARRIOR, { t = T0 - 4 * HOUR, ilvl = 61, items = {}, slots = { [1] = "empty" }, pvp = { honor = 4, kills = 1872 } })
-    stats({ [98] = 937, [1197] = 22249, [328] = 17100000, [319] = 4, [320] = 5, [840] = 21, [839] = 54, [1542] = 300, [1535] = 225 })
+    stats({ [98] = 937, [1197] = 22249, [328] = 17100000, [319] = 4, [320] = 5, [840] = 21, [839] = 54, [1542] = 300, [1535] = 225, [1524] = 150, [1519] = 75 })
     local own = M.GetAverageItemLevel
     M.GetAverageItemLevel = function() return 60, 57 end
     NS.PersonFacts.Ready()
@@ -532,7 +542,8 @@ test("unittip_lines: each of the other lines, as the mockup has them", fresh(fun
         gaps = "General\nGear gaps|1 empty", quests = "General\nQuests completed|937", kills = "General\nTotal kills|22,249",
         gold = "General\nTotal gold acquired|1,710g", duels = "PvP\nDuels won / fought|4 / 9",
         battlegrounds = "PvP\nBattlegrounds|21 / 54 · 39%",
-        professions = "General\nProfessions|* 300  * 225",
+        professions = "General\nPrimary professions|* 300  * 225",
+        secondary = "General\nSecondary professions|* 150  * 75",
         pvp = ("PvP\n%s|%s\nLifetime kills|1,872"):format(rank.label, rank.text),
     }
     for id, text in pairs(want) do assertEqual(only(tip, cfg, id), text, id) end
@@ -713,13 +724,14 @@ test("tiplines: the stored order and choices, laid over the catalog", fresh(func
     cfg.order = { "note", "gone", "class", "note" }
     local order = TL.Order(cfg)
     -- red under: an unknown id, one twice, or a new line at the end of everything
-    assertEqual(table.concat(order, ",", 1, 3), "class,gaps,professions")
+    assertEqual(table.concat(order, ",", 1, 4), "class,gaps,professions,secondary")
     assertEqual(#order, n)
     assertEqual(table.concat(order, ",", n - 6), "note,history,levels,guildmet,seen,groups,tags", "after the one it follows in the catalog")
     cfg.order, cfg.when = "?", { class = "sideways" }
     assertEqual(TL.Order(cfg)[1], "class", "a damaged setting is the default")
     assertEqual(TL.When("class", cfg), "always")
-    assertEqual(TL.When("professions", cfg), "shift")
+    assertEqual(TL.When("inspected", cfg), "shift")
+    assertEqual(TL.When("professions", cfg) .. TL.When("secondary", cfg), "alwaysalways")
     assertEqual(TL.When("gold", cfg), "never")
 end))
 
@@ -732,7 +744,7 @@ test("tiplines: a drag and a choice are one write each, and a line this client l
         assertEqual(at("raiderio") ~= nil, not T.forever)
         assertTrue(TL.Move(at("class"), at("professions")))
         assertEqual(table.concat(TL.Order(), ",", 1, 3), "gaps,professions,class")
-        assertTrue(TL.Move(at("here"), at("bosses")))
+        assertTrue(TL.Move(at("here"), at("otherbosses")))
         assertEqual(writes, 2)
         -- red under: a line dragged out of its section, which the sections' order would put back
         assertFalse(TL.Move(at("pvp"), 1))
@@ -740,7 +752,7 @@ test("tiplines: a drag and a choice are one write each, and a line this client l
         local order = TL.Order()
         for i, id in ipairs(order) do
             -- red under: WoW Forever's list written without Raider.IO, whose place on Retail is lost
-            if id == "raiderio" then assertEqual(order[i - 1], "bosses") end
+            if id == "raiderio" then assertEqual(order[i - 1], "otherbosses") end
         end
         assertFalse(TL.Move(1, 1))
         assertFalse(TL.Move(1, #shown + 1))

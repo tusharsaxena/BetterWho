@@ -190,6 +190,11 @@ it print for one far away. Assumed: an item goes on once its data is loaded, wha
 `Undress` leaves nothing of your own (`Compat.TryOnModel`, `modules/GearWindow.lua`). If an item is refused, the picture lacks it
 and its line in the window is still right. Result:
 
+**P-RACEBODY. A race's own body in someone's items.** Open **See gear** on an inspected player of another race who is far away
+(CARD-58). Read whether the body is of their race and sex, whether it wears the items and nothing else, and whether hands, feet and
+head show without gaps. Assumed: a `DressUpModel` given a race's display (`SetDisplayInfo`, ids from ChrModel) can be dressed
+(`Compat.ShowRaceModel`). If the items do not go on, the picture goes back to your own character. Result:
+
 ## Statistics
 
 **P-STATS. Another player's statistics.** On Forever and on Retail, out of combat, with the achievement window

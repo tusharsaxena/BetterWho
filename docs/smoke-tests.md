@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | Both | Every way into Better Who opens it, on both clients |
 | SEARCH-1..23 | Search tab | Both | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | Both | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
-| CARD-1..57 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
+| CARD-1..59 | Character card | Both | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
 | HIST-1..21 | History tab | Both | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..14 | Insights tab | Both | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | Both | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
@@ -39,7 +39,7 @@ theme, and a retired number is never reused.
 | POPUP-1..18 | Full card | Both | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
 | HOOKS-1..7 | Popup hooks | Both | Shift-click a name in chat, the Better Who menu entry, Retail's applicant button, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..13 | Tooltips | Both | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
-| UNITTIP-1..23 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
+| UNITTIP-1..24 | Unit tooltip | Both | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
 | DIAG-1..3 | Diagnostics | Both | The report and the perf workflow, the history's load line |
 | DEGRADED-1..1 | Degraded | Both | A library-absent install |
 
@@ -783,7 +783,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Press **See gear** on the card of an inspected player who is not near, on both cards. Then on one who is your target, and clear the target with the window open. Hover some items, the header's figures and the picture. Hide the game's interface (Alt-Z) and show it again.
-- **Expect:** Under a header with their name in the class color and the item level, what is missing and the age, every slot has its place with its item's name in its quality's color, its level and its enchant or "Not enchanted", nothing over anything else; an item not loaded yet fills in after a moment. Away: your own character in their items alone, none of yours, with "Shown on your character" under it. Near: the player as they look, and your character once the target is cleared. Each item has the game's tooltip. The picture is still there after Alt-Z (probe P-MODEL).
+- **Expect:** Under a header with their name in the class color and the item level, what is missing and the age, every slot has its place with its item's name in its quality's color, its level and its enchant or "Not enchanted", nothing over anything else; an item not loaded yet fills in after a moment. Away: a body in their items alone, none of yours, as CARD-58 has it. Near: the player as they look, who stays on the picture once the target is cleared. Each item has the game's tooltip. The picture is still there after Alt-Z (probe P-MODEL).
 - **Result:**
 
 ### CARD-42
@@ -896,6 +896,20 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Turn *Always keep* on in the card's More menu and open the menu again.
 - **Expect:** The row starts where the others do, with a tick after its words.
+- **Result:**
+
+### CARD-58
+
+- **Client:** Both
+- **Do:** Press **See gear** on inspected players of other races who are far away, men and women, a High Order Skyborne on WoW Forever among them.
+- **Expect:** The picture is a body of their race and sex in their items and nothing else, with "Their race, not their face" under it. One of your own race and sex is shown on your character.
+- **Result:**
+
+### CARD-59
+
+- **Client:** Both
+- **Do:** On the gear window's picture drag with the left button, drag with the right one, turn the wheel, and press each button under it. Then *Reset view*, and open another player's gear.
+- **Expect:** It turns, moves and comes nearer, by the mouse and by the buttons, and never jumps or keeps moving once let go. Reset view puts it back, and another player starts at the usual view.
 - **Result:**
 
 ## History tab
@@ -2999,7 +3013,7 @@ theme, and a retired number is never reused.
 
 - **Client:** Both
 - **Do:** Point at a player with every line turned on, one with boss kills of 5, 10, 20 and 40 players.
-- **Expect:** The headings are General, PvE, PvP and Social in that order, boss kills from the smallest size to the largest. Labels are clearly gray beside their values.
+- **Expect:** The headings are General, PvE, PvP and Social in that order, and in PvE dungeon bosses over raid bosses, then the sizes turned on. Labels are clearly gray beside their values.
 - **Result:**
 
 ### UNITTIP-23
@@ -3007,6 +3021,13 @@ theme, and a retired number is never reused.
 - **Client:** Both
 - **Do:** Under Tooltip > *Lines* drag a line within its section, then try to drag it into another.
 - **Expect:** It moves within the section and never leaves it. The list looks like Consumable Master's: a handle and a box a row.
+- **Result:**
+
+### UNITTIP-24
+
+- **Client:** Both
+- **Do:** Point at an inspected player with boss kills and professions. Then turn on *20-player raid bosses* under Tooltip > *Lines*.
+- **Expect:** PvE has "Dungeon bosses" and one "Raid bosses" over every size. Under *Primary professions* stands *Secondary professions* with Cooking, Fishing and First Aid. The size turned on has a line of its own as well.
 - **Result:**
 
 ## Diagnostics

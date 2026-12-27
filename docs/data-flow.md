@@ -444,7 +444,7 @@ as in test mode, a simulation, or for a build kept from an older inspect, it ope
 **See all**, **See gear** and that **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
 `modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/GearWindow.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`.
 The gear window draws `NS.CardData.Gear` and a picture: the player while they are a unit the client draws (target, focus or
-group; never the mouse's), else one's own character in the stored items. Each slot's level has the color of its rank
+group; never the mouse's), else a body of their race and sex, or one's own character, in the stored items. Each slot's level has the color of its rank
 among that slot of the players inspected at the level (`modules/SlotRanks.lua`), counted in slices once the window is open; what the
 client does not hold yet is looked at again each second, five times. The statistics window
 adds `NS.Statistics.Sheet`, what no card shows: WoW Forever's reputation, gear, collection, duels and battlegrounds. Each reads the same model whole,

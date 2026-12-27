@@ -173,32 +173,39 @@ function LINES.class(c)
         right = rank and L["Item level %d"]:format(rank.ilvl), rt = rank and NS.PersonFacts.RankToken(rank.band) }
 end
 
--- The kinds of boss (defaults/Statistics.lua) by what the tooltip calls them.
-local KIND = { retail = { dungeon = L["Dungeons"], raid = L["Raids"], other = L["Other"] },
-    forever = { dungeon = L["5-player"], raid10 = L["10-player"], raid20 = L["20-player"], raid40 = L["40-player"], other = L["Other"] } }
-
 -- "57 · 21 bosses": the kills, and of how many different bosses.
 local function killsText(kills, bosses)
     if kills == 0 then return "0" end
     return NS.Statistics.Number(kills) .. " · " .. NS.Statistics.BossCount(bosses)
 end
 
--- A kind with none is there only beside one with some, and only where its row is always there.
-function LINES.bosses(c)
-    local list, kills, bosses = NS.Statistics.Config(), {}, {}
-    for _, b in ipairs(statsOf(c).bosses or {}) do
-        if b.n > 0 then kills[b.kind], bosses[b.kind] = (kills[b.kind] or 0) + b.n, (bosses[b.kind] or 0) + 1 end
+-- The kinds of boss (defaults/Statistics.lua) each line counts, and what the tooltip calls it.
+local BOSSES = {
+    dungeons = { label = L["Dungeon bosses"], dungeon = true },
+    raids = { label = L["Raid bosses"], raid = true, raid10 = true, raid20 = true, raid40 = true },
+    raid10 = { label = L["10-player"], raid10 = true }, raid20 = { label = L["20-player"], raid20 = true },
+    raid40 = { label = L["40-player"], raid40 = true }, otherbosses = { label = L["Other bosses"], other = true },
+}
+
+-- Whether a row of one of `kinds` is there with no kill too.
+local function alwaysThere(kinds)
+    for _, sec in ipairs(NS.Statistics.Config().bosses.sections) do
+        if sec.always and kinds[sec.kind] then return true end
     end
-    if next(kills) == nil then return nil end
-    local names, rows = KIND[NS.Compat.ClientKey()] or KIND.retail, {}
-    for _, sec in ipairs(list.bosses.sections) do
-        local n = kills[sec.kind] or 0
-        if n > 0 or sec.always then
-            rows[#rows + 1] = { left = names[sec.kind] or sec.label, right = killsText(n, bosses[sec.kind]) }
-        end
-    end
-    return rows
+    return false
 end
+
+-- One with none is there only beside another with some, and only where its row is always there.
+local function bossLine(kinds, c)
+    local kills, bosses, any = 0, 0, false
+    for _, b in ipairs(statsOf(c).bosses or {}) do
+        any = any or b.n > 0
+        if b.n > 0 and kinds[b.kind] then kills, bosses = kills + b.n, bosses + 1 end
+    end
+    if not any or kills == 0 and not alwaysThere(kinds) then return nil end
+    return { left = kinds.label, right = killsText(kills, bosses) }
+end
+for id, kinds in pairs(BOSSES) do LINES[id] = function(c) return bossLine(kinds, c) end end
 
 function LINES.here(c)
     local at = NS.PersonFacts.Here(c.key)
@@ -224,14 +231,16 @@ function LINES.battlegrounds(c)
     return r and { left = L["Battlegrounds"], right = r.text }
 end
 
-function LINES.professions(c)
+local function skills(label, list)
     local words = {}
-    for i, r in ipairs(statsOf(c).primary or {}) do
+    for i, r in ipairs(list or {}) do
         words[i] = r.icon and ("|T%s:%d:%d:0:0:64:64:5:59:5:59|t %s"):format(r.icon, ICON_SIZE, ICON_SIZE, r.text)
             or r.label .. " " .. r.text
     end
-    return words[1] and { left = L["Professions"], right = table.concat(words, "  ") }
+    return words[1] and { left = label, right = table.concat(words, "  ") }
 end
+function LINES.professions(c) return skills(L["Primary professions"], statsOf(c).primary) end
+function LINES.secondary(c) return skills(L["Secondary professions"], statsOf(c).secondary) end
 
 function LINES.against(c)
     local r = NS.PersonFacts.Against(c.key)
