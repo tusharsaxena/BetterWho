@@ -218,6 +218,9 @@ function CD.OwnTags(p)
     return out
 end
 
+-- Whether anything keeps `p`: not a guest, whom the store does not have.
+local function isKept(key, p) return NS.Store.World().people[key] == p and NS.StoreKeep.Keeps(p) end
+
 local function verdict(key, p, rio, now)
     local v = { tags = {}, rating = NS.Store.RatingOf(p) }
     if not p then
@@ -233,7 +236,7 @@ local function verdict(key, p, rio, now)
     local met = v.guild and NS.PersonFacts.GuildMet(key)
     v.guildMet = met and met.n > 1 and met.n or nil   -- the only one you met of it is no news
     v.titled, v.faction = titled(p, v.name), otherFaction(p.faction)
-    v.kept = NS.StoreKeep.Keeps(p) and key or nil
+    v.kept = isKept(key, p) and key or nil
     local tags = v.tags
     tags[#tags + 1] = groupedTag(key, now)
     tags[#tags + 1] = mplusTag(p, rio)

@@ -302,6 +302,86 @@ test("keep_count_lost: only those the setting alone keeps and who are past Keep 
     if not ok then error(err, 0) end
 end))
 
+test("keep_count_cap: over the people cap the count is what the prune takes, and says how many are the cap's", fresh(function()
+    local cap, realNow = Store.PEOPLE_CAP, NS.Capture.now
+    Store.PEOPLE_CAP, NS.Capture.now = 9, function() return T0 + 20 * DAY end
+    local ok, err = pcall(function()
+        for i = 1, 10 do see("P" .. i, nil, T0 + i * DAY).groups = i > 1 and groups(1) or nil end
+        see("P1", nil, T0 + 19 * DAY)
+        Store.HoldLimit("grouped", true)
+        local n, capped
+        Keep.CountLost("grouped", function(a, b) n, capped = a, b end)
+        -- red under: all nine the rule kept counted, one of them to go
+        assertEqual(n .. "|" .. capped, "1|1")
+        Store.HoldLimit("grouped", nil)
+        prune(T0 + 20 * DAY)
+        assertFalse(there("P2"))
+        assertTrue(there("P3") and there("P1"))
+    end)
+    Store.HoldLimit("grouped", nil)
+    Store.PEOPLE_CAP, NS.Capture.now = cap, realNow
+    if not ok then error(err, 0) end
+end))
+
+test("keep_guest: someone the store does not have is not shown as kept", fresh(function()
+    see("Zul", "Night Watch")
+    root.charGuild = { Orla = "Night Watch" }
+    set("guild", true)
+    assertEqual(NS.CardData.Build(key("Zul")).verdict.kept, key("Zul"))
+    local real = Store.Person
+    local guest = { name = "Kim", guild = "Night Watch", seen = 1 }
+    Store.Person = function(k) if k == "guest" then return guest end return real(k) end
+    local ok, vm = pcall(NS.CardData.Build, "guest")
+    Store.Person = real
+    -- red under: the lock on a stranger's card, whom the next /reload forgets
+    assertTrue(ok, tostring(vm))
+    assertEqual(vm.verdict.kept, nil)
+end))
+
+test("keep_damaged: a rule's setting or a person's figures of the wrong type stop no prune", fresh(function()
+    local zul = see("Zul")
+    zul.seen, zul.groups, zul.inspect = "12", 3, true
+    root.charGuild = "Night Watch"
+    zul.guild = "Night Watch"
+    for _, name in ipairs({ "grouped", "guild", "inspected", "often" }) do set(name, true) end
+    set("groupedMin", "2")
+    set("oftenMin", "10")
+    -- red under: a number compared with text, at each login's prune
+    assertFalse(Keep.ByRule(zul, Keep.Rules()))
+    zul.seen, zul.groups, zul.inspect = 10, nil, nil
+    assertTrue(Keep.ByRule(zul, Keep.Rules()), "the default minimum in the damaged one's place")
+end))
+
+test("keep_sides_rules: a rule turned on while the other faction's clean-up waits counts", fresh(function()
+    local real, combat = Compat.UnitFaction, Compat.InCombatLockdown
+    Compat.UnitFaction = function() return "Alliance" end
+    local ok, err = pcall(function()
+        for i = 1, Store.CHUNK_PEOPLE + 20 do
+            local who = { name = "H" .. i, realm = "Argent Dawn", guid = "Player-2-" .. i, zone = "Durotar", source = "who",
+                t = T0, by = "Orla" }
+            Store.Record(who)
+            local p = Store.Person(key("H" .. i))
+            p.faction, p.seen = "Horde", 20
+        end
+        NS.StoreSides.Schedule(0)
+        M.__fireTimers()
+        local left = 0
+        for _ in pairs(root.people) do left = left + 1 end
+        assertTrue(left > 0 and left < Store.CHUNK_PEOPLE + 20, "precondition: half way, " .. left)
+        Compat.InCombatLockdown = function() return true end
+        set("often", true)
+        M.__fireTimers()
+        Compat.InCombatLockdown = combat
+        for _ = 1, 20 do M.__fireTimers() end
+        local now = 0
+        for _ in pairs(root.people) do now = now + 1 end
+        -- red under: the rules read once, as the clean-up began
+        assertEqual(now, left)
+    end)
+    Compat.UnitFaction, Compat.InCombatLockdown = real, combat
+    if not ok then error(err, 0) end
+end))
+
 test("keep_prune_restarts: a rule turned off mid-prune lets go those the pass had already kept", fresh(function()
     for i = 1, 3 * Store.CHUNK_PEOPLE do see("P" .. i).seen = 20 end
     set("often", true)

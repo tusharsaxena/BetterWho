@@ -32,6 +32,7 @@ NS.StoreKeep = NS.StoreKeep or {}
 local Keep = NS.StoreKeep
 local Store, L = NS.Store, NS.L
 local parts = Store.__parts
+local DAY = 86400
 
 Keep.LOOK = 5   -- seconds after a login or a change of guild: before the prune starts (Capture.PRUNE_DELAY)
 
@@ -39,29 +40,31 @@ Keep.LOOK = 5   -- seconds after a login or a change of guild: before the prune 
 
 -- { its setting, on(p, v), say(p) }: whether this one keeps `p`, going by `v` (Keep.Rules), and the reason in words.
 local RULES = {
-    { "grouped", function(p, min) return p.groups ~= nil and #p.groups >= min end,
+    { "grouped", function(p, min) return type(p.groups) == "table" and #p.groups >= min end,
         function(p) return L["grouped %d×"]:format(#p.groups) end },
     { "contact", function(p) return p.contacts ~= nil or p.contacted ~= nil end,
         function() return L["in contact with you"] end },
     { "guild", function(p, mine) return p.guild ~= nil and mine[p.guild] == true end,
         function() return L["in your guild"] end },
-    { "inspected", function(p) return p.inspect ~= nil and not p.inspect.nearby end,
+    { "inspected", function(p) return type(p.inspect) == "table" and not p.inspect.nearby end,
         function() return L["inspected"] end },
-    { "often", function(p, min) return (p.seen or 0) >= min end,
+    { "often", function(p, min) return type(p.seen) == "number" and p.seen >= min end,
         function(p) return L["seen %d×"]:format(p.seen) end },
 }
 
 local function guildsOf(r)
     local set = {}
-    for _, guild in pairs(r.charGuild or {}) do set[guild] = true end
+    for _, guild in pairs(type(r.charGuild) == "table" and r.charGuild or {}) do set[guild] = true end
     return set
 end
 
--- The setting `name` in `from`, or as it was held while it is being asked about (all but `free`).
+-- The setting `name` in `from`, or as it was held while it is being asked about (all but `free`); the default for none and
+-- for a damaged one.
 local function read(from, name, free, held)
     if held and name ~= free and held[name] ~= nil then return held[name] end
-    if from[name] ~= nil then return from[name] end
-    return NS.defaults.global.retention.keep[name]
+    local default = NS.defaults.global.retention.keep[name]
+    if type(from[name]) == type(default) then return from[name] end
+    return default
 end
 
 -- What each of RULES goes by, in its order: false for one that is off, else a minimum, the guilds, or true.
@@ -178,23 +181,39 @@ end
 function Keep.StopCount() jobs.count = nil end
 
 --- Count the people of the real history the next prune would delete once the setting `name`, held as it was, counts
---- as it is stored: kept by it alone, and unseen past *Keep people for*. With more people than the store holds,
---- everyone it kept alone counts, for the people cap may take them.
+--- as it is stored: kept by it alone, and unseen past *Keep people for* or, with more people than the store holds, among
+--- those the people cap takes (the prune's own way: modules/Store.lua's startCaps). It goes by the other settings as they
+--- are when it starts, so whoever asks counts again once one of them changes (settings/PageRows.lua).
 --- @param name string
---- @param done function done(n)
+--- @param done function done(n, capped): how many, and how many of them the people cap takes
 function Keep.CountLost(name, done)
     -- a simulation has its own history attached, and the real one is what the change is about
     local root = NS.Sim:IsActive() and NS.db.global or parts.home()
     local old, new = Keep.Rules(nil, root), Keep.Rules(name, root)
-    if not keepsLess(old, new) then return done(0) end
+    if not keepsLess(old, new) then return done(0, 0) end
     local now = NS.Capture.now()
-    local cutoff, people, freed, lost = parts.peopleCutoff(now), 0, 0, 0
+    local cutoff, people, lost = parts.peopleCutoff(now), 0, 0
+    local days, freed = {}, {}   -- by the day last seen: everyone the cap may take, and those of them the setting kept
     walk(name, root, function(_, p)
         people = people + 1
-        if Keep.Keeps(p, new) or not Keep.ByRule(p, old) then return end
-        freed = freed + 1
-        if parts.lastActive(p, now) < cutoff then lost = lost + 1 end
-    end, function() done(people > Store.PEOPLE_CAP and freed or lost) end)
+        if Keep.Keeps(p, new) then return end
+        local active, mine = parts.lastActive(p, now), Keep.ByRule(p, old)
+        if active < cutoff then
+            people = people - 1
+            if mine then lost = lost + 1 end
+            return
+        end
+        local d = math.floor(active / DAY)
+        days[d] = (days[d] or 0) + 1
+        if mine then freed[d] = (freed[d] or 0) + 1 end
+    end, function()
+        local capped = 0
+        if people > Store.PEOPLE_CAP then
+            local last = parts.cutoffOf(days, people - Store.PEOPLE_CAP, DAY)
+            for d, n in pairs(freed) do if d * DAY < last then capped = capped + n end end
+        end
+        done(lost + capped, capped)
+    end)
 end
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() jobs = {} end

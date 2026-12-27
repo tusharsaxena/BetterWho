@@ -28,7 +28,9 @@ local _, NS = ...
 -- record as the dialog's data, for the client hides a visible dialog before it shows the name again.
 -- A RULE THAT KEEPS FEWER ASKS TOO (BETTERWHO_KEEP_LESS). Turning off one of *Never delete*'s rules, or raising how many
 -- it takes, goes the same way, once NS.StoreKeep.CountLost has found that the next prune would delete someone for it;
--- the old rule holds while it counts. With nobody to lose it asks nothing.
+-- the old rule holds while it counts. With nobody to lose it asks nothing. Each count goes by the other settings as they
+-- were when it began, those being asked about as if on, so once one is confirmed every other rule's question, counted or
+-- on screen, starts again with a new count (askAgain): Yes never deletes more than it says.
 -- A bulk write (a page's Defaults, Reset all settings) never asks here; it starts the prune. Each has its own confirmation first: the Data page's Defaults asks (BETTERWHO_DATA_DEFAULTS,
 -- settings/Pages.lua) whenever PR.DefaultsShortens says it would lower a retention, and Reset all
 -- settings always asks. Raising a value deletes nothing and asks nothing.
@@ -215,12 +217,32 @@ local function take(ask)
     return true
 end
 
+local askKeepLess
+
+-- A retention setting is another now, so every open question about a rule is counted anew under a record of its own; what
+-- the old record still hears does nothing. A frame later: the client takes the dialog just answered down after the answer.
+local function askAgain()
+    StaticPopup_Hide("BETTERWHO_CLEAN_PLATES")   -- its numbers went by the rules too
+    PR.changes = (PR.changes or 0) + 1
+    for _, path in ipairs(RETENTION) do
+        local was = asks[path]
+        if was and isRule(path) then
+            local ask = { path = path, value = was.value, old = was.old }
+            open(ask)
+            if was.dialog then StaticPopup_Hide(was.dialog) end
+            if NS.IsStoodDown() then askKeepLess(ask)
+            else NS.addon:ScheduleTimer(function() if asks[path] == ask then askKeepLess(ask) end end, 0) end
+        end
+    end
+end
+
 --- Yes: keep the shorter value and start the prune.
 --- @param ask table the question's record
 function PR.AcceptShorten(ask)
     if not take(ask) then return end
     confirmed[ask.path] = ask.value
     ruleApplied(ask.path)
+    askAgain()
     prune()
 end
 
@@ -262,10 +284,12 @@ end
 
 -- A value that asks nothing: it is the confirmed one, and a question still open about its limit is settled.
 local function settle(path, value)
+    local same = confirmed[path] == value   -- a question's No
     confirmed[path] = value
     local ask = asks[path]
     if take(ask) and ask.dialog then StaticPopup_Hide(ask.dialog) end
     ruleApplied(path)
+    if not same then askAgain() end
 end
 
 local function show(ask, dialog, a, b)
@@ -285,13 +309,15 @@ local function askShorten(ask)
     show(ask, "BETTERWHO_SHORTEN", retentionLabel(ask.path), tostring(ask.value))
 end
 
-local function askKeepLess(ask)
-    NS.StoreKeep.CountLost(limitName(ask.path), function(n)
+askKeepLess = function(ask)
+    NS.StoreKeep.CountLost(limitName(ask.path), function(n, capped)
         if asks[ask.path] ~= ask then return end
         if n == 0 then return PR.AcceptShorten(ask) end
         local label = retentionLabel(ask.path)
         show(ask, "BETTERWHO_KEEP_LESS", ask.value == false and L["Turn off %s?"]:format(label)
-            or L["Change %s to %s?"]:format(label, tostring(ask.value)), thousands(n))
+            or L["Change %s to %s?"]:format(label, tostring(ask.value)),
+            capped > 0 and L["%s, %s of them because more than %s people are stored"]:format(thousands(n), thousands(capped),
+                thousands(NS.Store.PEOPLE_CAP)) or thousands(n))
     end)
 end
 
@@ -407,7 +433,9 @@ StaticPopupDialogs.BETTERWHO_CLEAN_PLATES = {
 --- while test mode or a simulation is on.
 function PR.AskClean()
     if refusedInCombat("clean", "history") then return end
+    local changes = PR.changes
     NS.StoreClean.Count(function(n)
+        if PR.changes ~= changes then return PR.AskClean() end   -- a rule changed while it counted
         if n.sightings == 0 then
             NS.Print(L["No nameplate sightings in capital cities to clean up."])
             return

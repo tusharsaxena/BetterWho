@@ -72,6 +72,7 @@ L["%s / %s"] = true
 L["%s / %s · %d%%"] = true
 L["%s ago"] = true
 L["%s and %d more"] = true
+L["%s, %s of them because more than %s people are stored"] = true
 L["%s bases assaulted"] = true
 L["%s before"] = true
 L["%s defended"] = true

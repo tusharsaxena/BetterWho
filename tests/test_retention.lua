@@ -267,6 +267,116 @@ test("keep_less_ways_out: another question, a logout and the addon turned off al
     end
 end)
 
+-- `n` more players 100 days gone, each with a group and, with `talked`, a whisper; and everyone there is.
+local function crowd(w, n, talked)
+    local at = os.time() - 100 * DAY
+    for i = 1, n do
+        local name = "Extra" .. i
+        w.NS.Store.Record({ name = name, level = 10, zone = "Duskwood", source = "who", t = at })
+        local p = w.NS.db.global.people[w.NS.Store.Key(name)]
+        p.groups, p.contacts = { { start = at, stop = at + 60 } }, talked and { { t = at } } or nil
+    end
+end
+
+local function everyone(w)
+    local n = 0
+    for _ in pairs(w.NS.db.global.people) do n = n + 1 end
+    return n
+end
+
+local function untilAsked(w, dialog)
+    for _ = 1, 60 do
+        if w.m.__popup(dialog) then return w.m.__popup(dialog) end
+        w.m.__fireTimers()
+    end
+    error("nothing was asked")
+end
+
+local CONTACT = "global.retention.keep.contact"
+
+test("keep_less_two_rules: a question is counted again once another rule goes, and Yes deletes what it says", function()
+    for _, yes in ipairs({ false, true }) do
+        local w = startKept()
+        w.set(PEOPLE, 365)
+        crowd(w, 7, true)
+        w.set(PEOPLE, 30)
+        w.answer(true)
+        w.set(GROUPED, false)
+        assertEqual(w.m.__popup(KQ).text_arg2, "1", "the whispers keep the other seven")
+        w.set(CONTACT, false)   -- the groups keep them, as long as nobody answers the first
+        assertEqual(w.NS.GetSetting(CONTACT), false)
+        w.m.__fireTimers()
+        -- red under: the first question left up with its old number (Yes on "1" deleted eight)
+        assertEqual(untilAsked(w, KQ).text_arg2, "8")
+        w.prune()
+        assertEqual(everyone(w), 8, "nobody goes while it asks")
+        w.answerKept(yes)
+        assertEqual(w.NS.GetSetting(GROUPED), not yes)
+        w.prune()
+        assertEqual(everyone(w), yes and 0 or 8)
+    end
+end)
+
+test("keep_less_while_counting: rules turned off, or days accepted, before a count ends start it again", function()
+    local acts = {
+        -- red under: each count finding nobody, for it takes the other rule as still on
+        rules = function(w) w.set(GROUPED, false) w.set(CONTACT, false) end,
+        -- red under: a count that goes by the days there were when it began
+        days  = function(w)
+            w.set(CONTACT, false)
+            for _ = 1, 60 do w.m.__fireTimers() end
+            w.set(PEOPLE, 30)
+            w.set(GROUPED, false)
+            w.answer(true)
+        end,
+    }
+    for name, act in pairs(acts) do
+        local w = startKept()
+        w.set(PEOPLE, 365)
+        local n = w.NS.Store.CHUNK_PEOPLE * 2
+        crowd(w, n, name == "rules")
+        if name == "rules" then w.set(PEOPLE, 30) w.answer(true) end
+        w.m.__popups = {}
+        act(w)
+        local d = untilAsked(w, KQ)
+        assertEqual((d.text_arg2:gsub(",", "")), tostring(n + 1), name)
+        w.prune()
+        assertEqual(everyone(w), n + 1, name .. ": nobody goes unasked")
+        w.answerKept(true)
+        w.prune()
+        assertEqual(everyone(w), 0, name)
+    end
+end)
+
+test("keep_less_declined: the question a newer one puts away starts no count, and the newer one is answered", function()
+    local w = startKept()
+    w.set(PEOPLE, 365)
+    w.NS.Store.Record({ name = "Tam", level = 10, zone = "Duskwood", source = "who", t = os.time() - 100 * DAY })
+    local tam = w.NS.Store.Key("Tam")
+    w.NS.db.global.people[tam].contacts = { { t = os.time() - 100 * DAY } }
+    w.set(PEOPLE, 30)
+    w.answer(true)
+    w.set(GROUPED, false)
+    w.set(CONTACT, false)
+    for _ = 1, 5 do w.m.__fireTimers() end
+    assertEqual(w.m.__popup(KQ).text_arg1, "Turn off In contact with you?")
+    assertEqual(w.NS.GetSetting(GROUPED), true, "put back")
+    w.answerKept(true)
+    w.prune()
+    assertEqual(w.NS.db.global.people[tam], nil)
+    w.known("the group still keeps this one")
+end)
+
+test("keep_less_clean_up: the capital clean-up's question goes when a rule changes under it", function()
+    local w = start()
+    w.set(OFTEN, true)
+    w.m.StaticPopup_Show("BETTERWHO_CLEAN_PLATES", "3", "2")
+    w.set(OFTEN, false)
+    for _ = 1, 5 do w.m.__fireTimers() end
+    -- red under: a Yes that removes more players than the two it named
+    assertEqual(w.m.__popup("BETTERWHO_CLEAN_PLATES"), nil)
+end)
+
 test("keep_less_defaults: Defaults asks when the defaults keep fewer, and not otherwise", function()
     local w = start()
     assertEqual(w.NS.PageRows.DefaultsShortens(), false)

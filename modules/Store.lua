@@ -1067,6 +1067,7 @@ local function cutoffOf(hist, over, unit)
     end
     return math.huge
 end
+Store.__parts.cutoffOf = cutoffOf   -- modules/StoreKeep.lua's count goes by it
 
 local function startPrune(r, now)
     local _, sightDays, peopleDays, perPerson = config()

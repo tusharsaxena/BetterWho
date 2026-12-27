@@ -507,6 +507,15 @@ test("settings: the line under Never delete counts who is kept, again after a ru
     ctx.panel:__fire("OnShow")
     -- red under: a page shown again with the count of its first show
     assertTrue(#said > n)
+    ctx.panel:Hide()
+    n = #said
+    NS.SetByPath("global.retention.keep.often", false)
+    assertEqual(#said, n, "nobody sees it")
+    NS.Store.Record({ name = "Tam", level = 10, zone = "Duskwood", source = "who", t = os.time() })
+    ctx.panel:Show()
+    ctx.panel:__fire("OnShow")
+    -- red under: a count made while the page was hidden, shown as today's
+    assertEqual(said[#said], ("%d of %d people are kept"):format(before, total + 1))
     NS.PageRows.KeptText = real
     assertEqual(NS.PageRows.KeptText(21, 1510), "21 of 1,510 people are kept")
 end)

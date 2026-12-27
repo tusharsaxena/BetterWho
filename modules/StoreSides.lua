@@ -58,7 +58,7 @@ local function newJob()
     if not (me and OTHER[faction or ""]) or (root.sides and root.sides[me] == faction) then return nil end
     local sides = { [me] = faction }
     for k, v in pairs(root.sides or {}) do sides[k] = sides[k] or v end
-    local jb = { root = root, sides = sides, gone = 0, walker = Store.PeopleWalker(), rules = parts.rules() }
+    local jb = { root = root, sides = sides, gone = 0, walker = Store.PeopleWalker() }
     jb.visit = function(key, p) visit(jb, key, p) end
     return jb
 end
@@ -69,6 +69,7 @@ step = function()
     job = job or newJob()
     local jb = job
     if not jb then return end
+    jb.rules = parts.rules()   -- at each slice: it may have waited long, and a rule turned on meanwhile counts
     if not jb.walker.Step(Store.CHUNK_MS, jb.visit) then return again(Sides.STEP) end
     job = nil
     jb.root.sides = jb.sides

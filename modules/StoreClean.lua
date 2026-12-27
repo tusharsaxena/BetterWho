@@ -107,7 +107,8 @@ local function visit(jb, key, p)
     if not list then return end
     local gone, oldest = tally(jb, list)
     if gone == 0 then return end
-    local goes = gone == #list and not known(p, jb.rules)
+    -- whom a rule kept as the run began, or keeps now, stays: never one more than the question said
+    local goes = gone == #list and not known(p, jb.rules) and not parts.kept(p, jb.now)
     jb.sightings = jb.sightings + gone
     if goes then jb.players = jb.players + 1 end
     if not jb.remove then return end
@@ -129,6 +130,7 @@ step = function()
     local jb = job
     if not jb then return end
     if NS.Compat.InCombatLockdown() then return again(Clean.COMBAT_WAIT) end
+    jb.now = parts.rules()
     if not jb.walker.Step(Store.CHUNK_MS, jb.visit) then return again(Clean.STEP) end
     finish(jb)
     if jb.done then jb.done({ sightings = jb.sightings, players = jb.players }) end

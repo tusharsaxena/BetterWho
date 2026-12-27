@@ -64,7 +64,7 @@ Total.
 - settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
 - retention texts: what keeps a player is a rating, a note or a tag the player added
 
-### test_retention.lua (17)
+### test_retention.lua (21)
 
 - retention_two_limits: a second question declines the first, and answers only for itself
 - retention_same_limit_twice: Yes keeps the newest value, No the one confirmed before either
@@ -82,6 +82,10 @@ Total.
 - keep_less_minimum: raising how many it takes asks the same way, lowering it does not
 - keep_less_nobody: with nobody to lose it asks nothing and counts at once
 - keep_less_ways_out: another question, a logout and the addon turned off all count as No
+- keep_less_two_rules: a question is counted again once another rule goes, and Yes deletes what it says
+- keep_less_while_counting: rules turned off, or days accepted, before a count ends start it again
+- keep_less_declined: the question a newer one puts away starts no count, and the newer one is answered
+- keep_less_clean_up: the capital clean-up's question goes when a rule changes under it
 - keep_less_defaults: Defaults asks when the defaults keep fewer, and not otherwise
 
 ### test_locale.lua (6)
@@ -184,7 +188,7 @@ Total.
 - capture_faction_neutral: a player with no side of their own yet leaves nobody out
 - capture_faction_secret: a group's answer the client hides drops no member
 
-### test_storekeep.lua (17)
+### test_storekeep.lua (21)
 
 - keep_defaults: grouped once and contact keep, the other three rules start off
 - keep_rules: each rule keeps its own people from the prune, and off it keeps nobody
@@ -202,6 +206,10 @@ Total.
 - keep_other_name: a sighting under another guild shows none of the mark
 - keep_count: kept of everyone, in slices for a large store, a newer count replacing the older
 - keep_count_lost: only those the setting alone keeps and who are past Keep people for
+- keep_count_cap: over the people cap the count is what the prune takes, and says how many are the cap's
+- keep_guest: someone the store does not have is not shown as kept
+- keep_damaged: a rule's setting or a person's figures of the wrong type stop no prune
+- keep_sides_rules: a rule turned on while the other faction's clean-up waits counts
 - keep_prune_restarts: a rule turned off mid-prune lets go those the pass had already kept
 
 ### test_storeclean.lua (8)
@@ -1448,7 +1456,7 @@ Total.
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
 | test_settings.lua | 34 |
-| test_retention.lua | 17 |
+| test_retention.lua | 21 |
 | test_locale.lua | 6 |
 | test_database.lua | 10 |
 | test_bus.lua | 3 |
@@ -1456,7 +1464,7 @@ Total.
 | test_store.lua | 27 |
 | test_store_roster.lua | 5 |
 | test_capture.lua | 23 |
-| test_storekeep.lua | 17 |
+| test_storekeep.lua | 21 |
 | test_storeclean.lua | 8 |
 | test_storesides.lua | 5 |
 | test_groups.lua | 10 |
@@ -1524,4 +1532,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1198** |
+| **Total** | **1206** |
