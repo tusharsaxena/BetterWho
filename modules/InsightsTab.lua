@@ -208,9 +208,11 @@ function IT.ExportView()
     }
 end
 
---- Open the export modal. On a degraded install it says why and builds nothing.
+--- Open the export modal. Refused while stood down. On a degraded install it says why and builds nothing.
 --- @return boolean
 function IT.Export()
+    local refusal = NS.StoodDownRefusal()
+    if refusal then NS.Print(refusal) return false end
     local win = NS.ExportWindow and NS.ExportWindow()
     if not (win and win:Open(IT.ExportView())) then
         NS.Print(L["%s, so the export window is unavailable."]:format(NS.LIBKA0S_MISSING))

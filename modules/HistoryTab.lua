@@ -379,9 +379,11 @@ function HT.ExportView()
     }
 end
 
---- Open the export modal. On a degraded install it says why and builds nothing.
+--- Open the export modal. Refused while stood down. On a degraded install it says why and builds nothing.
 --- @return boolean
 function HT.Export()
+    local refusal = NS.StoodDownRefusal()
+    if refusal then NS.Print(refusal) return false end
     local win = NS.ExportWindow and NS.ExportWindow()
     if not (win and win:Open(HT.ExportView())) then
         NS.Print(L["%s, so the export window is unavailable."]:format(NS.LIBKA0S_MISSING))
@@ -805,5 +807,8 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     HT.Cancel()
     state.pendingUntil = 0
     local win = NS.ExportWindow and NS.ExportWindow(true)
-    if win then win:Hide() end
+    if not win then return end
+    win:Hide()
+    local copied = win:GetCopyWindow()   -- its text stands in a window of its own
+    if copied then copied:Hide() end
 end
