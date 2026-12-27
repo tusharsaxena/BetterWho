@@ -51,25 +51,36 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `nameplate_burst_nearby` | frame (16) | 2.0-2.2 ms (2026-12-26) | the inspect's row for 300 nameplates: each noted for a nearby inspect, the oldest note pushed out |
 | `nameplate_event` | step (5) | 0.2 ms | one nameplate (the event budget) |
 | `walker_snapshot`, `peoplewalker_snapshot`, `statswalker_snapshot` | step (5) | under 0.03 ms | making a walk: the roster, no copy (below) |
-| `history_render_150k_open` | open (50) | 12.6 ms (2026-12-26) | the History tab's first paint, the read's first step in it (walked to its count bound, below) |
-| `history_render_150k` | step (5) | 6.6 ms, 353 steps (2026-12-26) | the read a step a frame, one row a player: gather, order, items, size |
+| `history_render_150k_open` | open (50) | 2.8-3.7 / 3.1-4.5 ms (2026-12-27) | the History tab's first paint; the read starts in the next frame |
+| `history_render_150k` | step (5) | 5.0-5.5 / 5.2-5.7 ms, 334-366 steps (2026-12-27) | the read a step a frame, one row a player: gather, order, items, size |
 | `history_render_150k_repaint` | repaint (16) | 1.4-1.7 ms | a paint once it landed |
-| `insights_compute_150k_open` | open (50) | 16.6-18.5 ms | the Insights tab's first paint (walked to its count bound, below) |
-| `insights_compute_150k` | step (5) | 7.1 / 8.5 ms (2026-12-26) | the tally a step a frame, then the size |
+| `insights_compute_150k_open` | open (50) | 3.3-3.5 / 3.3-3.7 ms (2026-12-27) | the Insights tab's first paint; the tally starts in the next frame |
+| `insights_compute_150k` | step (5) | 6.6-7.4 / 6.1-6.4 ms, 349-392 steps (2026-12-27) | the tally a step a frame, then the size |
 | `insights_layout_150k` | frame (16) | 14.6-22.2 ms | the tiles, bars and heatmap laid out (the mock frames' cost; 6.7 ms at 50 people, 8 ms at 30,000) |
-| `guilds_read_150k_open` | open (50) | 7.6-8.8 ms | the Guilds tab's first paint (walked to its count bound, below) |
-| `guilds_read_150k` | step (5) | 4.5-6.1 ms, 82-87 steps | the tally of the people, then the guild list, a step a frame |
-| `guilds_noguild_150k` | step (5) | 8.4-8.7 ms, 31-37 steps | No guild clicked: the recruiting view (8,969 unguilded) and No guild's detail, one read a frame (BetterWho#2); the worst step is the click's own paint and its first step |
+| `guilds_read_150k_open` | open (50) | 5.6-6.1 / 5.3-6.7 ms (2026-12-27) | the Guilds tab's first paint; the tally starts in the next frame |
+| `guilds_read_150k` | step (5) | 4.3-4.8 / 4.1-7.1 ms, 86-90 steps (2026-12-27) | the tally of the people, then the guild list, a step a frame |
+| `guilds_noguild_150k` | step (5) | 4.4 / 4.4-4.5 ms, 34-35 steps (2026-12-27) | No guild clicked: the recruiting view (8,969 unguilded) and No guild's detail, one read a frame (BetterWho#2) |
 | `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 60,089 sightings and 24,066 people left |
 | `prune_160k_global_cap` | step (5) | 5.1-7.5 ms, 97-102 slices | the over database trimmed to the people cap (32,000 people to 29,888), then, in a fresh pass, to the global cap, whole hours, oldest first |
 | `load_150k` | frame (50, the load budget) | 30.5-38.1 ms | a fresh instance's `OnInitialize` and `OnEnable` over the full database, the roster's build and the first record included |
 
-The three opens are checked with the walk's clock held still, so the first step walks to its count
-bound (`Store.CHUNK_PEOPLE` people, `Store.STATS_ENTRIES` entries) on every run (BW-VFY-M6). A
-time-budgeted step spends bytes and calls in proportion to how far the machine gets inside the budget,
-so the Insights open read 1.25 to 1.91 MB across runs and went over a ceiling pinned from a slower run;
-held still, its figures are the step's worst case and the same on any machine. In the client the step
-still stops at its time budget first, so it spends no more than this.
+**The reads through the library's stepper (2026-12-27)** moved the three tabs' ceilings (`modules/Reads.lua`,
+LibKa0s-Stepper-1.0). An open no longer takes the read's first step, so the opens fell, and No guild's worst step, which was
+the click's paint and its first step in one frame, went from 8.5 to 4.4 ms. That first step now counts in the read, and a
+frame of a read makes three client calls (`InCombatLockdown`, `GetTime`, `C_Timer.NewTimer`) where it made one:
+
+| Check | Bytes before, now (Retail) | Calls before, now | Ceilings before, now |
+|---|---|---|---|
+| `history_render_150k_open` | 2,551,541, 695,650 | 214, 219 (the loading state's frame) | 2,633,000 and 220, 709,600 and 224 |
+| `history_render_150k` | 36,857,661, 38,183,243 | 380, 1,005 | 43,700,000 (kept) and 480, 1,745 |
+| `insights_compute_150k_open` | 3,729,556, 640,902 | 1,695, 248 | 3,808,200 and 1,727, 654,900 and 253 |
+| `insights_compute_150k` | 25,922,506, 28,323,354 | 1,723, 3,890 | 26,000,000 and 3,400, 28,967,000 and 4,710 |
+| `guilds_read_150k_open` | 1,106,092, 949,060 | 342, 347 (the loading state's frame) | 1,121,000 and 349, 969,200 and 354 |
+| `guilds_read_150k` | 4,450,457, 4,673,481 | 85, 259 | 4,600,000 and 120, 4,767,000 and 400 |
+| `guilds_noguild_150k` | 24,310,283, 24,341,000 | 78, 155 | 30,200,000 (kept) and 100, 284 |
+
+A read's calls are pinned at three for each step its steps ceiling allows, plus its own. No steps ceiling moved. In a fight
+none of these reads runs at all.
 
 **Encounters (BetterWho#5, 2026-12-26)** moved two ceilings. A new player near you starts one, a table of four and its
 places in three maps (`modules/StoreEncounter.lua`): `nameplate_burst_capital_new` went from 1,445,000 bytes to 1,504,000
