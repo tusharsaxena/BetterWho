@@ -9,7 +9,7 @@
     {
       "id": "01-search",
       "file": "01-search.png",
-      "skin": "ka0s",
+      "skin": "forever",
       "setup": [
         "/bwho test",
         "Search tab",
@@ -20,7 +20,7 @@
     {
       "id": "02-card",
       "file": "02-card.png",
-      "skin": "ka0s",
+      "skin": "forever",
       "setup": [
         "History tab",
         "Click the Rating header until the five-star player is on top, then click them",
@@ -32,7 +32,7 @@
     {
       "id": "03-party",
       "file": "03-party.png",
-      "skin": "ka0s",
+      "skin": "forever",
       "setup": [
         "/bwho party (still in test mode)",
         "Give the four players different stars, and add a tag or two",
@@ -43,7 +43,7 @@
     {
       "id": "04-insights",
       "file": "04-insights.png",
-      "skin": "ka0s",
+      "skin": "forever",
       "setup": [
         "Close the party summary",
         "Insights tab",
@@ -54,13 +54,35 @@
     {
       "id": "05-tooltip",
       "file": "05-tooltip.png",
-      "skin": "ka0s",
+      "skin": "forever",
       "setup": [
         "/bwho test to turn test mode off, out of a group and out of combat",
         "/bwho sim start group, and wait until the last step shows the tank's tooltip",
         "Move the simulator's step panel away from the tooltip"
       ],
       "shows": "The game's player tooltip for the tank with the Better Who block under it: class and talents, item level, professions, boss kills, PvP figures and the group you shared"
+    },
+    {
+      "id": "06-gear",
+      "file": "06-gear.png",
+      "skin": "forever",
+      "setup": [
+        "/bwho test",
+        "Open the five-star player's full card, as for 02-card.png",
+        "Press See gear on the card"
+      ],
+      "shows": "The gear window whole: the player's header with item level and gaps, every slot with its item, item level and enchant, the empty slots, and the preview in the middle"
+    },
+    {
+      "id": "07-statistics",
+      "file": "07-statistics.png",
+      "skin": "forever",
+      "setup": [
+        "/bwho test",
+        "Open the five-star player's full card, as for 02-card.png",
+        "Press See all beside Statistics on the card"
+      ],
+      "shows": "The statistics window whole: character, professions and reputation on the left, PvP and battlegrounds in the middle, dungeon and raid boss kills on the right"
     }
   ],
   "slides": [
@@ -169,7 +191,99 @@
       "crop": "auto"
     },
     {
-      "id": "04-tooltip",
+      "id": "04-gear",
+      "layout": "callouts",
+      "shot": "06-gear",
+      "kicker": "GEAR",
+      "headline": [
+        "Every slot,",
+        "enchants included"
+      ],
+      "body": "See gear opens the items from your last inspect,\nkept for later, even when the player is nowhere near.",
+      "callouts": [
+        {
+          "title": "Item by item",
+          "text": "Name, slot and item level for each piece",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Enchants",
+          "text": "The enchant, or a note that one is missing",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Empty slots",
+          "text": "Outlined in red, so gaps stand out",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "See it worn",
+          "text": "A preview of the items, on your own character",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "05-statistics",
+      "layout": "callouts",
+      "shot": "07-statistics",
+      "kicker": "STATISTICS",
+      "headline": [
+        "What they have done,",
+        "boss by boss"
+      ],
+      "body": "See all opens the figures from your last inspect,\nfrom dungeon and raid kills to battlegrounds and reputation.",
+      "callouts": [
+        {
+          "title": "Boss kills",
+          "text": "By dungeon and raid, with a count for each boss",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Battlegrounds and duels",
+          "text": "Won, lost and the win rate",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Professions",
+          "text": "Each skill and how far along it is",
+          "target": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "title": "Reputation",
+          "text": "How many factions, and how high",
+          "target": [
+            0.5,
+            0.5
+          ]
+        }
+      ],
+      "crop": "auto"
+    },
+    {
+      "id": "06-tooltip",
       "layout": "callouts",
       "shot": "05-tooltip",
       "kicker": "TOOLTIP",
@@ -207,7 +321,7 @@
       "crop": "auto"
     },
     {
-      "id": "05-party",
+      "id": "07-party",
       "layout": "callouts",
       "shot": "03-party",
       "kicker": "AFTER A GROUP",
@@ -245,7 +359,7 @@
       "crop": "auto"
     },
     {
-      "id": "06-insights",
+      "id": "08-insights",
       "layout": "callouts",
       "shot": "04-insights",
       "kicker": "INSIGHTS",
@@ -283,7 +397,7 @@
       "crop": "auto"
     },
     {
-      "id": "07-skins",
+      "id": "09-skins",
       "layout": "skins",
       "kicker": "SKINS",
       "headline": [
@@ -294,7 +408,7 @@
     }
   ],
   "skins": {
-    "surface": "the Better Who window in test mode (/bwho skin shows it in test mode while the picker is up), on the Search tab with the same player's card open every time; pick each skin in /bwho skin, Apply, then /bwho test and capture",
+    "surface": "the Better Who window in test mode (/bwho skin shows it in test mode while the picker is up), on the History tab with the same player's card open every time; pick each skin in /bwho skin, Apply, then /bwho test and capture",
     "shots": {
       "ka0s": "skin-ka0s.png",
       "obsidian": "skin-obsidian.png",
