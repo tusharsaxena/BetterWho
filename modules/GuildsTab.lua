@@ -1118,6 +1118,13 @@ local function paintDetail(host, d)
     if host.list then host.list:Refresh() end
 end
 
+-- What the right pane says while the guild picked is still being read, or nil.
+local function detailWait()
+    if not state.selected then return nil end
+    if not slots.detail.job and (state.result or not state.job) then return nil end
+    return NS.Reads.WaitText(state.selected == NS.Guilds.NO_GUILD and PAUSED.recruit or PAUSED.detail)
+end
+
 --- One paint of the detail view (MainWindow's paint while the tab's detail is on show).
 --- @param host table
 function GT.RefreshDetail(host)
@@ -1131,10 +1138,9 @@ function GT.RefreshDetail(host)
     end
     host.detail = d
     host.body:SetShown(d ~= nil)
-    -- a guild picked but still being read says so
-    local reading = d == nil and state.selected ~= nil and (state.job ~= nil and not state.result or slots.detail.job ~= nil)
-    NS.SetLoading(host, reading and NS.Reads.WaitText(PAUSED[state.selected == NS.Guilds.NO_GUILD and "recruit" or "detail"]) or nil)
-    host.placeholder:SetShown(d == nil and not reading)
+    local words = d == nil and detailWait() or nil
+    NS.SetLoading(host, words)
+    host.placeholder:SetShown(d == nil and words == nil)
     if d then paintDetail(host, d) else host.placeholder:SetText(pickWords()) end
 end
 
