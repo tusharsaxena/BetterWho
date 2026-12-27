@@ -614,22 +614,9 @@ end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
 
--- Put the name `to` in `from`'s place in UISpecialFrames (see ESCAPE). In place, so the client's own
--- walk over the list, which is what closed this window, goes on past it.
-local function swapEscape(from, to)
-    if type(UISpecialFrames) ~= "table" then return end
-    NS.Modal.StandBack()
-    for i, name in ipairs(UISpecialFrames) do
-        if name == from then
-            UISpecialFrames[i] = to
-            return
-        end
-    end
-end
-
 -- Off the screen by any way: the button, Escape, the window or its body hidden.
 local function onClosed()
-    swapEscape(M.NAME, WIN.NAME)
+    NS.Modal.SwapEscape(M.NAME, WIN.NAME)   -- see ESCAPE
     stopCount()
     NS.CloseMenu()
     frame.shade:Hide()
@@ -766,7 +753,7 @@ function B.Open(opts)
     NS.Modal.Close()   -- a window over the cards holds the window's place for Escape
     f.boxes.saveAs:SetText(state.name or "")
     startCount()
-    swapEscape(WIN.NAME, M.NAME)
+    NS.Modal.SwapEscape(WIN.NAME, M.NAME)
     f.shade:Show()
     NS.FadeShow(f)
     NS.RaiseStaticPopups()

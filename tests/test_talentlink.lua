@@ -279,6 +279,8 @@ test("talentlink_keeps_open: the game's talent window opens beside our windows, 
     M.PlayerSpellsFrame = { IsShown = function() return up end }
     local realHeld = Compat.MouseHeld
     Compat.MouseHeld = function() return held end
+    local over = true
+    rawset(e.frame, "IsMouseOver", function() return over end)
     local ok, err = pcall(function()
         NS.addon.OnTalentLinkMouse()
         assertEqual(ours(), before, "a click anywhere else")
@@ -297,6 +299,11 @@ test("talentlink_keeps_open: the game's talent window opens beside our windows, 
         NS.StatsWindow.Open(w.key)
         NS.StatsWindow.Close()
         assertEqual(ours(), "")
+        -- red under: the search builder giving every name back under the open talents
+        NS.SearchBuilder.Open()
+        assertEqual(ours(), "")
+        NS.SearchBuilder.Close()
+        assertEqual(ours(), "")
         up = false
         M.__fireTimers()
         assertEqual(ours(), before)
@@ -308,8 +315,13 @@ test("talentlink_keeps_open: the game's talent window opens beside our windows, 
         assertEqual(ours(), "")
         for _, fn in ipairs(NS.STAND_DOWN) do if fn == NS.Modal.StandBack then fn() end end
         assertEqual(ours(), before, "given back as the addon stands down")
+        -- red under: hidden under the mouse, the link answers every later click anywhere
+        over = false
+        NS.addon.OnTalentLinkMouse()
+        assertEqual(ours(), before)
     end)
     Compat.MouseHeld, M.PlayerSpellsFrame = realHeld, spells
+    rawset(e.frame, "IsMouseOver", nil)
     NS.Modal.StandBack()
     if not ok then error(err, 0) end
 end))

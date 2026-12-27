@@ -231,6 +231,37 @@ test("gearwindow_ranks_late: items the client does not hold are asked for, and t
     assertEqual(#w.asked, n, "each is asked for once")
 end))
 
+test("gearwindow_ranks_many: more items than one look asks for: the looks go on until each was, and the last ones count", fresh(function(w)
+    for i = 1, 600 do
+        Store.SetInspect({ name = "Extra" .. i, realm = "Argent Dawn", guid = "Player-9-" .. i, level = 60 },
+            { t = NOW, ilvl = 50, items = { [1] = link(20000 + i, "Hat") } })
+        w.cold[20000 + i] = true
+    end
+    inspect({ [1] = HELM })
+    NS.SlotRanks.Forget()
+    GW.Open(w.key)
+    settle()
+    local asked = 0
+    for _, id in ipairs(w.asked) do if (tonumber(id) or 0) > 20000 then asked = asked + 1 end end
+    -- red under: five looks and no more, the rank of whichever were first
+    assertEqual(asked, 600)
+end))
+
+test("gearwindow_reused: a row's rank line is never the last person's, and a stand-down forgets a look under way", fresh(function(w)
+    GW.Open(w.key)
+    local f = GW.Frame()
+    f.rows[1].linkLine, f.rows[1].cell.linkLine = "theirs", "theirs"
+    w.cold[12640] = true
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
+    -- red under: an item still loading with another's rank in its tooltip
+    assertEqual(f.rows[1].linkLine, nil)
+    assertEqual(f.rows[1].cell.linkLine, nil)
+    f.look = true
+    for _, fn in ipairs(NS.STAND_DOWN) do fn() end
+    -- red under: a timer canceled with the addon that every later look waits for
+    assertEqual(f.look, nil)
+end))
+
 test("gearwindow_shown_late: a client that draws nothing on a hidden frame gets the picture as the window shows", fresh(function(w)
     local f = GW.Frame()
     local up = false

@@ -851,7 +851,7 @@ Total.
 - cardfacts_repaint: an open card takes the counts as they arrive, and the place as you enter or leave it
 - cardfacts_testmode: the sample people show each of it, and each of it missing
 
-### test_gearwindow.lua (14)
+### test_gearwindow.lua (16)
 
 - gearwindow_slots: every slot in the place the game's window gives it, with its item's name, slot and level
 - gearwindow_header: who it is, as the card's header has them, and the figures with a tooltip each
@@ -859,6 +859,8 @@ Total.
 - gearwindow_enchant: the enchant by name, and Not enchanted where one is missing
 - gearwindow_ranks: a slot's level in the color of its rank among that slot of the players inspected at the level
 - gearwindow_ranks_late: items the client does not hold are asked for, and the colors come when they are there
+- gearwindow_ranks_many: more items than one look asks for: the looks go on until each was, and the last ones count
+- gearwindow_reused: a row's rank line is never the last person's, and a stand-down forgets a look under way
 - gearwindow_shown_late: a client that draws nothing on a hidden frame gets the picture as the window shows
 - gearwindow_own: someone who is not there: the player's own character in their items, and it says so
 - gearwindow_near: while the client draws them the picture is them, and it follows the target
@@ -1525,7 +1527,7 @@ Total.
 | test_modal.lua | 17 |
 | test_personfacts.lua | 19 |
 | test_cardfacts.lua | 14 |
-| test_gearwindow.lua | 14 |
+| test_gearwindow.lua | 16 |
 | test_everytip.lua | 2 |
 | test_talentlink.lua | 10 |
 | test_unittip.lua | 45 |
@@ -1564,4 +1566,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1230** |
+| **Total** | **1232** |

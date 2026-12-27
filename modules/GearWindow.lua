@@ -37,7 +37,7 @@ local HEAD, SIDE_W = 66, 170        -- the header's height, and what is kept on 
 local TOP = HEAD + GAP              -- the slots start here
 local WIDTH, HEIGHT = 720, 596
 local FOOT = CV.LINE + CV.PAD       -- the line under the picture
-local LOOK_S, LOOKS_MOST = 1, 5     -- between two looks at what was not there yet, and how many
+local LOOK_S, LOOKS_MOST = 1, 5     -- between two looks at what was not there yet, and how many that learn nothing
 local OWN = L["Shown on your character"]
 
 -- The slots down each side, as the game's window has them. What is in neither stands under them.
@@ -94,6 +94,7 @@ end
 
 -- The words of the row `r`; the item's level once its data is there.
 local function paintWords(r, loaded)
+    r.linkLine, r.cell.linkLine = nil, nil   -- the last person's
     local slot = CV.SlotName(r.slot)
     paintEnchant(r, loaded)
     r.name:SetText(r.link and (r.link:match("%[(.-)%]") or "") or "")
@@ -303,9 +304,16 @@ local function look()
 end
 
 function lookAgain(f)
+    if NS.SlotRanks.Moved() then f.looks = 0 end   -- each item is asked for once, so this ends
     if f.look or f.looks >= LOOKS_MOST or not (NS.SlotRanks.Waiting() or f.model and not f.posed) then return end
     f.look, f.looks = true, f.looks + 1
     NS.addon:ScheduleTimer(look, LOOK_S)
+end
+
+-- The addon's timers go with it, a look under way too.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    local f = window.Frame()
+    if f then f.look = nil end
 end
 
 local function onRanks()

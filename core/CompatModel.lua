@@ -81,7 +81,7 @@ local enchants = {}   -- by enchant id: its name
 -- The client's words around an enchant's name as a pattern, or nil.
 local function enchantForm()
   local form = _G.ENCHANTED_TOOLTIP_LINE
-  if type(form) ~= "string" then return nil end
+  if type(form) ~= "string" or form == "%s" then return nil end   -- with no words of its own it fits any line
   return "^" .. form:gsub("%p", "%%%0"):gsub("%%%%s", "(.+)") .. "$"
 end
 

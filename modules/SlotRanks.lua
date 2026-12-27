@@ -7,7 +7,7 @@ local _, NS = ...
 -- of another world. Nothing is kept with the history.
 --
 -- AN ITEM'S LEVEL is the client's to say, and only of an item it holds. One it does not hold is asked for once, at most
--- ASK_MOST a look, and left out of the rank until it is there; Waiting says that some are, and the window looks again.
+-- ASK_MOST a look (and READ_MOST levels are read in one, for the frame it is in), and left out of the rank until it is there; Waiting says that some are, and the window looks again.
 --
 -- LOAD ORDER. LOAD-BEARING: after modules/Reads.lua (NS.Reads.New) and core/BetterWho.lua (NS.STAND_DOWN), used at FILE
 -- SCOPE; the store, NS.PersonFacts and NS.Compat at CALL time.
@@ -15,12 +15,12 @@ local _, NS = ...
 NS.SlotRanks = NS.SlotRanks or {}
 local SR = NS.SlotRanks
 
-local KEEP_S, ASK_MOST = 600, 80
+local KEEP_S, ASK_MOST, READ_MOST = 600, 80, 400
 local KIND = { [12] = 11, [14] = 13 }   -- the second ring and trinket count as the first
 
 local counts, making                    -- the finished ones and those being walked, or nil
 local levels, links, asked = {}, {}, {} -- by item: its level, a link to it, whether the client was asked for it
-local asks, waiting = 0, false
+local asks, reads, waiting = 0, 0, false
 local onReady
 
 -- What tells an item of another level apart: its id, and on Retail the whole link, whose bonuses raise it.
@@ -79,7 +79,11 @@ end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = SR.Forget
 
 --- A new look at the ranks: as many items may be asked for as in any, and none is known to be missing yet.
-function SR.Look() asks, waiting = 0, false end
+function SR.Look() asks, reads, waiting = 0, 0, false end
+
+--- Whether something was learned or asked for since SR.Look that leaves more to a later look.
+--- @return boolean
+function SR.Moved() return asks > 0 or reads >= READ_MOST end
 
 --- Whether an item was not there since SR.Look, so that a later look may know more.
 --- @return boolean
@@ -88,18 +92,13 @@ function SR.Waiting() return waiting end
 -- The level of `item`, or nil while the client does not hold it.
 local function levelOf(item)
     if levels[item] then return levels[item] end
-    local link = links[item]
-    local loaded = true
-    if not asked[item] then
-        if asks >= ASK_MOST then
-            waiting = true
-            return nil
-        end
+    local link, loaded = links[item], reads < READ_MOST
+    if loaded and not asked[item] and asks < ASK_MOST then
         loaded = NS.Compat.ItemLoaded(link)
         if not loaded then asked[item], asks = true, asks + 1 end
     end
-    levels[item] = loaded and NS.Compat.ItemLevel(link) or nil
-    if not levels[item] then waiting = true end
+    levels[item] = loaded and NS.Compat.ItemLevel(link) or nil   -- nil for one not held, asked for or not
+    if levels[item] then reads = reads + 1 else waiting = true end
     return levels[item]
 end
 

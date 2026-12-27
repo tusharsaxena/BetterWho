@@ -84,7 +84,8 @@ local function setFight(on)
 end
 
 function NS.addon.OnTalentLinkMouse()
-    if under and under:IsVisible() then NS.Modal.StandAside() end
+    -- one hidden under the mouse heard no leave, so where the mouse is now is asked too
+    if under and under:IsVisible() and under:IsMouseOver() then NS.Modal.StandAside() end
 end
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "GLOBAL_MOUSE_DOWN", "OnTalentLinkMouse" }
 

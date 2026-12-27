@@ -74,6 +74,21 @@ function Modal.StandBack()
     aside = false
 end
 
+--- Put the name `to` in `from`'s place in the list, aside as the others are. In place: the client's own walk over the
+--- list goes on past it.
+--- @param from string
+--- @param to string
+function Modal.SwapEscape(from, to)
+    swapAll(true)
+    for i, n in ipairs(type(UISpecialFrames) == "table" and UISpecialFrames or {}) do
+        if n == from then
+            UISpecialFrames[i] = to
+            break
+        end
+    end
+    if aside then swapAll() end
+end
+
 local function look()
     if not aside then return end
     if NS.Compat.MouseHeld() or NS.Compat.TalentWindowShown() then
