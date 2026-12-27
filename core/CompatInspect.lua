@@ -514,6 +514,37 @@ function Compat.PvPRankTitle(rank, faction, sex)
   return sex == 3 and plainText(_G[key .. "_FEMALE"]) or plainText(_G[key])
 end
 
+--- The player's own equipped item level (GetAverageItemLevel's second answer), or nil: 0, a secret answer or no API.
+--- @return number|nil
+function Compat.PlayerItemLevel()
+  local fn = _G.GetAverageItemLevel
+  if type(fn) ~= "function" then return nil end
+  local ok, _, equipped = pcall(fn)
+  equipped = ok and plainNumber(equipped)
+  return equipped and equipped > 0 and equipped or nil
+end
+
+-- The weapons that are not simply "weapon", by subclass: bows, guns and crossbows, thrown, wands, fishing poles.
+local WEAPON_KIND = { [2] = "ranged", [3] = "ranged", [18] = "ranged", [16] = "thrown", [19] = "wand", [20] = "pole" }
+local ARMOR_KIND = { INVTYPE_SHIELD = "shield", INVTYPE_HOLDABLE = "held" }
+
+--- What kind of item a link is, by the client's own item data (C_Item.GetItemInfoInstant, then GetItemInfoInstant): "weapon",
+--- "ranged", "thrown", "wand", "pole", "shield", "held" or "other", and whether it takes both hands. Nil for no link, a
+--- secret, or an item the client does not know.
+--- @param link string
+--- @return string|nil kind, boolean|nil both
+function Compat.ItemKind(link)
+  link = plainText(link)
+  local fn = member(_G.C_Item, "GetItemInfoInstant") or _G.GetItemInfoInstant
+  if not link or type(fn) ~= "function" then return nil end
+  local ok, _, _, _, equip, _, class, sub = pcall(fn, link)
+  if not ok or not plainNumber(class) then return nil end
+  equip = plainText(equip)
+  if class ~= 2 then return ARMOR_KIND[equip or ""] or "other", false end
+  local kind = WEAPON_KIND[plainNumber(sub) or 0] or "weapon"
+  return kind, kind == "ranged" or equip == "INVTYPE_2HWEAPON" or kind == "pole"
+end
+
 --- The PvP figures of the player the client inspected LAST, once INSPECT_HONOR_UPDATE has come:
 --- `{ honor, kills, ratings = { v2, v3, rbg, shuffle, blitz } }`, or nil. `honor` is the honor level (on
 --- WoW Forever the PvP rank, 0 for none), `kills` the lifetime honorable kills; each is nil when secret

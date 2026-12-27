@@ -55,9 +55,9 @@ NS.defaults = {
         party = { enabled = true, show = "window", dungeon = true, raid = true, world = true, battleground = true,
             minMinutes = 2, roleTags = true },
         -- The unit tooltip's block about a player (modules/UnitTip.lua): `combat` shows it in combat too,
-        -- `modifier` is the key it waits for ("none", "shift", "ctrl", "alt"), and the rest are its lines.
-        tooltip = { enabled = true, combat = true, modifier = "none", rating = true, tags = true, note = true,
-            groups = true, seen = true, gear = true, raiderio = true },
+        -- `modifier` is the key it waits for ("none", "shift", "ctrl", "alt"), `rating` the stars beside its title. `order`
+        -- and `when` hold what the player changed about its lines (modules/TipLines.lua), so both start empty.
+        tooltip = { enabled = true, combat = true, modifier = "none", rating = true, order = {}, when = {} },
         hooks = { who = true, whoFrame = true, shiftClick = true, chatMenu = true, unitMenu = true, applicant = true },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI

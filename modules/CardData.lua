@@ -465,6 +465,29 @@ local function inspectedPvP(p)
         standing = text and { label = retail and L["Honor level"] or L["Rank"], text = text } }
 end
 
+-- The lifetime kills as a row and when they were read: the inspect's or the statistic's. The count only grows, so the
+-- higher one is the later one.
+local function lifetimeKills(got, read)
+    local counted = read and read.honorable
+    if counted and (got.kills or 0) < (counted.n or 0) then
+        return { label = L["Lifetime kills"], text = counted.text }, read.t
+    end
+    return got.kills and { label = L["Lifetime kills"], text = NS.Statistics.Number(got.kills) } or nil, got.t
+end
+
+--- The rank (the honor level on Retail) and the lifetime kills of the inspected person `p`, `read` their statistics as
+--- NS.Statistics.For has them or nil: { { label, text } }, an unknown one left out.
+--- @param p table
+--- @param read table|nil
+--- @return table[]
+function CD.Standing(p, read)
+    if not p.inspect then return {} end
+    local got = inspectedPvP(p)
+    local rows = { got.standing }
+    rows[#rows + 1] = lifetimeKills(got, read)
+    return rows
+end
+
 local function pvp(p, read, now)
     if not (p and p.inspect) then return nil end
     local got, rows, oldest = inspectedPvP(p), {}, nil
@@ -474,13 +497,8 @@ local function pvp(p, read, now)
         if row and num(t) then oldest = math.min(oldest or t, t) end
     end
     add(got.t, got.standing)
-    local counted = read and read.honorable
-    -- the count only grows, so the higher one is the later one
-    if counted and (got.kills or 0) < (counted.n or 0) then
-        add(read.t, { label = L["Lifetime kills"], text = counted.text })
-    elseif got.kills then
-        add(got.t, { label = L["Lifetime kills"], text = NS.Statistics.Number(got.kills) })
-    end
+    local kills, killsT = lifetimeKills(got, read)
+    add(killsT, kills)
     if read then add(read.t, read.battlegrounds) end
     for _, r in ipairs(got.ratings) do add(got.t, r) end
     return #rows > 0 and { id = "pvp", rows = rows, age = olderAge(p.inspect, oldest, now) } or nil

@@ -1,8 +1,14 @@
 local addonName, NS = ...
 -- modules/UnitTip.lua: NS.UnitTip, the Better Who block under the game's own unit tooltip for another player
--- (BetterWho#5): the stars, the tags, the note, the groups together, when they were last seen, the gear and on
--- Retail Raider.IO's score. A line with nothing to show is left out, and with no line there is no block. Someone met
--- just now has the lines there are, like anyone.
+-- (BetterWho#5): the stars, then the lines of NS.TipLines (modules/TipLines.lua) in the player's order, their class, talents
+-- and item level first. A line with nothing to show is left out, and with no line there is no block. Someone met just now
+-- has the lines there are, like anyone.
+--
+-- HEADINGS. A line about dungeons, about PvP or about the character stands under its heading. A line dragged away from
+-- the others of its section has the heading again.
+--
+-- WITH SHIFT. A line set to it shows while Shift is held, and the block's last line says how many there are. Where the
+-- block waits for a key of its own, that key shows the block and Shift the rest; where the key is Shift, both at once.
 --
 -- READ ONLY. It reads one stored person, found by GUID, else by name. It records, inspects and writes nothing,
 -- and it only adds lines: the drawing is LibKa0s-TooltipBlock-1.0's, which replaces no script. Without that
@@ -48,8 +54,9 @@ UnitTip.CACHE_S = 60      -- seconds a person's lines are kept
 UnitTip.CACHE_MAX = 200   -- people whose lines are kept at once
 UnitTip.NOTE_MAX = 60     -- letters of the note shown
 local DAY = 86400
-local STAR_SIZE = 12
-local RULE = { token = "gtip.line" }
+local STAR_SIZE, ICON_SIZE = 12, 14
+-- The header's hairline and how much larger than the tooltip's body its title is: Loot History's (its Holdings header).
+local RULE, TITLE_MORE = { token = "divider", inset = 8 }, 2
 
 local TB = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
 local block = TB and TB.NewBlock({ name = addonName .. ".Unit", owner = addonName, perf = NS.Perf, perfKey = "unitTip" })
@@ -81,37 +88,37 @@ local function cut(text, max)
     return text
 end
 
-local function toned(tag)
-    local r, g, b = NS.SkinColor(NS.CardView.TONE_TOKEN[tag.tone] or "sem.good")
-    if not r then return tag.text end
+-- `text` in the color of the skin's `token`.
+local function colored(text, token)
+    local r, g, b = NS.SkinColor(token)
+    if not r then return text end
     local function hex(v) return math.floor(v * 255 + 0.5) end
-    return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), tag.text)
+    return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), text)
 end
 
--- A line's label as every tooltip of ours has it (core/Tip.lua, THE STYLE): a bullet, in the title's gold.
-local BULLET = "• "
-local function labeled(label, words) return NS.Tip.Tint(BULLET .. L["%s:"]:format(label), "gtip.title") .. " " .. words end
+local function toned(tag) return colored(tag.text, NS.CardView.TONE_TOKEN[tag.tone] or "sem.good") end
 
--- The block's row for what a line answered (LINES below).
-local function rowOf(id, left, right, whole)
-    if whole then return { id = id, left = left, wrap = true, lt = "gtip.body" } end
-    return { id = id, left = BULLET .. left, right = right, lt = "gtip.title", rt = "gtip.body" }
+-- The way to one line: `key`, `p` (Store.Bearer's), `now`, `before` = { cutoff, t, zone } (what came up to `cutoff` is
+-- before this encounter, and `t` and `zone` are the last time it remembers) and `stats`, the statistics read once.
+local function statsOf(c)
+    if c.stats == nil then c.stats = NS.Statistics.For(c.key) or false end
+    return c.stats or {}
 end
 
--- Each: fn(key, person, now, before) -> its label, its value; or a whole line, nil, true, which wraps.
--- `before` = { cutoff, t, zone }: what came up to `cutoff` is before this encounter, and `t` and `zone` are the last time it remembers.
+-- Each: fn(c) -> one row of LibKa0s-TooltipBlock-1.0's AppendRows or a list of them, nil with nothing to show. A row with
+-- a left token of none is muted, its right side in the skin's value color.
 local LINES = {}
 
-function LINES.tags(_, p)
+function LINES.tags(c)
     local words = {}
-    for i, tag in ipairs(p.tags or {}) do words[i] = toned(tag) end
+    for i, tag in ipairs(c.p.tags or {}) do words[i] = toned(tag) end
     if #words == 0 then return nil end
-    return labeled(L["Tags"], table.concat(words, ", ")), nil, true
+    return { left = table.concat(words, ", "), lt = "gtip.body", wrap = true }
 end
 
-function LINES.note(_, p)
-    local first = p.note and p.note:match("%S[^\r\n]*")
-    return first and labeled(L["Note"], L["“%s”"]:format(cut(first, UnitTip.NOTE_MAX))), nil, true
+function LINES.note(c)
+    local first = c.p.note and c.p.note:match("%S[^\r\n]*")
+    return first and { left = L["“%s”"]:format(cut(first, UnitTip.NOTE_MAX)), lt = "gtip.body", wrap = true }
 end
 
 -- "Blackmaw Hold, 3 d ago", or the age alone for a place not known.
@@ -120,12 +127,12 @@ local function placed(where, t, now)
     return where and where ~= "" and where .. ", " .. age or age
 end
 
-function LINES.groups(_, p, now)
-    local list = p.groups or {}
+function LINES.groups(c)
+    local list = c.p.groups or {}
     local g = list[#list]
     if not g then return nil end
     if not g.stop then g = list[#list - 1] or g end
-    return L["Grouped %d×"]:format(#list), placed(g.instance or g.zone, g.stop or now, now)
+    return { left = L["Grouped %d×"]:format(#list), right = placed(g.instance or g.zone, g.stop or c.now, c.now) }
 end
 
 -- When and where the person was last seen before this encounter, or nil.
@@ -137,81 +144,253 @@ local function seenBefore(key, before)
     return nil
 end
 
-function LINES.seen(key, p, now, before)
-    local t, zone = seenBefore(key, before)
-    if not t or (p.former and t < p.former.t) then return nil end
-    return L["Last seen"], placed(zone, t, now) .. " · " .. L["%d×"]:format(p.seen or 0)
+function LINES.seen(c)
+    local t, zone = seenBefore(c.key, c.before)
+    if not t or (c.p.former and t < c.p.former.t) then return nil end
+    return { left = L["Last seen"], right = placed(zone, t, c.now) .. " · " .. L["%d×"]:format(c.p.seen or 0) }
 end
 
--- "Warrior 5/5/41", "Fury Warrior", or the specialization alone from an inspect that read no talents.
-local function buildText(key, p)
-    local read = NS.Talents.For(key)
-    if read then return read.headline end
-    local spec = NS.Compat.SpecName(p.inspect.spec)
-    return spec ~= NS.Compat.ClassName(p.class) and spec or nil
+-- "Mage (32/16/2)", "Fury Warrior", or the class alone; and when the talents were read. The second is nil without any.
+local function buildText(c, class)
+    local read = NS.Talents.For(c.key)
+    if read then return read.split and class and L["%s (%s)"]:format(class, read.split) or read.headline, read.t end
+    local spec = NS.Compat.SpecName(c.p.inspect.spec)
+    if spec and spec ~= class then return class and spec .. " " .. class or spec, c.p.inspect.t end
+    return class, nil
 end
 
-function LINES.gear(key, p, now)
-    local ins = p.inspect
+-- Talents a day or more older than the gear say so: the two were not read together.
+function LINES.class(c)
+    local ins, rank = c.p.inspect, NS.PersonFacts.Rank(c.key)
     if not ins then return nil end
-    local ilvl, build = ins.ilvl, buildText(key, p)
-    local left = type(ilvl) == "number" and L["Item level %d"]:format(math.floor(ilvl + 0.5)) or build and L["Talents"]
-    if not left then return nil end
-    local parts = { build }
-    if ins.t and now - ins.t >= DAY then parts[#parts + 1] = NS.CardData.Age(ins.t, now) end
-    return left, parts[1] and table.concat(parts, " · ")
+    local class = NS.Compat.ClassName(c.p.class)
+    local text, t = buildText(c, class)
+    if not (rank or t) then return nil end
+    text = text or L["Gear"]
+    if t and ins.t and ins.t - t >= DAY then text = text .. colored(" · " .. NS.CardData.Age(t, c.now), "gtip.muted") end
+    local art = NS.Compat.ClassIcon(c.p.class)
+    if art then text = ("|A:%s:%d:%d|a "):format(art, ICON_SIZE, ICON_SIZE) .. text end
+    local r, g, b = NS.Compat.ClassColor(c.p.class)
+    return { left = text, lr = r, lg = g, lb = b, lt = not r and "gtip.value" or nil,
+        right = rank and L["Item level %d"]:format(rank.ilvl), rt = rank and NS.PersonFacts.RankToken(rank.band) }
 end
 
-function LINES.raiderio(_, p)
-    if not p.name then return nil end
-    local ok, read = pcall(NS.CardData.ReadRaiderIO, NS.Compat.RaiderIOProfile(p.name, p.realm))
+-- The kinds of boss (defaults/Statistics.lua) by what the tooltip calls them.
+local KIND = { retail = { dungeon = L["Dungeons"], raid = L["Raids"], other = L["Other"] },
+    forever = { dungeon = L["5-player"], raid10 = L["10-player"], raid20 = L["20-player"], raid40 = L["40-player"], other = L["Other"] } }
+
+-- "57 · 21 bosses": the kills, and of how many different bosses.
+local function killsText(kills, bosses)
+    if kills == 0 then return "0" end
+    return NS.Statistics.Number(kills) .. " · " .. NS.Statistics.BossCount(bosses)
+end
+
+-- A kind with none is there only beside one with some, and only where its row is always there.
+function LINES.bosses(c)
+    local list, kills, bosses = NS.Statistics.Config(), {}, {}
+    for _, b in ipairs(statsOf(c).bosses or {}) do
+        if b.n > 0 then kills[b.kind], bosses[b.kind] = (kills[b.kind] or 0) + b.n, (bosses[b.kind] or 0) + 1 end
+    end
+    if next(kills) == nil then return nil end
+    local names, rows = KIND[NS.Compat.ClientKey()] or KIND.retail, {}
+    for _, sec in ipairs(list.bosses.sections) do
+        local n = kills[sec.kind] or 0
+        if n > 0 or sec.always then
+            rows[#rows + 1] = { left = names[sec.kind] or sec.label, right = killsText(n, bosses[sec.kind]) }
+        end
+    end
+    return rows
+end
+
+function LINES.here(c)
+    local at = NS.PersonFacts.Here(c.key)
+    return at and { left = at.place, right = (at.all == 1 and L["%d of 1 boss"] or L["%d of %d bosses"]):format(at.killed, at.all) }
+end
+
+function LINES.raiderio(c)
+    if not c.p.name then return nil end
+    local ok, read = pcall(NS.CardData.ReadRaiderIO, NS.Compat.RaiderIOProfile(c.p.name, c.p.realm))
     local score = ok and read and read.score
-    if not score then return nil end
-    return L["Raider.IO"], tostring(score)
+    return score and { left = L["Raider.IO"], right = tostring(score) }
 end
 
-local ORDER = { "tags", "note", "groups", "seen", "gear", "raiderio" }
+-- The rank or honor level and the lifetime kills, as the cards have them.
+function LINES.pvp(c)
+    local rows = {}
+    for _, r in ipairs(NS.CardData.Standing(c.p, statsOf(c))) do rows[#rows + 1] = { left = r.label, right = r.text } end
+    return rows
+end
 
--- The block's rows (LibKa0s-TooltipBlock-1.0's AppendRows), each line's with its `id`, or false for none.
-local function build(key, p, cfg, now)
+function LINES.battlegrounds(c)
+    local r = statsOf(c).battlegrounds
+    return r and { left = L["Battlegrounds"], right = r.text }
+end
+
+function LINES.professions(c)
+    local words = {}
+    for i, r in ipairs(statsOf(c).primary or {}) do
+        words[i] = r.icon and ("|T%s:%d:%d:0:0:64:64:5:59:5:59|t %s"):format(r.icon, ICON_SIZE, ICON_SIZE, r.text)
+            or r.label .. " " .. r.text
+    end
+    return words[1] and { left = L["Professions"], right = table.concat(words, "  ") }
+end
+
+function LINES.against(c)
+    local r = NS.PersonFacts.Against(c.key)
+    if not r then return nil end
+    return { left = L["Against yours"], right = r.diff == 0 and L["the same"] or ("%+d"):format(r.diff),
+        rt = r.diff > 0 and "sem.good" or r.diff < 0 and "sem.bad" or nil }
+end
+
+-- Not for a guild they are the only one you met of: that is no news.
+function LINES.guildmet(c)
+    local r = NS.PersonFacts.GuildMet(c.key)
+    return r and r.n > 1 and { left = L["From their guild"], right = L["you have met %d"]:format(r.n) }
+end
+
+function LINES.levels(c)
+    local r = NS.PersonFacts.Leveled(c.key)
+    if not r then return nil end
+    return { left = L["Since you met"], right = (r.gained == 1 and L["+%d level in %s"] or L["+%d levels in %s"])
+        :format(r.gained, NS.CardData.Span(r.span)) }
+end
+
+function LINES.gaps(c)
+    local r, words = NS.PersonFacts.Gaps(c.key), {}
+    if r and r.empty > 0 then words[1] = L["%d empty"]:format(r.empty) end
+    if r and r.bare > 0 then words[#words + 1] = L["%d not enchanted"]:format(r.bare) end
+    return words[1] and { left = L["Gear gaps"], right = table.concat(words, " · "), rt = "sem.warn" }
+end
+
+function LINES.leftguild(c)
+    local r = NS.PersonFacts.LeftGuild(c.key)
+    return r and { left = L["Left %s"]:format(r.guild), right = NS.CardData.Age(r.t, c.now) }
+end
+
+-- "12 d · grouped 2× · whispered". Someone met today and nothing else has none.
+function LINES.history(c)
+    local r, words = NS.PersonFacts.History(c.key), {}
+    if not r then return nil end
+    if r.since and c.now - r.since >= DAY then words[1] = NS.CardData.Span(c.now - r.since) end
+    if r.grouped > 0 then words[#words + 1] = L["grouped %d×"]:format(r.grouped) end
+    if r.whispered then words[#words + 1] = L["whispered"] end
+    return words[1] and { left = L["You and them"], right = table.concat(words, " · ") }
+end
+
+function LINES.inspected(c)
+    local t = c.p.inspect and c.p.inspect.t
+    return t and { left = L["Inspected"], right = NS.CardData.Age(t, c.now) }
+end
+
+-- The row of a statistics list with this label.
+local function figure(list, label)
+    for _, r in ipairs(list or {}) do
+        if r.label == label then return { left = label, right = r.text } end
+    end
+    return nil
+end
+
+function LINES.quests(c) return figure(statsOf(c).character, L["Quests completed"]) end
+function LINES.gold(c) return figure(statsOf(c).character, L["Total gold acquired"]) end
+function LINES.kills(c) return figure(statsOf(c).combat, L["Total kills"]) end
+
+local DUELS_WON, DUELS_LOST = 319, 320
+
+function LINES.duels(c)
+    local read = NS.Store.Statistics(c.key)
+    local won, lost = read and read.values[DUELS_WON], read and read.values[DUELS_LOST]
+    local all = (won or 0) + (lost or 0)
+    if all == 0 then return nil end
+    return { left = L["Duels won / fought"], right = L["%s / %s"]:format(NS.Statistics.Number(won or 0), NS.Statistics.Number(all)) }
+end
+
+local HEADING = { pve = L["PvE"], pvp = L["PvP"], character = L["Character"] }
+
+-- What the block can say of a person: { stars, lines = { { id, section, shift, rows } } in the player's order, more = how
+-- many of them wait for Shift }, or false for nothing at all.
+local function gather(key, p, cfg, now)
     local Store = NS.Store
     local start, t, zone = Store.Encounter(key, now)
     p = Store.Bearer(p)
     local open = p.groups and p.groups[#p.groups]
     if open and not open.stop then start = math.min(start, open.start) end
-    local before = { cutoff = start - Store.ENCOUNTER, t = t, zone = zone }
-    local stars = cfg.rating and NS.Stars.Text(Store.RatingOf(p), STAR_SIZE) or ""
-    local rows = { { left = " " }, { left = NS.Constants.BRAND_SHORT, right = stars ~= "" and stars or nil, lt = "gtip.title" } }
-    for _, id in ipairs(ORDER) do
-        if cfg[id] then
-            local left, right, whole = LINES[id](key, p, now, before)
-            if left then rows[#rows + 1] = rowOf(id, left, right, whole) end
+    local c = { key = key, p = p, now = now, before = { cutoff = start - Store.ENCOUNTER, t = t, zone = zone } }
+    local out = { stars = cfg.rating and NS.Stars.Text(Store.RatingOf(p), STAR_SIZE) or "", lines = {}, more = 0 }
+    for _, id in ipairs(NS.TipLines.Shown(cfg)) do
+        local when = NS.TipLines.When(id, cfg)
+        local rows = when ~= "never" and LINES[id](c)
+        if rows and rows.left then rows = { rows } end
+        if rows and rows[1] then
+            local shift = when == "shift"
+            out.lines[#out.lines + 1] = { id = id, section = NS.TipLines.Line(id).section, shift = shift, rows = rows }
+            if shift then out.more = out.more + 1 end
         end
     end
-    return (#rows > 2 or stars ~= "") and rows
+    return (out.lines[1] or out.stars ~= "") and out
+end
+
+-- Put `lines` on `rows`, each under its section's heading where the one before (`last`, first) stands under another; those
+-- that wait for Shift only `withShift`. Answers the last one's section.
+local function lay(rows, lines, withShift, last)
+    for _, line in ipairs(lines) do
+        if withShift or not line.shift then
+            if line.section and line.section ~= last then rows[#rows + 1] = { left = HEADING[line.section], lt = "gtip.title" } end
+            last = line.section
+            for _, row in ipairs(line.rows) do
+                row.lt = row.lt or not row.lr and "gtip.muted" or nil
+                rows[#rows + 1] = row
+            end
+        end
+    end
+    return last
+end
+
+local function moreRow(n) return { left = L["Hold Shift for %d more"]:format(n), lt = "gtip.muted" } end
+
+-- The block's rows: a spacer, the header, the lines, and what Shift would add.
+local function build(got, withShift)
+    local rows = { { left = " " }, { left = NS.Constants.BRAND_SHORT, right = got.stars ~= "" and got.stars or nil, lt = "gtip.title" } }
+    lay(rows, got.lines, withShift, nil)
+    if got.more > 0 and not withShift then rows[#rows + 1] = moreRow(got.more) end
+    return rows
 end
 
 -- ── the lines kept ───────────────────────────────────────────────────────────────────────────
 
-local kept, count, keptFor = {}, 0, nil   -- key -> { t, rows }, how many, and the settings they were made with
+-- key -> { t, got, plain, full }, how many, and the settings they were made with. `got` is what there is to say (gather),
+-- `plain` the block's rows without Shift and `full` with it, each made the first time it is drawn.
+local kept, count, keptFor = {}, 0, nil
 
 local function drop() kept, count = {}, 0 end
 
 --- Forget every kept line: the settings changed. The next hover makes them again.
 function UnitTip.ApplySettings() drop() end
 
-local function rowsFor(key, p, cfg)
+local function keptOf(key, p, cfg)
     local now = NS.CardData.now()
     if keptFor ~= cfg or count >= UnitTip.CACHE_MAX then   -- another profile's settings are another table
         drop()
         keptFor = cfg
     end
     local got = kept[key]
-    if got and now >= got.t and now - got.t < UnitTip.CACHE_S then return got.rows end
+    if got and now >= got.t and now - got.t < UnitTip.CACHE_S then return got end
     if not got then count = count + 1 end
-    got = { t = now, rows = build(key, p, cfg, now) }
+    got = { t = now, got = gather(key, p, cfg, now) }
     kept[key] = got
-    return got.rows
+    return got
+end
+
+-- The block's rows for what is kept, or nil for no block, and whether they are the ones with Shift. The key is asked for
+-- only where something waits for it.
+local function rowsOf(entry)
+    local got = entry.got
+    if not got then return nil end
+    if got.more > 0 and NS.Compat.ModifierDown("shift") then
+        entry.full = entry.full or build(got, true)
+        return entry.full, true
+    end
+    entry.plain = entry.plain or build(got, false)
+    return entry.plain, false
 end
 
 local addNews   -- the drawing's, below
@@ -223,6 +402,7 @@ if ev then
         if kept[key] then kept[key], count = nil, count - 1 end
         if block and hook ~= "none" then addNews(key) end
     end)
+    ev:RegisterMessage(NS.MSG.FACTS_READY, drop)   -- the item levels have their rank now
 end
 NS.SkinPaint(UnitTip, drop)   -- the stars and the tags carry their colors
 
@@ -245,7 +425,10 @@ local function personOf(tip, data)
     return key, p
 end
 
--- [tooltip] = the block on it: `rows`, those it has, and `last`, how many lines the tooltip had once they were on.
+local function titleSize(size) return size + TITLE_MORE end
+
+-- [tooltip] = the block on it: `rows`, those it was made of last, `has`, the ids of its lines, `section`, the heading its
+-- last one stands under, and `last`, how many lines the tooltip had once they were on.
 local drawn = setmetatable({}, { __mode = "k" })
 
 -- The block on `tip` about `key`, or nil: none, or gone with a fill (FILLED AGAIN).
@@ -255,38 +438,65 @@ local function drawnOn(tip, key)
     return on and not (n and n < on.last) and on or nil
 end
 
-local function noteDrawn(tip, rows)
+-- What is on `tip` now: `rows` of `got`, with the lines that wait for Shift or without. Nothing is made for it at a fill
+-- like the last one: the lines are read off `got` only when they are asked for (hasOf).
+local function noteDrawn(tip, rows, got, full, has)
     local on = drawn[tip] or {}
-    on.rows, on.last = rows, TB.NumLines(tip)
+    on.rows, on.got, on.full, on.has, on.last = rows, got, full, has, TB.NumLines(tip)
     drawn[tip] = on
 end
 
--- Add the lines of `rows` the block `on` the tooltip does not have, when it is still the last thing there.
-local function addMissing(tip, on, rows)
-    if on.rows == rows or on.last ~= TB.NumLines(tip) then return false end
-    local has, missing = {}, {}
-    for _, row in ipairs(on.rows) do has[row.id or ""] = true end
-    for _, row in ipairs(rows) do
-        if row.id and not has[row.id] then missing[#missing + 1] = row end
+-- The ids of the lines the block `on` has, and the section its last one stands under.
+local function hasOf(on)
+    if on.has then return on.has, on.has.section end
+    local has = {}
+    for _, line in ipairs(on.got.lines) do
+        if on.full or not line.shift then has[line.id], has.section = true, line.section end
     end
-    if #missing == 0 or not block:AppendRows(tip, missing) then return false end
-    noteDrawn(tip, rows)
+    return has, has.section
+end
+
+-- Add the lines of `got` the block `on` the tooltip does not have, when it is still the last thing there. They go under
+-- its last line, with their section's heading where that stood under another; how many Shift would add is said by a block
+-- that did not say so yet, the number on one that did stays until the next fill.
+local function addMissing(tip, on, got, rows, full)
+    if on.rows == rows or on.last ~= TB.NumLines(tip) then return false end
+    local has, last = hasOf(on)
+    local missing, add = {}, {}
+    for _, line in ipairs(got.lines) do
+        if not has[line.id] and (full or not line.shift) then missing[#missing + 1] = line end
+    end
+    if #missing == 0 then return false end
+    last = lay(add, missing, true, last)
+    if got.more > 0 and not full and on.got.more == 0 then add[#add + 1] = moreRow(got.more) end
+    if not block:AppendRows(tip, add) then return false end
+    for _, line in ipairs(missing) do has[line.id] = true end
+    has.section = last
+    noteDrawn(tip, rows, got, full, has)
     return true
+end
+
+-- THE HEADER, on the lines from `first`: the hairline over the block and the title larger than the body. All of its
+-- drawing is here, for LibKa0s' shared tooltip header to take its place.
+local function paintHeader(tip, first)
+    block:Separator(tip, first, RULE)
+    block:LineFont(tip, TB.LeftLine(tip, first + 1), "header", titleSize)
 end
 
 local function draw(tip, data, cfg)
     local key, p = personOf(tip, data)
     if not key then return false end
-    local rows = rowsFor(key, p, cfg)
+    local entry = keptOf(key, p, cfg)
+    local rows, full = rowsOf(entry)
     if not rows then return false end
     local on = drawnOn(tip, key)
-    if on then return addMissing(tip, on, rows) end
+    if on then return addMissing(tip, on, entry.got, rows, full) end
     local first = block:AppendRows(tip, rows)
     if not first then return false end
     block:Mark(tip, key)
-    noteDrawn(tip, rows)
+    noteDrawn(tip, rows, entry.got, full, nil)
     counters.drawn = counters.drawn + 1
-    if type(first) == "number" then block:Separator(tip, first, RULE) end
+    if type(first) == "number" then paintHeader(tip, first) end
     return true
 end
 
@@ -321,17 +531,30 @@ addNews = function(key)
     if guid and NS.Store.KeyForGUID(guid) == key and UnitTip.OnUnit(tip, { guid = guid }) then tip:Show() end
 end
 
--- The key the block waits for went down or up while a player's tooltip with lines is up: the client fills it again,
--- and the hook above adds the block or not.
+-- Whether the key `pressed` ("LSHIFT") changes the block about `key`: the one the block waits for, or Shift where lines
+-- wait for it and nothing else hides the block.
+local function keyMatters(cfg, pressed, key, p)
+    local got = keptOf(key, p, cfg).got
+    if not got then return false end
+    if pressed == cfg.modifier then return true end
+    return got.more > 0 and (cfg.modifier == "none" or NS.Compat.ModifierDown(cfg.modifier))
+end
+
+-- The key the block or some of its lines wait for went down or up while a player's tooltip is up: the client fills it
+-- again, and the hook above adds what belongs there now.
 NS.addon.OnTipModifier = function(_, _, pressed)
     local cfg = config()
-    if cfg.modifier == "none" or not block or not switchedOn(cfg) then return end
-    if NS.Compat.IsSecret(pressed) or type(pressed) ~= "string" or pressed:sub(2):lower() ~= cfg.modifier then return end
+    if not block or not switchedOn(cfg) then return end
+    pressed = not NS.Compat.IsSecret(pressed) and type(pressed) == "string" and pressed:sub(2):lower() or nil
+    if not pressed or pressed ~= "shift" and pressed ~= cfg.modifier then return end
     local tip = GameTooltip
     if not TB.Writable(tip) or tip:IsShown() ~= true then return end
     local key, p = personOf(tip)
-    if key and rowsFor(key, p, cfg) then NS.Compat.RefreshUnitTooltip(tip) end
+    if key and keyMatters(cfg, pressed, key, p) then NS.Compat.RefreshUnitTooltip(tip) end
 end
+
+-- Another place: the bosses of the one you are in are others now.
+function NS.addon.OnTipPlace() drop() end
 
 -- ── the hook ─────────────────────────────────────────────────────────────────────────────────
 
@@ -383,6 +606,7 @@ end
 
 local EV = NS.FEATURE_EVENTS
 EV[#EV + 1] = { "MODIFIER_STATE_CHANGED", "OnTipModifier" }
+EV[#EV + 1] = { "PLAYER_ENTERING_WORLD", "OnTipPlace" }
 
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     drop()   -- what changed while the addon stood down sent no message

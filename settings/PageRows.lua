@@ -363,7 +363,7 @@ local CITIES = {
     { value = "all", text = L["Everyone"] }, { value = "skipPlates", text = L["Everyone but nameplates"] },
     { value = "lookups", text = L["Only players you look up"] },
 }
-local TIP_WHEN, LINES = L["When to show"], L["Lines"]
+local TIP_WHEN, LINES = L["When to show"], L["Lines, in the order they are shown"]
 local function partyOff() return off("party.enabled") end
 local function tooltipOff() return off("tooltip.enabled") end
 
@@ -501,32 +501,16 @@ NS.RegisterSchemaRows({
       disabledIf = tooltipOff, onChange = applyUnitTip },
     { path = "tooltip.rating", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.rating,
       label = L["Rating"],
-      desc = L["Show the stars you gave them. Default: on. Needs Show in unit tooltips."],
+      desc = L["Show the stars you gave them beside the title. Default: on. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.tags", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.tags,
-      label = L["Tags"],
-      desc = L["Show their tags. Default: on. Needs Show in unit tooltips."],
+    -- The lines themselves: the list under this one (settings/TipLinesPage.lua) is their control.
+    { path = "tooltip.order", page = "tooltip", group = GENERAL, subgroup = LINES, type = "map", skipRender = true,
+      default = UT.order, label = L["Order of the lines"],
+      desc = L["The order of the lines, changed by dragging them. Default: the order they come in. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.note", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.note,
-      label = L["Note"],
-      desc = L["Show your note on them. Default: on. Needs Show in unit tooltips."],
-      disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.groups", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.groups,
-      label = L["Groups together"],
-      desc = L["Show how often you grouped with them, and where and when you last did. Default: on. Needs Show in unit tooltips."],
-      disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.seen", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.seen,
-      label = L["Last seen"],
-      desc = L["Show where and when you last saw them, and how many times you have. Default: on. Needs Show in unit tooltips."],
-      disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.gear", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.gear,
-      label = L["Gear and talents"],
-      desc = L["Show their item level and talents from the last time you inspected them. Default: on. Needs Show in unit tooltips."],
-      disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.raiderio", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.raiderio,
-      clients = { "retail" },
-      label = L["Raider.IO score"],
-      desc = L["Show their Mythic+ score, if you have the Raider.IO addon. Default: on. Needs Show in unit tooltips."],
+    { path = "tooltip.when", page = "tooltip", group = GENERAL, subgroup = LINES, type = "map", skipRender = true,
+      default = UT.when, label = L["When each line shows"],
+      desc = L["Always, only while you hold Shift, or never. Default: as each line comes. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
 
     -- Recruit > Message: what the recruiting view's Whisper types (spec §8).

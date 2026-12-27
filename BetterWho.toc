@@ -111,6 +111,9 @@ defaults\Capitals.lua
 # Conventional: NS.STATISTICS, the per-client statistics read after an inspect, read by modules\Statistics.lua
 # at CALL time; it reads NS.L at FILE SCOPE.
 defaults\Statistics.lua
+# Conventional: NS.FACTS, the enchantable slots and the bosses of each instance per client, read by
+# modules\PersonFacts.lua at CALL time.
+defaults\Facts.lua
 
 # Modules
 # Conventional: NS.Store, the history store, read by the capture, /who and window modules at CALL time.
@@ -236,6 +239,9 @@ modules\Interactions.lua
 modules\Whereabouts.lua
 modules\TalentWindow.lua
 modules\StatsWindow.lua
+# Conventional: NS.TipLines, the unit tooltip's lines, their order and when each shows, read by modules\UnitTip.lua and
+# settings\TipLinesPage.lua at CALL time; it reads NS.L at FILE SCOPE.
+modules\TipLines.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), core\Bus.lua
 # (NS.MSG, NS.NewBusTarget), core\PerfSetup.lua (NS.Perf) and core\SkinSetup.lua (NS.SkinPaint), all used at FILE
 # SCOPE; NS.UnitTip, the block under the unit tooltip, hooked by the stand-up; the store and the cards' data at CALL time.
@@ -248,6 +254,9 @@ modules\PartySummary.lua
 # (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), read at FILE SCOPE, and before the three tabs, which
 # make their stepped reads from NS.Reads at FILE SCOPE.
 modules\Reads.lua
+# LOAD-BEARING: after modules\Reads.lua (NS.Reads.New), core\Bus.lua (NS.MSG, NS.NewBusTarget) and core\BetterWho.lua
+# (NS.STAND_DOWN), all used at FILE SCOPE; NS.PersonFacts, read by modules\UnitTip.lua and the cards at CALL time.
+modules\PersonFacts.lua
 # Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
 # and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua
@@ -308,6 +317,9 @@ settings\OptionsSetup.lua
 settings\General.lua
 # LOAD-BEARING: NS.PageRows, read by settings/Pages.lua at FILE SCOPE; the feature pages' rows.
 settings\PageRows.lua
+# LOAD-BEARING: after settings\PageRows.lua (NS.PageRows) and settings\OptionsSetup.lua (NS.Helpers), both read at FILE
+# SCOPE; the Tooltip page's list of lines, drawn by settings\Pages.lua at CALL time.
+settings\TipLinesPage.lua
 # The eight feature pages, between General and Profiles (registration order).
 settings\Pages.lua
 settings\Profiles.lua

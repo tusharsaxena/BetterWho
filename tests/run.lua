@@ -222,6 +222,7 @@ Kit.run{
         "test_popup",
         "test_fullcard",
         "test_modal",
+        "test_personfacts",
         "test_unittip",
         "test_partysummary",
         "test_endtoend",

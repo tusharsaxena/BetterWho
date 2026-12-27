@@ -27,7 +27,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (30)
+### test_settings.lua (31)
 
 - settings: the pages register General, the eight feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -55,7 +55,8 @@ Total.
 - settings: every party and tooltip row grays while its page's first switch is off, and says so
 - settings: the two dropdowns offer their values in order, and the slash takes those and no other
 - settings: the shortest group runs from 0 to 30 minutes, one at a time, and the slash stays inside
-- settings: the Raider.IO score line is Retail's alone, on the page too
+- settings: the Tooltip page lists the lines in their order, each with Always, With Shift or Never
+- settings: the lines' list grays with the page's first switch, and Defaults puts order and choices back
 - settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, and does without it
 - settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
 - retention texts: what keeps a player is a rating, a note or a tag the player added
@@ -84,7 +85,7 @@ Total.
 - locale: every enUS key is still read by the addon's files
 - locale: every string drawn uses only characters each shipped skin's face has (localization-§7)
 
-### test_database.lua (9)
+### test_database.lua (10)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -95,6 +96,7 @@ Total.
 - database: v4 raises a small stored window to 1280 x 740 in every profile, once, a larger dimension kept
 - database: v5 deletes the saved loot of every group and leaves the rest of the entry
 - database: v6 turns the two city checkboxes into In capital cities, in every profile
+- database: v8 turns the tooltip's switches into its lines' choices, in every profile
 
 ### test_bus.lua (3)
 
@@ -765,7 +767,27 @@ Total.
 - statswindow_sheet: reputation and collection on the left, duels and battlegrounds in the middle, a bar for the share won
 - statswindow_screen: a screen too narrow or too low for it draws it smaller, whole
 
-### test_unittip.lua (30)
+### test_personfacts.lua (17)
+
+- facts_rank: the color is the share of the inspected players of the same level who are lower
+- facts_rank: white with fewer than 20 of the level, and until the counts are there
+- facts_counts: a hover never walks everyone; one who changes is counted again, one forgotten goes
+- facts_counts: another world's counts never answer, and their arrival is told
+- facts_counts: stood down they are dropped, and nothing is walked
+- facts_against: their item level against the one you wear, and nothing without either
+- facts_gaps: empty slots, and items without an enchant in slots that can have one
+- facts_gaps: a missing enchant counts at the level cap alone, by the level they had at the inspect
+- facts_gaps: the hands go by what they hold
+- facts_gaps: an inspect from before the slots were kept says nothing
+- facts_left: the guild before the present one, and none for who never changed
+- facts_former: another character of the name has only their own past
+- facts_levels: the levels gained since you met, and over how long
+- facts_history: known since, groups and whispers
+- facts_here: the bosses of the place you are in they have killed, where the client is sure of them
+- facts_places: every boss the client counts belongs to one place, and none to two
+- facts_compat: the item's kind and your item level, plain or nothing
+
+### test_unittip.lua (42)
 
 - unittip_known: every line in the mockup's order, under a spacer
 - unittip_now: someone met just now has the lines there are, and no Last seen
@@ -783,6 +805,18 @@ Total.
 - unittip_name_taken: another character of the name never wears the earlier one's words
 - unittip_name_back: a note or a tag speaks for the new one, the earlier one coming back is known at once
 - unittip_switches: each line has its switch, and with nothing left there is no header
+- unittip_nothing: every line of someone only just seen has nothing to show
+- unittip_class: icon, class color and build on the left, the item level in its rank color on the right
+- unittip_class: talents read a day or more before the gear say when, and a build alone stands
+- unittip_bosses: kills and how many bosses, each size on its own line
+- unittip_lines: each of the other lines, as the mockup has them
+- unittip_here: the bosses of the place you are in, made again when you enter another
+- unittip_order: the player's own order, and a heading again for a line dragged away from its section
+- unittip_shift: lines that wait for Shift are counted, and a press shows them
+- unittip_late_section: a late line of another section brings its heading, one of the same section does not
+- unittip_header: Loot History's header, a hairline and a title two points larger
+- tiplines: the stored order and choices, laid over the catalog
+- tiplines: a drag and a choice are one write each, and a line this client lacks keeps its neighbor
 - unittip_note_cut: a long note is cut by letters, never inside one
 - unittip_combat: combat shows it unless its switch is off
 - unittip_who: secrets, creatures, the player and another character of the name get no block
@@ -1331,10 +1365,10 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 7 |
-| test_settings.lua | 30 |
+| test_settings.lua | 31 |
 | test_retention.lua | 12 |
 | test_locale.lua | 6 |
-| test_database.lua | 9 |
+| test_database.lua | 10 |
 | test_bus.lua | 3 |
 | test_shared.lua | 5 |
 | test_store.lua | 27 |
@@ -1368,7 +1402,8 @@ Total.
 | test_popup.lua | 18 |
 | test_fullcard.lua | 19 |
 | test_modal.lua | 17 |
-| test_unittip.lua | 30 |
+| test_personfacts.lua | 17 |
+| test_unittip.lua | 42 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
@@ -1403,4 +1438,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1097** |
+| **Total** | **1128** |

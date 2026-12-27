@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 7
+NS.SCHEMA_VERSION = 8
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -76,6 +76,23 @@ local function defaultSearches(sv)
     NS.Saved.AddDefaults(g.saved)
 end
 
+-- 7 -> 8 (feedback round 5): the unit tooltip's lines have an order and *Always*, *With Shift* or *Never* each
+-- (modules/TipLines.lua) in place of a switch. A line switched off is *Never*, the gear's switch ruling the line of the
+-- class, talents and item level; the stars keep theirs. A choice made since stands, so a second run changes nothing.
+local TIP_SWITCHES = { tags = "tags", note = "note", groups = "groups", seen = "seen", gear = "class", raiderio = "raiderio" }
+
+local function tipLines(_, profile)
+    local tip = type(profile) == "table" and profile.tooltip
+    if type(tip) ~= "table" then return end
+    for switch, id in pairs(TIP_SWITCHES) do
+        if tip[switch] == false then
+            tip.when = type(tip.when) == "table" and tip.when or {}
+            tip.when[id] = tip.when[id] or "never"
+        end
+        tip[switch] = nil
+    end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
@@ -85,6 +102,7 @@ local STEPS = {
     { to = 5, run = dropLoot },
     { to = 6, perProfile = true, run = oneCitySetting },
     { to = 7, run = defaultSearches },
+    { to = 8, perProfile = true, run = tipLines },
 }
 
 function NS:InitDB()
