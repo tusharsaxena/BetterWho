@@ -654,6 +654,35 @@ function B.Frame() return frame end
 --- @return boolean
 function B.IsShown() return frame ~= nil and NS.FadeShown(frame) == true end
 
+-- Whether the Search tab is on show, opened when it was not.
+local function overSearchTab()
+    return NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search" or NS.MainWindow.Open("search")
+end
+
+-- What the form starts from (fill's two arguments): what it was handed, then the saved search `e`, then the
+-- Search tab's box. A table with no list in it is a spec, and has no texts.
+local function startOf(opts, e)
+    local spec = opts.spec or (e and e.terms) or NS.SearchTab.BoxText()
+    if type(spec) == "table" and spec[1] == nil then return {}, spec end
+    return NS.Saved.Terms(spec), nil
+end
+
+-- The state of a window just opened, on the saved search `e` or on none.
+local function newState(opts, e)
+    local new = { root = NS.Store.SavedSearches(), filters = opts.filters, name = opts.name, naming = e ~= nil }
+    if e then
+        new.savedId, new.entryTerms = e.id, table.concat(e.terms, "\n")
+        new.name = opts.name or e.name
+    end
+    return new
+end
+
+-- Where typing starts: the name to keep it under when Save opened it with something to keep, else the first box.
+local function focusFirst(saving)
+    if saving and #B.Terms() > 0 then return askName() end
+    focus(state.multi and "terms" or "name")
+end
+
 --- Open the window over the Search tab (see the header). Refused while stood down, and for a `savedId`
 --- that names no search.
 --- @param opts table|nil { spec, name, savedId, saving, filters }
@@ -662,15 +691,10 @@ function B.Open(opts)
     opts = opts or {}
     local e = opts.savedId and NS.Saved.Get(opts.savedId)
     if opts.savedId and not e then return false end
-    if not (NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search") and not NS.MainWindow.Open("search") then
-        return false
-    end
+    if not overSearchTab() then return false end
     local f = frame or build(NS.Window.Frame())
-    local spec = opts.spec or (e and e.terms) or NS.SearchTab.BoxText()
-    local list = type(spec) == "string" or type(spec) == "table" and spec[1] ~= nil
-    state = { root = NS.Store.SavedSearches(), savedId = e and e.id, entryTerms = e and table.concat(e.terms, "\n"), filters = opts.filters,
-        name = opts.name or (e and e.name), naming = e ~= nil }
-    fill(list and NS.Saved.Terms(spec) or {}, not list and spec or nil)
+    state = newState(opts, e)
+    fill(startOf(opts, e))
     NS.Modal.Close()   -- a window over the cards holds the window's place for Escape
     f.boxes.saveAs:SetText(state.name or "")
     startCount()
@@ -679,7 +703,7 @@ function B.Open(opts)
     NS.FadeShow(f)
     NS.RaiseStaticPopups()
     paint()
-    if opts.saving and #B.Terms() > 0 then askName() else focus(state.multi and "terms" or "name") end
+    focusFirst(opts.saving)
     return true
 end
 
