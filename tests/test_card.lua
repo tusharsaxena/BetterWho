@@ -1155,6 +1155,49 @@ test("card_header_top: the class mark's top is level with the top of the name's 
     end
 end))
 
+-- The y each of `parts` is last hung at while `fn` runs.
+local function topsAt(parts, fn)
+    for _, p in pairs(parts) do
+        rawset(p, "SetPoint", function(self, point, _, _, _, y) if point == "TOPLEFT" then self.top = y end end)
+    end
+    fn()
+    for _, p in pairs(parts) do rawset(p, "SetPoint", nil) end
+end
+
+test("card_header_stays: the colored band stands over the scrolling part, which starts under it", fresh(function()
+    local key = seeDaegun()
+    NS.MainWindow.ShowCard(key)
+    local card = NS.Window.Frame().cardHost.card
+    local s, h = card.scroller, card.header
+    -- red under: the header drawn in the scrolled content, so the wheel took it away
+    assertTrue(h.host ~= s.content and card.tags.host == s.content, "the header alone stands still")
+    local parts = { scroll = s.scroll, tags = card.tags, header = h }
+    local height
+    rawset(h, "SetHeight", function(_, v) height = v end)
+    topsAt(parts, function() NS.MainWindow.ShowCard(key) end)
+    rawset(h, "SetHeight", nil)
+    assertEqual(h.top, 0)
+    assertEqual(s.scroll.top, -height, "the thumb's own region starts under the band")
+    assertEqual(card.tags.top, 0, "nothing left empty in the header's old place")
+    -- scrolled, by the wheel over the band too
+    s.scroll:__setGeom(350, 200)
+    h:__fire("OnMouseWheel", -1)
+    assertEqual(s.scroll:GetVerticalScroll(), 45)
+    assertEqual(s.contentH > 200, true)
+    -- no guild, a lower band: the scrolling part follows
+    seeDaegun(NOW - DAY, { guild = "" })
+    local lower
+    rawset(h, "SetHeight", function(_, v) lower = v end)
+    topsAt(parts, function() NS.MainWindow.ShowCard(key) end)
+    rawset(h, "SetHeight", nil)
+    assertTrue(lower < height)
+    assertEqual(s.scroll.top, -lower)
+    -- red under: a band left standing over the tab that took the card's place
+    assertTrue(h:IsShown())
+    NS.MainWindow.ClearCard()
+    assertFalse(h:IsShown() or s.scroll:IsShown())
+end))
+
 test("card_pop_out: the header's button opens the popup for the same person", fresh(function()
     local key = seeDaegun()
     NS.MainWindow.ShowCard(key)

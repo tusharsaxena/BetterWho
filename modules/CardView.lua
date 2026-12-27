@@ -279,7 +279,9 @@ end
 
 --- A region over all of `host` that the wheel scrolls, a thin thumb on its right edge saying where: its
 --- `scroll` frame, its `content`, `:SetContentHeight(h, view)` (`view` the host's height when it is only now
---- being set) and `:ScrollTo(offset)`, both held inside the content.
+--- being set) and `:ScrollTo(offset)`, both held inside the content. `:SetHead(part, h)` starts it `h` under the
+--- host's top, under a `part` of the host's that stands still, over which the wheel scrolls it too;
+--- `:EnableWheel(on)` is for both.
 --- @param host table
 --- @return table
 function CV.Scroller(host)
@@ -316,11 +318,24 @@ function CV.Scroller(host)
         local at = self:GetVerticalScroll()
         s:ScrollTo(type(at) == "number" and at or 0)
     end)
-    s.scroll:EnableMouseWheel(true)
-    s.scroll:SetScript("OnMouseWheel", function(self, delta)
-        local at = self:GetVerticalScroll()
+    local function wheel(_, delta)
+        local at = s.scroll:GetVerticalScroll()
         s:ScrollTo((type(at) == "number" and at or 0) - delta * SCROLL_STEP)
-    end)
+    end
+    function s.EnableWheel(self, on)
+        self.scroll:EnableMouseWheel(on)
+        if self.head then self.head:EnableMouseWheel(on) end
+    end
+    function s.SetHead(self, part, h)
+        if self.head ~= part then
+            self.head = part
+            part:SetScript("OnMouseWheel", wheel)
+            part:EnableMouseWheel(true)
+        end
+        self.scroll:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -h)
+    end
+    s.scroll:EnableMouseWheel(true)
+    s.scroll:SetScript("OnMouseWheel", wheel)
     return s
 end
 
