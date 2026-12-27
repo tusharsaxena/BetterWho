@@ -62,7 +62,7 @@ TD.PENDING = 5         -- the person whose last inspect still waits for an item 
 TD.PENDING_SLOT = 15
 TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states, and no figures
 TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures, rating or statistics
-TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older
+TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older, from before the window's own sections
 TD.REGULAR = 3         -- the person with the most groups and contacts
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
@@ -160,7 +160,12 @@ TD.BOSSES = {
 local FIGURE = {
     [328] = 48127312, [98] = 1204, [1197] = 41873, [107] = 31770, [588] = 289, [840] = 41, [839] = 77,
     [319] = 12, [320] = 9, [932] = 164, [933] = 58, [934] = 23, [64184] = 31,
+    [377] = 3, [378] = 8, [529] = 14, [931] = 26, [1466] = 3, [926] = 3, [927] = 6, [342] = 23, [341] = 11, [336] = 1,
+    [339] = 5, [338] = 9, [105] = 17, [52] = 30, [395] = 26, [586] = 8, [51] = 12, [55] = 24, [64348] = 61, [64349] = 27,
+    [49] = 8, [53] = 15, [394] = 11, [393] = 5, [64176] = 4, [64179] = 8, [64352] = 5, [64350] = 16, [64351] = 3,
 }
+-- WoW Forever's battlegrounds, won and played: every other person has never been to the last one.
+local GROUNDS = { { 105, 52 }, { 51, 55 }, { 49, 53 }, { 64176, 64179, 64352, 64350, 64351 } }
 -- The skills one person has: two crafts, then the three anyone can learn.
 local CRAFTS = { 1527, 1532, 1535, 1544, 1538, 1539, 1536, 1537, 1541, 1542 }
 local SECONDARY = { 1524, 281, 1519 }
@@ -284,17 +289,39 @@ function TD.Figures(p)
     }
 end
 
+-- `row`'s figures taken out of `out`.
+local function forget(out, row)
+    out[row.id] = nil
+    if row.played or row.of then out[row.played or row.of] = nil end
+    for _, c in ipairs(row.counts or {}) do out[c.id] = nil end
+end
+
+-- All battlegrounds, the four added up.
+local function grounds(out, p)
+    if p.i % 2 == 0 then
+        for _, id in ipairs(GROUNDS[4]) do out[id] = nil end
+    end
+    out[840], out[839] = 0, 0
+    for _, g in ipairs(GROUNDS) do
+        out[840], out[839] = out[840] + (out[g[1]] or 0), out[839] + (out[g[2]] or 0)
+    end
+end
+
 --- The statistics of the sample person `p`, { [id] = n } by this client's own ids, or nil for someone with none.
 --- @param p table
 --- @return table|nil
 function TD.Statistics(p)
     if bare(p) then return nil end
+    local config = NS.Statistics.Config()
     local out, share = {}, p.level / NS.Compat.MaxLevel() * (60 + p.i * 17 % 70) / 100
-    for _, row in ipairs(NS.Statistics.Config().rows) do
-        for _, id in ipairs({ row.id, row.played or row.lost }) do
-            if FIGURE[id] then out[id] = math.floor(FIGURE[id] * share) end
-        end
+    for _, id in ipairs(NS.Statistics.IDs(config)) do
+        if FIGURE[id] then out[id] = math.floor(FIGURE[id] * share) end
     end
+    for _, row in ipairs(config.rows) do
+        -- the other side's factions, and what someone last read by an older version was never asked for
+        if row.side and row.side ~= p.faction or row.since and p.i == TD.SPLIT_ONLY then forget(out, row) end
+    end
+    if out[52] then grounds(out, p) end
     local skill = math.min(300, p.level * 5)
     for n = 0, 1 do out[CRAFTS[(p.i + n * 3) % #CRAFTS + 1]] = skill end
     for n, id in ipairs(SECONDARY) do out[id] = math.floor(skill / n) end
@@ -491,7 +518,7 @@ local function gear(Store, people, now)
                 spec = p.specID, trees = got.trees, ranks = got.ranks, pvp = got.pvp })
             if got.stats then
                 Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = got.stats,
-                    rev = NS.STATISTICS_REV })
+                    rev = p.i == TD.SPLIT_ONLY and 2 or NS.STATISTICS_REV })
             end
         end
     end

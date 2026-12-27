@@ -30,7 +30,7 @@ P.CEILINGS = {
     interactionsOpen    = { bytes = 958600, api = 1191 },
     whereaboutsOpen     = { bytes = 1431300, api = 1269 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
-    statisticsOpen      = { bytes = 748300, api = 467 },
+    statisticsOpen      = { bytes = 1159600, api = 939 },
     popupPerson         = { bytes = 655700, api = 314 },
     partySummaryOpen    = { bytes = 1820600, api = 720 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },

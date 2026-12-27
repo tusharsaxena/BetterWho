@@ -45,7 +45,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_inspect_nearby` | whose talents and PvP figures a read may take, the wait for the honor event, the nearby pass behind the queue and its cap, its O(1) handler |
 | `test_inspect_when` | what sets off an automatic inspect, the looks for members and a target out of range and their end, a raid in a city staying cheap, a request by hand going first |
 | `test_inspect_stats` | the statistics read: one comparison at a time and whose answer it is, a takeover, the achievement window, combat, the timeout, the boss list on each client, someone read before it had them, secret answers, the stand-down |
-| `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the professions, the PvE rows, the sections and the boss kills by kind and level, each client's list |
+| `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the professions, the PvE rows, the sections and the boss kills by kind and level, the window's own sections with none, 0 and not known, each client's list |
 | `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |
 | `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
 | `test_storesides` | the one-time clean-up of the other faction's players: who goes, alts of either side, once a character, combat |

@@ -925,7 +925,7 @@ end))
 -- NS.Statistics and NS.Talents answering `stats` and `talents` while `fn` runs.
 local function reading(stats, talents, fn)
     local s, t = NS.Statistics, NS.Talents
-    NS.Statistics = { For = function() return stats end, Number = s.Number, Rank = s.Rank, Config = s.Config }
+    NS.Statistics = { For = function() return stats end, Sheet = function() end, Number = s.Number, Rank = s.Rank, Config = s.Config }
     NS.Talents = talents and { For = function() return talents end } or t
     local ok, err = pcall(fn)
     NS.Statistics, NS.Talents = s, t

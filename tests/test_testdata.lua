@@ -240,10 +240,7 @@ end
 
 test("testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one", withBosses(function(real)
     local known, n = {}, 0
-    for _, row in ipairs(NS.Statistics.Config().rows) do
-        known[row.id] = true
-        known[row.played or row.lost or 0] = true
-    end
+    for _, id in ipairs(NS.Statistics.IDs()) do known[id] = true end
     for _, id in ipairs(TD.BOSSES[NS.SAMPLE_CLIENT]) do known[id] = true end
     eachInspected(function(i, key)
         local s = Store.Statistics(key)
@@ -256,13 +253,34 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
         if i <= 5 then
             assertEqual(#shown.summary, 4)
             assertTrue(#shown.primary == 2 and #shown.secondary == 3 and #shown.instances == 3)
-            assertTrue(#shown.combat == 2 and #shown.pvp == 3 and shown.battlegrounds ~= nil)
+            assertTrue(#shown.combat == 2 and #shown.pvp == (T.forever and 1 or 3) and shown.battlegrounds ~= nil)
         end
         assertTrue(s.values[840] == nil or s.values[840] <= s.values[839], "no more won than played")
     end)
     assertTrue(n > 5)
     NS.ToggleTestMode()
     for _, p in pairs(real.people) do assertEqual(p.stats, nil) end
+end))
+
+test("testsim_statistics: the window's own sections, with a battleground never played and figures never read among them", withBosses(function()
+    if not T.forever then return end
+    local texts, seen = {}, 0
+    eachInspected(function(i, key)
+        local s = NS.Statistics.Sheet(key)
+        if not s then return end
+        seen = seen + 1
+        for _, id in ipairs({ "reputation", "gear", "collection", "duels", "battlegrounds" }) do
+            assertTrue(#s[id] > 0, i .. " " .. id)
+            for _, r in ipairs(s[id]) do texts[r.text] = true end
+        end
+        if i == 1 then
+            for _, r in ipairs(s.battlegrounds) do assertTrue(r.note ~= nil or r == s.battlegrounds[1], r.label) end
+        end
+        if i == TD.SPLIT_ONLY then assertEqual(s.gear[1].text, "not known", "last read by an older version") end
+    end)
+    assertTrue(seen > 5)
+    -- red under: a sample world where every ground was played and every figure read
+    assertTrue(texts["0 won · 0 lost"] and texts["not known"])
 end))
 
 test("testsim_statistics: a card's sections from them, one of a read before the gear, and a card without PvE", withBosses(function()

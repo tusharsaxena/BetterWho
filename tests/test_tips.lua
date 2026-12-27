@@ -302,7 +302,8 @@ view("the windows over the cards: interactions, talents and statistics", functio
     NS.Talents = { For = function()
         return { headline = "Warrior 1/0/0", t = 1, trees = { { name = "Arms", points = 1,
             nodes = { { col = 1, row = 1, rank = 1, max = 5, spell = 12282, icon = 1 } } } } } end }
-    NS.Statistics = { For = function() return { t = 1, character = { { label = "Deaths", text = "1" } },
+    NS.Statistics = { Sheet = function() return { duels = { { label = "Duels", text = "1 won", won = "1 won", tip = "Duels: 1 won" } } } end,
+        For = function() return { t = 1, sheet = true, character = { { label = "Deaths", text = "1" } },
         bosses = { { name = "Sample boss", place = "Sample hall", n = 2 } } } end }
     for _, name in ipairs({ "Interactions", "TalentWindow", "StatsWindow" }) do
         assertTrue(NS[name].Open(key), name .. " opens")

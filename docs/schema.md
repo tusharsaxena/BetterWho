@@ -186,7 +186,9 @@ them after an inspect, `NS.Store.SetStatistics` writes and `NS.Store.Statistics`
 as none, or in words the reader does not know, is not stored, and a read never removes a figure already
 known, unless it was another character's (`guid`, as for the inspect). Only someone with an inspect gets any, so an
 answer that comes after *Forget player* or *Purge all history* stores nothing. They go with an inspect the prune's nearby cap drops, and with *Forget player* and *Purge all history*.
-Optional, so there is no migration.
+Optional, so there is no migration. A figure not stored is a 0 when the read's `rev` is at least the number that first
+asked for it (a row's `since` in `defaults/Statistics.lua`; none means the first list), and not known when it is older. `rev` 2
+brought the boss kills, 3 WoW Forever's reputation, gear, collection and battlegrounds one by one.
 
 **Groups with you** (spec §6.6) live on the person: `groups = {{start, stop, seen, zone, sub, instance,
 difficulty}}`, oldest first. `modules/Groups.lua` decides when an entry opens

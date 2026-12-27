@@ -263,7 +263,7 @@ queues the player, a raid's worth at most (`IS.QUEUE_CAP`, 40), unless their fig
 delay*. One asked for by hand goes before the others, is never pushed out and has no limit on the wait; the others wait
 five minutes at most (`IS.KEEP`). One comparison
 runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then `INSPECT_ACHIEVEMENT_READY`
-naming that GUID, while the unit still holds it. The figures are then read 40 a frame, each text turned into a number
+naming that GUID, while the unit still holds it. The figures are then read 40 a frame (WoW Forever's list takes three frames), each text turned into a number
 (`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
 (`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are a fixed list on
 WoW Forever (`defaults/Statistics.lua`), where the client can mark one hidden, likely until your own character has the kill (not proven). On Retail they are listed from the client's
@@ -416,7 +416,8 @@ or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, In
 friend and Ignore go through `NS.Compat` and store nothing.
 
 **See all** and **See talents** open a window over the cards (`modules/Modal.lua`), one at a time:
-`modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. Each reads the same model whole,
+`modules/Interactions.lua`, `modules/Whereabouts.lua`, `modules/TalentWindow.lua`, `modules/StatsWindow.lua`. The statistics window
+adds `NS.Statistics.Sheet`, what no card shows: WoW Forever's reputation, gear, collection, duels and battlegrounds. Each reads the same model whole,
 repaints on `PERSON_UPDATED`, and closes when the person is gone from the history in view, or when the window
 its card is in closes or folds (`NS.Modal.OwnerGone`).
 

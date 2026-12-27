@@ -44,7 +44,7 @@ local function fresh(fn)
         Store.Record({ name = "Dae'gun", realm = "Argent Dawn", level = 60, class = "WARRIOR", zone = "Orgrimmar",
             source = "who", t = NOW - 90 * DAY })
         local w = { key = Store.Key("Dae'gun", "Argent Dawn"), stats = STATS, talents = talents(), ran = 0 }
-        NS.Statistics = { For = function() return w.stats end, Number = realS.Number, NONE_TIP = realS.NONE_TIP,
+        NS.Statistics = { For = function() return w.stats end, Sheet = function() return w.sheet end, Number = realS.Number, NONE_TIP = realS.NONE_TIP,
             Rank = realS.Rank, RankEnds = realS.RankEnds }
         NS.Talents = { For = function() return w.talents end, }
         local ok, err = pcall(fn, w)
@@ -412,7 +412,7 @@ test("talentwindow_no_layout: the split alone says the talents are read at the n
     assertFalse(TW.Open(w.key))
 end))
 
-test("statswindow_sections: two columns of the sections there are, dungeon and raid bosses with their place and count", fresh(function(w)
+test("statswindow_sections: three columns of the sections there are, dungeon and raid bosses with their place and count", fresh(function(w)
     SW.Open(w.key)
     local f = SW.Frame()
     local s = f.sections
@@ -430,21 +430,28 @@ test("statswindow_sections: two columns of the sections there are, dungeon and r
     assertTrue(row.k:GetText():find("Sample boss", 1, true) ~= nil and row.k:GetText():find("· Sample hall", 1, true) ~= nil)
     assertEqual(row.v:GetText(), "1,203")
     assertEqual(NS.Tip.Read(row), "Sample boss · Sample hall")
-    -- the professions under their two headings
+    -- red under: the professions as pairs of words, not the cards' rows with an icon, a rank and a bar
     local lines = {}
-    for i, r in ipairs(s.professions.pairs) do lines[i] = r.k:GetText():gsub("|c%x%x%x%x%x%x%x%x(.-)|r", "%1") .. "=" .. r.v:GetText() end
-    assertEqual(table.concat(lines, ","), "Primary=,Mining=300,Secondary=,Fishing=150")
-    assertEqual(NS.Tip.Read(s.professions.pairs[2]), "highest")
+    for i, r in ipairs(s.professions.rows) do lines[i] = r.name:GetText() .. "=" .. r.points:GetText() end
+    assertEqual(table.concat(lines, ","), "Mining=300,Fishing=150")
+    assertTrue(NS.Tip.Read(s.professions.rows[1]):find("highest", 1, true) ~= nil)
     placed(s, function() SW.Open(w.key) end)
-    assertTrue(s.professions.at[1] > s.character.at[1])
-    assertTrue(s.dungeon.at[2] < s.professions.at[2] and s.raid20.at[2] < s.dungeon.at[2], "one under the other")
-    assertTrue(s.pvp.at[2] < s.character.at[2] and s.instances.at[2] < s.pvp.at[2])
+    -- red under: two columns, the professions over the bosses
+    assertEqual(s.professions.at[1], s.character.at[1])
+    assertTrue(s.character.at[1] < s.pvp.at[1] and s.pvp.at[1] < s.instances.at[1])
+    assertEqual(s.dungeon.at[1], s.instances.at[1])
+    assertTrue(s.professions.at[2] < s.character.at[2] and s.dungeon.at[2] < s.instances.at[2] and s.raid20.at[2] < s.dungeon.at[2],
+        "one under the other")
     assertEqual(f.age:GetText(), "inspected 15 min ago")
-    -- one side empty: the other takes the width
-    local half = s.character.size[1]
+    -- a column with nothing is left out, and the others take its width
+    local third = s.character.size[1]
+    w.stats = { t = NOW, character = STATS.character, instances = STATS.instances }
+    placed(s, function() NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key) end)
+    assertTrue(s.character.size[1] > 1.4 * third and s.character.size[1] < 1.6 * third, "two")
+    assertTrue(s.instances.at[1] < 2 * third)
     w.stats = { t = NOW, character = STATS.character }
     placed(s, function() NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key) end)
-    assertTrue(s.character.size[1] > 1.5 * half)
+    assertTrue(s.character.size[1] > 2.9 * third, "one")
     assertFalse(s.dungeon:IsShown())
     -- a long list scrolls, by the wheel, to its end
     local skills = {}
@@ -458,4 +465,94 @@ test("statswindow_sections: two columns of the sections there are, dungeon and r
     w.stats = { character = {}, secondary = {} }
     NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
     assertFalse(SW.IsShown(), "not one line")
+end))
+
+-- What a figure's row draws, its colors taken out: "label=text", "(note)" and "[share of its track]" where it has them.
+local function figureLine(r)
+    local out = (r.k:GetText() .. "=" .. r.v:GetText()):gsub("|cff%x%x%x%x%x%x(.-)|r", "%1")
+    if r.note:IsShown() then out = out .. " (" .. r.note:GetText() .. ")" end
+    if not r.track:IsShown() then return out end
+    return out .. (" [%.2f]"):format(r.fill:IsShown() and r.fill:GetWidth() / r.track:GetWidth() or 0)
+end
+
+local function figureLines(sec)
+    local out = {}
+    for _, r in ipairs(sec.figures) do if r:IsShown() then out[#out + 1] = figureLine(r) end end
+    return table.concat(out, "; ")
+end
+
+test("statswindow_sheet: reputation and collection on the left, duels and battlegrounds in the middle, a bar for the share won", fresh(function(w)
+    w.stats = { t = NOW, sheet = true, character = STATS.character, instances = STATS.instances }
+    w.sheet = { met = "20 factions met",
+        reputation = { { label = "Exalted", text = "2", n = 2, share = 0.1 }, { label = "Horde factions at Exalted", text = "2", n = 2 } },
+        gear = { { label = "Epic items worn", text = "not known", muted = true, tip = "why" } },
+        collection = { { label = "Mounts", text = "4", n = 4 } },
+        duels = { { label = "Duels", text = "all", won = "0 won", lost = "0 lost", share = 0, tip = "none" } },
+        battlegrounds = {
+            { label = "All battlegrounds", text = "all", won = "17 won", lost = "9 lost", percent = "65%", share = 0.65 },
+            { label = "Warsong Gulch", text = "all", won = "8 won", lost = "2 lost", percent = "80%", share = 0.8, note = "12 flags captured" },
+            { label = "Arathi Basin", text = "not known", muted = true },
+            { label = "Alterac Valley", text = "4 won", won = "4 won" },
+        } }
+    assertTrue(SW.Open(w.key))
+    local s = SW.Frame().sections
+    assertEqual(s.reputation.aside:GetText(), "20 factions met")
+    assertEqual(figureLines(s.reputation), "Exalted=2 [0.10]; Horde factions at Exalted=2")
+    assertEqual(figureLines(s.gear) .. "; " .. figureLines(s.collection), "Epic items worn=not known; Mounts=4")
+    assertEqual(NS.Tip.Read(s.gear.figures[1]), "why")
+    -- red under: a bar for a figure nobody read, or a percentage of none fought
+    assertEqual(figureLines(s.duels), "Duels=0 won · 0 lost [0.00]")
+    assertEqual(figureLines(s.battlegrounds), "All battlegrounds=17 won · 9 lost · 65% [0.65]; "
+        .. "Warsong Gulch=8 won · 2 lost · 80% (12 flags captured) [0.80]; Arathi Basin=not known; Alterac Valley=4 won")
+    placed(s, function() SW.Open(w.key) end)
+    assertEqual(s.collection.at[1], s.character.at[1])
+    assertEqual(s.duels.at[1], s.battlegrounds.at[1])
+    assertTrue(s.character.at[1] < s.duels.at[1] and s.duels.at[1] < s.instances.at[1])
+    assertTrue(s.battlegrounds.at[2] < s.duels.at[2] and s.collection.at[2] < s.gear.at[2] and s.gear.at[2] < s.reputation.at[2])
+    -- each row under the one before it, inside its section
+    local rows, y = s.battlegrounds.figures, nil
+    placed(s, function() placed(rows, function() SW.Open(w.key) end) end)
+    for i, r in ipairs(rows) do
+        assertTrue(y == nil or r.at[2] <= y, "row " .. i .. " over the one before")
+        y = r.at[2] - r.size[2]
+    end
+    assertTrue(-y <= s.battlegrounds.size[2], "the last row is inside the section")
+    -- red under: the smaller line hung by its row's middle too, which leaves it no height
+    for _, fs in ipairs({ rows[1].k, rows[1].note }) do
+        assertTrue(fs:GetNumPoints() == 2)
+        for n = 1, 2 do assertTrue((fs:GetPoint(n)):find("TOP", 1, true) == 1, tostring((fs:GetPoint(n)))) end
+    end
+    -- red under: a smaller line with no bar over it running into the row below
+    w.sheet = { battlegrounds = { { label = "Warsong Gulch", text = "8 won", won = "8 won", note = "12 flags captured" } } }
+    placed(s, function() placed(rows, function() NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key) end) end)
+    local _, _, _, _, noteTop = rows[1].note:GetPoint(1)
+    assertTrue(rows[1].size[2] + noteTop >= NS.CardView.LINE, rows[1].size[2] .. " high, its note at " .. noteTop)
+    -- red under: another player's rows left standing
+    w.sheet = { battlegrounds = { { label = "All battlegrounds", text = "4 won", won = "4 won" } } }
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, w.key)
+    assertEqual(figureLines(s.battlegrounds), "All battlegrounds=4 won")
+    assertFalse(s.reputation:IsShown() or s.duels:IsShown())
+end))
+
+test("statswindow_screen: a screen too narrow or too low for it draws it smaller, whole", fresh(function(w)
+    local ui = M.UIParent
+    local realW, realH = rawget(ui, "GetWidth"), rawget(ui, "GetHeight")
+    w.undo = function() rawset(ui, "GetWidth", realW) rawset(ui, "GetHeight", realH)
+        rawset(SW.Frame(), "SetScale", nil) end
+    local wide, high = 1920, 1080
+    rawset(ui, "GetWidth", function() return wide end)
+    rawset(ui, "GetHeight", function() return high end)
+    SW.Open(w.key)
+    local at
+    rawset(SW.Frame(), "SetScale", function(_, s) at = s end)
+    local function scale()
+        SW.Open(w.key)
+        return at
+    end
+    assertEqual(scale(), NS.GetSetting("scale") or 1)
+    wide = 542
+    -- red under: only the height looked at
+    assertEqual(scale(), 0.5, "1060 wide and its margins")
+    wide, high = 1920, 332
+    assertEqual(scale(), 0.5, "640 high and its margins")
 end))

@@ -153,7 +153,11 @@ spill rule).
   Molten Core and the like are not counted. It has two statistics for Baron Rivendare, shown as one row with the higher
   count. A profession's figure is the highest skill ever reached, so one given up may still be listed; the tooltip says
   so. Retail's places have no level in Better Who's data, so they are listed by kills. A figure is as old as the date
-  beside the section, and a read never takes away one already known.
+  beside the section, and a read never takes away one already known. The client writes a statistic that is 0 as none, so the
+  statistics window shows 0 for whatever it asked for and got no figure of, and its tooltip says that the game may not
+  have shown it. *Not known* there means that the player was last read before Better Who asked for that figure. Retail has
+  no reputation, gear, collection or single battlegrounds yet (issue #7). *Alliance factions at Exalted* or the Horde's is
+  chosen by the player's faction, or by your own where theirs was never read.
 - Nearby inspects (X1) are kept for 500 players at most, the newest, one every ten seconds at most, so in a
   crowd most people pass without one. A player further than inspect range is skipped until they come closer.
 - Not read at all: achievements and achievement points, and a guild's member count.
