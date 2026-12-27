@@ -41,7 +41,8 @@ local function tableColumns(first, foundTip)
         { key = "actions", label = "", width = 2 * RUN_W + REMOVE_W + 3 * GAP },
     }
 end
-P.SAVED = tableColumns({ L["Name"], L["Its name. Click a row for what changed since its last run."], "text.heading" },
+P.SAVED = tableColumns({ L["Name"],
+        { L["Its name."], NS.Tip.Hint(L["Click a row for what changed since its last run."]) }, "text.heading" },
     L["Players its last run found, and how many the run before had not."])
 P.RECENT = tableColumns({ L["Search"], L["A search you ran, as it was sent."], "text.body" },
     L["Players it found. A plus means there were more."])
@@ -241,7 +242,9 @@ local function savedTable()
               fn = function(e) NS.SavedDetail.AskDelete(e.id) end },
         },
         click = function(e) NS.SavedDetail.Select(e.id) end,
-        tip = function(e) return L["Sends %s"]:format(NS.Saved.SearchText(e)) end,
+        tip = function(e)
+            return { NS.Tip.Fact(L["Sends"], NS.Saved.SearchText(e)), NS.Tip.Hint(L["Click for what changed since its last run."]) }
+        end,
         cells = function(e)
             return { name = e.name, finds = NS.Saved.WhatText(e), last = NS.Saved.LastRunText(e),
                 found = foundOrNone(e, foundCell(e)) }
@@ -262,7 +265,7 @@ local function recentTable()
             { key = "remove", icon = "close", width = REMOVE_W, tip = L["Removes it from this list."],
               fn = function(r) NS.Saved.RemoveRecent(r.text) end },
         },
-        tip = function(r) return L["Sends %s"]:format(r.text) end,
+        tip = function(r) return { NS.Tip.Fact(L["Sends"], r.text) } end,
         cells = function(r)
             return { name = r.text, finds = NS.Saved.WordsOf(NS.Saved.Terms(r.text)), last = NS.Saved.SinceText(r.t),
                 found = foundOrNone(r, NS.Saved.FoundText(r)) }

@@ -370,10 +370,10 @@ function I.Tiles(r)
         { key = "inspected", value = thousands(t.inspected), caption = L["inspected"] },
         { key = "grouped", value = thousands(t.grouped), caption = L["grouped with"] },
         { key = "hour", value = hour and L["%02d:00"]:format(hour.hour) or I.NONE, caption = L["busiest hour"],
-            tip = hour and L["%s: %s sightings"]:format(I.HourLabel(hour.hour), thousands(hour.n)) },
+            tip = hour and { I.HourLabel(hour.hour), NS.Tip.Fact(L["Sightings"], thousands(hour.n)) } or nil },
         { key = "mostSeen", value = seen and seen.name or I.NONE,
             caption = seen and L["most seen, %s×"]:format(thousands(seen.n)) or L["most seen"],
-            openKey = seen and seen.key },
+            openKey = seen and seen.key, n = seen and seen.n },
     }
 end
 
@@ -451,20 +451,23 @@ end
 
 local function none() return nil end
 
-local function plainTip(_, label, _, value) return L["%s: %s"]:format(label, value) end
+-- A bar's hover: its label, in the bar's color where that says a class, and its figure under what it counts.
+local function barTip(label, value, unit, color)
+    return { color and NS.Tip.Tint(label, color) or label, NS.Tip.Fact(unit or L["Players"], value) }
+end
 
 -- Counts as bar rows: largest first (a tie: the label first), TOP_N at most, the largest filling the
 -- track. `as` = { label = fn(key), value = fn(n), color = fn(key), slot = fn(key),
--- tip = fn(key, label, n, value), order, limit }, each optional.
+-- unit = what is counted (players), tip = fn(key, label, n), order, limit }, each optional.
 local function toRows(counts, as)
-    local valueOf, colorOf, slotOf, tipOf = as.value or thousands, as.color or none, as.slot or none, as.tip or plainTip
+    local valueOf, colorOf, slotOf = as.value or thousands, as.color or none, as.slot or none
     local list, top = ranked(counts, as.label or tostring, as.order)
     local rows = {}
     for i = 1, math.min(#list, as.limit or I.TOP_N) do
         local x = list[i]
-        local value = valueOf(x.n)
-        rows[i] = { key = x.key, label = x.label, n = x.n, value = value, frac = x.n / top, color = colorOf(x.key),
-            slot = slotOf(x.key), tip = tipOf(x.key, x.label, x.n, value) }
+        local value, color = valueOf(x.n), colorOf(x.key)
+        rows[i] = { key = x.key, label = x.label, n = x.n, value = value, frac = x.n / top, color = color,
+            slot = slotOf(x.key), tip = as.tip and as.tip(x.key, x.label, x.n) or barTip(x.label, value, as.unit, color) }
     end
     return rows
 end
@@ -481,6 +484,7 @@ end
 
 function ROWS.source(r)
     return toRows(r.sources, {
+        unit = L["Sightings"],
         label = function(k) return NS.HistoryView.SOURCE_LABEL[k] or k end,
         slot = function(k) return SOURCE_SLOT[k] end,
         value = function(n) return ("%d%%"):format(math.floor(n * 100 / math.max(1, r.shown) + 0.5)) end,
@@ -492,20 +496,20 @@ function ROWS.groupPlayers(r)
     for i, g in ipairs(r.groupTop) do
         rows[i] = { key = g.key, label = g.name, n = g.n, value = thousands(g.n), frac = g.n / top,
             color = classColor(g.class or ""), openKey = g.key,
-            tip = { g.name, g.n == 1 and L["Grouped with you once"] or L["Grouped with you %d times"]:format(g.n),
-                L["Click to open their card on the History tab."] } }
+            tip = { NS.Tip.Person(g.name, g.class), NS.Tip.Fact(L["Grouped with you"], NS.Shared.Times(g.n)),
+                NS.Tip.Hint(L["Click to open their card on the History tab."]) } }
     end
     return rows
 end
 
 function ROWS.groupGuilds(r)
     return toRows(r.groupGuilds, { limit = I.GROUP_N, tip = function(k, label, n)
-        return { label, L["Players you grouped with: %d"]:format(r.groupMembers[k]),
-            L["Their groups with you, added up: %d"]:format(n) }
+        return { label, NS.Tip.Fact(L["Players you grouped with"], tostring(r.groupMembers[k])),
+            NS.Tip.Fact(L["Their groups with you, added up"], tostring(n)) }
     end })
 end
 
-function ROWS.zone(r) return toRows(r.zones, {}) end
+function ROWS.zone(r) return toRows(r.zones, { unit = L["Sightings"] }) end
 
 function ROWS.guild(r) return toRows(r.guildCounts, {}) end
 
@@ -523,7 +527,7 @@ function ROWS.tree(r)
 end
 
 function ROWS.by(r)
-    return toRows(r.bys, { label = NS.HistoryView.CharName,
+    return toRows(r.bys, { label = NS.HistoryView.CharName, unit = L["Sightings"],
         color = function(k) return classColor(NS.Store.CharClass(k) or "") end })
 end
 
@@ -534,7 +538,7 @@ function ROWS.days(r)
     for i, n in ipairs(r.days) do
         local label = date("%d-%b", r.dayStarts[i])
         rows[i] = { key = r.dayStarts[i], label = label, n = n, value = thousands(n), frac = n / top,
-            tip = { label, n == 1 and L["1 new player"] or L["%d new players"]:format(n) } }
+            tip = { label, NS.Tip.Fact(L["New players"], tostring(n)) } }
     end
     return rows
 end

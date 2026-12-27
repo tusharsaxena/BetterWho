@@ -27,6 +27,8 @@ local _, NS = ...
 -- "item", "empty", "pending" (not loaded yet), or "unknown", a slot an inspect stored before the states
 -- were kept has no link for. `loaded` counts the slots not pending.
 --
+-- EVERY `tip` is what NS.Tip.Attach takes: a sentence, or the lines of core/Tip.lua's style.
+--
 -- TALENTS, from an inspect: `trees` = { { name, icon, points, share, tip } } in the client's order,
 -- `tip` (every tree in full), `loadout`, whether there is a
 -- string to copy (Retail alone: WoW Forever's opens in the game's window and can be imported nowhere), and `open`, whether the talent window has them. The section stays for the string alone.
@@ -136,8 +138,8 @@ local function day(t) return date("%d %b", t) end
 
 -- ── the header and the tags ─────────────────────────────────────────────────────────────────
 
--- "Level 60 Orc Warrior (Arms)", each part only when known.
-local function identityLine(key, p)
+-- "Level 60 Orc Warrior (Arms)", each part only when known, and the same as the header's tooltip's facts.
+local function identity(key, p)
     local parts = {}
     if p.level then parts[#parts + 1] = L["Level %d"]:format(p.level) end
     if p.race then parts[#parts + 1] = p.race end
@@ -147,7 +149,9 @@ local function identityLine(key, p)
     local read = NS.Talents.For(key)
     local build = spec and spec ~= class and spec or read and read.split
     if build then parts[#parts + 1] = "(" .. build .. ")" end
-    return table.concat(parts, " ")
+    local Fact = NS.Tip.Fact
+    return table.concat(parts, " "), NS.Tip.List(Fact(L["Level"], p.level and tostring(p.level)), Fact(L["Race"], p.race),
+        Fact(L["Class"], class or nil, NS.Tip.Class(p.class)), Fact(L["Talents"], build or nil))
 end
 
 -- The display name for a key with no person: the part before the realm.
@@ -163,8 +167,7 @@ local function groupedTag(key, now)
     local when = CD.Age(last, now) or ""
     if newest and newest.where then when = when .. ", " .. newest.where end
     return { kind = "grouped", tone = "good", text = L["Grouped %d×"]:format(n),
-        tip = n == 1 and L["You were in a group together once. Last: %s."]:format(when)
-            or L["You were in a group together %d times. Last: %s."]:format(n, when) }
+        tip = NS.Tip.List(NS.Tip.Fact(L["Grouped with you"], NS.Shared.Times(n)), NS.Tip.Fact(L["Last time"], when)) }
 end
 
 -- `name` wearing `p`'s title (NS.Store.Titled, the one reader of a stored title), or nil with none.
@@ -183,14 +186,16 @@ end
 -- The M+ tag: Raider.IO's score, else the rating the client gave when it was last read.
 local function mplusTag(p, rio)
     local mine = tbl(p.mplus)
-    local score, tip = rio and rio.score, L["Mythic+ score, from Raider.IO"]
+    local score, label, source, age = rio and rio.score, L["Mythic+ score"], L["Raider.IO"], nil
     if not score then
-        score = mine and num(mine.score)
-        local age = mine and CD.Age(mine.t)
-        tip = age and L["Mythic+ rating, from the game, read %s"]:format(age) or L["Mythic+ rating, from the game"]
+        score, label, source = mine and num(mine.score), L["Mythic+ rating"], L["The game"]
+        age = mine and CD.Age(mine.t)
     end
     if not score or score <= 0 then return nil end
-    return { kind = "mplus", tone = "info", text = L["M+ %d"]:format(math.floor(score + 0.5)), tip = tip }
+    score = math.floor(score + 0.5)
+    local Fact = NS.Tip.Fact
+    return { kind = "mplus", tone = "info", text = L["M+ %d"]:format(score),
+        tip = NS.Tip.List(Fact(label, tostring(score)), Fact(L["Source"], source, "sem.info"), Fact(L["Read"], age)) }
 end
 
 --- The tags on the person `p` as chips: the ones the player added and the roles Better Who did. Each has the
@@ -201,8 +206,8 @@ function CD.OwnTags(p)
     local out = {}
     for i, t in ipairs(p.tags or {}) do
         out[i] = { kind = "own", index = i, tone = t.auto and "info" or TONE_SET[t.tone] and t.tone or "good", text = t.text,
-            tip = t.auto and L["Added from the role they had. Click to remove it, and it stays off."]
-                or L["A tag you added. Click to remove it."] }
+            tip = t.auto and { L["Added from the role they had."], NS.Tip.Hint(L["Click to remove it, and it stays off."]) }
+                or { L["A tag you added."], NS.Tip.Hint(L["Click to remove it."]) } }
     end
     return out
 end
@@ -215,7 +220,7 @@ local function verdict(key, p, rio, now)
     end
     v.name, v.classToken = p.name or nameFromKey(key), p.class
     if not NS.Compat.RegionalNames() then v.realm = p.realm end
-    v.line = identityLine(key, p)
+    v.line, v.facts = identity(key, p)
     -- a bare record made by a note is still someone never seen
     if v.line == "" and NS.Store.SeenCount(key) == 0 then v.line, v.stranger = L["Never seen"], true end
     if not blank(p.guild) then v.guild, v.guildRank = p.guild, str(p.guildRank) end
@@ -296,14 +301,14 @@ local function lastSubzone(key, p)
     return s and s.zone == p.lastZone and not blank(s.subzone) and s.subzone or nil
 end
 
--- When they were first met, in words. `firstSeen` can be a contact's time: then they were met and not seen, and the
+-- When they were first met, as a tooltip's lines. `firstSeen` can be a contact's time: then they were met and not seen, and the
 -- first level known is of a later day. Without a contact it is a sighting's.
 local function metText(key, p)
     local first = (p.levels or {})[1]
     local leveled = first ~= nil and first[1] <= p.firstSeen
     local seen = NS.Store.SeenCount(key) > 0 and (leveled or p.contacts == nil)
-    local text = (seen and L["First seen %s"] or L["First met %s"]):format(date("%d %b %Y", p.firstSeen))
-    return leveled and p.firstLevel and L["%s at level %d"]:format(text, p.firstLevel) or text
+    return NS.Tip.List(NS.Tip.Fact(seen and L["First seen"] or L["First met"], date("%d %b %Y", p.firstSeen)),
+        NS.Tip.Fact(L["Level then"], leveled and p.firstLevel and tostring(p.firstLevel) or nil))
 end
 
 local function stats(key, p, now)
@@ -317,7 +322,7 @@ local function stats(key, p, now)
         local tip = L["How long ago you last saw this player"]
         if p.lastZone then
             local sub = lastSubzone(key, p)
-            tip = p.lastZone .. (sub and ", " .. sub or "")
+            tip = { NS.Tip.Fact(L["Last in"], p.lastZone .. (sub and ", " .. sub or "")) }
         end
         local secs = now - p.lastSeen
         out.last = { text = secs < MIN and L["now"] or CD.Span(secs), tip = tip }
@@ -369,7 +374,7 @@ local function readTrees(trees)
     end
     for _, t in ipairs(out) do
         t.share = total > 0 and t.points / total or 0
-        t.tip = L["%s: %d of the %d points spent"]:format(t.name, t.points, total)
+        t.tip = { NS.Tip.Fact(t.name, L["%d of %d points"]:format(t.points, total)) }
     end
     return out
 end
@@ -389,11 +394,10 @@ local function talents(key, p, now)
     local s = { id = "talents", trees = readTrees(read and read.trees), loadout = CD.Loadout(p) ~= nil }
     s.open = #s.trees > 0
     if not s.open then return s.loadout and s or nil end
-    local tips = {}
-    for i, t in ipairs(s.trees) do tips[i] = t.tip end
+    s.tip = { title = L["Talents"] }
+    for i, t in ipairs(s.trees) do s.tip[i] = t.tip[1] end
     s.age = olderAge(ins, ins.treesT, now)
-    if s.age then tips[#tips + 1] = L["Inspected %s"]:format(s.age) end
-    s.tip = table.concat(tips, "\n")
+    s.tip[#s.tip + 1] = NS.Tip.Fact(L["Inspected"], s.age)
     return s
 end
 
@@ -423,8 +427,8 @@ end
 local function skillRow(r)
     local rank, highest = NS.Statistics.Rank(r.n)
     local value = highest and ("%d / %d"):format(r.n, highest) or r.text
-    local tip = rank and L["%s: %s"]:format(r.label, rank .. " · " .. value) or L["%s: %s"]:format(r.label, value)
-    return { name = r.label, note = rank, value = value, icon = r.icon, tip = r.tip and tip .. "\n" .. r.tip or tip,
+    return { name = r.label, note = rank, value = value, icon = r.icon,
+        tip = NS.Tip.List(NS.Tip.Fact(r.label, value), NS.Tip.Fact(L["Rank"], rank), r.tip),
         share = highest and math.min(1, r.n / highest) }
 end
 
@@ -600,13 +604,14 @@ local function guildHistory(p, now)
         local t, name = list[i][1], list[i][2]
         if not blank(name) then
             parts[#parts + 1] = i == #list and name or L["%s before"]:format(name)
-            since[#since + 1] = L["%s (since %s)"]:format(name, CD.Age(t, now) or "")
+            since[#since + 1] = NS.Tip.Fact(name, L["since %s"]:format(CD.Age(t, now) or L["Unknown"]))
         elseif i == #list and i > 1 then
             parts[#parts + 1] = L["No guild"]
         end
     end
     if #since == 0 then return nil end
-    return table.concat(parts, " · "), table.concat(since, "\n")
+    since.title = L["Guilds"]
+    return table.concat(parts, " · "), since
 end
 
 local function whereabouts(key, p, now)

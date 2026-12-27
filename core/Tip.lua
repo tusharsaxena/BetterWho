@@ -48,8 +48,11 @@ local HANG = "   "                     -- as wide as the bullet, in front of a f
 --- @param drawn string|nil what is drawn in the value's place (stars), the value being its words
 --- @return table|nil
 function Tip.Fact(label, value, color, drawn)
-    if value == nil or value == "" then return nil end
-    return { kind = "fact", label = label, text = value, color = color, drawn = drawn }
+    if not value or value == "" then return nil end
+    local fact = { kind = "fact", label = label, text = value, color = color }
+    -- set apart: a fifth field in the constructor would double the size of every fact, and few have it
+    if drawn then fact.drawn = drawn end
+    return fact
 end
 
 --- A bullet with no label.
@@ -91,14 +94,18 @@ function Tip.Class(token)
     return r and { r, g, b } or nil
 end
 
--- `text` in `color` (a skin token or { r, g, b }), as markup; as it is where the skin leaves that color alone.
-local function tint(text, color)
+--- `text` in `color` (a skin token or { r, g, b }), as markup; as it is where the skin leaves that color alone.
+--- @param text string
+--- @param color string|table
+--- @return string
+function Tip.Tint(text, color)
     local r, g, b
     if type(color) == "table" then r, g, b = color[1], color[2], color[3] else r, g, b = NS.SkinColor(color) end
     if not r then return text end
     local function hex(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
     return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), text)
 end
+local tint = Tip.Tint
 
 --- A player's name in their class's color, for a title or inside a value.
 --- @param name string

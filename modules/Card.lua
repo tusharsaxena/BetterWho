@@ -300,7 +300,8 @@ function Card.BuildTagLine(parent, keyOf, onClose)
     line.host = parent
     line:Hide()
     line.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function() line:SetTone(NEXT_TONE[line.tone]) end,
-        { height = CV.BOX_H, tip = L["What the tag means: good, caution or bad. Click to change it."] })
+        { height = CV.BOX_H, tip = { L["What the tag means: good, caution or bad."],
+            NS.Tip.Hint(L["Click to change it."]) } })
     line.toneButton:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
     function line:SetTone(tone)
         self.tone = tone

@@ -43,7 +43,9 @@ local function bossRows(bosses)
     local out = {}
     for i, b in ipairs(bosses) do
         local place = b.place and b.place ~= "" and " · " .. b.place or ""
-        out[i] = { label = tinted("text.body", b.name) .. place, text = NS.Statistics.Number(b.n), tip = b.name .. place }
+        out[i] = { label = tinted("text.body", b.name) .. place, text = NS.Statistics.Number(b.n),
+            tip = NS.Tip.List(NS.Tip.Fact(L["Place"], b.place), NS.Tip.Fact(L["Kills"], NS.Statistics.Number(b.n))) }
+        out[i].tip.title = b.name
     end
     return out
 end
@@ -90,7 +92,7 @@ end
 
 -- A row's words on hover: its own `tip`, else its whole label when the row cuts it short.
 local function rowTip(r)
-    return r.tip or (r.k:IsTruncated() == true and r.k:GetText() or nil)
+    return r.tip or r.k:IsTruncated() == true and { NS.Tip.Fact(r.label, r.v:GetText()) } or nil
 end
 
 local function newFigure(sec)
@@ -134,7 +136,7 @@ end
 
 -- Answers the row's height, the gap under it included.
 local function paintFigure(r, e, y, width)
-    r.tip = e.tip
+    r.tip, r.label = e.tip, e.label
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", r:GetParent(), "TOPLEFT", CV.PAD, -y)
     r.k:SetText(tinted(e.lost and "text.body" or "text.muted", e.label))

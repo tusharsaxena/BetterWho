@@ -116,12 +116,31 @@ test("tips: a bare control is named by where the code keeps it", function()
     assertEqual(nameOf(mark), "Top.row.mark")
 end)
 
+-- Whether the line `l` is a label and a few letters more: "Source: /who".
+local function factLike(l)
+    local label, value = l:match("^([^.,]-): (.+)$")
+    return label ~= nil and #label <= 20 and #value <= 24 and not value:find("%.$")
+end
+
 -- One addon in its recording client, with test mode's people. `w.look(view, root)` walks what shows under
 -- `root`, adding each bare control to `w.bare`; `w.count` is how many controls were hovered.
 local function world()
     local frames = {}
     local NS, m = T.enableAddon({ mock = recording(frames) })
-    local w = { NS = NS, m = m, bare = {}, count = 0, used = {} }
+    local w = { NS = NS, m = m, bare = {}, count = 0, used = {}, loose = {}, facts = 0 }
+    -- every tooltip shown: a plain line with a break in it, or one that is a label and a few letters, is a fact with no bullet
+    local lib = m.LibStub("LibKa0s-Tooltip-1.0")
+    local show = lib.ShowLines
+    lib.ShowLines = function(el, title, lines, ...)
+        for _, l in ipairs(lines or {}) do
+            if type(l) == "table" then
+                w.facts = w.facts + 1
+            elseif l:find("\n", 1, true) or factLike(l) then
+                w.loose[#w.loose + 1] = nameOf(el) .. ": " .. l
+            end
+        end
+        return show(el, title, lines, ...)
+    end
     function w.kids()
         local by = {}
         for _, f in ipairs(frames) do
@@ -145,7 +164,7 @@ local function world()
         local by = w.kids()
         local function walk(f)
             if not f:IsShown() then return end
-            if isControl(f) then w.check(view, f) end
+            if isControl(f) then w.check(view, f) elseif f:GetScript("OnEnter") then hoverWords(m, f) end
             -- a box's clear mark shows only over text
             if rawget(f, "clear") and not f.clear:IsShown() then w.check(view, f.clear) end
             for _, k in ipairs(by[f] or {}) do walk(k) end
@@ -302,7 +321,7 @@ view("the windows over the cards: interactions, talents and statistics", functio
     NS.Talents = { For = function()
         return { headline = "Warrior 1/0/0", t = 1, trees = { { name = "Arms", points = 1,
             nodes = { { col = 1, row = 1, rank = 1, max = 5, spell = 12282, icon = 1 } } } } } end }
-    NS.Statistics = { Sheet = function() return { duels = { { label = "Duels", text = "1 won", won = "1 won", tip = "Duels: 1 won" } } } end,
+    NS.Statistics = { Sheet = function() return { duels = { { label = "Duels", text = "1 won", won = "1 won", tip = { NS.Tip.Fact("Won", "1") } } } } end,
         For = function() return { t = 1, sheet = true, character = { { label = "Deaths", text = "1" } },
         bosses = { { name = "Sample boss", place = "Sample hall", n = 2 } } } end }
     for _, name in ipairs({ "Interactions", "TalentWindow", "StatsWindow" }) do
@@ -347,6 +366,17 @@ test("tips_every_control: in every view, whatever a player can click, type in, t
     end
     assertEqual(table.concat(out, "\n"), "", "controls with no tooltip")
     assertTrue(w.count > 300, "the walk reached the controls: " .. w.count)
+end)
+
+test("tips_facts: in every view, no tooltip has a fact without its bullet, or facts run together in one line", function()
+    local w = walk()
+    local seen, out = {}, {}
+    for _, line in ipairs(w.loose) do
+        if not seen[line] then seen[line], out[#out + 1] = true, line end
+    end
+    -- red under: any tooltip put together from "%s: %s" and line breaks
+    assertEqual(table.concat(out, "\n"), "", "facts with no bullet")
+    assertTrue(w.facts > 300, "the walk met the made lines: " .. w.facts)
 end)
 
 test("tips_exemptions: every exemption is still met by something on show", function()

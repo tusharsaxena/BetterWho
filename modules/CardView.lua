@@ -75,10 +75,11 @@ local SLOT_NAME = {
     L["Hands"], L["Ring"], L["Ring"], L["Trinket"], L["Trinket"], L["Back"], L["Main hand"], L["Off hand"],
     L["Ranged"],
 }
+-- What a slot with no item says of itself, and a sentence under it.
 local SLOT_TIP = {
-    empty   = L["%s: empty"],
-    pending = L["%s: not loaded yet. Inspect again in a moment to read it."],
-    unknown = L["%s: not read by the last inspect"],
+    empty   = { L["empty"] },
+    pending = { L["not loaded yet"], L["Inspect again in a moment to read it."] },
+    unknown = { L["not read by the last inspect"] },
 }
 local SLOT_MARK = { pending = "...", unknown = "?" }
 
@@ -360,7 +361,7 @@ local itemTip = CV.ItemTip
 -- A line's words on hover: its own `tip`, else its whole value when the row cuts it short.
 local function lineTip(row)
     if row.tip then return row.tip end
-    return textWidth(row.v) > row.v:GetWidth() and row.v:GetText() or nil
+    return textWidth(row.v) > row.v:GetWidth() and { NS.Tip.Fact(row.k:GetText(), row.v:GetText()) } or nil
 end
 
 local function kvLine(sec, i, keyW, width)
@@ -383,7 +384,7 @@ local function kvLine(sec, i, keyW, width)
     return row
 end
 
---- Fill a section's lines from `list` ({ key, value, tip = string|nil }, a line with
+--- Fill a section's lines from `list` ({ key, value, tip = string|table|nil }, a line with
 --- no value skipped). Answers the section's height.
 --- @param sec table
 --- @param list table[]
@@ -408,7 +409,7 @@ end
 
 -- A pair's words on hover: its own `tip`, else its whole label when the row cuts it short.
 local function pairTip(row)
-    return row.tip or textWidth(row.k) > row.k:GetWidth() and row.k:GetText() or nil
+    return row.tip or textWidth(row.k) > row.k:GetWidth() and { NS.Tip.Fact(row.k:GetText(), row.v:GetText()) } or nil
 end
 
 local function newPair(sec, i)
@@ -446,18 +447,20 @@ end
 
 -- ── the header ──────────────────────────────────────────────────────────────────────────────
 
--- The header's tooltip: every line of it uncut, and the faction when it is not the player's own.
+-- The header's tooltip: a fact for every part of it, uncut, and the faction when it is not the player's own.
 local function headerTip(h)
     local vm, out = h.vm or {}, {}
-    if vm.line and vm.line ~= "" then out[1] = vm.line end
-    if vm.guild then out[#out + 1] = vm.guildRank and vm.guild .. " · " .. vm.guildRank or vm.guild end
-    if vm.faction then out[#out + 1] = L["Faction: %s"]:format(vm.faction) end
-    return table.concat(out, "\n")
+    if vm.stranger and vm.line ~= "" then out[1] = vm.line end
+    for _, fact in ipairs(vm.facts or {}) do out[#out + 1] = fact end
+    out[#out + 1] = NS.Tip.Fact(L["Guild"], vm.guild)
+    out[#out + 1] = NS.Tip.Fact(L["Rank"], vm.guildRank)
+    out[#out + 1] = NS.Tip.Fact(L["Faction"], vm.faction)
+    return out
 end
 
 local function headerTipTitle(h)
     local vm = h.vm or {}
-    local name = vm.titled or vm.name or ""
+    local name = NS.Tip.Person(vm.titled or vm.name or "", vm.classToken)
     return vm.realm and name .. " - " .. vm.realm or name
 end
 
@@ -644,7 +647,7 @@ local function cutToLine(part, tags, width)
         if i <= n then out[i] = t else rest[#rest + 1] = t.text end
     end
     out[#out + 1] = { kind = "more", text = ("+%d"):format(#rest), tone = "info",
-        tip = L["More tags, all on their card: %s"]:format(table.concat(rest, ", ")) }
+        tip = { NS.Tip.Fact(L["More tags"], table.concat(rest, ", ")), L["All of them are on their card."] } }
     return out
 end
 
@@ -759,7 +762,7 @@ end
 
 local function cellTip(b)
     local words = SLOT_TIP[b.state]
-    return words and words:format(SLOT_NAME[b.slot] or "?") or nil
+    return words and { NS.Tip.Fact(SLOT_NAME[b.slot] or "?", words[1]), words[2] } or nil
 end
 
 local function newCell(sec)

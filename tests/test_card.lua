@@ -4,6 +4,8 @@
 -- player's own); Raider.IO only when the addon is loaded on Retail; the note, the tags and the actions
 -- (Whisper, Invite, Add friend, and More's Ignore, Inspect, Forget player and Copy name).
 local T = _G.BW_TEST
+local tipLines = dofile("tests/tip_lines.lua")
+local plain = T.NS.Tip.Plain
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
@@ -203,12 +205,12 @@ test("card_grouped_tag: Grouped N×, its tooltip with when and where last, from 
     Store.CloseGroup(key, NOW - 9 * DAY)
     local m = CD.Build(key)
     assertEqual(tagOf(m, "grouped").text, "Grouped 2×")
-    assertEqual(tagOf(m, "grouped").tip, "You were in a group together 2 times. Last: 9 d ago, Scholomance.")
+    assertEqual(plain(tagOf(m, "grouped").tip), "Grouped with you: 2 times\nLast time: 9 d ago, Scholomance")
     assertEqual(tagKinds(m), "grouped", "the only tag")
 
     -- an open group is "now"
     Store.OpenGroup(who, NOW - 600, { zone = "Blackrock Spire" })
-    assertEqual(tagOf(CD.Build(key), "grouped").tip, "You were in a group together 3 times. Last: now, Blackrock Spire.")
+    assertEqual(plain(tagOf(CD.Build(key), "grouped").tip), "Grouped with you: 3 times\nLast time: now, Blackrock Spire")
 
     -- the player's own tags follow the system ones, each with its tone
     Store.AddTag(key, "left-mid-run", "caution")
@@ -238,7 +240,7 @@ test("card_interactions_and_whereabouts: the interactions list groups and contac
     assertEqual(where.zones, "Blackrock Spire, Orgrimmar")
     assertEqual(where.pace, "41 to 60 in 38 d")
     assertEqual(where.guilds, "RUNT")
-    assertEqual(where.guildsTip, "RUNT (since 2 d ago)")
+    assertEqual(plain(where.guildsTip), "RUNT: since 2 d ago")
     seeDaegun(NOW - DAY, { guild = "Hush", zone = "Blackrock Spire" })
     for _, s in ipairs(CD.Build(key).sections) do
         if s.id == "whereabouts" then assertEqual(s.guilds, "Hush · RUNT before") end
@@ -457,9 +459,9 @@ test("card_stats: seen, last seen, known for and item level, an unknown figure l
     local s = CD.Build(key).stats
     assertEqual(s.seen.text, "2×")
     assertEqual(s.last.text, "2 min")
-    assertEqual(s.last.tip, "Redridge Mountains, Lakeshire")
+    assertEqual(plain(s.last.tip), "Last in: Redridge Mountains, Lakeshire")
     assertEqual(s.known.text, "14 d")
-    assertEqual(s.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 14 * DAY) .. " at level 52")
+    assertEqual(plain(s.known.tip), "First seen: " .. os.date("%d %b %Y", NOW - 14 * DAY) .. "\nLevel then: 52")
     assertEqual(s.ilvl, nil, "never inspected")
 
     NS.MainWindow.ShowCard(key)
@@ -483,21 +485,21 @@ end))
 test("card_known_for: a first date that came from a contact says met, and no level of a later day", fresh(function()
     local key = Store.AddContact(PLAYER, { t = NOW - 20 * DAY, kind = "whisper" })
     seeDaegun(NOW - 60, { level = 60 })
-    local known, met = CD.Build(key).stats.known, "First met " .. os.date("%d %b %Y", NOW - 20 * DAY)
+    local known, met = CD.Build(key).stats.known, "First met: " .. os.date("%d %b %Y", NOW - 20 * DAY)
     assertEqual(known.text, "20 d")
     -- red under: "First seen" 20 days ago at the level of today's sighting
-    assertEqual(known.tip, met)
+    assertEqual(plain(known.tip), met)
     -- seen before the first contact: the sighting's date and level
     local other = { name = "Zul", realm = "Argent Dawn" }
     key = Store.Key("Zul", "Argent Dawn")
     Store.Record({ name = "Zul", realm = "Argent Dawn", level = 41, zone = "Durotar", source = "who", t = NOW - 9 * DAY })
     Store.AddContact(other, { t = NOW - DAY, kind = "whisper" })
-    assertEqual(CD.Build(key).stats.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 9 * DAY) .. " at level 41")
+    assertEqual(plain(CD.Build(key).stats.known.tip), "First seen: " .. os.date("%d %b %Y", NOW - 9 * DAY) .. "\nLevel then: 41")
     -- a first sighting that did not know the level
     key = Store.Key("Ombra", "Argent Dawn")
     Store.Record({ name = "Ombra", realm = "Argent Dawn", zone = "Durotar", source = "who", t = NOW - 5 * DAY })
     Store.Record({ name = "Ombra", realm = "Argent Dawn", level = 30, zone = "Durotar", source = "who", t = NOW - DAY })
-    assertEqual(CD.Build(key).stats.known.tip, "First seen " .. os.date("%d %b %Y", NOW - 5 * DAY))
+    assertEqual(plain(CD.Build(key).stats.known.tip), "First seen: " .. os.date("%d %b %Y", NOW - 5 * DAY))
 end))
 
 test("card_gear_slots: every gear slot is drawn with its state, and the heading counts while some are pending", fresh(function()
@@ -518,7 +520,7 @@ test("card_gear_slots: every gear slot is drawn with its state, and the heading 
     -- red under: a grid of the worn items alone
     assertEqual(shown, total)
     assertTrue(sec.cells[1].mark:IsShown(), "a mark on the slot still loading")
-    assertEqual(NS.Tip.Read(sec.cells[1]), "Head: not loaded yet. Inspect again in a moment to read it.")
+    assertEqual(NS.Tip.Read(sec.cells[1]), "Head: not loaded yet\nInspect again in a moment to read it.")
     assertFalse(sec.cells[2].mark:IsShown())
     assertEqual(NS.Tip.Read(sec.cells[2]), "Neck: empty")
     local blade
@@ -582,8 +584,10 @@ test("card_tags_row: a click on the player's own tag removes it, on the others n
     NS.MainWindow.ShowCard(key)
     local chips = NS.Window.Frame().cardHost.card.tags.chips
     assertEqual(chips[1].text:GetText(), "Grouped 1×")
-    assertEqual(NS.Tip.Read(chips[1]), "You were in a group together once. Last: now, Stratholme.")
-    assertEqual(NS.Tip.Read(chips[2]), "A tag you added. Click to remove it.")
+    assertEqual(NS.Tip.Read(chips[1]), "Grouped with you: once\nLast time: now, Stratholme")
+    assertEqual(NS.Tip.Read(chips[2]), "A tag you added.\nClick to remove it.")
+    -- red under: what a click does in the same breath as what it is
+    assertEqual(tipLines.at(tipLines(M, chips[2]), "Click to remove").token, "gtip.muted")
     chips[1]:__fire("OnClick", "LeftButton")
     assertEqual(#Store.Person(key).tags, 1)
     chips[2]:__fire("OnClick", "LeftButton")
@@ -718,7 +722,13 @@ test("card_title: the name wears its title where it fits, the plain name where n
         assertEqual(h.name:GetText(), "Dae'gun", "too long for the header")
         local text, title = NS.Tip.Read(h)
         assertTrue(title:find("Private Dae'gun", 1, true) ~= nil, title)
-        assertTrue(text:find("Night Watch · Officer", 1, true) ~= nil, text)
+        assertTrue(text:find("Guild: Night Watch\nRank: Officer", 1, true) ~= nil, text)
+        assertTrue(text:find("Level: 60\nRace: Orc\nClass: " .. NS.Compat.ClassName("WARRIOR"), 1, true) ~= nil, text)
+        -- red under: the name in the plain title color
+        local lines, drawnTitle = tipLines(M, h)
+        assertTrue(drawnTitle:find(NS.Tip.Person("Private Dae'gun", "WARRIOR"), 1, true) ~= nil, drawnTitle)
+        local color = NS.Tip.Class("WARRIOR")
+        assertEqual((tipLines.at(lines, "Class:").color or {})[1], color and color[1])
         assertTrue(h.name:GetWidth() <= NS.Constants.WINDOW.CARD_W, "and a name longer than the card is cut")
     end)
     NS.Window.Render()
@@ -776,7 +786,7 @@ test("card_talents: the split over a row a tree, each with its points and its sh
     local r = sec.rows
     assertEqual(#s.trees, 3)
     assertEqual(r[1].name:GetText() .. r[1].points:GetText(), "Arms31")
-    assertEqual(NS.Tip.Read(r[2]), "Fury: 20 of the 51 points spent")
+    assertEqual(NS.Tip.Read(r[2]), "Fury: 20 of 51 points")
     assertTrue(r[1].fill:GetWidth() > r[2].fill:GetWidth(), "a bar for its share")
     assertTrue(r[2].fill:IsShown())
     assertFalse(r[3].fill:IsShown(), "none for a tree with nothing in it")
@@ -865,7 +875,7 @@ test("card_older_figures: talents and PvP figures kept from an older inspect say
         assertEqual(section(CD.Build(key), id).age, "6 months ago", id)
         assertEqual(cardSection(id).aside:GetText(), "inspected 6 months ago", id)
     end
-    assertTrue(section(CD.Build(key), "talents").tip:find("\nInspected 6 months ago", 1, true) ~= nil)
+    assertTrue(plain(section(CD.Build(key), "talents").tip):find("\nInspected: 6 months ago", 1, true) ~= nil)
     -- red under: a time restarted by the next read without them
     inspect({ [16] = SWORD }, nil, { t = NOW - 30 })
     assertEqual(section(CD.Build(key), "pvp").age, "6 months ago")
@@ -881,7 +891,7 @@ test("card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO
     know(key, { mplus = { score = 1875.4, t = NOW - 3 * DAY } })
     local tag = tagOf(CD.Build(key), "mplus")
     assertEqual(tag.text, "M+ 1875")
-    assertEqual(tag.tip, "Mythic+ rating, from the game, read 3 d ago")
+    assertEqual(plain(tag.tip), "Mythic+ rating: 1875\nSource: The game\nRead: 3 d ago")
     know(key, { mplus = { score = 0, t = NOW } })
     assertEqual(tagOf(CD.Build(key), "mplus"), nil)
     if T.forever then return end
@@ -889,7 +899,7 @@ test("card_mplus_rating: the client's own rating makes the M+ tag when Raider.IO
     raiderIO(RIO_PROFILE)
     tag = tagOf(CD.Build(key), "mplus")
     assertEqual(tag.text, "M+ 2640", "Raider.IO's first")
-    assertEqual(tag.tip, "Mythic+ score, from Raider.IO")
+    assertEqual(plain(tag.tip), "Mythic+ score: 2640\nSource: Raider.IO")
 end))
 
 test("card_least_width: at the card's least width the talent rows, the header and the copy button stay inside", fresh(function()
@@ -1250,8 +1260,8 @@ test("card_role_tag: an automatic tag says where it came from and that it stays 
     NS.MainWindow.ShowCard(key)
     local chips = NS.Window.Frame().cardHost.card.tags.chips
     assertEqual(chips[1].text:GetText(), "Tank")
-    assertEqual(NS.Tip.Read(chips[1]), "Added from the role they had. Click to remove it, and it stays off.")
-    assertEqual(NS.Tip.Read(chips[2]), "A tag you added. Click to remove it.")
+    assertEqual(NS.Tip.Read(chips[1]), "Added from the role they had.\nClick to remove it, and it stays off.")
+    assertEqual(NS.Tip.Read(chips[2]), "A tag you added.\nClick to remove it.")
     -- red under: a role in the color of praise
     assertEqual(CD.Build(key).verdict.tags[1].tone, "info")
     chips[1]:__fire("OnClick", "LeftButton")

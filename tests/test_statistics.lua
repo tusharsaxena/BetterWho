@@ -2,6 +2,7 @@
 -- figures (modules/StoreStats.lua), the numbers the client writes (InspectStats.Parse), the rows
 -- (modules/Statistics.lua) and the ids themselves (defaults/Statistics.lua).
 local T = _G.BW_TEST
+local plain = T.NS.Tip.Plain
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 
@@ -176,13 +177,16 @@ test("statistics_for: sections in order, pairs on one row, blanks left out", fre
     local s = Statistics.For(key)
     assertEqual(s.t, T0)
     assertEqual(texts(s.character), "Total gold acquired=4,812g; Quests completed=1,204")
-    assertEqual(s.character[1].tip, "4,812g 37s 5c")
+    assertEqual(plain(s.character[1].tip), "Total gold acquired: 4,812g 37s 5c")
     -- red under: honorable kills, battlegrounds and duels among the kills of creatures
     assertEqual(texts(s.combat), "Total kills=31,770")
     -- WoW Forever's window has battlegrounds and duels in sections of their own (Statistics.Sheet)
     assertEqual(texts(s.pvp), T.forever and "Honorable kills=289"
         or "Honorable kills=289; Battlegrounds won / played=41 / 77 · 53%; Duels won / played=18 / 25 · 72%")
-    assertEqual(s.battlegrounds.tip, "36 lost")
+    assertEqual(plain(s.battlegrounds.tip), "Won: 41 of 77 (53%)\nLost: 36")
+    -- red under: the won and the lost in one color
+    assertEqual(s.battlegrounds.tip[1].color .. " " .. s.battlegrounds.tip[2].color, "sem.good sem.bad")
+    assertEqual(s.battlegrounds.tip.title, "Battlegrounds won / played")
     assertEqual(texts(s.instances), "5-player dungeons entered=112; "
         .. (T.forever and "20-player" or "25-player") .. " raids entered=6")
     assertEqual(texts(s.secondary), "Cooking=300")
@@ -314,11 +318,11 @@ test("statistics_pve: WoW Forever's three lines, a 0 shown, and what the game co
     local pve = Statistics.For(put({ [932] = 1112, [934] = 6, [1092] = 1038, [1093] = 2, [63580] = 2, [63581] = 7 })).pve
     -- red under: the 10-player raid's kills in either raid line, or a line of 0 left out
     assertEqual(texts(pve), "5-player boss kills=1,040; 20-player raid boss kills=2; 40-player raid boss kills=0")
-    assertEqual(pve[1].tip, "5-player dungeons entered: 1,112\nMost killed:\nArugal · Shadowfang Keep: 1,038\n"
+    assertEqual(plain(pve[1].tip), "5-player dungeons entered: 1,112\nMost killed:\nArugal · Shadowfang Keep: 1,038\n"
         .. "Mograine · Scarlet Monastery: 2")
-    assertEqual(pve[2].tip, "20-player raids entered: 6\nThe game counts one boss here, The Wild King. No other 20-player raid boss "
+    assertEqual(plain(pve[2].tip), "20-player raids entered: 6\nThe game counts one boss here, The Wild King. No other 20-player raid boss "
         .. "is counted.\nMost killed:\nThe Wild King · Hyjal Summit: 2")
-    assertEqual(pve[3].tip, "The game counts one boss here, Onyxia. Others, such as those of Molten Core, are not counted.\n"
+    assertEqual(plain(pve[3].tip), "The game counts one boss here, Onyxia. Others, such as those of Molten Core, are not counted.\n"
         .. "0 can also mean that the game did not show this player's kills.")
     Store.Attach({})
     assertEqual(texts(Statistics.For(put({ [98] = 4 })).pve),
@@ -333,7 +337,7 @@ test("statistics_pve: Retail's lines, the entered ones and this expansion's kill
     assertEqual(texts(pve), "5-player dungeons entered=1,112; 10-player raids entered=58; 25-player raids entered=6; "
         .. "Dungeon boss kills=38; Raid boss kills=1; Other boss kills=2")
     assertEqual(pve[1].tip, nil)
-    assertEqual(pve[4].tip, "Bosses of this expansion.\nMost killed:\nArugal · Shadowfang Keep: 38")
+    assertEqual(plain(pve[4].tip), "Bosses of this expansion.\nMost killed:\nArugal · Shadowfang Keep: 38")
     Store.Attach({})
     -- red under: a row of zeros for someone who never raided
     assertEqual(texts(Statistics.For(put({ [932] = 4 })).pve), "5-player dungeons entered=4")
@@ -349,8 +353,9 @@ test("statistics_pve: the tooltip names the five most killed", fresh(function()
     end
     M.__statistics = { [BOSS] = list }
     local pve = Statistics.For(put(values)).pve
-    assertTrue(pve[1].tip:find("Boss 6 · Hall: 6\n.*Boss 2 · Hall: 2$") ~= nil, pve[1].tip)
-    assertEqual(pve[1].tip:find("Boss 1", 1, true), nil)
+    local tip = plain(pve[1].tip)
+    assertTrue(tip:find("Boss 6 · Hall: 6\n.*Boss 2 · Hall: 2$") ~= nil, tip)
+    assertEqual(tip:find("Boss 1", 1, true), nil)
 end))
 
 test("statistics_for: nobody, nothing read, and nothing to show", fresh(function()
@@ -505,6 +510,9 @@ test("statistics_sheet: won and lost with their share and what else was counted"
         .. "Alterac Valley=3 won · 2 lost · 60% (1 tower captured · 2 defended); "
         .. "Darkspear Islands=1 won · 2 lost · 33% (1 flag captured · 6 bases assaulted · 1 defended)")
     assertEqual(s.battlegrounds[2].share, 0.8)
+    -- red under: the row's own words said once more
+    assertEqual(plain(s.battlegrounds[2].tip), "Won: 8 of 10 (80%)\nLost: 2\n12 flags captured\n3 returned")
+    assertEqual(s.battlegrounds[2].tip.title, "Warsong Gulch")
 end))
 
 test("statistics_sheet: never played is 0 won and 0 lost with no percentage, and never read is not 0", fresh(function()

@@ -290,7 +290,9 @@ test("interactions_rows: newest first with date, place and details, an older ent
     assertEqual(lines[3], "22 Dec 12:10|Whisper|1 sent, 2 received|Blackrock Spire · The Rookery")
     assertEqual(lines[4], "22 Dec 12:00|Grouped|Blackrock Spire · 1 h 4 min|Blackrock Spire · The Rookery")
     assertEqual(lines[5], os.date("%d %b %Y %H:%M", NOW - 400 * DAY) .. "|Grouped|Unknown zone · 30 min|-", "no place kept")
-    assertTrue(NS.Tip.Read(f.list.rows[4]):find("The Rookery", 1, true) ~= nil, "a cut line reads whole on hover")
+    -- red under: the line's cells one under the other with nothing to say which is which
+    assertEqual((NS.Tip.Read(f.list.rows[4])), "When: 22 Dec 12:00\nWhat: Grouped\nDetails: Blackrock Spire · 1 h 4 min\n"
+        .. "Where: Blackrock Spire · The Rookery", "a cut line reads whole on hover")
 end))
 
 test("interactions_filter: each choice lists its own with its count, Seen is never under All, another person starts at All", fresh(function(w)
@@ -341,6 +343,8 @@ test("whereabouts_rows: every kept sighting newest first, its level where it cha
     assertEqual(#lines, 5)
     assertEqual(lines[1], "21 Dec 12:00|Westfall|-|Inspect|")
     assertEqual(lines[2], "20 Dec 12:00|Ashenvale|Astranaar|Group|")
+    -- red under: the row's cells one under the other with nothing to say which is which
+    assertEqual((NS.Tip.Read(f.list.rows[2])), "When: 20 Dec 12:00\nZone: Ashenvale\nSub-zone: Astranaar\nHow: Group")
     -- red under: a level the source could not read taken for a change
     assertEqual(lines[3], "19 Dec 12:00|Durotar|-|Mouseover|61")
     assertEqual(lines[4], "15 Dec 12:00|Durotar|Razor Hill|Target|")
@@ -429,7 +433,8 @@ test("statswindow_sections: three columns of the sections there are, dungeon and
     local row = s.dungeon.pairs[1]
     assertTrue(row.k:GetText():find("Sample boss", 1, true) ~= nil and row.k:GetText():find("· Sample hall", 1, true) ~= nil)
     assertEqual(row.v:GetText(), "1,203")
-    assertEqual(NS.Tip.Read(row), "Sample boss · Sample hall")
+    local text, title = NS.Tip.Read(row)
+    assertEqual(title .. "/" .. text, "Sample boss/Place: Sample hall\nKills: 1,203")
     -- red under: the professions as pairs of words, not the cards' rows with an icon, a rank and a bar
     local lines = {}
     for i, r in ipairs(s.professions.rows) do lines[i] = r.name:GetText() .. "=" .. r.points:GetText() end

@@ -22,6 +22,12 @@ function NS.ChartsHost()
         owner = addonName,
         pool = NS.Pool,
         group = function() return NS.Window.Frame() end,
+        -- a mark's lines, its title first, in the one style (core/Tip.lua)
+        tip = function(owner, tip)
+            local lines = {}
+            for i = 2, #tip do lines[i - 1] = tip[i] end
+            NS.Tip.Show(owner, lines, tip[1], nil, NS.Window.Frame())
+        end,
         onReskin = function() if NS.InsightsTab then NS.InsightsTab.MarkLayout() end end,
     }
 end
