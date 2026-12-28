@@ -181,11 +181,16 @@ function Card.Run(action, key)
     local fn = RUN[action]
     if not (fn and type(key) == "string") then return false end
     if OUTWARD[action] and NS.TestData and NS.TestData.Refused(key) then
-        NS.Debug("UI", "card button %s refused: %s is a sample player", action, key)
+        NS.Debug("UI", "card button %s refused: a sample player", action)
         return false
     end
     local done = fn(key) == true
-    NS.Debug("UI", "card button %s for %s: done=%s", action, key, done)
+    -- whom a player whispers, invites, befriends or ignores is their own (modules/Contacts.lua)
+    if OUTWARD[action] then
+        NS.Debug("UI", "card button %s: done=%s", action, done)
+    else
+        NS.Debug("UI", "card button %s for %s: done=%s", action, key, done)
+    end
     return done
 end
 

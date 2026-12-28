@@ -23,7 +23,7 @@ nothing new happens. With logging off no line is written and no text is built fo
 | `[Store]` | a prune over, with what it removed; a sighting deleted, a player forgotten, the history purged, the clean-up of capital nameplates counted, run or refused; the other faction's players removed; stars, a tag, a note or *Always keep* changed on a card, never the words |
 | `[Saved]` | a saved search made, renamed, edited or deleted, by its number; run, or not and why; its run kept or not |
 | `[Tooltip]` | why hovers have no block: switched off, a fight, its key |
-| `[UI]` | the window shown or closed, a tab changed, a card, a full card, a window over them or the search builder opened, or not and why; a card's button and whether it did anything; an export |
+| `[UI]` | the window shown or closed, a tab changed, a card, a full card, a window over them or the search builder opened, or not and why; a card's button and whether it did anything, without the name when it reaches another player; an export |
 | `[State]` | something asked for while the addon is off, and what holds it off |
 | `[Reads]` | what a tab's read of the history found, once for each set of filters; one that a fight holds |
 | `[Combat]` | both edges of a fight, and whether large reads wait for its end |
@@ -35,8 +35,9 @@ nothing new happens. With logging off no line is written and no text is built fo
 The library writes `[Cmd]`, `[Cfg]`, `[Launcher]`, `[Lifecycle]`, `[Perf]` and `[TIMING]` (how long a read of a large
 history took) itself.
 
-**Never in the trace:** a word of a whisper, a note or a tag, whom a contact was with, and the name of a saved search. The
-text of a `/who` search is in it, and so are the names of players you target, inspect or look up.
+**Never in the trace:** a word of a whisper, a note or a tag, whom a contact was with (a card's whisper, invite, friend and ignore
+buttons included), and the name of a saved search. The text of a `/who` search is in it, and so are
+the names of players you target, inspect or look up.
 
 **Adding a line.** Hand `NS.Debug` the raw values and let it write them. A text that has to be built first goes behind
 `if NS.State.debug then`. What repeats goes through `NS.DebugChanged` with a key of its own. `debugtrace_costs` in

@@ -542,7 +542,12 @@ case("debugtrace_ways_in: a look-up, a shift-click and a card's button say what 
     NS.SetByPath("hooks.shiftClick", false)
     says(w.log(function() NS.Hooks.OnItemRef(link) end), "[Hooks] shift-click left to the game: the setting is off")
     seen(w, { "Zul" })
-    says(w.log(function() NS.Card.Run("whisper", w.key("Zul")) end), "[UI] card button whisper for Zul Sunforge: done=")
+    for _, action in ipairs({ "whisper", "invite", "friend", "ignore" }) do
+        local log = w.log(function() NS.Card.Run(action, w.key("Zul")) end)
+        says(log, "[UI] card button " .. action .. ": done=")
+        assertEqual(log:find("Zul", 1, true), nil, action .. " names nobody")
+    end
+    says(w.log(function() NS.Card.Run("copy", w.key("Zul")) end), "[UI] card button copy for Zul Sunforge: done=")
     w.silent(function() NS.Hooks.LookUpTarget() NS.Hooks.OnItemRef(link) NS.Card.Run("whisper", w.key("Zul")) end)
 end)
 
