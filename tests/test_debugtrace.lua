@@ -501,3 +501,47 @@ case("debugtrace_contacts: a contact is kept, or says why not, and never quotes 
     assertTrue(not log:find("secret plans", 1, true) and not log:find("Contact%] [^\n]*Zul"), "neither the words nor the name")
 end)
 
+-- ── the hooks and the ways in (DC-18, DC-20) ─────────────────────────────────────────────────
+
+case("debugtrace_slash_who: a typed /who says whether it was taken over, and why not", function(w, NS)
+    who(w)
+    w.serve(3)
+    says(w.log(function() NS.WhoHook.OnSlashWho("n-Al") end), "[Who] typed /who taken over")
+    says(w.log(function() NS.WhoHook.OnSlashWho('g-"$myguild$"') end), "[Who] typed /who not sent: ")
+    NS.SetByPath("hooks.who", false)
+    says(w.log(function() NS.WhoHook.OnSlashWho("n-Al") end), "[Who] typed /who left to the game: the setting is off")
+    NS.SetByPath("enabled", false)
+    says(w.log(function() NS.WhoHook.OnSlashWho("n-Al") end), "[Who] typed /who left to the game: stood down")
+    w.silent(function() NS.WhoHook.OnSlashWho("n-Al") end)
+end)
+
+case("debugtrace_who_list: Blizzard's list held off its event and let go are one line each", function(w, NS)
+    local on, visible = true, false
+    local frames = { list = { IsVisible = function() return visible end },
+        events = { IsEventRegistered = function() return on end, RegisterEvent = function() on = true end,
+            UnregisterEvent = function() on = false end } }
+    NS.Compat.WhoListFrames = function() return frames end
+    local log = w.log(function() for _ = 1, 50 do NS.WhoHook.Sync() end end)
+    says(log, "[Who] the client's Who list held off its event")
+    assertEqual(select(2, log:gsub("held off", "")), 1)
+    visible = true
+    says(w.log(function() NS.WhoHook.Sync() end), "[Who] the client's Who list has its event back")
+end)
+
+case("debugtrace_ways_in: a look-up, a shift-click and a card's button say what came of them", function(w, NS)
+    NS.Capture.FromUnit = function() return "new" end
+    says(w.log(function() NS.Hooks.LookUpTarget() end), "[Hooks] look up the target: no other player targeted")
+    w.units.target = w.person("Zul")
+    says(w.log(function() NS.Hooks.LookUpTarget() end), "[Hooks] look up Zul Sunforge from target")
+    w.m.IsModifiedClick = function() return true end
+    w.m.ChatFrameUtil = { GetActiveWindow = function() return {} end }
+    local link = "player:Zul Sunforge:1:WHISPER"
+    says(w.log(function() NS.Hooks.OnItemRef(link) end), "[Hooks] shift-click left to the game: a chat box or a name dialog is open")
+    assertEqual(select(2, w.log(function() NS.Hooks.OnItemRef("item:123") end)), 0, "an item is no name")
+    NS.SetByPath("hooks.shiftClick", false)
+    says(w.log(function() NS.Hooks.OnItemRef(link) end), "[Hooks] shift-click left to the game: the setting is off")
+    seen(w, { "Zul" })
+    says(w.log(function() NS.Card.Run("whisper", w.key("Zul")) end), "[UI] card button whisper for Zul Sunforge: done=")
+    w.silent(function() NS.Hooks.LookUpTarget() NS.Hooks.OnItemRef(link) NS.Card.Run("whisper", w.key("Zul")) end)
+end)
+

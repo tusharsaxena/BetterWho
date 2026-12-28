@@ -40,7 +40,7 @@ theme, and a retired number is never reused.
 | HOOKS-1..7 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..25 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
-| DIAG-1..10 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
+| DIAG-1..11 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
 ## Before you start
@@ -3114,6 +3114,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Join a group, run a dungeon to its end and let its party summary open. Leave the group. Whisper somebody, be whispered, and trade with somebody.
 - **Expect:** Lines for who joined and left as counts, the run started, the dungeon entered, each boss, its completion and the summary, with what it waited for if it waited. One line for each whisper and for the trade that says kept or why not, with no name and no word of it.
+- **Result:**
+
+**DIAG-11.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. Type `/who` and a level. Shift-click a name in chat, once with no chat box open and once while typing. Press the *Look up your target* key with nobody targeted, then with a player targeted. Press Whisper on a card.
+- **Expect:** The typed line was taken over. The first shift-click opens the card and the second says that it was left to the game because a chat box is open. The key says that no player was targeted, then whom it looked up. The button has a line with done=true.
 - **Result:**
 
 ## Degraded

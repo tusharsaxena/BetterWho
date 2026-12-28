@@ -88,10 +88,12 @@ function Hook.Sync()
         if ev:IsEventRegistered(EVENT) == true then
             ev:UnregisterEvent(EVENT)
             guarded = ev
+            NS.Debug("Who", "the client's Who list held off its event")
         end
     elseif not want and guarded then
         guarded:RegisterEvent(EVENT)
         guarded = nil
+        NS.Debug("Who", "the client's Who list has its event back")
     end
     return guarded ~= nil
 end
@@ -102,6 +104,11 @@ end
 local function typed(msg)
     return type(msg) == "string" and not NS.Compat.IsSecret(msg) and msg:match("^%s*(.-)%s*$") or ""
 end
+
+--- For the diagnostics report: { taken (whether the typed /who is Better Who's), held (Blizzard's list is off its
+--- event), quiet (the chat's /who lines are filtered) }.
+--- @return table
+function Hook.State() return { taken = wrapper ~= nil, held = guarded ~= nil, quiet = filterOn } end
 
 -- The line to the game as Blizzard's /who would send it, with no Blizzard Lua run (see the header).
 local function passThrough(msg)
@@ -117,16 +124,24 @@ end
 --- The typed /who's handler (see the header).
 --- @param msg string
 function Hook.OnSlashWho(msg)
-    if NS.Compat.WhoListDisabled() then return end
-    if not (live() and setting("who")) then return passThrough(msg) end
+    if NS.Compat.WhoListDisabled() then return NS.Debug("Who", "typed /who ignored: the client has its Who list off") end
+    if not (live() and setting("who")) then
+        NS.Debug("Who", "typed /who left to the game: %s", live() and "the setting is off" or "stood down")
+        return passThrough(msg)
+    end
+    NS.Debug("Who", "typed /who taken over")
     local text = typed(msg)
     if text == "" then text = NS.Compat.DefaultWhoQuery() or "" end
     Hook.Sync()
     NS.MainWindow.Open("search")
     if text == "" then return end
     local sent, why = NS.WhoRunner.Start(text)
-    if why then return NS.Print(why) end   -- a word with nothing to fill in means nothing to the game either
+    if why then   -- a word with nothing to fill in means nothing to the game either
+        NS.Debug("Who", "typed /who not sent: %s", why)
+        return NS.Print(why)
+    end
     if not sent then
+        NS.Debug("Who", "typed /who left to the game: the search was refused")
         -- the runner refused the query (it formats to nothing): the typed line still reaches the game
         return passThrough(msg)
     end

@@ -1321,7 +1321,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_debugtrace.lua (19)
+### test_debugtrace.lua (22)
 
 - debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
 - debugtrace_who_refused: each search that does not start says why
@@ -1342,6 +1342,9 @@ Total.
 - debugtrace_party: a run, its bosses and its summary say what happened, and why none came
 - debugtrace_party_waits: a summary that waits says for what, once, and one with nothing to show why
 - debugtrace_contacts: a contact is kept, or says why not, and never quotes a word of it
+- debugtrace_slash_who: a typed /who says whether it was taken over, and why not
+- debugtrace_who_list: Blizzard's list held off its event and let go are one line each
+- debugtrace_ways_in: a look-up, a shift-click and a card's button say what came of them
 
 ### test_disabled.lua (28)
 
@@ -1580,7 +1583,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
-| test_debugtrace.lua | 19 |
+| test_debugtrace.lua | 22 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1595,4 +1598,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1257** |
+| **Total** | **1260** |
