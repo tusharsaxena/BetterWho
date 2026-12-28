@@ -49,9 +49,10 @@ function When.Reset()
     wait, targetLooks = When.LOOK_EVERY, 0
 end
 
--- The debug line for a target not asked for by itself: refused, or out of reach.
-local function traceTarget(who, unit, refusal)
-    if NS.State.debug and (refusal or not (Inspect.IsAsked(who.guid) or Inspect.InReach(unit))) then
+-- The debug line for a target not asked for by itself: refused, or out of reach. None for a look `again`, nor for the group.
+local function traceTarget(who, unit, refusal, again)
+    if again or unit ~= "target" or not NS.State.debug then return end
+    if refusal or not (Inspect.IsAsked(who.guid) or Inspect.InReach(unit)) then
         Inspect.TraceTarget(who, refusal)
     end
 end
@@ -62,7 +63,7 @@ local function ask(unit, again)
     local who = NS.Compat.UnitPlayer(unit)
     if not who then return NS.Compat.UnitLoading(unit) and "later" or nil end
     local refusal = Inspect.Refusal(who, unit)
-    if not again and unit == "target" then traceTarget(who, unit, refusal) end
+    traceTarget(who, unit, refusal, again)
     if refusal == nil then
         if again and Inspect.Misses(who.guid) >= When.MISSES then return nil end
         if Inspect.IsAsked(who.guid) or not Inspect.InReach(unit) then return "later" end
