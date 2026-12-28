@@ -422,6 +422,9 @@ spill rule).
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
+- In test mode and a simulation the export dialog and its copy window say under the title that the rows are
+  samples (LibKa0s#171). The exported text holds no such line, and a copy window opened in test mode keeps its strip
+  after test mode ends, because its text is still samples.
 - In test mode and a simulation the full card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.

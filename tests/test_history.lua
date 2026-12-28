@@ -406,6 +406,99 @@ test("history_export_csv: Current view and All data, the History columns", fresh
     win:Hide()
 end))
 
+-- ── an export of samples says so (BW-171, LibKa0s#171) ───────────────────────────────────────────
+
+-- Whether the export dialog shows the strip of a kind, and the dialog.
+local function exportStrips()
+    local f = NS.ExportWindow(true):GetFrame()
+    return function(kind)
+        local strip = f.__markers and f.__markers[kind]
+        return strip ~= nil and strip:IsShown() == true
+    end, f
+end
+
+-- Every height the dialog is given from here on.
+local function keepHeight(f)
+    if not rawget(f, "__heights") then
+        local set = f.SetHeight
+        rawset(f, "__heights", {})
+        rawset(f, "SetHeight", function(self, h) table.insert(rawget(f, "__heights"), h) return set(self, h) end)
+    end
+    return rawget(f, "__heights")
+end
+
+test("export marker: refreshing the strips never builds an export dialog nobody opened", fresh(function()
+    -- red under: RefreshStrips asking NS.ExportWindow() without its peek
+    local real, asked = NS.ExportWindow, {}
+    NS.ExportWindow = function(peek) asked[#asked + 1] = peek == true return nil end
+    local ok, err = pcall(NS.Window.RefreshStrips)
+    NS.ExportWindow = real
+    assertTrue(ok, tostring(err))
+    assertEqual(#asked, 1, "asked once")
+    assertTrue(asked[1], "with the peek, which builds nothing")
+end))
+
+test("export marker: neither mode, no strip and today's height; the text never says it", fresh(function()
+    NS.MainWindow.Open("history")
+    assertEqual(NS.Window.Mode(), nil)
+    assertTrue(HT.Export())
+    local shown, f = exportStrips()
+    assertFalse(shown("test"))
+    assertFalse(shown("sim"))
+    local heights = keepHeight(f)
+    local plain = NS.ExportWindow():Export("currentView", "tsv")
+    NS.ExportWindow():Refresh()
+    local bare = heights[#heights]
+    NS.ToggleTestMode()
+    assertTrue(shown("test"), "test mode turned on with the dialog open")
+    assertEqual(heights[#heights] - bare, 18, "taller by the strip")
+    local tall = heights[#heights]
+    local text = NS.ExportWindow():Export("currentView", "tsv")
+    assertTrue(text:find("samples", 1, true) == nil, "no marker line in the text")
+    assertEqual((text:match("^[^\n]*")), (plain:match("^[^\n]*")), "it still starts at the heading row")
+    -- red under: no TEST_MODE_CHANGED route to the dialog
+    NS.ToggleTestMode()
+    assertFalse(shown("test"), "the strip goes at once")
+    assertEqual(tall - heights[#heights], 18, "and the dialog shrinks back")
+    NS.ExportWindow():Hide()
+end))
+
+test("export marker: test mode, then a simulation, each with its own strip", fresh(function()
+    NS.ToggleTestMode()
+    NS.MainWindow.Open("history")
+    assertEqual(NS.Window.Mode(), "test")
+    assertTrue(HT.Export())
+    local shown = exportStrips()
+    assertTrue(shown("test"))
+    assertFalse(shown("sim"))
+    -- a simulation wins, as on the window's own strips
+    local real = NS.Sim.IsActive
+    NS.Sim.IsActive = function() return true end
+    local ok, err = pcall(function()
+        assertEqual(NS.Window.Mode(), "sim")
+        NS.Window.RefreshStrips()
+        assertTrue(shown("sim"), "the sim strip")
+        assertFalse(shown("test"), "in the test strip's place")
+    end)
+    NS.Sim.IsActive = real
+    if not ok then error(err, 0) end
+    NS.Window.RefreshStrips()
+    assertTrue(shown("test"))
+    -- W.Render paints nothing while the Better Who window is closed, yet the strip still follows
+    local render = NS.Window.Render
+    NS.Window.Render = function() end
+    NS.ToggleTestMode()
+    NS.Window.Render = render
+    assertFalse(shown("test"))
+    -- a dialog closed over a change reads the mode at its next open
+    NS.ExportWindow():Hide()
+    NS.ToggleTestMode()
+    assertTrue(HT.Export())
+    assertTrue(shown("test"), "reopened in test mode")
+    NS.ToggleTestMode()
+    NS.ExportWindow():Hide()
+end))
+
 test("history: the level-up mark is read before the filters", fresh(function()
     local rows = gather(with{ source = "nameplate" })
     assertEqual(#rows, 1)
