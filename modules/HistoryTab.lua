@@ -393,8 +393,11 @@ end
 -- Whether a read is in flight with no rows to show meanwhile.
 local function waiting() return reading() and (state.result == nil or state.blank) end
 
--- The export's own read of `view`, a step at a time: every row gathered, then put in order.
+-- The export's own read of `view`, a step at a time: every row gathered, then put in order. Refused once
+-- test mode or a simulation starts or ends under it (NS.Reads.SameWorld).
 local function exportRead(view, title, budgetMs, st)
+    local same, why = NS.Reads.SameWorld(st)
+    if not same then return true, false, why end
     st.view = st.view or view
     st.job = st.job or HV.NewGather(st.view, time())
     if not st.order then
@@ -419,9 +422,10 @@ function HT.ExportView()
             { key = "allData", label = L["All data"], prepare = function(budgetMs, st)
                 return exportRead(HV.Stock(), title, budgetMs, st)
             end },
-            -- the rows on show; while they wait to be read, a read of its own (an export runs in a fight)
+            -- the rows on show; while they wait to be read, a read of its own (an export runs in a fight), and
+            -- so too when they are of another world: a tab off screen keeps them until its next paint
             { key = "currentView", label = L["Current view"], prepare = function(budgetMs, st)
-                if not st.job and state.result and not waiting() then
+                if not st.job and state.result and state.world == NS.Store.World() and not waiting() then
                     return true, HV.ExportTable(state.result.rows, title)
                 end
                 return exportRead(HV.View(TAB), title, budgetMs, st)

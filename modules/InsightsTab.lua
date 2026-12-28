@@ -203,9 +203,14 @@ function IT.ExportView()
         anchorTo = function() return NS.Window.Frame() end,
         datasets = {
             -- the figures on show; while they wait to be read, a tally of its own a step at a time
-            -- (BW-PERF: NS.Insights.Compute in one call was a second at 150,000 sightings)
+            -- (BW-PERF: NS.Insights.Compute in one call was a second at 150,000 sightings), and so too when they
+            -- are of another world: a tab off screen keeps them until its next paint
             { key = "currentView", label = L["Current view"], prepare = function(budgetMs, st)
-                if not st.tally and state.result and not state.blank then return true, NS.Insights.ExportTable(state.result, title) end
+                if not st.tally and state.result and state.world == NS.Store.World() and not state.blank then
+                    return true, NS.Insights.ExportTable(state.result, title)
+                end
+                local same, why = NS.Reads.SameWorld(st)
+                if not same then return true, false, why end
                 st.tally = st.tally or NS.Insights.NewTally(HV.View(TAB), time())
                 st.walker = st.walker or NS.Store.Walker(nil, true)
                 local _, done = st.walker.Process(budgetMs, st.tally.Add)

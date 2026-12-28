@@ -499,6 +499,84 @@ test("export marker: test mode, then a simulation, each with its own strip", fre
     NS.ExportWindow():Hide()
 end))
 
+-- What the open export dialog's Current view writes for `tab` ("history" or "insights").
+local function currentView(tab)
+    if tab == "insights" then
+        assertTrue(NS.InsightsTab.Export())
+    else
+        assertTrue(HT.Export())
+    end
+    return NS.ExportWindow():Export("currentView", "tsv")
+end
+
+for _, tab in ipairs({ "history", "insights" }) do
+    test("export marker: the rows are the ones the strip speaks of, though " .. tab .. " is not on show", fresh(function()
+        -- red under: ExportView handing over the rows in hand of another world (state.world)
+        local win = NS.ExportWindow()
+        NS.MainWindow.Open(tab)
+        local real = currentView(tab)
+        local shown = exportStrips()
+        -- both ways, with the window on another tab, so nothing repaints this one
+        NS.MainWindow.Open("search")
+        NS.ToggleTestMode()
+        assertTrue(shown("test"), "the strip says samples")
+        local sample = win:Export("currentView", "tsv")
+        assertTrue(sample ~= real, "samples under the samples strip")
+        NS.MainWindow.Open(tab)
+        NS.MainWindow.Open("search")
+        NS.ToggleTestMode()
+        assertFalse(shown("test"), "no strip")
+        assertEqual(win:Export("currentView", "tsv"), real, "the player's own rows with no strip")
+        win:Hide()
+
+        -- the same with the window closed under test mode, which opened it
+        NS.Window.Hide()
+        NS.ToggleTestMode()
+        NS.MainWindow.Open(tab)
+        currentView(tab)
+        NS.ToggleTestMode()
+        assertFalse(NS.Window.IsShown(), "precondition: test mode closed the window it opened")
+        assertFalse(shown("test"), "no strip")
+        assertEqual(win:Export("currentView", "tsv"), real, "the player's own rows, window closed")
+        win:Hide()
+
+        -- and after a simulation
+        NS.MainWindow.Open("search")
+        assertTrue(NS.Sim:Start({ scenario = "who" }), "a simulation runs")
+        NS.MainWindow.Open(tab)
+        currentView(tab)
+        assertTrue(shown("sim"), "the sim strip")
+        NS.MainWindow.Open("search")
+        NS.Sim:Stop()
+        NS.Sim:HidePanel()
+        assertFalse(shown("sim"), "no strip")
+        assertEqual(win:Export("currentView", "tsv"), real, "the player's own rows after a simulation")
+        win:Hide()
+    end))
+end
+
+test("export marker: a build that test mode or a simulation cuts across is refused, not mixed", fresh(function()
+    -- red under: a stepped provider going on with the parts it read in the other world
+    local saved = Store.CHUNK_PEOPLE
+    Store.CHUNK_PEOPLE = 1
+    local ok, err = pcall(function()
+        for name, view in pairs({ history = HT.ExportView(), insights = NS.InsightsTab.ExportView() }) do
+            for _, ds in ipairs(view.datasets) do
+                NS.ToggleTestMode()   -- the figures in hand are the other world's, so the export reads its own
+                local st = {}
+                assertFalse(ds.prepare(1000, st), name .. " " .. ds.key .. ": a step at a time")
+                NS.ToggleTestMode()
+                local done, data, why = ds.prepare(1000, st)
+                assertTrue(done, name .. " " .. ds.key .. ": it ends")
+                assertEqual(data, false, name .. " " .. ds.key .. ": with no rows")
+                assertEqual(why, "The rows changed while this export was being made. Export again.")
+            end
+        end
+    end)
+    Store.CHUNK_PEOPLE = saved
+    if not ok then error(err, 0) end
+end))
+
 test("history: the level-up mark is read before the filters", fresh(function()
     local rows = gather(with{ source = "nameplate" })
     assertEqual(#rows, 1)

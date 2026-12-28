@@ -424,7 +424,9 @@ spill rule).
   sample person and test mode shows an empty window under its strip.
 - In test mode and a simulation the export dialog and its copy window say under the title that the rows are
   samples (LibKa0s#171). The exported text holds no such line, and a copy window opened in test mode keeps its strip
-  after test mode ends, because its text is still samples.
+  after test mode ends, because its text is still samples. An open dialog's Current view follows the strip: the
+  rows of the history in view then, whichever tab is on show. A large export still being made when test mode or a
+  simulation starts or ends is refused with a line in the dialog, and is started again by hand.
 - In test mode and a simulation the full card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.

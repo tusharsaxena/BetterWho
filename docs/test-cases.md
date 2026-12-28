@@ -1002,7 +1002,7 @@ Total.
 - filterbar_tips: every control says what it does, a filter with its whole value as the title
 - filterbar_rating: any, five stars, four to one and up, not rated; the words on the button
 
-### test_history.lua (34)
+### test_history.lua (37)
 
 - history_filter_each_dimension: every filter keeps players at their newest match, last seen first
 - history_one_row_a_player: at the newest sighting that matches, under every grouping and a stepped walk
@@ -1016,6 +1016,9 @@ Total.
 - export marker: refreshing the strips never builds an export dialog nobody opened
 - export marker: neither mode, no strip and today's height; the text never says it
 - export marker: test mode, then a simulation, each with its own strip
+- export marker: the rows are the ones the strip speaks of, though history is not on show
+- export marker: the rows are the ones the strip speaks of, though insights is not on show
+- export marker: a build that test mode or a simulation cuts across is refused, not mixed
 - history: the level-up mark is read before the filters
 - history: the sort turns round and keeps blanks last
 - history_old_sort_opens: a saved view sorted by a column that is gone opens on the one that took it in
@@ -1581,7 +1584,7 @@ Total.
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
-| test_history.lua | 34 |
+| test_history.lua | 37 |
 | test_insights.lua | 22 |
 | test_guilds.lua | 25 |
 | test_reads.lua | 34 |
@@ -1613,4 +1616,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1275** |
+| **Total** | **1278** |

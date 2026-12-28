@@ -42,6 +42,17 @@ function R.FitsOneStep(n) return (n or 0) <= NS.Store.CHUNK_PEOPLE end
 --- @return boolean
 function R.Held() return fight and not R.FitsOneStep((NS.Store.RosterStats())) end
 
+--- Whether an export's own read, a step at a time with its parts in `st`, still reads the world it started
+--- in (NS.Store.World: the player's own history, or the samples of test mode or a simulation). The first call
+--- notes it. Once it does not, what is in `st` is of the other world and under its strip: refuse the export.
+--- @param st table
+--- @return boolean same, string|nil why
+function R.SameWorld(st)
+    st.world = st.world or NS.Store.World()
+    if st.world == NS.Store.World() then return true end
+    return false, L["The rows changed while this export was being made. Export again."]
+end
+
 --- One debug line for a read that landed, the first for its filters (`stamp`): the timed re-reads behind an open
 --- view say nothing. `state` is the tab's own, which keeps the filters told of.
 function R.Trace(state, stamp, ...)

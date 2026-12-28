@@ -26,7 +26,7 @@ theme, and a retired number is never reused.
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..5 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says |
 | SETTINGS-1..33 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
-| TEST-1..23 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples |
+| TEST-1..24 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples |
 | SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | WoW Forever | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
@@ -1881,6 +1881,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Export while test mode is on. Turn test mode off while the copy window is open, then copy its text somewhere.
 - **Expect:** The copy window carries the same strip, and it stays when test mode goes off, because its text is still samples. The copied text holds no such line. (BW-171, LibKa0s#171)
+- **Result:**
+
+**TEST-24.**
+
+- **Client:** WoW Forever
+- **Do:** Close the window. `/bwho test`, open Export from Insights and leave the dialog open. Click the History tab, turn test mode off, and export the Current view from that dialog.
+- **Expect:** The strip is gone, and the copied figures are of your own history, not the sample players. (BW-171, LibKa0s#171)
 - **Result:**
 
 ## Simulator
