@@ -1321,7 +1321,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_debugtrace.lua (29)
+### test_debugtrace.lua (30)
 
 - debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
 - debugtrace_who_refused: each search that does not start says why
@@ -1352,6 +1352,7 @@ Total.
 - debugtrace_costs: no debug call builds a text on its way to a console that is off
 - debugtrace_report: the report says where a search, the /who hook, the reads and the tooltip stand
 - debugtrace_sample: the sample world is one line, not one for each thing it is made of
+- debugtrace_secret: a name the game hides is no error and is in no line, with logging on
 
 ### test_disabled.lua (28)
 
@@ -1590,7 +1591,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
-| test_debugtrace.lua | 29 |
+| test_debugtrace.lua | 30 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1605,4 +1606,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1267** |
+| **Total** | **1268** |
