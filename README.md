@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1247%2F1247_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1249%2F1249_passing-green)
 
 ![Better Who: A better /who that remembers everyone you meet](https://media.forgecdn.net/attachments/2516/5/betterwho-showcase-webp.webp)
 

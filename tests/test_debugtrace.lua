@@ -255,3 +255,41 @@ case("debugtrace_deleted: a sighting, a player and the history each say that the
     says(w.log(function() NS.StoreClean.Run() end), "[Store] clean-up removed: 0 sightings, 0 players")
 end)
 
+-- ── the windows (DC-8, DC-22) ────────────────────────────────────────────────────────────────
+
+case("debugtrace_views: the window, a tab, a card and a window over it each say that they opened", function(w, NS)
+    seen(w, { "Zul" })
+    local key = w.key("Zul")
+    local function play()
+        NS.MainWindow.Open("history")
+        NS.MainWindow.SelectTab("search")
+        NS.MainWindow.ShowCard(key)
+        NS.Popup.Show(key)
+        NS.GearWindow.Open(key)
+        NS.Popup.Hide()
+        NS.SearchBuilder.Open()
+        NS.Window.Hide()
+        NS.Window.Frame():__fire("OnHide")   -- the client's; the fakes fire none
+    end
+    w.silent(play)
+    NS.MainWindow.SelectTab("search")
+    local log = w.log(play)
+    says(log, "[UI] window shown (tab=search folded=false)")
+    says(log, "[UI] tab search -> history")
+    says(log, "[UI] tab history -> search")
+    says(log, "[UI] card of Zul Sunforge")
+    says(log, "[UI] full card of Zul Sunforge")
+    says(log, "[UI] BetterWhoGear of Zul Sunforge: nothing to show")
+    says(log, "[UI] search builder opened")
+    says(log, "[UI] window closed")
+    NS.MainWindow.Open()
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do NS.Window.Render() end end)), 0, "a repaint is no line")
+end)
+
+case("debugtrace_down: what is asked for while the addon is off says why nothing came", function(w, NS)
+    NS.SetByPath("enabled", false)
+    says(w.log(function() NS.Window.Show() end), "[State] refused while off: disabled")
+    says(w.log(function() NS.Popup.Show("Zul Sunforge") end), "[State] refused while off: disabled")
+    w.silent(function() NS.Window.Toggle() end)
+end)
+
