@@ -1,4 +1,4 @@
--- tests/test_insights.lua — modules/Insights.lua, modules/Heatmap.lua and modules/InsightsTab.lua (BW-INS,
+-- tests/test_insights.lua — modules/Insights.lua and modules/InsightsTab.lua (BW-INS,
 -- spec §7): the tiles, the sections (players by class, level band and race, sources, your groups, top zones
 -- and guilds, talent trees, new players a day, your characters) and their colors, the weekday by hour heatmap's buckets, and every figure following the tab's filter bar.
 local T = _G.BW_TEST
@@ -6,7 +6,7 @@ local tipLines = dofile("tests/tip_lines.lua")
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
-local Store, HV, I, HM, IT = NS.Store, NS.HistoryView, NS.Insights, NS.Heatmap, NS.InsightsTab
+local Store, HV, I, IT = NS.Store, NS.HistoryView, NS.Insights, NS.InsightsTab
 local H, D = 3600, 86400
 -- A fixed evening, a Thursday: 24-Dec-2026 21:30 local time. Every figure is computed at it.
 local BASE = os.time({ year = 2026, month = 12, day = 24, hour = 21, min = 30, sec = 0 })
@@ -177,16 +177,16 @@ test("insights_heatmap_buckets: weekday by hour, Monday first, and the shades", 
     assertEqual(heat.max, 2)
 
     -- the shade: zero alone is 0, anything else at least 1, the busiest cell the top step
-    assertEqual(HM.Shade(0, 10, 5), 0)
-    assertEqual(HM.Shade(1, 10, 5), 1)
-    assertEqual(HM.Shade(2, 10, 5), 1)
-    assertEqual(HM.Shade(3, 10, 5), 2)
-    assertEqual(HM.Shade(10, 10, 5), 5)
-    assertEqual(HM.Shade(5, 0, 5), 0, "no data, no shade")
+    assertEqual(NS.Charts.HeatShade(0, 10, 5), 0)
+    assertEqual(NS.Charts.HeatShade(1, 10, 5), 1)
+    assertEqual(NS.Charts.HeatShade(2, 10, 5), 1)
+    assertEqual(NS.Charts.HeatShade(3, 10, 5), 2)
+    assertEqual(NS.Charts.HeatShade(10, 10, 5), 5)
+    assertEqual(NS.Charts.HeatShade(5, 0, 5), 0, "no data, no shade")
     -- the color: the low one at the first step, the middle one halfway, the high one at the top
     local ramp = { { 0, 1, 0 }, { 1, 1, 0 }, { 1, 0, 0 } }
-    local function shade(level) return table.concat(HM.Color(level, ramp, 5), ",") end
-    assertEqual(HM.Color(0, ramp, 5), nil, "an empty hour has no color")
+    local function shade(level) return table.concat(NS.Charts.HeatColor(level, ramp, 5), ",") end
+    assertEqual(NS.Charts.HeatColor(0, ramp, 5), nil, "an empty hour has no color")
     assertEqual(shade(1), "0,1,0", "the least is green")
     assertEqual(shade(2), "0.5,1,0")
     assertEqual(shade(3), "1,1,0", "yellow halfway")
@@ -243,7 +243,7 @@ test("insights_heatmap_colors_drawn: green for the least, red for the most, an e
     fresh(function()
         -- red under: one color at more or less strength, or a ramp read once and kept over a skin switch
         local source, skin = NS.SkinChoice()
-        for i = 1, HM.STEPS * 2 do record("Busy" .. string.char(96 + i), { t = BASE - 5 * H }) end
+        for i = 1, NS.Charts.K.HEAT_STEPS * 2 do record("Busy" .. string.char(96 + i), { t = BASE - 5 * H }) end
         NS.MainWindow.Open("insights")
         settle()
         local function check(when, fills)
@@ -277,9 +277,9 @@ test("insights_heatmap_colors_drawn: green for the least, red for the most, an e
             end
             check("a reskin", fills)
             local legend = ctx:Pool("heatLegend").active
-            assertEqual(#legend, HM.STEPS, "the legend shows every step")
+            assertEqual(#legend, NS.Charts.K.HEAT_STEPS, "the legend shows every step")
             assertEqual(fills[legend[1].fill], rgb(ctx:paletteColor(4)), "from green")
-            assertEqual(fills[legend[HM.STEPS].fill], rgb(ctx:paletteColor(1)), "to red")
+            assertEqual(fills[legend[NS.Charts.K.HEAT_STEPS].fill], rgb(ctx:paletteColor(1)), "to red")
             local words = {}
             for _, f in ipairs(ctx:Pool("heatLabels").active) do
                 textColor(f.text)
@@ -528,8 +528,53 @@ test("insights_heatmap_on_screen: with every list full, the heatmap still fits t
     atWidth(WIN.WIDTH - 2 * WIN.INSET, function(d)
         local _, y = at(d.heatCells[7 * 24])
         -- title bar, tabs, the bar's two rows, the footer and the gaps between them: 140 at most
-        assertTrue(NS.Heatmap.CELL_H - y < WIN.HEIGHT - 140, "the last row ends at " .. NS.Heatmap.CELL_H - y)
+        assertTrue(NS.Charts.K.HEAT_CELL_H - y < WIN.HEIGHT - 140, "the last row ends at " .. NS.Charts.K.HEAT_CELL_H - y)
     end)
+end))
+
+-- The heatmap's look, recorded from this addon's own code before the library drew it (BW-169, LibKa0s#169):
+-- { x, y, width, height } of the first, 24th, 25th and last cell and of the legend's two ends, the "Mon"
+-- and "06" labels, and where the section under it starts.
+local HEATMAP_PIN = {
+    [1268] = "42 -94 48 15 | 1192 -94 48 15 | 42 -111 48 15 | 1192 -196 48 15"
+        .. " | 1058 -78 14 10 | 1170 -78 14 10 | 8 -94 30 15 | 342 -215 150 12 | -243",
+    [640] = "42 -152 21 15 | 571 -152 21 15 | 42 -169 21 15 | 571 -254 21 15"
+        .. " | 430 -136 14 10 | 542 -136 14 10 | 8 -152 30 15 | 180 -273 69 12 | -301",
+}
+local HEATMAP_COLORS = "1.00,1.00,1.00 | 0.35,0.75,0.38 | 0.90,0.25,0.25"
+
+test("insights_heatmap_pin: the map's cells, legend, labels, cursor and colors, wide and narrow", fresh(function()
+    -- red under: any number of the map's geometry or a color of its ramp moved
+    for i = 1, 18 do record("Busy" .. string.char(96 + i), { t = BASE - 5 * H }) end
+    local function box(f) return table.concat({ f.__pt[4], f.__pt[5], f.__size[1], f.__size[2] }, " ") end
+    for w, want in pairs(HEATMAP_PIN) do
+        atWidth(w, function(d)
+            for _, pool in ipairs({ "heatLegend", "heatLabels" }) do
+                for _, f in ipairs(d.ctx:Pool(pool).active) do keepPoint(f) end
+            end
+            for _, h in pairs(d.headers) do keepPoint(h) end
+            spyFills(function(fills)
+                IT.MarkLayout()
+                d = IT.Drawn()
+                local got, legend = {}, d.ctx:Pool("heatLegend").active
+                for i, f in ipairs({ d.heatCells[1], d.heatCells[24], d.heatCells[25], d.heatCells[7 * 24], legend[1], legend[#legend] }) do
+                    got[i] = box(f)
+                end
+                for _, f in ipairs(d.ctx:Pool("heatLabels").active) do
+                    if f.text:GetText() == "Mon" then got[7] = box(f) elseif f.text:GetText() == "06" then got[8] = box(f) end
+                end
+                got[9] = tostring(select(2, at(d.headers[I.SECTIONS[1]])))
+                assertEqual(table.concat(got, " | "), want, "at " .. w)
+                local colors, r = {}, IT.Result()
+                for i, cell in ipairs(d.heatCells) do
+                    local n = r.heat.cells[math.floor((i - 1) / 24) + 1][(i - 1) % 24]
+                    if n == 0 then colors[1] = fills[cell.fill] elseif n == 1 then colors[2] = fills[cell.fill]
+                    elseif n == r.heat.max then colors[3] = fills[cell.fill] end
+                end
+                assertEqual(table.concat(colors, " | "), HEATMAP_COLORS, "empty, quietest, busiest at " .. w)
+            end)
+        end)
+    end
 end))
 
 test("insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it", fresh(function()

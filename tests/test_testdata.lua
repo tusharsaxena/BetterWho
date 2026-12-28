@@ -548,12 +548,12 @@ test("testsim_heatmap: the sample week has quiet and busy hours, every sighting 
     local shades, n = {}, 0
     for wd = 1, 7 do
         for hour = 0, 23 do
-            local shade = NS.Heatmap.Shade(r.heat.cells[wd][hour], r.heat.max)
+            local shade = NS.Charts.HeatShade(r.heat.cells[wd][hour], r.heat.max)
             if not shades[shade] then shades[shade], n = true, n + 1 end
         end
     end
     -- red under: sightings spread evenly over the day
-    assertTrue(n >= 4 and shades[0] and shades[NS.Heatmap.STEPS], "the cells take several shades: " .. n)
+    assertTrue(n >= 4 and shades[0] and shades[NS.Charts.K.HEAT_STEPS], "the cells take several shades: " .. n)
 end))
 
 test("testsim_not_complete: the sample search shows a part that got no answer", fresh(function()

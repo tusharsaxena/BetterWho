@@ -1,7 +1,7 @@
 local addonName, NS = ...
 -- core/ChartsSetup.lua — NS.Charts from LibKa0s-Charts-1.0, and NS.ChartsHost(), the Insights tab's
 -- host table for that major (BW-INS, spec §7). modules/InsightsTab.lua draws its tiles, its bar
--- sections and (through modules/Heatmap.lua) its heatmap through both.
+-- sections and its heatmap (the context's renderHeatmap, LibKa0s#169) through both.
 --
 -- A seam, nothing else (library-stack-§7): one file leases the major. The skin owner is this addon's
 -- folder, the owner core/SkinSetup.lua registers, so the colors, faces, panels and bar textures come

@@ -366,9 +366,7 @@ spill rule).
   bar's label at 16 characters; its tooltip has the whole name. Labels are white; the names of grouped players and
   of the player's own characters alone keep their class color. A section with nothing to show keeps its heading
   over one muted line. A tie goes to the name first in order. The heatmap is weekday (Monday first) by local hour, colored in
-  nine steps from green to red, red for the busiest cell; it is `modules/Heatmap.lua`, written against
-  the LibKa0s-Charts-1.0 context alone so it can move into the library (a LibKa0s issue proposes it,
-  spec §13). The tiles, bars and heatmap draw through `NS.Charts` (`core/ChartsSetup.lua`); without the
+  nine steps from green to red, red for the busiest cell. The tiles, bars and heatmap draw through `NS.Charts` (`core/ChartsSetup.lua`); without the
   library the tab keeps its bar and footer and says the charts are unavailable. The most seen tile and a most grouped player's bar open
   that person's card, on the History tab. Export writes the figures on show (Section, Label, Value); before the first tally
   lands it tallies its own a step at a time. The class, level and guild sections and the most seen tile

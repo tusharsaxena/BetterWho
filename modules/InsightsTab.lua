@@ -3,7 +3,7 @@ local _, NS = ...
 -- inputs/mockups/history-insights.html, built like Ka0s Loot History's Insights tab): the filter bar
 -- the History tab has (modules/FilterBar.lua, without Group by), eight tiles (sightings, players,
 -- guilds, new this week, inspected, grouped with, busiest hour, most seen), the weekday by hour heatmap of
--- sightings (modules/Heatmap.lua) and eleven sections (NS.Insights.SECTIONS), every figure following the
+-- sightings (the library's) and eleven sections (NS.Insights.SECTIONS), every figure following the
 -- bar. The footer says shown of total, players, and the database's size. The most seen tile and a most
 -- grouped player's bar open that person's card, which shows on the History tab: this one is `wide`, the
 -- whole window with no right pane.
@@ -520,7 +520,7 @@ end
 -- The heatmap across the width, then the sections (THE LAYOUT in the header); answers the cursor under them.
 local function placeSections(pane, y, w)
     local pad = IT.PAD
-    y, pane.heatCells = NS.Heatmap.Render(pane.ctx, "heat", pane.headers.heat, heatGrid(pane.ctx, state.result), y, w, pad)
+    y, pane.heatCells = pane.ctx:renderHeatmap("heat", pane.headers.heat, heatGrid(pane.ctx, state.result), y, w, pad)
     if w < IT.WIDE_W then
         for _, sec in ipairs(NS.Insights.SECTIONS) do y = placeSection(pane, sec, y, { x = pad, w = w - pad * 2 }) end
         return y

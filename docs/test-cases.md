@@ -1036,7 +1036,7 @@ Total.
 - history: a sort or a fold re-orders in steps; the rows on show stay until it lands
 - history: All data's export sorts a step at a time
 
-### test_insights.lua (21)
+### test_insights.lua (22)
 
 - insights_tiles: sightings, players, guilds, new this week, inspected, grouped with, busiest hour, most seen
 - insights_by_class_level_zone_guild_source: each section's rows, largest first
@@ -1050,6 +1050,7 @@ Total.
 - insights_empty_sections: a section with no data keeps its heading over a muted line
 - insights_wide: no right pane; tiles in one row, the heatmap across, the charts side by side
 - insights_heatmap_on_screen: with every list full, the heatmap still fits the stock window unscrolled
+- insights_heatmap_pin: the map's cells, legend, labels, cursor and colors, wide and narrow
 - insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it
 - insights_narrow: the tiles wrap to two rows and the charts stack
 - insights_scroll_clamp: content that got shorter never leaves the scroll past its end
@@ -1578,7 +1579,7 @@ Total.
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
 | test_history.lua | 31 |
-| test_insights.lua | 21 |
+| test_insights.lua | 22 |
 | test_guilds.lua | 25 |
 | test_reads.lua | 34 |
 | test_saved.lua | 14 |
@@ -1609,4 +1610,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1271** |
+| **Total** | **1272** |

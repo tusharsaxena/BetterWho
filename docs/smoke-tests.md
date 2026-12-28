@@ -20,7 +20,7 @@ theme, and a retired number is never reused.
 | BUILD-1..9 | Build window | WoW Forever | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
 | CARD-1..59 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
 | HIST-1..21 | History tab | WoW Forever | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
-| INS-1..14 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
+| INS-1..15 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
@@ -1173,6 +1173,13 @@ theme, and a retired number is never reused.
 - **Do:** Open Insights with plenty of history (or test mode), wide and then as narrow as it goes. Change the skin and the window's scale.
 - **Expect:** In every section the bars start a small gap after the longest name and end a small gap before the numbers, and all bars of a section start and end level. No text is over a bar and no name or number is newly cut.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**INS-15.**
+
+- **Client:** WoW Forever
+- **Do:** Open Insights with plenty of history, wide and then narrow. Hover a cell, a day and an hour. Switch the skin.
+- **Expect:** The heatmap looks as it did: same size, colors, legend and words. The hovers name themselves and their counts. The map recolors at once. (BW-169, LibKa0s#169)
+- **Result:**
 
 ## Guilds tab
 

@@ -504,8 +504,8 @@ tally keeps no rows. Sightings are counted one by one; what belongs to a person 
 their trees or spec, the day first seen) counts once each. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
 the figures land, the tab, which spans the window with no right pane, lays the tiles, the heatmap
 and the bar sections out through
-LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is `modules/Heatmap.lua`'s, on the
-same chart context). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
+LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is the
+context's `renderHeatmap`). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
 stale and, while the tab is on show, times one re-read two seconds on, or three times as long as the last read took when that is longer. The most seen tile's and a most
 grouped player's card opens on the History tab. The tab writes nothing but
 `profile.savedViews.insights` (Save and Reset); Export hands the modal the figures on show.

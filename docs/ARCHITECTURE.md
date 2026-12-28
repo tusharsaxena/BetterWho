@@ -58,7 +58,7 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `GearWindow.lua` with `SlotRanks.lua`, `TalentWindow.lua`,
   `StatsWindow.lua`), or that the game opens (`modules/TalentLink.lua`).
 - **The other tabs:** History (`modules/HistoryTab.lua` over `modules/HistoryView.lua`), Insights
-  (`modules/InsightsTab.lua` over `modules/Insights.lua`, with `modules/Heatmap.lua`), the filter bar both
+  (`modules/InsightsTab.lua` over `modules/Insights.lua`), the filter bar both
   draw (`modules/FilterBar.lua`, its long menus cut by `modules/LetterMenu.lua`), and Guilds
   (`modules/GuildsTab.lua` over `modules/Guilds.lua`).
 - **Samples and reports:** test mode's world (`modules/TestData.lua`), the simulator (`modules/Sim.lua`,
