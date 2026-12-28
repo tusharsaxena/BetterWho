@@ -3072,63 +3072,63 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Run a `/who` from the Search tab that passes the 50 cap, press **Continue** once and **Stop**. Type `/who` with a name, then search for nothing. Look somebody up in Blizzard's own Who list.
 - **Expect:** The console has a line for each search started, each query sent, each reply with its rows and its split, the end, and the reason for the one that did not start. The typed `/who` says that it was taken over. The reply to Blizzard's list is "no search of ours".
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 **DIAG-5.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`, then `/bwho debug` to see the console. Walk through a crowded capital for a minute, target three players of your own faction and one of the other, and target the last of them again.
 - **Expect:** Each target has one line that names them and says whether they were recorded, and one targeted a second time is "seen here lately". The crowd adds no line per nameplate: at most one for each reason players are left out.
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 **DIAG-6.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Forget a player from their card, delete one sighting in the History tab, and press *Purge history…* under Data while test mode is on. Stay logged in until the clean-up after login has run.
 - **Expect:** One line for the player, one for the sighting, one that says why the purge was refused, and one "prune over" with how many players and sightings it removed.
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 **DIAG-7.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Open the window, go through its tabs, open a card, its full card and See gear, and close the window. Then `/bwho disable` and click the minimap button.
 - **Expect:** One line for each of these, with the tab's or the player's name, and "window closed" at the end. After the disable a line says that the click was refused while disabled.
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 **DIAG-8.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Open the History tab and filter it by a name, go into a fight with the window open, change the filter, and leave the fight.
 - **Expect:** One line with how many players and sightings the filter found, one as the fight starts and one as it ends. With a large history the first says that large reads are held, and one line says that the read waits. Nothing is repeated while the window stays open.
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 **DIAG-9.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Target a player of your faction in range, wait for their inspect, and target them again. Open their card and press Rescan. Open the client's own inspect window on somebody else and press Rescan again.
 - **Expect:** Each inspect has a line as it is sent and one line as its read ends, with how many tries it took, then one for the statistics. The second target says "fresh". While the client's window is open one line says that the queue waits, not one a second.
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 **DIAG-10.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Join a group, run a dungeon to its end and let its party summary open. Leave the group. Whisper somebody, be whispered, and trade with somebody.
 - **Expect:** Lines for who joined and left as counts, the run started, the dungeon entered, each boss, its completion and the summary, with what it waited for if it waited. One line for the first whisper each way and for the trade that says kept or why not, with no name and no word of it.
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 **DIAG-11.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Type `/who` and a level. Shift-click a name in chat, once with no chat box open and once while typing. Press the *Look up your target* key with nobody targeted, then with a player targeted. Press Whisper on a card.
 - **Expect:** The typed line was taken over. The first shift-click opens the card and the second says that it was left to the game because a chat box is open. The key says that no player was targeted, then whom it looked up. The button has a line with done=true.
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 **DIAG-12.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Give a player stars, a tag and a note on their card. Save a search and run it twice. Hover a player with the tooltip block switched off, then on. Run `/bwho diagnostics` while a `/who` search waits for Continue, then `/bwho disable` and try to open the window.
 - **Expect:** A line for the stars, the tag and the note with none of your words in it. The saved search is named by its number. One line says that the tooltip block is switched off, however many players you hover. The report has a line for the search, with how many of its queries were sent.
-- **Result:**
+- **Result:** pass (owner, 2026-12-28)
 
 ## Degraded
 
