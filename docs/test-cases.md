@@ -1321,6 +1321,14 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
+### test_debugtrace.lua (5)
+
+- debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
+- debugtrace_who_refused: each search that does not start says why
+- debugtrace_who_wait: the gap, a lost reply, a late one and one that is someone else's
+- debugtrace_who_builds_nothing: a lost and a foreign reply write no query out again while logging is off
+- debugtrace_who_guild: one's own guild says that the list was asked for and how it ended
+
 ### test_disabled.lua (28)
 
 - disabled 1: the enabled addon registers something to stand down from
@@ -1558,6 +1566,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
+| test_debugtrace.lua | 5 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1572,4 +1581,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1238** |
+| **Total** | **1243** |

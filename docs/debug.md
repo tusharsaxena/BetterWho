@@ -5,9 +5,22 @@
 LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/bwho debug` toggles the window;
 `/bwho debug on` and `/bwho debug off` turn logging on and off. The flag is session-only
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window.
-Lines are tag-first: `[Set]` (the write seam), `[Test]` (test mode), `[Init]` (start-up, including
-whether `/bw` was claimed), `[Migrate]`, `[Bus]`, plus the library's own `[Cmd]`, `[Cfg]`,
-`[Launcher]` and `[Lifecycle]` lines.
+
+## The tags
+
+One line for one thing that happened. A path that repeats writes when its line changes, so the console is quiet while
+nothing new happens. With logging off no line is written and no text is built for one.
+
+| Tag | What it says |
+|---|---|
+| `[Init]` | the start-up summary, whether `/bw` was claimed, a handler or a start or stop step that raised |
+| `[Migrate]`, `[Bus]` | a migration that ran; messages refused on the way up |
+| `[Set]` | every settings write, and a profile switched, copied or reset |
+| `[Test]`, `[Sim]` | test mode on, off, refused or ended by combat; the simulator's own lines |
+| `[Who]` | a search: refused and why, started, each query sent, held for the gap, each reply with its rows and its split, a lost or late one, one that is not ours, the guild list, the end |
+
+The library writes `[Cmd]`, `[Cfg]`, `[Launcher]`, `[Lifecycle]`, `[Perf]` and `[TIMING]` (how long a read of a large
+history took) itself.
 
 ## The diagnostics report
 

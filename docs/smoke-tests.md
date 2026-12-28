@@ -40,7 +40,7 @@ theme, and a retired number is never reused.
 | HOOKS-1..7 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..25 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
-| DIAG-1..3 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line |
+| DIAG-1..4 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
 ## Before you start
@@ -3066,6 +3066,13 @@ theme, and a retired number is never reused.
 - **Do:** Log in with a history of some size, then `/bwho diagnostics`. Turn the addon off with `/bwho disable`, run `/bwho diagnostics` again, then turn it back on.
 - **Expect:** Both reports have a line `history load: moment=loading screen; <ms> ms +<MB> MB (Store.Warm, <n> people)` in the identity part, with real figures and about as many people as the history holds. No section says it raised.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**DIAG-4.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. Run a `/who` from the Search tab that passes the 50 cap, press **Continue** once and **Stop**. Type `/who` with a name, then search for nothing. Look somebody up in Blizzard's own Who list.
+- **Expect:** The console has a line for each search started, each query sent, each reply with its rows and its split, the end, and the reason for the one that did not start. The typed `/who` says that it was taken over. The reply to Blizzard's list is "no search of ours".
+- **Result:**
 
 ## Degraded
 

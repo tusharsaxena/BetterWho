@@ -1,0 +1,160 @@
+-- tests/test_debugtrace.lua: what the debug trace says of each flow, that a repeat says nothing more, and that with
+-- logging off nothing is written and no text is built (docs/debug-coverage/2026-12-28, whose DC-<n> each case names).
+local T = _G.BW_TEST
+local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+
+local T0 = 1800000000
+
+-- An addon of its own, logged in, its clocks held at `w.clock`, a Horde player in Westfall, logging off.
+local function world()
+    local NS, m = T.enableAddon({ mock = function(m) m.RegionalUniqueNamesEnabled = function() return true end end })
+    local w = { NS = NS, m = m, units = m.__units, fire = m.__fireEvent, ctx = m.__context, clock = 100, combat = false }
+    local function stamp() return T0 + w.clock end
+    NS.Inspect.now = function() return w.clock end
+    NS.Inspect.stamp, NS.Capture.now, NS.CardData.now, NS.Groups.now = stamp, stamp, stamp, stamp
+    NS.Print = function() end
+    NS.WhoRunner.GAP = 0
+    m.InCombatLockdown = function() return w.combat end
+    w.ctx.zone, w.ctx.faction = "Westfall", "Horde"
+    function w.timers(n) for _ = 1, n or 1 do m.__fireTimers() end end
+    function w.person(name, over)
+        local u = { name = name, realm = "Sunforge", guid = "Player-1-" .. name, level = 60, class = "Warrior",
+            classToken = "WARRIOR", race = "Orc", sex = 2, faction = "Horde", items = {}, ilvl = 61, spec = 1482 }
+        for k, v in pairs(over or {}) do u[k] = v end
+        return u
+    end
+    function w.key(name) return NS.Store.Key(name .. " Sunforge", "Sunforge") end
+    -- The lines `fn` writes with logging on, without their time, one string.
+    function w.log(fn)
+        NS.State.debug = true
+        local buffer, out = NS.DebugLog.buffer, {}
+        local before = #buffer
+        fn()
+        for i = before + 1, #buffer do
+            out[#out + 1] = (buffer[i]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^.-| ", ""))
+        end
+        NS.State.debug = false
+        return table.concat(out, "\n"), #out
+    end
+    -- Nothing `fn` does with logging off reaches the console.
+    function w.silent(fn)
+        local before = #NS.DebugLog.buffer
+        fn()
+        assertEqual(#NS.DebugLog.buffer, before, "with logging off nothing is written")
+    end
+    return w
+end
+
+local function case(name, fn)
+    test(name, function()
+        local w = world()
+        fn(w, w.NS)
+        w.NS.Window.Hide()
+    end)
+end
+
+local function says(log, line) assertTrue(log:find(line, 1, true) ~= nil, "no line '" .. line .. "' in:\n" .. log) end
+
+-- A /who server: `w.serve(rows, total)` is the answer to the next query, `w.reply()` brings it.
+local function who(w)
+    local rows, total = {}, 0
+    w.m.C_FriendList = {
+        SendWho = function(text) w.sent = text end, SetWhoToUi = function() end,
+        GetNumWhoResults = function() return #rows, total end,
+        GetWhoInfo = function(i) return rows[i] end,
+    }
+    function w.serve(n, all)
+        rows, total = {}, all or n
+        for i = 1, n do
+            rows[i] = { fullName = "Al" .. string.char(97 + math.floor((i - 1) / 26), 97 + (i - 1) % 26) .. " Sunforge", fullGuildName = "",
+                level = 1 + i % 60, raceStr = "Orc", classStr = "Warrior", filename = "WARRIOR", area = "Durotar", gender = 0 }
+        end
+    end
+    function w.reply() w.NS.addon.OnWhoListUpdate(w.NS.addon, "WHO_LIST_UPDATE") end
+end
+
+-- ── the /who search (DC-1, DC-4) ─────────────────────────────────────────────────────────────
+
+-- red under: a search that says nothing between its start and its end
+case("debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended", function(w, NS)
+    who(w)
+    local function play()
+        w.serve(50, 90)
+        NS.WhoRunner.Start("n-Al")
+        w.reply()
+        NS.WhoRunner.Stop()
+    end
+    w.silent(play)
+    local log = w.log(play)
+    says(log, '[Who] search: n-"Al" (1 queries)')
+    says(log, '[Who] sent 1 of 1: n-"Al"')
+    says(log, "[Who] reply: 50 rows of 90 listed, 50 people so far, split into 2, 2 queries left")
+    says(log, "[Who] search over: 50 people, 1 of 3 queries sent, stopped=true, floor=false")
+end)
+
+-- red under: "nothing happened" with no reason in the log
+case("debugtrace_who_refused: each search that does not start says why", function(w, NS)
+    who(w)
+    local Start = NS.WhoRunner.Start
+    says(w.log(function() Start("") end), "[Who] search refused: no query")
+    says(w.log(function() Start('g-"$myguild$"') end), "[Who] search refused: ")
+    w.m.C_FriendList.SendWho = nil
+    says(w.log(function() Start("n-Al") end), "[Who] not sent, the client takes no such query now: ")
+    says(w.log(function() NS.WhoRunner.Continue() end), "[Who] Continue refused: no search is running")
+    NS.SetByPath("enabled", false)
+    says(w.log(function() Start("n-Al") end), "[Who] search refused: stood down")
+    w.silent(function() Start("") end)
+end)
+
+case("debugtrace_who_wait: the gap, a lost reply, a late one and one that is someone else's", function(w, NS)
+    who(w)
+    NS.WhoRunner.GAP = 5
+    local now = 10
+    NS.WhoRunner.UseClock({ now = function() return now end })
+    w.serve(3)
+    NS.WhoRunner.Start("n-Al")
+    w.reply()
+    says(w.log(function() NS.WhoRunner.Start("z-Durotar") end), "[Who] held for the gap: 5 s to go")
+    says(w.log(function() NS.WhoRunner.Continue() end), "[Who] Continue refused: inside the gap")
+    now = 20
+    NS.WhoRunner.Continue()
+    says(w.log(function() w.timers() end), '[Who] no reply after 5 s: z-"Durotar"')
+    says(w.log(function() w.reply() end), "[Who] late reply: 3 rows of 3 listed, 3 people so far")
+    now = 30
+    NS.WhoRunner.Start("60-60")
+    says(w.log(function() w.reply() end), "[Who] a reply that is not 60's: 3 rows recorded only")
+    NS.WhoRunner.Clear()
+    says(w.log(function() w.reply() end), "[Who] a reply to no search of ours: 3 rows recorded only")
+end)
+
+-- red under: `WhoQuery.Format` in the arguments of a debug call, which ran with logging off (unsafe)
+case("debugtrace_who_builds_nothing: a lost and a foreign reply write no query out again while logging is off", function(w, NS)
+    who(w)
+    w.serve(3)
+    NS.WhoRunner.Start("60-60")
+    local real, n = NS.WhoQuery.Format, 0
+    NS.WhoRunner.State = function() return {} end   -- the window's own reads of the query are not the trace's
+    NS.WhoQuery.Format = function(...) n = n + 1 return real(...) end
+    w.silent(function() w.reply() w.timers() end)
+    NS.WhoQuery.Format = real
+    assertEqual(n, 0)
+end)
+
+case("debugtrace_who_guild: one's own guild says that the list was asked for and how it ended", function(w, NS)
+    who(w)
+    local real = NS.GuildRoster
+    local rows
+    NS.GuildRoster = setmetatable({ Covers = function() return true end, IsWhole = function() return true end,
+        Read = function() return rows end }, { __index = real })
+    NS.Compat.RequestGuildRoster = function() return true end
+    local log = w.log(function() NS.WhoRunner.Start("g-Night") w.timers() end)
+    says(log, "[Who] asking for the guild list")
+    says(log, "[Who] no guild list: none came in 5 s")
+    NS.Compat.RequestGuildRoster = function() return false end
+    says(w.log(function() NS.WhoRunner.Start("g-Night") end), "[Who] no guild list: the client cannot be asked")
+    rows = { { name = "Zul Sunforge", level = 60 } }
+    NS.Compat.RequestGuildRoster = function() return true end
+    says(w.log(function() NS.WhoRunner.Start("g-Night") NS.addon.OnGuildRosterUpdate(NS.addon, "GUILD_ROSTER_UPDATE") end),
+        "[Who] guild list: 1 people (all)")
+end)
+

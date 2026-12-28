@@ -96,6 +96,7 @@ local serial = 0      -- one more for every search started or cleared (the Searc
 local run = 0         -- one more for every search started or cleared; a preview laid or lifted leaves it
 local preview         -- test mode's sample search { rows, text, noAnswer }, answered in place of the runner's
 local routed = false  -- this runner set SetWhoToUi(true) for a query not yet settled
+local sentText        -- the text of the query sent last, as the debug lines name it
 local clock = { now = function() return GetTime() end }   -- `sent` and `roster`: when the last query went out and the guild list last came
 
 local function send(name, ...)
@@ -140,7 +141,7 @@ local function onTimeout()
     release()
     table.insert(s.queue, 1, s.current)
     NS.Print(NS.L["No /who reply came. Press Try again on the Search tab."])
-    NS.Debug("Who", "no reply after %d s: %s", Runner.TIMEOUT, NS.WhoQuery.Format(s.current))
+    NS.Debug("Who", "no reply after %s s: %s", Runner.TIMEOUT, sentText)
     progress()
 end
 
@@ -150,30 +151,44 @@ local function sendHead()
     if not spec then return false end
     NS.Compat.SetWhoToUi(true)
     routed = true
-    if not NS.Compat.SendWho(NS.WhoQuery.Format(spec)) then release(); return false end
-    clock.sent = clock.now()
+    local text = NS.WhoQuery.Format(spec)
+    if not NS.Compat.SendWho(text) then
+        release()
+        NS.Debug("Who", "not sent, the client takes no such query now: %s", text)
+        return false
+    end
+    clock.sent, sentText = clock.now(), text
     table.remove(s.queue, 1)
     if not s.timedOut then s.sent = s.sent + 1 end
     s.current, s.waiting, s.timedOut, s.lost = spec, true, false, false
     cancelTimer()
     timer = NS.addon:ScheduleTimer(onTimeout, Runner.TIMEOUT)
+    NS.Debug("Who", "sent %s of %s: %s", s.sent, s.planned, text)
     progress()
     return true
 end
 
 local takeRoster   -- below, with the results
 
-local function onRosterTimeout()
+-- No list: the client could not be asked (`unasked`), or what came in the time given could not be read.
+local function rosterLost(unasked)
+    s.asking, s.lost = false, true
+    if unasked then NS.Debug("Who", "no guild list: the client cannot be asked")
+    elseif s.heard then NS.Debug("Who", "no guild list: it came and could not be read")
+    else NS.Debug("Who", "no guild list: none came in %s s", Runner.TIMEOUT) end
+    progress()
+end
+
+local function onRosterTimeout(unasked)
     timer = nil
     if not s.asking or (s.heard and takeRoster()) then return end
-    s.asking, s.lost = false, true
-    NS.Debug("Who", "no guild list after %d s", Runner.TIMEOUT)
-    progress()
+    rosterLost(unasked == true)
 end
 
 local function askRoster()
     cancelTimer()
-    if not NS.Compat.RequestGuildRoster() then return onRosterTimeout() end
+    if not NS.Compat.RequestGuildRoster() then return onRosterTimeout(true) end
+    NS.Debug("Who", "asking for the guild list")
     timer = NS.addon:ScheduleTimer(onRosterTimeout, Runner.TIMEOUT)
 end
 
@@ -201,6 +216,7 @@ local function begin()
     if Runner.Wait() <= 0 then return sendHead() end
     cancelTimer()
     release()
+    NS.Debug("Who", "held for the gap: %s s to go", Runner.Wait())
     progress()
     return true
 end
@@ -209,6 +225,8 @@ local function finish()
     s.running, s.waiting, s.asking, s.lost, s.current = false, false, false, false, nil
     cancelTimer()
     release()
+    NS.Debug("Who", "search over: %s people, %s of %s queries sent, stopped=%s, floor=%s", #s.results, s.sent, s.planned,
+        s.stopped, s.floorHit)
     send("WHO_DONE", s.floorHit)
 end
 
@@ -235,6 +253,11 @@ local function specsOf(arg)
     return out
 end
 
+local function refused(why)
+    NS.Debug("Who", "search refused: %s", why)
+    return false
+end
+
 --- Start a search: `/who` text, one spec, or a list of specs run in turn and merged (a saved search's
 --- terms). Clears the last search's results and sends the first query (or holds it, see THE GAP), so it MUST be
 --- called from a hardware-event path (a click, a typed slash line). False, with nothing changed, for a stood-down
@@ -243,30 +266,43 @@ end
 --- @param textOrSpecs string|table
 --- @return boolean started, string|nil why
 function Runner.Start(textOrSpecs)
-    if NS.IsStoodDown() then return false end
+    if NS.IsStoodDown() then return refused("stood down") end
     local specs = specsOf(textOrSpecs)
-    if #specs == 0 or NS.WhoQuery.Format(specs[1]) == "" then return false end
+    if #specs == 0 or NS.WhoQuery.Format(specs[1]) == "" then return refused("no query") end
     local filled, why = NS.SearchWords.Fill(specs)
-    if why then return false, why end
+    if why then return refused(why), why end
     local was, over = s, preview
     -- before the send, which takes the first spec off this same list and whose WHO_PROGRESS already speaks of
     -- the new search
     local asSent = textOf(filled)
     s, serial, preview, run = blank(filled), serial + 1, nil, run + 1
     s.text, s.asSent = textOf(specs), asSent
+    NS.Debug("Who", "search: %s (%s queries)", asSent, s.planned)
     if not begin() then
         s, serial, preview, run = was, serial - 1, over, run - 1
-        return false
+        return false   -- sendHead said why
     end
     NS.Saved.NoteRecent(asSent)
     return true
+end
+
+-- Why Continue sends nothing now, or nil when it may.
+local function continueRefusal()
+    if not s.running then return "no search is running" end
+    if s.waiting or s.asking then return "a reply is awaited" end
+    if NS.IsStoodDown() then return "stood down" end
+    return Runner.Wait() > 0 and "inside the gap" or nil
 end
 
 --- Send the next query (the Continue button's OnClick: a hardware event). False while a reply is
 --- outstanding, inside THE GAP, when nothing is left, or when the client refuses it.
 --- @return boolean
 function Runner.Continue()
-    if not s.running or s.waiting or s.asking or Runner.Wait() > 0 or NS.IsStoodDown() then return false end
+    local why = continueRefusal()
+    if why then
+        NS.Debug("Who", "Continue refused: %s", why)
+        return false
+    end
     return sendHead()
 end
 
@@ -295,6 +331,7 @@ end
 function Runner.Clear()
     cancelTimer()
     release()
+    if s.running then NS.Debug("Who", "search dropped: %s people so far", #s.results) end
     s, serial, preview, run = blank(), serial + 1, nil, run + 1
 end
 
@@ -432,15 +469,18 @@ local function isMine(rows)
     return (s.waiting or s.timedOut) and fits(s.current, rows)
 end
 
+local function strayReply(n)
+    if s.running and (s.waiting or s.timedOut) then NS.Debug("Who", "a reply that is not %s's: %s rows recorded only", sentText, n)
+    else NS.Debug("Who", "a reply to no search of ours: %s rows recorded only", n) end
+end
+
 --- WHO_LIST_UPDATE: read the reply, record it, and (for the search's query) merge it and plan on.
 function NS.addon.OnWhoListUpdate()
     if NS.IsStoodDown() then return end
     local shown, total = NS.Compat.WhoCount()
     local rows = readReply(shown)
-    if not isMine(rows) then
-        if s.running and s.waiting then NS.Debug("Who", "a reply that is not %s's: recorded only", NS.WhoQuery.Format(s.current)) end
-        return
-    end
+    if not isMine(rows) then return strayReply(#rows) end
+    local late = s.timedOut
     for _, info in ipairs(rows) do merge(info) end
     if s.timedOut then table.remove(s.queue, 1) end   -- the late reply's query was put back at the head
     s.waiting, s.timedOut = false, false
@@ -450,6 +490,8 @@ function NS.addon.OnWhoListUpdate()
     if floor then s.floorHit = true end
     for i = #parts, 1, -1 do table.insert(s.queue, 1, parts[i]) end
     s.planned = s.planned + #parts
+    NS.Debug("Who", "%s: %s rows of %s listed, %s people so far, split into %s, %s queries left%s", late and "late reply" or "reply",
+        shown, total, #s.results, #parts, #s.queue, floor and ", over the cap and cannot be split" or "")
     send("WHO_RESULTS")
     progress()
     if s.queue[1] == nil then finish() end
@@ -465,6 +507,7 @@ takeRoster = function()
         NS.Capture.FromWho(info)
         merge(info)
     end
+    NS.Debug("Who", "guild list: %s people (%s)", #rows, s.fromRoster)
     send("WHO_RESULTS")
     progress()
     finish()
