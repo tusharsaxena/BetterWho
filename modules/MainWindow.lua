@@ -309,6 +309,7 @@ local function moveTo(key)
     local from = MW.ActiveTab()
     window().tab = key
     if from == key then return end
+    NS.Debug("UI", "tab %s -> %s", from, key)
     local detail = tabSpecs[from] and tabSpecs[from].detail
     if detail and detail.clear then detail.clear() end
 end
@@ -359,6 +360,7 @@ function MW.ShowCard(key, tab)
     local spec = tabSpecs[MW.ActiveTab()]
     if spec and spec.wide then moveTo(WIDE_CARD_TAB) end
     cardKey = key
+    NS.Debug("UI", "card of %s", key)
     if not unfold() then NS.Window.Render() end
     return true
 end

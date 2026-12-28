@@ -206,9 +206,11 @@ local function open(m, key, owner)
     local f = m.frame or build(m)
     m.key = key
     if not paint(m) then
+        NS.Debug("UI", "%s of %s: nothing to show", m.spec.name, key)
         m.Close()
         return false
     end
+    NS.Debug("UI", "%s of %s opened", m.spec.name, key)
     if owner or current ~= m then m.owner = owner end
     if current ~= m then
         if current then current.Close() end

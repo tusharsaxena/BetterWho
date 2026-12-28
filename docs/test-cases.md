@@ -1321,6 +1321,39 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
+### test_debugtrace.lua (30)
+
+- debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
+- debugtrace_who_refused: each search that does not start says why
+- debugtrace_who_wait: the gap, a lost reply, a late one and one that is someone else's
+- debugtrace_who_builds_nothing: a lost and a foreign reply write no query out again while logging is off
+- debugtrace_who_guild: one's own guild says that the list was asked for and how it ended
+- debugtrace_seen_target: a target is named, recorded or not and why, and the same one again is silent
+- debugtrace_seen_crowd: nameplates and /who rows say each reason once, a group one line a pass
+- debugtrace_prune: a prune says once what it removed and what is left, and an idle one repeats nothing
+- debugtrace_deleted: a sighting, a player and the history each say that they went, and a refusal why it did not
+- debugtrace_views: the window, a tab, a card and a window over it each say that they opened
+- debugtrace_down: what is asked for while the addon is off says why nothing came
+- debugtrace_reads: each tab says what its read found, once for its filters, and a timed re-read adds nothing
+- debugtrace_fight: both edges of a fight say whether the reads wait, and a read held says so once
+- debugtrace_inspect: a request, its send and the end of its read are one line each
+- debugtrace_inspect_refused: what was not asked for, or waits, says why
+- debugtrace_statistics: statistics that do not come say why
+- debugtrace_party: a run, its bosses and its summary say what happened, and why none came
+- debugtrace_party_waits: a summary that waits says for what, once, and one with nothing to show why
+- debugtrace_contacts: a contact is kept, or says why not, and never quotes a word of it
+- debugtrace_slash_who: a typed /who says whether it was taken over, and why not
+- debugtrace_who_list: Blizzard's list held off its event and let go are one line each
+- debugtrace_ways_in: a look-up, a shift-click and a card's button say what came of them
+- debugtrace_settings: a list that is set is written out, not as a table's address
+- debugtrace_words: stars, tags, notes and the mark say what was done, never the player's own words
+- debugtrace_saved: a saved search made, changed, run and deleted, and a run not compared says why
+- debugtrace_tooltip: a block that is not drawn says why, once for all the hovers
+- debugtrace_costs: no debug call builds a text on its way to a console that is off
+- debugtrace_report: the report says where a search, the /who hook, the reads and the tooltip stand
+- debugtrace_sample: the sample world is one line, not one for each thing it is made of
+- debugtrace_secret: a name the game hides is no error and is in no line, with logging on
+
 ### test_disabled.lua (28)
 
 - disabled 1: the enabled addon registers something to stand down from
@@ -1558,6 +1591,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
+| test_debugtrace.lua | 30 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1572,4 +1606,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1238** |
+| **Total** | **1268** |

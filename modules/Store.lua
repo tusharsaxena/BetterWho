@@ -1024,6 +1024,14 @@ local function trim(list, cutoff, cap, hist)
     return #list
 end
 
+local wentPeople, wentSightings = 0, 0   -- what the prune under way has removed, for its one debug line
+
+-- Drop `key` in a prune, counted.
+local function pruneAway(r, key)
+    wentPeople, wentSightings = wentPeople + 1, wentSightings + #(r.sightings[key] or "")
+    dropPerson(r, key)
+end
+
 -- Phase 1, per key: the sightings window, the per-person cap, the stale people; builds the hour
 -- histogram the global cap reads, the day histogram of the people the people cap may drop, and the
 -- times of the nearby inspects their cap may drop.
@@ -1032,7 +1040,7 @@ local function pruneOne(r, st, key)
     if p then
         local active, kept = lastActive(p, st.now), Store.__parts.kept(p, pruneRules)
         if not kept and active < st.peopleCutoff then
-            dropPerson(r, key)
+            pruneAway(r, key)
             st.removed = true
             return
         end
@@ -1049,7 +1057,7 @@ local function pruneOne(r, st, key)
     if list then
         local before = #list
         st.total = st.total + trim(list, st.sightCutoff, st.perPerson, st.hist)
-        if #list ~= before then st.removed = true end
+        if #list ~= before then st.removed, wentSightings = true, wentSightings + before - #list end
         if #list == 0 then dropList(r, key) end
     end
 end
@@ -1093,13 +1101,13 @@ local function capOne(r, st, key)
     local p = r.people[key]
     local kept = p ~= nil and Store.__parts.kept(p, pruneRules)
     if st.peopleCap and p and not kept and lastActive(p, st.now) < st.peopleCap then
-        dropPerson(r, key)
+        pruneAway(r, key)
         return
     end
     if st.nearbyCap and nearbyOnly(p, kept) and (p.inspect.t or 0) < st.nearbyCap then p.inspect, p.stats = nil, nil end
     local list = st.capCutoff and r.sightings[key]
     if list then
-        trim(list, st.capCutoff, st.perPerson)
+        wentSightings = wentSightings + #list - trim(list, st.capCutoff, st.perPerson)
         if #list == 0 then dropList(r, key) end
     end
 end
@@ -1188,7 +1196,7 @@ function Store.Prune(now, budgetMs)
     -- the snapshot and stops (BW-PERF: about 5 ms over 30,000 people headless)
     local start = clock()
     if not pruneState or pruneState.root ~= r then
-        pruneRules = nil
+        pruneRules, wentPeople, wentSightings = nil, 0, 0
         pruneState = startPrune(r, now)
     elseif not pruneRules then
         local removed = pruneState.removed
@@ -1204,6 +1212,9 @@ function Store.Prune(now, budgetMs)
         pruneState.removed, pruneState.second = true, true
         return false
     end
+    local ro = roster(r)
+    NS.DebugChanged("Store.prune", "Store", "prune over: %s people and %s sightings removed, %s people left", wentPeople,
+        wentSightings, ro.n - ro.dead)
     if st.removed then changed(nil) end
     return true
 end
@@ -1221,6 +1232,7 @@ function Store.DeleteSighting(key, t)
         if packedT(list[i]) == t then
             table.remove(list, i)
             if #list == 0 then dropList(r, key) end
+            NS.Debug("Store", "one sighting of %s deleted", key)
             changed(key)
             return true
         end
@@ -1237,6 +1249,7 @@ function Store.Forget(key)
     if NS.Inspect then NS.Inspect.Forget(p and p.guid or key) end
     dropPerson(r, key)
     Store.__parts.dropGuest(key)
+    NS.Debug("Store", "forgot %s", key)
     changed(key)
     return true
 end
@@ -1250,9 +1263,10 @@ end
 function Store.Purge(everyone)
     local r = root()
     if NS.Inspect then NS.Inspect.Forget(nil) end
-    local kept = {}
+    local kept, n = {}, 0
     for key, p in pairs(r.people) do
         if not everyone and keeps(p) then
+            n = n + 1
             kept[key] = { key = key, guid = p.guid, name = p.name, realm = p.realm, class = p.class,
                 race = p.race, sex = p.sex, note = p.note, tags = p.tags,
                 rating = p.rating, kept = p.kept, noAuto = p.noAuto, former = p.former, levels = {}, guilds = {} }
@@ -1266,6 +1280,7 @@ function Store.Purge(everyone)
     r.intern, r.recentSearches = nil, nil
     ensure(r)
     rosters[r] = nil   -- rebuilt from the kept people on its next need
+    NS.Debug("Store", "history purged, everyone=%s: %s people kept", everyone == true, n)
     pruneState = nil
     Store.__parts.dropNear(r, nil)
     Store.__parts.dropGuest(nil)

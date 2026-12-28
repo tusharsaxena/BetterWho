@@ -48,7 +48,7 @@ function NS.NewBusTarget() return NS.busRecord:NewTarget() end
 function NS.BusStandDown() return NS.busRecord:StandDown() end
 function NS.BusStandUp()
     local replayed, rejected = NS.busRecord:StandUp()
-    if #rejected > 0 then NS.Debug("Bus", "rejected on stand-up: %s", table.concat(rejected, ", ")) end
+    if #rejected > 0 and NS.State.debug then NS.Debug("Bus", "rejected on stand-up: %s", table.concat(rejected, ", ")) end
     return replayed
 end
 

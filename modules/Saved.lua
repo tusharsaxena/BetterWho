@@ -352,6 +352,7 @@ function S.Create(name, terms, filters)
     name = not isSecret(name) and trim(name) or ""
     if name == "" then name = table.concat(list, S.SEP) end
     local e = add(data(), name, list, filters)
+    if NS.State.debug and not NS.TestData.IsBuilding() then NS.Debug("Saved", "#%s made", e.id) end   -- its name is the player's own
     changed()
     return e
 end
@@ -383,9 +384,9 @@ function S.Edit(id, terms, filters)
     local e, list = S.Get(id), S.Terms(terms)
     if not e or #list == 0 then return false end
     filters = copyFilters(filters)
-    if table.concat(list, "\n") ~= table.concat(e.terms, "\n") or not sameFilters(filters, e.filters) then
-        forgetRun(e)
-    end
+    local other = table.concat(list, "\n") ~= table.concat(e.terms, "\n") or not sameFilters(filters, e.filters)
+    if other then forgetRun(e) end
+    NS.Debug("Saved", other and "#%s edited, its last run forgotten" or "#%s edited", id)
     e.terms, e.filters = list, filters
     changed()
     return true
@@ -400,6 +401,7 @@ function S.Rename(id, name)
     name = not isSecret(name) and trim(name) or ""
     if not e or name == "" then return false end
     e.name = name
+    NS.Debug("Saved", "#%s renamed", id)
     changed()
     return true
 end
@@ -413,6 +415,7 @@ function S.Delete(id)
         if e.id == id then
             table.remove(list, i)
             if pending and pending.id == id then pending = nil end
+            NS.Debug("Saved", "#%s deleted", id)
             NS.SearchBuilder.SavedDeleted(id)
             changed()
             return true
@@ -546,6 +549,7 @@ function S.Commit(id, rows, now, queries, partial, asSent)
         e.delta, e.last, e.partial = d and capped(d), last, nil
     end
     e.found, e.lastRun, e.queries = found, now, queries
+    NS.Debug("Saved", "run of #%s: %s found, partial=%s%s", id, found, partial == true, d and "" or ", compared with nothing")
     changed()
     return true
 end
@@ -654,10 +658,17 @@ end
 --- @return boolean
 function S.Run(id)
     local e = S.Get(id)
-    if not e or NS.IsStoodDown() then return false end
+    if not e or NS.IsStoodDown() then
+        NS.Debug("Saved", "#%s not run: %s", id, e and "stood down" or "no such search")
+        return false
+    end
     local sent, why = NS.WhoRunner.Start(e.terms)
     if why then NS.Print(why) end
-    if not sent then return false end
+    if not sent then
+        NS.Debug("Saved", "#%s not run: the search was refused", id)
+        return false
+    end
+    NS.Debug("Saved", "#%s runs", id)
     -- the root the search lives in: test mode's sample root or the real one (BW-RVW-02)
     pending = { id = id, run = NS.WhoRunner.State().run, root = data() }
     applyFilters(e.filters)
@@ -673,10 +684,13 @@ function S.OnDone()
     pending = nil
     if not p then return end
     local st = NS.WhoRunner.State()
-    if st.run ~= p.run or st.stopped then return end
+    if st.run ~= p.run or st.stopped then
+        NS.Debug("Saved", "run of #%s not kept: %s", p.id, st.stopped and "stopped" or "another search took over")
+        return
+    end
     -- test mode came or went since the run started: the search it ran is not in the list shown now, and
     -- the same id there names another search (BW-RVW-02)
-    if p.root ~= data() then return end
+    if p.root ~= data() then return NS.Debug("Saved", "run of #%s not kept: test mode came or went", p.id) end
     S.Commit(p.id, NS.WhoRunner.Results(), time(), st.i, st.floorHit == true, st.asSent)
 end
 

@@ -120,6 +120,7 @@ end
 
 local function finish(jb)
     job = nil
+    NS.Debug("Store", "clean-up %s: %s sightings, %s players", jb.remove and "removed" or "counted", jb.sightings, jb.players)
     if jb.remove and jb.sightings > 0 then parts.changed(nil) end
 end
 
@@ -152,7 +153,11 @@ end
 
 local function start(remove, done)
     local refusal = Clean.Refusal()
-    if refusal then NS.Print(refusal) return false end
+    if refusal then
+        NS.Debug("Store", "clean-up refused: %s", refusal)
+        NS.Print(refusal)
+        return false
+    end
     local jb = { root = parts.home(), walker = Store.PeopleWalker(), remove = remove, done = done,
         rules = parts.rules(), sightings = 0, players = 0 }
     jb.visit = function(key, p) visit(jb, key, p) end

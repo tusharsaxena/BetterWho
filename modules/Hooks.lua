@@ -119,14 +119,19 @@ end
 --- SetItemRef's post-hook (see the header).
 --- @param link string
 function Hooks.OnItemRef(link)
-    if not (live() and setting("shiftClick")) then return end
+    if not live() then return end
     local name = linkName(link)
     if not name or not NS.Compat.IsChatLinkClick() then return end
-    if NS.Compat.ChatEditBoxOpen() or NS.Compat.NameDialogOpen() then return end
+    if not setting("shiftClick") then return NS.Debug("Hooks", "shift-click left to the game: the setting is off") end
+    if NS.Compat.ChatEditBoxOpen() or NS.Compat.NameDialogOpen() then
+        return NS.Debug("Hooks", "shift-click left to the game: a chat box or a name dialog is open")
+    end
     local key = NS.Store.Key(name)
     awaiting, awaitUntil = key, GetTime() + Hooks.REPLY_WINDOW
-    NS.Debug("Hooks", "shift-click %s: test mode %s, simulation %s", key, NS.IsTestMode() and "on" or "off",
-        NS.Sim and NS.Sim:IsActive() and "on" or "off")
+    if NS.State.debug then
+        NS.Debug("Hooks", "shift-click %s: test mode %s, simulation %s", key, NS.IsTestMode() and "on" or "off",
+            NS.Sim and NS.Sim:IsActive() and "on" or "off")
+    end
     Hooks.Open(key)
 end
 
@@ -158,6 +163,7 @@ end
 
 -- What the menu's entry and the key do: open `person`'s card, and record and inspect `unit` when there is one.
 local function lookUp(person, unit)
+    NS.Debug("Hooks", "look up %s from %s", person, unit or "a menu")
     Hooks.Open(person)
     if not unit then return end
     if NS.Capture.FromUnit(unit, "target", true) == "otherside" then
@@ -173,7 +179,11 @@ function Hooks.LookUpTarget()
     if refusal then NS.Print(refusal) return end
     endSimulation()
     local person, unit = menuPerson({ unit = "target" })
-    if not person then NS.Print(NS.L["Target another player first."]) return end
+    if not person then
+        NS.Debug("Hooks", "look up the target: no other player targeted")
+        NS.Print(NS.L["Target another player first."])
+        return
+    end
     lookUp(person, unit)
 end
 

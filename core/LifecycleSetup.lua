@@ -16,7 +16,9 @@ end
 function NS.StoodDownRefusal()
     local latch = NS.Lifecycle
     if latch == nil or latch:IsDown() ~= true then return nil end
-    if latch:IsHeld(NS.HOLD_DISABLED) then return NS.Slash:DisabledLine() end
+    local off = latch:IsHeld(NS.HOLD_DISABLED)
+    NS.Debug("State", "refused while off: %s", off and "disabled" or "a performance capture runs")
+    if off then return NS.Slash:DisabledLine() end
     return NS.L["Not available during a performance capture."]
 end
 

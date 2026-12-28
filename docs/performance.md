@@ -129,6 +129,10 @@ clients.
 2,193,100 bytes to 2,289,400 (measured 2,244,505 on Retail, no call more), for the sample people's whispers, invites,
 trades and duels and the one more person known by a whisper alone.
 
+**The report's three new lines (debug coverage, 2026-12-28)** moved one ceiling. `reportDiagnostics` went from 72,900 bytes
+and 6 calls to 77,400 and 8 (measured 75,815 and 7) for the `/who` search, the typed `/who` and the reads. It runs only when
+the report is asked for.
+
 **The prune's step ceiling (2026-12-27).** A slice ends on the clock, so `prune_160k_global_cap` takes more of them on a
 busy machine: 96 to 117 on a quiet one, up to 214 beside thirteen copies of the scenario, with the same bytes. Its step ceiling is 350, three
 times the slowest quiet run, and only catches a pass that never gets on.

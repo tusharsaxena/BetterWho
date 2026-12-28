@@ -180,8 +180,18 @@ local OUTWARD = { whisper = true, invite = true, friend = true, ignore = true }
 function Card.Run(action, key)
     local fn = RUN[action]
     if not (fn and type(key) == "string") then return false end
-    if OUTWARD[action] and NS.TestData and NS.TestData.Refused(key) then return false end
-    return fn(key) == true
+    if OUTWARD[action] and NS.TestData and NS.TestData.Refused(key) then
+        NS.Debug("UI", "card button %s refused: a sample player", action)
+        return false
+    end
+    local done = fn(key) == true
+    -- whom a player whispers, invites, befriends or ignores is their own (modules/Contacts.lua)
+    if OUTWARD[action] then
+        NS.Debug("UI", "card button %s: done=%s", action, done)
+    else
+        NS.Debug("UI", "card button %s for %s: done=%s", action, key, done)
+    end
+    return done
 end
 
 --- Add the tag `text` with `tone` (CardData.TONES) to `key`. Refuses a blank text or an unknown tone.

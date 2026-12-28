@@ -465,7 +465,10 @@ local function build()
     -- A window closed while docked beside Blizzard's Who list opens next time where it was saved.
     f:SetScript("OnHide", function()
         NS.CloseMenu()
-        if not f:IsShown() then NS.Modal.OwnerGone(W) end   -- hidden with the whole interface it is still open
+        if not f:IsShown() then   -- hidden with the whole interface it is still open
+            NS.Debug("UI", "window closed")
+            NS.Modal.OwnerGone(W)
+        end
         if f._docked then applyPoint() end
     end)
     f.fader = NS.Fader(f, opacity)
@@ -528,6 +531,7 @@ function W.Show()
     if frame then sizeOpening() end
     local f = frame or build()
     NS.FadeShow(f)
+    if NS.State.debug then NS.Debug("UI", "window shown (tab=%s folded=%s)", NS.MainWindow.ActiveTab(), W.IsFolded()) end
     W.Render()
     return true
 end

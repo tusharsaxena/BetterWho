@@ -165,6 +165,7 @@ local function stepTally(budgetMs, now)
     if not state.job.Step(budgetMs) then return false end
     state.result, state.job = state.job.Result(), nil
     state.resultSerial, version = state.resultSerial + 1, version + 1
+    NS.Reads.Trace(state, state.world, "Guilds: %s players in a guild", state.result.players)
     landed(now)
     return true
 end
@@ -959,7 +960,10 @@ end
 -- off until after it, the one in hand standing meanwhile.
 local function heedWorld()
     if state.world ~= NS.Store.World() then forget() end
-    if state.job and state.result and NS.Reads.Held() then state.job, state.stale, state.lastLoad = nil, true, 0 end
+    if state.job and state.result and NS.Reads.Held() then
+        NS.Debug("Reads", "Guilds: a tally is put off until after the fight")
+        state.job, state.stale, state.lastLoad = nil, true, 0
+    end
 end
 
 --- One paint of the tab (MainWindow's paint while Guilds is the active tab).

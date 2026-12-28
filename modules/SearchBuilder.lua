@@ -745,8 +745,10 @@ end
 function B.Open(opts)
     opts = opts or {}
     local e = opts.savedId and NS.Saved.Get(opts.savedId)
-    if opts.savedId and not e then return false end
-    if not overSearchTab() then return false end
+    if opts.savedId and not e or not overSearchTab() then
+        NS.Debug("UI", "search builder not opened: %s", opts.savedId and not e and "the saved search is gone" or "the window is not on show")
+        return false
+    end
     local f = frame or build(NS.Window.Frame())
     state = newState(opts, e)
     fill(startOf(opts, e))
@@ -756,6 +758,7 @@ function B.Open(opts)
     NS.Modal.SwapEscape(WIN.NAME, M.NAME)
     f.shade:Show()
     NS.FadeShow(f)
+    NS.Debug("UI", "search builder opened")
     NS.RaiseStaticPopups()
     paint()
     focusFirst(opts.saving)

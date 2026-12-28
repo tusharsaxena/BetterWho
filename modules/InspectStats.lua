@@ -245,9 +245,10 @@ local function enqueue(job, next)
     table.insert(queue, next and from or to, job)
 end
 
--- The flight was lost to combat, the window or someone else: its player waits for another turn.
-local function lose(keepComparison)
+-- The flight was lost to combat, the window or someone else (`why`): its player waits for another turn.
+local function lose(why, keepComparison)
     counters.lost = counters.lost + 1
+    NS.Debug(TAG, "statistics of %s lost, asked again later: %s", flight.job.guid, why)
     enqueue(flight.job, true)
     endFlight(keepComparison)
 end
@@ -257,7 +258,7 @@ local function store(f, unit)
     local key = who and NS.Store.SetStatistics(who, { t = NS.Inspect.stamp(), values = f.values, rev = NS.STATISTICS_REV })
     if key then counters.stored, tried[f.job.guid] = counters.stored + 1, nil end
     counters.bosses, counters.listed = f.bosses, #f.ids - f.rows
-    NS.Debug(TAG, "statistics of %s: %s, %d of %d boss kills", tostring(key or f.job.guid),
+    NS.Debug(TAG, "statistics of %s: %s, %d of %d boss kills", key or f.job.guid,
         key and "stored" or "nothing to store", counters.bosses, counters.listed)
 end
 
@@ -265,10 +266,12 @@ end
 local function step()
     local f = flight
     if not f then return end
-    if NS.Compat.InCombatLockdown() or NS.Compat.IsAchievementWindowShown() then return lose() end
+    if NS.Compat.InCombatLockdown() then return lose("a fight") end
+    if NS.Compat.IsAchievementWindowShown() then return lose("the achievement window") end
     local unit = NS.Inspect.UnitFor(f.job.guid, f.job.unit)
     if not unit then
         counters.lost = counters.lost + 1
+        NS.Debug(TAG, "statistics of %s lost: gone before the read ended", f.job.guid)
         return endFlight()
     end
     local left = IS.STEP
@@ -297,6 +300,7 @@ local function pick()
         local job = table.remove(queue, 1)
         local unit = (job.byHand or now() - job.at < IS.KEEP) and NS.Inspect.UnitFor(job.guid, job.unit)
         if unit then return job, unit end
+        NS.Debug(TAG, "statistics of %s dropped: gone, or waited too long", job.guid)
     end
     return nil
 end
@@ -323,6 +327,7 @@ pump = function()
     tried[job.guid] = lastAsk
     after("ready", IS.READY_TIMEOUT, function()
         counters.timeouts = counters.timeouts + 1
+        NS.Debug(TAG, "statistics of %s: no reply", job.guid)
         endFlight()
     end)
     quiet = true
@@ -330,7 +335,10 @@ pump = function()
     acting = true
     local asked = NS.Compat.StartComparison(unit)
     acting = false
-    if not asked and flight and flight.job == job then endFlight(true) end
+    if not asked and flight and flight.job == job then
+        NS.Debug(TAG, "statistics of %s not asked for: the client takes no comparison now", job.guid)
+        endFlight(true)
+    end
 end
 
 -- Blizzard's panel hears again.
@@ -406,7 +414,7 @@ function IS.OnComparison(what)
     if acting or NS.IsStoodDown() then return end
     foreign = what == "set" and now() or nil
     if foreign then unquiet() end
-    if flight then lose(true) end
+    if flight then lose("another comparison", true) end
 end
 
 --- Forget the queue, the flight and the timers (the stand-down, the suites). What is stored stays.

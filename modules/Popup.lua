@@ -185,6 +185,7 @@ function Popup.Show(key)
     if refusal then NS.Print(refusal) return false end
     local f = frame or build()
     local open, another = Popup.IsShown(), key ~= shownKey
+    if another or not open then NS.Debug("UI", "full card of %s", key) end
     shownKey = key
     f:SetScale(NS.GetSetting("scale") or 1)
     if another or not open then dropped = nil end

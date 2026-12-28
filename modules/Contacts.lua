@@ -43,13 +43,33 @@ local function deaf()
     return NS.Sim:IsActive() == true and NS.Sim:IsDelivering() ~= true
 end
 
+-- The change gate's keys: a talk is one line until what becomes of its whispers changes.
+local SENT, RECEIVED = {}, {}
+for _, kind in ipairs({ "whisper", "invite", "trade", "duel" }) do
+    SENT[kind], RECEIVED[kind] = "Contact.sent." .. kind, "Contact.received." .. kind
+end
+
+-- One debug line for a contact: kept, or why not. Never who it was with, nor a word of it: a trace is pasted into
+-- reports, and whom a player talks to is their own.
+local function trace(kind, out, why, zone)
+    NS.DebugChanged((out and SENT or RECEIVED)[kind], "Contact", why and (zone and "%s %s: not kept, %s (%s)" or "%s %s: not kept, %s") or "%s %s: kept", kind,
+        out and "sent" or "received", why, zone)
+end
+
+local UNREAD = "your own character or a name that cannot be read"
+
 local function keep(who, kind, out, knownOnly)
+    if not who then return trace(kind, out, UNREAD) end
     local zone, sub = NS.Compat.ZoneText()
-    if NS.Capture.IsExcludedFor(zone, kind, true) then return end   -- by hand: the never-record list alone
-    if NS.Capture.IsOtherSidePlayer(who) then return end
+    -- by hand: the never-record list alone
+    if NS.Capture.IsExcludedFor(zone, kind, true) then return trace(kind, out, "nobody is recorded in this zone", zone) end
+    if NS.Capture.IsOtherSidePlayer(who) then return trace(kind, out, "the other faction") end
     if NS.Store.AddContact(who, { t = NS.Groups.now(), kind = kind, out = out, zone = zone, sub = sub,
         knownOnly = knownOnly }) then
         kept = kept + 1
+        trace(kind, out)
+    else
+        trace(kind, out, knownOnly and "a typed name you have not met" or "a name that cannot be read")
     end
 end
 
@@ -71,15 +91,14 @@ local addon = NS.addon
 -- text, name, language, channel, name2, flags, zoneChannelID, channelIndex, channelBaseName, languageID, lineID, guid
 addon.OnContactWhisper = function(_, event, _, name, _, _, _, flags, _, _, _, _, _, guid)
     if deaf() then return end
-    if not NS.Compat.IsSecret(flags) and (flags == "GM" or flags == "DEV") then return end
-    local who = whoIs(name, guid)
-    if who then keep(who, "whisper", event == "CHAT_MSG_WHISPER_INFORM") end
+    local out = event == "CHAT_MSG_WHISPER_INFORM"
+    if not NS.Compat.IsSecret(flags) and (flags == "GM" or flags == "DEV") then return trace("whisper", out, "a game master") end
+    keep(whoIs(name, guid), "whisper", out)
 end
 
 -- name, isTank, isHealer, isDamage, isNativeRealm, isCrossShard, allowMultipleRoles, inviterGUID
 addon.OnContactInvited = function(_, _, name, _, _, _, _, _, _, guid)
-    local who = not deaf() and whoIs(name, guid)
-    if who then keep(who, "invite", false) end
+    if not deaf() then keep(whoIs(name, guid), "invite", false) end
 end
 
 addon.OnContactSystem = function(_, _, text)
@@ -89,13 +108,11 @@ addon.OnContactSystem = function(_, _, text)
 end
 
 addon.OnContactTrade = function()
-    local who = not deaf() and NS.Compat.TradePartner()
-    if who then keep(who, "trade", true) end
+    if not deaf() then keep(NS.Compat.TradePartner(), "trade", true) end
 end
 
 addon.OnContactDuel = function(_, _, name)
-    local who = not deaf() and whoIs(name, NS.Compat.DuelerGUID())
-    if who then keep(who, "duel", false) end
+    if not deaf() then keep(whoIs(name, NS.Compat.DuelerGUID()), "duel", false) end
 end
 
 -- After StartDuel: `target` is a unit, or the name typed; with none the client asks the target.

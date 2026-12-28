@@ -28,6 +28,11 @@ local parts = Store.__parts
 local plainText, plainNumber, changed = parts.plainText, parts.plainNumber, parts.changed
 local personFor = parts.personFor
 
+-- One debug line for what the player did to someone, never for the sample world being made.
+local function trace(...)
+    if NS.State.debug and not NS.TestData.IsBuilding() then NS.Debug("Store", ...) end
+end
+
 --- The most stars a person can have.
 Store.RATING_MAX = 5
 
@@ -39,6 +44,7 @@ function Store.SetNote(key, text)
     if not p then return end
     p.note = plainText(text)
     if p.note then p.former = nil end
+    trace("note on %s %s", key, p.note and "saved" or "cleared")   -- never its words
     changed(key)
 end
 
@@ -55,6 +61,7 @@ function Store.SetRating(key, stars)
     if not p then return false end
     p.rating = n > 0 and n or nil
     if p.rating then p.former = nil end
+    trace("%s rated %s stars", key, n)
     changed(key)
     return true
 end
@@ -70,6 +77,7 @@ function Store.SetKept(key, on)
     if not p then return false end
     p.kept = on and true or nil
     if on then p.former = nil end
+    trace("always keep %s: %s", key, on == true)
     changed(key)
     return true
 end
@@ -109,6 +117,7 @@ function Store.AddTag(key, text, tone)
     p.tags = p.tags or {}
     p.tags[#p.tags + 1] = { text = text, tone = plainText(tone) }
     p.former = nil
+    trace("a tag added to %s", key)
     changed(key)
 end
 
@@ -122,6 +131,7 @@ function Store.RemoveTag(key, i)
         p.noAuto[tag.auto] = true
     end
     table.remove(p.tags, i)
+    trace("a tag taken off %s", key)
     changed(key)
 end
 
@@ -141,6 +151,7 @@ function Store.AddRoleTag(key, token)
         if tag.auto == token or (type(tag.text) == "string" and tag.text:lower() == lower) then return false end
     end
     p.tags[#p.tags + 1] = { text = text, tone = "info", auto = token }
+    trace("role tag %s added to %s", token, key)
     changed(key)
     return true
 end

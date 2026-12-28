@@ -213,6 +213,7 @@ local function landRead(ctx)
     state.bytes = ctx.stats.bytes
     state.lastLoad = time()   -- the next stale re-read waits HT.Interval() from here
     state.lastRead = state.lastLoad - state.readStarted
+    NS.Reads.Trace(state, r.filter, "History: %s players of %s shown, %s of %s sightings", r.players, r.people, r.sightings, r.total)
 end
 
 --- How long a stale re-read waits after the last read landed: RELOAD_S, or RELOAD_SCALE times as
@@ -843,8 +844,10 @@ local function heedFight()
     if not (reading() and held()) then return end
     if state.result and state.result.filter == HV.Version(TAB).filter then
         halt()
+        NS.Debug("Reads", "History: a read is put off until after the fight")
         state.job, state.gathered, state.stale, state.lastLoad = nil, state.result.filter, true, 0
     else
+        if not state.blank then NS.Debug("Reads", "History: held by the fight, its rows are of other filters") end
         state.blank = true
     end
 end

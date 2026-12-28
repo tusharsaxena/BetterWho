@@ -129,6 +129,8 @@ function IT.Reload()
         state.lastRead = state.lastLoad - started
         state.resultSerial = state.resultSerial + 1
         state.bytes = ctx.stats.bytes
+        local r = state.result
+        NS.Reads.Trace(state, filter, "Insights: %s players, %s sightings of %s shown", r.players, r.shown, r.total)
     end)
     if not (small() and step(NS.Store.CHUNK_MS)) then resume() end
 end
@@ -565,8 +567,10 @@ local function heedFight()
     if not (state.job and NS.Reads.Held()) then return end
     if state.result and state.filter == HV.Version(TAB).filter then
         reader.Cancel()
+        NS.Debug("Reads", "Insights: a tally is put off until after the fight")
         state.job, state.computed, state.stale, state.lastLoad = nil, state.filter, true, 0
     else
+        if not state.blank then NS.Debug("Reads", "Insights: held by the fight, its figures are of other filters") end
         state.blank = true
     end
 end
