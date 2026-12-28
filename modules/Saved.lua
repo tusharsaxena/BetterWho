@@ -352,7 +352,7 @@ function S.Create(name, terms, filters)
     name = not isSecret(name) and trim(name) or ""
     if name == "" then name = table.concat(list, S.SEP) end
     local e = add(data(), name, list, filters)
-    NS.Debug("Saved", "#%s made", e.id)   -- by its number: its name is the player's own
+    if NS.State.debug and not NS.TestData.IsBuilding() then NS.Debug("Saved", "#%s made", e.id) end   -- its name is the player's own
     changed()
     return e
 end

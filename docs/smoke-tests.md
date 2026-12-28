@@ -3113,7 +3113,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Join a group, run a dungeon to its end and let its party summary open. Leave the group. Whisper somebody, be whispered, and trade with somebody.
-- **Expect:** Lines for who joined and left as counts, the run started, the dungeon entered, each boss, its completion and the summary, with what it waited for if it waited. One line for each whisper and for the trade that says kept or why not, with no name and no word of it.
+- **Expect:** Lines for who joined and left as counts, the run started, the dungeon entered, each boss, its completion and the summary, with what it waited for if it waited. One line for the first whisper each way and for the trade that says kept or why not, with no name and no word of it.
 - **Result:**
 
 **DIAG-11.**

@@ -43,10 +43,16 @@ local function deaf()
     return NS.Sim:IsActive() == true and NS.Sim:IsDelivering() ~= true
 end
 
+-- The change gate's keys: a talk is one line until what becomes of its whispers changes.
+local SENT, RECEIVED = {}, {}
+for _, kind in ipairs({ "whisper", "invite", "trade", "duel" }) do
+    SENT[kind], RECEIVED[kind] = "Contact.sent." .. kind, "Contact.received." .. kind
+end
+
 -- One debug line for a contact: kept, or why not. Never who it was with, nor a word of it: a trace is pasted into
 -- reports, and whom a player talks to is their own.
 local function trace(kind, out, why, zone)
-    NS.Debug("Contact", why and (zone and "%s %s: not kept, %s (%s)" or "%s %s: not kept, %s") or "%s %s: kept", kind,
+    NS.DebugChanged((out and SENT or RECEIVED)[kind], "Contact", why and (zone and "%s %s: not kept, %s (%s)" or "%s %s: not kept, %s") or "%s %s: kept", kind,
         out and "sent" or "received", why, zone)
 end
 

@@ -121,7 +121,7 @@ end
 function Hook.OnSlashWho(msg)
     if NS.Compat.WhoListDisabled() then return NS.Debug("Who", "typed /who ignored: the client has its Who list off") end
     if not (live() and setting("who")) then
-        NS.Debug("Who", "typed /who left to the game: %s", live() and "the setting is off" or "stood down")
+        if NS.State.debug then NS.Debug("Who", "typed /who left to the game: %s", live() and "the setting is off" or "stood down") end
         return passThrough(msg)
     end
     NS.Debug("Who", "typed /who taken over")

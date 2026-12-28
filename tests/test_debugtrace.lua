@@ -439,7 +439,6 @@ end
 -- red under: a summary that never came, with no reason in the log
 case("debugtrace_party: a run, its bosses and its summary say what happened, and why none came", function(w, NS)
     NS.InspectWhen.Reset()
-    NS.Capture.ScanGroup = function() end
     local function dungeon()
         party(w, "Zul", "Sefa")
         go(w, "Blackmaw Hold")
@@ -461,6 +460,7 @@ case("debugtrace_party: a run, its bosses and its summary say what happened, and
     log = w.log(function() go(w, nil) party(w) w.clock = w.clock + 120 w.timers(2) end)
     says(log, "[Party] out of Blackmaw Hold")
     says(log, "[Groups] 0 with you: 0 joined, 2 left")
+    assertTrue(not log:find("group of 0", 1, true), log)
     log = w.log(function() party(w, "Odo") w.clock = w.clock + 5 party(w) w.clock = w.clock + 120 w.timers(2) end)
     says(log, "[Party] no summary of Westfall: nobody was with you for 2 minutes")
     assertEqual(select(2, w.log(function() for _ = 1, 100 do NS.Groups.Sync() end end)), 0)
@@ -498,6 +498,7 @@ case("debugtrace_contacts: a contact is kept, or says why not, and never quotes 
     says(log, "[Contact] whisper received: not kept, a game master")
     says(log, "[Contact] whisper received: not kept, your own character or a name that cannot be read")
     says(log, "[Contact] whisper received: not kept, nobody is recorded in this zone (Westfall)")
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do whisper("Zul Sunforge") end end)), 1, "a talk is one line")
     assertTrue(not log:find("secret plans", 1, true) and not log:find("Contact%] [^\n]*Zul"), "neither the words nor the name")
 end)
 
@@ -674,4 +675,14 @@ case("debugtrace_report: the report says where a search, the /who hook, the read
     assertTrue(text:find("unit tooltip hook=[^\n]* unknown=%d") ~= nil, text)
     NS.SetByPath("enabled", false)
     assertTrue(report():find("who search", 1, true) == nil, "stood down it is released")
+end)
+
+-- red under: a dozen lines of notes and stars nobody gave, at each start of test mode
+case("debugtrace_sample: the sample world is one line, not one for each thing it is made of", function(w, NS)
+    local log = w.log(function() NS.ToggleTestMode() end)
+    says(log, "[Test] sample world shown")
+    assertTrue(not log:find("[Store]", 1, true) and not log:find("[Saved]", 1, true), log)
+    local key = next(NS.TestData.Root().people)
+    says(w.log(function() NS.Store.SetRating(key, 2) end), "rated 2 stars")
+    NS.ToggleTestMode()
 end)

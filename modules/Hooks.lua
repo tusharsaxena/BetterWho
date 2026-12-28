@@ -128,8 +128,10 @@ function Hooks.OnItemRef(link)
     end
     local key = NS.Store.Key(name)
     awaiting, awaitUntil = key, GetTime() + Hooks.REPLY_WINDOW
-    NS.Debug("Hooks", "shift-click %s: test mode %s, simulation %s", key, NS.IsTestMode() and "on" or "off",
-        NS.Sim and NS.Sim:IsActive() and "on" or "off")
+    if NS.State.debug then
+        NS.Debug("Hooks", "shift-click %s: test mode %s, simulation %s", key, NS.IsTestMode() and "on" or "off",
+            NS.Sim and NS.Sim:IsActive() and "on" or "off")
+    end
     Hooks.Open(key)
 end
 

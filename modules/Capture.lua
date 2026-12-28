@@ -277,6 +277,7 @@ end
 function Capture.ScanGroup()
     local units, new, deduped = NS.Compat.GroupUnits(), counters.new, counters.deduped
     for _, unit in ipairs(units) do Capture.FromUnit(unit, "group") end
+    if #units == 0 then return end
     NS.DebugChanged("Capture.group", "Capture", "group of %s others: %s recorded, %s seen here lately", #units,
         counters.new - new, counters.deduped - deduped)
 end

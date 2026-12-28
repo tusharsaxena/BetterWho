@@ -531,7 +531,7 @@ function W.Show()
     if frame then sizeOpening() end
     local f = frame or build()
     NS.FadeShow(f)
-    NS.Debug("UI", "window shown (tab=%s folded=%s)", NS.MainWindow.ActiveTab(), W.IsFolded())
+    if NS.State.debug then NS.Debug("UI", "window shown (tab=%s folded=%s)", NS.MainWindow.ActiveTab(), W.IsFolded()) end
     W.Render()
     return true
 end

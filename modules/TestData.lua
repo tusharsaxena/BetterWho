@@ -663,6 +663,12 @@ function TD.SearchMissing(rows)
     return NS.WhoQuery.PartWords({ { minLevel = lo, maxLevel = hi } }, true)
 end
 
+local building = false   -- the sample world is being made, so its notes and stars are nobody's doing
+
+--- Whether the sample world is being made now (the debug trace says nothing of what it is made of).
+--- @return boolean
+function TD.IsBuilding() return building end
+
 --- Build the sample world into a fresh scratch root stamped from `now`, and answer it. The real
 --- root is attached again before this returns.
 --- @param now number|nil
@@ -672,6 +678,7 @@ function TD.Build(now)
     local Store, scratch = NS.Store, {}
     local before = Store.Attach(scratch)
     local was = Store.Overlay(nil)
+    building = true
     local ok, err = pcall(function()
         local people, seers, dates = TD.People(), TD.Seers(), {}
         -- the sample "you" is of the player's own class, as the library's SampleYouAs has it
@@ -685,6 +692,7 @@ function TD.Build(now)
         saved(people, now, NS.Compat.MaxLevel())
         TD.__people = people
     end)
+    building = false
     Store.Overlay(was)
     Store.Attach(before)
     if not ok then error(err, 0) end
