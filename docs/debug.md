@@ -19,6 +19,7 @@ nothing new happens. With logging off no line is written and no text is built fo
 | `[Test]`, `[Sim]` | test mode on, off, refused or ended by combat; the simulator's own lines |
 | `[Who]` | a search: refused and why, started, each query sent, held for the gap, each reply with its rows and its split, a lost or late one, one that is not ours, the guild list, the end |
 | `[Capture]` | a target or an inspected player recorded, seen here lately, or left out and why, by name; a group in one line a pass; for nameplates, the mouse and `/who` rows only a reason they are left out, when it is another than last time |
+| `[Store]` | a prune over, with what it removed; a sighting deleted, a player forgotten, the history purged, the clean-up of capital nameplates counted, run or refused; the other faction's players removed |
 
 The library writes `[Cmd]`, `[Cfg]`, `[Launcher]`, `[Lifecycle]`, `[Perf]` and `[TIMING]` (how long a read of a large
 history took) itself.

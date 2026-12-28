@@ -210,3 +210,48 @@ case("debugtrace_seen_crowd: nameplates and /who rows say each reason once, a gr
     assertEqual(n, 0)
 end)
 
+-- ── what goes from the history (DC-6, DC-7) ──────────────────────────────────────────────────
+
+-- `names` seen at `w.clock`, one sighting each.
+local function seen(w, names)
+    for _, name in ipairs(names) do
+        w.NS.Store.Record({ name = name .. " Sunforge", guid = "Player-1-" .. name, level = 60, zone = "Westfall", source = "target",
+            t = T0 + w.clock })
+    end
+end
+
+-- red under: "my history got smaller" with no line for the prune
+case("debugtrace_prune: a prune says once what it removed and what is left, and an idle one repeats nothing", function(w, NS)
+    seen(w, { "Zul", "Bram" })
+    NS.Store.SetNote(w.key("Bram"), "a word")
+    local late = T0 + 86400 * 4000
+    local log, n = w.log(function() NS.Store.Prune(late, 1000) end)
+    says(log, "[Store] prune over: 1 people and 2 sightings removed, 1 people left")
+    assertEqual(n, 1)
+    says(w.log(function() NS.Store.Prune(late, 1000) end), "[Store] prune over: 0 people and 0 sightings removed, 1 people left")
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do NS.Store.Prune(late, 1000) end end)), 0)
+    w.silent(function() NS.Store.Prune(late, 1000) end)
+end)
+
+case("debugtrace_deleted: a sighting, a player and the history each say that they went, and a refusal why it did not", function(w, NS)
+    local Store = NS.Store
+    local function play()
+        seen(w, { "Zul", "Bram" })
+        Store.DeleteSighting(w.key("Zul"), T0 + w.clock)
+        Store.Forget(w.key("Zul"))
+        Store.SetNote(w.key("Bram"), "a word")
+        NS.PageRows.Purge()
+    end
+    w.silent(play)
+    local log = w.log(play)
+    says(log, "[Store] one sighting of Zul Sunforge deleted")
+    says(log, "[Store] forgot Zul Sunforge")
+    says(log, "[Store] history purged, everyone=false: 1 people kept")
+    NS.ToggleTestMode()
+    says(w.log(function() NS.PageRows.Purge() end), "[Store] purge refused: test mode or a simulation is on")
+    says(w.log(function() NS.StoreClean.Run() end), "[Store] clean-up refused: ")
+    NS.ToggleTestMode()
+    says(w.log(function() NS.StoreClean.Count() end), "[Store] clean-up counted: 0 sightings, 0 players")
+    says(w.log(function() NS.StoreClean.Run() end), "[Store] clean-up removed: 0 sightings, 0 players")
+end)
+

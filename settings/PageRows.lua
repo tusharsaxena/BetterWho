@@ -394,6 +394,7 @@ StaticPopupDialogs.BETTERWHO_PURGE = {
 local function refusedInPreview()
     local simOn = NS.Sim and NS.Sim:IsActive()
     if not (simOn or NS.IsTestMode()) then return false end
+    NS.Debug("Store", "purge refused: test mode or a simulation is on")
     NS.Print(L["Purge history… is off while test mode or a simulation is on."])
     return true
 end

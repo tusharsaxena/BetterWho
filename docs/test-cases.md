@@ -1321,7 +1321,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_debugtrace.lua (7)
+### test_debugtrace.lua (9)
 
 - debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
 - debugtrace_who_refused: each search that does not start says why
@@ -1330,6 +1330,8 @@ Total.
 - debugtrace_who_guild: one's own guild says that the list was asked for and how it ended
 - debugtrace_seen_target: a target is named, recorded or not and why, and the same one again is silent
 - debugtrace_seen_crowd: nameplates and /who rows say each reason once, a group one line a pass
+- debugtrace_prune: a prune says once what it removed and what is left, and an idle one repeats nothing
+- debugtrace_deleted: a sighting, a player and the history each say that they went, and a refusal why it did not
 
 ### test_disabled.lua (28)
 
@@ -1568,7 +1570,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
-| test_debugtrace.lua | 7 |
+| test_debugtrace.lua | 9 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1583,4 +1585,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1245** |
+| **Total** | **1247** |
