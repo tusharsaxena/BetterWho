@@ -249,8 +249,7 @@ function NS.ExportWindow(peek)
         -- the export flow's one line (debug-logging-§8): which data set and format, how big; never the text
         onExport  = function(info)
             if NS.Debug then
-                NS.Debug("UI", "export %s: data set=%s, %d chars", tostring(info.format),
-                    tostring(info.dataset), info.chars or 0)
+                NS.Debug("UI", "export %s: data set=%s, %d chars", info.format, info.dataset, info.chars or 0)
             end
         end,
         debug     = function(tag, message) if NS.Debug then NS.Debug(tag, message) end end,

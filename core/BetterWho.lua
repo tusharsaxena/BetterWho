@@ -46,7 +46,7 @@ function addon:OnSharedFeatureEvent(event, ...)
     for _, method in ipairs(sharedHandlers[event] or {}) do
         local ok, err = pcall(self[method], self, event, ...)
         if not ok then
-            NS.Debug("Init", "%s: %s raised: %s", tostring(event), tostring(method), NS.SafeToString(err))
+            NS.Debug("Init", "%s: %s raised: %s", event, method, err)
             if first == nil then first = err end
         end
     end
@@ -61,7 +61,7 @@ local function runAll(list)
     for i, fn in ipairs(list) do
         local ok, err = pcall(fn)
         if not ok then
-            NS.Debug("Init", "step %d raised: %s", i, NS.SafeToString(err))
+            NS.Debug("Init", "step %d raised: %s", i, err)
             if first == nil then first = err end
         end
     end

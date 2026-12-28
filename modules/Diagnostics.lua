@@ -23,6 +23,17 @@ local function settings(out)
         function(row) return row.default end, nil, { always = { "enabled", "skin.source", "skin.skin" } })
 end
 
+-- The /who search, the typed /who and the reads of the history.
+local function searching(out)
+    local w, h = NS.WhoRunner.State(), NS.WhoHook.State()
+    out:add(TAG, "who search running=%s people=%s sent=%s of %s stopped=%s floor=%s", w.running, w.found, w.i, w.n, w.stopped,
+        w.floorHit)
+    out:add(TAG, "typed /who taken=%s, the client's list held=%s, chat filter=%s", h.wrapped, h.guarded, h.filter)
+    local r = NS.HistoryTab.Result()
+    out:add(TAG, "reads held by a fight=%s History=%s of %s players loading=%s", NS.Reads.Held(), r and r.players or 0,
+        r and r.people or 0, NS.HistoryTab.Loading())
+end
+
 local function state(out)
     if NS.IsStoodDown() then out:add(TAG, "stood down: runtime state released") return end
     out:add(TAG, "window shown=%s testMode=%s locked=%s minimized=%s", NS.Window.IsShown(), NS.IsTestMode(),
@@ -47,7 +58,8 @@ local function state(out)
     out:add(TAG, "boss kills in the last statistics=%s of %s", s.bosses, s.listed)
     out:add(TAG, "talents ranks=%s layouts=%s", i.ranks, layouts)
     local tip = NS.UnitTip.Counters()
-    out:add(TAG, "unit tooltip hook=%s drawn=%s secret=%s", tip.hook, tip.drawn, tip.refused)
+    out:add(TAG, "unit tooltip hook=%s drawn=%s secret=%s unknown=%s", tip.hook, tip.drawn, tip.refused, tip.unknown)
+    searching(out)
 end
 
 local function skin(out)

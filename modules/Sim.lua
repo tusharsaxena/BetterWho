@@ -125,7 +125,7 @@ function Host.Deliver(event, ...)
         if type(fn) == "function" then
             n = n + 1
             local ok, err = pcall(fn, addon, event, ...)
-            if not ok then NS.Debug("Sim", "%s: %s raised: %s", tostring(event), tostring(method), NS.SafeToString(err)) end
+            if not ok then NS.Debug("Sim", "%s: %s raised: %s", event, method, err) end
         end
     end
     return n

@@ -61,12 +61,12 @@ local block = TB and TB.NewBlock({ name = addonName .. ".Unit", owner = addonNam
 
 local hook = "none"        -- "postcall", "script" or "none"
 local scripted = false     -- the script hook is in place (it cannot be taken out)
-local counters = { drawn = 0, refused = 0 }
+local counters = { drawn = 0, refused = 0, unknown = 0 }
 
 --- How the tooltip is hooked, the blocks drawn and the tooltips whose player was secret, since load.
 --- @return table { hook, drawn, refused }
 function UnitTip.Counters()
-    return { hook = hook, drawn = counters.drawn, refused = counters.refused }
+    return { hook = hook, drawn = counters.drawn, refused = counters.refused, unknown = counters.unknown }
 end
 
 -- ── the lines ────────────────────────────────────────────────────────────────────────────────
@@ -500,7 +500,10 @@ local BARE = { gap = false }
 
 local function draw(tip, data, cfg)
     local key, p = personOf(tip, data)
-    if not key then return false end
+    if not key then
+        counters.unknown = counters.unknown + 1
+        return false
+    end
     local entry = keptOf(key, p, cfg)
     local rows, full = rowsOf(entry)
     if not rows then return false end
@@ -521,6 +524,9 @@ local function switchedOn(cfg)
     return cfg.enabled and (cfg.combat or not NS.Compat.InCombatLockdown())
 end
 
+-- One debug line for hovers with no block, when the reason is another than last time. Answers false for them.
+local function noBlock(why, what) NS.DebugChanged("UnitTip.none", "Tooltip", "no block: %s%s", why, what) return false end
+
 --- Add the block to the unit tooltip `tip`, whose player is `data`'s GUID or else the tooltip's unit, or to one that
 --- has it the lines it lacks. Answers whether anything was added.
 --- @param tip table
@@ -529,8 +535,8 @@ end
 function UnitTip.OnUnit(tip, data)
     if not block or NS.IsStoodDown() or not TB.Writable(tip) then return false end
     local cfg = config()
-    if not switchedOn(cfg) then return false end
-    if cfg.modifier ~= "none" and not NS.Compat.ModifierDown(cfg.modifier) then return false end
+    if not switchedOn(cfg) then return noBlock("switched off", cfg.enabled and " in a fight" or "") end
+    if cfg.modifier ~= "none" and not NS.Compat.ModifierDown(cfg.modifier) then return noBlock("it waits for its key: ", cfg.modifier) end
     return block:Guard(draw, tip, data, cfg)
 end
 

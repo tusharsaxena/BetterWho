@@ -545,3 +545,133 @@ case("debugtrace_ways_in: a look-up, a shift-click and a card's button say what 
     w.silent(function() NS.Hooks.LookUpTarget() NS.Hooks.OnItemRef(link) NS.Card.Run("whisper", w.key("Zul")) end)
 end)
 
+-- ── what the player changes (DC-10, DC-11, DC-12) ────────────────────────────────────────────
+
+case("debugtrace_settings: a list that is set is written out, not as a table's address", function(w, NS)
+    says(w.log(function() NS.SetByPath("capture.zones", { "Westfall", "Durotar" }) end), "[Set] capture.zones = Westfall, Durotar")
+    says(w.log(function() NS.SetByPath("capture.zones", {}) end), "[Set] capture.zones = none")
+    w.silent(function() NS.SetByPath("capture.zones", { "Westfall" }) end)
+end)
+
+case("debugtrace_words: stars, tags, notes and the mark say what was done, never the player's own words", function(w, NS)
+    seen(w, { "Zul" })
+    local Store, key = NS.Store, w.key("Zul")
+    local function play()
+        Store.SetRating(key, 4)
+        Store.SetRating(key, 0)
+        Store.AddTag(key, "ninja looter", "bad")
+        Store.RemoveTag(key, 1)
+        Store.SetNote(key, "private words")
+        Store.SetNote(key, "")
+        Store.SetKept(key, true)
+        Store.SetKept(key, false)
+        Store.AddRoleTag(key, "TANK")
+        Store.RemoveTag(key, 1)
+    end
+    w.silent(play)
+    seen(w, { "Bram" })
+    key = w.key("Bram")
+    local log = w.log(play)
+    for _, line in ipairs({ "Bram Sunforge rated 4 stars", "Bram Sunforge rated 0 stars", "a tag added to Bram Sunforge",
+        "a tag taken off Bram Sunforge", "note on Bram Sunforge saved", "note on Bram Sunforge cleared",
+        "always keep Bram Sunforge: true", "always keep Bram Sunforge: false", "role tag TANK added to Bram Sunforge" }) do
+        says(log, "[Store] " .. line)
+    end
+    assertTrue(not log:find("private", 1, true) and not log:find("ninja", 1, true), log)
+end)
+
+case("debugtrace_saved: a saved search made, changed, run and deleted, and a run not compared says why", function(w, NS)
+    who(w)
+    w.serve(4)
+    local Saved, id = NS.Saved, nil
+    local log = w.log(function()
+        id = Saved.Create("My secret plan", "n-Al").id
+        Saved.Rename(id, "Another")
+        Saved.Edit(id, "n-Bo")
+        Saved.Run(id)
+        w.reply()
+        Saved.Run(id)
+        NS.WhoRunner.Stop()
+        Saved.Delete(id)
+    end)
+    for _, line in ipairs({ "#%d made", "#%d renamed", "#%d edited, its last run forgotten", "#%d runs", "run of #%d: 4 found, partial=false",
+        "run of #%d not kept: stopped", "#%d deleted" }) do says(log, "[Saved] " .. line:format(id)) end
+    assertTrue(not log:find("secret plan", 1, true), log)
+    NS.SetByPath("enabled", false)
+    says(w.log(function() Saved.Run(id) end), "[Saved] #" .. id .. " not run: no such search")
+    local other = Saved.List()[1].id
+    says(w.log(function() Saved.Run(other) end), "[Saved] #" .. other .. " not run: stood down")
+    w.silent(function() Saved.Run(other) end)
+end)
+
+-- ── the tooltip, and every line's cost (DC-3, DC-23) ─────────────────────────────────────────
+
+case("debugtrace_tooltip: a block that is not drawn says why, once for all the hovers", function(w, NS)
+    local tip = w.m.GameTooltip
+    NS.SetByPath("tooltip.enabled", true)
+    local function hover() for _ = 1, 100 do NS.UnitTip.OnUnit(tip, { guid = "Player-1-Nobody" }) end end
+    local before = NS.UnitTip.Counters().unknown
+    hover()
+    assertEqual(NS.UnitTip.Counters().unknown, before + 100)
+    NS.SetByPath("tooltip.modifier", "alt")
+    local log, n = w.log(hover)
+    says(log, "[Tooltip] no block: it waits for its key: alt")
+    assertEqual(n, 1)
+    NS.SetByPath("tooltip.enabled", false)
+    says(w.log(hover), "[Tooltip] no block: switched off")
+    NS.SetByPath("tooltip.enabled", true)
+    NS.SetByPath("tooltip.combat", false)
+    w.combat = true
+    says(w.log(hover), "[Tooltip] no block: switched off in a fight")
+    w.silent(hover)
+end)
+
+-- red under: tostring, SafeToString, a format or a join in the arguments of a debug call, which run with logging off
+test("debugtrace_costs: no debug call builds a text on its way to a console that is off", function()
+    local bad = {}
+    local pipe = assert(io.popen("ls core/*.lua settings/*.lua modules/*.lua"))
+    for path in pipe:lines() do
+        local fh = assert(io.open(path, "rb"))
+        local src, at, lines = fh:read("*a"):gsub("\r", ""), 1, {}
+        fh:close()
+        for line in (src .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
+        while true do
+            local s, e = src:find("NS%.Debug%a*%b()", at)
+            if not s then break end
+            local call = src:sub(s, e):gsub('"[^"]*"', '""')
+            local n = select(2, src:sub(1, s):gsub("\n", "")) + 1
+            local guarded = false
+            for i = math.max(1, n - 3), n do guarded = guarded or lines[i]:find("State%.debug") ~= nil end
+            local builds = call:find("tostring%(") or call:find("SafeToString%(") or call:find("[fF]ormat%(")
+                or call:find("concat%(") or call:gsub("%.%.%.", ""):find("..", 1, true)
+            if builds and not guarded then bad[#bad + 1] = path .. ":" .. n end
+            at = e + 1
+        end
+    end
+    pipe:close()
+    assertEqual(table.concat(bad, " "), "")
+end)
+
+-- ── the report (DC-21) ───────────────────────────────────────────────────────────────────────
+
+case("debugtrace_report: the report says where a search, the /who hook, the reads and the tooltip stand", function(w, NS)
+    who(w)
+    w.serve(3)
+    NS.WhoRunner.Start("n-Al")
+    w.reply()
+    seen(w, { "Zul" })
+    NS.MainWindow.Open("history")
+    w.timers(3)
+    local function report()
+        local out = {}
+        for i, line in ipairs(NS.DebugLog:BuildDiagnostics().lines) do out[i] = type(line) == "table" and table.concat(line, " ") or line end
+        return (table.concat(out, "\n"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+    end
+    local text = report()
+    says(text, "who search running=false people=3 sent=1 of 1 stopped=false floor=false")
+    says(text, "typed /who taken=false, the client's list held=false")
+    says(text, "reads held by a fight=false History=4 of 4 players loading=false")
+    assertTrue(text:find("unit tooltip hook=[^\n]* unknown=%d") ~= nil, text)
+    NS.SetByPath("enabled", false)
+    assertTrue(report():find("who search", 1, true) == nil, "stood down it is released")
+end)

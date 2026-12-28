@@ -105,11 +105,6 @@ local function typed(msg)
     return type(msg) == "string" and not NS.Compat.IsSecret(msg) and msg:match("^%s*(.-)%s*$") or ""
 end
 
---- For the diagnostics report: { taken (whether the typed /who is Better Who's), held (Blizzard's list is off its
---- event), quiet (the chat's /who lines are filtered) }.
---- @return table
-function Hook.State() return { taken = wrapper ~= nil, held = guarded ~= nil, quiet = filterOn } end
-
 -- The line to the game as Blizzard's /who would send it, with no Blizzard Lua run (see the header).
 local function passThrough(msg)
     local text = typed(msg)

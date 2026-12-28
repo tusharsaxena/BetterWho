@@ -92,6 +92,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
 | `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
 | `test_disabled` | slash-commands-§7's ten steps |
+| `test_debugtrace` | what the debug trace says of each flow, that a repeat is silent, and that logging off writes and builds nothing |
 | `test_diagnostics` | this addon's report sections |
 | `test_docs` | the doc set's checkable claims: the message bus page, the Documentation map, the hub's spill threshold, the smoke file's shape, the README's shape and tests badge |
 
