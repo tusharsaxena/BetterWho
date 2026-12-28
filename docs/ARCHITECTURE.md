@@ -221,9 +221,9 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`, `docs/test-sim/<date>/`,
-`docs/settings-rework/<date>/`, `docs/superpowers/` and `docs/investigations/`. Today:
+`docs/settings-rework/<date>/`, `docs/debug-coverage/<date>/`, `docs/superpowers/` and `docs/investigations/`. Today:
 `docs/automated-tests/<run>/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`,
-`docs/perf-analysis/` and `docs/superpowers/`.
+`docs/perf-analysis/`, `docs/debug-coverage/` and `docs/superpowers/`.
 
 ## Documented deviations
 
