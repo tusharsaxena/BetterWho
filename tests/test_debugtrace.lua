@@ -340,3 +340,84 @@ case("debugtrace_fight: both edges of a fight say whether the reads wait, and a 
     NS.Reads.FitsOneStep = real
 end)
 
+-- ── the inspects (DC-2, DC-13, DC-14, DC-24) ─────────────────────────────────────────────────
+
+-- The client's answer to the inspect of `name`, read to its end.
+local function answered(w, name)
+    w.fire("INSPECT_READY", "Player-1-" .. name)
+    w.fire("INSPECT_HONOR_UPDATE")
+    w.timers(8)
+    w.clock = w.clock + 5
+end
+
+local HELM = "|cffa335ee|Hitem:16963::::::::60:::::|h[Helm]|h|r"
+
+-- red under: one line for each of the tries a read took, and none for the request
+case("debugtrace_inspect: a request, its send and the end of its read are one line each", function(w, NS)
+    w.m.SetAchievementComparisonUnit = nil
+    local function play()
+        w.units.target = w.person("Zul", { items = { [1] = HELM } })
+        NS.Inspect.Request("target", true)
+        w.timers()
+        answered(w, "Zul")
+    end
+    w.silent(play)
+    local log = w.log(play)
+    says(log, "[Inspect] asked for by hand: Zul Sunforge")
+    says(log, "[Inspect] sent for Zul Sunforge (by hand)")
+    says(log, "[Inspect] read Zul Sunforge: stored, 1 tries, 0 slots pending")
+    assertEqual(select(2, log:gsub("%[Inspect%]", "")), 3)
+    log = w.log(function() NS.Inspect.Request("target", true) w.timers() w.timers() end)
+    says(log, "[Inspect] no reply for Zul Sunforge")
+end)
+
+case("debugtrace_inspect_refused: what was not asked for, or waits, says why", function(w, NS)
+    w.m.SetAchievementComparisonUnit = nil
+    w.units.target = w.person("Bram", { faction = "Alliance" })
+    says(w.log(function() NS.Inspect.Request("target", true) end), "[Inspect] not asked for by hand: the other faction")
+    w.units.target = nil
+    says(w.log(function() NS.Inspect.Request("target", true) end), "[Inspect] not asked for by hand: no other player there")
+    w.units.target = w.person("Zul", { items = { [1] = HELM } })
+    NS.Inspect.Request("target", true)
+    w.timers()
+    answered(w, "Zul")
+    says(w.log(function() w.fire("PLAYER_TARGET_CHANGED") end), "[Inspect] target Zul Sunforge not inspected by itself: fresh")
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do w.fire("PLAYER_TARGET_CHANGED") end end)), 0)
+    -- Blizzard's own window holds the queue, looked at every second
+    local real = NS.Compat.IsInspectFrameShown
+    NS.Compat.IsInspectFrameShown = function() return true end
+    w.units.target = w.person("Sefa")
+    local log = w.log(function() NS.Inspect.Request("target", true) w.timers(20) end)
+    says(log, "[Inspect] 1 waiting: the client's own inspect window is open")
+    assertEqual(select(2, log:gsub("waiting", "")), 1, "said once, not each second")
+    NS.Compat.IsInspectFrameShown = real
+    w.units.target = nil
+    says(w.log(function() w.timers() end), "[Inspect] dropped Player-1-Sefa: gone")
+end)
+
+-- red under: `tostring` on the way to a line that logging off never writes (unsafe)
+case("debugtrace_statistics: statistics that do not come say why", function(w, NS)
+    local Compat, S = NS.Compat, NS.InspectStats
+    Compat.HasStatistics = function() return true end
+    Compat.StartComparison = function() return true end
+    w.units.target = w.person("Zul")
+    local function ask() w.clock = w.clock + 60 S.After("Player-1-Zul", "target", true) w.timers() end
+    says(w.log(function() ask() w.timers() end), "[Inspect] statistics of Player-1-Zul: no reply")
+    says(w.log(function() ask() S.OnComparison("set") end), "[Inspect] statistics of Player-1-Zul lost, asked again later: another comparison")
+    S.Reset()
+    says(w.log(function()
+        ask()
+        w.combat = true
+        w.fire("INSPECT_ACHIEVEMENT_READY", "Player-1-Zul")
+        w.combat = false
+    end), "[Inspect] statistics of Player-1-Zul lost, asked again later: a fight")
+    S.Reset()
+    says(w.log(function() ask() w.units.target = nil w.fire("INSPECT_ACHIEVEMENT_READY", "Player-1-Zul") end),
+        "[Inspect] statistics of Player-1-Zul lost: gone before the read ended")
+    says(w.log(ask), "[Inspect] statistics of Player-1-Zul dropped: gone, or waited too long")
+    w.units.target = w.person("Zul")
+    Compat.StartComparison = function() return false end
+    says(w.log(ask), "[Inspect] statistics of Player-1-Zul not asked for: the client takes no comparison now")
+    w.silent(ask)
+end)
+

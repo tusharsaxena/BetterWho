@@ -149,6 +149,14 @@ local counters = { requested = 0, sent = 0, stored = 0, timeouts = 0, nearby = 0
 
 local addon = NS.addon
 
+-- What the debug lines say of a request not taken, by Request's answer.
+local REFUSED = { otherside = "the other faction", off = "a switch is off", combat = "a fight", forgotten = "forgotten",
+    fresh = "fresh", unrecorded = "a stranger where targets are not recorded" }
+local windowHolds = false   -- the trace said that Blizzard's inspect window holds the queue
+
+-- How a debug line names the player `guid`: as the store does, else by the GUID.
+local function nameOf(guid) return (NS.Store.LastInspect(guid)) or guid end
+
 local function cancel(name)
     local h = timers[name]
     if h then addon:CancelTimer(h) end
@@ -204,7 +212,7 @@ function Inspect.Reset()
     if inFlight then endFlight() end
     for name in pairs(timers) do cancel(name) end
     queue, seq, lastNotifyAt = {}, 0, nil
-    nearby, current, owed, misses, forgotten = {}, nil, {}, {}, {}
+    nearby, current, owed, misses, forgotten, windowHolds = {}, nil, {}, {}, {}, false
     if NS.InspectWhen then NS.InspectWhen.Reset() end
 end
 
@@ -383,8 +391,14 @@ local function store(rd, who)
         ids = rd.ids, spec = rd.spec, talents = rd.talents, trees = rd.trees, ranks = rd.ranks, pvp = rd.pvp,
         nearby = rd.nearby })
     if key and not rd.stored then noteStored(rd) end
-    NS.Debug(TAG, "read %s (try %d): %s, %d slots pending", tostring(key or rd.guid), rd.tries,
-        key and (guest and "shown" or "stored") or "nothing to store", countSlots(rd.slots, "pending"))
+end
+
+-- The one line of a read, once it is over; `who` is nil when no unit holds its player any more.
+local function traceRead(rd, who)
+    if not NS.State.debug then return end
+    local outcome = rd.stored and (rd.guest and "shown, not kept" or "stored") or "nothing to store"
+    NS.Debug(TAG, "read %s: %s%s, %s tries, %s slots pending", nameOf(rd.guid), outcome, who and "" or ", then out of sight",
+        rd.tries + 1, countSlots(rd.slots, "pending"))
 end
 
 -- Read `unit` (which holds the read's GUID) and store what is better than before.
@@ -422,7 +436,7 @@ local function onTimeout()
     timers.ready = nil
     if not inFlight then return end
     counters.timeouts = counters.timeouts + 1
-    NS.Debug(TAG, "no reply for %s", tostring(inFlight.guid))
+    if NS.State.debug then NS.Debug(TAG, "no reply for %s", nameOf(inFlight.guid)) end
     endFlight()
     schedulePump(0)
 end
@@ -456,6 +470,19 @@ local function send(job, unit)
         error(err, 0)
     end
     timers.ready = addon:ScheduleTimer(onTimeout, Inspect.READY_TIMEOUT)
+    windowHolds = false
+    if NS.State.debug then
+        NS.Debug(TAG, "sent for %s (%s)", nameOf(job.guid), job.manual and "by hand" or job.nearby and "nearby" or "automatic")
+    end
+end
+
+-- Blizzard's own inspect window holds the queue: one line, however long it is looked at.
+local function waitForWindow()
+    if not windowHolds then
+        windowHolds = true
+        NS.Debug(TAG, "%s waiting: the client's own inspect window is open", #queue)
+    end
+    schedulePump(Inspect.RECHECK)
 end
 
 -- The first job whose player can be inspected now, with its unit; the jobs before it that cannot
@@ -465,7 +492,7 @@ local function pick()
         local job = table.remove(queue, 1)
         local unit = unitFor(job.guid, job.unit)
         if unit and Inspect.InReach(unit) then return job, unit end
-        NS.Debug(TAG, "dropped %s: %s", tostring(job.guid), unit and "cannot inspect now" or "gone")
+        if NS.State.debug then NS.Debug(TAG, "dropped %s: %s", nameOf(job.guid), unit and "cannot inspect now" or "gone") end
     end
     return nil
 end
@@ -477,7 +504,7 @@ end
 function Inspect.Pump()
     if NS.IsStoodDown() or inFlight or parked() then return end
     if #queue == 0 then return armNearby() end
-    if NS.Compat.IsInspectFrameShown() then return schedulePump(Inspect.RECHECK) end
+    if NS.Compat.IsInspectFrameShown() then return waitForWindow() end
     local wait = lastNotifyAt and (lastNotifyAt + Inspect.SPACING - Inspect.now()) or 0
     if wait > 0 then return schedulePump(wait) end
     local job, unit = pick()
@@ -644,6 +671,13 @@ function Inspect.Refusal(who, unit)
     return NS.Capture.IsOtherSide(unit, who.faction) and "otherside" or autoRefusal(who)
 end
 
+--- One debug line on a target `who` whom nothing asks for by itself, and why; none for the same again.
+--- @param who table
+--- @param why string|nil Refusal's answer; nil: out of reach, and looked for again
+function Inspect.TraceTarget(who, why)
+    NS.DebugChanged("Inspect.target", TAG, "target %s not inspected by itself: %s", who.name, why and REFUSED[why] or "out of reach")
+end
+
 --- Whether the player `guid` is queued or in flight already, for more than the nearby pass.
 --- @param guid string
 --- @return boolean
@@ -710,12 +744,16 @@ end
 --- @return string|nil
 function Inspect.Request(unit, manual)
     local who, why = askable(unit)
-    if not who then return why end
+    if not who then
+        if manual then NS.Debug(TAG, "not asked for by hand: %s", REFUSED[why] or "no other player there") end
+        return why
+    end
     local guid = who.guid
     counters.requested = counters.requested + 1
     local mine = inFlight and inFlight.guid == guid and not inFlight.dropped
     if manual then
         forgotten[guid] = nil
+        if NS.State.debug then NS.Debug(TAG, "asked for by hand: %s", nameOf(guid)) end
     else
         local refusal = autoRefusal(who)
         -- the flight's own first read is what makes its player fresh
@@ -728,7 +766,8 @@ function Inspect.Request(unit, manual)
         inFlight.nearby, inFlight.manual = nil, inFlight.manual or manual
         return "queued"
     end
-    if enqueue(guid, unit, manual) then schedulePump(0) end
+    if enqueue(guid, unit, manual) then schedulePump(0)
+    else NS.DebugChanged("Inspect.full", TAG, "automatic requests left out: %s are waiting already", #queue) end
     return "queued"
 end
 
@@ -828,6 +867,7 @@ step = function(rd)
         end
         if holdForHonor(rd) then return end
     end
+    traceRead(rd, who)
     if rd.flight and inFlight == rd.flight then
         rd.flight.partial = countSlots(rd.slots, "pending") > 0
         endFlight()
