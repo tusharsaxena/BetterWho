@@ -121,10 +121,11 @@ end
 NS.RegisterSchemaRows(masterRows)
 
 -- ---------------------------------------------------------------------------------------------
--- The Window tab (options-ui-§24: after Master controls, before Skin and Keybindings): the library's three fade rows over `general.*` (defaults/Profile.lua), the sliders
--- disabled while the fade is off. Declared here, so the tab sits where its group is declared.
+-- The Window tab (options-ui-§24: after Master controls, before Skin and Keybindings): the library's
+-- fade rows over `general.*` (defaults/Profile.lua), the sliders disabled while the fade is off, and Tool
+-- window scale (LibKa0s#167), whose own onChange resizes the library's open windows. Declared here, so the tab sits where its group is declared.
 -- ---------------------------------------------------------------------------------------------
-NS.RegisterSchemaRows(H.FadeRows({ base = "general" }))
+NS.RegisterSchemaRows(H.FadeRows({ base = "general", toolScale = true }))
 
 -- ---------------------------------------------------------------------------------------------
 -- The skin choice: stored rows the Skin tab writes through NS.WriteSkinChoice (skipRender: the

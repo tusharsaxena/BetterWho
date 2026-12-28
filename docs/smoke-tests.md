@@ -24,7 +24,7 @@ theme, and a retired number is never reused.
 | GLD-1..10 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
-| PANEL-1..3 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings |
+| PANEL-1..5 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says |
 | SETTINGS-1..33 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..21 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
 | SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
@@ -1463,6 +1463,20 @@ theme, and a retired number is never reused.
 - **Do:** Drag the window and the full card somewhere, change *Scale*, then press Reset all settings and accept.
 - **Expect:** Every General setting is back to its default and both windows, closed and reopened, are in the center; the minimap button is untouched.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**PANEL-4.**
+
+- **Client:** WoW Forever
+- **Do:** General > Window: set *Tool window scale* to 1.5 with the debug console open (`/bwho debug`). Open the copy window (the console's **Copy**), the simulation panel (`/bwho sim`), the perf panel (`/bwho perf`), the skin picker (`/bwho skin`) and, from the History tab, the export dialog. Fold the console. Set the row back to 1.
+- **Expect:** The console grows around its own center. All the others are larger, and each opens where it did before. The Better Who window and the full card do not change size. The folded console's title bar stays put. At 1 every open one returns to its size. (RV-BW, LibKa0s#167)
+- **Result:**
+
+**PANEL-5.**
+
+- **Client:** WoW Forever
+- **Do:** Hover three rows the library composes: Master controls > *Scale* and *Opacity*, and Window > *Fade-in duration*.
+- **Expect:** Each tooltip gives the default once ("Default: 1.", "Default: 100%." and "Default: 0.2 seconds."), and before any "Needs ..." line. (RV-BW, LibKa0s#168)
+- **Result:**
 
 ## Feature pages
 

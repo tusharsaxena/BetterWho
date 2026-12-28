@@ -13,6 +13,7 @@ module owns is written by the owner named below.
 | `alpha` | `1` | the Opacity slider |
 | `locked` | `false` | the Lock frame row, the lock mark, `/bwho lock` and `/bwho unlock`, the launcher |
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
+| `general.toolScale` | `1` | the Window tab's *Tool window scale* (0.5 to 2), read by the library for the size of its own windows (LibKa0s#167) |
 | `window.minimized` | `false` | the minimize mark (`modules/Window.lua`) |
 | `window.tab` | `"search"` | the window's active tab, one of `NS.MainWindow.TABS`: a tab click and `NS.MainWindow.Open(tab)` (`modules/MainWindow.lua`, its only writer); an unknown value reads as Search |
 | `search.sort`, `search.desc`, `search.groupBy` | `"name"`, `false`, `"none"` | the Search tab's column headers and its Group by menu (`modules/SearchTab.lua`, the only writer of these three): the sort column (one of `NS.SearchTab.COLUMNS`' keys), its direction, and the grouping (none, guild, zone or class); an unknown value reads as the default |

@@ -17,11 +17,13 @@ Total.
 - clients: the client is read in core/Compat.lua alone (clients-§3)
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 
-### test_schema.lua (7)
+### test_schema.lua (9)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
 - schema: the Master controls come first, General visibility omitted, Test mode present
+- window tab: Tool window scale is the fourth row, 0.5 to 2, default 1
+- window tab: a new Tool window scale reaches the open debug console at once
 - schema: a write through the seam lands in the profile and reaches its reaction
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
@@ -1453,12 +1455,13 @@ Total.
 - layoutcap self-test: a census that states nothing is told apart from one that states none
 - layoutcap self-test: the exempt set takes folders as well as paths
 
-### test_lizard_sighted.lua (8)
+### test_lizard_sighted.lua (9)
 
 - lizard sighted: every hazard lizard loses a function over is neutralized
 - lizard sighted: fields, strings, comments and look-alike names come through unchanged
 - lizard sighted: a method definition is rewritten to its dot form with self
 - lizard sighted: no line is added or removed, CRLF included
+- lizard sighted: a multi-line loop header keeps its line count
 - lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
 - lizard sighted: listedCounts reads the per-file table, once per file
 - lizard sighted: parity names every file whose counts differ, and only those
@@ -1525,7 +1528,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 6 |
-| test_schema.lua | 7 |
+| test_schema.lua | 9 |
 | test_settings.lua | 34 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
@@ -1599,11 +1602,11 @@ Total.
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
 | test_layout_cap.lua | 13 |
-| test_lizard_sighted.lua | 8 |
+| test_lizard_sighted.lua | 9 |
 | test_skin_values.lua | 3 |
 | test_skin_switch.lua | 30 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1268** |
+| **Total** | **1271** |
