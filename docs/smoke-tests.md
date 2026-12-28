@@ -40,7 +40,7 @@ theme, and a retired number is never reused.
 | HOOKS-1..7 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..25 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
-| DIAG-1..4 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
+| DIAG-1..5 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
 ## Before you start
@@ -3072,6 +3072,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Run a `/who` from the Search tab that passes the 50 cap, press **Continue** once and **Stop**. Type `/who` with a name, then search for nothing. Look somebody up in Blizzard's own Who list.
 - **Expect:** The console has a line for each search started, each query sent, each reply with its rows and its split, the end, and the reason for the one that did not start. The typed `/who` says that it was taken over. The reply to Blizzard's list is "no search of ours".
+- **Result:**
+
+**DIAG-5.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`, then `/bwho debug` to see the console. Walk through a crowded capital for a minute, target three players of your own faction and one of the other, and target one of them again.
+- **Expect:** Each target has one line that names them and says whether they were recorded, and the same target again has none. The crowd adds no line per nameplate: at most one for each reason players are left out.
 - **Result:**
 
 ## Degraded

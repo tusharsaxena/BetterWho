@@ -158,3 +158,55 @@ case("debugtrace_who_guild: one's own guild says that the list was asked for and
         "[Who] guild list: 1 people (all)")
 end)
 
+-- ── who was seen (DC-5) ──────────────────────────────────────────────────────────────────────
+
+-- red under: "I met them and they are not in my history" with no reason in the log
+case("debugtrace_seen_target: a target is named, recorded or not and why, and the same one again is silent", function(w, NS)
+    local function target(u)
+        w.units.target = u
+        return w.log(function() w.fire("PLAYER_TARGET_CHANGED") end)
+    end
+    local real = NS.Inspect.Request
+    NS.Inspect.Request = function() end
+    says(target(w.person("Zul")), "[Capture] target Zul Sunforge recorded")
+    says(target(w.person("Zul")), "[Capture] target Zul Sunforge seen here lately")
+    local _, n = w.log(function() for _ = 1, 100 do w.fire("PLAYER_TARGET_CHANGED") end end)
+    assertEqual(n, 0, "nothing changed")
+    says(target(w.person("Bram", { faction = "Alliance" })), "[Capture] target Bram Sunforge not recorded: the other faction")
+    says(target(nil), "[Capture] target not recorded: no other player there, or their name cannot be read")
+    NS.SetByPath("capture.zones", { "Westfall" })
+    says(target(w.person("Zul")), "[Capture] target Zul Sunforge not recorded: nobody is recorded in this zone (Westfall)")
+    NS.SetByPath("capture.world", false)
+    says(target(w.person("Zul")), "[Capture] target not recorded: recording is off")
+    w.silent(function() w.fire("PLAYER_TARGET_CHANGED") end)
+    NS.Inspect.Request = real
+end)
+
+-- red under: a line for each nameplate of a crowd
+case("debugtrace_seen_crowd: nameplates and /who rows say each reason once, a group one line a pass", function(w, NS)
+    NS.SetByPath("capture.inspectNearby", false)
+    local function crowd()
+        for i = 1, 20 do
+            w.units["nameplate" .. i] = w.person("Pl" .. string.char(96 + i), { faction = i > 10 and "Alliance" or "Horde" })
+            w.fire("NAME_PLATE_UNIT_ADDED", "nameplate" .. i)
+        end
+    end
+    local log, n = w.log(crowd)
+    says(log, "[Capture] nameplate not recorded: the other faction")
+    assertEqual(n, 1, "one line for forty plates, not one each")
+    n = select(2, w.log(function() for _ = 1, 100 do crowd() end end))
+    assertEqual(n, 0)
+    NS.SetByPath("capture.who", false)
+    log, n = w.log(function() for _ = 1, 50 do NS.Capture.FromWho({ name = "Zul Sunforge", zone = "Durotar" }) end end)
+    says(log, "[Capture] who not recorded: recording is off")
+    assertEqual(n, 1)
+    NS.InspectWhen.Reset()
+    w.units.party1, w.units.party2 = w.person("Sefa"), w.person("Odo")
+    w.ctx.inGroup, w.ctx.groupSize = true, 3
+    log = w.log(NS.Capture.ScanGroup)
+    says(log, "[Capture] group of 2 others: 2 recorded, 0 seen here lately")
+    says(w.log(NS.Capture.ScanGroup), "[Capture] group of 2 others: 0 recorded, 2 seen here lately")
+    n = select(2, w.log(function() for _ = 1, 100 do NS.Capture.ScanGroup() end end))
+    assertEqual(n, 0)
+end)
+

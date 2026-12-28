@@ -72,8 +72,40 @@ function Capture.ResetCounters()
     for k in pairs(counters) do counters[k] = 0 end
 end
 
-local function outcome(result)
+-- What the debug trace says of a player left out, by outcome.
+local LEFT_OUT = {
+    off = "recording is off", otherside = "the other faction",
+    skipped = "no other player there, or their name cannot be read", excluded = "nobody is recorded in this zone",
+}
+-- The change gate's keys. A target and an inspect are named, so each has one line that follows them; the crowds
+-- (nameplates, the mouse, a group, /who) say a reason when it is another than last time, and never name anyone.
+local NAMED = { target = "Capture.target", inspect = "Capture.inspect" }
+local KEYS = {}
+for _, source in ipairs({ "nameplate", "mouseover", "group", "who" }) do
+    KEYS[source] = {}
+    for result in pairs(LEFT_OUT) do KEYS[source][result] = "Capture." .. source .. "." .. result end
+end
+
+local function traceNamed(result, source, name, zone)
+    local why = LEFT_OUT[result]
+    if not why then
+        NS.DebugChanged(NAMED[source], "Capture", "%s %s %s", source, name, result == "new" and "recorded" or "seen here lately")
+    elseif name then
+        NS.DebugChanged(NAMED[source], "Capture", zone and "%s %s not recorded: %s (%s)" or "%s %s not recorded: %s", source, name, why, zone)
+    else
+        NS.DebugChanged(NAMED[source], "Capture", "%s not recorded: %s", source, why)
+    end
+end
+
+-- Count `result` and answer it; the trace says it of `name` where one is given, in `zone` for a zone left out.
+local function outcome(result, source, name, zone)
     counters[result] = (counters[result] or 0) + 1
+    if NAMED[source] then
+        traceNamed(result, source, name, zone)
+    elseif LEFT_OUT[result] then
+        NS.DebugChanged(KEYS[source][result], "Capture", zone and "%s not recorded: %s (%s)" or "%s not recorded: %s", source,
+            LEFT_OUT[result], zone)
+    end
     return result
 end
 
@@ -186,14 +218,14 @@ end
 --- @return string
 function Capture.FromWho(info)
     counters.seen = counters.seen + 1
-    if NS.IsStoodDown() or setting("who") == false then return outcome("off") end
-    if type(info) ~= "table" or info.name == nil then return outcome("skipped") end
-    if Capture.IsExcludedFor(info.zone, "who") then return outcome("excluded") end
+    if NS.IsStoodDown() or setting("who") == false then return outcome("off", "who") end
+    if type(info) ~= "table" or info.name == nil then return outcome("skipped", "who") end
+    if Capture.IsExcludedFor(info.zone, "who") then return outcome("excluded", "who") end
     return outcome(NS.Store.Record{
         name = info.name, realm = info.realm, level = info.level, guild = info.guild, race = info.race,
         class = info.classToken, sex = info.sex, zone = info.zone, source = "who", t = Capture.now(),
         by = NS.Compat.CharacterKey(),
-    })
+    }, "who")
 end
 
 local lastZone   -- the player's zone as the last unit in sight was read
@@ -223,27 +255,30 @@ local RATED = { target = true, group = true, inspect = true }
 --- @return string
 function Capture.FromUnit(unit, source, byHand)
     counters.seen = counters.seen + 1
-    if NS.IsStoodDown() or setting("world") == false then return outcome("off") end
+    if NS.IsStoodDown() or setting("world") == false then return outcome("off", source) end
     local u = NS.Compat.UnitPlayer(unit)
-    if not (u and u.visible) then return outcome("skipped") end
+    if not (u and u.visible) then return outcome("skipped", source) end
     lastOther = Capture.IsOtherSide(unit, u.faction) and u.guid or nil
-    if lastOther then return outcome("otherside") end
+    if lastOther then return outcome("otherside", source, u.name) end
     local t = Capture.now()
     if source == "nameplate" then NS.Store.PlateUp(unit, u.guid, t) end
     local zone, subzone = NS.Compat.ZoneText()
     lastZone = zone
-    if Capture.IsExcludedFor(zone, source, byHand) then return outcome("excluded") end
+    if Capture.IsExcludedFor(zone, source, byHand) then return outcome("excluded", source, u.name, zone) end
     return outcome(NS.Store.Record{
         name = u.name, realm = u.realm, guid = u.guid, level = u.level, guild = u.guild, race = u.race,
         class = u.class, sex = u.sex, title = u.title, guildRank = u.guildRank, faction = u.faction,
         mplus = RATED[source] and NS.Compat.MythicPlusRating(unit) or nil,
         zone = zone, subzone = subzone, source = source, t = t, by = NS.Compat.CharacterKey(),
-    })
+    }, source, u.name)
 end
 
 --- One pass over the group's members (source "group").
 function Capture.ScanGroup()
-    for _, unit in ipairs(NS.Compat.GroupUnits()) do Capture.FromUnit(unit, "group") end
+    local units, new, deduped = NS.Compat.GroupUnits(), counters.new, counters.deduped
+    for _, unit in ipairs(units) do Capture.FromUnit(unit, "group") end
+    NS.DebugChanged("Capture.group", "Capture", "group of %s others: %s recorded, %s seen here lately", #units,
+        counters.new - new, counters.deduped - deduped)
 end
 
 -- The unit holding `guid` among the ones an inspect starts from: target, focus, mouseover, the group.
