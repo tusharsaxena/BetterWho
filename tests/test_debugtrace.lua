@@ -293,3 +293,50 @@ case("debugtrace_down: what is asked for while the addon is off says why nothing
     w.silent(function() NS.Window.Toggle() end)
 end)
 
+-- ── the reads of the history (DC-9, DC-19) ───────────────────────────────────────────────────
+
+-- red under: an empty tab with no line for what its read found
+case("debugtrace_reads: each tab says what its read found, once for its filters, and a timed re-read adds nothing", function(w, NS)
+    seen(w, { "Zul", "Bram" })
+    local function open(tab) NS.MainWindow.Open(tab) w.timers(3) end
+    w.silent(function() open("history") end)
+    local log = w.log(function()
+        NS.HistoryTab.Set("search", "Zul")
+        w.timers(3)
+        open("insights")
+        open("guilds")
+    end)
+    says(log, "[Reads] History: 1 players of 2 shown, 1 of 2 sightings")
+    says(log, "[Reads] Insights: 2 players, 2 sightings of 2 shown")
+    says(log, "[Reads] Guilds: 0 players in a guild")
+    NS.MainWindow.Open("history")
+    log = w.log(function() for _ = 1, 100 do NS.HistoryTab.Reload() w.timers(3) end end)
+    assertTrue(log:find("[Reads]", 1, true) == nil, log)
+end)
+
+case("debugtrace_fight: both edges of a fight say whether the reads wait, and a read held says so once", function(w, NS)
+    seen(w, { "Zul", "Bram" })
+    NS.MainWindow.Open("history")
+    w.timers(3)
+    local real = NS.Reads.FitsOneStep
+    local function edge(on)
+        w.combat = on
+        w.fire(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+    end
+    says(w.log(function() edge(true) end), "[Combat] entered: large reads held=false")
+    says(w.log(function() edge(false) end), "[Combat] left: large reads held=false")
+    NS.Reads.FitsOneStep = function() return false end
+    says(w.log(function() edge(true) end), "[Combat] entered: large reads held=true")
+    local log = w.log(function()
+        NS.HistoryTab.Set("search", "Zul")
+        for _ = 1, 20 do NS.Window.Render() end
+        NS.MainWindow.SelectTab("insights")
+        NS.InsightsTab.Set("search", "Zul")
+    end)
+    says(log, "[Reads] History: held by the fight, its rows are of other filters")
+    assertEqual(select(2, log:gsub("History: held", "")), 1)
+    says(log, "[Reads] Insights: held by the fight, its figures are of other filters")
+    w.silent(function() edge(false) edge(true) end)
+    NS.Reads.FitsOneStep = real
+end)
+

@@ -1321,7 +1321,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_debugtrace.lua (11)
+### test_debugtrace.lua (13)
 
 - debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
 - debugtrace_who_refused: each search that does not start says why
@@ -1334,6 +1334,8 @@ Total.
 - debugtrace_deleted: a sighting, a player and the history each say that they went, and a refusal why it did not
 - debugtrace_views: the window, a tab, a card and a window over it each say that they opened
 - debugtrace_down: what is asked for while the addon is off says why nothing came
+- debugtrace_reads: each tab says what its read found, once for its filters, and a timed re-read adds nothing
+- debugtrace_fight: both edges of a fight say whether the reads wait, and a read held says so once
 
 ### test_disabled.lua (28)
 
@@ -1572,7 +1574,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
-| test_debugtrace.lua | 11 |
+| test_debugtrace.lua | 13 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1587,4 +1589,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1249** |
+| **Total** | **1251** |

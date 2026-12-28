@@ -22,6 +22,8 @@ nothing new happens. With logging off no line is written and no text is built fo
 | `[Store]` | a prune over, with what it removed; a sighting deleted, a player forgotten, the history purged, the clean-up of capital nameplates counted, run or refused; the other faction's players removed |
 | `[UI]` | the window shown or closed, a tab changed, a card, a full card, a window over them or the search builder opened, or not and why; an export |
 | `[State]` | something asked for while the addon is off, and what holds it off |
+| `[Reads]` | what a tab's read of the history found, once for each set of filters; one that a fight holds |
+| `[Combat]` | both edges of a fight, and whether large reads wait for its end |
 
 The library writes `[Cmd]`, `[Cfg]`, `[Launcher]`, `[Lifecycle]`, `[Perf]` and `[TIMING]` (how long a read of a large
 history took) itself.

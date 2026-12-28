@@ -40,7 +40,7 @@ theme, and a retired number is never reused.
 | HOOKS-1..7 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..25 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
-| DIAG-1..6 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
+| DIAG-1..8 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
 ## Before you start
@@ -3086,6 +3086,20 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Forget a player from their card, delete one sighting in the History tab, and press *Purge history…* under Data while test mode is on. Stay logged in until the clean-up after login has run.
 - **Expect:** One line for the player, one for the sighting, one that says why the purge was refused, and one "prune over" with how many players and sightings it removed.
+- **Result:**
+
+**DIAG-7.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. Open the window, go through its tabs, open a card, its full card and See gear, and close the window. Then `/bwho disable` and click the minimap button.
+- **Expect:** One line for each of these, with the tab's or the player's name, and "window closed" at the end. After the disable a line says that the click was refused while disabled.
+- **Result:**
+
+**DIAG-8.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. Open the History tab and filter it by a name, go into a fight with the window open, change the filter, and leave the fight.
+- **Expect:** One line with how many players and sightings the filter found, one as the fight starts and one as it ends. With a large history the first says that large reads are held, and one line says that the read waits. Nothing is repeated while the window stays open.
 - **Result:**
 
 ## Degraded

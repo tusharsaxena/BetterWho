@@ -42,6 +42,14 @@ function R.FitsOneStep(n) return (n or 0) <= NS.Store.CHUNK_PEOPLE end
 --- @return boolean
 function R.Held() return fight and not R.FitsOneStep((NS.Store.RosterStats())) end
 
+--- One debug line for a read that landed, the first for its filters (`stamp`): the timed re-reads behind an open
+--- view say nothing. `state` is the tab's own, which keeps the filters told of.
+function R.Trace(state, stamp, ...)
+    if not NS.State.debug or state.told == stamp then return end
+    state.told = stamp
+    NS.Debug("Reads", ...)
+end
+
 --- What a pane with no rows yet says: that it reads, or in a fight that it waits (`paused`, the tab's words).
 --- @param paused string|nil
 --- @return string
@@ -133,6 +141,7 @@ end
 local function setFight(on)
     if fight == on then return end
     fight = on
+    if NS.State.debug then NS.Debug("Combat", "%s: large reads held=%s", on and "entered" or "left", R.Held()) end
     if NS.Window.IsShown() then NS.Window.Render() end
 end
 
