@@ -734,6 +734,13 @@ local function askable(unit)
     return who
 end
 
+-- One debug line for a request by hand: for `who`, or refused for `why`.
+local function traceByHand(who, why)
+    if not NS.State.debug then return end
+    if who then NS.Debug(TAG, "asked for by hand: %s", nameOf(who.guid))
+    else NS.Debug(TAG, "not asked for by hand: %s", REFUSED[why] or "no other player there") end
+end
+
 --- Ask for `unit`'s inspect. `manual` (the card, a unit menu) ignores the switches and the TTL and
 --- jumps the auto queue; one already in flight for a nearby player becomes this request's. Answers "queued" (queued, already queued or in flight), or for an auto
 --- request, "otherside" (the other faction's player, by hand too), "off" (a switch), "combat", "forgotten" (FORGOTTEN MEANWHILE), "fresh" (inspected inside TTL seconds, or
@@ -744,16 +751,13 @@ end
 --- @return string|nil
 function Inspect.Request(unit, manual)
     local who, why = askable(unit)
-    if not who then
-        if manual then NS.Debug(TAG, "not asked for by hand: %s", REFUSED[why] or "no other player there") end
-        return why
-    end
+    if manual then traceByHand(who, why) end
+    if not who then return why end
     local guid = who.guid
     counters.requested = counters.requested + 1
     local mine = inFlight and inFlight.guid == guid and not inFlight.dropped
     if manual then
         forgotten[guid] = nil
-        if NS.State.debug then NS.Debug(TAG, "asked for by hand: %s", nameOf(guid)) end
     else
         local refusal = autoRefusal(who)
         -- the flight's own first read is what makes its player fresh
