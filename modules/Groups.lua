@@ -93,6 +93,21 @@ local function reconcile(Store, current)
     end
 end
 
+-- One debug line for a pass over the group that saw someone come or go, or that could not tell (`why`).
+local function trace(before, now, why)
+    if not NS.State.debug then return end
+    if why then return NS.DebugChanged("Groups.pass", "Groups", "%s", why) end
+    local n, joined, left = 0, 0, 0
+    for key in pairs(now) do
+        n = n + 1
+        if not before[key] then joined = joined + 1 end
+    end
+    for key in pairs(before) do
+        if not now[key] then left = left + 1 end
+    end
+    if joined + left > 0 then NS.Debug("Groups", "%s with you: %s joined, %s left", n, joined, left) end
+end
+
 --- One roster pass: open an entry for each member not already open, close each one who left (all of
 --- them when the player is alone), and on a session's first pass close the saved open entries of
 --- members no longer here at their stamp. Answers false for a stood-down addon, else true.
@@ -103,16 +118,21 @@ function Groups.Sync()
     local current, held = rosterPass(Store, t)
     -- in a group whose roster the client has not loaded yet (login, a zone change): no member
     -- answered, so nobody is closed; the roster event that follows makes the real pass
-    if next(current) == nil and NS.Compat.IsInGroup() then return true end
+    if next(current) == nil and NS.Compat.IsInGroup() then
+        trace(nil, nil, "the client has not loaded the group yet, nobody is closed")
+        return true
+    end
     if held then
         for key in pairs(open) do current[key] = true end
         open = current
+        trace(nil, nil, "a member still loads, nobody is closed")
         return true
     end
     reconcile(Store, current)
     for key in pairs(open) do
         if not current[key] then Store.CloseGroup(key, t) end
     end
+    trace(open, current)
     open = current
     NS.bus:SendMessage(NS.MSG.GROUP_SYNCED)
     return true
@@ -173,8 +193,9 @@ end
 addon.OnGroupsWorld = function()
     if not Groups.Sync() then return end
     local instance, difficulty = NS.Compat.InstanceInfo()
+    local zone, sub = NS.Compat.ZoneText()
+    NS.Debug("Groups", "now in %s", instance or zone)
     if not instance then return end
-    local _, sub = NS.Compat.ZoneText()
     for key in pairs(open) do NS.Store.GroupPlace(key, instance, difficulty, sub) end
 end
 

@@ -65,6 +65,7 @@ NS.PartyRun = NS.PartyRun or {}
 local PR = NS.PartyRun
 local Store, home = NS.Store, NS.Store.__parts.home
 local addon = NS.addon
+local TAG = "Party"
 
 PR.RETURN = 60    -- seconds outside that are a way out
 PR.SETTLE = 3     -- seconds alone that are the group's end
@@ -103,6 +104,7 @@ local function arm(secs) addon:ScheduleTimer(PR.Settle, secs + 1) end
 -- ── the run ─────────────────────────────────────────────────────────────────────────────────
 
 local function newRun(t, kind, map, place)
+    NS.Debug(TAG, "run started: %s, %s", kind, place)
     return { start = t, kind = kind, map = map, place = place, entered = t, visit = 1, bosses = {}, members = {},
         done = kind == "battleground" or nil }
 end
@@ -117,8 +119,10 @@ local function queue(s, new)
     if s.pending then PR.Deliver() end
     if s.pending and not switchedOn(new.kind) then
         counters.skipped = counters.skipped + 1
+        NS.Debug(TAG, "no summary of %s: switched off for a %s, and another waits", new.place, new.kind)
         return
     end
+    NS.Debug(TAG, "a summary of %s is due: %s people", new.place, #new.members)
     s.pending = new
 end
 
@@ -135,7 +139,10 @@ local function ask(s, run, t)
     local again, waits = run.asked, s.pending
     run.asked = true
     if #list == 0 then
-        if not again then counters.skipped = counters.skipped + 1 end
+        if not again then
+            counters.skipped = counters.skipped + 1
+            NS.Debug(TAG, "no summary of %s: nobody was with you for %s minutes", run.place, least / 60)
+        end
     elseif again and waits and waits.start == run.start and waits.kind == run.kind then
         waits.stop = t
         for _, m in ipairs(list) do waits.members[#waits.members + 1] = m end
@@ -186,6 +193,7 @@ end
 local function leave(run, t)
     if run.out then return end
     run.out, run.since = t, t
+    NS.Debug(TAG, "out of %s", run.place)
     if run.done then arm(PR.RETURN) end
 end
 
@@ -193,12 +201,16 @@ end
 local function enter(s, t, kind, map, place)
     local run = s.run
     if sameInstance(run, kind, map, place) then
-        if run.out then run.out, run.visit, run.entered = nil, run.visit + 1, t end
+        if run.out then
+            run.out, run.visit, run.entered = nil, run.visit + 1, t
+            NS.Debug(TAG, "back in %s", place)
+        end
     elseif run.done or run.asked then
         nextRun(s, t, kind, map, place)
     else
         run.kind, run.map, run.place, run.out = kind, map, place, nil
         run.entered, run.visit, run.bosses = t, 1, {}
+        NS.Debug(TAG, "in %s (%s)", place, kind)
     end
 end
 
@@ -390,20 +402,31 @@ local function roleOf(m)
         or PR.TreeRole(p.class, NS.Compat.ForClient({ "forever" }) and ins.trees or nil)
 end
 
-local function held()
+-- What holds an ask, in the debug line's words, or nil.
+local function holder()
     local C = NS.Compat
-    return NS.IsStoodDown() or NS.IsTestMode() or C.InCombatLockdown() or C.PlayerDead()
+    return NS.IsStoodDown() and "stood down" or NS.IsTestMode() and "test mode" or C.InCombatLockdown() and "a fight"
+        or C.PlayerDead() and "you are dead" or nil
 end
+
+-- One line for what became of the ask: what it waits for once, however often the clocks are read.
+local function traceAsk(...) NS.DebugChanged("Party.ask", TAG, ...) end
 
 -- The run to show for the ask `p`: its members who are still known. Nil when the settings do not want it, or
 -- nobody is left.
 local function wanted(p)
-    if not switchedOn(p.kind) then return nil end
+    if not switchedOn(p.kind) then
+        traceAsk("no summary of %s: switched off for a %s", p.place, p.kind)
+        return nil
+    end
     local members, people = {}, home().people
     for _, m in ipairs(p.members) do
         if people[m.key] then members[#members + 1] = m end
     end
-    if #members == 0 then return nil end
+    if #members == 0 then
+        traceAsk("no summary of %s: nobody of it is known any more", p.place)
+        return nil
+    end
     p.members = members
     return p
 end
@@ -421,7 +444,12 @@ end
 function PR.Deliver()
     tidy()
     local s = saved()
-    if not (s and s.pending) or held() then return false end
+    if not (s and s.pending) then return false end
+    local why = holder()
+    if why then
+        traceAsk("a summary waits: %s", why)
+        return false
+    end
     local run = wanted(s.pending)
     s.pending = nil
     tidy()
@@ -432,6 +460,7 @@ function PR.Deliver()
     if NS.db.profile.party.roleTags then tagRoles(run) end
     counters.asked = counters.asked + 1
     last[home()] = run
+    traceAsk("summary of %s asked for: %s people", run.place, #run.members)
     NS.PartySummary.Ask(run)
     return true
 end
@@ -499,6 +528,7 @@ addon.OnPartyComplete = function()
         run = s.run
     end
     run.completed = run.visit
+    NS.Debug(TAG, "complete: %s", run.place)
     if run.asked then return end
     readRoles(run)
     ask(s, run, PR.now())
@@ -516,6 +546,7 @@ local function bossDied(id)
         run = s.run
     end
     run.done = true
+    if not id or run.bosses[id] ~= run.visit then NS.Debug(TAG, "boss %s down in %s", id or "(unreadable)", run.place) end
     if id then run.bosses[id] = run.visit end
 end
 

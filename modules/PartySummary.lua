@@ -432,12 +432,16 @@ function PS.Open(run)
         return true
     end
     local list = listed(run)
-    if #list == 0 then return false end
+    if #list == 0 then
+        NS.DebugChanged("Party.open", "Party", "summary not opened: nobody of it is known")
+        return false
+    end
     if toast then toast:Clear() end
     if run == waiting then waiting = nil end
     local f = frame or build()
     settle()
     shownRun, items = run, list
+    NS.Debug("Party", "summary opened: %s people", #list)
     f:SetScale(NS.GetSetting("scale") or 1)
     paint()
     if f.list then f.list:SetOffset(0) end
@@ -470,6 +474,7 @@ local function show(run)
     local shell = NS.db.profile.party.show == "notice" and notice()
     if not shell then return PS.Open(run) end
     if #listed(run) == 0 then return false end
+    NS.Debug("Party", "summary shown as a notice")
     shell:Show(run)
     return true
 end
@@ -493,6 +498,7 @@ end
 function PS.Ask(run)
     if NS.IsStoodDown() then return false end
     if not busy() then return show(run) end
+    NS.Debug("Party", "summary waits: another is on show")
     waiting, look = run, look or NS.addon:ScheduleTimer(openWaiting, WAIT)
 end
 
@@ -500,6 +506,7 @@ end
 function PS.Reopen()
     local run
     if NS.IsTestMode() then run = NS.TestData.PartyRun() else run = NS.PartyRun.Last() end
+    if not run then NS.Debug("Party", "no summary to open again") end
     if not (run and PS.Open(run)) then
         NS.Print(L["No party summary yet: one opens when a group you were in ends."])
     end

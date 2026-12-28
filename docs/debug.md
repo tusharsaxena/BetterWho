@@ -25,6 +25,9 @@ nothing new happens. With logging off no line is written and no text is built fo
 | `[Reads]` | what a tab's read of the history found, once for each set of filters; one that a fight holds |
 | `[Combat]` | both edges of a fight, and whether large reads wait for its end |
 | `[Inspect]` | an inspect asked for by hand or not, sent and for whom, held by the client's own inspect window, dropped, unanswered, and one line once its read is over; a target not inspected by itself; the statistics behind an inspect, stored, lost, dropped or unanswered |
+| `[Groups]` | who is with you, as a count with how many joined and left; the place after a loading screen; a pass that could not tell |
+| `[Party]` | a run started, entered, left and complete, its bosses, and its summary: due, held by what, asked for, shown, or not and why |
+| `[Contact]` | a whisper, an invite, a trade or a duel kept, or not and why. Never with whom, nor a word of it |
 
 The library writes `[Cmd]`, `[Cfg]`, `[Launcher]`, `[Lifecycle]`, `[Perf]` and `[TIMING]` (how long a read of a large
 history took) itself.

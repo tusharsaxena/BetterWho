@@ -421,3 +421,83 @@ case("debugtrace_statistics: statistics that do not come say why", function(w, N
     w.silent(ask)
 end)
 
+-- ── the group, its summary and the contacts (DC-15, DC-16, DC-17) ────────────────────────────
+
+-- The player's party: `names` in party1.. order; and a loading screen into an instance, or out of one (nil).
+local function party(w, ...)
+    local names = { ... }
+    for i = 1, 4 do w.units["party" .. i] = names[i] and w.person(names[i]) or nil end
+    w.ctx.inGroup, w.ctx.inRaid, w.ctx.groupSize = #names > 0, false, #names > 0 and #names + 1 or 0
+    w.fire("GROUP_ROSTER_UPDATE")
+    w.timers()
+end
+local function go(w, name)
+    w.ctx.inInstance, w.ctx.instanceType, w.ctx.instanceName, w.ctx.instanceMapID = name ~= nil, name and "party" or "none", name, name and 36
+    w.fire("PLAYER_ENTERING_WORLD", false, false)
+end
+
+-- red under: a summary that never came, with no reason in the log
+case("debugtrace_party: a run, its bosses and its summary say what happened, and why none came", function(w, NS)
+    NS.InspectWhen.Reset()
+    NS.Capture.ScanGroup = function() end
+    local function dungeon()
+        party(w, "Zul", "Sefa")
+        go(w, "Blackmaw Hold")
+        w.clock = w.clock + 1800
+        w.fire("ENCOUNTER_END", 5, "A boss", 1, 5, 1)
+        w.fire("LFG_COMPLETION_REWARD")
+    end
+    local log = w.log(dungeon)
+    says(log, "[Groups] 2 with you: 2 joined, 0 left")
+    says(log, "[Party] run started: world, Westfall")
+    says(log, "[Groups] now in Blackmaw Hold")
+    says(log, "[Party] in Blackmaw Hold (dungeon)")
+    says(log, "[Party] boss 5 down in Blackmaw Hold")
+    says(log, "[Party] complete: Blackmaw Hold")
+    says(log, "[Party] a summary of Blackmaw Hold is due: 2 people")
+    says(log, "[Party] summary of Blackmaw Hold asked for: 2 people")
+    says(log, "[Party] summary opened: 2 people")
+    NS.PartySummary.Hide()
+    log = w.log(function() go(w, nil) party(w) w.clock = w.clock + 120 w.timers(2) end)
+    says(log, "[Party] out of Blackmaw Hold")
+    says(log, "[Groups] 0 with you: 0 joined, 2 left")
+    log = w.log(function() party(w, "Odo") w.clock = w.clock + 5 party(w) w.clock = w.clock + 120 w.timers(2) end)
+    says(log, "[Party] no summary of Westfall: nobody was with you for 2 minutes")
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do NS.Groups.Sync() end end)), 0)
+    w.silent(dungeon)
+end)
+
+case("debugtrace_party_waits: a summary that waits says for what, once, and one with nothing to show why", function(w, NS)
+    NS.Capture.ScanGroup = function() end
+    says(w.log(function() NS.PartySummary.Reopen() end), "[Party] no summary to open again")
+    party(w, "Zul", "Sefa")
+    go(w, "Blackmaw Hold")
+    w.clock, w.combat = w.clock + 1800, true
+    says(w.log(function() w.fire("LFG_COMPLETION_REWARD") end), "[Party] a summary waits: a fight")
+    assertEqual(select(2, w.log(function() for _ = 1, 50 do NS.PartyRun.Deliver() end end)), 0)
+    w.combat = false
+    NS.db.profile.party.dungeon = false
+    says(w.log(function() NS.PartyRun.Deliver() end), "[Party] no summary of Blackmaw Hold: switched off for a dungeon")
+    says(w.log(function() NS.PartySummary.Open({ start = 1, stop = 2, kind = "dungeon", members = {} }) end),
+        "[Party] summary not opened: nobody of it is known")
+end)
+
+case("debugtrace_contacts: a contact is kept, or says why not, and never quotes a word of it", function(w, NS)
+    local function whisper(name, flags) w.fire("CHAT_MSG_WHISPER", "secret plans", name, "", "", name, flags or "", 0, 0, "", 0, 1, "", 0) end
+    local function play()
+        whisper("Zul Sunforge")
+        whisper("Sam", "GM")
+        whisper("")
+        NS.SetByPath("capture.zones", { "Westfall" })
+        whisper("Zul Sunforge")
+        NS.SetByPath("capture.zones", {})
+    end
+    w.silent(play)
+    local log = w.log(play)
+    says(log, "[Contact] whisper received: kept")
+    says(log, "[Contact] whisper received: not kept, a game master")
+    says(log, "[Contact] whisper received: not kept, your own character or a name that cannot be read")
+    says(log, "[Contact] whisper received: not kept, nobody is recorded in this zone (Westfall)")
+    assertTrue(not log:find("secret plans", 1, true) and not log:find("Contact%] [^\n]*Zul"), "neither the words nor the name")
+end)
+
