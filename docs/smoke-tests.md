@@ -14,7 +14,7 @@ theme, and a retired number is never reused.
 |---|---|---|---|
 | INSTALL-1..6 | Install | WoW Forever | Not listed on Retail, a load on WoW Forever, the first-run skin picker, the upgrade of an older history |
 | SLASH-1..3 | Slash | WoW Forever | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
-| WINDOW-1..18 | Window | WoW Forever | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
+| WINDOW-1..19 | Window | WoW Forever | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
 | WAYS-1..3 | Ways in | WoW Forever | Every way into Better Who opens it |
 | SEARCH-1..23 | Search tab | WoW Forever | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | WoW Forever | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
@@ -242,6 +242,13 @@ theme, and a retired number is never reused.
 - **Do:** With a large history, /reload and open History, Insights and Guilds in turn, then click No guild and a very big guild. Repeat with the window at its smallest size.
 - **Expect:** "Reading your sightings..." shows near the top of the list, the figures or the right pane, wrapped inside it, and goes when the rows show. It never overlaps rows or the "Pick a guild" words.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**WINDOW-19.**
+
+- **Client:** WoW Forever
+- **Do:** Target yourself and press *Look up your target*. Close the card, use Forget player on yourself and press it again. Press it once more in a fight.
+- **Expect:** Your own card opens each time, with no chat line. After Forget player your gear and talents are back on it a moment later. In the fight the card opens and the new read waits for its end.
+- **Result:**
 
 ## Ways in
 

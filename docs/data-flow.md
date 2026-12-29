@@ -381,7 +381,7 @@ inspectable unit it also calls `NS.Inspect.Request(unit, true)`. On Retail each 
 applicant row (`hooks.applicant`) carries a look-up button. Each of them asks about a real player, so it ends
 test mode, or stops a running simulation, before the popup opens (`Hooks.Open`; confirmed by the owner,
 2026-12-26). On a unit, the menu entry and the *Look up your target* key (`Hooks.LookUpTarget`) also record a
-sighting (`NS.Capture.FromUnit`).
+sighting (`NS.Capture.FromUnit`). With yourself targeted the key opens your own card and reads you again (`NS.Self.Rescan`).
 
 ## The prune
 

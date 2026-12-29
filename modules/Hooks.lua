@@ -173,11 +173,22 @@ local function lookUp(person, unit)
     if NS.Compat.CanInspect(unit) then NS.Inspect.Request(unit, true) end
 end
 
---- Look the target up, or say why not: stood down, or no other player targeted.
+-- Open the card of the player's own character and read it again (modules/Self.lua).
+local function lookUpSelf()
+    local own = NS.Self.Key()
+    if not own then return end
+    NS.Debug("Hooks", "look up your own character")
+    Hooks.Open(own)
+    NS.Self.Rescan()
+end
+
+--- Look the target up, the player's own character too, or say why not: stood down, or no player targeted.
 function Hooks.LookUpTarget()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return end
     endSimulation()
+    local guid = NS.Compat.UnitGUID("target")
+    if guid and guid == NS.Compat.UnitGUID("player") then return lookUpSelf() end
     local person, unit = menuPerson({ unit = "target" })
     if not person then
         NS.Debug("Hooks", "look up the target: no other player targeted")

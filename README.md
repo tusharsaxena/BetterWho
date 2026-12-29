@@ -71,7 +71,7 @@ WoW Forever only. A Retail version is planned for later.
 Type `/who` the way you always have. With Better Who on, the results open in its window instead of
 the game's Who list and the chat. You can also open it with `/bwho show`, a key bound to **Toggle
 Better Who window**, or the minimap button's menu. A second key, **Look up your target**, opens the card of the
-player you have targeted. `/betterwho` works everywhere `/bwho` does, and so
+player you have targeted, or your own when you target yourself. `/betterwho` works everywhere `/bwho` does, and so
 does `/bw`, unless another addon already has it. BigWigs does, so most raiders will be typing `/bwho`.
 If you open the game's own Who list by hand, Better Who docks beside it.
 
