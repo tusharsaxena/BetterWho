@@ -77,7 +77,8 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | Check | Kind (budget) | Retail / WoW Forever | What it is |
 |---|---|---|---|
 | `nameplate_burst_capital_new` | frame (16) | 10.2-11.5 / 13.4-13.9 ms | 300 new players' nameplates in one frame in a capital |
-| `nameplate_burst_capital_deduped` | frame (16) | 10.0-11.2 / 8.5-14.5 ms | the same 300 again, every one inside the cooldown |
+| `nameplate_burst_capital_deduped` | frame (16) | 10.0-11.2 / 8.5-14.5 ms | the same 300 again in the same second, every one inside the cooldown |
+| `nameplate_burst_capital_later` | frame (16) | WoW Forever 9.9-10.8 ms (2026-12-29) | the same 300 a second later: none stored, each last seen moved and told |
 | `nameplate_burst_nearby` | frame (16) | 2.0-2.2 ms (2026-12-26) | the inspect's row for 300 nameplates: each noted for a nearby inspect, the oldest note pushed out |
 | `nameplate_event` | step (5) | 0.2 ms | one nameplate (the event budget) |
 | `walker_snapshot`, `peoplewalker_snapshot`, `statswalker_snapshot` | step (5) | under 0.03 ms | making a walk: the roster, no copy (below) |

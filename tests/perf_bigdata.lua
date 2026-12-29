@@ -15,7 +15,8 @@
 --
 -- THE SCENARIOS (the plan's names; each prints its budget: lines):
 --   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
---                            frame (16 ms), new then deduped; plus one event alone (5 ms). *In capital
+--                            frame (16 ms), new, deduped in the same second, then a second later; plus one
+--                            event alone (5 ms). The scenario holds the clock. *In capital
 --                            cities* is Everyone for it: its default records none
 --   load_150k                a fresh instance's OnInitialize + OnEnable over the full database as
 --                            BetterWhoDB, and its first record (50 ms, the load budget)
@@ -91,9 +92,13 @@ local P = {}
 --     / 4,673,481, are the first step's and the mock's timer handles; the larger plus 2%.
 -- guildsOpen and load re-pinned 2026-12-27 (feedback 6), plus 2%: the hovers over the guild's name, its line and its classes,
 --     985,037 bytes and 350 calls; a load has the window with its hovers under the skin picker, 6,483,058 bytes.
+-- burstLater, new 2026-12-29, and burstDeduped's calls, plus 2%: the burst holds the clock (nameplateBurst). In the same
+--     second 992,829 bytes and 5,100 calls, 192,000 of the bytes the first pass over 300 new people alone, whose
+--     tables grow; a second later 829,629 bytes and 5,700 calls, two more calls and 98 bytes a player.
 P.CEILINGS = {
     burstNew       = { bytes = 1504000, api = 5820 },
-    burstDeduped   = { bytes = 1013000, api = 5820 },
+    burstDeduped   = { bytes = 1013000, api = 5210 },
+    burstLater     = { bytes = 846300, api = 5820 },
     burstOne       = { bytes = 3520, api = 20 },
     burstNearby    = { bytes = 77500, api = 615 },
     walker         = { bytes = 800, api = 0 },
@@ -229,12 +234,27 @@ local function nameplateBurst(ctx, full)
     local function burst()
         for n = 1, 300 do NS.addon:OnCaptureNameplate("NAME_PLATE_UNIT_ADDED", "nameplate" .. n) end
     end
+    -- The scenario holds the clock. On the real one a second can turn between two passes, and each last seen then
+    -- moves and is told (PERSON_UPDATED), or the computer's clock is set back a second or two under the run, and each
+    -- sighting is then an earlier one: the deduped row read 992,829 to 1,285,876 bytes for the same work. The real
+    -- clock is still asked, so its call is counted.
+    local Capture, at = NS.Capture, ctx.now
+    local realNow = Capture.now
+    Capture.now = function()
+        realNow()
+        return at
+    end
     -- an untimed burst first, so the measured one is the handler's steady cost
     units("warm")
     burst()
     units("burst")
     B:frame("nameplate_burst_capital_new", burst, { setup = P.Settle, ceilings = ctx.C.burstNew })
     B:frame("nameplate_burst_capital_deduped", burst, { iters = 5, setup = P.Settle, ceilings = ctx.C.burstDeduped })
+    -- the same 300 once more, a second later each time: nothing is stored, but each last seen moves and is told
+    B:frame("nameplate_burst_capital_later", burst, { iters = 5, setup = function()
+        at = at + 1
+        P.Settle()
+    end, ceilings = ctx.C.burstLater })
     -- the inspect's row for the same 300 plates: each noted, the oldest note pushed out
     B:frame("nameplate_burst_nearby", function()
         for n = 1, 300 do NS.addon:OnInspectNameplate("NAME_PLATE_UNIT_ADDED", "nameplate" .. n) end
@@ -243,10 +263,14 @@ local function nameplateBurst(ctx, full)
         P.Settle()
     end, ceilings = ctx.C.burstNearby })
     NS.Inspect.Reset()
-    -- the event budget (5 ms): one nameplate alone, deduped
+    -- the event budget (5 ms): one nameplate alone, deduped, a second later each time
     B:check("step", "nameplate_event", function()
         NS.addon:OnCaptureNameplate("NAME_PLATE_UNIT_ADDED", "nameplate1")
-    end, { iters = 50, setup = P.Settle, ceilings = ctx.C.burstOne })
+    end, { iters = 50, setup = function()
+        at = at + 1
+        P.Settle()
+    end, ceilings = ctx.C.burstOne })
+    Capture.now = realNow
     -- the burst's people out again, so the other scenarios read the full database as built
     for _, tag in ipairs({ "warm", "burst" }) do
         for n = 1, 300 do
