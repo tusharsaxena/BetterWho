@@ -157,6 +157,15 @@ local function loadoutOf(data, ins, old, partial)
     return nil
 end
 
+-- A read's talent trees and when they were read, else the ones known before while the spec is the same, unless the read
+-- knows that no point is spent (`unspent`).
+local function treesOf(data, ins, old)
+    local trees = plainTrees(data.trees)
+    if trees then return trees, ins.t end
+    if data.unspent ~= true and ins.spec == old.spec then return old.trees, old.treesT end
+    return nil
+end
+
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
 -- when this read has no answer and either read was incomplete (the client had not sent it all yet); its
 -- trees and PvP figures, each kept whenever this read has none (A PARTIAL READ). The old talents and trees
@@ -164,14 +173,13 @@ end
 local function newInspect(data, t, items, old)
     local slots, partial = mergeSlots(data, items, old.items or {})
     local ins = { t = t, ilvl = plainNumber(data.ilvl), items = items, slots = slots, partial = partial,
-        spec = plainNumber(data.spec), trees = plainTrees(data.trees),
+        spec = plainNumber(data.spec),
         pvp = plainPvP(data.pvp, t) or old.pvp }
-    if ins.trees then ins.treesT = t end
     if (partial or old.partial) and data.bare ~= true then
         ins.ilvl, ins.spec = ins.ilvl or old.ilvl, ins.spec or old.spec
     end
     ins.talents, ins.talentsT = loadoutOf(data, ins, old, partial or old.partial)
-    if not ins.trees and data.unspent ~= true and ins.spec == old.spec then ins.trees, ins.treesT = old.trees, old.treesT end
+    ins.trees, ins.treesT = treesOf(data, ins, old)
     ins.ranks, ins.ranksT = ranksOf(data, ins, old)
     if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
     return ins
