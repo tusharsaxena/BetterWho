@@ -290,7 +290,8 @@ local function foreverTrees(config, tree)
     out[i] = { name = r.name, icon = r.icon, points = spent[r.id] or 0 }
     total = total + out[i].points
   end
-  return total > 0 and out or nil
+  if total > 0 then return out end
+  return nil, infos ~= nil
 end
 
 -- The tree's currencies as { id, spent } in the client's order (the class's first, then the
@@ -357,7 +358,8 @@ end
 --- @param specID number|nil
 --- @param classToken string|nil
 --- @param own boolean|nil the player's own trees, which need no inspect
---- @return table|nil
+--- @return table|nil trees
+--- @return boolean|nil unspent WoW Forever: the client answered, with no point in any tree
 function Compat.InspectTrees(specID, classToken, own)
   local config, tree = traitConfig(own)
   if not config then return nil end

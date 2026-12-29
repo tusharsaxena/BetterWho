@@ -48,7 +48,8 @@
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 | `INSPECT_ACHIEVEMENT_READY` | `addon:OnStatisticsReady` | The achievement comparison we asked for has its answer: the figures are read, some a frame (`modules/InspectStats.lua`) |
 | `ADDON_LOADED` | `addon:OnStatisticsAddonLoaded` | Blizzard's achievement window loaded while its panel is to hear none of our answers |
-| `PLAYER_ENTERING_WORLD`, `PLAYER_EQUIPMENT_CHANGED`, `PLAYER_LEVEL_UP`, `PLAYER_TALENT_UPDATE`, `TRAIT_CONFIG_UPDATED`, `PLAYER_GUILD_UPDATE`, `SKILL_LINES_CHANGED`, `MAJOR_FACTION_RENOWN_LEVEL_CHANGED`, `BOSS_KILL` | `addon:OnSelfChanged` | The player's own character is read again soon (`modules/Self.lua`) |
+| `PLAYER_EQUIPMENT_CHANGED`, `PLAYER_LEVEL_UP`, `PLAYER_TALENT_UPDATE`, `TRAIT_CONFIG_UPDATED`, `SKILL_LINES_CHANGED`, `MAJOR_FACTION_RENOWN_LEVEL_CHANGED`, `BOSS_KILL` | `addon:OnSelfChanged` | The player's own character is read again soon (`modules/Self.lua`) |
+| `PLAYER_ENTERING_WORLD`, `PLAYER_GUILD_UPDATE` | `addon:OnSelfGuild` | The same, and "no guild" is not believed for `NS.StoreKeep.LOOK` seconds |
 | `UNIT_NAME_UPDATE`, `UNIT_INVENTORY_CHANGED` | `addon:OnSelfUnit` | The same, for the unit `player` alone: a title, an enchant |
 | `PLAYER_REGEN_ENABLED` | `addon:OnSelfRegen` | A read of the own character that waited for the fight to end |
 | `PLAYER_REGEN_ENABLED` | `addon:OnStatisticsRegen` | Combat's end moves the statistics queue on; shares the event with the inspect cache's row through the dispatcher |
@@ -306,7 +307,8 @@ comparison is let go, unless it is no longer ours. The stand-down drops the queu
 A read starts `Self.DELAY` (2 s) after the first event and `Self.SPACING` (10 s) after the last read at least, waits out a fight, test
 mode and a simulation, and takes the talents and the statistics 40 a frame. Items still loading are asked for again as an inspect's are.
 Talents placed and not applied yet are not read. It has one sighting a day, and one for a new level or guild, none in a zone never recorded.
-Forgotten, it stays out until the next login or a **Rescan** from its card. `NS.PartyRun` and the recruiting list leave it out.
+A `/who` row of yours is not recorded. Forgotten, it stays out until the next login or a **Rescan** from its card. `NS.PartyRun` leaves
+it out; the recruiting list leaves out all your characters.
 
 ## The /who search
 

@@ -9,15 +9,20 @@ local _, NS = ...
 -- burst is one read. Not in a fight, which it waits out, nor in test mode or a simulation, whose answers are not real.
 --
 -- THE READ is a job: the gear and the figures at once, again for items the client has not loaded, then a frame's share of
--- the talents and of the statistics at a time. Something that changes meanwhile starts another one after it. Unlike an
--- inspect, no item in any slot is a character that wears nothing.
+-- the talents and of the statistics at a time. Something that changes meanwhile starts another one after it. No item in any
+-- slot and no item level is a character that wears nothing, and no point in any tree one that spent none.
+--
+-- NO GUILD is believed only once the client still says so NS.StoreKeep.LOOK seconds after a login, a loading screen or a
+-- change of guild: it can say so before it knows (modules/StoreKeep.lua). Until then the read waits.
 --
 -- A SIGHTING puts the character on the History tab, which lists sightings. One a day, and one when the level or the guild
--- is another: more would make you the player you meet most. None in a zone never recorded.
+-- is another: more would make you the player you meet most. None in a zone never recorded, where the level and the
+-- guild are kept all the same. A /who row of yours is not recorded (modules/Capture.lua).
 --
 -- FORGOTTEN by the player, the character stays out until the next login or a Rescan from its card.
 --
--- NOT IN A PARTY SUMMARY: modules/PartyRun.lua leaves it out, as the recruiting list (modules/Guilds.lua) does.
+-- NOT IN A PARTY SUMMARY: modules/PartyRun.lua leaves it out, as the recruiting list (modules/Guilds.lua) does
+-- all the player's characters.
 --
 -- LOAD ORDER. LOAD-BEARING: after core/BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), read at
 -- FILE SCOPE; everything else is reached at CALL time.
@@ -36,6 +41,7 @@ Self.STEP = 40      -- statistics read a frame
 local addon = NS.addon
 local timer, job, lastAt         -- what comes next; the read in progress; when the last one began
 local waiting, forgotten = false, false   -- for a fight to end; until the next login
+local unsure = false                      -- NO GUILD
 
 --- The key of the character being played, or nil while its name cannot be read.
 --- @return string|nil
@@ -101,7 +107,8 @@ end
 
 local function sight(who, t)
     local zone, subzone = NS.Compat.ZoneText()
-    if NS.Capture.IsExcludedFor(zone, "inspect", true) or not wantsSighting(who, t) then return end
+    if NS.Capture.IsExcludedFor(zone, "inspect", true) then return NS.Store.Learn(who, t) end
+    if not wantsSighting(who, t) then return end
     local s = { zone = zone, subzone = subzone, source = "inspect", t = t, by = NS.Compat.CharacterKey() }
     for k, v in pairs(who) do s[k] = v end
     NS.Store.Record(s)
@@ -118,26 +125,30 @@ end
 local function store(jb, who)
     local rd = jb.rd
     NS.Store.SetInspect(who, { t = jb.t, ilvl = NS.Compat.PlayerItemLevel(), items = rd.items, slots = rd.slots, ids = rd.ids,
-        spec = jb.spec, talents = loadout(jb), trees = jb.trees, ranks = jb.ranks, pvp = jb.pvp })
+        spec = jb.spec, talents = loadout(jb), trees = jb.trees, ranks = jb.ranks, pvp = jb.pvp,
+        bare = jb.bare, unspent = jb.unspent })
 end
 
 -- Read the gear, and at the first step the figures; answers whether an item is still loading.
 local function readGear(jb, who)
     local C, rd = NS.Compat, jb.rd
     local changed = NS.Inspect.ReadGear(rd, "player")
-    if rd.bare then
+    jb.bare = rd.bare and not C.PlayerItemLevel()
+    if jb.bare then
         for slot in pairs(rd.slots) do rd.slots[slot] = "empty" end
     end
     if not jb.stored then
         jb.spec, jb.talents, jb.pvp = C.OwnSpecID(), C.OwnTalents(), C.OwnPvP()
-        jb.trees = C.InspectTrees(jb.spec, who.class, true)
+        jb.trees, jb.unspent = C.InspectTrees(jb.spec, who.class, true)
         jb.nodes = jb.trees and NS.Talents.Begin(jb.spec, who.class, true) or nil
-        jb.stored, changed = true, true
+        store(jb, who)
         sight(who, jb.t)
+        jb.stored = true
+    elseif changed then
+        store(jb, who)
     end
-    if changed then store(jb, who) end
     jb.tries = jb.tries + 1
-    return not rd.bare and NS.Inspect.Pending(rd.slots) > 0 and jb.tries <= NS.Inspect.RETRIES
+    return not jb.bare and NS.Inspect.Pending(rd.slots) > 0 and jb.tries <= NS.Inspect.RETRIES
 end
 
 -- Read a frame's share of the talents; answers whether some are left.
@@ -188,6 +199,12 @@ begin = function()
     if NS.IsStoodDown() or held() then return end
     local who = NS.Compat.OwnPlayer()
     if not who then return end   -- not loaded yet: the loading screen's end asks again
+    if unsure and who.guild == "" then
+        return after(NS.StoreKeep.LOOK, function()
+            unsure = false
+            begin()
+        end)
+    end
     lastAt = NS.Inspect.now()
     job = { guid = who.guid, t = NS.Inspect.stamp(), tries = 0, rd = { items = {}, slots = {}, ids = {} } }
     step()
@@ -204,22 +221,30 @@ function Self.Rescan()
 end
 
 --- The history lets go of the player `guid` (nil: of everyone): the read in progress stores nothing more (FORGOTTEN).
---- @param guid string|nil
+--- After a purge the character is read anew.
+--- @param guid string|nil a GUID, or the key of someone stored without one
 function Self.Drop(guid)
-    if guid and guid ~= NS.Compat.UnitGUID("player") then return end
+    if guid and guid ~= NS.Compat.UnitGUID("player") and not Self.Is(guid) then return end
     cancel()
     job, waiting, forgotten = nil, false, guid ~= nil
+    Self.Ask()
 end
 
 --- Forget what is in progress (the stand-down, the suites). What is stored stays.
 function Self.Reset()
     cancel()
-    job, lastAt, waiting, forgotten = nil, nil, false, false
+    job, lastAt, waiting, forgotten, unsure = nil, nil, false, false, false
 end
 
 -- ── the events (NS.FEATURE_EVENTS rows; methods of NS.addon) ─────────────────────────────────
 
 addon.OnSelfChanged = function() Self.Ask() end
+-- The guild may change, or not be known yet (NO GUILD).
+addon.OnSelfGuild = function()
+    unsure = true
+    if not job then cancel() end
+    Self.Ask()
+end
 addon.OnSelfUnit = function(_, _, unit)
     if not NS.Compat.IsSecret(unit) and unit == "player" then Self.Ask() end
 end
@@ -230,13 +255,15 @@ addon.OnSelfRegen = function()
 end
 
 local EV = NS.FEATURE_EVENTS
-for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_TALENT_UPDATE",
-    "TRAIT_CONFIG_UPDATED", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "BOSS_KILL" }) do
+for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_TALENT_UPDATE",
+    "TRAIT_CONFIG_UPDATED", "SKILL_LINES_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "BOSS_KILL" }) do
     EV[#EV + 1] = { event, "OnSelfChanged" }
 end
+EV[#EV + 1] = { "PLAYER_ENTERING_WORLD", "OnSelfGuild" }
+EV[#EV + 1] = { "PLAYER_GUILD_UPDATE", "OnSelfGuild" }
 EV[#EV + 1] = { "UNIT_NAME_UPDATE", "OnSelfUnit" }         -- a title put on or taken off
 EV[#EV + 1] = { "UNIT_INVENTORY_CHANGED", "OnSelfUnit" }   -- an enchant, which changes no slot
 EV[#EV + 1] = { "PLAYER_REGEN_ENABLED", "OnSelfRegen" }
 
-NS.STAND_UP[#NS.STAND_UP + 1] = function() Self.Ask() end
+NS.STAND_UP[#NS.STAND_UP + 1] = function() addon.OnSelfGuild() end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() Self.Reset() end

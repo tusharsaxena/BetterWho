@@ -134,10 +134,61 @@ test("self_refresh: a burst of events is one read, and what changed is read agai
     assertEqual(reads, 1, "one read")
     assertEqual(person().inspect.items[1], HELM2)
     assertEqual(person().inspect.ilvl, 63)
-    me.items[1] = nil
+    me.items[1], me.ilvl = nil, 0
     changed()
+    -- red under: the old gear on a character that took it all off
     assertEqual(person().inspect.items[1], nil, "nothing worn is known, not missing")
     assertEqual(person().inspect.slots[1], "empty")
+    assertEqual(person().inspect.ilvl, nil)
+end))
+
+test("self_spacing: two reads are SPACING seconds apart, and a change during one brings another", fresh(function()
+    local begun, at = {}, NS.Talents.Begin
+    NS.Talents.Begin = function(...) begun[#begun + 1] = clock return at(...) end
+    local delay
+    local undo = swap(addon, { ScheduleTimer = (function(real) return function(self, fn, d) delay = d return real(self, fn, d) end end)(addon.ScheduleTimer) })
+    changed()
+    tick(1)
+    fire("OnSelfChanged")
+    local wait = delay
+    run()
+    me.items, me.ids = {}, { [1] = 19019 }
+    tick(60)
+    fire("OnSelfChanged")
+    M.__fireTimers()
+    fire("OnSelfChanged")
+    run()
+    undo()
+    NS.Talents.Begin = at
+    assertEqual(wait, Self.SPACING - 1)
+    assertEqual(#begun, 4, "the change during the third read brings a fourth")
+end))
+
+test("self_unspent: with every point taken back the old split goes", fresh(function()
+    changed()
+    M.__inspect.trees[1].points, M.__inspect.trees[2].points = 0, 0
+    changed()
+    assertEqual(person().inspect.trees, nil)
+end))
+
+test("self_guild_late: a login that knows no guild yet is no one leaving it", fresh(function()
+    me.guild = "Alpha"
+    changed()
+    local n = sightings()
+    me.guild = nil
+    tick(60)
+    fire("OnSelfGuild")
+    M.__fireTimers()
+    me.guild = "Alpha"
+    fire("OnSelfGuild")
+    run()
+    -- red under: "" between two Alphas
+    assertEqual(#person().guilds, 1)
+    assertEqual(sightings(), n)
+    me.guild = nil
+    fire("OnSelfGuild")
+    run()
+    assertEqual(person().guild, "", "left for real")
 end))
 
 test("self_events: each key event asks, and a unit's only for you", fresh(function()
@@ -146,10 +197,11 @@ test("self_events: each key event asks, and a unit's only for you", fresh(functi
     for _, row in ipairs(NS.FEATURE_EVENTS) do
         if row[2]:find("^OnSelf") then rows[row[1]] = row[2] end
     end
-    for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_TALENT_UPDATE",
-        "TRAIT_CONFIG_UPDATED", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "BOSS_KILL" }) do
+    for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_TALENT_UPDATE",
+        "TRAIT_CONFIG_UPDATED", "SKILL_LINES_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "BOSS_KILL" }) do
         assertEqual(rows[e], "OnSelfChanged", e)
     end
+    for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_GUILD_UPDATE" }) do assertEqual(rows[e], "OnSelfGuild", e) end
     for _, e in ipairs({ "UNIT_NAME_UPDATE", "UNIT_INVENTORY_CHANGED" }) do assertEqual(rows[e], "OnSelfUnit", e) end
     fire("OnSelfUnit", "party1")
     fire("OnSelfUnit", T.secret("player"))
@@ -227,6 +279,14 @@ test("self_switches: no switch of the inspects or the targets rules it; a zone n
     changed()
     assertTrue(person().inspect ~= nil and Store.Statistics(Self.Key()) ~= nil, "read")
     assertEqual(sightings(), 0)
+    assertEqual(person().level, 60, "the level all the same")
+    assertEqual(person().guild, "")
+end))
+
+test("self_who: your own /who row is not recorded", fresh(function()
+    local you = NS.Compat.OwnPlayer()
+    assertEqual(NS.Capture.FromWho({ name = you.name, realm = you.realm, level = 60, zone = "Westfall" }), "skipped")
+    assertEqual(person(), nil)
 end))
 
 test("self_forgotten: forgotten, you stay out until a Rescan; Purge only empties", fresh(function()
@@ -240,8 +300,16 @@ test("self_forgotten: forgotten, you stay out until a Rescan; Purge only empties
     assertTrue(person() ~= nil)
     Store.Purge(true)
     assertEqual(person(), nil, "purged")
+    run()
+    assertTrue(person() ~= nil, "back after a purge, with no event")
+    me.fighting = true
     changed()
-    assertTrue(person() ~= nil, "back after a purge")
+    Store.Purge(true)
+    run()
+    me.fighting = false
+    fire("OnSelfRegen")
+    run()
+    assertTrue(person() ~= nil, "back after a purge in a fight")
     -- forgotten between two frames of a read
     tick(60)
     me.items[1], me.ids[1] = nil, 19019
@@ -277,6 +345,10 @@ test("self_guilds: you are no recruit, and not one of the guild's people you met
     local rows, total = NS.Guilds.Recruits(NS.Guilds.Compute(T0 + clock), {}, T0 + clock)
     assertEqual(total, 1)
     assertEqual(rows[1].name, "Anna")
+    -- another character of yours, which has logged in here
+    Store.SetCharClass("Zul", "MAGE")
+    Store.Record{ name = "Zul", level = 30, guild = "", class = "MAGE", zone = "Westfall", source = "inspect", t = T0 }
+    assertEqual(select(2, NS.Guilds.Recruits(NS.Guilds.Compute(T0 + clock), {}, T0 + clock)), 1, "nor your alts")
     me.guild = "Alpha"
     changed()
     Store.Record{ name = "Berta", realm = "Realm", guid = "Player-1-0B", level = 50, guild = "Alpha", race = "Human", class = "ROGUE",

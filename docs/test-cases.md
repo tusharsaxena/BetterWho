@@ -422,11 +422,14 @@ Total.
 - inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not
 - inspect_stats_panel: one that did not listen is not made to
 
-### test_self.lua (14)
+### test_self.lua (18)
 
 - self_stored: your own character is stored as an inspected one, with no inspect sent
 - self_ranks: the talents one by one are read from your own build
 - self_refresh: a burst of events is one read, and what changed is read again
+- self_spacing: two reads are SPACING seconds apart, and a change during one brings another
+- self_unspent: with every point taken back the old split goes
+- self_guild_late: a login that knows no guild yet is no one leaving it
 - self_events: each key event asks, and a unit's only for you
 - self_combat: a fight holds the read, and its end makes it
 - self_test_mode: test mode's world is never taken for you, and the read comes after it
@@ -434,6 +437,7 @@ Total.
 - self_staged: talents placed and not applied yet are not your build
 - self_sightings: one a day, and one for a new level or guild
 - self_switches: no switch of the inspects or the targets rules it; a zone never recorded has no sighting
+- self_who: your own /who row is not recorded
 - self_forgotten: forgotten, you stay out until a Rescan; Purge only empties
 - self_card: Rescan and Inspect need no target
 - self_guilds: you are no recruit, and not one of the guild's people you met
@@ -1576,7 +1580,7 @@ Total.
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 22 |
 | test_inspect_stats.lua | 25 |
-| test_self.lua | 14 |
+| test_self.lua | 18 |
 | test_statistics.lua | 33 |
 | test_talents.lua | 11 |
 | test_who.lua | 22 |
@@ -1637,4 +1641,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1295** |
+| **Total** | **1299** |
