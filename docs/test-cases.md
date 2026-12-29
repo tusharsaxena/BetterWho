@@ -17,11 +17,13 @@ Total.
 - clients: the client is read in core/Compat.lua alone (clients-§3)
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 
-### test_schema.lua (7)
+### test_schema.lua (9)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
 - schema: the Master controls come first, General visibility omitted, Test mode present
+- window tab: Tool window scale is the fourth row, 0.5 to 2, default 1
+- window tab: a new Tool window scale reaches the open debug console at once
 - schema: a write through the seam lands in the profile and reaches its reaction
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
@@ -1000,7 +1002,7 @@ Total.
 - filterbar_tips: every control says what it does, a filter with its whole value as the title
 - filterbar_rating: any, five stars, four to one and up, not rated; the words on the button
 
-### test_history.lua (31)
+### test_history.lua (37)
 
 - history_filter_each_dimension: every filter keeps players at their newest match, last seen first
 - history_one_row_a_player: at the newest sighting that matches, under every grouping and a stepped walk
@@ -1011,6 +1013,12 @@ Total.
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
 - history_save_reset_clear: Loot History's semantics, only a saved view survives
 - history_export_csv: Current view and All data, the History columns
+- export marker: refreshing the strips never builds an export dialog nobody opened
+- export marker: neither mode, no strip and today's height; the text never says it
+- export marker: test mode, then a simulation, each with its own strip
+- export marker: the rows are the ones the strip speaks of, though history is not on show
+- export marker: the rows are the ones the strip speaks of, though insights is not on show
+- export marker: a build that test mode or a simulation cuts across is refused, not mixed
 - history: the level-up mark is read before the filters
 - history: the sort turns round and keeps blanks last
 - history_old_sort_opens: a saved view sorted by a column that is gone opens on the one that took it in
@@ -1034,7 +1042,7 @@ Total.
 - history: a sort or a fold re-orders in steps; the rows on show stay until it lands
 - history: All data's export sorts a step at a time
 
-### test_insights.lua (21)
+### test_insights.lua (22)
 
 - insights_tiles: sightings, players, guilds, new this week, inspected, grouped with, busiest hour, most seen
 - insights_by_class_level_zone_guild_source: each section's rows, largest first
@@ -1048,6 +1056,7 @@ Total.
 - insights_empty_sections: a section with no data keeps its heading over a muted line
 - insights_wide: no right pane; tiles in one row, the heatmap across, the charts side by side
 - insights_heatmap_on_screen: with every list full, the heatmap still fits the stock window unscrolled
+- insights_heatmap_pin: the map's cells, legend, labels, cursor and colors, wide and narrow
 - insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it
 - insights_narrow: the tiles wrap to two rows and the charts stack
 - insights_scroll_clamp: content that got shorter never leaves the scroll past its end
@@ -1453,12 +1462,13 @@ Total.
 - layoutcap self-test: a census that states nothing is told apart from one that states none
 - layoutcap self-test: the exempt set takes folders as well as paths
 
-### test_lizard_sighted.lua (8)
+### test_lizard_sighted.lua (9)
 
 - lizard sighted: every hazard lizard loses a function over is neutralized
 - lizard sighted: fields, strings, comments and look-alike names come through unchanged
 - lizard sighted: a method definition is rewritten to its dot form with self
 - lizard sighted: no line is added or removed, CRLF included
+- lizard sighted: a multi-line loop header keeps its line count
 - lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
 - lizard sighted: listedCounts reads the per-file table, once per file
 - lizard sighted: parity names every file whose counts differ, and only those
@@ -1525,7 +1535,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 6 |
-| test_schema.lua | 7 |
+| test_schema.lua | 9 |
 | test_settings.lua | 34 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
@@ -1574,8 +1584,8 @@ Total.
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
-| test_history.lua | 31 |
-| test_insights.lua | 21 |
+| test_history.lua | 37 |
+| test_insights.lua | 22 |
 | test_guilds.lua | 25 |
 | test_reads.lua | 34 |
 | test_saved.lua | 14 |
@@ -1599,11 +1609,11 @@ Total.
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
 | test_layout_cap.lua | 13 |
-| test_lizard_sighted.lua | 8 |
+| test_lizard_sighted.lua | 9 |
 | test_skin_values.lua | 3 |
 | test_skin_switch.lua | 30 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1268** |
+| **Total** | **1278** |

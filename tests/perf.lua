@@ -61,8 +61,9 @@ B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, 
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 2359500, api = 1476 } })
 -- reportDiagnostics: re-pinned 2026-12-26 for the party summary's and the tooltip's lines (measured 70,457).
 -- Re-pinned 2026-12-28 for the search's, the typed /who's and the reads' lines (DC-21; measured 75,815 bytes and 7 calls, the
--- seventh the clock NS.WhoHook.State() reads).
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 77400, api = 8 } })
+-- seventh the clock NS.WhoHook.State() reads). Re-pinned again at the LibKa0s v1.148.0 re-vendor (RV-BW): the header names
+-- the library's six new files (measured 80,020 bytes).
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 81700, api = 8 } })
 -- unitTipHover: one fill of the unit tooltip of a player whose lines are kept (modules/UnitTip.lua), which the
 -- client asks for several times a second. No line is made again: a figure that grows is a table or a text made at
 -- every fill. The tooltip stands in for the client's and allocates nothing. Measured 2026-12-26: 640 bytes and 13 calls on

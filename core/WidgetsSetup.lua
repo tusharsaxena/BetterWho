@@ -246,6 +246,9 @@ function NS.ExportWindow(peek)
         anchorTo  = function() return NS.Window and NS.Window.Frame() or nil end,
         isLocked  = function() return NS.db ~= nil and NS.db.profile.locked == true end,
         lifecycle = NS.Lifecycle,
+        -- in test mode or a simulation a strip says the rows are samples, in the library's words
+        -- (LibKa0s#171); W.RefreshStrips has an open dialog ask again
+        marker    = function() return NS.Window and NS.Window.Mode() or nil end,
         -- the export flow's one line (debug-logging-§8): which data set and format, how big; never the text
         onExport  = function(info)
             if NS.Debug then

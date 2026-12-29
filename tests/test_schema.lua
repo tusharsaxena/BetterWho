@@ -28,6 +28,39 @@ test("schema: the Master controls come first, General visibility omitted, Test m
     assertTrue(paths[NS.Constants.MINIMAP_PATH] ~= nil, "Minimap button row")
 end)
 
+-- RV-BW (LibKa0s#167, v1.148.0): FadeRows' opt-in fourth row, sizing the library's own windows.
+test("window tab: Tool window scale is the fourth row, 0.5 to 2, default 1", function()
+    -- red under: FadeRows without `toolScale = true`, or a profile default without the key
+    local rows = {}
+    for _, row in ipairs(NS.Schema) do if row.group == "Window" then rows[#rows + 1] = row end end
+    assertEqual(#rows, 4)
+    local row = rows[4]
+    assertEqual(row.path, "general.toolScale")
+    assertEqual(row.type, "number")
+    assertEqual(row.label, "Tool window scale")
+    assertTrue(row.min == 0.5 and row.max == 2 and row.step == 0.05 and row.default == 1)
+    assertTrue(row.disabledIf == nil, "the fade switch does not dim it")
+    assertEqual(NS.db.profile.general.toolScale, 1, "the profile default")
+    NS.SetByPath("general.toolScale", 1.5)
+    assertEqual(NS.Widgets.ToolScale("BetterWho"), 1.5, "the fade source answers it")
+    NS.SetByPath("general.toolScale", 1)
+end)
+
+test("window tab: a new Tool window scale reaches the open debug console at once", function()
+    -- red under: a host onChange in place of the library's
+    NS.DebugLog:Show()
+    local f = NS.DebugLog._frameForTest
+    assertTrue(f ~= nil and f:IsShown(), "the console is open")
+    local set, get, got = rawget(f, "SetScale"), rawget(f, "GetScale"), {}
+    f.SetScale = function(_, s) got[#got + 1] = s end
+    f.GetScale = function() return got[#got] or 1 end
+    NS.SetByPath("general.toolScale", 1.5)
+    NS.SetByPath("general.toolScale", 1)
+    f.SetScale, f.GetScale = set, get
+    NS.DebugLog:Hide()
+    assertEqual(table.concat(got, ","), "1.5,1", "resized while open, and back")
+end)
+
 test("schema: a write through the seam lands in the profile and reaches its reaction", function()
     NS.SetByPath("scale", 1.5)
     assertEqual(NS.db.profile.scale, 1.5)

@@ -246,6 +246,7 @@ local function mode()
     if NS.IsTestMode() then return "test" end
     return nil
 end
+W.Mode = mode   -- the export dialog's strip asks it too (core/WidgetsSetup.lua)
 
 -- One mode strip (preview-mode, *Where the strip sits*): docked by the library directly under the
 -- title bar, full width, born hidden; ShowStrips shows the mode's one.
@@ -480,8 +481,12 @@ end
 
 -- ── the strips ──────────────────────────────────────────────────────────────────────────────
 
---- Show the strip of the mode the addon is in on every open window, and the folded title bar's word.
+--- Show the strip of the mode the addon is in on every open window, and the folded title bar's word. The
+--- export dialog's is the library's: an open one reads NS.Window.Mode again, a closed one at its next open.
 function W.RefreshStrips()
+    local export = NS.ExportWindow and NS.ExportWindow(true)
+    local dialog = export and export:GetFrame()
+    if dialog and dialog:IsShown() then export:Refresh() end
     for _, o in ipairs(others) do
         if o.frame.modeShown ~= mode() and NS.FadeShown(o.frame) then o.repaint() end
     end
@@ -612,10 +617,10 @@ function W.StandDown() W.Hide() end
 -- A skin switch repaints an open window.
 if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() W.Render() end) end
 
--- Test mode moved: the strips follow. On the window's own bus target (architecture-§4); the bus
+-- Test mode moved: the strips follow, the export dialog's too with this window closed. On the window's own bus target (architecture-§4); the bus
 -- record takes it down with the addon and replays it on the stand-up (core/Bus.lua).
 W.__ev = NS.NewBusTarget()
-if W.__ev then W.__ev:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, function() W.Render() end) end
+if W.__ev then W.__ev:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, function() W.RefreshStrips() W.Render() end) end
 
 -- ---------------------------------------------------------------------------------------------
 -- The key bindings (see the header). Each button is filed under its permanent name.

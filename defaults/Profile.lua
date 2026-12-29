@@ -11,7 +11,8 @@ NS.defaults = {
         -- The General > Window tab (options-ui-§24): windows fade in on show and out on hide, the
         -- durations in seconds (0 = no fade). LibKa0s-Widgets-1.0's fader reads this table at every
         -- show and hide (W.RegisterFade, core/WidgetsSetup.lua); the library's own windows follow it.
-        general = { fade = true, fadeIn = 0.2, fadeOut = 0.2 },
+        -- `toolScale` (LibKa0s#167) is the size of those library windows, read from the same table.
+        general = { fade = true, fadeIn = 0.2, fadeOut = 0.2, toolScale = 1 },
         -- The window (modules/Window.lua). Its drop point and size are drag- and resize-only state no
         -- control sets (`point`, `size`), written by modules/Window.lua alone (architecture-§5's
         -- named-owner rule; docs/ARCHITECTURE.md names the writer), with no default: it opens

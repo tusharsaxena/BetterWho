@@ -1219,6 +1219,7 @@ L["The players who were in the group with you, listed below."] = true
 L["The players without a guild your choices above keep, of all you have seen."] = true
 L["The players you saw without a guild."] = true
 L["The race of the character you are on, at each run."] = true
+L["The rows changed while this export was being made. Export again."] = true
 L["The same as /bwho sim: ticked while the sim panel is open or a simulation runs. Ticking opens the panel, where you start a scenario; unticking stops a running one and closes the panel. Combat ends a simulation, and test mode must be off to start one."] = true
 L["The simulator cannot start in an instance."] = true
 L["The simulator cannot start in combat."] = true

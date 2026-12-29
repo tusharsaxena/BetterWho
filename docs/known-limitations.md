@@ -366,9 +366,7 @@ spill rule).
   bar's label at 16 characters; its tooltip has the whole name. Labels are white; the names of grouped players and
   of the player's own characters alone keep their class color. A section with nothing to show keeps its heading
   over one muted line. A tie goes to the name first in order. The heatmap is weekday (Monday first) by local hour, colored in
-  nine steps from green to red, red for the busiest cell; it is `modules/Heatmap.lua`, written against
-  the LibKa0s-Charts-1.0 context alone so it can move into the library (a LibKa0s issue proposes it,
-  spec §13). The tiles, bars and heatmap draw through `NS.Charts` (`core/ChartsSetup.lua`); without the
+  nine steps from green to red, red for the busiest cell. The tiles, bars and heatmap draw through `NS.Charts` (`core/ChartsSetup.lua`); without the
   library the tab keeps its bar and footer and says the charts are unavailable. The most seen tile and a most grouped player's bar open
   that person's card, on the History tab. Export writes the figures on show (Section, Label, Value); before the first tally
   lands it tallies its own a step at a time. The class, level and guild sections and the most seen tile
@@ -424,6 +422,11 @@ spill rule).
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
+- In test mode and a simulation the export dialog and its copy window say under the title that the rows are
+  samples (LibKa0s#171). The exported text holds no such line, and a copy window opened in test mode keeps its strip
+  after test mode ends, because its text is still samples. An open dialog's Current view follows the strip: the
+  rows of the history in view then, whichever tab is on show. A large export still being made when test mode or a
+  simulation starts or ends is refused with a line in the dialog, and is started again by hand.
 - In test mode and a simulation the full card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.

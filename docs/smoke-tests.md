@@ -20,13 +20,13 @@ theme, and a retired number is never reused.
 | BUILD-1..9 | Build window | WoW Forever | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
 | CARD-1..59 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
 | HIST-1..21 | History tab | WoW Forever | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
-| INS-1..14 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
+| INS-1..15 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
-| PANEL-1..3 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings |
+| PANEL-1..5 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says |
 | SETTINGS-1..33 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
-| TEST-1..21 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history |
+| TEST-1..24 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples |
 | SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | WoW Forever | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
@@ -1174,6 +1174,13 @@ theme, and a retired number is never reused.
 - **Expect:** In every section the bars start a small gap after the longest name and end a small gap before the numbers, and all bars of a section start and end level. No text is over a bar and no name or number is newly cut.
 - **Result:** ruled passed (owner, 2026-12-27)
 
+**INS-15.**
+
+- **Client:** WoW Forever
+- **Do:** Open Insights with plenty of history, wide and then narrow. Hover a cell, a day and an hour. Switch the skin.
+- **Expect:** The heatmap looks as it did: same size, colors, legend and words. The hovers name themselves and their counts. The map recolors at once. (BW-169, LibKa0s#169)
+- **Result:**
+
 ## Guilds tab
 
 **GLD-1.**
@@ -1463,6 +1470,20 @@ theme, and a retired number is never reused.
 - **Do:** Drag the window and the full card somewhere, change *Scale*, then press Reset all settings and accept.
 - **Expect:** Every General setting is back to its default and both windows, closed and reopened, are in the center; the minimap button is untouched.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**PANEL-4.**
+
+- **Client:** WoW Forever
+- **Do:** General > Window: set *Tool window scale* to 1.5 with the debug console open (`/bwho debug`). Open the copy window (the console's **Copy**), the simulation panel (`/bwho sim`), the perf panel (`/bwho perf`), the skin picker (`/bwho skin`) and, from the History tab, the export dialog. Fold the console. Set the row back to 1.
+- **Expect:** The console grows around its own center. All the others are larger, and each opens where it did before. The Better Who window and the full card do not change size. The folded console's title bar stays put. At 1 every open one returns to its size. (RV-BW, LibKa0s#167)
+- **Result:**
+
+**PANEL-5.**
+
+- **Client:** WoW Forever
+- **Do:** Hover three rows the library composes: Master controls > *Scale* and *Opacity*, and Window > *Fade-in duration*.
+- **Expect:** Each tooltip gives the default once ("Default: 1.", "Default: 100%." and "Default: 0.2 seconds."), and before any "Needs ..." line. (RV-BW, LibKa0s#168)
+- **Result:**
 
 ## Feature pages
 
@@ -1847,6 +1868,27 @@ theme, and a retired number is never reused.
 - **Do:** Turn on test mode and open sample players' cards from the History tab, among them the one with four stars.
 - **Expect:** One has a lock whose tooltip gives several reasons, "marked Always keep" among them, and some have no lock.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**TEST-22.**
+
+- **Client:** WoW Forever
+- **Do:** Turn test mode on and open Export from History, then from Insights. Turn test mode off with the dialog open. Then open Export in a simulation (`/bwho sim`).
+- **Expect:** An amber strip under the title says the rows are samples, and no row is covered. When test mode goes off the strip goes and the dialog shrinks back. In a simulation the strip is cyan. (BW-171, LibKa0s#171)
+- **Result:**
+
+**TEST-23.**
+
+- **Client:** WoW Forever
+- **Do:** Export while test mode is on. Turn test mode off while the copy window is open, then copy its text somewhere.
+- **Expect:** The copy window carries the same strip, and it stays when test mode goes off, because its text is still samples. The copied text holds no such line. (BW-171, LibKa0s#171)
+- **Result:**
+
+**TEST-24.**
+
+- **Client:** WoW Forever
+- **Do:** Close the window. `/bwho test`, open Export from Insights and leave the dialog open. Click the History tab, turn test mode off, and export the Current view from that dialog.
+- **Expect:** The strip is gone, and the copied figures are of your own history, not the sample players. (BW-171, LibKa0s#171)
+- **Result:**
 
 ## Simulator
 
