@@ -93,6 +93,22 @@ local function reload()
     UnitTip.ApplySettings()
 end
 
+test("unittip_own: your own character's tooltip shows what is stored, and nothing about you and them", fresh(function(tip)
+    local you = NS.Compat.OwnPlayer()
+    local key = Store.SetInspect(you, { t = T0, ilvl = 61, items = {} })
+    Store.Record{ name = you.name, realm = you.realm, guid = you.guid, class = you.class, level = 60, zone = "Durotar",
+        source = "inspect", t = T0 - DAY }
+    Store.SetRating(key, 4)
+    local cfg = NS.db.profile.tooltip
+    for _, id in ipairs({ "seen", "groups", "against", "history", "levels", "guildmet" }) do cfg[id] = "always" end
+    local text = hover(tip, { guid = you.guid })
+    -- red under: no block on your own frame
+    assertTrue(text:find("Better Who", 1, true) ~= nil, text)
+    assertTrue(text:find("61", 1, true) ~= nil, "the item level: " .. text)
+    assertTrue(text:find("Last seen", 1, true) == nil, "you have not met yourself: " .. text)
+    assertTrue(text:find("Durotar", 1, true) == nil, text)
+end))
+
 test("unittip_known: every line in the mockup's order, under a spacer", fresh(function(tip)
     sighting(T0 - 2 * HOUR, "Azshara")
     sighting(T0, "Durotar")

@@ -69,10 +69,24 @@ test("keybinds: Look up your target opens the target's card and inspects them, a
         -- red under: a lookup held to In capital cities
         assertTrue(NS.Store.Person(key) ~= nil and NS.Store.Person(key).lastSeen ~= nil, "and recorded")
         NS.Popup.Hide()
-        -- nobody, a creature, the player: one line and no card
+        -- your own character: its card, read by its own calls and not by an inspect
+        local rescan, read = NS.Self.Rescan, 0
+        NS.Self.Rescan = function() read = read + 1 return true end
         asked = {}
-        for _, unit in ipairs({ false, { name = "Hogger", guid = "Creature-0-1", player = false },
-            { name = "Me", guid = M.__playerGUID } }) do
+        M.__units.target = { name = "Me", guid = M.__playerGUID }
+        M.__resetPrinted()
+        button:GetScript("OnClick")(button, "LeftButton")
+        NS.Self.Rescan = rescan
+        -- red under: "Target another player first." on yourself
+        assertEqual(NS.Popup.Key(), NS.Self.Key())
+        assertTrue(NS.Popup.IsShown())
+        assertTrue(read > 0, "read again")
+        assertEqual(#asked, 0)
+        assertEqual(#M.__printed(), 0)
+        NS.Popup.Hide()
+        -- nobody, a creature: one line and no card
+        asked = {}
+        for _, unit in ipairs({ false, { name = "Hogger", guid = "Creature-0-1", player = false } }) do
             M.__units.target = unit or nil
             M.__resetPrinted()
             button:GetScript("OnClick")(button, "LeftButton")

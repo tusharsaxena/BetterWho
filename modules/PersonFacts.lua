@@ -252,7 +252,7 @@ end
 
 -- ── the guilds and the levels ────────────────────────────────────────────────────────────────
 
---- How many of `key`'s guild you have met, them included: { guild, n }. Nil without a guild, with nobody of it met, and
+--- How many of `key`'s guild you have met, them included and your own characters not: { guild, n }. Nil without a guild, with nobody of it met, and
 --- until the counts are there.
 --- @param key string
 --- @return table|nil
@@ -262,6 +262,10 @@ function PF.GuildMet(key)
     if not guild or guild == "" then return nil end
     local c = known()
     local n = c and c.guilds[guild] or 0
+    for own in pairs(NS.Store.OwnKeys()) do
+        local you = c and c.of[own]
+        if you and you.guild == guild then n = n - 1 end
+    end
     return n > 0 and { guild = guild, n = n } or nil
 end
 

@@ -124,8 +124,15 @@ NS.RegisterSchemaRows(masterRows)
 -- The Window tab (options-ui-§24: after Master controls, before Skin and Keybindings): the library's
 -- fade rows over `general.*` (defaults/Profile.lua), the sliders disabled while the fade is off, and Tool
 -- window scale (LibKa0s#167), whose own onChange resizes the library's open windows. Declared here, so the tab sits where its group is declared.
+-- The scale row's tooltip names what TOOL_SCALE lists (LibKa0s#179): the library windows this addon opens and no
+-- others, so an icon browser added here one day joins the list. masterScale because Master controls hold a
+-- Master scale row.
 -- ---------------------------------------------------------------------------------------------
-NS.RegisterSchemaRows(H.FadeRows({ base = "general", toolScale = true }))
+local TOOL_SCALE = {
+    windows = { "debugConsole", "copy", "export", "simulator", "performance", "skinPicker" },
+    masterScale = true,
+}
+NS.RegisterSchemaRows(H.FadeRows({ base = "general", toolScale = TOOL_SCALE }))
 
 -- ---------------------------------------------------------------------------------------------
 -- The skin choice: stored rows the Skin tab writes through NS.WriteSkinChoice (skipRender: the

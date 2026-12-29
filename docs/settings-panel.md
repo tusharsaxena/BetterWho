@@ -23,7 +23,9 @@
   - *Window*: Fade windows, Fade in, Fade out (options-ui-§24), Tool window scale (`general.toolScale`, 0.5
     to 2, step 0.05, 1; LibKa0s#167): the size of the debug console, the copy window, the export dialog, the
     simulation panel, the perf panel and the skin picker. Separate from *Scale*, which is this addon's own
-    windows'.
+    windows'. Its tooltip is composed from the windows `settings/General.lua`'s `TOOL_SCALE` names
+    (LibKa0s#179): "Scales this addon's debug console, copy, export, simulator, performance and skin picker
+    windows. Separate from Master scale."
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
   - *Keybindings*: Toggle Better Who window, Look up your target (`NS.BINDINGS`, `modules/Window.lua`).
 - **Capture** (`settings/PageRows.lua`, `settings/Pages.lua`)

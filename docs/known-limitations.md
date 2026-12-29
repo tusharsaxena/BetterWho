@@ -92,6 +92,9 @@ spill rule).
 
 ## Sightings, groups and inspects
 
+- Your own character is in the history like anyone you inspected, so it counts in History, Insights and the Guilds tab too. It is
+  left out of the party summary. The recruiting list and how many of a guild you met leave out every character of yours that has
+  logged in with Better Who. Your other characters are read as you play them.
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
   another language *In capital cities* leaves nobody out until the list carries that
   language's names, and the capital clean-up, which goes by the same list, finds nothing.
@@ -295,7 +298,7 @@ spill rule).
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
   four switches (`hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) are the Hooks
-  page's rows, each calling `NS.Hooks.Sync`. The player's own menu carries no entry; WoW Forever's
+  page's rows, each calling `NS.Hooks.Sync`. The player's own menu carries the entry too; WoW Forever's
   applicant rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
 - The full card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the

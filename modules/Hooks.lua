@@ -21,11 +21,12 @@ local _, NS = ...
 --
 -- THE MENUS (`hooks.chatMenu`, `hooks.unitMenu`). NS.Compat.ModifyMenus adds one callback to each tag
 -- in CHAT_MENUS and UNIT_MENUS, once (Menu.ModifyMenu cannot be undone). Each callback adds a divider
--- and a **Better Who** button when its setting is on, the addon is up and the menu names another
--- player: a unit menu reads the unit (NS.Compat.UnitPlayer: never the player, never an NPC), a chat
+-- and a **Better Who** button when its setting is on, the addon is up and the menu names a
+-- player: a unit menu reads the unit (NS.Compat.UnitPlayer: never an NPC), a chat
 -- menu the context's name and server. The button opens the card; a unit is also recorded as a sighting, by hand, so
 -- *In capital cities* does not leave them out, and one the client can inspect is asked for with
--- NS.Inspect.Request(unit, true). The player's own menu (MENU_UNIT_SELF) carries no entry.
+-- NS.Inspect.Request(unit, true). The player's own menu (MENU_UNIT_SELF) carries it too, since they are in the
+-- database: it opens their card and reads them again (NS.Self), as the key does on yourself.
 --
 -- THE KEY (Look up your target; modules/Window.lua makes its button) does the same for the target, in combat too:
 -- nothing here is protected, and an inspect asked for in combat waits for its end. It has no setting: without a key
@@ -49,14 +50,14 @@ NS.Hooks = NS.Hooks or {}
 local Hooks = NS.Hooks
 
 -- The chat-name menus (a name in chat, the guild roster, a community or guild member) and the unit
--- frame menus (another player as target, focus, party or raid member, or an enemy player; TARGET and
+-- frame menus (a player as target, focus, party or raid member, an enemy player, or yourself; TARGET and
 -- FOCUS also open on an NPC, which carries no entry). Blizzard tags each "MENU_UNIT_" .. which
 -- (Blizzard_UnitPopupShared/UnitPopupShared.lua; probe P-MENU2). A tag the client lacks is a menu
 -- without the entry, never an error.
 Hooks.CHAT_MENUS = { "MENU_UNIT_FRIEND", "MENU_UNIT_CHAT_ROSTER", "MENU_UNIT_GUILD",
     "MENU_UNIT_COMMUNITIES_GUILD_MEMBER", "MENU_UNIT_COMMUNITIES_WOW_MEMBER" }
 Hooks.UNIT_MENUS = { "MENU_UNIT_PLAYER", "MENU_UNIT_ENEMY_PLAYER", "MENU_UNIT_PARTY", "MENU_UNIT_RAID_PLAYER",
-    "MENU_UNIT_TARGET", "MENU_UNIT_FOCUS" }
+    "MENU_UNIT_TARGET", "MENU_UNIT_FOCUS", "MENU_UNIT_SELF" }
 
 Hooks.BUTTON_SIZE = 14   -- the applicant look-up button's side, in pixels
 
@@ -173,11 +174,28 @@ local function lookUp(person, unit)
     if NS.Compat.CanInspect(unit) then NS.Inspect.Request(unit, true) end
 end
 
---- Look the target up, or say why not: stood down, or no other player targeted.
+-- Open the card of the player's own character and read it again (modules/Self.lua).
+local function lookUpSelf()
+    local own = NS.Self.Key()
+    if not own then return end
+    NS.Debug("Hooks", "look up your own character")
+    Hooks.Open(own)
+    NS.Self.Rescan()
+end
+
+-- Whether a unit is the player's own character.
+local function isSelf(unit)
+    if type(unit) ~= "string" or NS.Compat.IsSecret(unit) or unit == "" then return false end
+    local guid = NS.Compat.UnitGUID(unit)
+    return guid ~= nil and guid == NS.Compat.UnitGUID("player")
+end
+
+--- Look the target up, the player's own character too, or say why not: stood down, or no player targeted.
 function Hooks.LookUpTarget()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return end
     endSimulation()
+    if isSelf("target") then return lookUpSelf() end
     local person, unit = menuPerson({ unit = "target" })
     if not person then
         NS.Debug("Hooks", "look up the target: no other player targeted")
@@ -188,12 +206,14 @@ function Hooks.LookUpTarget()
 end
 
 local function addEntry(root, contextData, key)
-    if not (live() and setting(key)) or type(root) ~= "table" then return end
+    if not (live() and setting(key)) or type(root) ~= "table" or type(contextData) ~= "table" then return end
+    local own = isSelf(contextData.unit)
     local person, unit = menuPerson(contextData)
-    if not person then return end
+    if not (own or person) then return end
     root:CreateDivider()
     root:CreateButton(NS.Constants.BRAND_SHORT, function()
-        if endSimulation() then person, unit = menuPerson(contextData) end
+        if endSimulation() then own, person, unit = isSelf(contextData.unit), menuPerson(contextData) end
+        if own then return lookUpSelf() end
         if person then lookUp(person, unit) end
     end)
 end

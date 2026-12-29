@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/UnitTip.lua: NS.UnitTip, the Better Who block under the game's own unit tooltip for another player
+-- modules/UnitTip.lua: NS.UnitTip, the Better Who block under the game's own unit tooltip for a player, your own character too
 -- (BetterWho#5): the stars, then the lines of NS.TipLines (modules/TipLines.lua) in the player's order, their class, talents
 -- and item level first. A line with nothing to show is left out, and with no line there is no block. Someone met just now
 -- has the lines there are, like anyone.
@@ -327,6 +327,9 @@ local function lineOf(id, c, cfg)
     return rows[1] and { id = id, section = NS.TipLines.Line(id).section, shift = when == "shift", rows = rows } or nil
 end
 
+-- The lines about you and somebody else, which your own character's tooltip has none of.
+local BETWEEN = { seen = true, groups = true, against = true, history = true, levels = true, guildmet = true }
+
 -- What the block can say of a person: { stars (nil for none), lines (lineOf) in the player's order, more = how many of them
 -- wait for Shift }, or false for nothing at all.
 local function gather(key, p, cfg, now)
@@ -339,8 +342,9 @@ local function gather(key, p, cfg, now)
     local out = { lines = {}, more = 0 }
     local stars = cfg.rating and NS.Stars.Text(Store.RatingOf(p), STAR_SIZE) or ""
     if stars ~= "" then out.stars = stars end
+    local own = NS.Self.Is(key)
     for _, id in ipairs(NS.TipLines.Shown(cfg)) do
-        local line = lineOf(id, c, cfg)
+        local line = not (own and BETWEEN[id]) and lineOf(id, c, cfg) or nil
         out.lines[#out.lines + 1] = line
         if line and line.shift then out.more = out.more + 1 end
     end

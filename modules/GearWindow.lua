@@ -158,6 +158,7 @@ end
 
 -- The unit `key` is now, when the client draws them.
 local function unitOf(key)
+    if NS.Self.Is(key) then return "player" end
     local unit = NS.Card.UnitFor(key, true)
     local who = unit and NS.Compat.UnitPlayer(unit)
     return who and who.visible and unit or nil

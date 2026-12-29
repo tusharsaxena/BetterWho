@@ -693,6 +693,21 @@ function Store.Record(s)
     return stored and "new" or "deduped"
 end
 
+--- The level and guild of `who` (Compat.UnitPlayer's shape) at `t` for someone the history knows, with no sighting: the
+--- player's own character in a zone never recorded (modules/Self.lua).
+--- @param who table
+--- @param t number
+function Store.Learn(who, t)
+    local r = home()
+    local key = resolveKey(r, who)
+    local p = key and r.people[key]
+    if not p then return end
+    local level, guild = p.level, p.guild
+    updateMilestones(p, plainNumber(who.level), plainString(who.guild), t)
+    putRank(p, plainText(who.guild), who.guildRank)
+    if p.level ~= level or p.guild ~= guild then changed(key) end
+end
+
 -- ── reads ────────────────────────────────────────────────────────────────────────────────────
 
 --- The person summary for `key`, or nil. The live table: read it, never write it (the setters below
@@ -801,6 +816,19 @@ function Store.CharClass(name)
     ownKeys[name] = key
     local p = root().people[key] or home().people[key]
     return p and p.class or nil
+end
+
+--- The keys of the player's own characters, those that have logged in here and the one being played: { [key] = true }.
+--- @return table
+function Store.OwnKeys()
+    local out = {}
+    for name in pairs(home().charClass or {}) do
+        ownKeys[name] = ownKeys[name] or Store.Key(name)
+        if ownKeys[name] then out[ownKeys[name]] = true end
+    end
+    local here = NS.Self.Key()
+    if here then out[here] = true end
+    return out
 end
 
 -- The person for `key`, created bare when a note, a tag or a rating lands on someone never seen

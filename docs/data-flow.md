@@ -48,6 +48,10 @@
 | `PLAYER_REGEN_ENABLED` | `addon:OnInspectRegen` | Combat's end moves the inspect queue on |
 | `INSPECT_ACHIEVEMENT_READY` | `addon:OnStatisticsReady` | The achievement comparison we asked for has its answer: the figures are read, some a frame (`modules/InspectStats.lua`) |
 | `ADDON_LOADED` | `addon:OnStatisticsAddonLoaded` | Blizzard's achievement window loaded while its panel is to hear none of our answers |
+| `PLAYER_EQUIPMENT_CHANGED`, `PLAYER_LEVEL_UP`, `PLAYER_TALENT_UPDATE`, `TRAIT_CONFIG_UPDATED`, `SKILL_LINES_CHANGED`, `MAJOR_FACTION_RENOWN_LEVEL_CHANGED`, `BOSS_KILL` | `addon:OnSelfChanged` | The player's own character is read again soon (`modules/Self.lua`) |
+| `PLAYER_ENTERING_WORLD`, `PLAYER_GUILD_UPDATE` | `addon:OnSelfGuild` | The same, and "no guild" is not believed for `NS.StoreKeep.LOOK` seconds |
+| `UNIT_NAME_UPDATE`, `UNIT_INVENTORY_CHANGED` | `addon:OnSelfUnit` | The same, for the unit `player` alone: a title, an enchant |
+| `PLAYER_REGEN_ENABLED` | `addon:OnSelfRegen` | A read of the own character that waited for the fight to end |
 | `PLAYER_REGEN_ENABLED` | `addon:OnStatisticsRegen` | Combat's end moves the statistics queue on; shares the event with the inspect cache's row through the dispatcher |
 | `LFG_COMPLETION_REWARD`, `CHALLENGE_MODE_COMPLETED`, `PVP_MATCH_COMPLETE` | `addon:OnPartyComplete` | The client says the run is complete, so the party summary is asked for (`modules/PartyRun.lua`) |
 | `ENCOUNTER_END` | `addon:OnPartyEncounter` | A won encounter: leaving the instance is now the end of the run |
@@ -180,13 +184,16 @@ simulation starts or stops.
 `modules/UnitTip.lua` adds its lines when the client has filled a unit tooltip: from a tooltip data post call
 (LibKa0s-TooltipBlock-1.0's `HookType`), or on a client without one from `GameTooltip`'s `OnTooltipSetUnit`, never
 both. Only `GameTooltip` gets them. The player is looked up by the GUID in the tooltip's data, else by the unit's GUID,
-else by the unit's name; a creature, the player's own character and an unreadable name with an unreadable GUID get
+else by the unit's name; a creature and an unreadable name with an unreadable GUID get
 nothing, and neither does a name whose stored GUID is another character's.
 
 **Who gets lines.** Every player there is something to show of, one met just now too: their gear once an inspect has read
 it, a role tag, a note. A line with nothing to show is left out, and with none there is no block. The block opens with the
 header all Ka0s tooltip blocks share (LibKa0s-TooltipBlock-1.0's `Header`), the stars on its right. The lines under it are the game's
 kind, a label in the client's true gray (its color for poor items) and its value, with no bullets, which are for Better Who's own windows; the tags keep their tones.
+
+**Your own character** has a block too, without the lines about you and somebody else: when you last saw and grouped with them,
+how their item level compares with yours, your history, the levels you saw and their guild from your side.
 
 **Which lines, and in what order.** `modules/TipLines.lua` lists them all with their defaults and reads the player's order and
 choices. A line is *Always*, *With Shift* or *Never*. Those that wait for Shift are counted on the block's last line, only the
@@ -295,6 +302,14 @@ queue. An answer that does not come in 5 seconds is given up, and nothing but a 
 for ten minutes (`IS.RETRY`). Afterwards the
 comparison is let go, unless it is no longer ours. The stand-down drops the queue.
 
+**Your own character** (`modules/Self.lua`) is stored as an inspected player is, through `NS.Store.SetInspect`,
+`SetStatistics` and `Record`, but read from the client's own calls: no inspect is sent, and none of the switches above rule it.
+A read starts `Self.DELAY` (2 s) after the first event and `Self.SPACING` (10 s) after the last read at least, waits out a fight, test
+mode and a simulation, and takes the talents and the statistics 40 a frame. Items still loading are asked for again as an inspect's are.
+Talents placed and not applied yet are not read. It has one sighting a day, and one for a new level or guild, none in a zone never recorded.
+A `/who` row of yours is not recorded. Forgotten, it stays out until the next login or a **Rescan** from its card. `NS.PartyRun` leaves
+it out; the recruiting list leaves out all your characters.
+
 ## The /who search
 
 `NS.WhoRunner.Start(textOrSpecs)` (a click or a typed line: `SendWho` needs a hardware event) parses
@@ -361,12 +376,12 @@ the windows of its layer, and asks for one manual inspect when the person is a u
 recorded by the runner's `WHO_LIST_UPDATE` handler when its reply goes to the list, or, when it
 prints in chat, from that result line (`CHAT_MSG_SYSTEM`, `Hooks.REPLY_WINDOW` seconds after the
 click, through `NS.Capture.FromWho`). The chat-name menus (`hooks.chatMenu`) and the
-unit-frame menus (`hooks.unitMenu`) carry a **Better Who** entry for another player; on an
+unit-frame menus (`hooks.unitMenu`) carry a **Better Who** entry for a player, your own frame's menu included; on an
 inspectable unit it also calls `NS.Inspect.Request(unit, true)`. On Retail each Group Finder
 applicant row (`hooks.applicant`) carries a look-up button. Each of them asks about a real player, so it ends
 test mode, or stops a running simulation, before the popup opens (`Hooks.Open`; confirmed by the owner,
 2026-12-26). On a unit, the menu entry and the *Look up your target* key (`Hooks.LookUpTarget`) also record a
-sighting (`NS.Capture.FromUnit`).
+sighting (`NS.Capture.FromUnit`). On yourself, the menu entry and the key open your own card and read you again (`NS.Self.Rescan`).
 
 ## The prune
 

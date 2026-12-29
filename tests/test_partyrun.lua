@@ -85,6 +85,20 @@ local function names(run)
     return table.concat(out, ",")
 end
 
+test("partyrun_not_you: the summary has no row for your own character, whom the history knows", fresh(function(w)
+    party({ "Sefa", "Bram" })
+    go("Blackmaw Hold", "party", 36)
+    local you = NS.Compat.OwnPlayer()
+    Store.SetInspect(you, { t = T0, ilvl = 60 })
+    -- a saved group that names you, however it came to
+    for _, s in pairs(w.root.partyRun) do s.run.members[Store.Key(you.name, you.realm)] = { joined = T0 } end
+    w.tick(1800)
+    fire("OnPartyComplete")
+    assertEqual(#w.asks, 1)
+    -- red under: your own row, to rate yourself by
+    assertEqual(names(w.asks[1]), "Bram,Sefa")
+end))
+
 test("partyrun_complete: the client's word that the run is complete asks at once, and only once", fresh(function(w)
     party({ "Sefa", "Bram" })
     fire("OnPartyComplete")

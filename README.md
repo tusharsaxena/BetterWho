@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1278%2F1278_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1300%2F1300_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![Better Who: A better /who that remembers everyone you meet](https://media.forgecdn.net/attachments/2516/5/betterwho-showcase-webp.webp)
 
@@ -71,7 +71,7 @@ WoW Forever only. A Retail version is planned for later.
 Type `/who` the way you always have. With Better Who on, the results open in its window instead of
 the game's Who list and the chat. You can also open it with `/bwho show`, a key bound to **Toggle
 Better Who window**, or the minimap button's menu. A second key, **Look up your target**, opens the card of the
-player you have targeted. `/betterwho` works everywhere `/bwho` does, and so
+player you have targeted, or your own when you target yourself. `/betterwho` works everywhere `/bwho` does, and so
 does `/bw`, unless another addon already has it. BigWigs does, so most raiders will be typing `/bwho`.
 If you open the game's own Who list by hand, Better Who docks beside it.
 
@@ -123,7 +123,7 @@ trades and duels you shared. **See gear** lays their items out with a picture, *
 kept from an earlier inspect show how old they are. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
 caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again while they are your target or in your group and close by, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
-Shift-click a name in chat, or pick **Better Who** from a player's right-click menu, for the same
+Shift-click a name in chat, or pick **Better Who** from a player's right-click menu (your own frame's too), for the same
 card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. You can drag it where you like; the next one opens in the middle again. You can write your
 note right on it, and **Open in History** shows them on the History tab.
 
@@ -138,7 +138,8 @@ turns it off for some kinds of group, or swaps it for a small notice.
 
 Point at a player and the game's own tooltip also shows what Better Who has on them: your stars, tags and note, when you
 last grouped, where you last saw them, their class, talents and item level, and their boss kills and PvP. The **Tooltip** page
-puts the lines in your order and shows each one always, only while you hold Shift, or never.
+puts the lines in your order and shows each one always, only while you hold Shift, or never. Your own frame shows your own
+gear, talents and figures the same way.
 
 ### Guilds
 

@@ -21,9 +21,7 @@ local function dataGUID(data)
   return plainText(data.guid)
 end
 
-local function otherPlayer(guid)
-  return guid:find("^Player%-") ~= nil and guid ~= Compat.UnitGUID("player")
-end
+local function isPlayerGUID(guid) return guid:find("^Player%-") ~= nil end
 
 --- The unit token `tip` shows: its own GetUnit's, else "mouseover" for the game's own tooltip. Nil with
 --- neither. With `guid`, only a unit that has that GUID.
@@ -41,23 +39,23 @@ function Compat.TooltipUnit(tip, guid)
   return unit
 end
 
--- Whether `unit` is another player, by the client's flag: true, false, or nil for a secret answer.
+-- Whether `unit` is a player, by the client's flag: true, false, or nil for a secret answer.
 local function unitIsPlayer(unit)
   local flag = UnitIsPlayer and UnitIsPlayer(unit)
   if isSecret(flag) then return nil end
   return flag == true or flag == 1
 end
 
---- The other player a unit tooltip is about: the GUID, and the unit where the data named no GUID. The data's
+--- The player a unit tooltip is about: the GUID, and the unit where the data named no GUID. The data's
 --- GUID when it is plain, else the tooltip's unit; the GUID is nil when only the unit's name may be read. Nil,
---- nil for a creature, the player themself or nobody; `refused` is true when a secret value was the reason.
+--- nil for a creature or nobody, and the player's own character is a player like the others; `refused` is true when a secret value was the reason.
 --- @param tip table
 --- @param data table|nil the tooltip data a post call is handed
 --- @return string|nil guid, string|nil unit, boolean refused
 function Compat.TooltipPlayer(tip, data)
   local guid = dataGUID(data)
   if guid then
-    if not otherPlayer(guid) then return nil, nil, false end
+    if not isPlayerGUID(guid) then return nil, nil, false end
     return guid, nil, false
   end
   local unit = Compat.TooltipUnit(tip)
@@ -65,17 +63,14 @@ function Compat.TooltipPlayer(tip, data)
   if not isPlayer then return nil, nil, unit ~= nil and isPlayer == nil end
   guid = Compat.UnitGUID(unit)
   if guid then
-    if not otherPlayer(guid) then return nil, nil, false end
+    if not isPlayerGUID(guid) then return nil, nil, false end
     return guid, unit, false
   end
-  local name, realm = Compat.UnitCharacterName(unit)
-  if not name then return nil, nil, true end
-  local ownName, ownRealm = Compat.UnitCharacterName("player")
-  if name == ownName and realm == ownRealm then return nil, nil, false end
+  if not Compat.UnitCharacterName(unit) then return nil, nil, true end
   return nil, unit, false
 end
 
---- The GUID of the other player the mouse is on, when the shown `tip` is a unit tooltip about them. By the tooltip's
+--- The GUID of the player the mouse is on, when the shown `tip` is a unit tooltip about them. By the tooltip's
 --- own GetUnit alone, never the mouse's unit in its place: a spell's or an item's tooltip has no unit. Nil otherwise,
 --- and for a GUID that may not be read.
 --- @param tip table
@@ -86,7 +81,7 @@ function Compat.PointedPlayer(tip)
   if not ok then return nil end
   unit = plainText(unit)
   guid = plainText(guid) or unit and Compat.UnitGUID(unit)
-  if not guid or not otherPlayer(guid) or Compat.UnitGUID("mouseover") ~= guid then return nil end
+  if not guid or not isPlayerGUID(guid) or Compat.UnitGUID("mouseover") ~= guid then return nil end
   return guid
 end
 

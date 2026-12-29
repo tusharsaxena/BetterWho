@@ -613,6 +613,7 @@ function G.NewRecruits(result, f, now)
     local cutoff = cutoffOf(now, f.within)
     local text = not blank(f.text) and lower(f.text) or nil
     local rows, total, mi, sorter, out = {}, 0, 1, nil, nil
+    local own = NS.Store.OwnKeys()   -- you do not recruit yourself
     local job = { size = #members }
     function job.Step(budgetMs)
         if out then return true end
@@ -621,7 +622,7 @@ function G.NewRecruits(result, f, now)
             local key = members[mi]
             local p = Person(key)
             mi, ops = mi + 1, ops + 1
-            if p and p.guild == G.NO_GUILD then
+            if p and p.guild == G.NO_GUILD and not own[key] then
                 total = total + 1
                 if keeps(p, f, cutoff, text) then
                     local row = memberRow({ key = key, p = p })

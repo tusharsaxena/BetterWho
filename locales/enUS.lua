@@ -926,6 +926,7 @@ L["%s is not a level."] = true
 L["%s is not a word Better Who fills in. It knows $myguild$, $myzone$, $mylevel$, $myclass$, $myrace$, and sums such as $mylevel-3$."] = true
 L["Rescanning %s."] = true
 L["%s is rescanned when the fight ends, if still close by."] = true
+L["%s is rescanned when the fight ends."] = true
 L["%s, this dungeon"] = true
 L["%s, this raid"] = true
 L["10-player"] = true

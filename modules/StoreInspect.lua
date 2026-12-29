@@ -157,6 +157,15 @@ local function loadoutOf(data, ins, old, partial)
     return nil
 end
 
+-- A read's talent trees and when they were read, else the ones known before while the spec is the same, unless the read
+-- knows that no point is spent (`unspent`).
+local function treesOf(data, ins, old)
+    local trees = plainTrees(data.trees)
+    if trees then return trees, ins.t end
+    if data.unspent ~= true and ins.spec == old.spec then return old.trees, old.treesT end
+    return nil
+end
+
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
 -- when this read has no answer and either read was incomplete (the client had not sent it all yet); its
 -- trees and PvP figures, each kept whenever this read has none (A PARTIAL READ). The old talents and trees
@@ -164,14 +173,13 @@ end
 local function newInspect(data, t, items, old)
     local slots, partial = mergeSlots(data, items, old.items or {})
     local ins = { t = t, ilvl = plainNumber(data.ilvl), items = items, slots = slots, partial = partial,
-        spec = plainNumber(data.spec), trees = plainTrees(data.trees),
+        spec = plainNumber(data.spec),
         pvp = plainPvP(data.pvp, t) or old.pvp }
-    if ins.trees then ins.treesT = t end
-    if partial or old.partial then
+    if (partial or old.partial) and data.bare ~= true then
         ins.ilvl, ins.spec = ins.ilvl or old.ilvl, ins.spec or old.spec
     end
     ins.talents, ins.talentsT = loadoutOf(data, ins, old, partial or old.partial)
-    if not ins.trees and ins.spec == old.spec then ins.trees, ins.treesT = old.trees, old.treesT end
+    ins.trees, ins.treesT = treesOf(data, ins, old)
     ins.ranks, ins.ranksT = ranksOf(data, ins, old)
     if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
     return ins
@@ -183,7 +191,7 @@ local function write(r, who, data)
     local t = plainNumber(data.t)
     if not t then return nil end
     local items, any = plainLinks(data.items)
-    if not (any or plainNumber(data.ilvl) or namesItem(data)) then return nil end
+    if not (any or data.bare == true or plainNumber(data.ilvl) or namesItem(data)) then return nil end
     local key, name, realm = parts.resolveKey(r, who)
     if not key then return nil end
     local p = parts.unitPerson(r, key, name, realm, who, t)
@@ -204,12 +212,13 @@ end
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
 --- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have
---- are kept always (A PARTIAL READ), but nothing of another character (ANOTHER CHARACTER). `nearby` marks the inspect only while no other kind came before it.
+--- are kept always (A PARTIAL READ), but for the trees with `unspent` (known to hold no point), and `bare` is someone known to
+--- wear nothing (both the player's own reads, modules/Self.lua), but nothing of another character (ANOTHER CHARACTER). `nearby` marks the inspect only while no other kind came before it.
 --- The person is created when never seen. A secret or non-item link, and any other secret field, is
 --- dropped; a read with no item and no item level stores nothing. A read without `slots` stores none.
 --- Answers the key, or nil when nothing was stored.
 --- @param who table
---- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents?, trees?, ranks?, pvp?, nearby? }
+--- @param data table { t, ilvl?, items?, slots?, ids?, spec?, talents?, trees?, ranks?, pvp?, nearby?, bare?, unspent? }
 --- @return string|nil
 function Store.SetInspect(who, data)
     local key = write(parts.home(), who, data)

@@ -176,10 +176,9 @@ test("hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better 
     -- red under: no Menu.ModifyMenu registration
     for _, tag in ipairs({ "MENU_UNIT_FRIEND", "MENU_UNIT_COMMUNITIES_GUILD_MEMBER", "MENU_UNIT_PLAYER",
         "MENU_UNIT_TARGET", "MENU_UNIT_FOCUS", "MENU_UNIT_PARTY", "MENU_UNIT_RAID_PLAYER",
-        "MENU_UNIT_ENEMY_PLAYER" }) do
+        "MENU_UNIT_ENEMY_PLAYER", "MENU_UNIT_SELF" }) do
         assertEqual(#(B.menus[tag] or {}), 1, tag .. " carries one callback")
     end
-    assertEqual(B.menus.MENU_UNIT_SELF, nil, "the player's own menu has no entry")
     -- a chat name: the menu's context names the player (and, on a realm client, the server)
     local chat = openMenu(B, "MENU_UNIT_FRIEND", { name = "Zul", server = not T.forever and "Stormrage" or nil })
     assertEqual(#chat.buttons, 1, "one entry")
@@ -211,6 +210,24 @@ test("hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better 
     assertEqual(#openMenu(B, "MENU_UNIT_FRIEND", {}).buttons, 0, "no entry without a name")
     assertEqual(#openMenu(B, "MENU_UNIT_FRIEND", { name = T.secret("Zul") }).buttons, 0, "no entry on a secret name")
     iNS.Inspect.Request = realRequest
+end)
+
+test("hooks_menu_entry_own_frame: your own frame's menu opens your card and reads you again", function()
+    local iNS, _, B, shown = boot()
+    local asked, read = 0, 0
+    iNS.Inspect.Request = function() asked = asked + 1 end
+    iNS.Self.Rescan = function() read = read + 1 return true end
+    local menu = openMenu(B, "MENU_UNIT_SELF", { unit = "player" })
+    -- red under: no entry on MENU_UNIT_SELF, or a unit that must be another player
+    assertEqual(#menu.buttons, 1)
+    assertEqual(menu.buttons[1].text, iNS.Constants.BRAND_SHORT)
+    assertEqual(menu.dividers, 1)
+    menu.buttons[1].fn()
+    assertEqual(shown[1], iNS.Self.Key())
+    assertEqual(read, 1, "read by your own calls")
+    assertEqual(asked, 0, "never an inspect of yourself")
+    iNS.db.profile.hooks.unitMenu = false
+    assertEqual(#openMenu(B, "MENU_UNIT_SELF", { unit = "player" }).buttons, 0, "the unit menus' setting covers it")
 end)
 
 test("hooks_applicant_retail_only: a look-up button on each Group Finder applicant, on Retail only", function()

@@ -194,7 +194,7 @@ callback)` (`@1b7e710:Interface/AddOns/Blizzard_Menu/Menu.lua:2767-2788`) is Bli
 way for an addon to add entries: the game populates its own entries securely first
 (`securecallfunction`, `:2762-2765`) and then runs the callbacks. Better Who's callback adds a
 divider and one button to that description, nothing else, and adds them only when its setting is
-on, the addon is up and the menu names another player (never `MENU_UNIT_SELF`). A callback cannot be
+on, the addon is up and the menu names a player (your own menu, `MENU_UNIT_SELF`, since 2026-12-30). A callback cannot be
 unregistered without the handle, so it stays and returns at once while stood down.
 
 ### Applicants (Retail): a post-hook and a child button

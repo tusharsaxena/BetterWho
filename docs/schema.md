@@ -154,7 +154,7 @@ specialization id and `talents` the loadout string (on WoW Forever only where th
 decides when to inspect; `NS.Store.SetInspect` writes. Each read replaces the last, except that a pending
 slot keeps the link already known for the same item (and is then `item`); a slot whose item changed or
 went takes the new state. A secret field is dropped; a read with neither an item nor an item level stores
-nothing. An inspect counts as meeting the person for *Keep people for*.
+nothing. The player's own character has the same record, written by `modules/Self.lua`. An inspect counts as meeting the person for *Keep people for*.
 `trees` is the points spent in each talent tree, `{{name, icon, points}}` in tree order: WoW Forever's
 class trees; Retail's class, specialization and active hero trees (`icon` nil for the class and the hero
 tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, shuffle, blitz}, t }`: the

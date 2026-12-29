@@ -72,8 +72,10 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `InspectTalents(unit)` | the inspected unit's loadout import string, or nil; on WoW Forever asked for only while the client plainly holds inspect data (probe P-LOADOUT) | `C_Traits.GenerateInspectImportString`, `C_Traits.HasValidInspectData` |
 | `NewLinkFrame(parent)` | a frame whose links the game opens itself, or nil without the template; set no script for its click and no field on it ([taint.md](taint.md)) | `CreateFrame` with `InlineHyperlinkFrameTemplate` |
 | `TalentBuildLink(text, level, words)` | `words` as a link to a stored build, or nil when the client has no such link or the build is cut short, written in another version or made for other talent trees than today's (probe P-TALENTLINK) | `LinkUtil.IsLinkHandlerRegistered`, `C_Traits.GetLoadoutSerializationVersion`, `C_Traits.GetTreeHash`, `C_ClassTalents.GetTraitTreeForSpec` |
-| `InspectTrees(specID, classToken)` | the inspected player's points by talent tree, `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable. On WoW Forever a tree the answer leaves out has no points and counts 0 (measured, [forever-quirks.md](forever-quirks.md)); with no point in any tree it answers nil | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
-| `InspectTalentSource(specID, classToken)` | what the inspected player's talents are read from: `{ key, build, config, grouped, trees, nodes }`, `key` the layout's (the class on WoW Forever, the class and spec on Retail), or nil; takes no unit | `C_Traits` on the inspect config, `GetBuildInfo` |
+| `InspectTrees(specID, classToken, own)` | the inspected player's points by talent tree (with `own` the player's own, which needs no inspect), `{{name, icon, points}}`; takes no unit (whoever the client inspected last), nil when any tree is unreadable. On WoW Forever a tree the answer leaves out has no points and counts 0 (measured, [forever-quirks.md](forever-quirks.md)); with no point in any tree it answers nil | `C_Traits` on the inspect config; WoW Forever's tree groups, Retail's class, spec and hero trees (`ForClient`) |
+| `InspectTalentSource(specID, classToken, own)` | what the inspected player's talents (with `own` the player's own) are read from: `{ key, build, config, grouped, trees, nodes }`, `key` the layout's (the class on WoW Forever, the class and spec on Retail), or nil; takes no unit | `C_Traits` on the inspect config, `GetBuildInfo` |
+| `OwnSpecID()`, `OwnTalents()` | the player's own specialization id; their loadout string, nil with talents placed and not applied yet | `C_SpecializationInfo`; `C_ClassTalents.GetActiveConfigID`, `C_Traits.ConfigHasStagedChanges`, `GenerateImportString` |
+| `OwnPvP()` | the player's own `{ honor, kills }` as `InspectPvP`, WoW Forever only: the rank is the renown level of faction 2800 | `C_MajorFactions.GetMajorFactionProgressionInfo`, `GetPVPLifetimeStats` |
 | `InspectNode(config, id)` | one talent node: its place, rank (granted points too), most ranks, entries and the one chosen of several; nil when the client has no such node, `false` when it will not say plainly | `C_Traits.GetNodeInfo` |
 | `InspectNodeCurrency(config, id)` | the currency a node costs, which says its tree on Retail | `C_Traits.GetNodeCost` |
 | `InspectEntry(config, entryID)` | a talent entry's spell and icon | `C_Traits.GetEntryInfo`, `C_Traits.GetDefinitionInfo` |
@@ -100,6 +102,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `UnitGUID(unit)` | a unit's GUID, plain, or nil | `UnitGUID` |
 | `RaceFaction(token)` | the faction a race belongs to, nil for one either side plays or an unknown one | none: the race list per client |
 | `UnitPlayer(unit)` | another player's unit as `{ name, realm, guid, level, class, race, sex, guild, guildRank, title, faction, visible }`, or nil (no unit, not a player, the player, a name still loading, a secret name, GUID or player flag) | `UnitIsPlayer`, `UnitGUID`, `UnitCharacterName`, `UnitLevel`, `UnitClass`, `UnitRace`, `UnitSex`, `GetGuildInfo`, `UnitTitle`, `UnitFaction`, `UnitIsVisible` |
+| `OwnPlayer()` | the player's own character in the same shape, `guild` `""` when the client plainly says there is none; nil while its name or GUID cannot be read | as `UnitPlayer`, `IsInGuild` |
 | `UnitLoading(unit)` | `true, guid` for another player who is there but `UnitPlayer` cannot read yet (a name still "Unknown", or secret); the GUID is nil when missing or secret. False for no unit, the player or a plain non-player | `UnitExists`, `UnitGUID`, `UnitIsPlayer` |
 | `ZoneText()` | the player's zone and sub-zone, each nil when blank or secret | `GetRealZoneText`, `GetSubZoneText` |
 | `GroupUnits()` | the group's unit tokens: `raid1..N`, or `party1..N-1` | `GetNumGroupMembers`, `IsInRaid` |
@@ -133,15 +136,16 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ClearComparison()` | lets the client's comparison go | `ClearAchievementComparisonUnit` |
 | `HookComparison(fn)` | runs `fn("set")` or `fn("clear")` after anyone's comparison call (installed once) | `hooksecurefunc` on the two |
 | `ComparisonStatistic(id)` | the compared player's figure for statistic `id`, as the client's own text, or nil | `GetComparisonStatistic` |
+| `OwnStatistic(id)` | the player's own figure for statistic `id`, as the client's own text, or nil | `GetStatistic` |
 | `StatisticCount(category)`, `StatisticAt(category, i)` | how many statistics a category has, and the id and name of one, hidden or not | `GetCategoryNumAchievements`, `GetAchievementInfo` |
 | `StatisticName(id)` | the client's name of a statistic (boss kills are named by it) | `GetAchievementInfo` |
 | `UnitRole(unit)` | the role given in the group (`TANK`, `HEALER`, `DAMAGER`), or nil | `UnitGroupRolesAssigned` |
 | `SpecRole(id)` | the role of a specialization, Retail only, or nil | `GetSpecializationRoleByID` |
 | `InstanceKind()` | `dungeon` (a scenario too), `raid` or `battleground` (an arena too) and the map id; nil outside | `IsInInstance`, `GetInstanceInfo` |
-| `TooltipPlayer(tip, data)` | the other player a unit tooltip is about: the GUID, the unit where the data named no plain GUID, and whether a secret value stood in the way; nil for a creature, the player or nobody | the tooltip data's `guid`, else `TooltipUnit`, `UnitIsPlayer`, `UnitGUID` |
+| `TooltipPlayer(tip, data)` | the player a unit tooltip is about: the GUID, the unit where the data named no plain GUID, and whether a secret value stood in the way; nil for a creature or nobody | the tooltip data's `guid`, else `TooltipUnit`, `UnitIsPlayer`, `UnitGUID` |
 | `TooltipUnit(tip, guid)` | the unit a tooltip shows (with `guid`, only the unit that has it), or nil | the tooltip's `GetUnit`, else `mouseover` for `GameTooltip` |
 | `ModifierDown(key)` | whether `shift`, `ctrl` or `alt` is held | `IsShiftKeyDown`, `IsControlKeyDown`, `IsAltKeyDown` |
-| `PointedPlayer(tip)` | the GUID of the other player a unit tooltip is about while the mouse is on them; nil for a spell's or an item's tooltip, and once the mouse has left | the tooltip's `GetUnit`, `UnitGUID("mouseover")` |
+| `PointedPlayer(tip)` | the GUID of the player a unit tooltip is about while the mouse is on them; nil for a spell's or an item's tooltip, and once the mouse has left | the tooltip's `GetUnit`, `UnitGUID("mouseover")` |
 | `RefreshUnitTooltip(tip)` | has the client fill a unit tooltip again; answers whether it was asked | the tooltip's `RefreshData`, else `SetUnit` |
 | `PlayerDead()` | whether the player is dead or a ghost (false with no API or a secret answer) | `UnitIsDeadOrGhost` |
 | `SendTell(name)` | opens the chat box with a whisper to `name` ready, never sends | `ChatFrameUtil.SendTell`, `ChatFrame_SendTell` |

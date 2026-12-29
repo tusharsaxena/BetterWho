@@ -17,12 +17,13 @@ Total.
 - clients: the client is read in core/Compat.lua alone (clients-§3)
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 
-### test_schema.lua (9)
+### test_schema.lua (10)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
 - schema: the Master controls come first, General visibility omitted, Test mode present
 - window tab: Tool window scale is the fourth row, 0.5 to 2, default 1
+- window tab: Tool window scale's tooltip names this addon's own tool windows and Master scale
 - window tab: a new Tool window scale reaches the open debug console at once
 - schema: a write through the seam lands in the profile and reaches its reaction
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
@@ -276,8 +277,9 @@ Total.
 - compat_group: a role, a spec's role and the sort of instance, plain values only
 - groups_synced: a full pass tells who is in the group, one still loading does not
 
-### test_partyrun.lua (36)
+### test_partyrun.lua (37)
 
+- partyrun_not_you: the summary has no row for your own character, whom the history knows
 - partyrun_complete: the client's word that the run is complete asks at once, and only once
 - partyrun_left: out of the instance for a minute after a won boss asks; a lost one or a quick return does not
 - partyrun_boss_kill: BOSS_KILL counts too, a secret answer does not, nor a boss out in the world
@@ -420,6 +422,27 @@ Total.
 - inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not
 - inspect_stats_panel: one that did not listen is not made to
 
+### test_self.lua (18)
+
+- self_stored: your own character is stored as an inspected one, with no inspect sent
+- self_ranks: the talents one by one are read from your own build
+- self_refresh: a burst of events is one read, and what changed is read again
+- self_spacing: two reads are SPACING seconds apart, and a change during one brings another
+- self_unspent: with every point taken back the old split goes
+- self_guild_late: a login that knows no guild yet is no one leaving it
+- self_events: each key event asks, and a unit's only for you
+- self_combat: a fight holds the read, and its end makes it
+- self_test_mode: test mode's world is never taken for you, and the read comes after it
+- self_pending: an item the client has not loaded is read again
+- self_staged: talents placed and not applied yet are not your build
+- self_sightings: one a day, and one for a new level or guild
+- self_switches: no switch of the inspects or the targets rules it; a zone never recorded has no sighting
+- self_who: your own /who row is not recorded
+- self_forgotten: forgotten, you stay out until a Rescan; Purge only empties
+- self_card: Rescan and Inspect need no target
+- self_guilds: you are no recruit, and not one of the guild's people you met
+- self_enabled: login reads you in the running addon, and a disabled one does not
+
 ### test_statistics.lua (33)
 
 - statistics_parse: counts, with any language's separators
@@ -537,13 +560,14 @@ Total.
 - whohook: Compat takes a chat filter out by the client's call, its older one, or says it cannot
 - whohook: on a client that cannot take the filter out it is added once, and passes every line while off
 
-### test_hooks.lua (9)
+### test_hooks.lua (10)
 
 - hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the full card
 - hooks_shiftclick_chat_reply_recorded: the game's /who reply printed in chat refreshes the clicked person (M3 review)
 - hooks_open_ends_test_mode: a real player clicked in chat shows their own record, not "never seen"
 - hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone
 - hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better Who entry
+- hooks_menu_entry_own_frame: your own frame's menu opens your card and reads you again
 - hooks_applicant_retail_only: a look-up button on each Group Finder applicant, on Retail only
 - hooks_setting_off: each hook stays out of the way with its setting off, and all while stood down
 - hooks: Popup absent, a hook opens the main window instead
@@ -894,8 +918,9 @@ Total.
 - talentlink_keeps_open: the game's talent window opens beside our windows, and they are Escape's again once it closes
 - talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down
 
-### test_unittip.lua (46)
+### test_unittip.lua (47)
 
+- unittip_own: your own character's tooltip shows what is stored, and nothing about you and them
 - unittip_known: every line in the mockup's order, under a spacer
 - unittip_now: someone met just now has the lines there are, and no Last seen
 - unittip_encounter: in a group, last seen is from before the group began; pruned sightings leave the line out
@@ -1535,7 +1560,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 6 |
-| test_schema.lua | 9 |
+| test_schema.lua | 10 |
 | test_settings.lua | 34 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
@@ -1551,18 +1576,19 @@ Total.
 | test_groups.lua | 10 |
 | test_contacts.lua | 15 |
 | test_ratings.lua | 6 |
-| test_partyrun.lua | 36 |
+| test_partyrun.lua | 37 |
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 22 |
 | test_inspect_stats.lua | 25 |
+| test_self.lua | 18 |
 | test_statistics.lua | 33 |
 | test_talents.lua | 11 |
 | test_who.lua | 22 |
 | test_searchwords.lua | 15 |
 | test_guildroster.lua | 9 |
 | test_whohook.lua | 9 |
-| test_hooks.lua | 9 |
+| test_hooks.lua | 10 |
 | test_slash.lua | 10 |
 | test_ui.lua | 12 |
 | test_window.lua | 22 |
@@ -1579,7 +1605,7 @@ Total.
 | test_gearwindow.lua | 19 |
 | test_everytip.lua | 2 |
 | test_talentlink.lua | 10 |
-| test_unittip.lua | 46 |
+| test_unittip.lua | 47 |
 | test_partysummary.lua | 25 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
@@ -1616,4 +1642,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1278** |
+| **Total** | **1300** |

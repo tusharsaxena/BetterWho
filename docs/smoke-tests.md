@@ -14,7 +14,7 @@ theme, and a retired number is never reused.
 |---|---|---|---|
 | INSTALL-1..6 | Install | WoW Forever | Not listed on Retail, a load on WoW Forever, the first-run skin picker, the upgrade of an older history |
 | SLASH-1..3 | Slash | WoW Forever | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
-| WINDOW-1..18 | Window | WoW Forever | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
+| WINDOW-1..19 | Window | WoW Forever | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
 | WAYS-1..3 | Ways in | WoW Forever | Every way into Better Who opens it |
 | SEARCH-1..23 | Search tab | WoW Forever | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | WoW Forever | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
@@ -24,7 +24,7 @@ theme, and a retired number is never reused.
 | GLD-1..10 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
-| PANEL-1..5 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says |
+| PANEL-1..6 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names |
 | SETTINGS-1..33 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..24 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples |
 | SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
@@ -33,13 +33,13 @@ theme, and a retired number is never reused.
 | PROFILE-1..1 | Profile | WoW Forever | A profile switch |
 | CAPTURE-1..10 | Capture | WoW Forever | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction, the history clean-up waiting out a fight |
 | GROUPS-1..7 | Groups | WoW Forever | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
-| PARTY-1..26 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..32 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
+| PARTY-1..27 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
+| INSPECT-1..35 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | WoW Forever | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
 | POPUP-1..19 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
-| HOOKS-1..7 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
+| HOOKS-1..8 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
-| UNITTIP-1..25 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
+| UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
 | DIAG-1..12 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
@@ -242,6 +242,13 @@ theme, and a retired number is never reused.
 - **Do:** With a large history, /reload and open History, Insights and Guilds in turn, then click No guild and a very big guild. Repeat with the window at its smallest size.
 - **Expect:** "Reading your sightings..." shows near the top of the list, the figures or the right pane, wrapped inside it, and goes when the rows show. It never overlaps rows or the "Pick a guild" words.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**WINDOW-19.**
+
+- **Client:** WoW Forever
+- **Do:** Target yourself and press *Look up your target*. Close the card, use Forget player on yourself and press it again. Press it once more in a fight.
+- **Expect:** Your own card opens each time, with no chat line. After Forget player your gear and talents are back on it a moment later. In the fight the card opens and the new read waits for its end.
+- **Result:**
 
 ## Ways in
 
@@ -1485,6 +1492,13 @@ theme, and a retired number is never reused.
 - **Expect:** Each tooltip gives the default once ("Default: 1.", "Default: 100%." and "Default: 0.2 seconds."), and before any "Needs ..." line. (RV-BW, LibKa0s#168)
 - **Result:** pass (owner-marked 2026-12-29)
 
+**PANEL-6.**
+
+- **Client:** WoW Forever
+- **Do:** General > Window: hover *Tool window scale*. Then open each window it names: `/bwho debug`, the console's **Copy**, Export on the History tab, `/bwho sim`, `/bwho perf` and `/bwho skin`.
+- **Expect:** "Scales this addon's debug console, copy, export, simulator, performance and skin picker windows. Separate from Master scale.", then "Default: 1." No icon window is named, and each of the six opens. No Lua error. (R2-BW, LibKa0s#179)
+- **Result:**
+
 ## Feature pages
 
 **SETTINGS-1.**
@@ -2367,6 +2381,13 @@ theme, and a retired number is never reused.
 - **Expect:** The notice goes with the start of test mode. The second summary opens only once the first is closed, and the note is saved.
 - **Result:** ruled passed (owner, 2026-12-27)
 
+**PARTY-27.**
+
+- **Client:** WoW Forever
+- **Do:** Finish a dungeon or leave a group of two minutes or more, and wait for the summary.
+- **Expect:** A row for each of the others and none for you.
+- **Result:**
+
 ## Inspect
 
 **INSPECT-1.**
@@ -2593,6 +2614,27 @@ theme, and a retired number is never reused.
 - **Expect:** At first Reputation, Gear, Collection and the single battlegrounds read "not known", not 0, and a hover says to inspect them again; their gold, kills, duels, all battlegrounds and boss kills are there as before, also on the card. After the new read the figures fill in by themselves. The second time `asked` does not grow.
 - **Result:** ruled passed (owner, 2026-12-27)
 
+**INSPECT-33.**
+
+- **Client:** WoW Forever
+- **Do:** Log in, wait a few seconds out of combat and find yourself on the History tab. Open your card, then See gear, See talents and See all under Statistics.
+- **Expect:** You are listed with the source Inspect. The gear, the item level, the talent split, each talent, the PvP rank with its lifetime kills and the statistics are the ones your own character, talent and statistics windows show. The gear window draws you, without "Shown on your character".
+- **Result:**
+
+**INSPECT-34.**
+
+- **Client:** WoW Forever
+- **Do:** With your card open, change a piece of gear. After ten seconds or more, enchant one or change a talent and apply it. Then place a talent point without applying it. Swap an item during a fight and leave the fight.
+- **Expect:** Each change is on the card within about ten seconds with nothing pressed. The point that is not applied changes nothing. The swap made in the fight shows a moment after it ends.
+- **Result:**
+
+**INSPECT-35.**
+
+- **Client:** WoW Forever
+- **Do:** On your card press Rescan, then More > Forget player and Yes. Change a piece of gear, wait fifteen seconds and look for yourself in History. `/reload` and look again.
+- **Expect:** Rescan says "Rescanning" and your name, with no target needed. Forgotten, you stay out until the reload, and then you are back.
+- **Result:**
+
 ## /who hooks
 
 **WHOHOOK-1.**
@@ -2778,7 +2820,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** On each client, right-click: a player's name in chat, a guild member's name in guild chat, your target (a player in range), a party member's frame, a raid member's frame, an enemy player, an NPC target and your own frame.
-- **Expect:** No Lua error. Every menu on another player ends with a divider and a **Better Who** entry that opens the full card; on an inspectable unit `/bwho diagnostics` then shows the inspect counters grow. The NPC's menu and your own carry no entry (probe P-MENU2).
+- **Expect:** No Lua error. Every menu on another player ends with a divider and a **Better Who** entry that opens the full card; on an inspectable unit `/bwho diagnostics` then shows the inspect counters grow. The NPC's menu carries no entry (probe P-MENU2); your own does since 2026-12-30 (HOOKS-8).
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **HOOKS-3.**
@@ -2815,6 +2857,13 @@ theme, and a retired number is never reused.
 - **Do:** Target a real player and `/bwho sim start world`. Press *Look up your target* at once. Start it again, let it play past *Target a player*, and press the key again.
 - **Expect:** Each time the simulation stops and the full card shows the player you really have targeted, never a sample one.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**HOOKS-8.**
+
+- **Client:** WoW Forever
+- **Do:** Right-click your own frame and pick **Better Who**. Then target yourself, right-click the target frame and pick it again. Afterwards use *Set Focus* and *Target Marker Icon* from the same menu. Last, untick Hooks > *Show Better Who on unit menus* and right-click your frame.
+- **Expect:** The menu ends with a divider and **Better Who**, as on any other player. It opens your own card with your gear and talents. The game's own entries still work with no blocked-action message. With the setting off the entry is gone.
+- **Result:**
 
 ## Tooltips
 
@@ -3085,6 +3134,13 @@ theme, and a retired number is never reused.
 - **Do:** Point at a known player with something waiting for Shift, then at one with only a rating. Compare with Loot History's and Search Master's tooltips.
 - **Expect:** A small gap under "Better Who" and the same one over "Hold Shift for N more", as in the other two; that line is a little smaller than the rest. Under a header with stars alone there is nothing. Never a whole blank line and never two gaps in a row.
 - **Result:** owner reported pass (2026-12-28)
+
+**UNITTIP-26.**
+
+- **Client:** WoW Forever
+- **Do:** Point at your own player frame and at your own character. Set every line under Tooltip > *Lines* to Always and point again.
+- **Expect:** The Better Who block stands under your tooltip with your item level, talents, PvP and boss kills. Nothing says when you last saw or grouped with yourself, how you compare with yourself or how many of your guild you met.
+- **Result:**
 
 ## Diagnostics
 

@@ -34,9 +34,10 @@ Talents.JITTER = 0.25  -- a gap under this share of the widest one is no step of
 --- Begin a read of the talents of the player the client inspected last, or nil when it cannot be made.
 --- @param specID number|nil
 --- @param class string|nil the class token
+--- @param own boolean|nil the player's own talents (modules/Self.lua)
 --- @return table|nil job for Step
-function Talents.Begin(specID, class)
-    local src = NS.Compat.InspectTalentSource(specID, class)
+function Talents.Begin(specID, class, own)
+    local src = NS.Compat.InspectTalentSource(specID, class, own)
     if not src then return nil end
     local known = NS.Store.TalentLayout(src.key, true)
     local job = { src = src, at = 1, ids = src.nodes, packed = {}, nodes = {} }

@@ -213,13 +213,15 @@ end
 
 --- Record one /who row (Compat.WhoInfo's shape: name, realm, guild, level, race, classToken, zone,
 --- sex). Called by the /who runner for each row. Answers the outcome: Store.Record's "new" or
---- "deduped", else "skipped" (no row or name), "excluded" or "off" (the who switch, a stood-down addon).
+--- "deduped", else "skipped" (no row or name, or the player's own), "excluded" or "off" (the who switch, a stood-down addon).
 --- @param info table
 --- @return string
 function Capture.FromWho(info)
     counters.seen = counters.seen + 1
     if NS.IsStoodDown() or setting("who") == false then return outcome("off", "who") end
     if type(info) ~= "table" or info.name == nil then return outcome("skipped", "who") end
+    -- the player's own row: modules/Self.lua alone writes that character
+    if NS.Self.Is(NS.Store.Key(info.name, info.realm)) then return outcome("skipped", "who") end
     if Capture.IsExcludedFor(info.zone, "who") then return outcome("excluded", "who") end
     return outcome(NS.Store.Record{
         name = info.name, realm = info.realm, level = info.level, guild = info.guild, race = info.race,
