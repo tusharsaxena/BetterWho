@@ -29,6 +29,10 @@ NS.HideSkinPicker()
 -- The suites' clock stands still and their /who server answers at once, so the gap between two sends is off in the
 -- shared instance. The cases about it put it on (test_who, test_searchtab, test_sim).
 NS.WhoRunner.GAP = 0
+-- The suites count the people they put in: the player's own character joins none of their histories. Its own suite
+-- (test_self) puts the reads back.
+local askSelf = NS.Self.Ask
+NS.Self.Ask = function() end
 
 -- The live halves the surface-parity cases compare each degradation stub against.
 Kit.setSurfaceSource{
@@ -54,6 +58,7 @@ local function newAddon(opts)
     _G.BetterWhoDB, _G.BetterWhoPerfDB = nil, nil
     Loader.loadAll(LIB_FILES, iNS, m)
     Loader.loadAll(ADDON_FILES, iNS, m)
+    if not opts.self then iNS.Self.Ask = function() end end
     return iNS, m, m
 end
 
@@ -78,7 +83,7 @@ local function enableAddon(opts)
 end
 
 _G.BW_TEST = Kit.expose{
-    NS = NS, mocks = mocks, Loader = Loader,
+    NS = NS, mocks = mocks, Loader = Loader, askSelf = askSelf,
     kit = Kit,
     loadedAddonFiles = ADDON_FILES,
     loadedLibFiles   = LIB_FILES,
@@ -212,6 +217,7 @@ Kit.run{
         "test_inspect_nearby",
         "test_inspect_when",
         "test_inspect_stats",
+        "test_self",
         "test_statistics",
         "test_talents",
         "test_who",

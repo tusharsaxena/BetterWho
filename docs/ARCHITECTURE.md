@@ -39,7 +39,7 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   who is never deleted, `modules/StoreKeep.lua`, and the capital clean-up, `modules/StoreClean.lua`), the sighting sources (`modules/Capture.lua`), groups with you
   (`modules/Groups.lua`) and contacts with you (`modules/Contacts.lua`), the inspect cache (`modules/Inspect.lua`) and when it inspects by itself (`modules/InspectWhen.lua`), and what it reads next: the talents
   one by one (`modules/Talents.lua`) and the statistics (`modules/InspectStats.lua`, read back by
-  `modules/Statistics.lua`).
+  `modules/Statistics.lua`). Your own character is stored the same way from the client's own calls (`modules/Self.lua`).
 - **A finished group:** which group it is and when to ask (`modules/PartyRun.lua`), and the party summary, a
   window or a notice (`modules/PartySummary.lua`).
 - **The unit tooltip:** the lines under the game's own (`modules/UnitTip.lua`).
@@ -108,7 +108,9 @@ sources in `modules/Capture.lua` (`NAME_PLATE_UNIT_ADDED`, `NAME_PLATE_UNIT_REMO
 `NAME_PLATE_UNIT_ADDED`, `UPDATE_MOUSEOVER_UNIT`, `PLAYER_REGEN_ENABLED`); what sets off an automatic inspect, in
 `modules/InspectWhen.lua` (`PLAYER_TARGET_CHANGED`, `GROUP_ROSTER_UPDATE`, `PLAYER_REGEN_ENABLED`, `READY_CHECK`,
 `ENCOUNTER_END`, `BOSS_KILL`, the three run-complete events, `TRADE_SHOW`, `DUEL_REQUESTED`); the statistics read in `modules/InspectStats.lua`
-(`INSPECT_ACHIEVEMENT_READY`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE` and `GUILD_ROSTER_UPDATE` (one's own guild); the
+(`INSPECT_ACHIEVEMENT_READY`, `PLAYER_REGEN_ENABLED`); what changes your own character, in `modules/Self.lua` (`PLAYER_ENTERING_WORLD`,
+`PLAYER_EQUIPMENT_CHANGED`, `PLAYER_LEVEL_UP`, `PLAYER_TALENT_UPDATE`, `TRAIT_CONFIG_UPDATED`, `PLAYER_GUILD_UPDATE`, `SKILL_LINES_CHANGED`,
+`MAJOR_FACTION_RENOWN_LEVEL_CHANGED`, `BOSS_KILL`, `UNIT_NAME_UPDATE`, `UNIT_INVENTORY_CHANGED`, `PLAYER_REGEN_ENABLED`); the `/who` runner's `WHO_LIST_UPDATE` and `GUILD_ROSTER_UPDATE` (one's own guild); the
 start page's `ZONE_CHANGED_NEW_AREA`, `PLAYER_LEVEL_UP` and `PLAYER_GUILD_UPDATE` (`modules/SearchStart.lua`; the last one also for the guild of each character,
 `modules/StoreKeep.lua`); `ADDON_LOADED`
 for Blizzard's Who list (`modules/WhoHook.lua`) and the Group Finder's applicant painter

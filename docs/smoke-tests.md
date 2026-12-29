@@ -33,13 +33,13 @@ theme, and a retired number is never reused.
 | PROFILE-1..1 | Profile | WoW Forever | A profile switch |
 | CAPTURE-1..10 | Capture | WoW Forever | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction, the history clean-up waiting out a fight |
 | GROUPS-1..7 | Groups | WoW Forever | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
-| PARTY-1..26 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
-| INSPECT-1..32 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
+| PARTY-1..27 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
+| INSPECT-1..35 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | WoW Forever | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
 | POPUP-1..19 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
 | HOOKS-1..7 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
-| UNITTIP-1..25 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
+| UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
 | DIAG-1..12 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
@@ -2374,6 +2374,13 @@ theme, and a retired number is never reused.
 - **Expect:** The notice goes with the start of test mode. The second summary opens only once the first is closed, and the note is saved.
 - **Result:** ruled passed (owner, 2026-12-27)
 
+**PARTY-27.**
+
+- **Client:** WoW Forever
+- **Do:** Finish a dungeon or leave a group of two minutes or more, and wait for the summary.
+- **Expect:** A row for each of the others and none for you.
+- **Result:**
+
 ## Inspect
 
 **INSPECT-1.**
@@ -2599,6 +2606,27 @@ theme, and a retired number is never reused.
 - **Do:** With a history from before this version, open the statistics window of a player whose statistics were read then. Target them up close, wait ten seconds with the window open, and then target them again and read `/bwho diagnostics`.
 - **Expect:** At first Reputation, Gear, Collection and the single battlegrounds read "not known", not 0, and a hover says to inspect them again; their gold, kills, duels, all battlegrounds and boss kills are there as before, also on the card. After the new read the figures fill in by themselves. The second time `asked` does not grow.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**INSPECT-33.**
+
+- **Client:** WoW Forever
+- **Do:** Log in, wait a few seconds out of combat and find yourself on the History tab. Open your card, then See gear, See talents and See all under Statistics.
+- **Expect:** You are listed with the source Inspect. The gear, the item level, the talent split, each talent, the PvP rank with its lifetime kills and the statistics are the ones your own character, talent and statistics windows show. The gear window draws you, without "Shown on your character".
+- **Result:**
+
+**INSPECT-34.**
+
+- **Client:** WoW Forever
+- **Do:** With your card open, change a piece of gear. After ten seconds or more, enchant one or change a talent and apply it. Then place a talent point without applying it. Swap an item during a fight and leave the fight.
+- **Expect:** Each change is on the card within about ten seconds with nothing pressed. The point that is not applied changes nothing. The swap made in the fight shows a moment after it ends.
+- **Result:**
+
+**INSPECT-35.**
+
+- **Client:** WoW Forever
+- **Do:** On your card press Rescan, then More > Forget player and Yes. Change a piece of gear, wait fifteen seconds and look for yourself in History. `/reload` and look again.
+- **Expect:** Rescan says "Rescanning" and your name, with no target needed. Forgotten, you stay out until the reload, and then you are back.
+- **Result:**
 
 ## /who hooks
 
@@ -3092,6 +3120,13 @@ theme, and a retired number is never reused.
 - **Do:** Point at a known player with something waiting for Shift, then at one with only a rating. Compare with Loot History's and Search Master's tooltips.
 - **Expect:** A small gap under "Better Who" and the same one over "Hold Shift for N more", as in the other two; that line is a little smaller than the rest. Under a header with stars alone there is nothing. Never a whole blank line and never two gaps in a row.
 - **Result:** owner reported pass (2026-12-28)
+
+**UNITTIP-26.**
+
+- **Client:** WoW Forever
+- **Do:** Point at your own player frame and at your own character. Set every line under Tooltip > *Lines* to Always and point again.
+- **Expect:** The Better Who block stands under your tooltip with your item level, talents, PvP and boss kills. Nothing says when you last saw or grouped with yourself, how you compare with yourself or how many of your guild you met.
+- **Result:**
 
 ## Diagnostics
 

@@ -171,6 +171,7 @@ modules\InspectWhen.lua
 # event rows and a step to at FILE SCOPE; installs the comparison's hooks at load; NS.InspectStats, which
 # modules\Inspect.lua hands each read player to at CALL time.
 modules\InspectStats.lua
+modules\Self.lua
 # Conventional: NS.Statistics, what is drawn of someone's statistics, read by the cards at CALL time.
 modules\Statistics.lua
 # Conventional: NS.Talents, the ranks' read (stepped by modules\Inspect.lua) and what is drawn of someone's

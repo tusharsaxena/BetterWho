@@ -92,6 +92,9 @@ spill rule).
 
 ## Sightings, groups and inspects
 
+- Your own character is in the history like anyone you inspected, so it counts in History, Insights and the Guilds tab too. It is
+  left out of the party summary, of the recruiting list and of how many of a guild you met. Your other characters
+  are read as you play them.
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
   another language *In capital cities* leaves nobody out until the list carries that
   language's names, and the capital clean-up, which goes by the same list, finds nothing.

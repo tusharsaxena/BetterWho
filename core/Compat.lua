@@ -652,6 +652,31 @@ function Compat.PlayerLevel()
   return unitLevel("player")
 end
 
+-- The facts of `unit`, whose GUID is `guid`: Compat.UnitPlayer's shape, or nil for a name that is missing, secret or not
+-- loaded yet.
+local function unitFacts(unit, guid)
+  local name, realm = Compat.UnitCharacterName(unit)
+  if not name or rawequal(name, plainString(_G.UNKNOWNOBJECT)) then return nil end
+  local class, race = unitClassRace(unit)
+  local guild, guildRank = Compat.UnitGuild(unit)
+  return {
+    name = name, realm = realm, guid = guid, level = unitLevel(unit), class = class, race = race,
+    sex = UnitSex and plainNumber(UnitSex(unit)) or nil,
+    guild = guild, guildRank = guildRank, title = Compat.UnitTitle(unit, name), faction = Compat.UnitFaction(unit),
+    visible = inSight(unit),
+  }
+end
+
+--- The player's own character in Compat.UnitPlayer's shape, or nil while its name or GUID cannot be read. `guild` is ""
+--- when the client plainly says there is none.
+--- @return table|nil
+function Compat.OwnPlayer()
+  local guid = unitGUID("player")
+  local who = guid and unitFacts("player", guid)
+  if who and not who.guild and Compat.InGuild() == false then who.guild = "" end
+  return who
+end
+
 --- Another player's unit as a sighting's facts, or nil: no unit, not a player, the player
 --- themself, a name, GUID or player flag that is missing or secret (a secret one skips the whole
 --- sighting, spec §6.1), or a name the client has not loaded yet (UNKNOWNOBJECT, "Unknown", which a
@@ -667,17 +692,7 @@ end
 function Compat.UnitPlayer(unit)
   unit = plainText(unit)
   local guid = unit and otherPlayerGUID(unit)
-  if not guid then return nil end
-  local name, realm = Compat.UnitCharacterName(unit)
-  if not name or rawequal(name, plainString(_G.UNKNOWNOBJECT)) then return nil end
-  local class, race = unitClassRace(unit)
-  local guild, guildRank = Compat.UnitGuild(unit)
-  return {
-    name = name, realm = realm, guid = guid, level = unitLevel(unit), class = class, race = race,
-    sex = UnitSex and plainNumber(UnitSex(unit)) or nil,
-    guild = guild, guildRank = guildRank, title = Compat.UnitTitle(unit, name), faction = Compat.UnitFaction(unit),
-    visible = inSight(unit),
-  }
+  return guid and unitFacts(unit, guid) or nil
 end
 
 --- Whether `unit` is another player who is there but whose facts the client has not loaded yet (a

@@ -201,12 +201,28 @@ end
 
 -- ── the inspected player's talent trees ──────────────────────────────────────────────────────
 
--- The inspect's trait config and its first tree, or nil: no inspect data, or an answer that cannot be read.
-local function inspectConfig()
-  local traits, consts = _G.C_Traits, _G.Constants
-  local valid = ask(member(traits, "HasValidInspectData"))
+-- The id of the inspect's trait config, or nil with no inspect data.
+local function inspectConfigID()
+  local valid = ask(member(_G.C_Traits, "HasValidInspectData"))
   if Compat.IsSecret(valid) or valid ~= true then return nil end
-  local config = plainNumber(member(member(consts, "TraitConsts"), "INSPECT_TRAIT_CONFIG_ID"))
+  return plainNumber(member(member(_G.Constants, "TraitConsts"), "INSPECT_TRAIT_CONFIG_ID"))
+end
+
+-- The id of the player's own trait config, or nil: none, or one with points placed and not applied yet, which the
+-- client counts in its answers.
+local function ownConfigID()
+  local config = plainNumber(ask(member(_G.C_ClassTalents, "GetActiveConfigID")))
+  local staged = config and ask(member(_G.C_Traits, "ConfigHasStagedChanges"), config)
+  if Compat.IsSecret(staged) or staged then return nil end
+  return config
+end
+
+-- The trait config to read, the inspect's or with `own` the player's, and its first tree, or nil when there is none or
+-- it cannot be read.
+local function traitConfig(own)
+  local traits = _G.C_Traits
+  local config
+  if own then config = ownConfigID() else config = inspectConfigID() end
   local info = config and readable(ask(member(traits, "GetConfigInfo"), config))
   local ids = info and readable(info.treeIDs)
   local tree = ids and plainNumber(ids[1])
@@ -340,9 +356,10 @@ end
 --- player's (modules/Inspect.lua).
 --- @param specID number|nil
 --- @param classToken string|nil
+--- @param own boolean|nil the player's own trees, which need no inspect
 --- @return table|nil
-function Compat.InspectTrees(specID, classToken)
-  local config, tree = inspectConfig()
+function Compat.InspectTrees(specID, classToken, own)
+  local config, tree = traitConfig(own)
   if not config then return nil end
   if Compat.ForClient({ "forever" }) then return foreverTrees(config, tree) end
   return retailTrees(config, tree, plainNumber(specID), classToken)
@@ -396,9 +413,10 @@ end
 --- inspect is known to be the player's.
 --- @param specID number|nil
 --- @param classToken string|nil
+--- @param own boolean|nil the player's own talents, which need no inspect
 --- @return table|nil
-function Compat.InspectTalentSource(specID, classToken)
-  local config, tree = inspectConfig()
+function Compat.InspectTalentSource(specID, classToken, own)
+  local config, tree = traitConfig(own)
   classToken, specID = plainText(classToken), plainNumber(specID)
   if not (config and classToken) then return nil end
   local grouped, key, trees = Compat.ForClient({ "forever" }), classToken, nil
@@ -535,6 +553,34 @@ function Compat.PlayerItemLevel()
   local ok, _, equipped = pcall(fn)
   equipped = ok and plainNumber(equipped)
   return equipped and equipped > 0 and equipped or nil
+end
+
+--- The player's own specialization id (C_SpecializationInfo), or nil: none, a secret or no API.
+--- @return number|nil
+function Compat.OwnSpecID()
+  local si = _G.C_SpecializationInfo
+  local index = plainNumber(ask(member(si, "GetSpecialization")))
+  local id = index and plainNumber(ask(member(si, "GetSpecializationInfo"), index))
+  return id and id > 0 and id or nil
+end
+
+--- The player's own talents as the client's loadout string, or nil: no talents, points not applied yet, or no answer.
+--- @return string|nil
+function Compat.OwnTalents()
+  local config = ownConfigID()
+  return config and plainText(ask(member(_G.C_Traits, "GenerateImportString"), config)) or nil
+end
+
+-- The faction whose renown is the PvP rank on WoW Forever (Blizzard_UIPanels_Game/Camelot/PVPRankFrame.lua).
+local PVP_RANK_FACTION = 2800
+
+--- The player's own PvP figures in Compat.InspectPvP's shape, `{ honor, kills }`, or nil. WoW Forever's alone.
+--- @return table|nil
+function Compat.OwnPvP()
+  if not Compat.ForClient({ "forever" }) then return nil end
+  local info = readable(ask(member(_G.C_MajorFactions, "GetMajorFactionProgressionInfo"), PVP_RANK_FACTION))
+  local out = { honor = info and plainNumber(info.renownLevel), kills = plainNumber(ask(_G.GetPVPLifetimeStats)) }
+  return next(out) and out or nil
 end
 
 -- The weapons that are not simply "weapon", by subclass: bows, guns and crossbows, thrown, wands, fishing poles.

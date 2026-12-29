@@ -111,6 +111,14 @@ function Compat.ComparisonStatistic(id)
   return plainText(v) or plainNumber(v)
 end
 
+--- The player's own statistic `id` as the client writes it (GetStatistic), or nil: a secret, none or no API.
+--- @param id number
+--- @return string|number|nil
+function Compat.OwnStatistic(id)
+  local v = ask(_G.GetStatistic, id)
+  return plainText(v) or plainNumber(v)
+end
+
 -- ── the statistics there are ─────────────────────────────────────────────────────────────────
 
 --- How many statistics category `category` lists, 0 for none or no API.

@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1279%2F1279_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1295%2F1295_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![Better Who: A better /who that remembers everyone you meet](https://media.forgecdn.net/attachments/2516/5/betterwho-showcase-webp.webp)
 
@@ -138,7 +138,8 @@ turns it off for some kinds of group, or swaps it for a small notice.
 
 Point at a player and the game's own tooltip also shows what Better Who has on them: your stars, tags and note, when you
 last grouped, where you last saw them, their class, talents and item level, and their boss kills and PvP. The **Tooltip** page
-puts the lines in your order and shows each one always, only while you hold Shift, or never.
+puts the lines in your order and shows each one always, only while you hold Shift, or never. Your own frame shows your own
+gear, talents and figures the same way.
 
 ### Guilds
 

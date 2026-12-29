@@ -421,7 +421,7 @@ local function wanted(p)
     end
     local members, people = {}, home().people
     for _, m in ipairs(p.members) do
-        if people[m.key] then members[#members + 1] = m end
+        if people[m.key] and not NS.Self.Is(m.key) then members[#members + 1] = m end
     end
     if #members == 0 then
         traceAsk("no summary of %s: nobody of it is known any more", p.place)

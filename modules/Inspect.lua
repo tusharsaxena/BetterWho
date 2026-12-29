@@ -326,6 +326,18 @@ local function readGear(rd, unit)
     return changed
 end
 
+--- Read the gear of `unit` into `rd` = { items = {}, slots = {}, ids = {} }, again for what is still pending: also the
+--- player's own (modules/Self.lua). Answers whether anything changed; `rd.bare` is true when nothing was in any slot.
+--- @param rd table
+--- @param unit string
+--- @return boolean
+function Inspect.ReadGear(rd, unit) return readGear(rd, unit) end
+
+--- How many gear slots of `slots` hold an item whose link has not come.
+--- @param slots table
+--- @return number
+function Inspect.Pending(slots) return countSlots(slots, "pending") end
+
 -- Whether the PvP figures the client holds are this read's player's (WHOSE FIGURES).
 local function honorIsTheirs(rd)
     local f = rd.flight
@@ -789,6 +801,7 @@ end
 --- @param guid string|nil
 function Inspect.Forget(guid)
     if guid then forgotten[guid] = #NS.Compat.GroupUnits() > 0 end
+    NS.Self.Drop(guid)
     queue, nearby = guid and without(queue, guid) or {}, guid and without(nearby, guid) or {}
     for name in pairs(timers) do
         if name == "read:" .. (guid or "") or (not guid and name:find("^read:")) then cancel(name) end

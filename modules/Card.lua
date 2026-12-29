@@ -142,6 +142,7 @@ local RUN = {
     copy    = function(key) return copy(CD.ChatName(key)) end,
     talents = function(key) return copy(CD.Loadout(NS.Store.Person(key))) end,
     inspect = function(key)
+        if NS.Self.Is(key) then return NS.Self.Rescan() end
         local ok, unit = canInspect(key)
         return ok and NS.Inspect.Request(unit, true) ~= nil
     end,
@@ -149,6 +150,10 @@ local RUN = {
         local ok, unit = canInspect(key)
         local p = NS.Store.Person(key)
         local name = p and p.name or CD.ChatName(key) or key
+        if NS.Self.Is(key) then
+            NS.Print((NS.Compat.InCombatLockdown() and L["%s is rescanned when the fight ends."] or L["Rescanning %s."]):format(name))
+            return NS.Self.Rescan()
+        end
         if not (ok and NS.Compat.InInspectRange(unit)) then
             NS.Print(L["Target %s up close to rescan them."]:format(name))
             return false
@@ -231,7 +236,7 @@ end
 
 local function moreRows(key)
     local p = NS.Store.Person(key)
-    local inspectable = canInspect(key)
+    local inspectable = NS.Self.Is(key) or canInspect(key)
     -- `tip`: what it does; `off`: why the row is grayed out, nil for one that acts
     local function row(label, action, tip, off)
         return { label = label, disabled = off ~= nil, tooltip = off or tip, onClick = function() Card.Run(action, key) end }
