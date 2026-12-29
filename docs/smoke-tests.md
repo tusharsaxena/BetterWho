@@ -1179,7 +1179,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Open Insights with plenty of history, wide and then narrow. Hover a cell, a day and an hour. Switch the skin.
 - **Expect:** The heatmap looks as it did: same size, colors, legend and words. The hovers name themselves and their counts. The map recolors at once. (BW-169, LibKa0s#169)
-- **Result:**
+- **Result:** pass (owner-marked 2026-12-29)
 
 ## Guilds tab
 
@@ -1476,14 +1476,14 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** General > Window: set *Tool window scale* to 1.5 with the debug console open (`/bwho debug`). Open the copy window (the console's **Copy**), the simulation panel (`/bwho sim`), the perf panel (`/bwho perf`), the skin picker (`/bwho skin`) and, from the History tab, the export dialog. Fold the console. Set the row back to 1.
 - **Expect:** The console grows around its own center. All the others are larger, and each opens where it did before. The Better Who window and the full card do not change size. The folded console's title bar stays put. At 1 every open one returns to its size. (RV-BW, LibKa0s#167)
-- **Result:**
+- **Result:** pass (owner-marked 2026-12-29)
 
 **PANEL-5.**
 
 - **Client:** WoW Forever
 - **Do:** Hover three rows the library composes: Master controls > *Scale* and *Opacity*, and Window > *Fade-in duration*.
 - **Expect:** Each tooltip gives the default once ("Default: 1.", "Default: 100%." and "Default: 0.2 seconds."), and before any "Needs ..." line. (RV-BW, LibKa0s#168)
-- **Result:**
+- **Result:** pass (owner-marked 2026-12-29)
 
 ## Feature pages
 
@@ -1874,21 +1874,21 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Turn test mode on and open Export from History, then from Insights. Turn test mode off with the dialog open. Then open Export in a simulation (`/bwho sim`).
 - **Expect:** An amber strip under the title says the rows are samples, and no row is covered. When test mode goes off the strip goes and the dialog shrinks back. In a simulation the strip is cyan. (BW-171, LibKa0s#171)
-- **Result:**
+- **Result:** pass (owner-marked 2026-12-29)
 
 **TEST-23.**
 
 - **Client:** WoW Forever
 - **Do:** Export while test mode is on. Turn test mode off while the copy window is open, then copy its text somewhere.
 - **Expect:** The copy window carries the same strip, and it stays when test mode goes off, because its text is still samples. The copied text holds no such line. (BW-171, LibKa0s#171)
-- **Result:**
+- **Result:** pass (owner-marked 2026-12-29)
 
 **TEST-24.**
 
 - **Client:** WoW Forever
 - **Do:** Close the window. `/bwho test`, open Export from Insights and leave the dialog open. Click the History tab, turn test mode off, and export the Current view from that dialog.
 - **Expect:** The strip is gone, and the copied figures are of your own history, not the sample players. (BW-171, LibKa0s#171)
-- **Result:**
+- **Result:** pass (owner-marked 2026-12-29)
 
 ## Simulator
 
