@@ -30,7 +30,7 @@ end)
 
 -- RV-BW (LibKa0s#167, v1.148.0): FadeRows' opt-in fourth row, sizing the library's own windows.
 test("window tab: Tool window scale is the fourth row, 0.5 to 2, default 1", function()
-    -- red under: FadeRows without `toolScale = true`, or a profile default without the key
+    -- red under: FadeRows without `toolScale`, or a profile default without the key
     local rows = {}
     for _, row in ipairs(NS.Schema) do if row.group == "Window" then rows[#rows + 1] = row end end
     assertEqual(#rows, 4)
@@ -44,6 +44,23 @@ test("window tab: Tool window scale is the fourth row, 0.5 to 2, default 1", fun
     NS.SetByPath("general.toolScale", 1.5)
     assertEqual(NS.Widgets.ToolScale("BetterWho"), 1.5, "the fade source answers it")
     NS.SetByPath("general.toolScale", 1)
+end)
+
+-- R2-BW (LibKa0s#179, v1.149.0): the tooltip is composed from the windows settings/General.lua names. Better
+-- Who opens six of the library's seven, and its Master controls hold a Master scale row.
+test("window tab: Tool window scale's tooltip names this addon's own tool windows and Master scale", function()
+    -- red under: `toolScale = true` (no window named), a window this addon cannot open named, one it
+    -- opens left out, or masterScale left out
+    local byPath = {}
+    for _, row in ipairs(NS.Schema) do if row.path then byPath[row.path] = row end end
+    local tip = byPath["general.toolScale"].desc
+    for word, here in pairs({ ["debug console"] = true, copy = true, export = true, simulator = true,
+        performance = true, ["skin picker"] = true, icon = false }) do
+        assertEqual(tip:find(word, 1, true) ~= nil, here, word .. ": " .. tip)
+    end
+    assertEqual(byPath.scale.label, "Master scale", "the row the last sentence speaks of")
+    assertEqual(tip, "Scales this addon's debug console, copy, export, simulator, performance and skin picker " ..
+        "windows. Separate from Master scale.")
 end)
 
 test("window tab: a new Tool window scale reaches the open debug console at once", function()

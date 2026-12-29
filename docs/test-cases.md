@@ -17,12 +17,13 @@ Total.
 - clients: the client is read in core/Compat.lua alone (clients-§3)
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 
-### test_schema.lua (9)
+### test_schema.lua (10)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
 - schema: the Master controls come first, General visibility omitted, Test mode present
 - window tab: Tool window scale is the fourth row, 0.5 to 2, default 1
+- window tab: Tool window scale's tooltip names this addon's own tool windows and Master scale
 - window tab: a new Tool window scale reaches the open debug console at once
 - schema: a write through the seam lands in the profile and reaches its reaction
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
@@ -1535,7 +1536,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 6 |
-| test_schema.lua | 9 |
+| test_schema.lua | 10 |
 | test_settings.lua | 34 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
@@ -1616,4 +1617,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1278** |
+| **Total** | **1279** |
