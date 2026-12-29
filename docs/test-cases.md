@@ -560,13 +560,14 @@ Total.
 - whohook: Compat takes a chat filter out by the client's call, its older one, or says it cannot
 - whohook: on a client that cannot take the filter out it is added once, and passes every line while off
 
-### test_hooks.lua (9)
+### test_hooks.lua (10)
 
 - hooks_shiftclick_opens_popup: shift-clicking a player's name in chat opens the full card
 - hooks_shiftclick_chat_reply_recorded: the game's /who reply printed in chat refreshes the clicked person (M3 review)
 - hooks_open_ends_test_mode: a real player clicked in chat shows their own record, not "never seen"
 - hooks_shiftclick_editbox_open_ignored: with the chat edit box open the click is Blizzard's alone
 - hooks_menu_entry_added: the chat-name and unit-frame menus carry a Better Who entry
+- hooks_menu_entry_own_frame: your own frame's menu opens your card and reads you again
 - hooks_applicant_retail_only: a look-up button on each Group Finder applicant, on Retail only
 - hooks_setting_off: each hook stays out of the way with its setting off, and all while stood down
 - hooks: Popup absent, a hook opens the main window instead
@@ -1587,7 +1588,7 @@ Total.
 | test_searchwords.lua | 15 |
 | test_guildroster.lua | 9 |
 | test_whohook.lua | 9 |
-| test_hooks.lua | 9 |
+| test_hooks.lua | 10 |
 | test_slash.lua | 10 |
 | test_ui.lua | 12 |
 | test_window.lua | 22 |
@@ -1641,4 +1642,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1299** |
+| **Total** | **1300** |

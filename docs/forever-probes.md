@@ -129,7 +129,7 @@ each menu prints. If the function is absent, record that instead. Assumed tags (
 `MENU_UNIT_FRIEND`, `MENU_UNIT_CHAT_ROSTER`, `MENU_UNIT_GUILD`, `MENU_UNIT_COMMUNITIES_GUILD_MEMBER`
 and `MENU_UNIT_COMMUNITIES_WOW_MEMBER`; the unit frames `MENU_UNIT_PLAYER`, `MENU_UNIT_ENEMY_PLAYER`,
 `MENU_UNIT_PARTY`, `MENU_UNIT_RAID_PLAYER`, `MENU_UNIT_TARGET` and `MENU_UNIT_FOCUS`. Your own frame
-(`MENU_UNIT_SELF`) carries no entry. A tag the list lacks is a menu without the entry, never an
+(`MENU_UNIT_SELF`) carried no entry then and does since 2026-12-30. A tag the list lacks is a menu without the entry, never an
 error. Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.
 
 ## Inspect
