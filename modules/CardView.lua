@@ -852,7 +852,7 @@ local function cutToLine(part, tags, width)
     for i, t in ipairs(tags) do
         if i <= n then out[i] = t else rest[#rest + 1] = t.text end
     end
-    out[#out + 1] = { kind = "more", text = ("+%d"):format(#rest), tone = "info", rest = rest,
+    out[#out + 1] = { kind = "more", text = ("+%d"):format(#rest), tone = "info", all = tags, shown = n,
         tip = { NS.Tip.Fact(L["More tags"], table.concat(rest, ", ")), L["All of them are on their card."] } }
     return out
 end

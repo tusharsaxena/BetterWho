@@ -65,6 +65,7 @@ local items = {}      -- the people listed, in order: { key, rated, past }
 local shownHeight = 0
 local waiting, look   -- the run that comes once nothing is up, and the timer that looks, or nil
 local paint
+local place = { paint = function() paint() end, shown = function() return PS.IsShown() end }   -- of the rows' tag lines
 
 local function eachRow(fn)
     for _, row in ipairs(frame and frame.list and frame.list.rows or {}) do fn(row) end
@@ -139,7 +140,7 @@ end
 -- The people listed go from view: the keys are let go, and a tag's line with no words in it is shut.
 local function leave()
     eachRow(leaveRow)
-    for _, it in ipairs(items) do Drafts.LeaveTag(it.key) end
+    for _, it in ipairs(items) do Card.LeaveTag(it.key, place) end
 end
 
 local function personOf(row) return NS.Store.Person(row.item.key) or {} end
@@ -190,12 +191,8 @@ local function createRow(row)
     part:SetPoint("TOPLEFT", p, "TOPLEFT", PART_X, 0)
     part:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
     row.tags, row.note = CV.BuildTags(part), CreateFrame("Frame", nil, part)
-    row.addTag = Card.AddTagButton(row.tags, function()
-        Drafts.OpenTag(row.item.key)
-        paint()
-        row.tagLine.box:SetFocus()   -- after the paint has bound it
-    end)
-    row.tagLine = Card.BuildTagLine(part, function() paint() end)
+    row.addTag = Card.AddTagButton(row.tags, function() Card.OpenTagLine(row.tagLine) end)
+    row.tagLine = Card.BuildTagLine(part, place)
     row.note:SetPoint("TOPLEFT", part, "TOPLEFT", 0, 0)
     row.note:SetPoint("TOPRIGHT", part, "TOPRIGHT", 0, 0)
     row.note:SetHeight(1)
@@ -281,7 +278,7 @@ local function build()
     frame = f
     spot = NS.Place.New(f, S.WIDTH, function() return NS.db and NS.db.profile.party.point end,
         function(point) NS.db.profile.party.point = point end)
-    NS.UI.TitleBar(f, { close = PS.Hide, repaint = function() paint() end, dropped = spot.Save })
+    NS.UI.TitleBar(f, { close = PS.Hide, repaint = place.paint, dropped = spot.Save })
     f.title:SetText(L["Party summary"])
     buildHead(f)
     buildList(f)

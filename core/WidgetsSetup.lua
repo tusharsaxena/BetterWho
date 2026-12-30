@@ -108,7 +108,11 @@ local function bareSaveBox(parent, opts)
     end)
     box:SetScript("OnEnterPressed", function(self)
         local text = NS.Shared.Trim(self:GetText())
-        if text ~= stored and opts.onSave(text, self) == false then return end
+        local typed = drafts[key]
+        if text ~= stored and opts.onSave(text, self) == false then
+            drafts[key] = typed   -- refused: the host may have forgotten it
+            return
+        end
         drafts[key] = nil
         if not opts.add then stored = text end
         show()

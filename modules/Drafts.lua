@@ -93,13 +93,18 @@ end
 
 -- ── a tag just added ────────────────────────────────────────────────────────────────────────
 
---- The tag `text` of `key` is new: green for NEW_SECS.
+--- `key`'s tag number `index`, `text`, is new: green for NEW_SECS. With no `text` none of theirs is (a refused one).
 --- @param key string
---- @param text string
-function D.MarkNew(key, text)
+--- @param text string|nil
+--- @param index number|nil
+function D.MarkNew(key, text, index)
     local slot = D.Slot(key)
     if not slot then return end
-    local mark = { text = text, till = GetTime() + D.NEW_SECS }
+    if not text then
+        new[slot] = nil
+        return
+    end
+    local mark = { text = text, index = index, till = GetTime() + D.NEW_SECS }
     new[slot] = mark
     NS.addon:ScheduleTimer(function()
         if new[slot] ~= mark then return end
@@ -108,15 +113,20 @@ function D.MarkNew(key, text)
     end, D.NEW_SECS)
 end
 
---- Whether `tag` (one of CardData's, or the chip that stands for `tag.rest`) is, or holds, `key`'s new one.
+-- By its number too: another tag may have the same words.
+local function isMarked(mark, tag) return tag.index == mark.index and tag.text == mark.text end
+
+--- Whether `tag` (one of CardData's, or the chip that stands for those of `tag.all` past `tag.shown`) is, or holds,
+--- `key`'s new one.
 --- @param key string
 --- @param tag table
 --- @return boolean
 function D.IsNew(key, tag)
-    local mark = new[D.Slot(key) or false]
+    local mark = next(new) and new[D.Slot(key) or false]
     if not mark or GetTime() >= mark.till then return false end
-    for _, text in ipairs(tag.rest or { tag.text }) do
-        if text == mark.text then return true end
+    if not tag.all then return isMarked(mark, tag) end
+    for i = tag.shown + 1, #tag.all do
+        if isMarked(mark, tag.all[i]) then return true end
     end
     return false
 end

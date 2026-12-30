@@ -1049,7 +1049,7 @@ Total.
 - summary_modal_stays: the first automatic summary leaves a window over the cards open
 - summary_notice_world: the notice goes when test mode or a simulation starts or stops
 
-### test_drafts.lua (18)
+### test_drafts.lua (22)
 
 - draft_note_summary: stored by Enter and Save alone, kept by person, taken back by Escape
 - draft_note_popup: stored by Enter and Save alone, kept by person, taken back by Escape
@@ -1065,6 +1065,10 @@ Total.
 - draft_tag_cut: a new tag past the end of the row turns the chip that counts the rest green
 - draft_tag_refused: a tag over a history that went is refused, its words and tone still there
 - draft_tag_shared: a tag begun in the summary is there on the card, and is one tag
+- draft_tag_shared_line: the line opens and shuts in both places at once
+- draft_tag_shared_tone: a tone picked in one place is the tag's in the other
+- draft_tag_shared_leave: one place that goes leaves an empty line open in the other
+- draft_tag_new_twin: of two tags with the same words only the new one is green
 - draft_tag_forget: Forget drops the words, and they never bring the person back
 - draft_footer: it counts the people with something not saved, in view or not
 - draft_footer_elsewhere: a note typed on the full card counts, and a refused save still does
@@ -1690,7 +1694,7 @@ Total.
 | test_talentlink.lua | 10 |
 | test_unittip.lua | 47 |
 | test_partysummary.lua | 25 |
-| test_drafts.lua | 18 |
+| test_drafts.lua | 22 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
@@ -1726,4 +1730,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1364** |
+| **Total** | **1368** |

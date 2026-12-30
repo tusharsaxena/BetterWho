@@ -324,14 +324,48 @@ end
 
 local tagLines = setmetatable({}, { __mode = "k" })   -- every line built
 
+-- A PLACE has tag lines: { paint = fn, shown = fn }, the window card's and the party summary's. The other one than
+-- `place` that shows the person of `slot`, or nil; one fading out is on screen but no longer shown.
+local function elsewhere(slot, place)
+    for line in pairs(tagLines) do
+        if slot and line.slot == slot and line.place ~= place and line.place.shown() and line.host:IsVisible() then
+            return line.place
+        end
+    end
+end
+
+-- The line opened, was shut or took another tone: paint each place that shows its person.
+local function paintAll(line)
+    line.place.paint()
+    local other = elsewhere(line.slot, line.place)
+    if other then other.paint() end
+end
+
+--- Open `line` for the person it was painted for, with the keys in it.
+--- @param line table
+function Card.OpenTagLine(line)
+    Drafts.OpenTag(line.key)
+    paintAll(line)
+    line.box:SetFocus()   -- after the paint has bound it: another person's box lets go of the keys
+end
+
+--- `key` goes from `place`: a line with no words in it is shut, unless the other place shows them too.
+--- @param key string
+--- @param place table
+function Card.LeaveTag(key, place)
+    if not elsewhere(Drafts.Slot(key), place) then Drafts.LeaveTag(key) end
+end
+
 -- Add `text` as a tag, unless another history came under the line since it was painted. The line is shut and the
 -- tag marked new before the store says that the person changed, so that one repaint shows both.
 local function addTag(line, text)
     local key, tone = line.key, line.tone
     if not line.slot or line.slot ~= Drafts.Slot(key) then return false end
+    local p = NS.Store.Person(key)
     Drafts.CloseTag(key)
-    Drafts.MarkNew(key, text)
+    Drafts.MarkNew(key, text, #(p and p.tags or {}) + 1)
     if Card.AddTag(key, text, tone) then return true end
+    Drafts.MarkNew(key)
     Drafts.OpenTag(key)
     Drafts.SetTone(key, tone)
     return false
@@ -346,17 +380,17 @@ end
 local function rebindLine(line) NS.BindSaveBox(line.box, line.slot) end
 
 --- The line that adds a tag to the person PaintTagLine gives it: its words in `line.box`, its tone in `line.tone`,
---- which `line.toneButton` turns. Escape calls `onEscape`, which paints the line's host again.
+--- which `line.toneButton` turns. `place` is where it stands (A PLACE).
 --- @param parent table
---- @param onEscape function
+--- @param place table
 --- @return table
-function Card.BuildTagLine(parent, onEscape)
+function Card.BuildTagLine(parent, place)
     local line = CreateFrame("Frame", nil, parent)
-    line.host = parent
+    line.host, line.place = parent, place
     line:Hide()
     line.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function()
         Drafts.SetTone(line.key, NEXT_TONE[line.tone])
-        setTone(line, NEXT_TONE[line.tone])
+        paintAll(line)
     end, { height = CV.BOX_H - 2, tip = { L["What the tag means: good, caution or bad."],
         NS.Tip.Hint(L["Click to change it."]) } })
     local box = NS.MakeSaveBox(line, { add = true, hint = L["New tag"], maxLetters = 32, tail = line.toneButton,
@@ -364,7 +398,7 @@ function Card.BuildTagLine(parent, onEscape)
         onState = function() NS.PartySummary.DraftsChanged() end,
         onEscape = function()
             Drafts.CloseTag(line.key)
-            onEscape()
+            paintAll(line)
         end })
     box:SetPoint("TOPLEFT", line, "TOPLEFT", PAD, -4)
     box:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
@@ -396,12 +430,8 @@ function Card.AddTagButton(tags, onClick)
 end
 
 local function buildAddTag(card)
-    card.addTag = Card.AddTagButton(card.tags, function()
-        Drafts.OpenTag(card.key)
-        NS.Window.Render()
-        card.tagBox:SetFocus()   -- after the paint has bound it: another person's box lets go of the keys
-    end)
-    local line = Card.BuildTagLine(card.content, NS.Window.Render)
+    card.addTag = Card.AddTagButton(card.tags, function() Card.OpenTagLine(card.tagLine) end)
+    local line = Card.BuildTagLine(card.content, { paint = NS.Window.Render, shown = NS.Window.IsShown })
     card.tagLine, card.tagBox, card.toneButton = line, line.box, line.toneButton
 end
 
@@ -435,7 +465,7 @@ function Card.Show(host, key)
     local card = host.card
     if not card then return end
     if card.key ~= key then
-        if card.key then Drafts.LeaveTag(card.key) end
+        if card.key then Card.LeaveTag(card.key, card.tagLine.place) end
         card.scroll:SetVerticalScroll(0)
     end
     card.key = key
@@ -450,7 +480,7 @@ function Card.Hide(host)
     if not (card and card.key) then return end
     CV.LeaveNote(card.sections.note)
     card.tagBox:ClearFocus()
-    Drafts.LeaveTag(card.key)
+    Card.LeaveTag(card.key, card.tagLine.place)
     card.key = nil
     card.header:Hide()
     card.scroll:Hide()

@@ -316,6 +316,66 @@ test("draft_tag_shared: a tag begun in the summary is there on the card, and is 
     assertEqual(row(1).tagLine.box:GetText(), "")
 end))
 
+test("draft_tag_shared_line: the line opens and shuts in both places at once", fresh(function()
+    PS.Open(run("Anna"))
+    NS.MainWindow.ShowCard(K("Anna"))
+    local here, there = row(1).tagLine, card().tagLine
+    click(card().addTag)
+    -- red under: a place that hears of the line at its next repaint alone
+    assertTrue(here:IsShown(), "opened in both")
+    assertTrue(there.box:HasFocus())
+    Hands.type(here.box, "slow")
+    Hands.escape(here.box)
+    assertFalse(there:IsShown(), "shut in both")
+end))
+
+test("draft_tag_shared_tone: a tone picked in one place is the tag's in the other", fresh(function()
+    PS.Open(run("Anna"))
+    click(row(1).addTag)
+    Hands.type(row(1).tagLine.box, "slow")
+    NS.MainWindow.ShowCard(K("Anna"))
+    click(row(1).tagLine.toneButton)
+    -- red under: a tag stored with the tone the other place showed first
+    Hands.save(card().tagBox)
+    assertEqual(tagWords("Anna"), "slow/caution")
+end))
+
+test("draft_tag_shared_leave: one place that goes leaves an empty line open in the other", fresh(function()
+    PS.Open(run("Anna"))
+    NS.MainWindow.ShowCard(K("Anna"))
+    click(card().addTag)
+    PS.Hide()
+    Store.SetRating(K("Anna"), 3)
+    -- red under: the line the player just opened on the card gone with the summary
+    assertTrue(card().tagLine:IsShown())
+    NS.MainWindow.ClearCard()
+    NS.MainWindow.ShowCard(K("Anna"))
+    assertFalse(card().tagLine:IsShown(), "shut once the last one goes")
+end))
+
+test("draft_tag_new_twin: of two tags with the same words only the new one is green", fresh(function()
+    NS.MainWindow.ShowCard(person("Anna"))
+    Store.AddTag(K("Anna"), "healer", "good")
+    local function green(i)
+        for _, c in ipairs(card().tags.chips) do
+            if c:IsShown() and c.tag.index == i then return rawget(c, "flash") ~= nil and c.flash:IsShown() end
+        end
+    end
+    local real = Store.AddTag
+    Store.AddTag = function() return false end
+    click(card().addTag)
+    Hands.type(card().tagBox, "healer")
+    local ok, err = pcall(Hands.enter, card().tagBox)
+    Store.AddTag = real
+    assertTrue(ok, err)
+    NS.Window.Render()
+    -- red under: a refused tag that turns the old one green, as if it had been added
+    assertFalse(green(1), "refused")
+    Hands.enter(card().tagBox)
+    assertFalse(green(1), "the old one")
+    assertTrue(green(2), "the new one")
+end))
+
 test("draft_tag_forget: Forget drops the words, and they never bring the person back", fresh(function()
     NS.MainWindow.ShowCard(person("Anna"))
     click(card().addTag)
@@ -405,4 +465,15 @@ test("draft_bare: with no library a note is still stored by Enter alone and kept
     typeIn("other")
     box:__fire("OnEscapePressed")
     assertEqual(box:GetText(), "half")
+
+    NS2.MainWindow.ShowCard(a)
+    local card2 = NS2.Window.Frame().cardHost.card
+    card2.addTag:__fire("OnClick", "LeftButton")
+    box = card2.tagBox
+    typeIn("slow")
+    NS2.Store.AddTag = function() return false end
+    box:__fire("OnEnterPressed")
+    NS2.Window.Render()
+    -- red under: a refused tag whose words go at the next repaint
+    assertEqual(box:GetText(), "slow")
 end)
