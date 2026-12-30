@@ -16,6 +16,22 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "STD:docs/testing.md:evaluated by bump-version",
+      "asked_by": "standard",
+      "apply_in": "standard",
+      "kind": "docs",
+      "question": "Name /dev-copilot:wow-automated-tests as the command that judges the release gate, in docs/testing.md and docs/automated-tests/README.md?",
+      "evidence": "docs/testing.md:117",
+      "before": "Both pages (docs/testing.md:117, docs/automated-tests/README.md:22) say the release gate is \"evaluated by `/dev-copilot:bump-version` from the run's `manifest.json`\".",
+      "after": "Both say it is \"evaluated by `/dev-copilot:wow-automated-tests release=X.Y.Z` from the run's `manifest.json`; `/dev-copilot:bump-version` refuses without that ready result\".",
+      "recommendation": "Yes. Standard v2.151.0 moved the judging to the pre-release run (automated-tests-§3). The gate itself does not change.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
