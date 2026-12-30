@@ -118,16 +118,16 @@ Click any player to see their card on the right. It starts with who they are, ti
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
 many times you've grouped. Below that come the gear, item level, talents, professions, statistics, dungeon and
 raid boss kills, and PvP figures from your last inspect, where they've been, and the groups, whispers, invites,
-trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic
-(gold, kills, boss kills and more), every place you saw them or everything you did together. Figures
+trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic,
+every place you saw them or everything you did together. Figures
 kept from an earlier inspect show how old they are. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
-caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again while they are your target or in your group and close by, and **More** holds Ignore, Inspect, Copy name and Forget player.
+caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
-A part that was never read says *Not scanned yet*. One that was read and is empty says so, such as *No boss kills*. While
-something is missing, a bar at the top names it, with its own **Rescan** button when the player is close enough.
+A part nobody read says *Not scanned yet*, and an empty one says so, such as *No boss kills*. A bar at the top names what is
+missing. Rescan needs the player close by, as your target or in your group.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu (your own frame's too), for the same
-card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. You can drag it where you like; the next one opens in the middle again. You can write your
+card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. You can drag it where you like. You can write your
 note right on it, and **Open in History** shows them on the History tab.
 
 ### After a group
