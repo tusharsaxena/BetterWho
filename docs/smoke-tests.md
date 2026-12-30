@@ -33,7 +33,7 @@ theme, and a retired number is never reused.
 | PROFILE-1..1 | Profile | WoW Forever | A profile switch |
 | CAPTURE-1..10 | Capture | WoW Forever | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction, the history clean-up waiting out a fight |
 | GROUPS-1..7 | Groups | WoW Forever | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
-| PARTY-1..33 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags, what is typed and not saved |
+| PARTY-1..34 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags, what is typed and not saved |
 | INSPECT-1..35 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | WoW Forever | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
 | POPUP-1..20 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, every block in its place before an inspect, the header that stays |
@@ -2589,6 +2589,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho test`, open the sample summary with `/bwho party`, type a note without saving and end test mode. Start test mode again.
 - **Expect:** The sample person's box is empty of it, and nothing was stored on anyone.
+- **Result:**
+
+**PARTY-34.**
+
+- **Client:** WoW Forever
+- **Do:** Set Party Summary > *Show as* to Small notice and end a group. Drag the notice by its text to a corner and let go. End another group, then press **Reset position** on General while the notice is up. Click it.
+- **Expect:** The first notice comes at the top center, as always. The drag moves it and does not open the summary. The next one comes where you dropped it. **Reset position** puts it back at the top center, and the click opens the summary.
 - **Result:**
 
 ## Inspect

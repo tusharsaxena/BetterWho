@@ -18,7 +18,7 @@
 - **Ka0s Better Who**: the landing page (options-ui-§5).
 - **General**
   - *Master controls*: Enable Ka0s Better Who, Master scale, Master opacity, Lock frame, Minimap button, Test mode,
-    Sim mode, Debug console; then Reset position (the window, the full card and the party summary) and Reset all settings.
+    Sim mode, Debug console; then Reset position (the window, the full card, the party summary and its small notice) and Reset all settings.
     Master scale and Master opacity reach every window of the addon that is open, and the party summary's small notice, at
     once (`NS.ApplyDisplay`): a window that was dragged keeps its place as it grows.
   - *Window*: Fade windows and displays, Fade-in duration (s), Fade-out duration (s) (options-ui-§24), Tool window scale (`general.toolScale`, 0.5
@@ -56,7 +56,7 @@
   grayed while *Show the party summary* is off.
   - *General*
     - *When a group ends*: Show the party summary (`party.enabled`), Show as (`party.show`, a dropdown: Window
-      `window`, Small notice `notice`).
+      `window`, Small notice `notice`, which can be dragged and keeps its place).
     - *For these groups*: Dungeons (`party.dungeon`), Raids (`party.raid`), Open-world parties
       (`party.world`), Battlegrounds (`party.battleground`), Shortest group to ask about (minutes)
       (`party.minMinutes`, 0 to 30, step 1; 0 asks about every group).

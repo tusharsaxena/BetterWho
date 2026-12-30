@@ -6,7 +6,7 @@ local addonName, NS = ...
 -- stays with its person, in view or not, until it is, or until a logout (modules/Drafts.lua).
 --
 -- WINDOW OR NOTICE. profile.party.show: "window" opens it, "notice" shows a small notice (LibKa0s-Toast-1.0) for
--- NOTICE_SECS that opens it at a click. With no library to show one, the window opens. The notice goes when test
+-- NOTICE_SECS that opens it at a click. It can be dragged by any part of it, and the next one comes where it was dropped. With no library to show one, the window opens. The notice goes when test
 -- mode or a simulation starts or stops: its people are not in the history that comes.
 --
 -- ONE AT A TIME. While a summary or a notice is up, one that would come by itself waits (`waiting`, the newest
@@ -26,7 +26,8 @@ local addonName, NS = ...
 --
 -- ITS PLACE is core/Place.lua's: the center until it is dragged, then the drop, `profile.party.point`. This file
 -- is its named owner and only writer (architecture-§5); it has no default, and Master controls' Reset position
--- clears it (ResetPosition).
+-- clears it (ResetPosition). The notice's is the library's: `profile.party.noticePoint` in the screen's units, this file's
+-- alone too, and with none the library's own place under the top of the screen.
 --
 -- THE MARKS. It opens by itself, not from a control on a Better Who window, so like the full card it is no
 -- companion window: settings and close, no lock and no minimize. Escape closes it.
@@ -342,6 +343,7 @@ end
 local toast
 
 local function openFromNotice(self)
+    if self.dragged then return end   -- the press was a drag
     local run = self.run
     toast:Clear()
     PS.Open(run)
@@ -359,7 +361,15 @@ local function drawNotice(f, run)
         b.line:SetPoint("TOPLEFT", b, "TOPLEFT", MARGIN, -29)
         b.line:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b:SetScript("OnClick", openFromNotice)
-        NS.Tip.Attach(b, L["Click to open the party summary"])
+        -- the button covers the notice, so it hands a drag on to the toast under it
+        b:RegisterForDrag("LeftButton")
+        b:SetScript("OnMouseDown", function(self) self.dragged = nil end)
+        b:SetScript("OnDragStart", function(self)
+            self.dragged = true
+            f:GetScript("OnDragStart")(f)
+        end)
+        b:SetScript("OnDragStop", function() f:GetScript("OnDragStop")(f) end)
+        NS.Tip.Attach(b, L["Click to open the party summary, drag to move this notice"])
         toast:Attach(b)
         f.bwOpen = b
     end
@@ -377,7 +387,9 @@ local function notice()
     if not toast and Lib then
         toast = Lib:New({ owner = addonName, name = "BetterWhoPartyNotice", build = drawNotice, duration = NOTICE_SECS,
             width = NOTICE_W, height = NOTICE_H, maxQueue = 1, scale = function() return NS.GetSetting("scale") end,
-            alpha = function() return NS.GetSetting("alpha") end,
+            alpha = function() return NS.GetSetting("alpha") end, draggable = true,
+            getPosition = function() return NS.db.profile.party.noticePoint end,
+            setPosition = function(point) NS.db.profile.party.noticePoint = point end,
             debug = function(_, fmt, ...) NS.Debug("Party", fmt, ...) end })
     end
     return toast
@@ -512,10 +524,12 @@ function PS.ApplySettings(switched)
     spot.Apply(shownHeight)
 end
 
---- Master controls' Reset position: the saved place forgotten, an open window back at the center.
+--- Master controls' Reset position: both saved places forgotten, an open window back at the center and the notice under
+--- the top of the screen.
 function PS.ResetPosition()
     if not NS.db then return end
-    NS.db.profile.party.point = nil
+    NS.db.profile.party.point, NS.db.profile.party.noticePoint = nil, nil
+    if toast then toast:Refresh() end
     if PS.IsShown() then spot.Apply(shownHeight) end
 end
 

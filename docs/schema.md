@@ -50,6 +50,9 @@ module owns is written by the owner named below.
 - `profile.party.point`: the party summary's place, `{ "TOPLEFT", "BOTTOMLEFT", x, y }` in its own scale, no default (it opens at
   the screen's center). Owner and only writer: `modules/PartySummary.lua` (a title-bar drag's end, Reset
   position). `core/Place.lua` reads and applies both places.
+- `profile.party.noticePoint`: the place of the party summary's small notice, `{ point, relativePoint, x, y }` in the
+  screen's own units, no default (it comes up at the top center, 160 px down, the library's place for a toast). Owner and only
+  writer: `modules/PartySummary.lua` (a drag's end, Reset position).
 - `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
   `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, seen, info,
   rating, search }`, no default (a tab without one opens on the stock view: every sighting, newest first); `seen` is

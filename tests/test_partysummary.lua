@@ -403,6 +403,49 @@ test("summary_live_display: Master scale and opacity reach an open summary and t
     if not ok then error(err, 0) end
 end))
 
+test("summary_notice_place: the notice comes under the top of the screen until it is dragged, then where it was dropped", fresh(function(cfg)
+    person("Anna")
+    cfg.show = "notice"
+    PS.Ask(run("Anna"))
+    local toast = PS.Notice()
+    local f = toast:Frame()
+    local b = f.bwOpen
+    local undo = dofile("tests/live_frame.lua")(f)
+    toast:Clear()
+    PS.Ask(run("Anna"))
+    local function at()
+        local point, _, onPoint, x, y = f:GetPoint(1)
+        return table.concat({ point, onPoint, x, y }, " ")
+    end
+    local ok, err = pcall(function()
+        -- red under: a default place other than the one it always had (options-ui-§26)
+        assertEqual(at(), "TOP TOP 0 -160")
+        assertEqual(cfg.noticePoint, nil)
+        b:__fire("OnMouseDown", "LeftButton")
+        b:__fire("OnDragStart", "LeftButton")
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", M.UIParent, "TOPLEFT", 30, -40)   -- as the client leaves a dragged one
+        b:__fire("OnDragStop")
+        click(b)
+        -- red under: a drag that opens the summary as it ends
+        assertFalse(PS.IsShown())
+        -- red under: a button that keeps the drag from the toast under it
+        assertEqual(table.concat(cfg.noticePoint, " "), "TOPLEFT TOPLEFT 30 -40")
+        toast:Clear()
+        PS.Ask(run("Anna"))
+        assertEqual(at(), "TOPLEFT TOPLEFT 30 -40")
+        NS.ResetPosition()
+        -- red under: Reset position that leaves the notice behind
+        assertEqual(cfg.noticePoint, nil)
+        assertEqual(at(), "TOP TOP 0 -160")
+        b:__fire("OnMouseDown", "LeftButton")
+        click(b)
+        assertTrue(PS.IsShown(), "a plain click still opens it")
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end))
+
 test("summary_escape: Escape closes it, and a window over the cards takes its place there", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))

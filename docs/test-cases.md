@@ -1026,7 +1026,7 @@ Total.
 - unittip_sim: the group scenario ends on the tooltip of someone grouped with
 - unittip_sim: the town's crowd ends on the tooltip of someone met and inspected just now
 
-### test_partysummary.lua (26)
+### test_partysummary.lua (27)
 
 - summary_rows: the header's figures, and one row a member, unrated first and then by name
 - summary_ordinals: the count of groups reads as English does
@@ -1042,6 +1042,7 @@ Total.
 - summary_test_mode: test mode shows a sample group, and what is given there goes with it
 - summary_place: the center until it is dragged, then the drop, until Reset position
 - summary_live_display: Master scale and opacity reach an open summary and the notice at once
+- summary_notice_place: the notice comes under the top of the screen until it is dragged, then where it was dropped
 - summary_escape: Escape closes it, and a window over the cards takes its place there
 - summary_stand_down: the addon off closes it and refuses another
 - summary_scroll_one: a tag being typed survives a scroll by one row, down and up
@@ -1699,7 +1700,7 @@ Total.
 | test_everytip.lua | 2 |
 | test_talentlink.lua | 10 |
 | test_unittip.lua | 48 |
-| test_partysummary.lua | 26 |
+| test_partysummary.lua | 27 |
 | test_drafts.lua | 22 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
@@ -1736,4 +1737,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1374** |
+| **Total** | **1375** |
