@@ -511,7 +511,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Open the window card of a player you have grouped with and inspected.
 - **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank, the stars; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Professions; Statistics; PvE; PvP; Whereabouts; Interactions; Your note; the buttons. A part with nothing to show says whether it was not scanned yet or is empty; Interactions says so when there are none.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-2.**
 
@@ -623,7 +623,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Open the window card and the full card of a player you have inspected and grouped with. Compare them from top to bottom.
 - **Expect:** The same sections with the same figures: one under the other in the window card, two abreast in the full card. Only the window card has **+ tag**, and only the full card has a line for Whereabouts with none known.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-18.**
 
@@ -924,70 +924,70 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Target someone up close who was last inspected by an older version, or whose card shows gear with dots, and click them on the History tab, so their card opens on the right.
 - **Expect:** A bar under the header says "Scan incomplete" and "Not read:" with what is missing, such as "2 gear slots, professions, statistics, PvE". It has a **Rescan** button on its right. Each part not read says "Not scanned yet" in the warning color. The bar's box, words and button fit the skin in use.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-61.**
 
 - **Client:** WoW Forever
 - **Do:** With such a card open and the player still your target, walk away until they are out of inspect range, then walk back. Touch nothing else.
 - **Expect:** Out of range the button goes and the line ends "Target them up close to rescan." Back in range the button returns, each within about a second. Nothing under the bar jumps.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-62.**
 
 - **Client:** WoW Forever
 - **Do:** Press **Rescan** on the bar, and watch the bar until it is over.
 - **Expect:** At once it says "Scanning…" and what it is reading, with no button. The parts fill as the reads land, and the bar goes when nothing is missing. If something stays missing, "Scan incomplete" and the button come back.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-63.**
 
 - **Client:** WoW Forever
 - **Do:** Inspect a low-level player with no talent point, no profession, no boss kill and no PvP, and wait for the statistics.
 - **Expect:** No bar. In gray: "No talent points spent", "No professions learned", "No boss kills" and "No PvP yet". Statistics shows their few figures. The same after `/reload`.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-64.**
 
 - **Client:** WoW Forever
 - **Do:** From the History tab open the card of someone seen and never inspected who is not near. Do the same for a player who is on record only by a name you shift-clicked.
 - **Expect:** The bar says "Not scanned yet" and "Gear, talents, professions, statistics and PvP are unknown. Target them up close to rescan." Every part says "Not scanned yet". The one with no record has the bar and no parts.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-65.**
 
 - **Client:** WoW Forever
 - **Do:** Untick Card > *Read statistics when inspecting*. Open the card of a player never inspected, then inspect one up close. Tick it again and open the second card once more.
 - **Expect:** Off: Professions, Statistics and PvE say "Statistics are turned off" in gray and the bar never names them; after the inspect there is no bar. On again: the three say "Not scanned yet" and the bar is back.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-66.**
 
 - **Client:** WoW Forever
 - **Do:** Open your own character's card, in a city and in a fight. Log in to a character Better Who has not read yet and open its card within the first seconds.
 - **Expect:** No "Target them" on your own card. While you are being read the bar says "Scanning…", then it goes. **Rescan** needs no target.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-67.**
 
 - **Client:** WoW Forever
 - **Do:** With a card that has the bar and its button open, get into a fight, and stay in it for ten seconds with that player near.
 - **Expect:** The button goes and the line ends "You can rescan them after the fight." No blocked action message. After the fight the button is back by itself.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-68.**
 
 - **Client:** WoW Forever
 - **Do:** In a group or a city, open the card of a player of the other faction you once recorded, if you have one.
 - **Expect:** The bar says "Players of the other faction cannot be inspected.", with no button.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-69.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho test`, and open the cards of the sample players from the History tab, a low-level one among them. Then `/bwho sim start scan` and let it play.
 - **Expect:** Test mode: one card names a gear slot and has **Rescan**, which prints one line and asks nobody; one names everything but the gear; one says "Not scanned yet"; the level 6 one has no bar and says what is empty. The simulation: not scanned and too far away, then incomplete, then read in full, then a new character with nothing to show.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 ## History tab
 
@@ -1807,7 +1807,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Log in with *Keep sightings for* never changed, or left at 30, and open Data > History, then look at the History tab's footer. Set *Keep sightings for* to 14 (Yes), `/reload` and look again. Set it to 30, `/reload` and look once more. Put it back.
 - **Expect:** The row reads 90 on the first look and the footer says "kept 90 days". 14 is still 14 after the reload, and 30 is still 30.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 ## Test mode
 
@@ -1988,7 +1988,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho sim`.
 - **Expect:** The sim panel opens listing the scenarios who, guild, world, group, party and scan; `/bwho sim stop` says nothing is running.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **SIM-2.**
 
@@ -2756,7 +2756,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Shift-click in chat the name of a player you have inspected and given a note.
 - **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the same sections as the window card, with no **+ tag**; then **Open in History**, Whisper, Invite, Rescan and More.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **POPUP-2.**
 
@@ -2861,14 +2861,14 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** With the full card open and left where it is, look at three players you have inspected: one with everything known, one with a single profession, one low level with no talents. Then at someone with more professions than five, a craft given up among them, if you have one.
 - **Expect:** Talents, Statistics, Professions, PvE, PvP, Whereabouts and Interactions stand the same way under the gear for all three. A part that was read and is empty says so in gray, such as "No talent points spent", with no link beside it. More professions than five push Whereabouts and Interactions down together, and nothing overlaps.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **POPUP-17.**
 
 - **Client:** WoW Forever
 - **Do:** Open the full card of a player you have seen but never inspected, standing out of reach. Then of a player up close whom you have never inspected.
 - **Expect:** Both have every part in its place from the start, each with "Not scanned yet" in the warning color, under a bar that says the same. When the inspect of the second lands the parts fill where they stand, and the card does not move.
-- **Result:**
+- **Result:** pass (owner, 2026-12-30)
 
 **POPUP-18.**
 
