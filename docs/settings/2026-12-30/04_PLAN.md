@@ -1,27 +1,42 @@
-Status: awaiting rulings
+Status: building
 Lenses: coverage, layout, words
 
 # Settings review plan: Ka0s Better Who, 2026-12-30
 
 ## Rulings
 
-None yet. The nine questions are saved in `docs/pre-release-checklist/attempt.json` under the `settings` step.
+The owner answered all nine on 2026-12-31: "yes, as recommended". The questions and answers are in `docs/pre-release-checklist/attempt.json` under the `settings` step.
 
 | Decision | Question id | Recommended | Ruling |
 |---|---|---|---|
-| D-1 | `SETTINGS:move:hooks/Full card` | do it | |
-| D-2 | `SETTINGS:words:card/Gear` | fix | |
-| D-3 | `SETTINGS:words:general/Master controls` | fix | |
-| D-4 | `SETTINGS:gap:settings/General.lua:live-scale-and-opacity` | build | |
-| D-5 | `SETTINGS:gap:modules/PartySummary.lua:notice-place` | build | |
-| D-6 | `SETTINGS:words:party/General` | fix | |
-| D-7 | `SETTINGS:words:tooltip/General` | fix | |
-| D-8 | `SETTINGS:words:data/History` | fix | |
-| D-9 | `SETTINGS:gap:docs/settings-panel.md:fixed-by-design` | fixed | |
+| D-1 | `SETTINGS:move:hooks/Full card` | do it | do it, 2026-12-31 |
+| D-2 | `SETTINGS:words:card/Gear` | fix | fix, 2026-12-31 |
+| D-3 | `SETTINGS:words:general/Master controls` | fix | fix, 2026-12-31 |
+| D-4 | `SETTINGS:gap:settings/General.lua:live-scale-and-opacity` | build | build, 2026-12-31 |
+| D-5 | `SETTINGS:gap:modules/PartySummary.lua:notice-place` | build | build, 2026-12-31 |
+| D-6 | `SETTINGS:words:party/General` | fix | fix, 2026-12-31 |
+| D-7 | `SETTINGS:words:tooltip/General` | fix | fix, 2026-12-31 |
+| D-8 | `SETTINGS:words:data/History` | fix | fix, 2026-12-31 |
+| D-9 | `SETTINGS:gap:docs/settings-panel.md:fixed-by-design` | fixed | fixed, 2026-12-31 |
 
 ## Final layout
 
-Worked out once the rulings are in.
+Every answer is the recommendation, so the target panel of `03_PROPOSAL.md` stands as it was shown. D-4 and D-5 are both
+built, so the fallback in D-3 applies: the sentences name the small notice as well.
+
+| Page | Tab | Rows by section | Sections |
+|---|---|---|---|
+| General | Master controls, Window, Skin, Keybindings | as before | none |
+| Capture | General, Never record | 4; the zone list | none |
+| Search | General | 3 | none |
+| Card | Opening the card, Inspecting | 3 (4 on Retail); 4 | none |
+| Party Summary | General | 2, 5, 1 | 3 |
+| Tooltip | General | 3, 1 and the list | 2 |
+| Recruit | Message | 1 | none |
+| Data | History | 3, 7, the note with the readout and the two buttons | 3 |
+| Profiles | | AceDBOptions | |
+
+Nine pages. The fullest section has 8 rows and the fullest tab 3 sections.
 
 ## Claude's calls
 
@@ -29,7 +44,19 @@ Worked out once the rulings are in.
 - *Reply timeout* keeps its name, and the glossary's gap is noted for the standard.
 - The Retail row and the Retail tooltip line are left alone (BetterWho#11).
 - The taste notes and side findings are recorded and not asked.
+- D-4: a window that was dragged keeps its place on the screen as it grows. When the profile changes, the party summary goes to the place the new profile stored.
+- D-5: the whole notice is the handle, because its button covers it. A press that became a drag opens nothing.
 
 ## Ledger
 
-Empty until the rulings are in.
+| Decision | Findings | Ruling | Files | Test | Smoke row | Status | Commit |
+|---|---|---|---|---|---|---|---|
+| D-1 | SL-1 | do it | `settings/PageRows.lua`, `settings/Pages.lua`, `settings/Schema.lua` | `test_settings`: the page list, the tabs, the Card rows | SETTINGS-1, SETTINGS-38 | building | |
+| D-2 | SL-2 | fix | `settings/PageRows.lua` | `test_settings`: the tabs | SETTINGS-1 | building | |
+| D-3 | SR-1, SR-2 | fix | `settings/General.lua` | `test_settings`: Master controls' words | PANEL-7 | building | |
+| D-4 | SC-2 | build | `settings/General.lua`, `core/BetterWho.lua`, `core/Place.lua`, `core/WidgetsSetup.lua`, `modules/Popup.lua`, `modules/PartySummary.lua`, `modules/Modal.lua` | `test_popup`, `test_partysummary`, `test_modal` | PANEL-7, PANEL-8 | building | |
+| D-5 | SC-1 | build | `modules/PartySummary.lua` | `test_partysummary`: the notice's place | PARTY-34 | building | |
+| D-6 | SR-3 | fix | `settings/PageRows.lua` | `test_settings`: the outline | SETTINGS-39 | building | |
+| D-7 | SL-3, SR-4 | fix | `settings/PageRows.lua` | `test_settings`: the outline | SETTINGS-40 | building | |
+| D-8 | SR-5, SR-6, SL-4 | fix | `settings/PageRows.lua`, `settings/Pages.lua` | `test_settings`: the account-wide opening, Data's last section | SETTINGS-41 | building | |
+| D-9 | SC-3 | fixed | `docs/settings-panel.md` | none, words only | none | building | |

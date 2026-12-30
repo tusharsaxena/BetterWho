@@ -1,5 +1,5 @@
--- tests/test_settings.lua — the eight feature pages (BW-SETTINGS; settings/PageRows.lua and
--- settings/Pages.lua): Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data, between
+-- tests/test_settings.lua — the seven feature pages (BW-SETTINGS; settings/PageRows.lua and
+-- settings/Pages.lua): Capture, Search, Card, Party Summary, Tooltip, Recruit and Data, between
 -- General and Profiles.
 --
 -- Each new setting is pinned the way options-ui-§28 asks: its default reproduces what the addon did
@@ -12,7 +12,7 @@
 local T = _G.BW_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
-local FEATURE_PAGES = { "capture", "search", "card", "hooks", "party", "tooltip", "recruit", "data" }
+local FEATURE_PAGES = { "capture", "search", "card", "party", "tooltip", "recruit", "data" }
 
 -- Every feature row's path and the value the addon used before the row existed (§26): the literal
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
@@ -85,12 +85,12 @@ local function clickTab(ctx, key)
     error("no tab " .. tostring(key))
 end
 
-test("settings: the pages register General, the eight feature pages, then Profiles", function()
+test("settings: the pages register General, the seven feature pages, then Profiles", function()
     local NS = T.enableAddon()
     local keys = {}
     for _, page in ipairs(NS.Helpers.__pages()) do keys[#keys + 1] = page.key end
     -- red under: the feature pages registered after Profiles, or one of them missing
-    assertEqual(table.concat(keys, ","), "general,capture,search,card,hooks,party,tooltip,recruit,data,profiles")
+    assertEqual(table.concat(keys, ","), "general,capture,search,card,party,tooltip,recruit,data,profiles")
 end)
 
 test("settings: every feature row defaults to what the addon did before the row (options-ui-§26)", function()
@@ -207,7 +207,9 @@ test("settings: Inspect nearby players sits under Inspect automatically and depe
     assertEqual(row.default, true)
     local paths = {}
     for _, r in ipairs(rowsOn(NS, "card")) do paths[#paths + 1] = r.path end
-    assertEqual(table.concat(paths, ","), "capture.inspect,capture.inspectNearby,capture.statistics,capture.reinspect")
+    -- red under: the ways to open the card behind the inspects, or on a page of their own
+    assertEqual(table.concat(paths, ","), "hooks.shiftClick,hooks.chatMenu,hooks.unitMenu,hooks.applicant,"
+        .. "capture.inspect,capture.inspectNearby,capture.statistics,capture.reinspect")
     assertTrue(tipOf(row):find("Needs Inspect automatically.", 1, true) ~= nil, "the Needs tail")
     assertFalse(row.disabledIf(row))
     NS.SetByPath("capture.inspect", false)
@@ -566,7 +568,7 @@ end)
 test("settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…", function()
     local NS = T.enableAddon()
     local tabs = {
-        capture = "General|Never record", search = "General", card = "Gear", hooks = "Full card",
+        capture = "General|Never record", search = "General", card = "Opening the card|Gear",
         party = "General", tooltip = "General", recruit = "Message", data = "History",
     }
     for _, page in ipairs(FEATURE_PAGES) do

@@ -301,8 +301,8 @@ spill rule).
   but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel under its header. Opened
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
-  four switches (`hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) are the Hooks
-  page's rows, each calling `NS.Hooks.Sync`. The player's own menu carries the entry too; WoW Forever's
+  four switches (`hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) are the rows of
+  Card > Opening the card, each calling `NS.Hooks.Sync`. The player's own menu carries the entry too; WoW Forever's
   applicant rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
 - The full card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the

@@ -1,13 +1,13 @@
 local addonName, NS = ...
--- settings/Pages.lua — the eight feature pages (BW-SETTINGS, spec §9), between General
+-- settings/Pages.lua — the seven feature pages (BW-SETTINGS, spec §9), between General
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
 --   Capture   General (the two Record switches, In capital cities, Sighting cooldown) and Never record, a host tab
 --             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
 --   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
---   Card      Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
+--   Card      Opening the card: shift-click, the two menu entries, the applicant button (Retail).
+--             Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
 --             Re-inspect delay.
---   Hooks     Full card: shift-click, the two menu entries, the applicant button (Retail).
 --   Party Summary  General: the switch and Window or Small notice, the groups it asks about and the shortest
 --             one, Tag Tank, Healer and DPS.
 --   Tooltip   General: the switch, Show in combat and the key it waits for, then the stars and the list of lines, which are
@@ -243,9 +243,7 @@ local PAGES = {
     { key = "search", title = L["Search"],
       tip = L["Restore every Search setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
     { key = "card", title = L["Card"],
-      tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
-    { key = "hooks", title = L["Hooks"],
-      tip = L["Restore every Hooks setting on this profile to its default: the full card's ways in."] },
+      tip = L["Restore every Card setting on this profile to its default: the ways to open the full card, Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
     { key = "party", title = L["Party Summary"],
       tip = L["Restore every Party Summary setting on this profile to its default: how the summary shows, the groups it asks about and the role tags."] },
     { key = "tooltip", title = L["Tooltip"],

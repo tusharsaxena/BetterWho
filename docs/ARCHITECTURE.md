@@ -9,7 +9,7 @@ Ka0s Better Who is a better `/who` for WoW Forever: a search window over the gam
 a history of every player sighting (from `/who` and the open world, one per player per zone per hour,
 pruned after 90 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a full card on the game's player names and menus, a summary of each finished group to rate its players in,
 a few lines about the player you point at under the game's unit tooltip, and four tabs: Search (which also keeps the saved
-and recent searches), Guilds, History and Insights. Around them: the settings (General and eight feature
+and recent searches), Guilds, History and Insights. Around them: the settings (General and seven feature
 pages), the slash commands, the launcher, test mode with its sample world, the simulator's six
 scenarios and the diagnostics report.
 
@@ -175,7 +175,7 @@ Better Who's own code calls the modules, never this.
   its settings have loaded, and while Better Who is disabled or stood down. What to tell the player is the caller's to say.
 - A caller checks for the path before the call, since Better Who may be absent or older:
   `local v1 = BetterWho and BetterWho.API and BetterWho.API.v1`. It is there from Better Who's load on.
-- It follows none of the Hooks page's switches: those are for the entries Better Who adds to the game's own chat and menus.
+- It follows none of the switches under Card > Opening the card: those are for the entries Better Who adds to the game's own chat and menus.
 
 Its one caller today is Ka0s Chat Sorter's *Better Who* button.
 

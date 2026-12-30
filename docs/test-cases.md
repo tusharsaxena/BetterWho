@@ -32,7 +32,7 @@ Total.
 
 ### test_settings.lua (36)
 
-- settings: the pages register General, the eight feature pages, then Profiles
+- settings: the pages register General, the seven feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
 - settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
 - settings: a /bwho set past a number row's range is held inside it (options-ui-§28)

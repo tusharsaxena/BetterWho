@@ -25,7 +25,7 @@ theme, and a retired number is never reused.
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..6 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names |
-| SETTINGS-1..37 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| SETTINGS-1..38 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..25 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month |
 | SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
@@ -1610,8 +1610,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Open the settings panel and walk the sidebar.
-- **Expect:** The pages run General, Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Full card (on WoW Forever without *Show the applicant look-up button*); Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The pages run General, Capture, Search, Card, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Opening the card (without *Show the applicant look-up button*) and Gear; Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
+- **Result:**
 
 **SETTINGS-2.**
 
@@ -1665,7 +1665,7 @@ theme, and a retired number is never reused.
 **SETTINGS-9.**
 
 - **Client:** WoW Forever
-- **Do:** Hooks > Full card: untick each row in turn and try its way in (shift-click a name in chat; right-click a name in chat; right-click your target's frame).
+- **Do:** Card > Opening the card: untick each row in turn and try its way in (shift-click a name in chat; right-click a name in chat; right-click your target's frame).
 - **Expect:** Each way in stops while its row is off (no full card, no Better Who menu entry, no look-up button) and comes back when it is ticked, with no `/reload`.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
@@ -1863,6 +1863,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Leave text unsaved in *Recruit message* and in *Add a zone*, then change the profile. Do it again with a copy and with a reset.
 - **Expect:** Each time both boxes show the profile you are on now, with nothing of what was typed.
+- **Result:**
+
+**SETTINGS-38.**
+
+- **Client:** WoW Forever
+- **Do:** Before the update untick *Show Better Who on unit menus* on the old Hooks page. After it open Card > Opening the card. Tick the row again and untick *Shift-click a name in chat*, then press the page's **Defaults**.
+- **Expect:** There is no Hooks page. The first row is still unticked after the update. The page opens on this tab, its three rows on two lines. **Defaults** ticks all three, and its tooltip names the ways to open the full card.
 - **Result:**
 
 ## Test mode
@@ -3029,7 +3036,7 @@ theme, and a retired number is never reused.
 **HOOKS-4.**
 
 - **Client:** WoW Forever
-- **Do:** On each client, untick the four rows of Hooks > Full card (on WoW Forever there are three), then repeat HOOKS-1..3. Tick them again afterwards. Finally `/console taintLog 1`, `/reload`, use each hook once, open and close the Group Finder and a few unit menus, and read `Logs\taint.log`.
+- **Do:** On each client, untick the four rows of Card > Opening the card (on WoW Forever there are three), then repeat HOOKS-1..3. Tick them again afterwards. Finally `/console taintLog 1`, `/reload`, use each hook once, open and close the Group Finder and a few unit menus, and read `Logs\taint.log`.
 - **Expect:** No Lua error. With the switches off, shift-click behaves as without Better Who, the menus carry no entry and the applicant rows no button. With them back on, the taint log names no BetterWho line.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
@@ -3057,7 +3064,7 @@ theme, and a retired number is never reused.
 **HOOKS-8.**
 
 - **Client:** WoW Forever
-- **Do:** Right-click your own frame and pick **Better Who**. Then target yourself, right-click the target frame and pick it again. Afterwards use *Set Focus* and *Target Marker Icon* from the same menu. Last, untick Hooks > *Show Better Who on unit menus* and right-click your frame.
+- **Do:** Right-click your own frame and pick **Better Who**. Then target yourself, right-click the target frame and pick it again. Afterwards use *Set Focus* and *Target Marker Icon* from the same menu. Last, untick Card > *Show Better Who on unit menus* and right-click your frame.
 - **Expect:** The menu ends with a divider and **Better Who**, as on any other player. It opens your own card with your gear and talents. The game's own entries still work with no blocked-action message. With the setting off the entry is gone.
 - **Result:**
 

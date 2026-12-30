@@ -1,6 +1,6 @@
 local _, NS = ...
--- settings/PageRows.lua — the schema rows of the eight feature pages (BW-SETTINGS, spec §9): Capture,
--- Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data, and the acts behind them: the zone list's writer, the
+-- settings/PageRows.lua — the schema rows of the seven feature pages (BW-SETTINGS, spec §9): Capture,
+-- Search, Card, Party Summary, Tooltip, Recruit and Data, and the acts behind them: the zone list's writer, the
 -- retention's confirm, Clean up capital nameplates, Purge history… and the settings caches. settings/Pages.lua draws the pages.
 --
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
@@ -45,7 +45,7 @@ NS.PageRows = NS.PageRows or {}
 local PR = NS.PageRows
 
 -- The page keys, in sidebar order (registration order, settings/Pages.lua).
-PR.PAGES = { "capture", "search", "card", "hooks", "party", "tooltip", "recruit", "data" }
+PR.PAGES = { "capture", "search", "card", "party", "tooltip", "recruit", "data" }
 -- The Capture page's second tab: the zone list's map row's group and its host tab's key.
 PR.ZONES_TAB = L["Never record"]
 PR.HISTORY_TAB = L["History"]
@@ -483,7 +483,7 @@ local function syncWhoHook() if NS.WhoHook and NS.WhoHook.Sync then NS.WhoHook.S
 local function syncHooks() if NS.Hooks and NS.Hooks.Sync then NS.Hooks.Sync() end end
 local function applyCache() PR.ApplyCache() end
 
-local GENERAL, GEAR, POPUP, MESSAGE = L["General"], L["Gear"], L["Full card"], L["Message"]
+local GENERAL, OPENING, GEAR, MESSAGE = L["General"], L["Opening the card"], L["Gear"], L["Message"]
 local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
 -- Data > History's headings; settings/Pages.lua draws a line under the second.
 local HOW_LONG, K = L["How long to keep"], R.keep
@@ -539,6 +539,26 @@ NS.RegisterSchemaRows({
       desc = L["How long a search waits for the server's reply before it counts as lost and Continue is offered again. Default: 5 seconds."],
       onChange = applyCache },
 
+    -- Card > Opening the card: the full card's ways in (spec §3.2 to §3.5).
+    { path = "hooks.shiftClick", page = "card", group = OPENING, type = "bool", default = H.shiftClick,
+      label = L["Shift-click a name in chat"],
+      desc = L["Open the full card when you shift-click a player's name in chat with the chat box closed, and ask /who about them. Default: on."],
+      onChange = syncHooks },
+    { path = "hooks.chatMenu", page = "card", group = OPENING, type = "bool", default = H.chatMenu,
+      label = L["Show Better Who on chat name menus"],
+      desc = L["Show a Better Who entry on the menu a right-click on a player's name in chat opens. Default: on."],
+      onChange = syncHooks },
+    { path = "hooks.unitMenu", page = "card", group = OPENING, type = "bool", default = H.unitMenu,
+      label = L["Show Better Who on unit menus"],
+      desc = L["Show a Better Who entry on the right-click menus of unit frames: you, your target, your focus, your party and your raid. Default: on."],
+      onChange = syncHooks },
+    -- RETAIL, DEAD CODE (#11)
+    { path = "hooks.applicant", page = "card", group = OPENING, type = "bool", default = H.applicant,
+      clients = { "retail" },
+      label = L["Show the applicant look-up button"],
+      desc = L["Show a look-up button on each Group Finder applicant, which opens their full card. Default: on."],
+      onChange = syncHooks },
+
     -- Card > Gear: the inspect cache behind the card's Gear section (spec §5).
     { path = "capture.inspect", page = "card", group = GEAR, type = "bool", default = C.inspect,
       label = L["Inspect automatically"],
@@ -560,26 +580,6 @@ NS.RegisterSchemaRows({
       desc = L["How long to wait before inspecting the same player again automatically. A player whose level changed is inspected sooner. Default: 3600 seconds. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
       onChange = applyCache },
-
-    -- Hooks > Full card: the full card's ways in (spec §3.2 to §3.5).
-    { path = "hooks.shiftClick", page = "hooks", group = POPUP, type = "bool", default = H.shiftClick,
-      label = L["Shift-click a name in chat"],
-      desc = L["Open the full card when you shift-click a player's name in chat with the chat box closed, and ask /who about them. Default: on."],
-      onChange = syncHooks },
-    { path = "hooks.chatMenu", page = "hooks", group = POPUP, type = "bool", default = H.chatMenu,
-      label = L["Show Better Who on chat name menus"],
-      desc = L["Show a Better Who entry on the menu a right-click on a player's name in chat opens. Default: on."],
-      onChange = syncHooks },
-    { path = "hooks.unitMenu", page = "hooks", group = POPUP, type = "bool", default = H.unitMenu,
-      label = L["Show Better Who on unit menus"],
-      desc = L["Show a Better Who entry on the right-click menus of unit frames: you, your target, your focus, your party and your raid. Default: on."],
-      onChange = syncHooks },
-    -- RETAIL, DEAD CODE (#11)
-    { path = "hooks.applicant", page = "hooks", group = POPUP, type = "bool", default = H.applicant,
-      clients = { "retail" },
-      label = L["Show the applicant look-up button"],
-      desc = L["Show a look-up button on each Group Finder applicant, which opens their full card. Default: on."],
-      onChange = syncHooks },
 
     -- Party Summary > General: when it asks, and about which groups (#6; modules/PartyRun.lua reads them).
     { path = "party.enabled", page = "party", group = GENERAL, subgroup = WHEN, type = "bool", default = PS.enabled,
