@@ -528,6 +528,22 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "TOC:modules/Self.lua:load-order",
+      "asked_by": "fixes",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Add the missing load-order comment above modules\\Self.lua in the TOC (toc-file-§5 MUST, Low; the audit missed it)?",
+      "evidence": "BetterWho.toc:177",
+      "before": "The line has no comment, though the file reads NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP and NS.STAND_DOWN as it loads (modules/Self.lua:41, :266, :277, :278).",
+      "after": "A LOAD-BEARING comment says it must load after core\\BetterWho.lua, as on the files around it. The order does not change.",
+      "recommendation": "Yes. It is a comment only, the same fix as BW-020.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
