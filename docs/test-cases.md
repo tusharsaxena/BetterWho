@@ -427,13 +427,14 @@ Total.
 - inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not
 - inspect_stats_panel: one that did not listen is not made to
 
-### test_self.lua (18)
+### test_self.lua (19)
 
 - self_stored: your own character is stored as an inspected one, with no inspect sent
 - self_ranks: the talents one by one are read from your own build
 - self_refresh: a burst of events is one read, and what changed is read again
 - self_spacing: two reads are SPACING seconds apart, and a change during one brings another
 - self_unspent: with every point taken back the old split goes
+- self_reading: a read due or under way says so, and test mode's hold does not
 - self_guild_late: a login that knows no guild yet is no one leaving it
 - self_events: each key event asks, and a unit's only for you
 - self_combat: a fight holds the read, and its end makes it
@@ -805,13 +806,13 @@ Total.
 ### test_fullcard.lua (19)
 
 - fullcard_two_columns: rows of two blocks, each row level at its top, the gear, the note and the buttons across
-- fullcard_places: an inspected player's blocks keep their places, an empty one saying nothing is known
+- fullcard_places: an inspected player's blocks keep their places, an empty one saying that it was not read
 - fullcard_no_gear: an inspect that read no gear keeps the gear's place too
 - fullcard_long_block: more than a block's place holds moves the next row down and overlaps nothing
-- fullcard_not_inspected: only the blocks with something, each across; a stranger's stays narrow
-- fullcard_lone_block: a row with one block has it across the card
+- fullcard_not_inspected: every block in its place before an inspect; a stranger's card has the bar alone and stays narrow
+- fullcard_no_whereabouts: someone never seen has the whereabouts' place too
 - fullcard_widens_on_screen: one that grows wide at the screen's right edge is moved back onto it
-- fullcard_opens_places: one whose places open as the inspect lands is placed again for its new height
+- fullcard_stays_put: a wide card stays where it stands as the inspect and the statistics land
 - fullcard_drag: one that widens while it is dragged is left under the cursor
 - fullcard_history_pane: the card in the window stays one column
 - fullcard_open_history: Open in History shows the player on the History tab from any tab
@@ -822,7 +823,33 @@ Total.
 - bar_rows_pixels: a bar is a whole number of screen pixels at any scale, never none
 - bar_rows_new_scale: a bar painted before its window took its scale is sized again as it is shown
 - section_line: one screen pixel at any scale, on the pixel grid, in every section and after a new scale
-- profession_none: with no profession learned the window's card leaves the section out, the full card says so
+- profession_none: with no profession learned both cards say so
+
+### test_scanstate.lua (10)
+
+- scan_never: someone never inspected has every part unread, someone with no record too
+- scan_empty: one read in full with nothing in it misses nothing, and each part says that it is empty
+- scan_gear: a slot not loaded or from before the states is missing, an empty one is not
+- scan_unspent: no point spent is kept until a read finds one, a level is gained or another character has the name
+- scan_statistics: one read fills three parts; a blank one the client answered is a read, a silent one is not
+- scan_off: with the statistics off, or none in the game, their parts say so and are not missing
+- scan_pvp: the kills a statistic knows are drawn while the inspect's own figures are still missing
+- scan_bar: its words by reach and by what is being read
+- scan_reads: InspectStats says why statistics are not read
+- scan_inspected: an inspect of someone with no point spent stores the mark through the real read
+
+### test_scanbar.lua (10)
+
+- scanbar_reach: the button comes with the player in range and goes with them, and nothing is painted without a change
+- scanbar_rescan: the button runs the card's Rescan, and the bar says scanning at once and what is missing after
+- scanbar_timer: it runs only while a bar is on the screen, and the stand-down ends it
+- scanbar_combat: a fight asks for no range and offers no button, and says when there is one again
+- scanbar_otherside: no button and no promise for the other faction, in sight or on record
+- scanbar_mouse: a player under the mouse alone is not in reach, for the button is somewhere else
+- scanbar_own: your own card can always be scanned again, whatever the statistics setting
+- scanbar_guest: someone shown and not kept has their bar while the card is open
+- scanbar_window: the card in the window has the same bar and keeps up by itself
+- scanbar_color: the words not read yet are in the skin's warning tone, the read ones muted
 
 ### test_modal.lua (17)
 
@@ -1245,14 +1272,14 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (24)
+### test_sim.lua (25)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
 - sim: each refusal answers its own line, and none answers nil
 - sim: the sample people are the library's, per client
 - sim: the stand-down stops a session and closes the panel
-- testsim_scenarios: who, guild, world, group and party are listed, each with a timeline
+- testsim_scenarios: who, guild, world, group, party and scan are listed, each with a timeline
 - testsim_guarded: nothing outward reaches the client while a session runs
 - testsim_who: a split search with scripted replies runs through the real runner into a scratch copy
 - testsim_guild: one's own guild comes from the list, another guild loses a reply and is said not complete
@@ -1261,6 +1288,7 @@ Total.
 - testsim_party: a dungeon run ends in the party summary, through the real engine
 - testsim_party_waits: a real group's summary held as a session starts is shown once it stops
 - testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
+- testsim_scan: a card says not scanned yet, then what is missing, then nothing, and a new character's says it is empty
 - testsim_tooltip: the lines of an inspected player can be seen in the dungeon run, and Shift fills the sample again
 - testsim_talent_source: a tree is its own group on WoW Forever, its own currency or hero tree on Retail
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
@@ -1285,7 +1313,7 @@ Total.
 - testsim_statistics: the client's own ids, a page of boss kills, and none for the plain one
 - testsim_statistics: the window's own sections, with a battleground never played and figures never read among them
 - testsim_statistics: a card's sections from them, one of a read before the gear, and a card without PvE
-- testsim_fullcard: the sample world shows a block with its figures, one with nothing known and one left out
+- testsim_fullcard: the sample world shows a block with its figures, one nobody read, one never inspected and one read and empty
 - testsim_statistics: every kind of boss there is, in the client's own ids
 - testsim_interactions: one person's groups and contacts fill more than the window, every kind and direction among them
 - testsim_met_by_whisper: one sample person is known by a whisper alone, in the sample search's list
@@ -1586,7 +1614,7 @@ Total.
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 22 |
 | test_inspect_stats.lua | 25 |
-| test_self.lua | 18 |
+| test_self.lua | 19 |
 | test_statistics.lua | 33 |
 | test_talents.lua | 11 |
 | test_who.lua | 22 |
@@ -1604,6 +1632,8 @@ Total.
 | test_card.lua | 46 |
 | test_popup.lua | 21 |
 | test_fullcard.lua | 19 |
+| test_scanstate.lua | 10 |
+| test_scanbar.lua | 10 |
 | test_modal.lua | 17 |
 | test_personfacts.lua | 19 |
 | test_cardfacts.lua | 14 |
@@ -1624,7 +1654,7 @@ Total.
 | test_tips_data.lua | 10 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 24 |
+| test_sim.lua | 25 |
 | test_testdata.lua | 37 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
@@ -1647,4 +1677,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1305** |
+| **Total** | **1327** |

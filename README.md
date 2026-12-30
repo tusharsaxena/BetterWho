@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1305%2F1305_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1327%2F1327_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![Better Who: A better /who that remembers everyone you meet](https://media.forgecdn.net/attachments/2516/5/betterwho-showcase-webp.webp)
 
@@ -123,6 +123,9 @@ trades and duels you shared. **See gear** lays their items out with a picture, *
 kept from an earlier inspect show how old they are. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
 caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again while they are your target or in your group and close by, and **More** holds Ignore, Inspect, Copy name and Forget player.
 
+A part that was never read says *Not scanned yet*. One that was read and is empty says so, such as *No boss kills*. While
+something is missing, a bar at the top names it, with its own **Rescan** button when the player is close enough.
+
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu (your own frame's too), for the same
 card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. You can drag it where you like; the next one opens in the middle again. You can write your
 note right on it, and **Open in History** shows them on the History tab.
@@ -211,7 +214,8 @@ addons and never sends anything over the addon channel.
 | ------- | --- |
 | The window won't open | Check the addon is on with `/bwho enable`. Test mode and the simulator won't start in combat. |
 | The window is off screen | Open the settings and press **Reset position** under Master controls. It puts an open full card back in the middle too. |
-| Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player and pick **Inspect** in the card's More menu. |
+| Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player up close and press **Rescan** on the card. |
+| A card says *Scan incomplete* | Part of the player was never read. Target them up close and press **Rescan** on the bar. In a fight, wait for its end. |
 | A search says it's not complete | The server left a part unanswered. Press **Try again**. |
 | Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. In capital cities only players you look up count, unless you pick another choice under **In capital cities** there. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |

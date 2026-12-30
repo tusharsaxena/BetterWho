@@ -52,7 +52,8 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   search* window (`modules/SearchBuilder.lua`), the saved searches (`modules/Saved.lua`) and one of them
   in the right pane (`modules/SavedDetail.lua`).
 - **The cards:** the model (`modules/CardData.lua`), the pieces both cards are drawn from
-  (`modules/CardView.lua`) and the sections they share (`modules/CardSections.lua`), the window card
+  (`modules/CardView.lua`) and the sections they share (`modules/CardSections.lua`), what of a player was read (`modules/ScanState.lua`) and
+  the bar that says so (`modules/ScanBar.lua`), the window card
   (`modules/Card.lua`), the full card (`modules/Popup.lua`), its ways in (`modules/Hooks.lua`:
   shift-click, the player menus, Retail's applicants) and the windows a card's links open
   (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `GearWindow.lua` with `SlotRanks.lua`, `TalentWindow.lua`,

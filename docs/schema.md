@@ -142,7 +142,7 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, ranks, ranksT, treesT, pvp, level, nearby, guid }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, unspent, ranks, ranksT, treesT, pvp, level, nearby, guid }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
@@ -159,7 +159,10 @@ nothing. The player's own character has the same record, written by `modules/Sel
 class trees; Retail's class, specialization and active hero trees (`icon` nil for the class and the hero
 tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, shuffle, blitz}, t }`: the
 honor level, the honorable kills and Retail's ratings, a zero rating left out and `ratings` nil with none.
-A read that could not ask for them keeps the last ones; the trees go when the specialization changes. `treesT`
+A read that could not ask for them keeps the last ones; the trees go when the specialization changes. `unspent`
+is `true` when the client answered the talents and no point is spent, which an absent `trees` cannot tell from talents
+never read. A read with points clears it; one without an answer keeps it at the same level and specialization. An
+absent `pvp` was not read; a read with nothing has its zeros. `treesT`
 and `pvp.t` are when each was read, so the card dates one older than `t`.
 `level` is the player's level at the read, nil when the client hid it: at another level the inspect counts as old.
 `nearby` is `true` while only the nearby pass has inspected the person; an inspect of the target, the
@@ -188,7 +191,7 @@ build changes.
 
 **Statistics** live on the person: `stats = { t, p, guid, rev }`, `t` when they were last read, `rev`
 with which list (`NS.STATISTICS_REV`; none on an older read, which is asked for again at the next chance) and `p` the figures,
-`"id:value"` in base 36 joined by commas and sorted by id, money in copper. `modules/InspectStats.lua` reads
+`"id:value"` in base 36 joined by commas and sorted by id, money in copper (empty for a player who was read and has none). `modules/InspectStats.lua` reads
 them after an inspect, `NS.Store.SetStatistics` writes and `NS.Store.Statistics` reads. A figure the client gave
 as none, or in words the reader does not know, is not stored, and a read never removes a figure already
 known, unless it was another character's (`guid`, as for the inspect). Only someone with an inspect gets any, so an

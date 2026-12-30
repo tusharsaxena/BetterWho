@@ -433,7 +433,11 @@ spill rule).
 - In test mode and a simulation the full card and the windows over the cards carry the same strip as the main
   window, with the same right-click menu, and are that much taller. A real player's popup reads "never seen" then:
   the history in view is the made-up one.
-- The simulator (builder's calls, BW-TESTSIM): five scenarios in `modules/SimScenario.lua`. `who`
+- A player who wears nothing at all reads *Not scanned yet* under Gear, and the bar stays: the client answers the same for
+  someone bare as for gear that has not arrived (`modules/Inspect.lua`). Your own character's gear is always known.
+- An inspect stored before 2026-12-30 kept no word of a player with no talent point, so their Talents read *Not scanned yet*
+  until the next scan. The same goes for a statistics read that came back with nothing.
+- The simulator (builder's calls, BW-TESTSIM): six scenarios in `modules/SimScenario.lua`. `who`
   runs a search for every level over sixty sample people, so the first reply is at the cap and the
   real planner splits it; each step sends the runner's next query and fires the reply the server would
   send for the query actually sent. `guild` searches the player's own guild, whose list comes at the next step, then
@@ -441,7 +445,8 @@ spill rule).
   new, then six again inside the cooldown, a target who asks for a duel, a mouseover you invite, a level-up, the same player's change of guild, six in the next zone, a crowd in a capital that is left out by default, one player inspected, and a sample tooltip of that player and of the one who changed). `group` is a
   Deadmines run (the tank invites you, a group forms, enters, the tank is inspected, a ready check finds the healer too far away, who is inspected once closer, one member whispers and is answered, one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72
-  minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
+  minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. `scan` opens the card of a target too far away, inspects them
+  without two items and the statistics, reads the rest by Rescan, and then a new character with nothing to show. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches
   the real root again. The runner's search, the open group set and the inspect queue are cleared at
   the start and the stop. The seam answers every world read from the session's world (a real unit
