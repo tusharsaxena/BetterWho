@@ -568,6 +568,27 @@ test("unittip_lines: each of the other lines, as the mockup has them", fresh(fun
     M.GetAverageItemLevel = own
 end))
 
+test("unittip_icons: a profession's icon is cropped by the library's own markup, and is its name without the library", fresh(function(tip, cfg)
+    sighting(T0, "Westfall")
+    Store.SetInspect(WARRIOR, { t = T0, ilvl = 61, items = {} })
+    stats({ [1542] = 300 })
+    local cell
+    local function raw()
+        only(tip, cfg, "professions")
+        for _, l in ipairs(tip.lines) do if l[1]:find("Primary professions", 1, true) then cell = l[2] end end
+        return cell
+    end
+    -- red under: a crop written by hand, 5..59 of 64
+    assertTrue(raw():find(":0:0:100:100:8:92:8:92|t 300", 1, true) ~= nil, cell)
+    local icon = NS.IconText
+    NS.IconText = function() return "" end   -- what the wrapper answers with no library (test_ui's ui_icontext)
+    UnitTip.ApplySettings()
+    local ok, err = pcall(raw)
+    NS.IconText = icon
+    assertTrue(ok, tostring(err))
+    assertTrue(cell:find("|T", 1, true) == nil and cell:find("%a+ 300") ~= nil, cell)
+end))
+
 test("unittip_guildmet: nothing about a guild they are the only one you met of", fresh(function(tip, cfg)
     sighting(T0, "Westfall", { guild = "Sample Loners" })
     NS.PersonFacts.Ready()

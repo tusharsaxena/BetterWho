@@ -223,6 +223,12 @@ test("ui_degraded: with no library the tooltip, the button, the checkbox and the
     assertEqual(NS2.UI.PickText(M2.UIParent, "Pick"):GetText(), "Pick")
 end)
 
+test("ui_icontext: game art in a line of text takes the library's crop, and is no text without the library", function()
+    assertEqual(NS.IconText(136241, 14), "|T136241:14:14:0:0:100:100:8:92:8:92|t")
+    assertEqual(NS.IconText(nil, 14), "")
+    assertEqual(loadDegraded().IconText(136241, 14), "")
+end)
+
 test("tip_style_degraded: without the library the client's own tooltip has the same lines", function()
     local NS2, m = loadDegraded()
     withTip(m, function(tip)

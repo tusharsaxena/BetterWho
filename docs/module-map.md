@@ -22,7 +22,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/CoreSetup.lua` | LibKa0s-Core-1.0: printers, table helpers, `NS.Util`, `NS.SetIcon` (game icon art cropped) |
 | `core/SkinSetup.lua` | The skin owner: the stored choice, the picker, the `skin` verb |
 | `core/Bus.lua` | `NS.MSG` (strict) and the bus targets |
-| `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: fades, the footer, the search box, the save box (`MakeSaveBox`, `BindSaveBox`), the context menu |
+| `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: fades, the footer, the search box, the save box (`MakeSaveBox`, `BindSaveBox`), the context menu, an icon inside a line of text (`IconText`) |
 | `core/PoolSetup.lua` | LibKa0s-Pool-1.0 |
 | `core/Shared.lua` | `NS.Shared`, the small helpers more than one module needs: `Trim`, a text without the blanks at its ends, `BarInset`, the room a list keeps for its scroll bar, `Times`, "once" or "12 times", `PersonLines`, what is known of a stored player as a tooltip's facts, and `DayStart`, when a day starts in local time, right on the days the clocks change too |
 | `core/Tip.lua` | `NS.Tip.Attach(frame, text, title, place)`, every control's tooltip over LibKa0s-Tooltip-1.0 (the client's own without it); the lines a tooltip of more than one fact is made of (`Fact`, `Line`, `Head`, `Point`, `Hint`, `List`, `Person`, [how a tooltip reads](common-tasks.md#add-a-control-to-a-window)); `Show` for a chart's mark, `AttachLink` for a frame of links, and `Read` and `Plain` for the suites |

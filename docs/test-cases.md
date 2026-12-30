@@ -612,7 +612,7 @@ Total.
 - slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
 - slash: the /bw check reads the client's hash cache and any alias case
 
-### test_ui.lua (12)
+### test_ui.lua (13)
 
 - tip_hover: Attach shows the title and the text on hover, reads a function each time, and hides its own
 - tip_placement: a chrome control's tooltip is asked above it, a body one's beside the window
@@ -625,6 +625,7 @@ Total.
 - ui_rule_scale: a new window scale sizes every section line again, with no repaint of its own
 - ui_picktext: an empty pane's line is centered and muted
 - ui_degraded: with no library the tooltip, the button, the checkbox and the line still work
+- ui_icontext: game art in a line of text takes the library's crop, and is no text without the library
 - tip_style_degraded: without the library the client's own tooltip has the same lines
 
 ### test_window.lua (22)
@@ -971,7 +972,7 @@ Total.
 - talentlink_keeps_open: the game's talent window opens beside our windows, and they are Escape's again once it closes
 - talentlink_events: both edges of a fight are the addon's own events, let go at the stand-down
 
-### test_unittip.lua (47)
+### test_unittip.lua (48)
 
 - unittip_own: your own character's tooltip shows what is stored, and nothing about you and them
 - unittip_known: every line in the mockup's order, under a spacer
@@ -995,6 +996,7 @@ Total.
 - unittip_class: talents read a day or more before the gear say when, and a build alone stands
 - unittip_bosses: the raids of every size in one line, and one a size for who wants them
 - unittip_lines: each of the other lines, as the mockup has them
+- unittip_icons: a profession's icon is cropped by the library's own markup, and is its name without the library
 - unittip_guildmet: nothing about a guild they are the only one you met of
 - unittip_here: the bosses of the place you are in, made again when you enter another
 - unittip_order: the player's own order inside each section, the sections always General, PvE, PvP, Social
@@ -1675,7 +1677,7 @@ Total.
 | test_hooks.lua | 10 |
 | test_api.lua | 4 |
 | test_slash.lua | 10 |
-| test_ui.lua | 12 |
+| test_ui.lua | 13 |
 | test_window.lua | 22 |
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 19 |
@@ -1692,7 +1694,7 @@ Total.
 | test_gearwindow.lua | 19 |
 | test_everytip.lua | 2 |
 | test_talentlink.lua | 10 |
-| test_unittip.lua | 47 |
+| test_unittip.lua | 48 |
 | test_partysummary.lua | 25 |
 | test_drafts.lua | 22 |
 | test_endtoend.lua | 10 |
@@ -1730,4 +1732,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1368** |
+| **Total** | **1370** |

@@ -159,6 +159,16 @@ function NS.BindSaveBox(box, key, stored)
     W.SaveBoxBind(box, key, stored)
 end
 
+--- Game art (an item's, a spell's or a profession's icon) as a mark inside a line of text, `size` high and cropped as
+--- every other icon is (the library's W.IconText). "" for no icon and without the library: the caller has words.
+--- @param icon number|string|nil
+--- @param size number
+--- @return string
+function NS.IconText(icon, size)
+    if not W or type(W.IconText) ~= "function" then return "" end
+    return W.IconText(icon, size)
+end
+
 --- A list whose rows are dragged into order by a handle (the library's W.ReorderPool, options-ui-§18), in this addon's
 --- skin, or nil when the library is absent: then there is no settings page to draw it on either. It owns its rows, made
 --- once by `opts.create(row, rl)` and filled by `opts.bind(row, index, rl)` at every `rl:Refresh()`.
