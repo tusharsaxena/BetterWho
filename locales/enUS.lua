@@ -1158,7 +1158,7 @@ L["Seen"] = true
 L["Seen: %s"] = true
 L["Set a setting \226\128\148 `/bwho set <path> <value>` (try /bwho list)"] = true
 L["Shift"] = true
-L["Shortest group to ask about (minutes)"] = true
+L["Shortest group (minutes, 0 = any)"] = true
 L["Show"] = true
 L["Show as"] = true
 L["Show in combat"] = true

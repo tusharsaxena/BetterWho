@@ -25,7 +25,7 @@ theme, and a retired number is never reused.
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..8 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names, Master scale and opacity on what is open |
-| SETTINGS-1..38 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| SETTINGS-1..39 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..25 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month |
 | SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
@@ -1884,6 +1884,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Before the update untick *Show Better Who on unit menus* on the old Hooks page. After it open Card > Opening the card. Tick the row again and untick *Shift-click a name in chat*, then press the page's **Defaults**.
 - **Expect:** There is no Hooks page. The first row is still unticked after the update. The page opens on this tab, its three rows on two lines. **Defaults** ticks all three, and its tooltip names the ways to open the full card.
+- **Result:**
+
+**SETTINGS-39.**
+
+- **Client:** WoW Forever
+- **Do:** Open Party Summary and read the slider under *For these groups*, then hover it.
+- **Expect:** It reads **Shortest group (minutes, 0 = any)** on one line and stands where you left it. The tooltip still says that 0 asks about every group.
 - **Result:**
 
 ## Test mode

@@ -22,7 +22,7 @@ module owns is written by the owner named below.
 | `recruit.message` | `"Hi {name}! My guild is recruiting. Would you like an invite?"` | Recruit > Message's *Recruit message*; read by `modules/Guilds.lua`: what the recruiting view's Whisper types into the chat box, `{name}` standing for the player's name; never sent by itself |
 | `party.enabled`, `party.show` | `true`, `"window"` | Party Summary > General's *Show the party summary* and *Show as* (`"window"` or `"notice"`); read by `modules/PartyRun.lua` as a summary is asked for, and by `modules/PartySummary.lua` as it shows |
 | `party.dungeon`, `party.raid`, `party.world`, `party.battleground` | `true` each | Party Summary > General's four switches under *For these groups*; read by `modules/PartyRun.lua` as a summary is asked for |
-| `party.minMinutes` | `2` | *Shortest group to ask about (minutes)* (0 to 30, 0 asks about every group): a shorter group is not asked about, and a player who was in the group for less is left off the list |
+| `party.minMinutes` | `2` | *Shortest group (minutes, 0 = any)* (0 to 30): a shorter group is not asked about, and a player who was in the group for less is left off the list |
 | `party.roleTags` | `true` | *Tag Tank, Healer and DPS*: the members a summary lists get an automatic tag for their role (`NS.Store.AddRoleTag`) |
 | `tooltip.enabled`, `tooltip.combat`, `tooltip.modifier` | `true`, `true`, `"none"` | Tooltip > General's *Show in unit tooltips*, *Show in combat* and *Only while holding* (`"none"`, `"shift"`, `"ctrl"` or `"alt"`); read by `modules/UnitTip.lua` at each tooltip |
 | `tooltip.rating` | `true` | *Rating*: the stars beside the block's title |

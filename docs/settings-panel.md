@@ -58,8 +58,8 @@
     - *When a group ends*: Show the party summary (`party.enabled`), Show as (`party.show`, a dropdown: Window
       `window`, Small notice `notice`, which can be dragged and keeps its place).
     - *For these groups*: Dungeons (`party.dungeon`), Raids (`party.raid`), Open-world parties
-      (`party.world`), Battlegrounds (`party.battleground`), Shortest group to ask about (minutes)
-      (`party.minMinutes`, 0 to 30, step 1; 0 asks about every group).
+      (`party.world`), Battlegrounds (`party.battleground`), Shortest group (minutes, 0 = any)
+      (`party.minMinutes`, 0 to 30, step 1).
     - *Tags*: Tag Tank, Healer and DPS (`party.roleTags`). The tags are written when a summary is asked for, so
       it grays with the rest.
 - **Tooltip** (`tooltip.*`). Every row but the first is grayed while *Show in unit tooltips* is off, and each

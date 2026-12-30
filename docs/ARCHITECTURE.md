@@ -190,7 +190,7 @@ anybody by default. Groups with you and inspects are
 stored whatever the sighting exclusions say. Titles and guild ranks come from units in sight, never `/who`;
 talents, PvP figures and statistics only from an inspect known to be that player's; achievement points are
 not read. WoW Forever's applicant rows get no button. A player whose name and GUID the client hides gets no lines in
-the tooltip. A group left before *Shortest group to ask about* is never asked about, and `/bwho party` knows this
+the tooltip. A group left before *Shortest group* is never asked about, and `/bwho party` knows this
 session's summaries only. A saved search of several terms is edited as text. The History, Insights and Guilds reads run a step a frame
 through LibKa0s-Stepper-1.0 (`modules/Reads.lua`) and land in O(1); a history of more than 400 people is not read during a
 fight, and a tab with no rows yet says so. Test mode

@@ -188,7 +188,7 @@ spill rule).
   a reset is only known by a boss that dies twice or the client saying complete twice; until then it is one long run.
 - A battleground is asked about by itself, and the party that went in is asked about again when it ends. A second
   match on the same map within a minute, on a client that sends no event for a finished one, counts as the first.
-- A group left before *Shortest group to ask about* (2 minutes by default), and a kind of group whose switch is off,
+- A group left before *Shortest group* (2 minutes by default), and a kind of group whose switch is off,
   is never asked about later, and `/bwho party` does not know it. The last summary is kept for the session, not saved.
 - Opening by itself waits for combat to end, and for the summary or notice that is up to be closed or
   gone. `/bwho party` does not. Only the newest summary waits; one it replaces is gone.

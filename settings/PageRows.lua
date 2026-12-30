@@ -609,7 +609,7 @@ NS.RegisterSchemaRows({
       disabledIf = partyOff },
     { path = "party.minMinutes", page = "party", group = GENERAL, subgroup = WHICH, type = "number",
       default = PS.minMinutes, min = 0, max = 30, step = 1,
-      label = L["Shortest group to ask about (minutes)"],
+      label = L["Shortest group (minutes, 0 = any)"],
       desc = L["Groups that lasted less than this show no summary, and players who were with you for less are left off the list. 0 asks about every group. Default: 2 minutes. Needs Show the party summary."],
       disabledIf = partyOff },
     { path = "party.roleTags", page = "party", group = GENERAL, subgroup = TAGS, type = "bool", default = PS.roleTags,

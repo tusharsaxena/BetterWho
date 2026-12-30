@@ -141,7 +141,7 @@ first roster of strangers does not end it. The summary is asked for at the first
   the last pass is left in the group. Someone who had left it before does not hold it together.
 
 A person is asked about once in a run. After the ask only the run's end asks again, about those who joined since and
-stayed for *Shortest group to ask about*, if any; its time is theirs. The same people are a new run when they enter
+stayed for *Shortest group*, if any; its time is theirs. The same people are a new run when they enter
 another instance, or a battleground again after its end or a minute outside. Going back into the same instance is the
 same run until a boss killed on an earlier visit dies again, or the client says complete and had said so on an earlier
 visit. One complete after a pause for repairs proves nothing. The new run begins as they went in, and lists who left
@@ -150,7 +150,7 @@ since then too.
 **What holds it.** Combat, the player dead or a ghost, and test mode. The newest summary alone waits (people of the
 same run are added to it), and opens as the last of them ends. A simulation has its own root, so a real one waits behind it too.
 
-**The settings.** *Shortest group to ask about* is read as the summary is asked for: with nobody there that long,
+**The settings.** *Shortest group* is read as the summary is asked for: with nobody there that long,
 none is. *Show the party summary* and the switch for that kind of group are read as it is let through, and one they
 refuse is dropped, not kept for later. The list is everyone who was there for that shortest time and is still in the
 history. With *Tag Tank, Healer and DPS* on, each of them is tagged then

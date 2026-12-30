@@ -603,7 +603,7 @@ test("settings: the Party Summary and Tooltip pages lay their rows out as the mo
     -- red under: a row out of its place, or under another heading
     assertEqual(table.concat(outline(NS, "party"), " | "),
         "When a group ends: Show the party summary, Show as"
-        .. " | For these groups: Dungeons, Raids, Open-world parties, Battlegrounds, Shortest group to ask about (minutes)"
+        .. " | For these groups: Dungeons, Raids, Open-world parties, Battlegrounds, Shortest group (minutes, 0 = any)"
         .. " | Tags: Tag Tank, Healer and DPS")
     assertEqual(table.concat(outline(NS, "tooltip"), " | "),
         "When to show: Show in unit tooltips, Show in combat, Only while holding"
