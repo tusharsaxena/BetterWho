@@ -278,7 +278,7 @@ local function pveRows(config, drawnRows, bosses, asked)
             local tip = NS.Tip.List(entered and NS.Tip.Row(entered.label, entered.text), row.note)
             tip.title = row.label
             for _, line in ipairs(top) do tip[#tip + 1] = line end
-            out[#out + 1] = { label = row.label, text = thousands(kills), tip = tip,
+            out[#out + 1] = { label = row.label, text = thousands(kills), n = kills, tip = tip,
                 tail = count > 0 and " · " .. Statistics.BossCount(count) or nil }
         end
     end

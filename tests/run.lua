@@ -235,6 +235,8 @@ Kit.run{
         "test_card",
         "test_popup",
         "test_fullcard",
+        "test_scanstate",
+        "test_scanbar",
         "test_modal",
         "test_personfacts",
         "test_cardfacts",

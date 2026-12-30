@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/SimScenario.lua — the simulator's five scenarios and the world they play in (preview-mode,
+-- modules/SimScenario.lua — the simulator's six scenarios and the world they play in (preview-mode,
 -- *The in-game simulator*; BW-TESTSIM). modules/Sim.lua binds the session; this file fills
 -- NS.SimHost.SCENARIOS in place (the library reads it at call time) and registers the seam's providers.
 --
@@ -32,6 +32,9 @@ local _, NS = ...
 --   party  a dungeon run that ends in the party summary: a group forms with its roles, enters the dungeon,
 --          an hour passes (the world's `ahead`, on NS.Groups.now while the session runs), the last boss dies,
 --          the group breaks up. NS.PartyRun does the rest, a moment later, as in play.
+--   scan   what a card says of a player not read yet: a target too far away whose card says so, then an inspect that
+--          leaves two slots and the statistics unread, a Rescan that reads the rest, and a new character read in full
+--          with nothing to show.
 --
 -- THE TIMELINE IS PURE. Each `timeline(def, opts)` reads only the def, the sample people and the client's
 -- fixed facts (the level cap, the class names) and builds fresh step tables: the who scenario plans its
@@ -247,8 +250,10 @@ function P.InventoryItemLink(_, unit, slot)
     return g and g.items[slot] or nil
 end
 
--- A sample item's link is always there, so its id is the link's own and no slot is ever pending.
+-- A sample item's link is there, so its id is the link's own, but for a `late` one: an id alone, so its slot is pending.
 function P.InventoryItemID(_, unit, slot)
+    local g = gearOf(unit)
+    if g and g.late[slot] then return g.late[slot] end
     local link = P.InventoryItemLink(nil, unit, slot)
     return link and tonumber(link:match("|Hitem:(%d+)")) or nil
 end
@@ -277,7 +282,8 @@ end
 
 function P.InspectTrees()
     local g = inspected()
-    return g and g.trees
+    if not g then return nil end
+    return g.trees, g.unspent
 end
 
 function P.HasInspectPvP() return true end
@@ -354,6 +360,7 @@ function P.StartComparison(_, unit)
     local w, g = Host.World(), gearOf(unit)
     if not g then return false end
     w.compared = g
+    if g.quiet then return true end   -- the server never answers: modules/InspectStats.lua gives up by itself
     NS.Sim:After(ANSWER, function() NS.Sim:Fire("INSPECT_ACHIEVEMENT_READY", g.guid) end)
     return true
 end
@@ -566,19 +573,25 @@ function OPS.boss()
     return L["Won"]
 end
 
--- Give the unit of `step` gear, so it can be inspected. Answers how many items, or nil with nobody there.
+-- Give the unit of `step` gear, so it can be inspected; the last `step.late` items have not loaded, and with `step.quiet`
+-- the statistics never come. Answers how many items, or nil with nobody there.
 local function dress(step, w)
     local unit = step.unit
     local u = w.units[unit]
     if not u then return nil end
-    local items, worn = {}, 0
+    local items, late, worn = {}, {}, 0
     for g, row in ipairs(TD.GEAR) do
-        if g <= step.slots then items[row[1]], worn = TD.Link(row), worn + 1 end
+        if g <= step.slots - (step.late or 0) then
+            items[row[1]], worn = TD.Link(row), worn + 1
+        elseif g <= step.slots then
+            late[row[1]] = row[2]
+        end
     end
     local p = w.people[step.person]
     local more = TD.Figures(p)
     w.gear[unit] = { guid = u.guid, items = items, ilvl = (TD.ILVL[NS.SAMPLE_CLIENT] or TD.ILVL.retail) + worn,
-        spec = p.specID, trees = more.trees, pvp = more.pvp, statistics = TD.Statistics(p), far = step.far }
+        spec = p.specID, trees = more.trees, unspent = more.unspent, pvp = more.pvp, statistics = TD.Statistics(p),
+        late = late, quiet = step.quiet, far = step.far }
     return worn
 end
 
@@ -586,6 +599,20 @@ function OPS.inspect(step, w)
     local worn = dress(step, w)
     if not worn then return L["Nobody there"] end
     NS.Inspect.Request(step.unit, true)
+    return L["%d items"]:format(worn)
+end
+
+-- The full card of the step's person, and Rescan on it, as a click does.
+function OPS.card(step, w)
+    local u = TD.Who(w.people[step.person])
+    NS.Popup.Show(NS.Store.Key(u.name, u.realm))
+    return w.people[step.person].fullName
+end
+
+function OPS.rescan(step, w)
+    local worn, u = dress(step, w), TD.Who(w.people[step.person])
+    if not worn then return L["Nobody there"] end
+    NS.Card.Run("rescan", NS.Store.Key(u.name, u.realm))
     return L["%d items"]:format(worn)
 end
 
@@ -807,4 +834,29 @@ SC.defs.party = {
     end,
 }
 
-SC.names = { "who", "guild", "world", "group", "party" }
+SC.defs.scan = {
+    label = L["A card before and after a scan"],
+    people = function() return TD.People(Host.WORLD_CROWD) end,
+    timeline = function()
+        local someone, new = 21, TD.FRESH
+        return {
+            step("unit", L["Target a player"], L["The target is recorded as well."],
+                { unit = "target", person = someone, event = "PLAYER_TARGET_CHANGED" }),
+            step("card", L["Open their card"], L["Nothing of them was read and they are too far away, so the bar on the card has no button."],
+                { person = someone }),
+            step("inspect", L["An inspect reads only a part"],
+                L["Two items have not loaded and the statistics do not come. Seconds later the bar says what is missing and offers Rescan."],
+                { unit = "target", person = someone, slots = 9, late = 2, quiet = true }),
+            step("rescan", L["Rescan them"], L["Everything is read this time, so the bar goes away."],
+                { unit = "target", person = someone, slots = 9 }),
+            step("unit", L["Target a new character"], L["The target is recorded as well."],
+                { unit = "target", person = new, event = "PLAYER_TARGET_CHANGED" }),
+            step("card", L["Open their card"], L["Not scanned yet either."], { person = new }),
+            step("inspect", L["An inspect reads all there is"],
+                L["No bar is left. The blocks say that there is nothing in them, not that they were not read."],
+                { unit = "target", person = new, slots = 2 }),
+        }
+    end,
+}
+
+SC.names = { "who", "guild", "world", "group", "party", "scan" }

@@ -263,7 +263,7 @@ end
 -- ── the read ─────────────────────────────────────────────────────────────────────────────────
 
 -- A read in progress is `rd` = { guid, unit, flight, t, tries, items, slots, ids, ilvl, spec, talents,
--- trees, nodes (the ranks' read, false once it is over), ranks, pvp, mplus, nearby, held, stored }: `items`, `slots` and `ids` by slot, filled over the first read
+-- trees, unspent (the client answered, with no point in any tree), nodes (the ranks' read, false once it is over), ranks, pvp, mplus, nearby, held, stored }: `items`, `slots` and `ids` by slot, filled over the first read
 -- and its retries.
 
 -- Read one slot of `unit` into `rd`; answers whether that taught anything new.
@@ -356,7 +356,11 @@ end
 local function readFlight(rd, who)
     local Compat = NS.Compat
     local changed = false
-    if not rd.trees and current == rd.guid then changed = learn(rd, "trees", Compat.InspectTrees(rd.spec, who.class)) end
+    if not rd.trees and current == rd.guid then
+        local trees, unspent = Compat.InspectTrees(rd.spec, who.class)
+        changed = learn(rd, "trees", trees)
+        changed = learn(rd, "unspent", not trees and unspent or nil) or changed
+    end
     if not rd.pvp and honorIsTheirs(rd) then changed = learn(rd, "pvp", Compat.InspectPvP()) or changed end
     return learn(rd, "nearby", rd.flight and rd.flight.nearby or nil) or changed
 end
@@ -401,7 +405,7 @@ local function store(rd, who)
     local set = guest and NS.Store.ShowInspect or NS.Store.SetInspect
     local key = set(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
         ids = rd.ids, spec = rd.spec, talents = rd.talents, trees = rd.trees, ranks = rd.ranks, pvp = rd.pvp,
-        nearby = rd.nearby })
+        unspent = rd.unspent, nearby = rd.nearby })
     if key and not rd.stored then noteStored(rd) end
 end
 
@@ -696,6 +700,15 @@ end
 function Inspect.IsAsked(guid)
     if inFlight and inFlight.guid == guid and not (inFlight.nearby or inFlight.dropped) then return true end
     return findJob(guid) ~= nil
+end
+
+--- Whether an inspect of the player `guid` is queued, in flight or being read, whoever asked for it: what the card's
+--- bar calls scanning (modules/ScanBar.lua).
+--- @param guid string
+--- @return boolean
+function Inspect.IsReading(guid)
+    if inFlight and inFlight.guid == guid and not inFlight.dropped then return true end
+    return timers["read:" .. guid] ~= nil or findJob(guid) ~= nil
 end
 
 --- Whether `unit` can be inspected from here.

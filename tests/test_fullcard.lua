@@ -128,7 +128,7 @@ local function laid(key)
     return out
 end
 
-test("fullcard_places: an inspected player's blocks keep their places, an empty one saying nothing is known", fresh(function()
+test("fullcard_places: an inspected player's blocks keep their places, an empty one saying that it was not read", fresh(function()
     local key = seen()
     inspect(TREES)
     Store.SetStatistics(ME, { t = NOW, values = SKILLS })
@@ -138,14 +138,16 @@ test("fullcard_places: an inspected player's blocks keep their places, an empty 
     assertFalse(sections.professions.none ~= nil and sections.professions.none:IsShown())
     Store.Attach({})
     seen()
-    inspect({ items = {}, slots = { [16] = "empty" } })
+    local empty = {}
+    for _, s in ipairs(NS.Inspect.GEAR_SLOTS) do empty[s] = "empty" end
+    inspect({ items = {}, slots = empty })
     local bare = laid(key)
     for id, place in pairs(full) do
         -- red under: a block left out, and those after it moved up
         assertEqual(bare[id], place, id)
     end
-    for id, words in pairs({ talents = "No talents known", statistics = "No statistics known", pve = "No PvE figures known",
-        professions = "No professions known", pvp = "No PvP figures known" }) do
+    for id, words in pairs({ talents = "Not scanned yet", statistics = "Not scanned yet", pve = "Not scanned yet",
+        professions = "Not scanned yet", pvp = "Not scanned yet", gear = "No gear worn" }) do
         local sec = sections[id]
         assertTrue(sec.none:IsShown(), id)
         assertEqual(sec.none:GetText(), words)
@@ -172,7 +174,7 @@ test("fullcard_no_gear: an inspect that read no gear keeps the gear's place too"
     Store.Person(key).inspect.items = nil
     local at = places(Popup.Frame(), key)
     assertEqual(at.gear.h, gear.h)
-    assertEqual(Popup.Frame().sections.gear.none:GetText(), "No gear known")
+    assertEqual(Popup.Frame().sections.gear.none:GetText(), "Not scanned yet")
     for _, b in ipairs(Popup.Frame().sections.gear.cells) do assertFalse(b:IsShown()) end
 end))
 
@@ -193,28 +195,34 @@ test("fullcard_long_block: more than a block's place holds moves the next row do
     assertEqual(at.pvp.y, at.whereabouts.y)
 end))
 
-test("fullcard_not_inspected: only the blocks with something, each across; a stranger's stays narrow", fresh(function()
+test("fullcard_not_inspected: every block in its place before an inspect; a stranger's card has the bar alone and stays narrow", fresh(function()
     local key = Store.Key(ME.name, ME.realm)
     Popup.Show(key)
     local f = watch()
-    assertTrue(places(f, key).note.spans, "a stranger")
+    local bare = places(f, key)
+    assertTrue(bare.note.spans, "a stranger")
+    for _, id in ipairs({ "gear", "talents", "statistics", "professions", "pve", "pvp" }) do assertEqual(bare[id], nil, id) end
+    assertTrue(f.scan:IsShown())
     assertEqual(f.w, C.POPUP.WIDTH)
     seen()
     local at = places(f, key)
     assertEqual(f.w, C.POPUP.WIDE, "seen")
-    -- red under: one column until an inspect, or rows of nothing
-    assertTrue(at.whereabouts.spans and at.interactions.spans)
-    assertTrue(at.interactions.y >= at.whereabouts.y + at.whereabouts.h)
-    for _, id in ipairs({ "gear", "talents", "statistics", "professions", "pve", "pvp" }) do assertEqual(at[id], nil, id) end
+    -- red under: the blocks left out until an inspect, so nothing told them from empty ones
+    for _, id in ipairs({ "gear", "talents", "statistics", "professions", "pve", "pvp" }) do
+        assertTrue(at[id] ~= nil, id)
+        assertEqual(f.sections[id].none:GetText(), "Not scanned yet", id)
+    end
+    assertEqual(at.whereabouts.y, at.pvp.y)
     inspect()
-    assertTrue(places(f, key).talents ~= nil, "the places open as the inspect lands")
+    assertEqual(places(f, key).talents.y, at.talents.y, "nothing moves as the inspect lands")
 end))
 
-test("fullcard_lone_block: a row with one block has it across the card", fresh(function()
+test("fullcard_no_whereabouts: someone never seen has the whereabouts' place too", fresh(function()
     local key = Store.AddContact({ name = ME.name, realm = ME.realm, class = "WARRIOR" }, { t = NOW - 60, kind = "whisper" })
     Popup.Show(key)
     local at = places(Popup.Frame(), key)
-    assertEqual(at.whereabouts, nil)
+    assertEqual(at.whereabouts.y, at.pvp.y)
+    assertEqual(Popup.Frame().sections.whereabouts.none:GetText(), "No whereabouts known")
     assertTrue(at.interactions.spans and at.interactions.x == 0)
 end))
 
@@ -244,22 +252,17 @@ test("fullcard_widens_on_screen: one that grows wide at the screen's right edge 
     if not ok then error(err, 0) end
 end))
 
-test("fullcard_opens_places: one whose places open as the inspect lands is placed again for its new height", fresh(function()
+test("fullcard_stays_put: a wide card stays where it stands as the inspect and the statistics land", fresh(function()
     local key = seen()
     Popup.Show(key)
-    local f, top, tall, placed = Popup.Frame(), nil, nil, 0
-    rawset(f, "SetHeight", function(_, h) tall = h end)
-    rawset(f, "SetPoint", function(_, _, _, _, _, y) top, placed = y, placed + 1 end)
+    local f, placed = Popup.Frame(), 0
+    rawset(f, "SetPoint", function() placed = placed + 1 end)
     local ok, err = pcall(function()
         inspect(TREES)
-        -- red under: a card already wide left where the short one stood, its foot off the screen
-        assertEqual(placed, 1)
-        assertEqual(top, tall / 2, "centered at its new height")
         Store.SetStatistics(ME, { t = NOW, values = SKILLS })
-        assertEqual(placed, 1, "the places were open: it stays where it stands")
+        assertEqual(placed, 0)
     end)
     rawset(f, "SetPoint", nil)
-    rawset(f, "SetHeight", nil)
     if not ok then error(err, 0) end
 end))
 
@@ -438,13 +441,15 @@ test("section_line: one screen pixel at any scale, on the pixel grid, in every s
     end
 end))
 
-test("profession_none: with no profession learned the window's card leaves the section out, the full card says so", fresh(function()
+test("profession_none: with no profession learned both cards say so", fresh(function()
     local key = seen()
     inspect()
     Store.SetStatistics(ME, { t = NOW, values = { [1532] = 0, [1519] = 0, [1197] = 12 } })
     NS.MainWindow.ShowCard(key)
     Popup.Show(key)
-    assertFalse(NS.Window.Frame().cardHost.card.sections.professions:IsShown())
-    assertTrue(Popup.Frame().sections.professions.none:IsShown())
+    for _, card in ipairs({ NS.Window.Frame().cardHost.card, Popup.Frame() }) do
+        assertTrue(card.sections.professions.none:IsShown())
+        assertEqual(card.sections.professions.none:GetText(), "No professions learned")
+    end
     assertTrue(Popup.Frame().sections.statistics:IsShown())
 end))

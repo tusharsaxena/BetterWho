@@ -30,6 +30,9 @@ local P = {}
 -- Interactions, the lock, and five start searches with ten rows on show. Most of the calls are the skin's GetLocale, one
 -- for each color read.
 
+-- popupPerson, cardPerson and simStart re-pinned 2026-12-30 (scan states): the bar of what is not read asks who the
+-- target and the focus are, and its box and the words in the blocks read the skin's colors (474, 549 and 290 calls).
+
 -- interactionsOpen, whereaboutsOpen and partySummaryOpen re-pinned 2026-12-27 (feedback 6): a hover frame over each column
 -- head, count and header figure, and over the two lines of each summary row, made with the window (990,684, 1,469,644 and
 -- 1,966,427 bytes; 1,172, 1,250 and 722 calls).
@@ -47,12 +50,12 @@ P.CEILINGS = {
     gearOpen            = { bytes = 1842000, api = 1114 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
     statisticsOpen      = { bytes = 1201800, api = 940 },
-    popupPerson         = { bytes = 701400, api = 474 },
+    popupPerson         = { bytes = 701400, api = 484 },
     partySummaryOpen    = { bytes = 2005800, api = 737 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },
     cardFirst           = { bytes = 2537700, api = 1430 },
-    cardPerson          = { bytes = 807200, api = 552 },
-    simStart            = { bytes = 1002700, api = 284 },
+    cardPerson          = { bytes = 807200, api = 560 },
+    simStart            = { bytes = 1002700, api = 296 },
     settingsCaptureOpen = { bytes = 192500, api = 8, widgets = 10 },
     settingsZonesTab    = { bytes = 1221300, api = 2, widgets = 126 },
     settingsZonesRedraw = { bytes = 1308900, api = 2, widgets = 126 },

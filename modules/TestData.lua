@@ -9,8 +9,9 @@ local _, NS = ...
 -- so the Insights heatmap shades; gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
 -- inspect from before slots were kept (TD.OLD_INSPECT); titles before and after a name, one too long for
 -- the header, guild ranks, the talent split and PvP figures this client gives and on Retail a Mythic+
--- rating, statistics and boss kills, with one inspected person who has none of it (TD.PLAIN), so the
--- full card says in each block's place that nothing is known; every talent's
+-- rating, statistics and boss kills; the bar that says what a scan did not read: one person of whom only the gear was
+-- read (TD.PLAIN), one a rescan is offered for (TD.PENDING), one never inspected (TD.UNSEEN), and one read in full who
+-- has next to nothing to show (TD.FRESH); every talent's
 -- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
 -- one person with more groups and contacts than the interactions window shows at once, of every kind (TD.REGULAR);
 -- item levels in every rank, sample enchants on some, and a place you are said to be in (TD.HERE), so the cards show what
@@ -61,11 +62,13 @@ local DAY, HOUR = 86400, 3600
 TD.CROWD = 60          -- crowd people besides the five (the library's seed-1 crowd)
 TD.SEED = 1
 TD.SEARCH_ROWS = 24    -- people the sample /who search found, the stranger besides
-TD.PENDING = 5         -- the person whose last inspect still waits for an item (TD.PENDING_SLOT)
+TD.PENDING = 5         -- the person whose last inspect still waits for an item (TD.PENDING_SLOT), said to be in range
 TD.PENDING_SLOT = 15
 TD.OLD_INSPECT = 10    -- the person inspected before the slots were kept: links and no states, and no figures
 TD.UNSEEN = 6          -- the person at the cap nobody inspected
-TD.PLAIN = 4           -- the inspected person with no title, rank, talents, PvP figures, rating or statistics
+TD.PLAIN = 4           -- the person of whom an inspect read the gear alone: no title, rank, talents, PvP figures or statistics
+TD.FRESH = 35          -- a low-level person read in full: no talent point, no profession, no boss and no PvP yet
+TD.FRESH_FIGURES = { [98] = 21, [1197] = 164 }   -- all their statistics: the quests and the kills
 TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older, from before the window's own sections
 TD.KEPT = 2            -- the person marked Always keep, who was in groups too
 TD.REGULAR = 3         -- the person with the most groups and contacts
@@ -291,16 +294,17 @@ end
 -- Whether an inspect of `p` brought nothing but the gear.
 local function bare(p) return p.i == TD.PLAIN or p.i == TD.OLD_INSPECT end
 
---- What an inspect of the sample person `p` answers besides the gear, as this client gives it: { trees, pvp }, the
---- shapes of NS.Compat.InspectTrees and InspectPvP, empty for someone with none.
+--- What an inspect of the sample person `p` answers besides the gear, as this client gives it: { trees, unspent, pvp },
+--- the shapes of NS.Compat.InspectTrees (`unspent` with no point in any tree) and InspectPvP; empty for one it reads none of.
 --- @param p table
 --- @return table
 function TD.Figures(p)
     if bare(p) then return {} end
     local retail = client() == "retail"
+    local trees = (retail and retailTrees or foreverTrees)(p)
     return {
-        trees = (retail and retailTrees or foreverTrees)(p),
-        pvp = { kills = p.i * 613 % 9000, honor = retail and 10 + p.i * 13 % 400 or p.i * 3 % 15,
+        trees = trees, unspent = trees == nil or nil,
+        pvp = p.i == TD.FRESH and { kills = 0, honor = 0 } or { kills = p.i * 613 % 9000, honor = retail and 10 + p.i * 13 % 400 or p.i * 3 % 15,
             ratings = retail and ratings(p) or nil },
     }
 end
@@ -328,6 +332,7 @@ end
 --- @return table|nil
 function TD.Statistics(p)
     if bare(p) then return nil end
+    if p.i == TD.FRESH then return TD.FRESH_FIGURES end
     local config = NS.Statistics.Config()
     local out, share = {}, p.level / NS.Compat.MaxLevel() * (60 + p.i * 17 % 70) / 100
     for _, id in ipairs(NS.Statistics.IDs(config)) do
@@ -556,7 +561,7 @@ local function gear(Store, people, now)
             local t, got = now - HOUR * (p.i % 12 + 1), inspectOf(p)
             keepLayout(Store, got)
             Store.SetInspect(who(p, { mplus = p.mplus }), { t = t, ilvl = base + n, items = items, slots = slots,
-                spec = p.specID, trees = got.trees, ranks = got.ranks, pvp = got.pvp })
+                spec = p.specID, trees = got.trees, unspent = got.unspent, ranks = got.ranks, pvp = got.pvp })
             if got.stats then
                 Store.SetStatistics(who(p), { t = p.i == TD.SPLIT_ONLY and t - 3 * DAY or t, values = got.stats,
                     rev = p.i == TD.SPLIT_ONLY and 2 or NS.STATISTICS_REV })
@@ -721,6 +726,16 @@ function TD.Refused(key)
     if not (shown and type(key) == "string" and sampleKeys[key]) then return false end
     NS.Print(L["Test mode: a sample player is not real, so nothing was sent."])
     return true
+end
+
+--- Whether test mode says that the sample person `key` is close enough to be inspected (TD.PENDING is, so the bar on
+--- their card has its Rescan); nil for anyone who is no sample.
+--- @param key string|nil
+--- @return boolean|nil
+function TD.IsNear(key)
+    if not (shown and key and sampleKeys[key]) then return nil end
+    local w = who(TD.__people[TD.PENDING])
+    return NS.Store.Key(w.name, w.realm) == key
 end
 
 --- Where test mode says you are (TD.HERE): the kind, the map id and the name. Nil while it is off.

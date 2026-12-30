@@ -4,8 +4,8 @@ local _, NS = ...
 --
 -- person.stats = { t, p, guid, rev }: what the client answered of someone's statistics. `t` is when, `rev` with which
 -- list of ids (NS.STATISTICS_REV, absent before there was one), `p` one string of
--- "id:value" pairs joined by ",", both base 36, by statistic id; money in copper. A blank or a zero is not
--- stored, and a read never takes away a figure it has no answer for: these counts only grow. That holds for one
+-- "id:value" pairs joined by ",", both base 36, by statistic id; money in copper. It is "" for someone who was read
+-- and has no figure, so nobody's `stats` is missing but those never read. A blank or a zero is not stored, and a read never takes away a figure it has no answer for: these counts only grow. That holds for one
 -- character: `guid` is whose they are, and a read of another who took the name starts from nothing. They live and
 -- go with the person's inspect (modules/Store.lua's prune), and with the person (Forget, Purge): nobody without
 -- an inspect gets any, so an answer that comes after a Forget brings nobody back. A guest's (modules/StoreInspect.lua)
@@ -51,26 +51,27 @@ local function encode(values)
     return table.concat(out, ",")
 end
 
--- The figures of a read worth keeping: a statistic's id and a plain number above 0. Nil with none.
-local function plainFigures(given)
+-- The figures of a read worth keeping: a statistic's id and a plain number above 0. Nil with none, but {} for a `read`
+-- the client answered.
+local function plainFigures(given, read)
     local out = {}
     for id, n in pairs(type(given) == "table" and given or out) do
         n = plainNumber(n)
         if type(id) == "number" and n and n >= 1 then out[id] = n end
     end
-    return next(out) and out or nil
+    return (next(out) or read == true) and out or nil
 end
 
 --- Store statistics of the player `who` describes (Compat.UnitPlayer's shape) read at `data.t`:
---- `data.values[id] = n`, plain numbers above 0. A figure known before stays where this read has none, unless it
---- was another character's. Someone never seen, or with no inspect, gets none. Answers the key, or nil when
---- nothing was stored.
+--- `data.values[id] = n`, plain numbers above 0; none of them stores nothing, but for a `read` the
+--- client answered. A figure known before stays where this read has none, unless it was another character's. Someone
+--- never seen, or with no inspect, gets none. Answers the key, or nil when nothing was stored.
 --- @param who table
---- @param data table { t, values, rev? }
+--- @param data table { t, values, rev?, read? }
 --- @return string|nil
 function Store.SetStatistics(who, data)
     if type(who) ~= "table" or type(data) ~= "table" then return nil end
-    local t, fresh = plainNumber(data.t), plainFigures(data.values)
+    local t, fresh = plainNumber(data.t), plainFigures(data.values, data.read)
     if not (t and fresh) then return nil end
     local r = parts.home()
     local key, name, realm = parts.resolveKey(r, who)
