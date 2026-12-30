@@ -121,7 +121,7 @@ raid boss kills, and PvP figures from your last inspect, where they've been, and
 trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic,
 every place you saw them or everything you did together. Figures
 kept from an earlier inspect show how old they are. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
-caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again, and **More** holds Ignore, Inspect, Copy name and Forget player.
+caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again, and **More** holds Ignore, Inspect, Copy name, Always keep and Forget player.
 
 A part nobody read says *Not scanned yet*, and an empty one says so, such as *No boss kills*. A bar at the top names what is
 missing. Rescan needs the player close by, as your target or in your group.
@@ -141,7 +141,7 @@ turns it off for some kinds of group, or swaps it for a small notice.
 
 Point at a player and the game's own tooltip also shows what Better Who has on them: your stars, tags and note, when you
 last grouped, where you last saw them, their class, talents and item level, and their boss kills and PvP. The **Tooltip** page
-puts the lines in your order and shows each one always, only while you hold Shift, or never. Your own frame shows your own
+lets you reorder the lines within each section and show each one always, only while you hold Shift, or never. Your own frame shows your own
 gear, talents and figures the same way.
 
 ### Guilds
@@ -155,7 +155,7 @@ your recruit message into the chat box for you to send.
 ### History and Insights
 
 **History** lists everyone you've seen, with when and where you last did. Filter it by date, source, zone,
-class, level, guild, your stars, how often you've seen them or which of your characters did; a filter that's on gets an outline. You can group the rows, save the view you
+class, level, guild, your stars, how often you've seen them, whether you've inspected them or which of your characters saw them; a filter that's on gets an outline. You can group the rows, save the view you
 like, or export it as CSV.
 
 **Insights** turns the same filters into charts: who you see and group with most, the busiest zones and guilds, and a
@@ -166,7 +166,7 @@ weekday-by-hour grid that runs from green to red the busier the hour.
 `/bwho skin` opens the skin picker. While it's up the window shows sample data so you can see each skin
 on something real-looking; **Apply** keeps your pick, and closing without it puts everything back.
 `/bwho test` fills every tab with sample players so you can look around safely, and `/bwho sim` opens a
-simulator that plays a busy `/who`, a walk through town, a dungeon run or a group to rate. Neither one touches your real
+simulator that plays a busy `/who`, a guild search, a walk through town, a dungeon run, a group to rate or a card being filled in by a scan. Neither one touches your real
 history.
 
 Everything else is under **Settings → AddOns → Ka0s Better Who** (`/bwho` or `/bwho config`), and `/bwho help` (or `/betterwho
@@ -185,7 +185,7 @@ addons and never sends anything over the addon channel.
 - The same player in the same zone within an hour counts once, unless they leveled or changed guild in
   between.
 - Sightings are kept for 90 days and a player's summary for a year after you last saw them, for up to
-  30,000 players (past that, the ones you met longest ago go first). A very full history lets its oldest
+  30,000 players (past that, the ones you haven't seen for the longest time go first). A very full history lets its oldest
   sightings go sooner. You can change both times on the
   Data page, and the change applies to every character. Anyone you gave stars, a note or a tag stays for good.
   Old entries are cleared a little at a time after you log in, so you won't feel it.
