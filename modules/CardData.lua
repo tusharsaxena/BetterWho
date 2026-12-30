@@ -5,8 +5,8 @@ local _, NS = ...
 --
 -- THE SECTIONS, in the card's order: verdict (always; what the card's header and tags draw), gear, talents,
 -- professions, statistics, pve, pvp, whereabouts, raiderio, interactions, note (always), actions (always). A section with
--- no data is LEFT OUT of `model.sections`, never handed over empty (spec §5: "each hidden when
--- it has no data"). The note and the actions stay for everyone, a never-seen player included (builder's
+-- no data is LEFT OUT of `model.sections`, never handed over empty; `model.scan` (NS.ScanState.Of) then says whether that
+-- part was read, which modules/CardSections.lua writes in its place. The note and the actions stay for everyone, a never-seen player included (builder's
 -- call): the note section is where a note is written, so hiding it while empty would leave no way to write
 -- the first one, and the actions need no history. Interactions stay for everyone seen, to say there are none.
 --
@@ -491,10 +491,12 @@ local function pveRows(key, read)
     return rows
 end
 
--- The statistics' and the PvE section, nil for one with nothing to say.
+-- The statistics' and the PvE section, nil for one with nothing to say: no boss killed and no way in taken.
 local function statistics(key, read, age)
     if not read then return nil end
-    local rows = pveRows(key, read)
+    local rows, any = read.pve or {}, false
+    for _, r in ipairs(rows) do any = any or r.n ~= 0 end
+    rows = any and pveRows(key, read) or {}
     return { id = "statistics", rows = read.summary or {}, age = age },
         #rows > 0 and { id = "pve", rows = rows, age = age } or nil
 end
@@ -538,7 +540,7 @@ local function inspectedPvP(p)
         if v and v > 0 then ratings[#ratings + 1] = { label = r[2], text = tostring(v) } end
     end
     local text = honor and (retail and tostring(honor) or rankText(p, honor))
-    return { t = got.t, kills = num(got.kills), ratings = ratings,
+    return { t = got.t, kills = num(got.kills), ratings = ratings, honor = honor,
         standing = text and { label = retail and L["Honor level"] or L["Rank"], text = text } }
 end
 
@@ -565,6 +567,12 @@ function CD.Standing(p, read)
     return rows
 end
 
+-- Whether what is known of someone's PvP comes to nothing: no rank, no kill, no rating and no battleground.
+local function hasNoPvP(got, read)
+    local counted = read and (read.honorable or read.battlegrounds)
+    return (got.honor or 0) == 0 and (got.kills or 0) == 0 and #got.ratings == 0 and not counted
+end
+
 local function pvp(p, read, now)
     if not (p and p.inspect) then return nil end
     local got, rows, oldest = inspectedPvP(p), {}, nil
@@ -578,6 +586,7 @@ local function pvp(p, read, now)
     add(killsT, kills)
     if read then add(read.t, read.battlegrounds) end
     for _, r in ipairs(got.ratings) do add(got.t, r) end
+    if #rows > 0 and hasNoPvP(got, read) then return nil end
     return #rows > 0 and { id = "pvp", rows = rows, age = olderAge(p.inspect, oldest, now) } or nil
 end
 
@@ -737,11 +746,31 @@ end
 
 -- ── the model ───────────────────────────────────────────────────────────────────────────────
 
+-- Why a part of `key` is never read, for NS.ScanState.Of. The player's own character needs no inspect and no switch.
+local function whyUnread(key)
+    if NS.Self.Is(key) then return {} end
+    local reads = NS.InspectStats.Reads()
+    return { statistics = reads ~= true and reads or nil, pvp = not NS.Compat.HasInspectPvP() and "never" or nil }
+end
+
+-- What of `p` was read, by the sections in `list`; gear with nothing to draw in any slot goes out of the list.
+local function scanOf(key, p, list)
+    local drawn = {}
+    for _, s in ipairs(list) do drawn[s.id] = s end
+    local scan = NS.ScanState.Of(p and p.inspect, p and p.stats, drawn, whyUnread(key))
+    if drawn.gear and scan.parts.gear ~= "data" then
+        for i, s in ipairs(list) do
+            if s == drawn.gear then table.remove(list, i) break end
+        end
+    end
+    return scan
+end
+
 --- The card for `key` (see the header): { key, known, stranger, verdict = { name, realm, classToken,
 --- titled, line, guild, guildRank, faction, tags = {{ kind, tone, text, tip, index }} }, stats = { seen, last, known, ilvl },
 --- sections = {{ id, ... }} }. Every section in `sections` has data; `verdict`, `note` and `actions` are
---- always there. `known`: the store has a record; `stranger`: nothing on it but a note, or no record; `inspected`:
---- an inspect of them is stored.
+--- always there. `known`: the store has a record; `stranger`: nothing on it but a note, or no record; `scan`: what of
+--- them was read (NS.ScanState.Of).
 --- @param key string
 --- @return table
 function CD.Build(key)
@@ -749,8 +778,8 @@ function CD.Build(key)
     local p = NS.Store.Person(key)
     local rio = raiderIO(p)
     local v = verdict(key, p, rio, now)
-    local m = { key = key, known = p ~= nil, stranger = v.stranger == true, inspected = p ~= nil and p.inspect ~= nil,
-        verdict = v, stats = stats(key, p, now), sections = {} }
+    local m = { key = key, known = p ~= nil, stranger = v.stranger == true, verdict = v,
+        stats = stats(key, p, now), sections = {} }
     local list = m.sections
     list[#list + 1] = { id = "verdict" }
     list[#list + 1] = markGaps(key, gear(p, now))
@@ -762,6 +791,7 @@ function CD.Build(key)
     list[#list + 1] = figures
     list[#list + 1] = pve
     list[#list + 1] = pvp(p, read, now)
+    m.scan = scanOf(key, p, list)
     list[#list + 1] = whereabouts(key, p, now)
     if rio then
         rio.id = "raiderio"

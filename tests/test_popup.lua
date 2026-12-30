@@ -429,7 +429,7 @@ test("popup_same_sections: both cards show the same sections, in the same order 
         return table.concat(out, ",")
     end
     local f = Popup.Frame()
-    assertEqual(order(NS.Window.Frame().cardHost.card), "gear,talents,pvp,whereabouts,interactions,note,actions")
+    assertEqual(order(NS.Window.Frame().cardHost.card), "gear,talents,professions,statistics,pve,pvp,whereabouts,interactions,note,actions")
     -- two abreast: the ones that start together in either order, by name here
     -- red under: the full card without the blocks nothing is known for
     assertEqual(order(f), "gear,professions,talents,pve,statistics,pvp,whereabouts,interactions,note,actions")

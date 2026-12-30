@@ -18,16 +18,16 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | WoW Forever | Every way into Better Who opens it |
 | SEARCH-1..23 | Search tab | WoW Forever | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | WoW Forever | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
-| CARD-1..59 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window |
+| CARD-1..69 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window, what was not scanned and what is empty, the bar with Rescan |
 | HIST-1..21 | History tab | WoW Forever | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..15 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..6 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names |
-| SETTINGS-1..33 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| SETTINGS-1..34 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..24 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples |
-| SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
+| SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | WoW Forever | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
 | PROFILE-1..1 | Profile | WoW Forever | A profile switch |
@@ -36,7 +36,7 @@ theme, and a retired number is never reused.
 | PARTY-1..27 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
 | INSPECT-1..35 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | WoW Forever | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
-| POPUP-1..19 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, the rows closed up before an inspect, the header that stays |
+| POPUP-1..19 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, every block in its place before an inspect, the header that stays |
 | HOOKS-1..9 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation, the card opened by another addon |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
@@ -510,8 +510,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Open the window card of a player you have grouped with and inspected.
-- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank, the stars; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Professions; Statistics; PvE; PvP; Whereabouts; Interactions; Your note; the buttons. A part with nothing to show is left out; Interactions says so when there are none.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** From the top: the class mark, the name in class color, level, race and class, the guild and their rank, the stars; tags; four figures (seen, last seen, known for, item level); Gear; Talents; Professions; Statistics; PvE; PvP; Whereabouts; Interactions; Your note; the buttons. A part with nothing to show says whether it was not scanned yet or is empty; Interactions says so when there are none.
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-2.**
 
@@ -622,8 +622,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Open the window card and the full card of a player you have inspected and grouped with. Compare them from top to bottom.
-- **Expect:** The same sections with the same figures: one under the other in the window card, two abreast in the full card. Only the window card has **+ tag**, and only the full card says so where nothing is known.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The same sections with the same figures: one under the other in the window card, two abreast in the full card. Only the window card has **+ tag**, and only the full card has a line for Whereabouts with none known.
+- **Result:** pass (owner, 2026-12-30)
 
 **CARD-18.**
 
@@ -918,6 +918,76 @@ theme, and a retired number is never reused.
 - **Do:** On the gear window's picture drag with the left button, drag with the right one, turn the wheel, and press each button under it, which look like the ones of the character window. Then *Reset view*, and open another player's gear.
 - **Expect:** It turns, moves and comes nearer, by the mouse and by the buttons, and never jumps or keeps moving once let go. Reset view puts it back, and another player starts at the usual view.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**CARD-60.**
+
+- **Client:** WoW Forever
+- **Do:** Target someone up close who was last inspected by an older version, or whose card shows gear with dots, and click them on the History tab, so their card opens on the right.
+- **Expect:** A bar under the header says "Scan incomplete" and "Not read:" with what is missing, such as "2 gear slots, professions, statistics, PvE". It has a **Rescan** button on its right. Each part not read says "Not scanned yet" in the warning color. The bar's box, words and button fit the skin in use.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-61.**
+
+- **Client:** WoW Forever
+- **Do:** With such a card open and the player still your target, walk away until they are out of inspect range, then walk back. Touch nothing else.
+- **Expect:** Out of range the button goes and the line ends "Target them up close to rescan." Back in range the button returns, each within about a second. Nothing under the bar jumps.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-62.**
+
+- **Client:** WoW Forever
+- **Do:** Press **Rescan** on the bar, and watch the bar until it is over.
+- **Expect:** At once it says "Scanning…" and what it is reading, with no button. The parts fill as the reads land, and the bar goes when nothing is missing. If something stays missing, "Scan incomplete" and the button come back.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-63.**
+
+- **Client:** WoW Forever
+- **Do:** Inspect a low-level player with no talent point, no profession, no boss kill and no PvP, and wait for the statistics.
+- **Expect:** No bar. In gray: "No talent points spent", "No professions learned", "No boss kills" and "No PvP yet". Statistics shows their few figures. The same after `/reload`.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-64.**
+
+- **Client:** WoW Forever
+- **Do:** From the History tab open the card of someone seen and never inspected who is not near. Do the same for a player who is on record only by a name you shift-clicked.
+- **Expect:** The bar says "Not scanned yet" and "Gear, talents, professions, statistics and PvP are unknown. Target them up close to rescan." Every part says "Not scanned yet". The one with no record has the bar and no parts.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-65.**
+
+- **Client:** WoW Forever
+- **Do:** Untick Card > *Read statistics when inspecting*. Open the card of a player never inspected, then inspect one up close. Tick it again and open the second card once more.
+- **Expect:** Off: Professions, Statistics and PvE say "Statistics are turned off" in gray and the bar never names them; after the inspect there is no bar. On again: the three say "Not scanned yet" and the bar is back.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-66.**
+
+- **Client:** WoW Forever
+- **Do:** Open your own character's card, in a city and in a fight. Log in to a character Better Who has not read yet and open its card within the first seconds.
+- **Expect:** No "Target them" on your own card. While you are being read the bar says "Scanning…", then it goes. **Rescan** needs no target.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-67.**
+
+- **Client:** WoW Forever
+- **Do:** With a card that has the bar and its button open, get into a fight, and stay in it for ten seconds with that player near.
+- **Expect:** The button goes and the line ends "You can rescan them after the fight." No blocked action message. After the fight the button is back by itself.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-68.**
+
+- **Client:** WoW Forever
+- **Do:** In a group or a city, open the card of a player of the other faction you once recorded, if you have one.
+- **Expect:** The bar says "Players of the other faction cannot be inspected.", with no button.
+- **Result:** pass (owner, 2026-12-30)
+
+**CARD-69.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho test`, and open the cards of the sample players from the History tab, a low-level one among them. Then `/bwho sim start scan` and let it play.
+- **Expect:** Test mode: one card names a gear slot and has **Rescan**, which prints one line and asks nobody; one names everything but the gear; one says "Not scanned yet"; the level 6 one has no bar and says what is empty. The simulation: not scanned and too far away, then incomplete, then read in full, then a new character with nothing to show.
+- **Result:** pass (owner, 2026-12-30)
 
 ## History tab
 
@@ -1588,8 +1658,8 @@ theme, and a retired number is never reused.
 **SETTINGS-13.**
 
 - **Client:** WoW Forever
-- **Do:** Data > History: set *Keep sightings for* to 90 (press Yes if asked), then press the Data page's **Defaults**; press No, then press it again and press Yes. Then set *Keep people for* to 30 (Yes) and press **Defaults** again.
-- **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 30, 365 and 50 and sightings older than 30 days leave the History tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
+- **Do:** Data > History: set *Keep sightings for* to 180, then press the Data page's **Defaults**; press No, then press it again and press Yes. Then set *Keep people for* to 30 (Yes) and press **Defaults** again.
+- **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 90, 365 and 50 and sightings older than 90 days leave the History tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **SETTINGS-14.**
@@ -1731,6 +1801,13 @@ theme, and a retired number is never reused.
 - **Do:** Turn In your guild on with a character in a guild, and look at a guild member's card. Log in with a character in another guild and look at a member of each guild. Leave a guild with a character, wait ten seconds and look again.
 - **Expect:** The lock says "in your guild" for the members of both guilds, and for the guild you left only while another of your characters is in it.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**SETTINGS-34.**
+
+- **Client:** WoW Forever
+- **Do:** Log in with *Keep sightings for* never changed, or left at 30, and open Data > History, then look at the History tab's footer. Set *Keep sightings for* to 14 (Yes), `/reload` and look again. Set it to 30, `/reload` and look once more. Put it back.
+- **Expect:** The row reads 90 on the first look and the footer says "kept 90 days". 14 is still 14 after the reload, and 30 is still 30.
+- **Result:** pass (owner, 2026-12-30)
 
 ## Test mode
 
@@ -1910,8 +1987,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** `/bwho sim`.
-- **Expect:** The sim panel opens listing the scenarios who, guild, world, group and party; `/bwho sim stop` says nothing is running.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The sim panel opens listing the scenarios who, guild, world, group, party and scan; `/bwho sim stop` says nothing is running.
+- **Result:** pass (owner, 2026-12-30)
 
 **SIM-2.**
 
@@ -2678,8 +2755,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Shift-click in chat the name of a player you have inspected and given a note.
-- **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the same sections as the window card, each left out without data, with no **+ tag**; then **Open in History**, Whisper, Invite, Rescan and More.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the same sections as the window card, with no **+ tag**; then **Open in History**, Whisper, Invite, Rescan and More.
+- **Result:** pass (owner, 2026-12-30)
 
 **POPUP-2.**
 
@@ -2783,15 +2860,15 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** With the full card open and left where it is, look at three players you have inspected: one with everything known, one with a single profession, one low level with no talents. Then at someone with more professions than five, a craft given up among them, if you have one.
-- **Expect:** Talents, Statistics, Professions, PvE, PvP, Whereabouts and Interactions stand the same way under the gear for all three. A part with nothing says so in gray, such as "No talents known", with no link beside it. More professions than five push Whereabouts and Interactions down together, and nothing overlaps.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** Talents, Statistics, Professions, PvE, PvP, Whereabouts and Interactions stand the same way under the gear for all three. A part that was read and is empty says so in gray, such as "No talent points spent", with no link beside it. More professions than five push Whereabouts and Interactions down together, and nothing overlaps.
+- **Result:** pass (owner, 2026-12-30)
 
 **POPUP-17.**
 
 - **Client:** WoW Forever
 - **Do:** Open the full card of a player you have seen but never inspected, standing out of reach. Then of a player up close whom you have never inspected.
-- **Expect:** The first is as wide as any other but short: Whereabouts beside Interactions right under the figures, then the note and the buttons, with no empty part. The second starts the same way, and the other parts open in their places when the inspect lands; the whole card is still on the screen then, centered again if you never dragged it.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** Both have every part in its place from the start, each with "Not scanned yet" in the warning color, under a bar that says the same. When the inspect of the second lands the parts fill where they stand, and the card does not move.
+- **Result:** pass (owner, 2026-12-30)
 
 **POPUP-18.**
 

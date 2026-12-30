@@ -120,6 +120,7 @@ Inspect.HONOR_OWED    = 10     -- seconds an earlier inspect's INSPECT_HONOR_UPD
 Inspect.NEARBY_SPACING = 10    -- seconds between any inspect and a nearby one
 Inspect.NEARBY_QUEUE  = 8      -- nearby players noted at once, the newest
 Inspect.NEARBY_PRUNE  = 250    -- nearby inspects stored between two prunes in one session
+Inspect.FIRST_TALENT  = 10     -- the level of the first talent point (readFlight)
 
 --- The gear slots in the card's order: head, neck, shoulders, back, chest, wrists, hands, waist, legs,
 --- feet, the two rings, the two trinkets, main hand, off hand; on WoW Forever the ranged slot last.
@@ -263,7 +264,7 @@ end
 -- ── the read ─────────────────────────────────────────────────────────────────────────────────
 
 -- A read in progress is `rd` = { guid, unit, flight, t, tries, items, slots, ids, ilvl, spec, talents,
--- trees, nodes (the ranks' read, false once it is over), ranks, pvp, mplus, nearby, held, stored }: `items`, `slots` and `ids` by slot, filled over the first read
+-- trees, unspent (the client answered, with no point in any tree), nodes (the ranks' read, false once it is over), ranks, pvp, mplus, nearby, held, stored }: `items`, `slots` and `ids` by slot, filled over the first read
 -- and its retries.
 
 -- Read one slot of `unit` into `rd`; answers whether that taught anything new.
@@ -352,11 +353,18 @@ local function learn(rd, field, v)
 end
 
 -- Read what only this read's own flight may answer: the talent trees and the PvP figures, and who asked.
--- Answers whether anything changed.
+-- "No point in any tree" is taken only from someone too low to have one: the client may say it before the talents are
+-- in (34 of the owner's 261 players inspected at level 60 had none stored, 2026-12-30), and it would take their known
+-- trees away. From anyone else it is no answer. Answers whether anything changed.
 local function readFlight(rd, who)
     local Compat = NS.Compat
     local changed = false
-    if not rd.trees and current == rd.guid then changed = learn(rd, "trees", Compat.InspectTrees(rd.spec, who.class)) end
+    if not rd.trees and current == rd.guid then
+        local trees, unspent = Compat.InspectTrees(rd.spec, who.class)
+        changed = learn(rd, "trees", trees)
+        local low = who.level ~= nil and who.level < Inspect.FIRST_TALENT
+        changed = learn(rd, "unspent", not trees and low and unspent or nil) or changed
+    end
     if not rd.pvp and honorIsTheirs(rd) then changed = learn(rd, "pvp", Compat.InspectPvP()) or changed end
     return learn(rd, "nearby", rd.flight and rd.flight.nearby or nil) or changed
 end
@@ -401,7 +409,7 @@ local function store(rd, who)
     local set = guest and NS.Store.ShowInspect or NS.Store.SetInspect
     local key = set(who, { t = rd.t, ilvl = rd.ilvl, items = rd.items, slots = rd.slots,
         ids = rd.ids, spec = rd.spec, talents = rd.talents, trees = rd.trees, ranks = rd.ranks, pvp = rd.pvp,
-        nearby = rd.nearby })
+        unspent = rd.unspent, nearby = rd.nearby })
     if key and not rd.stored then noteStored(rd) end
 end
 
@@ -696,6 +704,15 @@ end
 function Inspect.IsAsked(guid)
     if inFlight and inFlight.guid == guid and not (inFlight.nearby or inFlight.dropped) then return true end
     return findJob(guid) ~= nil
+end
+
+--- Whether an inspect of the player `guid` is queued, in flight or being read, whoever asked for it: what the card's
+--- bar calls scanning (modules/ScanBar.lua).
+--- @param guid string
+--- @return boolean
+function Inspect.IsReading(guid)
+    if inFlight and inFlight.guid == guid and not inFlight.dropped then return true end
+    return timers["read:" .. guid] ~= nil or findJob(guid) ~= nil
 end
 
 --- Whether `unit` can be inspected from here.

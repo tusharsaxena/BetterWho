@@ -418,7 +418,7 @@ real root underneath. Combat, the stand-down, a second `/bwho test` or a real
 player opened from chat or a menu ends it: `NS.TestData.Exit` takes
 both layers away and the window it opened closes. Test mode refuses to start while a simulation runs.
 
-`/bwho sim` opens the simulator's panel; `/bwho sim start who|guild|world|group|party` (or the panel) starts a
+`/bwho sim` opens the simulator's panel; `/bwho sim start who|guild|world|group|party|scan` (or the panel) starts a
 scenario, which refuses while stood down, in test mode, in combat, in an instance or in a group. The
 start attaches a fresh scratch root (`NS.Store.Attach`) and builds the session's world; each step
 changes the world and fires the client's events through `NS.Sim:Fire`, which `NS.SimHost.Deliver`
@@ -442,9 +442,8 @@ Raider.IO, else the person's own `mplus`.
 `modules/CardView.lua` draws its pieces (the header, the tags, the four figures, the gear, the talents, the
 whereabouts, the note) and `modules/CardSections.lua` stacks them: one column (`CS.ORDER`) in the window card and in a stranger's
 full card, rows of two blocks (`CS.ROWS`) in everyone else's (`CS.IsWide`): Talents beside Professions, Statistics beside PvE,
-Whereabouts beside PvP, the others across the card. For an inspected player each block keeps its place, at least as high as
-the most it usually holds, and says so when nothing is known; more than that moves the next row down. Before an inspect the
-blocks with nothing are left out and their rows close up. A new section goes in both lists. In one column: the gear, the
+Whereabouts beside PvP, the others across the card. Each block keeps its place, at least as high as
+the most it usually holds; more than that moves the next row down. A new section goes in both lists. In one column: the gear, the
 talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open in History among the actions. Both write only through the store's setters
@@ -453,6 +452,15 @@ out; `modules/Popup.lua` in the popup, its own Open in History among the actions
 saved to the person it was typed for when the card shows someone else or goes away, and before test mode
 or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, Invite, Add
 friend and Ignore go through `NS.Compat` and store nothing.
+
+**What was read.** `NS.CardData.Build` hands the inspect, the statistics and the sections to `NS.ScanState.Of`, which says of
+each part whether there is something to draw, it was read and is empty, it was not read, or it is turned off (`model.scan`).
+A block with nothing to draw says which. `modules/ScanBar.lua` names what is missing in a bar under the header, or
+what is being read (`NS.Inspect.IsReading`, `NS.InspectStats.IsAsked`, `NS.Self.IsReading`). Its Rescan is the card's own
+(`NS.Card.Run`), there only while the player is the target, the focus or a group member and in range (`NS.Inspect.InReach`,
+never asked in a fight). A one-second timer looks again while such a bar is on the screen; it paints on a change alone and
+sends nothing. A stranger's card has the bar and no blocks. With *Read statistics when inspecting* off, the
+professions, the statistics and PvE say that they are turned off, and the scan is complete without them.
 
 The header stands still on both cards and the rest scrolls under it (`CardView.Scroller`'s `SetHead`).
 

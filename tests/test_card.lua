@@ -807,7 +807,7 @@ test("card_talents: the split over a row a tree, each with its points and its sh
     assertFalse(r[1].fill:IsShown())
     Store.Person(key).inspect.trees = {}
     NS.Window.Render()
-    assertFalse(sec:IsShown(), "no trees, no section")
+    assertEqual(sec.none:GetText(), "Not scanned yet", "no trees, nothing read")
 end))
 
 test("card_talents_copy: an inspect with only the loadout string still offers its copy where the game can import one", fresh(function()
@@ -817,7 +817,7 @@ test("card_talents_copy: an inspect with only the loadout string still offers it
     local sec = cardSection("talents")
     if T.forever then
         -- red under: the string WoW Forever's inspect answers taken for one to import
-        assertFalse(sec:IsShown())
+        assertEqual(sec.none:GetText(), "Not scanned yet")
         assertFalse(NS.Card.Run("talents", key))
         inspect({ [16] = SWORD }, nil, { talents = "CEkAAAA", trees = THREE })
         NS.Window.Render()
@@ -1186,14 +1186,14 @@ test("card_header_stays: the colored band stands over the scrolling part, which 
     local s, h = card.scroller, card.header
     -- red under: the header drawn in the scrolled content, so the wheel took it away
     assertTrue(h.host ~= s.content and card.tags.host == s.content, "the header alone stands still")
-    local parts = { scroll = s.scroll, tags = card.tags, header = h }
+    local parts = { scroll = s.scroll, scan = card.scan, header = h }
     local height
     rawset(h, "SetHeight", function(_, v) height = v end)
     topsAt(parts, function() NS.MainWindow.ShowCard(key) end)
     rawset(h, "SetHeight", nil)
     assertEqual(h.top, 0)
     assertEqual(s.scroll.top, -height, "the thumb's own region starts under the band")
-    assertEqual(card.tags.top, 0, "nothing left empty in the header's old place")
+    assertEqual(card.scan.top, 0, "nothing left empty in the header's old place")
     -- scrolled, by the wheel over the band too
     s.scroll:__setGeom(350, 200)
     h:__fire("OnMouseWheel", -1)

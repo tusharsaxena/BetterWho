@@ -65,8 +65,8 @@ module owns is written by the owner named below.
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (10) |
-| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (11) |
+| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `90`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `retention.keep.grouped`, `.groupedMin`, `.contact`, `.guild`, `.inspected`, `.often`, `.oftenMin` | `true`, `1`, `true`, `false`, `false`, `false`, `10` | who the prune never deletes, however long unseen (the owner's ruling of 2026-12-27), account-wide like the limits; Data > History's *Never delete* (1 to 50 groups, 2 to 200 times seen; keeping fewer asks first when it would delete someone, `BETTERWHO_KEEP_LESS`); read by `modules/StoreKeep.lua`. Added with defaults alone, no migration |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `sides` | none (made by `NS.StoreSides`) | the faction of each of the player's characters, by the key a sighting's `by` has; a character listed has had its clean-up of the other faction |
@@ -142,7 +142,7 @@ They are refreshed by a sighting inside the cooldown too, which then says `PERSO
 them, the level, the guild or the last seen changed.
 
 **The inspect cache** lives on the person: `inspect = { t, ilvl, items = {[slot] = link}, slots =
-{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, ranks, ranksT, treesT, pvp, level, nearby, guid }`, the last inspect only. `t` is when it was read,
+{[slot] = "item"|"empty"|"pending"}, partial, spec, talents, talentsT, trees, unspent, ranks, ranksT, treesT, pvp, level, nearby, guid }`, the last inspect only. `t` is when it was read,
 `ilvl` the client's equipped item level, `items` the item links that answered (slots 1-19), `slots` the
 state of each gear slot (`NS.Inspect.GEAR_SLOTS`: sixteen on Retail, seventeen with the ranged slot on
 WoW Forever; the shirt and the tabard have none): `item` has its link, `empty` holds nothing, `pending` holds an item
@@ -159,7 +159,11 @@ nothing. The player's own character has the same record, written by `modules/Sel
 class trees; Retail's class, specialization and active hero trees (`icon` nil for the class and the hero
 tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, shuffle, blitz}, t }`: the
 honor level, the honorable kills and Retail's ratings, a zero rating left out and `ratings` nil with none.
-A read that could not ask for them keeps the last ones; the trees go when the specialization changes. `treesT`
+A read that could not ask for them keeps the last ones; the trees go when the specialization changes. `unspent`
+is `true` when the client answered the talents and no point is spent (believed below level 10 only, but for your own
+character: the client may answer that before the talents are in), which an absent `trees` cannot tell from talents
+never read. A read with points clears it; one without an answer keeps it at the same level and specialization. An
+absent `pvp` was not read; a read with nothing has its zeros. `treesT`
 and `pvp.t` are when each was read, so the card dates one older than `t`.
 `level` is the player's level at the read, nil when the client hid it: at another level the inspect counts as old.
 `nearby` is `true` while only the nearby pass has inspected the person; an inspect of the target, the
@@ -188,7 +192,7 @@ build changes.
 
 **Statistics** live on the person: `stats = { t, p, guid, rev }`, `t` when they were last read, `rev`
 with which list (`NS.STATISTICS_REV`; none on an older read, which is asked for again at the next chance) and `p` the figures,
-`"id:value"` in base 36 joined by commas and sorted by id, money in copper. `modules/InspectStats.lua` reads
+`"id:value"` in base 36 joined by commas and sorted by id, money in copper (empty for a player who was read and has none). `modules/InspectStats.lua` reads
 them after an inspect, `NS.Store.SetStatistics` writes and `NS.Store.Statistics` reads. A figure the client gave
 as none, or in words the reader does not know, is not stored, and a read never removes a figure already
 known, unless it was another character's (`guid`, as for the inspect). Only someone with an inspect gets any, so an
@@ -254,6 +258,29 @@ recently met first, whole days, never one who is kept; BetterWho#3) and the glob
 [performance.md](performance.md)), dropping whole hours, oldest first, until the total fits (with both
 caps over, a pass drops people and the next trims sightings), then the roster's compaction when a quarter of it is gone.
 
+**The budget of constants.** The client loads `BetterWhoDB` as one Lua chunk, and Lua 5.1 lets a chunk hold 262,143
+different constants (each different string or number in the file counts once). A bigger file does not load: the addon would
+start empty and write that over the history at logout. The two caps together would pass it (about 270,000), so the prune
+also keeps the history to `NS.Store.CONSTANT_BUDGET`, 200,000, by an estimate it adds up as it goes:
+
+| What | Constants, by the estimate | Measured on the owner's history (2026-12-30) |
+|---|---|---|
+| A sighting | 1 | 0.95 |
+| A person | 4 (key, GUID, first and last seen) | 3.1 |
+| Their inspect | 20 more | 11.9 |
+| Their statistics | 2 more | 1.9 |
+| A group, a contact, a tag, a note | 3, 1, 1, 1 | |
+| A level or guild stamp of someone who leveled | 1 | |
+| A name in `intern` | 1 | 1 |
+
+The sightings go first: what the people leave of the budget is this pass's cap on them, when that is under
+`GLOBAL_CAP`, and never under `NS.Store.SIGHTINGS_FLOOR` (10,000). Only when the people alone leave less than that does the
+people cap come down the same way, the least recently met first. The estimate is higher than the file for most
+histories (23,800 for the owner's 17,800). Someone who is kept is never dropped for it, so with
+about 7,200 people inspected by hand and kept, nobody else stays past a prune, and the prune ends over its budget
+with a line in the debug log. The file itself fails to load only at about 10,000 of them if no two shared an item link,
+or about 15,000 with the sharing measured above. Unkeeping, forgetting or purging is then the player's choice.
+
 **Who is kept** (`NS.StoreKeep`). Two questions. What *Purge all history* leaves is the player's own words: a rating, a
 note, a tag they typed, the *Always keep* mark. The prune, the people cap, the cap on nearby inspects and the capital
 clean-up pass over those and everyone a rule of `retention.keep` keeps: grouped with the player at least
@@ -283,7 +310,7 @@ they have a rating, a note, a tag of your own, a group with you, a contact, an i
 `core/Database.lua` runs every step above the stored version, in order, once. Version 1 is a no-op
 that stamps a fresh store. Version 2 makes the history store's tables (`NS.Store.EnsureTables`: `people`, `sightings`, `guids`, `groupsOpen`, `saved`, `intern`).
 Version 3 moves the retention from every profile to `global.retention`: each value becomes the longest any
-stored profile held (a profile with no stored value counts at the default), so the move deletes nothing,
+stored profile held (a profile with no stored value counts at that build's default: 30, 365 and 50), so the move deletes nothing,
 and the profile copies are removed. Version 4 starts each person's `seen` from the sightings still kept (at
 least 1 for a person with a `firstSeen` or a `lastSeen`; a count already there is never lowered), raises a
 stored `window.size` under 1280 x 740, the first size of that version, to it in every profile (each dimension
@@ -302,3 +329,5 @@ they were. A line that was on takes the new default.
 Version 9 removes the full card's stored place (`popup`) from every profile. Version 10 puts `dungeons`, `raids` and `otherbosses`
 in the place of the unit tooltip's one line `bosses`, in every profile: each takes its choice in `tooltip.when` unless it has one, and
 they stand where it stood in `tooltip.order`.
+Version 11 writes 90 over a stored `retention.sightingsDays` of 30, the default until 2026-12-30 (version 3 writes one, on a fresh
+install too). Any other value stays, and so does a 30 chosen afterwards.

@@ -249,6 +249,7 @@ test("testsim_statistics: the client's own ids, a page of boss kills, and none f
         for id in pairs(s.values) do assertTrue(known[id], "a real statistic: " .. id) end
         local shown = NS.Statistics.For(key)
         assertTrue(#shown.summary > 0, "lines for the card: " .. i)
+        if i == TD.FRESH then return end
         assertTrue(#shown.pve > 0, "and for PvE: " .. i)
         if i <= 5 then
             assertEqual(#shown.summary, 4)
@@ -268,6 +269,7 @@ test("testsim_statistics: the window's own sections, with a battleground never p
     eachInspected(function(i, key)
         local s = NS.Statistics.Sheet(key)
         if not s then return end
+        if i == TD.FRESH then return end
         seen = seen + 1
         for _, id in ipairs({ "reputation", "gear", "collection", "duels", "battlegrounds" }) do
             assertTrue(#s[id] > 0, i .. " " .. id)
@@ -300,7 +302,7 @@ test("testsim_statistics: a card's sections from them, one of a read before the 
     end
 end))
 
-test("testsim_fullcard: the sample world shows a block with its figures, one with nothing known and one left out", withBosses(function()
+test("testsim_fullcard: the sample world shows a block with its figures, one nobody read, one never inspected and one read and empty", withBosses(function()
     local people = TD.People()
     local function sections(i)
         local w = TD.Who(people[i])
@@ -310,11 +312,28 @@ test("testsim_fullcard: the sample world shows a block with its figures, one wit
     for _, id in ipairs({ "talents", "professions", "statistics", "pve", "pvp" }) do
         local sec = sections(1)[id]
         assertTrue(sec:IsShown() and not (sec.none and sec.none:IsShown()), id)
-        -- red under: no sample player whose empty blocks keep their places
-        sec = sections(TD.PLAIN)[id]
-        assertTrue(sec:IsShown() and sec.none:IsShown(), id)
-        assertFalse(sections(TD.UNSEEN)[id]:IsShown(), id .. " of one not inspected")
+        for _, i in ipairs({ TD.PLAIN, TD.UNSEEN }) do
+            sec = sections(i)[id]
+            assertTrue(sec:IsShown() and sec.none:IsShown(), id)
+            assertEqual(sec.none:GetText(), "Not scanned yet", id)
+        end
     end
+    local function bar(i)
+        sections(i)
+        local b = NS.Popup.Frame().scan
+        return b:IsShown() and b.title:GetText() .. ": " .. b.text:GetText() or "", b.button:IsShown()
+    end
+    assertEqual(bar(1), "", "read in full")
+    assertEqual(bar(TD.PLAIN), "Scan incomplete: Not read: talents, professions, statistics, PvE, PvP. Target them up close to rescan.")
+    assertEqual(bar(TD.UNSEEN), "Not scanned yet: Gear, talents, professions, statistics and PvP are unknown. Target them up close to rescan.")
+    -- red under: no sample player with the button
+    local text, button = bar(TD.PENDING)
+    assertEqual(text, "Scan incomplete: Not read: 1 gear slot")
+    assertTrue(button)
+    assertFalse(NS.Card.Run("rescan", NS.Popup.Key()), "a sample person is not asked about")
+    assertEqual(bar(TD.FRESH), "", "a new character read in full")
+    for id, words in pairs({ talents = "No talent points spent", professions = "No professions learned", pve = "No boss kills",
+        pvp = "No PvP yet" }) do assertEqual(NS.Popup.Frame().sections[id].none:GetText(), words) end
     NS.Popup.Hide()
 end))
 

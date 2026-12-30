@@ -846,7 +846,7 @@ test("history: the footer says shown of total, players, the database size and th
     local foot = NS.Window.Frame().foot
     assertEqual(foot.left:GetText(), "3 players · 7 sightings")
     local right = foot.right:GetText()
-    assertTrue(right:find("^Database ~%d+ KB · kept 30 days$") ~= nil, right)
+    assertTrue(right:find("^Database ~%d+ KB · kept 90 days$") ~= nil, right)
     HT.Set("source", "nameplate")
     assertEqual(foot.left:GetText(), "Showing 1 of 3 players · 1 sighting", "a filter on")
     assertEqual(HV.CountText(3683, 4441), "3,683 players · 4,441 sightings")

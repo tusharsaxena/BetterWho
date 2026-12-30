@@ -169,6 +169,18 @@ test("self_unspent: with every point taken back the old split goes", fresh(funct
     M.__inspect.trees[1].points, M.__inspect.trees[2].points = 0, 0
     changed()
     assertEqual(person().inspect.trees, nil)
+    assertTrue(person().inspect.unspent, "and it is known that there is none")
+    M.__inspect.trees[1].points = 1
+    changed()
+    assertEqual(person().inspect.unspent, nil)
+end))
+
+test("self_reading: a read due or under way says so, and test mode's hold does not", fresh(function()
+    assertEqual(Self.IsReading(), false)
+    Self.Rescan()
+    assertTrue(Self.IsReading())
+    changed()
+    assertEqual(Self.IsReading(), false)
 end))
 
 test("self_guild_late: a login that knows no guild yet is no one leaving it", fresh(function()

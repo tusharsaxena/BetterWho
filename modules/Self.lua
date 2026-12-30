@@ -174,11 +174,12 @@ local function readStatistics(jb, who)
     jb.ids, jb.at, jb.values = jb.ids or statisticIDs(), jb.at or 1, jb.values or {}
     local last = math.min(#jb.ids, jb.at + Self.STEP - 1)
     for i = jb.at, last do
-        jb.values[jb.ids[i]] = NS.InspectStats.Parse(NS.Compat.OwnStatistic(jb.ids[i]))
+        local text = NS.Compat.OwnStatistic(jb.ids[i])
+        jb.values[jb.ids[i]], jb.heard = NS.InspectStats.Parse(text), jb.heard or text ~= nil
     end
     jb.at = last + 1
     if jb.at <= #jb.ids then return true end
-    NS.Store.SetStatistics(who, { t = jb.t, values = jb.values, rev = NS.STATISTICS_REV })
+    NS.Store.SetStatistics(who, { t = jb.t, values = jb.values, rev = NS.STATISTICS_REV, read = jb.heard })
     return false
 end
 
@@ -208,6 +209,14 @@ begin = function()
     lastAt = NS.Inspect.now()
     job = { guid = who.guid, t = NS.Inspect.stamp(), tries = 0, rd = { items = {}, slots = {}, ids = {} } }
     step()
+end
+
+--- Whether a read of the character is under way or due: what its card's bar calls scanning (modules/ScanBar.lua). Not
+--- while test mode or a simulation holds it.
+--- @return boolean
+function Self.IsReading()
+    if job or waiting then return true end
+    return timer ~= nil and not (NS.IsTestMode() or NS.Sim:IsActive())
 end
 
 --- Read the character again because the player asked: soon, whatever was forgotten and however new the last read is.

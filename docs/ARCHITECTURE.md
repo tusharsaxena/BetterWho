@@ -7,7 +7,7 @@ Documentation map lists; this file keeps a summary and one link per topic.
 
 Ka0s Better Who is a better `/who` for WoW Forever: a search window over the game's `/who`,
 a history of every player sighting (from `/who` and the open world, one per player per zone per hour,
-pruned after 30 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a full card on the game's player names and menus, a summary of each finished group to rate its players in,
+pruned after 90 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a full card on the game's player names and menus, a summary of each finished group to rate its players in,
 a few lines about the player you point at under the game's unit tooltip, and four tabs: Search (which also keeps the saved
 and recent searches), Guilds, History and Insights. Around them: the settings (General and eight feature
 pages), the slash commands, the launcher, test mode with its sample world, the simulator's five
@@ -52,7 +52,8 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   search* window (`modules/SearchBuilder.lua`), the saved searches (`modules/Saved.lua`) and one of them
   in the right pane (`modules/SavedDetail.lua`).
 - **The cards:** the model (`modules/CardData.lua`), the pieces both cards are drawn from
-  (`modules/CardView.lua`) and the sections they share (`modules/CardSections.lua`), the window card
+  (`modules/CardView.lua`) and the sections they share (`modules/CardSections.lua`), what of a player was read (`modules/ScanState.lua`) and
+  the bar that says so (`modules/ScanBar.lua`), the window card
   (`modules/Card.lua`), the full card (`modules/Popup.lua`), its ways in (`modules/Hooks.lua`:
   shift-click, the player menus, Retail's applicants), the one for other addons (`modules/API.lua`) and the windows a card's links open
   (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `GearWindow.lua` with `SlotRanks.lua`, `TalentWindow.lua`,
