@@ -82,6 +82,7 @@ if not lib then
         "SetRenderer", "SetChromeHeight", "TabStrip", "PageHeader", "RenderTabbedSchema",
         "ChoiceGrid", "IdInput", "IdList", "SelectTab", "NavRail", "LabelFont", "HideSkinPicker",
         "RefreshScalars", "SideTabs", "ForgetTabs", "KeepProbe",
+        "SaveBox", "SaveBoxState", "DropSaveDrafts",   -- Options 44 (LibKa0s v1.151.0): no library, no page to hold a box
     }) do
         H[name] = function() end
     end
