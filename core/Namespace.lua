@@ -2,7 +2,8 @@ local addonName, NS = ...
 -- core/Namespace.lua — the identity every later file reads: the folder name, the version fallback,
 -- the cyan chat tag and the library-missing sentence.
 
--- NS is the addon's one private table (architecture-§1); nothing is ever written to _G[addonName].
+-- NS is the addon's one private table (architecture-§1); _G[addonName] holds the
+-- public API alone (modules/API.lua, public-api).
 NS.name = addonName
 
 -- The version fallback. NS.Version() (core/EnvSetup.lua) prefers the TOC's ## Version and only

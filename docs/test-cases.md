@@ -573,6 +573,13 @@ Total.
 - hooks: Popup absent, a hook opens the main window instead
 - hooks: Compat's hook seams answer nothing without Blizzard's side
 
+### test_api.lua (4)
+
+- api_published: the global holds the versioned API and nothing else
+- api_open_card: another addon opens a player's full card by the chat sender's name
+- api_refuses_while_disabled: false while disabled or stood down, with nothing shown or printed
+- api_bad_name_false: a name that names no player answers false and opens nothing
+
 ### test_slash.lua (10)
 
 - slash: every entry is a positional triple
@@ -1589,6 +1596,7 @@ Total.
 | test_guildroster.lua | 9 |
 | test_whohook.lua | 9 |
 | test_hooks.lua | 10 |
+| test_api.lua | 4 |
 | test_slash.lua | 10 |
 | test_ui.lua | 12 |
 | test_window.lua | 22 |
@@ -1642,4 +1650,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1300** |
+| **Total** | **1304** |

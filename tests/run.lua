@@ -225,6 +225,7 @@ Kit.run{
         "test_guildroster",
         "test_whohook",
         "test_hooks",
+        "test_api",
         "test_slash",
         "test_ui",
         "test_window",
