@@ -614,7 +614,7 @@ test("card_controls_tip: every control of the window card has a tooltip, and Whi
     assertTrue(NS.Tip.Read(card.tagBox) ~= nil and NS.Tip.Read(noteBox()) ~= nil)
 end))
 
-test("card_goes: a detail or a wide tab in its place keeps the note draft, unsaved, and shuts the tag line", fresh(function()
+test("card_goes: a detail or a wide tab in its place keeps the note draft, unsaved, and shuts an empty tag line", fresh(function()
     local key = seeDaegun()
     local id = NS.Saved.Create("RUNT online", 'g-"RUNT"').id
     NS.MainWindow.Open("search")
@@ -626,7 +626,7 @@ test("card_goes: a detail or a wide tab in its place keeps the note draft, unsav
         NS.MainWindow.ShowCard(key)
         local card = NS.Window.Frame().cardHost.card
         card.addTag:GetScript("OnClick")(card.addTag, "LeftButton")
-        card.tagBox:SetText("abc")
+        assertTrue(card.tagLine:IsShown(), text)
         local box = card.sections.note.box
         box:SetFocus()
         box:SetText(text)

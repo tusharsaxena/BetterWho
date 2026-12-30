@@ -771,7 +771,7 @@ Total.
 - card_header: the class mark, and no specialization in brackets when it is the class's name
 - card_tags_row: a click on the player's own tag removes it, on the others nothing
 - card_controls_tip: every control of the window card has a tooltip, and Whisper is its primary button
-- card_goes: a detail or a wide tab in its place keeps the note draft, unsaved, and shuts the tag line
+- card_goes: a detail or a wide tab in its place keeps the note draft, unsaved, and shuts an empty tag line
 - card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole
 - card_forget_test_mode: the Forget question goes when test mode comes or goes, and its Yes never reaches the other world
 - card_title: the name wears its title where it fits, the plain name where not, and the tooltip has all of it
@@ -1038,16 +1038,16 @@ Total.
 - summary_stand_down: the addon off closes it and refuses another
 - summary_scroll_one: a tag being typed survives a scroll by one row, down and up
 - summary_forgotten_above: a tag being typed survives when someone listed above is forgotten
-- summary_tag_close: a typed tag is added when the window closes, Escape hides it or another summary opens
-- summary_tag_scrolled: a tag typed on a row scrolled away is added at Close too
-- summary_tag_world: a tag typed as test mode starts goes to the real person
+- summary_tag_close: Close, Escape and another summary add no half-typed tag, which waits for its person
+- summary_tag_scrolled: a tag typed on a row scrolled away waits through a Close too
+- summary_tag_world: a tag typed as test mode starts waits for the real person
 - summary_ask_waits: an automatic summary waits until the open one is closed
 - summary_ask_waits_world: one that waits is kept through test mode and dropped with nobody left
-- summary_logout: a tag being typed is added at a logout or a /reload, a note is not saved
+- summary_logout: nothing typed is stored by a logout or a /reload
 - summary_modal_stays: the first automatic summary leaves a window over the cards open
 - summary_notice_world: the notice goes when test mode or a simulation starts or stops
 
-### test_drafts.lua (8)
+### test_drafts.lua (16)
 
 - draft_note_summary: stored by Enter and Save alone, kept by person, taken back by Escape
 - draft_note_popup: stored by Enter and Save alone, kept by person, taken back by Escape
@@ -1056,6 +1056,14 @@ Total.
 - draft_note_refused: a note over a history that went is refused and stays unsaved
 - draft_note_resort: the words stay with their person when the list is opened in another order
 - draft_note_unreadable: a name that cannot be read keeps nothing and stores nothing
+- draft_tag_summary: added by Enter and Save alone, kept with its tone, taken back by Escape
+- draft_tag_new_summary: a tag just added is green for two seconds, that one alone
+- draft_tag_card: added by Enter and Save alone, kept with its tone, taken back by Escape
+- draft_tag_new_card: a tag just added is green for two seconds, that one alone
+- draft_tag_cut: a new tag past the end of the row turns the chip that counts the rest green
+- draft_tag_refused: a tag over a history that went is refused, its words and tone still there
+- draft_tag_shared: a tag begun in the summary is there on the card, and is one tag
+- draft_tag_forget: Forget drops the words, and they never bring the person back
 - draft_bare: with no library a note is still stored by Enter alone and kept by person
 
 ### test_endtoend.lua (10)
@@ -1678,7 +1686,7 @@ Total.
 | test_talentlink.lua | 10 |
 | test_unittip.lua | 47 |
 | test_partysummary.lua | 25 |
-| test_drafts.lua | 8 |
+| test_drafts.lua | 16 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
@@ -1714,4 +1722,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1352** |
+| **Total** | **1360** |

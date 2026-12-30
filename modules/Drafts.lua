@@ -1,23 +1,33 @@
 local _, NS = ...
--- modules/Drafts.lua: NS.Drafts, what the player typed about a person and has not saved yet: a note.
--- Session memory alone, gone at a logout or a /reload.
+-- modules/Drafts.lua: NS.Drafts, what the player typed about a person and has not saved yet: a note, and a tag with
+-- its tone. Session memory alone, gone at a logout or a /reload.
 --
 -- BY PERSON, NOT BY PLACE. The window card, the full card and the party summary read the same text, so a note begun
--- in one is there in the others. `notes` is the table the save boxes keep their unsaved text in
+-- in one is there in the others. `notes` and `tags` are the tables the save boxes keep their unsaved text in
 -- (LibKa0s-Widgets-1.0's SaveBox, `opts.drafts`), by Drafts.Slot.
 --
 -- A SLOT names the history too. Test mode and a simulation bring people of their own, and the same key names
 -- another person there, so the key alone could hand text to somebody else. What was typed in a pretend history
 -- goes with it (DropWorld).
 --
--- LOAD ORDER. Conventional but for modules/CardView.lua, which reads NS.Drafts at FILE SCOPE.
+-- THE LINE THAT ADDS A TAG is open for a person while they have a tag being typed, or since "+ tag" was pressed.
+-- LeaveTag shuts one with no words in it.
+--
+-- A NEW TAG is green for NEW_SECS on every card and row that shows it (IsNew).
+--
+-- LOAD ORDER. Conventional but for modules/CardView.lua, modules/Card.lua and modules/PartySummary.lua, which read
+-- NS.Drafts at FILE SCOPE.
 
 NS.Drafts = NS.Drafts or {}
 local D = NS.Drafts
 
-D.notes = {}
+D.notes, D.tags = {}, {}
+D.NEW_SECS = 2
 
+local open, tones, new = {}, {}, {}
 local ids, last = setmetatable({}, { __mode = "k" }), 0   -- a number for each history seen
+
+local trim = NS.Shared.Trim
 
 local function prefix()
     local world = NS.Store.World()
@@ -36,17 +46,98 @@ function D.Slot(key)
     return prefix() .. key
 end
 
+--- Whether something typed about `key` is not saved, `note` being the stored one.
+--- @param key string
+--- @param note string|nil
+--- @return boolean
+function D.Unsaved(key, note)
+    local slot = D.Slot(key)
+    if not slot then return false end
+    local typed, tag = D.notes[slot], D.tags[slot]
+    return (typed ~= nil and trim(typed) ~= trim(note or "")) or (tag ~= nil and trim(tag) ~= "")
+end
+
+-- ── a tag being typed ───────────────────────────────────────────────────────────────────────
+
+--- @param key string
+--- @return boolean
+function D.TagOpen(key)
+    local slot = D.Slot(key)
+    return slot ~= nil and (open[slot] == true or D.tags[slot] ~= nil)
+end
+
+function D.OpenTag(key)
+    local slot = D.Slot(key)
+    if slot then open[slot] = true end
+end
+
+--- The tag was added or taken back: its words, its tone and the line go.
+function D.CloseTag(key)
+    local slot = D.Slot(key)
+    if slot then open[slot], tones[slot], D.tags[slot] = nil, nil, nil end
+end
+
+--- The place that shows `key` goes: a line with no words in it is shut.
+function D.LeaveTag(key)
+    local slot = D.Slot(key)
+    if slot and D.tags[slot] == nil then D.CloseTag(key) end
+end
+
+--- @return string
+function D.Tone(key) return tones[D.Slot(key) or false] or "good" end
+
+function D.SetTone(key, tone)
+    local slot = D.Slot(key)
+    if slot then tones[slot] = tone end
+end
+
+-- ── a tag just added ────────────────────────────────────────────────────────────────────────
+
+--- The tag `text` of `key` is new: green for NEW_SECS.
+--- @param key string
+--- @param text string
+function D.MarkNew(key, text)
+    local slot = D.Slot(key)
+    if not slot then return end
+    local mark = { text = text, till = GetTime() + D.NEW_SECS }
+    new[slot] = mark
+    NS.addon:ScheduleTimer(function()
+        if new[slot] ~= mark then return end
+        new[slot] = nil
+        NS.CardView.FlashTags()
+    end, D.NEW_SECS)
+end
+
+--- Whether `tag` (one of CardData's, or the chip that stands for `tag.rest`) is, or holds, `key`'s new one.
+--- @param key string
+--- @param tag table
+--- @return boolean
+function D.IsNew(key, tag)
+    local mark = new[D.Slot(key) or false]
+    if not mark or GetTime() >= mark.till then return false end
+    for _, text in ipairs(tag.rest or { tag.text }) do
+        if text == mark.text then return true end
+    end
+    return false
+end
+
+-- ── what goes ───────────────────────────────────────────────────────────────────────────────
+
 --- Forget what was typed about `key` (Forget player): text saved after it would bring the person back.
 --- @param key string
 function D.Drop(key)
     local slot = D.Slot(key)
-    if slot then D.notes[slot] = nil end
+    if not slot then return end
+    D.notes[slot], new[slot] = nil, nil
+    D.CloseTag(key)
 end
 
 --- The history in view is about to go for good: what was typed over it goes too.
 function D.DropWorld()
     local own = prefix()
-    for slot in pairs(D.notes) do
-        if slot:sub(1, #own) == own then D.notes[slot] = nil end
+    for _, bag in ipairs({ D.notes, D.tags, open, tones, new }) do
+        for slot in pairs(bag) do
+            if slot:sub(1, #own) == own then bag[slot] = nil end
+        end
     end
 end

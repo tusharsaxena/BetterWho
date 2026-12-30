@@ -4,6 +4,7 @@
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Hands = dofile("tests/save_box.lua")
 
 local Store, PS = NS.Store, NS.PartySummary
 local NOW = os.time({ year = 2026, month = 12, day = 26, hour = 17 })
@@ -64,10 +65,7 @@ local function names()
     for i, key in ipairs(PS.Keys()) do out[i] = Store.Person(key).name end
     return table.concat(out, ",")
 end
-local function typeIn(box, text)
-    box:SetFocus()
-    box:SetText(text)
-end
+local typeIn = Hands.type
 local function click(b) b:__fire("OnClick", "LeftButton") end
 local function printed(fn)
     local real, out = NS.Print, {}
@@ -424,7 +422,7 @@ test("summary_scroll_one: a tag being typed survives a scroll by one row, down a
     wheel(1)
     wheel(1)
     assertEqual(row(2).tagLine.box:GetText(), "half a tag")
-    row(2).tagLine.box:SetText("half a tag more")
+    typeIn(row(2).tagLine.box, "half a tag more")
     wheel(1)
     assertEqual(row(2).tagLine.box:GetText(), "half a tag more")
     wheel(-1)
@@ -441,58 +439,67 @@ test("summary_forgotten_above: a tag being typed survives when someone listed ab
     assertEqual(names(), "Anna,Odo")
     -- red under: the rows shift up and the last one gives the words back too late
     assertEqual(row(2).tagLine.box:GetText(), "for odo")
-    row(2).tagLine.box:SetText("for odo, changed")
+    typeIn(row(2).tagLine.box, "for odo, changed")
     NS.Card.ConfirmForget(K("Anna"))
     -- red under: the hidden row that held them before writes its old words over the new ones
     assertEqual(row(1).tagLine.box:GetText(), "for odo, changed")
 end))
 
-test("summary_tag_close: a typed tag is added when the window closes, Escape hides it or another summary opens", fresh(function()
+test("summary_tag_close: Close, Escape and another summary add no half-typed tag, which waits for its person", fresh(function()
     person("Anna")
     person("Bram")
     local a, b = run("Anna"), run("Bram")
     PS.Open(a)
     typeTag(1, "on close")
     click(PS.Frame().done)
-    -- red under: a Close whose tooltip says that everything is already saved
-    assertEqual(tagWords("Anna"), "on close/good")
+    -- red under: a Close that adds what the player was still typing
+    assertEqual(tagWords("Anna"), "")
     PS.Open(a)
-    assertFalse(row(1).tagLine:IsShown())
-    typeTag(1, "on Escape")
+    assertTrue(row(1).tagLine:IsShown())
+    assertEqual(row(1).tagLine.box:GetText(), "on close")
+    assertEqual(Hands.state(row(1).tagLine.box), "unsaved")
+    typeIn(row(1).tagLine.box, "on Escape")
     PS.Frame():Hide()   -- what the client does to a UISpecialFrames name
     PS.Frame():__fire("OnHide")
-    assertEqual(tagWords("Anna"), "on close/good,on Escape/good")
+    assertEqual(tagWords("Anna"), "")
     PS.Open(a)
-    typeTag(1, "another")
+    typeIn(row(1).tagLine.box, "another")
     PS.Open(b)
-    assertEqual(tagWords("Anna"), "on close/good,on Escape/good,another/good")
-    assertEqual(tagWords("Bram"), "")
+    assertEqual(tagWords("Anna"), "")
+    assertFalse(row(1).tagLine:IsShown(), "and not on Bram")
     typeTag(1, "   ")
     PS.Hide()
-    assertEqual(tagWords("Bram"), "", "blank words are no tag")
     PS.Open(b)
+    assertFalse(row(1).tagLine:IsShown(), "blank words are no tag")
     typeTag(1, "gone")
     NS.Card.ConfirmForget(K("Bram"))
     -- red under: a tag that makes the forgotten one known again
     assertEqual(Store.Person(K("Bram")), nil)
 end))
 
-test("summary_tag_scrolled: a tag typed on a row scrolled away is added at Close too", fresh(function()
+test("summary_tag_scrolled: a tag typed on a row scrolled away waits through a Close too", fresh(function()
     PS.Open(forty())
     typeTag(1, "far up")
     PS.Frame().list:SetOffset(20)
     PS.Hide()
+    assertEqual(tagWords("P01"), "")
+    PS.Open(run("P01"))
+    assertEqual(row(1).tagLine.box:GetText(), "far up")
+    Hands.save(row(1).tagLine.box)
     assertEqual(tagWords("P01"), "far up/good")
 end))
 
-test("summary_tag_world: a tag typed as test mode starts goes to the real person", fresh(function()
+test("summary_tag_world: a tag typed as test mode starts waits for the real person", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))
     typeTag(1, "kept")
     NS.ToggleTestMode()
     NS.ToggleTestMode()
     NS.Window.Hide()
-    -- red under: the words settled after the history was swapped, where nobody is Anna
+    PS.Open(run("Anna"))
+    -- red under: words that go with the sample's
+    assertEqual(row(1).tagLine.box:GetText(), "kept")
+    Hands.enter(row(1).tagLine.box)
     assertEqual(tagWords("Anna"), "kept/good")
 end))
 
@@ -521,7 +528,7 @@ test("summary_ask_waits: an automatic summary waits until the open one is closed
     assertFalse(PS.IsShown(), "never in combat")
     M.__fireTimers()
     assertEqual(names(), "Odo", "the newest alone")
-    assertEqual(tagWords("Anna"), "slow typist/good")
+    assertEqual(tagWords("Anna"), "")
     typeIn(row(1).note.box, "a note")
     PS.Ask(b)
     assertEqual(names(), "Odo")
@@ -570,7 +577,7 @@ test("summary_ask_waits_world: one that waits is kept through test mode and drop
     assertFalse(PS.IsShown())
 end))
 
-test("summary_logout: a tag being typed is added at a logout or a /reload, a note is not saved", fresh(function()
+test("summary_logout: nothing typed is stored by a logout or a /reload", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))
     typeTag(1, "typed at logout")
@@ -578,8 +585,7 @@ test("summary_logout: a tag being typed is added at a logout or a /reload, a not
     typeIn(row(1).note.box, "noted at logout")
     local _, by = NS.FeatureEvents()
     for _, method in ipairs(by.PLAYER_LOGOUT) do NS.addon[method](NS.addon, "PLAYER_LOGOUT") end
-    -- red under: no logout step for what is still in a box
-    assertEqual(tagWords("Anna"), "typed at logout/good")
+    assertEqual(tagWords("Anna"), "")
     assertEqual(Store.Person(K("Anna")).note, nil)
 end))
 

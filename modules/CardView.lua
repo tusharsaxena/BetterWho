@@ -105,19 +105,6 @@ function CV.Text(parent, template, token)
     return fs
 end
 
---- A one-line text box.
---- @param parent table
---- @return table
-function CV.EditBox(parent)
-    local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-    box:SetAutoFocus(false)
-    box:SetHeight(BOX_H)
-    box:SetFontObject("GameFontHighlightSmall")
-    box:SetTextInsets(4, 4, 0, 0)
-    NS.Skin.EditBox(box, { padInput = true })
-    return box
-end
-
 --- Keep the text boxes `parts` (their keys, each with `box`, `slot` and `Rebind()`) that are for the same person
 --- alike: what is typed in one's box shows in the others at once.
 --- @param parts table
@@ -784,13 +771,52 @@ end
 
 -- ── the tag chips ───────────────────────────────────────────────────────────────────────────
 
+-- A new tag's green: its four edges, top and bottom first, and how strong the tint is.
+local FLASH_EDGE = { { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }
+local FLASH_TINT = 0.25
+local tagRows = setmetatable({}, { __mode = "k" })   -- every chips' row built
+
 --- The chips' row; `tail`, a control kept behind the last chip (the window card's "+ tag"), or nil.
 --- @param parent table
 --- @return table
 function CV.BuildTags(parent)
     local part = newPart(parent)
     part.chips = {}
+    tagRows[part] = true
     return part
+end
+
+-- Turn the chip's green on or off: a tag just added (modules/Drafts.lua's IsNew), an edge and a tint under the words.
+local function flash(c, on)
+    if not on and not c.flash then return end
+    if not c.flash then
+        local f = CreateFrame("Frame", nil, c)
+        f:SetAllPoints(c)
+        f.tint = c:CreateTexture(nil, "ARTWORK")
+        f.tint:SetAllPoints(c)
+        f.lines = {}
+        for i, e in ipairs(FLASH_EDGE) do
+            local line = f:CreateTexture(nil, "OVERLAY")
+            line:SetPoint(e[1], f, e[1], 0, 0)
+            line:SetPoint(e[2], f, e[2], 0, 0)
+            if i <= 2 then line:SetHeight(1) else line:SetWidth(1) end
+            f.lines[i] = line
+        end
+        c.flash = f
+    end
+    c.flash:SetShown(on)
+    c.flash.tint:SetShown(on)
+    if not on then return end
+    for _, line in ipairs(c.flash.lines) do fill(line, "sem.good") end
+    fill(c.flash.tint, "sem.good")
+    c.flash.tint:SetAlpha(FLASH_TINT)
+end
+
+--- Paint again which chips are new, on every row of tags (a new one's time is over).
+function CV.FlashTags()
+    for part in pairs(tagRows) do
+        for _, c in ipairs(part.chips) do flash(c, c.tag ~= nil and c:IsShown() and Drafts.IsNew(part.key, c.tag)) end
+    end
 end
 
 local function newChip(part)
@@ -826,7 +852,7 @@ local function cutToLine(part, tags, width)
     for i, t in ipairs(tags) do
         if i <= n then out[i] = t else rest[#rest + 1] = t.text end
     end
-    out[#out + 1] = { kind = "more", text = ("+%d"):format(#rest), tone = "info",
+    out[#out + 1] = { kind = "more", text = ("+%d"):format(#rest), tone = "info", rest = rest,
         tip = { NS.Tip.Fact(L["More tags"], table.concat(rest, ", ")), L["All of them are on their card."] } }
     return out
 end
@@ -858,6 +884,7 @@ function CV.PaintTags(part, key, tags, width, oneLine)
         c:SetWidth(chipWidth(c.text))
         lay(c)
         c:Show()
+        flash(c, Drafts.IsNew(key, t))
     end
     for i = #tags + 1, #part.chips do part.chips[i]:Hide() end
     if part.tail then lay(part.tail) end

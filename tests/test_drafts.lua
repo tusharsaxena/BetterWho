@@ -175,6 +175,158 @@ test("draft_note_unreadable: a name that cannot be read keeps nothing and stores
     assertEqual(NS.Drafts.Slot(nil), nil)
 end))
 
+-- ── the line that adds a tag ────────────────────────────────────────────────────────────────
+
+local function click(b) b:__fire("OnClick", "LeftButton") end
+local function tagWords(name)
+    local out = {}
+    for i, tag in ipairs(Store.Person(K(name)).tags or {}) do out[i] = tag.text .. "/" .. tag.tone end
+    return table.concat(out, ",")
+end
+local function card() return NS.Window.Frame().cardHost.card end
+
+-- The two places a tag is typed in: the line there, the "+ tag" button, the chips, how it closes and opens.
+local TAGS = {
+    summary = {
+        open = function()
+            PS.Open(run("Anna", "Bram"))
+            local r = rowOf("Anna")
+            return r.tagLine, r.addTag, r.tags
+        end,
+        close = PS.Hide,
+    },
+    card = {
+        open = function()
+            NS.MainWindow.ShowCard(person("Anna"))
+            return card().tagLine, card().addTag, card().tags
+        end,
+        close = function() NS.MainWindow.ClearCard() end,
+    },
+}
+
+for _, name in ipairs({ "summary", "card" }) do
+    local place = TAGS[name]
+    test("draft_tag_" .. name .. ": added by Enter and Save alone, kept with its tone, taken back by Escape", fresh(function()
+        local line, plus = place.open()
+        assertFalse(line:IsShown())
+        click(plus)
+        assertTrue(line:IsShown() and line.box:HasFocus())
+        assertEqual(Hands.state(line.box), "empty")
+        Hands.enter(line.box)
+        assertEqual(tagWords("Anna"), "", "nothing to add")
+        Hands.type(line.box, "Knows the pulls")
+        click(line.toneButton)
+        assertEqual(Hands.state(line.box), "unsaved")
+        Hands.leave(line.box)
+        Store.SetRating(K("Anna"), 3)
+        place.close()
+        -- red under: a half-typed tag added as the place goes
+        assertEqual(tagWords("Anna"), "")
+
+        line, plus = place.open()
+        assertTrue(line:IsShown(), "open again with its words")
+        assertEqual(line.box:GetText(), "Knows the pulls")
+        assertEqual(line.tone, "caution")
+        assertEqual(Hands.state(line.box), "unsaved")
+        Hands.save(line.box)
+        assertEqual(tagWords("Anna"), "Knows the pulls/caution")
+        assertFalse(line:IsShown())
+        assertEqual(line.box:GetText(), "")
+
+        click(plus)
+        assertEqual(line.tone, "good", "each tag starts with Good")
+        Hands.type(line.box, "never mind")
+        Hands.escape(line.box)
+        assertFalse(line:IsShown())
+        assertFalse(line.box:HasFocus())
+        assertEqual(tagWords("Anna"), "Knows the pulls/caution")
+        click(plus)
+        place.close()
+        line = place.open()
+        assertFalse(line:IsShown(), "a line with no words is shut")
+    end))
+
+    test("draft_tag_new_" .. name .. ": a tag just added is green for two seconds, that one alone", fresh(function()
+        person("Anna")
+        Store.AddTag(K("Anna"), "healer", "good")
+        local line, plus, tags = place.open()
+        click(plus)
+        Hands.type(line.box, "Bad pulls")
+        Hands.enter(line.box)
+        local first, second = tags.chips[1], tags.chips[2]
+        assertEqual(second.text:GetText(), "Bad pulls")
+        -- red under: no sign of which tag was added
+        assertTrue(rawget(second, "flash") ~= nil and second.flash:IsShown())
+        assertTrue(rawget(first, "flash") == nil or not first.flash:IsShown())
+        Store.SetRating(K("Anna"), 2)
+        assertTrue(second.flash:IsShown(), "a repaint leaves it")
+        M.__fireTimers()
+        assertFalse(second.flash:IsShown())
+    end))
+end
+
+test("draft_tag_cut: a new tag past the end of the row turns the chip that counts the rest green", fresh(function()
+    person("Anna")
+    for i = 1, 30 do Store.AddTag(K("Anna"), "tag " .. i, "good") end
+    PS.Open(run("Anna"))
+    click(row(1).addTag)
+    Hands.type(row(1).tagLine.box, "the last")
+    Hands.enter(row(1).tagLine.box)
+    local last
+    for _, c in ipairs(row(1).tags.chips) do if c:IsShown() then last = c end end
+    assertEqual(last.text:GetText():sub(1, 1), "+")
+    assertTrue(rawget(last, "flash") ~= nil and last.flash:IsShown())
+end))
+
+test("draft_tag_refused: a tag over a history that went is refused, its words and tone still there", fresh(function()
+    NS.MainWindow.ShowCard(person("Anna"))
+    local line = card().tagLine
+    click(card().addTag)
+    Hands.type(line.box, "first history")
+    click(line.toneButton)
+    local first = Store.Attach({})
+    Hands.enter(line.box)
+    assertEqual(Store.Person(K("Anna")), nil)
+    assertEqual(Hands.state(line.box), "unsaved")
+    Store.Attach(first)
+    -- the store refuses: the words stay
+    local real = Store.AddTag
+    Store.AddTag = function() return false end
+    local ok, err = pcall(Hands.enter, line.box)
+    Store.AddTag = real
+    assertTrue(ok, err)
+    assertEqual(Hands.state(line.box), "unsaved")
+    NS.Window.Render()
+    assertTrue(line:IsShown())
+    assertEqual(line.tone, "caution")
+    Hands.enter(line.box)
+    assertEqual(tagWords("Anna"), "first history/caution")
+end))
+
+test("draft_tag_shared: a tag begun in the summary is there on the card, and is one tag", fresh(function()
+    PS.Open(run("Anna"))
+    click(row(1).addTag)
+    Hands.type(row(1).tagLine.box, "one tag")
+    NS.MainWindow.ShowCard(K("Anna"))
+    assertTrue(card().tagLine:IsShown())
+    assertEqual(card().tagBox:GetText(), "one tag")
+    Hands.save(card().tagBox)
+    assertEqual(tagWords("Anna"), "one tag/good")
+    assertFalse(row(1).tagLine:IsShown())
+    assertEqual(row(1).tagLine.box:GetText(), "")
+end))
+
+test("draft_tag_forget: Forget drops the words, and they never bring the person back", fresh(function()
+    NS.MainWindow.ShowCard(person("Anna"))
+    click(card().addTag)
+    Hands.type(card().tagBox, "gone")
+    NS.Card.ConfirmForget(K("Anna"))
+    assertEqual(Store.Person(K("Anna")), nil)
+    NS.MainWindow.ShowCard(person("Anna"))
+    assertFalse(card().tagLine:IsShown())
+    assertEqual(card().tagBox:GetText(), "")
+end))
+
 test("draft_bare: with no library a note is still stored by Enter alone and kept by person", function()
     local NS2 = dofile("tests/degraded_env.lua")()
     NS2.addon:OnInitialize()

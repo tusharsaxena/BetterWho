@@ -2,8 +2,8 @@ local addonName, NS = ...
 -- modules/PartySummary.lua: NS.PartySummary, the party summary (BetterWho#6; the look:
 -- docs/superpowers/specs/2026-12-26-party-summary-mockups.html): a window to rate, tag and note the people of
 -- the group that just ended. modules/PartyRun.lua decides when and calls Ask; `/bwho party` opens the last one
--- again. What a click, Enter or Save says is stored at once. A note not saved yet stays, unsaved, with its person
--- (modules/Drafts.lua); a tag still being typed is added as the window goes and at a logout.
+-- again. What a click, Enter or Save says is stored at once, and nothing else is. A note or a tag not saved yet
+-- stays with its person, in view or not, until it is, or until a logout (modules/Drafts.lua).
 --
 -- WINDOW OR NOTICE. profile.party.show: "window" opens it, "notice" shows a small notice (LibKa0s-Toast-1.0) for
 -- NOTICE_SECS that opens it at a click. With no library to show one, the window opens. The notice goes when test
@@ -18,10 +18,8 @@ local addonName, NS = ...
 -- meanwhile drops out; with nobody left the window closes. The rows are LibKa0s-Widgets-1.0's VirtualList, at
 -- most C.SUMMARY.ROWS in view, so forty people cost four frames.
 --
--- A RECYCLED ROW keeps nothing of the one before. The note is modules/CardView.lua's box, bound to the person
--- the row shows. A tag being typed is kept with its own person's item, and
--- is there again when they scroll back. One row alone holds an item: the row that takes it over first has the
--- other give the words back (`release`), whichever way the list moved.
+-- A RECYCLED ROW keeps nothing of the one before: the note and the line that adds a tag are the cards' own, bound to
+-- the person the row shows at every paint, whichever way the list moved.
 --
 -- ITS PLACE is core/Place.lua's: the center until it is dragged, then the drop, `profile.party.point`. This file
 -- is its named owner and only writer (architecture-§5); it has no default, and Master controls' Reset position
@@ -33,14 +31,14 @@ local addonName, NS = ...
 -- A NAME'S CLICK opens the full card with NS.Popup.Show, as NS.Hooks.Open does for a real player. Hooks.Open
 -- itself would end test mode or the simulation, and the people listed with it.
 --
--- LOAD ORDER. After modules/CardView.lua, modules/CardData.lua and modules/Card.lua, its file-scope upvalues, core/Bus.lua (NS.MSG,
--- NS.NewBusTarget), which it makes its bus target from, and core/BetterWho.lua (NS.STAND_DOWN, NS.FEATURE_EVENTS), all at FILE
+-- LOAD ORDER. After modules/CardView.lua, modules/CardData.lua, modules/Drafts.lua and modules/Card.lua, its file-scope upvalues, core/Bus.lua (NS.MSG,
+-- NS.NewBusTarget), which it makes its bus target from, and core/BetterWho.lua (NS.STAND_DOWN), all at FILE
 -- SCOPE.
 
 NS.PartySummary = NS.PartySummary or {}
 local PS = NS.PartySummary
 local L, C = NS.L, NS.Constants
-local CD, CV, Card = NS.CardData, NS.CardView, NS.Card
+local CD, CV, Card, Drafts = NS.CardData, NS.CardView, NS.Card, NS.Drafts
 local S = C.SUMMARY
 
 local MARGIN, HEAD_H, FOOT_H = 12, 56, 42
@@ -60,7 +58,7 @@ local FIGURE_H = 36   -- a figure and what is under it, for the hover
 
 local frame, spot
 local shownRun
-local items = {}      -- the people listed, in order: { key, past, adding, words, tone }
+local items = {}      -- the people listed, in order: { key, rated, past }
 local shownHeight = 0
 local waiting, look   -- the run that comes once nothing is up, and the timer that looks, or nil
 local paint
@@ -119,35 +117,16 @@ local function whoText(p)
     return (who ~= "" and who .. " · " or "") .. "<" .. p.guild .. ">"
 end
 
--- Keep the tag being typed on the row with its person.
-local function keepTag(row)
-    local it = row.item
-    if it and it.adding then it.words, it.tone = row.tagLine.box:GetText(), row.tagLine.tone end
-end
-
+-- The row goes from view: its boxes let go of the keys.
 local function leaveRow(row)
-    keepTag(row)
     row.tagLine.box:ClearFocus()
     CV.LeaveNote(row.note)
 end
 
--- Have the row that still shows `it` give back the tag typed there, and let go of it.
-local function release(it)
-    eachRow(function(row)
-        if row.item ~= it then return end
-        keepTag(row)
-        row.item = nil
-    end)
-end
-
--- Let go of the keys, and add the tags being typed of everyone listed, in view or not.
-local function settle()
+-- The people listed go from view: the keys are let go, and a tag's line with no words in it is shut.
+local function leave()
     eachRow(leaveRow)
-    for _, it in ipairs(items) do
-        local words, tone = it.words, it.tone
-        it.adding, it.words, it.tone = nil, nil, nil
-        if words and NS.Store.Person(it.key) then Card.AddTag(it.key, words, tone) end
-    end
+    for _, it in ipairs(items) do Drafts.LeaveTag(it.key) end
 end
 
 local function personOf(row) return NS.Store.Person(row.item.key) or {} end
@@ -178,13 +157,6 @@ local function buildName(row, p)
     row.name = b
 end
 
-local function closeTagLine(row)
-    local it = row.item
-    it.adding, it.words, it.tone = nil, nil, nil
-    row.tagLine.box:ClearFocus()
-    paint()
-end
-
 local function createRow(row)
     local p = CreateFrame("Frame", nil, row, "BackdropTemplate")
     p:SetAllPoints(row)
@@ -206,11 +178,11 @@ local function createRow(row)
     part:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
     row.tags, row.note = CV.BuildTags(part), CreateFrame("Frame", nil, part)
     row.addTag = Card.AddTagButton(row.tags, function()
-        row.item.adding = true
+        Drafts.OpenTag(row.item.key)
         paint()
-        row.tagLine.box:SetFocus()
+        row.tagLine.box:SetFocus()   -- after the paint has bound it
     end)
-    row.tagLine = Card.BuildTagLine(part, function() return row.item.key end, function() closeTagLine(row) end)
+    row.tagLine = Card.BuildTagLine(part, function() paint() end)
     row.note:SetPoint("TOPLEFT", part, "TOPLEFT", 0, 0)
     row.note:SetPoint("TOPRIGHT", part, "TOPRIGHT", 0, 0)
     row.note:SetHeight(1)
@@ -231,24 +203,16 @@ end
 
 local function bindRow(row, index)
     local it = items[index]
-    if row.item ~= it then
-        keepTag(row)
-        release(it)
-        row.item = it
-        row.tagLine:SetTone(it.tone or "good")
-        row.tagLine.box:ClearFocus()
-        row.tagLine.box:SetText(it.words or "")
-    elseif not it.adding then
-        row.tagLine.box:SetText("")
-    end
+    row.item = it
     local p = NS.Store.Person(it.key) or {}
     paintName(row, p)
     row.who:SetText(whoText(p))
     row.stars:Set(NS.Store.Rating(it.key))
     row.past:SetText(it.past)
     local tagsH = CV.PaintTags(row.tags, it.key, CD.OwnTags(p), frame.rowW - PART_X, true)
-    CV.Place(row.tags, 3, not it.adding and tagsH or 0)
-    CV.Place(row.tagLine, 4, it.adding and CV.BOX_H + 4 or 0)
+    local lineH = Card.PaintTagLine(row.tagLine, it.key)
+    CV.Place(row.tags, 3, lineH == 0 and tagsH or 0)
+    CV.Place(row.tagLine, 4, lineH)
     CV.PaintNote(row.note, it.key, p.note)
 end
 
@@ -318,7 +282,7 @@ local function build()
     NS.Skin.Header(f, { bars = { f.titleBar } })
     NS.Modal.AddUnder(S.NAME)   -- Escape's list, with a window over the cards left open
     f:SetScript("OnHide", function(self)
-        if not self:IsShown() then settle() end   -- hidden with the whole interface it is still open
+        if not self:IsShown() then leave() end   -- hidden with the whole interface it is still open
     end)
     f.fader = NS.Fader(f, function() return NS.GetSetting("alpha") or 1 end)
     return f
@@ -438,7 +402,7 @@ function PS.Open(run)
     if toast then toast:Clear() end
     if run == waiting then waiting = nil end
     local f = frame or build()
-    settle()
+    leave()
     shownRun, items = run, list
     NS.Debug("Party", "summary opened: %s people", #list)
     f:SetScale(NS.GetSetting("scale") or 1)
@@ -452,17 +416,17 @@ function PS.Open(run)
     return true
 end
 
---- Close it, adding a tag being typed. A note not saved yet stays with its person.
+--- Close it. What is not saved yet stays with its person, still unsaved.
 function PS.Hide()
     if not frame then return end
-    settle()
+    leave()
     NS.FadeHide(frame)
 end
 
 --- The history in view is about to be another (CardView.LeaveWorld: test mode and a simulation, starting and
---- stopping): a tag being typed is added to this one, and a notice about its people goes.
+--- stopping): the keys are let go, and a notice about its people goes.
 function PS.LeaveWorld()
-    settle()
+    leave()
     if toast then toast:Clear() end
 end
 
@@ -540,11 +504,6 @@ if PS.__ev then PS.__ev:RegisterMessage(NS.MSG.PERSON_UPDATED, changed) end
 if NS.Skin and NS.Skin.OnLooksChanged then
     NS.Skin.OnLooksChanged(function() if PS.IsShown() then paint() end end)
 end
-
-NS.addon.OnSummaryLogout = function()
-    if not NS.IsStoodDown() then PS.LeaveWorld() end
-end
-NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_LOGOUT", "OnSummaryLogout" }
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     waiting, look = nil, nil   -- the stand-down cancels every timer

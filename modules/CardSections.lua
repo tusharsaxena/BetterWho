@@ -212,7 +212,7 @@ local function paintRow(card, row, y)
 end
 
 --- Paint `key`'s `model` on `card` for a body `width` wide. `card.tagLine` (the window card's line that adds a
---- tag) stands under the tags while `card.tagLineOpen`. Answers the height of what scrolls and the header's.
+--- tag) stands under the tags while it is open for them (modules/Drafts.lua). Answers the height of what scrolls and the header's.
 --- @param card table
 --- @param key string
 --- @param model table
@@ -225,7 +225,7 @@ function CS.Paint(card, key, model, width, wide)
     card.scroller:SetHead(card.header, top)
     local y = CV.Place(card.scan, 0, NS.ScanBar.Paint(card.scan, key, model.scan, width))
     y = CV.Place(card.tags, y, CV.PaintTags(card.tags, key, model.verdict.tags, width))
-    if card.tagLine then y = CV.Place(card.tagLine, y, card.tagLineOpen and CV.BOX_H + 6 or 0) end
+    if card.tagLine then y = CV.Place(card.tagLine, y, NS.Card.PaintTagLine(card.tagLine, key)) end
     y = CV.Place(card.stats, y, CV.PaintStats(card.stats, model.stats, width))
     if not wide then return run(card, CS.ORDER, y), top end
     for _, row in ipairs(CS.ROWS) do y = paintRow(card, row, y) end

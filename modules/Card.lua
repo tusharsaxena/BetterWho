@@ -12,8 +12,9 @@ local addonName, NS = ...
 -- THE NOTE is modules/CardView.lua's save box. A click on one of the header's
 -- stars rates the player at once (NS.Store.SetRating, through modules/CardSections.lua).
 --
--- THE TAGS. "+ tag" behind the chips opens a line under them with a text box and a tone button (a click
--- turns it Good, Caution, Bad); Enter adds the tag, Escape closes the line. A click on one of the
+-- THE TAGS. "+ tag" behind the chips opens a line under them: a save box (NS.MakeSaveBox) with a tone button in it (a
+-- click turns it Good, Caution, Bad). Enter or Save adds the tag, which is green for two seconds, and Escape closes
+-- the line. Words not added yet stay with their person (modules/Drafts.lua) and the line with them. A click on one of the
 -- player's own tags, or on a role's, removes it, as its tooltip says.
 --
 -- THE ACTIONS, built for both cards by Card.BuildActions. Whisper opens the chat box with the whisper
@@ -32,7 +33,7 @@ local addonName, NS = ...
 NS.Card = NS.Card or {}
 local Card = NS.Card
 local CD, CV, CS = NS.CardData, NS.CardView, NS.CardSections
-local L = NS.L
+local L, Drafts = NS.L, NS.Drafts
 
 local PAD, GAP = CV.PAD, 6
 local BTN_H, TONE_W = 22, 64
@@ -204,8 +205,7 @@ end
 function Card.AddTag(key, text, tone)
     text = trim(text)
     if text == "" or not CD.IsTone(tone) then return false end
-    NS.Store.AddTag(key, text, tone)
-    return true
+    return NS.Store.AddTag(key, text, tone)
 end
 
 -- ── the actions row, both cards' ─────────────────────────────────────────────────────────────
@@ -322,37 +322,66 @@ end
 
 -- ── the line that adds a tag ────────────────────────────────────────────────────────────────
 
---- The line that adds a tag to the person `keyOf()` answers: its words in `line.box`, its tone in `line.tone`,
---- which `line.toneButton` turns. Enter adds the tag; Enter and Escape call `onClose`, which hides the line.
+local tagLines = setmetatable({}, { __mode = "k" })   -- every line built
+
+-- Add `text` as a tag, unless another history came under the line since it was painted. The line is shut and the
+-- tag marked new before the store says that the person changed, so that one repaint shows both.
+local function addTag(line, text)
+    local key, tone = line.key, line.tone
+    if not line.slot or line.slot ~= Drafts.Slot(key) then return false end
+    Drafts.CloseTag(key)
+    Drafts.MarkNew(key, text)
+    if Card.AddTag(key, text, tone) then return true end
+    Drafts.OpenTag(key)
+    Drafts.SetTone(key, tone)
+    return false
+end
+
+local function setTone(line, tone)
+    line.tone = tone
+    line.toneButton.text:SetText(TONE_LABEL[tone])
+    NS.Skin.Text(line.toneButton.text, TONE_TOKEN[tone])
+end
+
+local function rebindLine(line) NS.BindSaveBox(line.box, line.slot) end
+
+--- The line that adds a tag to the person PaintTagLine gives it: its words in `line.box`, its tone in `line.tone`,
+--- which `line.toneButton` turns. Escape calls `onEscape`, which paints the line's host again.
 --- @param parent table
---- @param keyOf function
---- @param onClose function
+--- @param onEscape function
 --- @return table
-function Card.BuildTagLine(parent, keyOf, onClose)
+function Card.BuildTagLine(parent, onEscape)
     local line = CreateFrame("Frame", nil, parent)
     line.host = parent
     line:Hide()
-    line.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function() line:SetTone(NEXT_TONE[line.tone]) end,
-        { height = CV.BOX_H, tip = { L["What the tag means: good, caution or bad."],
-            NS.Tip.Hint(L["Click to change it."]) } })
-    line.toneButton:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
-    function line:SetTone(tone)
-        self.tone = tone
-        self.toneButton.text:SetText(TONE_LABEL[tone])
-        NS.Skin.Text(self.toneButton.text, TONE_TOKEN[tone])
-    end
-    line:SetTone("good")
-    local box = CV.EditBox(line)
+    line.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function()
+        Drafts.SetTone(line.key, NEXT_TONE[line.tone])
+        setTone(line, NEXT_TONE[line.tone])
+    end, { height = CV.BOX_H - 2, tip = { L["What the tag means: good, caution or bad."],
+        NS.Tip.Hint(L["Click to change it."]) } })
+    local box = NS.MakeSaveBox(line, { add = true, hint = L["New tag"], maxLetters = 32, tail = line.toneButton,
+        drafts = Drafts.tags, onSave = function(text) return addTag(line, text) end,
+        onEscape = function()
+            Drafts.CloseTag(line.key)
+            onEscape()
+        end })
     box:SetPoint("TOPLEFT", line, "TOPLEFT", PAD, -4)
-    box:SetPoint("RIGHT", line.toneButton, "LEFT", -4, 0)
-    box:SetMaxLetters(32)
-    box:SetScript("OnEnterPressed", function(self)
-        if Card.AddTag(keyOf(), self:GetText(), line.tone) then onClose() end
-    end)
-    box:SetScript("OnEscapePressed", function() onClose() end)
-    NS.Tip.Attach(box, L["The tag's words. Enter adds it, Escape closes this line."])
-    line.box = box
+    box:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
+    NS.Tip.Attach(box, L["The tag's words. Enter or Save adds it, Escape closes this line."])
+    line.box, line.Rebind = box, rebindLine
+    CV.Mirror(tagLines, line)
     return line
+end
+
+--- Say whom `line` is for: the words being typed for `key` and their tone. Answers its height, 0 while it is shut.
+--- @param line table
+--- @param key string
+--- @return number
+function Card.PaintTagLine(line, key)
+    line.key, line.slot = key, Drafts.Slot(key)
+    line:Rebind()
+    setTone(line, Drafts.Tone(key))
+    return Drafts.TagOpen(key) and CV.BOX_H + 6 or 0
 end
 
 --- The "+ tag" button behind the chips of `tags` (CardView.BuildTags).
@@ -365,24 +394,13 @@ function Card.AddTagButton(tags, onClick)
     return tags.tail
 end
 
-local function resetTagLine(card)
-    card.tagLineOpen = false
-    card.tagBox:SetText("")
-    card.tagBox:ClearFocus()
-end
-
-local function closeTagLine(card)
-    resetTagLine(card)
-    NS.Window.Render()
-end
-
 local function buildAddTag(card)
     card.addTag = Card.AddTagButton(card.tags, function()
-        card.tagLineOpen = true
+        Drafts.OpenTag(card.key)
         NS.Window.Render()
-        card.tagBox:SetFocus()
+        card.tagBox:SetFocus()   -- after the paint has bound it: another person's box lets go of the keys
     end)
-    local line = Card.BuildTagLine(card.content, function() return card.key end, function() closeTagLine(card) end)
+    local line = Card.BuildTagLine(card.content, NS.Window.Render)
     card.tagLine, card.tagBox, card.toneButton = line, line.box, line.toneButton
 end
 
@@ -416,7 +434,7 @@ function Card.Show(host, key)
     local card = host.card
     if not card then return end
     if card.key ~= key then
-        resetTagLine(card)
+        if card.key then Drafts.LeaveTag(card.key) end
         card.scroll:SetVerticalScroll(0)
     end
     card.key = key
@@ -430,7 +448,8 @@ function Card.Hide(host)
     local card = host.card
     if not (card and card.key) then return end
     CV.LeaveNote(card.sections.note)
-    resetTagLine(card)
+    card.tagBox:ClearFocus()
+    Drafts.LeaveTag(card.key)
     card.key = nil
     card.header:Hide()
     card.scroll:Hide()
