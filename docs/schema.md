@@ -160,7 +160,8 @@ class trees; Retail's class, specialization and active hero trees (`icon` nil fo
 tree, whose art is an atlas). `pvp` is `{ honor, kills, ratings = {v2, v3, rbg, shuffle, blitz}, t }`: the
 honor level, the honorable kills and Retail's ratings, a zero rating left out and `ratings` nil with none.
 A read that could not ask for them keeps the last ones; the trees go when the specialization changes. `unspent`
-is `true` when the client answered the talents and no point is spent, which an absent `trees` cannot tell from talents
+is `true` when the client answered the talents and no point is spent (believed below level 10 only, but for your own
+character: the client may answer that before the talents are in), which an absent `trees` cannot tell from talents
 never read. A read with points clears it; one without an answer keeps it at the same level and specialization. An
 absent `pvp` was not read; a read with nothing has its zeros. `treesT`
 and `pvp.t` are when each was read, so the card dates one older than `t`.

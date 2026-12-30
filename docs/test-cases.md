@@ -825,7 +825,7 @@ Total.
 - section_line: one screen pixel at any scale, on the pixel grid, in every section and after a new scale
 - profession_none: with no profession learned both cards say so
 
-### test_scanstate.lua (10)
+### test_scanstate.lua (11)
 
 - scan_never: someone never inspected has every part unread, someone with no record too
 - scan_empty: one read in full with nothing in it misses nothing, and each part says that it is empty
@@ -837,6 +837,7 @@ Total.
 - scan_bar: its words by reach and by what is being read
 - scan_reads: InspectStats says why statistics are not read
 - scan_inspected: an inspect of someone with no point spent stores the mark through the real read
+- scan_inspected: from level 10 on, no point in any tree is no answer, and the known trees stay
 
 ### test_scanbar.lua (10)
 
@@ -1632,7 +1633,7 @@ Total.
 | test_card.lua | 46 |
 | test_popup.lua | 21 |
 | test_fullcard.lua | 19 |
-| test_scanstate.lua | 10 |
+| test_scanstate.lua | 11 |
 | test_scanbar.lua | 10 |
 | test_modal.lua | 17 |
 | test_personfacts.lua | 19 |
@@ -1677,4 +1678,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1327** |
+| **Total** | **1328** |

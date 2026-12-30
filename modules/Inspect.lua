@@ -120,6 +120,7 @@ Inspect.HONOR_OWED    = 10     -- seconds an earlier inspect's INSPECT_HONOR_UPD
 Inspect.NEARBY_SPACING = 10    -- seconds between any inspect and a nearby one
 Inspect.NEARBY_QUEUE  = 8      -- nearby players noted at once, the newest
 Inspect.NEARBY_PRUNE  = 250    -- nearby inspects stored between two prunes in one session
+Inspect.FIRST_TALENT  = 10     -- the level of the first talent point (readFlight)
 
 --- The gear slots in the card's order: head, neck, shoulders, back, chest, wrists, hands, waist, legs,
 --- feet, the two rings, the two trinkets, main hand, off hand; on WoW Forever the ranged slot last.
@@ -352,14 +353,17 @@ local function learn(rd, field, v)
 end
 
 -- Read what only this read's own flight may answer: the talent trees and the PvP figures, and who asked.
--- Answers whether anything changed.
+-- "No point in any tree" is taken only from someone too low to have one: the client may say it before the talents are
+-- in (34 of the owner's 261 players inspected at level 60 had none stored, 2026-12-30), and it would take their known
+-- trees away. From anyone else it is no answer. Answers whether anything changed.
 local function readFlight(rd, who)
     local Compat = NS.Compat
     local changed = false
     if not rd.trees and current == rd.guid then
         local trees, unspent = Compat.InspectTrees(rd.spec, who.class)
         changed = learn(rd, "trees", trees)
-        changed = learn(rd, "unspent", not trees and unspent or nil) or changed
+        local low = who.level ~= nil and who.level < Inspect.FIRST_TALENT
+        changed = learn(rd, "unspent", not trees and low and unspent or nil) or changed
     end
     if not rd.pvp and honorIsTheirs(rd) then changed = learn(rd, "pvp", Compat.InspectPvP()) or changed end
     return learn(rd, "nearby", rd.flight and rd.flight.nearby or nil) or changed

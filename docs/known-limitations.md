@@ -435,6 +435,8 @@ spill rule).
   the history in view is the made-up one.
 - A player who wears nothing at all reads *Not scanned yet* under Gear, and the bar stays: the client answers the same for
   someone bare as for gear that has not arrived (`modules/Inspect.lua`). Your own character's gear is always known.
+- Someone of level 10 or more who really has no talent point spent reads *Not scanned yet* under Talents, and the bar
+  stays: the client can answer *no points* before the talents have arrived, so that answer is not taken from them.
 - An inspect stored before 2026-12-30 kept no word of a player with no talent point, so their Talents read *Not scanned yet*
   until the next scan. The same goes for a statistics read that came back with nothing.
 - The simulator (builder's calls, BW-TESTSIM): six scenarios in `modules/SimScenario.lua`. `who`

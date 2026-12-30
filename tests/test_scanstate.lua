@@ -210,12 +210,13 @@ test("scan_reads: InspectStats says why statistics are not read", fresh(function
     assertEqual(IS.Reads(), "never")
 end))
 
-test("scan_inspected: an inspect of someone with no point spent stores the mark through the real read", fresh(function()
+-- Inspect ME at `level`, the client answering no point in any tree, and hand their inspect to `check`.
+local function inspectWithoutPoints(level, check)
     local stamp = Inspect.stamp
     Inspect.Reset()
     Inspect.stamp = function() return NOW end
     M.__inspect = { trees = { { name = "Arms", points = 0 }, { name = "Fury", points = 0 } } }
-    M.__units.target = { name = ME.name, realm = ME.realm, guid = ME.guid, level = 6, class = "Warrior", classToken = "WARRIOR",
+    M.__units.target = { name = ME.name, realm = ME.realm, guid = ME.guid, level = level, class = "Warrior", classToken = "WARRIOR",
         race = "Orc", sex = 2, items = { [16] = SWORD }, ilvl = 5, spec = 71 }
     local ok, err = pcall(function()
         Inspect.Request("target", true)
@@ -227,7 +228,7 @@ test("scan_inspected: an inspect of someone with no point spent stores the mark 
         assertTrue(Inspect.IsReading(ME.guid), "being read")
         for _ = 1, 8 do M.__fireTimers() end
         local ins = Store.Person(Store.Key(ME.name, ME.realm)).inspect
-        assertEqual(ins.unspent, T.forever and true or nil)
+        check(ins)
         assertFalse(Inspect.IsReading(ME.guid), "over")
     end)
     M.__units.target = nil
@@ -236,4 +237,17 @@ test("scan_inspected: an inspect of someone with no point spent stores the mark 
     IS.Reset()
     NS.addon:CancelAllTimers()
     if not ok then error(err, 0) end
+end
+
+test("scan_inspected: an inspect of someone with no point spent stores the mark through the real read", fresh(function()
+    inspectWithoutPoints(6, function(ins) assertEqual(ins.unspent, T.forever and true or nil) end)
+end))
+
+test("scan_inspected: from level 10 on, no point in any tree is no answer, and the known trees stay", fresh(function()
+    -- red under: the client's early "no points" taken at any level, which erased the stored talents
+    Store.SetInspect(ME, { t = NOW - 9000, ilvl = 5, items = { [16] = SWORD }, spec = 71, trees = { { name = "Arms", points = 31 } } })
+    inspectWithoutPoints(60, function(ins)
+        assertEqual(ins.unspent, nil)
+        assertEqual(ins.trees and ins.trees[1].points, 31, "the talents read before")
+    end)
 end))
