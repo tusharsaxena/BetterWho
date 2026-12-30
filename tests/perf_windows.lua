@@ -43,19 +43,23 @@ local P = {}
 
 -- gearOpen again (feedback 7): the picture's five buttons and its controls (1,805,465 bytes, 1,092 calls).
 
+-- popupOpen, partySummaryOpen, cardFirst and simStart re-pinned 2026-12-31 (save boxes): each note and tag line is built
+-- with a Save button and an edge of its own, two boxes in each summary row (2,551,197, 2,542,792, 2,580,432 and 950,689
+-- bytes; 1,372, 914, 1,443 and 298 calls). Once, with the window: popupPerson and cardPerson kept their ceilings.
+
 P.CEILINGS = {
-    popupOpen           = { bytes = 2557300, api = 1371 },
+    popupOpen           = { bytes = 2602300, api = 1400 },
     interactionsOpen    = { bytes = 1010500, api = 1196 },
     whereaboutsOpen     = { bytes = 1499100, api = 1275 },
     gearOpen            = { bytes = 1842000, api = 1114 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
     statisticsOpen      = { bytes = 1201800, api = 940 },
     popupPerson         = { bytes = 701400, api = 484 },
-    partySummaryOpen    = { bytes = 2005800, api = 737 },
+    partySummaryOpen    = { bytes = 2593700, api = 933 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },
-    cardFirst           = { bytes = 2537700, api = 1430 },
+    cardFirst           = { bytes = 2632100, api = 1472 },
     cardPerson          = { bytes = 807200, api = 560 },
-    simStart            = { bytes = 1002700, api = 296 },
+    simStart            = { bytes = 1002700, api = 304 },
     settingsCaptureOpen = { bytes = 192500, api = 8, widgets = 10 },
     settingsZonesTab    = { bytes = 1221300, api = 2, widgets = 126 },
     settingsZonesRedraw = { bytes = 1308900, api = 2, widgets = 126 },
