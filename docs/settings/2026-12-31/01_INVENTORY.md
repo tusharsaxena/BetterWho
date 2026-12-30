@@ -32,7 +32,7 @@ No row was added or taken away, and no path, type, default or range moved. The l
 
 ## Density
 
-Eight feature pages were nine: Hooks is gone. The ceilings are 12 rows a section and 6 sections a tab (options-ui-§34).
+Nine pages, one fewer than on 2026-12-30: Hooks is gone. The ceilings are 12 rows a section and 6 sections a tab (options-ui-§34).
 
 | Page | Tab | Section | Rows |
 |---|---|---|---|
