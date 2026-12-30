@@ -345,14 +345,6 @@ function NS.ExportWindow(peek)
     return exportHandle
 end
 
---- A footer figure (`HEIGHT`, `PAD`, `GRIP`), read from W.FOOTER, the library's published geometry.
---- @param key string
---- @return number
-function NS.FooterMetric(key)
-    local F = W and W.FOOTER
-    return F and F[key] or FOOTER_FALLBACK[key]
-end
-
 --- Open the shared popup menu on `rows` from `anchor` (W.ContextMenu, Widgets minor 21; `submenu`,
 --- `radio` and `selected` rows minor 23), in this addon's skin. A second call on the same anchor
 --- closes it, as a dropdown's second click does. Nil when the library is absent: the caller draws no
