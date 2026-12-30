@@ -512,6 +512,22 @@
       "answer": "yes, as recommended",
       "date": "2026-12-31",
       "applied": false
+    },
+    {
+      "id": "BW-024",
+      "asked_by": "audit",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Shorten the README's Player cards part, which is 4 words over the limit of 300 for one part (05_EXECUTION_PLAN.md row 5, documentation-§1 MUST, Low)?",
+      "evidence": "README.md:115",
+      "before": "The part has 304 words. It grew from 290 when the save boxes were described.",
+      "after": "It has 296 words. Two sentences about the full card are shorter: it opens \"in its own window\", and \"Drag it where you like and write your note right on it\". No fact is lost except that it opens in the middle of the screen.",
+      "recommendation": "Yes. It is a small wording change; the CurseForge description follows at the next sync.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
