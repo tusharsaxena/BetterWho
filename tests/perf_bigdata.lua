@@ -11,7 +11,8 @@
 --          sightings over the last 180 days (about half past Keep sightings for) and 6,000 people last
 --          seen 370 to 500 days ago (past Keep people for; one in a hundred keeps a note), 150,000
 --   over   32,000 people x 5 = 160,000 inside the window, so the prune's second phase trims the
---          people to the people cap, then a fresh pass the sightings to the global cap
+--          people to the people cap, then a fresh pass the sightings to what the budget of constants
+--          leaves (Store.CONSTANT_BUDGET, below the global cap with this many people)
 --
 -- THE SCENARIOS (the plan's names; each prints its budget: lines):
 --   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
@@ -51,6 +52,9 @@ local P = {}
 -- prune and pruneCap re-pinned 2026-12-30, plus 2%: sightings are kept for 90 days, no longer 30, so the databases
 -- spread over the longer window and the pass counts them in three times the hours (2,160 buckets, a table of 4,096
 -- slots where 720 took 1,024). 45,304 to 175,864 bytes, and 88,376 to 341,432 with the second pass's own.
+-- pruneCap re-pinned again 2026-12-30, plus 2%, for the budget of constants (Store.CONSTANT_BUDGET): the over database's
+-- second pass now has sightings to trim, so it sorts its 2,136 hours, which it had no need to while the people cap alone
+-- brought it under 150,000 (341,432 to 407,032 bytes). prune kept its ceiling (175,864 to 176,504). No slice is longer.
 -- insightsRead re-pinned with them: the tally asks `date` once per quarter hour the history holds (8,544 over 89 days,
 -- 2,784 over 29), so 5,760 more calls and their tables: 9,809 calls and 33,490,588 bytes, pinned as before.
 -- burstNew, burstDeduped and burstOne re-pinned 2026-12-26 (the UX redesign's X1): each nameplate now reads
@@ -120,7 +124,7 @@ P.CEILINGS = {
     guildsRepaint  = { bytes = 1000, api = 1 },
     guildsNoGuild  = { bytes = 30200000, api = 284, steps = 75 },
     prune          = { bytes = 179400, api = 3, steps = 70 },
-    pruneCap       = { bytes = 348300, api = 3, steps = 350 },
+    pruneCap       = { bytes = 415200, api = 3, steps = 350 },
     load           = { bytes = 6612800 },   -- 6 KB more with the defaults, the event and the guild look of who is kept (modules/StoreKeep.lua)
 }
 
@@ -331,6 +335,10 @@ local function prune150k(ctx)
     ctx.check("prune_160k_global_cap: the global cap holds", s.sightings <= NS.Store.GLOBAL_CAP)
     -- 32,000 people over the people cap (BetterWho#3): the least recently met go in the same second phase
     ctx.check("prune_160k_global_cap: the people cap holds", s.people <= NS.Store.PEOPLE_CAP, tostring(s.people))
+    -- what the file takes, the kept sightings and four constants a person: red under the two caps alone (269,000)
+    local takes = s.sightings + 4 * s.people
+    ctx.check("prune_160k_global_cap: the budget of constants holds", takes <= NS.Store.CONSTANT_BUDGET
+        and takes > NS.Store.CONSTANT_BUDGET - 10000, tostring(takes))
     NS.Store.Attach(before)
 end
 

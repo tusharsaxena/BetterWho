@@ -114,7 +114,8 @@
 - The retention is account-wide, like the history it prunes (the owner's ruling of 2026-12-25; it began in the
   profile, where the profile with the shortest value decided every prune). Its rows write `global.retention`,
   a profile reset or copy leaves them alone, and schema step 3 lifted the old profile values (the longest wins).
-- The global cap and the people cap are not settings: they come from the perf scenarios (below; docs/performance.md).
+- The global cap and the people cap are not settings: they come from the perf scenarios (below; docs/performance.md). Nor is the
+  budget of constants, which lowers both when the history would outgrow its file: past it the history would not load at all.
 
 ## Fixed by design
 
@@ -122,6 +123,7 @@
 |---|---|---|---|---|---|
 | The history's people cap | `modules/Store.lua` `Store.PEOPLE_CAP` | 30,000 people | The person-summary count the perf scenarios measure (BetterWho#3), so the roster, the people walk and the Guilds tally stay inside the budgets; whoever is kept stays over it | A perf scenario measures a larger safe count, or a player asks for a smaller one | 2026-12-25, BetterWho#3 (builder's call) |
 | The history's global cap | `modules/Store.lua` `Store.GLOBAL_CAP` | 150,000 sightings | Set from the perf scenarios (spec §6.5, BW-PERF), so the database loads, prunes and renders inside the budgets; a higher player value would break them | BW-PERF measures a different safe cap, or a player asks for a smaller one | 2026-12-25, BW-SETTINGS (builder's call); kept by BW-PERF from the 150k scenarios, 2026-12-25 |
+| The history's budget of constants | `modules/Store.lua` `Store.CONSTANT_BUDGET`, `Store.SIGHTINGS_FLOOR` | 200,000 constants, 10,000 sightings always left | Lua 5.1 loads no file with more than 262,143 ([schema.md](schema.md)); the rest is for the settings and for what a session adds | The client's Lua loses the limit, or the history is stored in fewer constants | 2026-12-30 (builder's call) |
 | The prune's pace | `modules/Capture.lua` `PRUNE_DELAY`, `PRUNE_MS`, `PRUNE_STEP` | 10 seconds after login, 4 ms a slice, a slice a frame | A frame-budget value with no player meaning | The perf budgets change | 2026-12-25, BW-SETTINGS |
 | The server's rows per `/who` reply | `modules/WhoRunner.lua` `Runner.CAP` | 50 | A client limit (P-WHO3) | The server changes its cap | 2026-12-25, BW-SETTINGS |
 | The wait between two `/who` | `modules/WhoRunner.lua` `Runner.GAP` | 5 seconds | A server limit, measured in game: a `/who` 1 second after the last gets no reply, one 5 seconds after does ([forever-quirks.md](forever-quirks.md)) | The exact limit is measured (P-WHO10) | 2026-12-27, feedback round 4 |

@@ -314,14 +314,14 @@ local function askShorten(ask)
 end
 
 askKeepLess = function(ask)
-    NS.StoreKeep.CountLost(limitName(ask.path), function(n, capped)
+    NS.StoreKeep.CountLost(limitName(ask.path), function(n, capped, limit)
         if asks[ask.path] ~= ask then return end
         if n == 0 then return PR.AcceptShorten(ask) end
         local label = retentionLabel(ask.path)
         show(ask, "BETTERWHO_KEEP_LESS", ask.value == false and L["Turn off %s?"]:format(label)
             or L["Change %s to %s?"]:format(label, tostring(ask.value)),
             capped > 0 and L["%s, %s of them because more than %s people are stored"]:format(thousands(n), thousands(capped),
-                thousands(NS.Store.PEOPLE_CAP)) or thousands(n))
+                thousands(limit)) or thousands(n))
     end)
 end
 

@@ -48,6 +48,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_statistics` | a figure's text into a number, the packed store and what drops it, the summary, the professions, the PvE rows, the sections and the boss kills by kind and level, the window's own sections with none, 0 and not known, each client's list |
 | `test_talents` | each talent's rank and the shared layout: the read in steps, a new build, a secret, what is drawn, Retail's hero trees, the game's own talent window |
 | `test_storekeep` | who is never deleted: each rule and its minimum, the caps, the *Always keep* mark, Purge with and without its box, every reason in order, the characters' guilds, the counts |
+| `test_storebudget` | the history always fits its file: one too big for a Lua chunk is trimmed until it loads, the estimate against the constants really there, sightings before people, nobody kept dropped, the count before a rule is turned off |
 | `test_storeclean` | the capital clean-up: what goes and what stays, the summary behind it, the steps, combat, the refusals |
 | `test_storesides` | the one-time clean-up of the other faction's players: who goes, alts of either side, once a character, combat |
 | `test_everytip` | every figure, line, heading's note and age on both cards and in the statistics, talents and gear windows has a tooltip, over test mode's people |

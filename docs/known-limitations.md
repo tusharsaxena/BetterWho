@@ -107,6 +107,9 @@ spill rule).
 - The capital clean-up goes by the zone name each sighting kept. A person whose older sightings the prune
   already dropped, and who has only capital nameplates left, goes with them unless a rating, a note, a tag of your own, a group with
   you, any contact, an inspect, a contacted mark or a rule of *Never delete* keeps them. What is removed cannot be brought back.
+- The history has to fit a file the game can load, so a very full one keeps fewer sightings than *Keep sightings for* says, the
+  oldest going first, and past that fewer players. Players who are kept are never dropped for it: with *Inspected* on
+  and about 7,200 of them inspected by hand, a clean-up leaves nobody who is not kept. The numbers are in [schema.md](schema.md), *The budget of constants*.
 - Groups with you are recorded whatever the sighting exclusions say (capitals, the never-record
   list, *Record in the open world*): those gate sightings, not groups (builder's call, BW-GROUPS). Contacts follow the
   never-record list alone, by the zone you stand in: a whisper that reaches you there is not kept, wherever the other

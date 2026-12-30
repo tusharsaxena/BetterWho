@@ -55,6 +55,12 @@ local _, NS = ...
 -- The GUID is stored on the person and indexed, so a name-only /who result and a GUID-bearing unit
 -- with the same name are one person. ASCII and the Latin-1 letters (U+00C0..U+00FE) fold.
 --
+-- THE BUDGET. BetterWhoDB is one file, which the client loads as one Lua chunk, and Lua 5.1 lets a chunk hold
+-- 262,143 different constants (every string and number written in it). A file with more does not load ("constant
+-- table overflow"): the addon would start empty and write that over the history at logout. PEOPLE_CAP and
+-- GLOBAL_CAP together pass it, so the prune adds up about how many constants the people it leaves take (weigh)
+-- and trims the sightings, then the people, to CONSTANT_BUDGET. People who are kept stay whatever they weigh.
+--
 -- THE ENCODING (docs/schema.md): a sighting is one string, "t,zone,sub,level,guild,src,by", each
 -- number base 36, zone/sub/guild/by ids into `intern`. An empty field is unknown; guild "0" is
 -- guildless. Race, class and sex live on the person (spec §6.1). No coordinates, ever.
@@ -75,6 +81,12 @@ Store.GLOBAL_CAP = 150000
 -- count too, the people last with the player longest ago going first, never one who is kept
 -- (modules/StoreKeep.lua).
 Store.PEOPLE_CAP = 30000
+-- The constants the history may take in its file (THE BUDGET), by the weights below. What is left of Lua's
+-- 262,143 is for the rest of the file (settings, talent layouts, searches: about 2,000; a perf capture) and for
+-- what a session adds until the next login's prune: a new player with one sighting is 5, so about 12,000 of them.
+Store.CONSTANT_BUDGET = 200000
+-- The sightings the budget always leaves; past that the people make room, never one who is kept.
+Store.SIGHTINGS_FLOOR = 10000
 -- A walk's step (modules/StoreWalk.lua) takes this many people at most, inside its time budget.
 Store.CHUNK_PEOPLE = 400
 -- A StatsWalker step sizes this many intern entries at most.
@@ -1060,9 +1072,47 @@ local function pruneAway(r, key)
     dropPerson(r, key)
 end
 
+-- About how many constants the person `p` takes in the file (THE BUDGET), a high guess for most: the key, the GUID
+-- and the first and last seen; an inspect's links, ranks, loadout and time; the statistics and theirs. What people
+-- share (a zone, a class, a level) is not counted, and a guild's name counts once, in `intern`. The prune asks this of
+-- everyone, so it reads no table most people have: the level and guild stamps of those who leveled alone.
+local WEIGHT = { person = 4, inspect = 20, stats = 2, group = 3 }
+local NONE = {}
+
+local function weigh(p)
+    local n = WEIGHT.person
+    if p.level ~= p.firstLevel then   -- the first stamp of each is the first seen
+        n = n + math.max(0, #(p.levels or NONE) + #(p.guilds or NONE) - 2)
+    end
+    if p.groups then n = n + WEIGHT.group * #p.groups end
+    if p.contacts then n = n + #p.contacts end
+    if p.tags then n = n + #p.tags end
+    if p.note ~= nil then n = n + 1 end
+    if p.inspect ~= nil then n = n + WEIGHT.inspect end
+    if p.stats ~= nil then n = n + WEIGHT.stats end
+    return n
+end
+Store.__parts.weigh = weigh
+
+-- Count one of the people a prune leaves in `m` (the pass, or modules/StoreKeep.lua's count): how many and their
+-- `weight`; of those the people cap may drop the same (`loose`, `looseWeight`) and how many by the day last met
+-- (`phist`); and the times of the nearby inspects their cap may drop.
+local function tally(m, p, active, kept)
+    local w = weigh(p)
+    m.people, m.weight = m.people + 1, m.weight + w
+    if not kept then
+        local d = math.floor(active / DAY)
+        m.phist[d], m.loose, m.looseWeight = (m.phist[d] or 0) + 1, m.loose + 1, m.looseWeight + w
+    end
+    if nearbyOnly(p, kept) then
+        local at = p.inspect.t or 0
+        m.nearby, m.nhist[at] = m.nearby + 1, (m.nhist[at] or 0) + 1
+    end
+end
+Store.__parts.tally = tally
+
 -- Phase 1, per key: the sightings window, the per-person cap, the stale people; builds the hour
--- histogram the global cap reads, the day histogram of the people the people cap may drop, and the
--- times of the nearby inspects their cap may drop.
+-- histogram the global cap reads and the tally of the people left.
 local function pruneOne(r, st, key)
     local p, list = r.people[key], r.sightings[key]
     if p then
@@ -1072,15 +1122,7 @@ local function pruneOne(r, st, key)
             st.removed = true
             return
         end
-        st.people = st.people + 1
-        if not kept then
-            local d = math.floor(active / DAY)
-            st.phist[d] = (st.phist[d] or 0) + 1
-        end
-        if nearbyOnly(p, kept) then
-            local at = p.inspect.t or 0
-            st.nearby, st.nhist[at] = st.nearby + 1, (st.nhist[at] or 0) + 1
-        end
+        tally(st, p, active, kept)
     end
     if list then
         local before = #list
@@ -1103,7 +1145,38 @@ local function cutoffOf(hist, over, unit)
     end
     return math.huge
 end
-Store.__parts.cutoffOf = cutoffOf   -- modules/StoreKeep.lua's count goes by it
+
+-- The budget left for people and sightings once the interned names have theirs.
+local function budget(r)
+    local i = r.intern
+    return Store.CONSTANT_BUDGET - #i.zones - #i.guilds - #i.chars
+end
+
+-- What the people of the tally `m` weigh once the cap on nearby inspects has run.
+local function peopleWeight(m)
+    return m.weight - math.max(0, m.nearby - Store.NEARBY_CAP) * WEIGHT.inspect
+end
+
+-- How far the people of `m` are over: by count, and by weight with SIGHTINGS_FLOOR left to the sightings.
+local function peopleOver(r, m)
+    return m.people - Store.PEOPLE_CAP, peopleWeight(m) - (budget(r) - Store.SIGHTINGS_FLOOR)
+end
+
+-- The time before which the people cap takes whoever is not kept, nil with no one too many, and whether it is their
+-- weight that is over. modules/StoreKeep.lua's count reads it too, so a question says what the prune does.
+local function peopleCut(r, m)
+    local many, heavy = peopleOver(r, m)
+    -- by weight, as many as weigh that much on the average: a second table by the day would cost every pass
+    if heavy > 0 and m.loose > 0 then many = math.max(many, math.ceil(heavy * m.loose / m.looseWeight)) end
+    if many <= 0 then return nil end
+    return cutoffOf(m.phist, many, DAY), heavy > 0
+end
+Store.__parts.peopleCut = peopleCut
+
+-- The sightings this pass leaves: GLOBAL_CAP, or what the people leave of the budget when that is less.
+local function sightingsCap(st)
+    return math.min(Store.GLOBAL_CAP, math.max(Store.SIGHTINGS_FLOOR, budget(st.root) - peopleWeight(st)))
+end
 
 local function startPrune(r, now)
     local _, sightDays, peopleDays, perPerson = config()
@@ -1112,7 +1185,7 @@ local function startPrune(r, now)
     return {
         root = r, keys = keys, n = n, pos = 1, phase = 1, total = 0, hist = {}, perPerson = perPerson, now = now,
         sightCutoff = now - sightDays * DAY, peopleCutoff = now - peopleDays * DAY, people = 0, phist = {},
-        nearby = 0, nhist = {},
+        nearby = 0, nhist = {}, weight = 0, loose = 0, looseWeight = 0,
     }
 end
 
@@ -1124,18 +1197,24 @@ function Store.__parts.peopleCutoff(now) return now - select(3, config()) * DAY 
 
 -- Phase 2, per key: the people cap (a person last with the player before its cutoff goes, never one who is
 -- kept), then the nearby inspects' cap (the inspect goes, the person stays), then the global
--- cap's cutoff on what is left.
+-- cap's cutoff on what is left. The tally follows, so the pass knows what it ended with (tellOver).
 local function capOne(r, st, key)
     local p = r.people[key]
     local kept = p ~= nil and Store.__parts.kept(p, pruneRules)
     if st.peopleCap and p and not kept and lastActive(p, st.now) < st.peopleCap then
+        st.weight, st.total = st.weight - weigh(p), st.total - #(r.sightings[key] or NONE)
         pruneAway(r, key)
         return
     end
-    if st.nearbyCap and nearbyOnly(p, kept) and (p.inspect.t or 0) < st.nearbyCap then p.inspect, p.stats = nil, nil end
+    if st.nearbyCap and nearbyOnly(p, kept) and (p.inspect.t or 0) < st.nearbyCap then
+        st.weight = st.weight - weigh(p)
+        p.inspect, p.stats = nil, nil
+        st.weight = st.weight + weigh(p)
+    end
     local list = st.capCutoff and r.sightings[key]
     if list then
-        wentSightings = wentSightings + #list - trim(list, st.capCutoff, st.perPerson)
+        local went = #list - trim(list, st.capCutoff, st.perPerson)
+        wentSightings, st.total = wentSightings + went, st.total - went
         if #list == 0 then dropList(r, key) end
     end
 end
@@ -1175,16 +1254,30 @@ local function startCaps(st)
     -- cap's cutoff, so with both over, this pass drops people and the next pass (Store.Prune starts it
     -- at once) measures the sightings again. That second pass applies both, so people who are kept
     -- past the people cap never restart it again.
-    if st.people > Store.PEOPLE_CAP then
-        st.peopleCap = cutoffOf(st.phist, st.people - Store.PEOPLE_CAP, DAY)
-    end
+    st.peopleCap = (peopleCut(st.root, st))
     if st.nearby > Store.NEARBY_CAP then st.nearbyCap = cutoffOf(st.nhist, st.nearby - Store.NEARBY_CAP, 1) end
-    if st.total <= Store.GLOBAL_CAP then return end
+    local over = st.total - sightingsCap(st)
+    if over <= 0 then return end
     if st.peopleCap and not st.second then
         st.again = true
     else
-        st.capCutoff = cutoffOf(st.hist, st.total - Store.GLOBAL_CAP, 3600)
+        st.capCutoff = cutoffOf(st.hist, over, 3600)
     end
+end
+
+-- Whether what phase 1 left is over any cap.
+local function overCaps(st)
+    if st.total > sightingsCap(st) or st.nearby > Store.NEARBY_CAP then return true end
+    local many, heavy = peopleOver(st.root, st)
+    return many > 0 or heavy > 0
+end
+
+-- The one line of a prune that ended over the budget: the people it may not drop take more than all of it.
+local function tellOver(st)
+    local takes, most = st.weight + st.total, budget(st.root)
+    if takes <= most then return end
+    NS.Debug("Store", "prune over budget: about %s constants of %s, %s of them for the people left", takes, most,
+        st.weight)
 end
 
 -- One bounded slice of the running pass; answers true when the pass has finished.
@@ -1194,11 +1287,12 @@ local function pruneSlice(st, budgetMs, start)
         local key = st.keys[st.pos]
         st.pos = st.pos + 1
         if st.phase == 1 then pruneOne(r, st, key) else capOne(r, st, key) end
-        if st.pos % 32 == 0 and clock() - start >= budgetMs then return false end
+        -- every eighth key: a pass's first people are the dearest, nothing having touched their memory yet
+        if st.pos % 8 == 0 and clock() - start >= budgetMs then return false end
     end
-    if st.phase == 1 and (st.total > Store.GLOBAL_CAP or st.people > Store.PEOPLE_CAP
-        or st.nearby > Store.NEARBY_CAP) then
-        startCaps(st)
+    if st.phase == 1 and overCaps(st) then
+        -- the cutoffs sort every hour of the window: a slice of their own, not the end of a full one
+        if st.counted then startCaps(st) else st.counted = true end
         return false
     end
     if st.phase < 3 and wantsCompact(r) then
@@ -1212,8 +1306,9 @@ end
 --- Prune for at most `budgetMs` (spec §6.5): sightings older than Keep sightings for, the per-person
 --- cap, people not seen for Keep people for (never one who is kept, modules/StoreKeep.lua), then the people cap
 --- (the least recently met first, whole days, never one who is kept), the nearby inspects past
---- NEARBY_CAP (the oldest first, the person kept) and the global cap, oldest first, then the roster compacted when a quarter of it is gone. Resumable: call once per
---- frame until it answers true. A pass walks the roster as it was when the pass started (THE ROSTER),
+--- NEARBY_CAP (the oldest first, the person kept) and the global cap, oldest first, both caps lower when the
+--- history would outgrow its file (THE BUDGET), then the roster compacted when a quarter of it is gone. Resumable:
+--- call once per frame until it answers true. A pass walks the roster as it was when the pass started (THE ROSTER),
 --- so records made between slices are safe (a person added mid-pass waits for the next).
 --- @param now number
 --- @param budgetMs number
@@ -1243,6 +1338,7 @@ function Store.Prune(now, budgetMs)
     local ro = roster(r)
     NS.DebugChanged("Store.prune", "Store", "prune over: %s people and %s sightings removed, %s people left", wentPeople,
         wentSightings, ro.n - ro.dead)
+    tellOver(st)
     if st.removed then changed(nil) end
     return true
 end

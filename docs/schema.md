@@ -258,6 +258,29 @@ recently met first, whole days, never one who is kept; BetterWho#3) and the glob
 [performance.md](performance.md)), dropping whole hours, oldest first, until the total fits (with both
 caps over, a pass drops people and the next trims sightings), then the roster's compaction when a quarter of it is gone.
 
+**The budget of constants.** The client loads `BetterWhoDB` as one Lua chunk, and Lua 5.1 lets a chunk hold 262,143
+different constants (each different string or number in the file counts once). A bigger file does not load: the addon would
+start empty and write that over the history at logout. The two caps together would pass it (about 270,000), so the prune
+also keeps the history to `NS.Store.CONSTANT_BUDGET`, 200,000, by an estimate it adds up as it goes:
+
+| What | Constants, by the estimate | Measured on the owner's history (2026-12-30) |
+|---|---|---|
+| A sighting | 1 | 0.95 |
+| A person | 4 (key, GUID, first and last seen) | 3.1 |
+| Their inspect | 20 more | 11.9 |
+| Their statistics | 2 more | 1.9 |
+| A group, a contact, a tag, a note | 3, 1, 1, 1 | |
+| A level or guild stamp of someone who leveled | 1 | |
+| A name in `intern` | 1 | 1 |
+
+The sightings go first: what the people leave of the budget is this pass's cap on them, when that is under
+`GLOBAL_CAP`, and never under `NS.Store.SIGHTINGS_FLOOR` (10,000). Only when the people alone leave less than that does the
+people cap come down the same way, the least recently met first. The estimate is higher than the file for most
+histories (23,800 for the owner's 17,800). Someone who is kept is never dropped for it, so with
+about 7,200 people inspected by hand and kept, nobody else stays past a prune, and the prune ends over its budget
+with a line in the debug log. The file itself fails to load only at about 10,000 of them if no two shared an item link,
+or about 15,000 with the sharing measured above. Unkeeping, forgetting or purging is then the player's choice.
+
 **Who is kept** (`NS.StoreKeep`). Two questions. What *Purge all history* leaves is the player's own words: a rating, a
 note, a tag they typed, the *Always keep* mark. The prune, the people cap, the cap on nearby inspects and the capital
 clean-up pass over those and everyone a rule of `retention.keep` keeps: grouped with the player at least
