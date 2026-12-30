@@ -548,7 +548,7 @@ from that tally and the members' live summaries once a paint asks, a step a fram
 so a filter or a contacted mark repaints without a new tally; each `NS.MSG.PERSON_UPDATED` marks the
 tally stale and, while the tab is on show, times one re-read two seconds on. Whisper and Guild invite
 write the person's contacted mark through `NS.Store.MarkContacted`; Whisper hands the chat box the
-recruit message (`profile.recruit.message`) and sends nothing. **/who all of <guild> ›** hands the Search
+recruit message (`profile.recruit.message`) and sends nothing. **/who all of <guild>** hands the Search
 tab a `g-"<guild>"` search (`NS.SearchTab.Submit`, the `/who` runner; one's own guild comes from the guild list). Leaving the tab drops the selected
 guild.
 

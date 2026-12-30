@@ -840,6 +840,10 @@ test("guilds: every control says what it does, and a row what its cells hold", f
         GT.Select("RUNT")
         d = openTab()
         tip(d.detail.who, "/who all of")
+        -- red under: an arrow typed into the words
+        assertEqual(d.detail.who.text:GetText(), "/who all of RUNT")
+        assertEqual(d.detail.who.mark:GetTexture(), NS.Icon("chevron-right"))
+        assertEqual((d.detail.who.mark:GetPoint(1)), "RIGHT")
         assertEqual(d.detail.who:GetBackdropColor(), (NS.Skin.Color("btnPrimary.bg")), "the detail's next step")
         heads(d.detail.header, "the members")
         for id, line in pairs(d.detail.kvRows) do tip(line, id) end
@@ -848,6 +852,9 @@ test("guilds: every control says what it does, and a row what its cells hold", f
         GT.Select("")
         d = openTab()
         v = d.pane.recruitView
+        assertEqual(v.back.text:GetText(), "Guilds")
+        assertEqual(v.back.mark:GetTexture(), NS.Icon("chevron-left"))
+        assertEqual((v.back.mark:GetPoint(1)), "LEFT")
         for _, k in ipairs({ "back", "box", "level", "class", "seen", "contacted" }) do tip(v[k], k, "chrome") end
         heads(v.header, "the recruits")
         assertEqual(tip(d.rows[1], "a recruit"):find("Your rating", 1, true), nil, "not rated")

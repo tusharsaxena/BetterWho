@@ -612,12 +612,13 @@ Total.
 - slash_bw_claim_taken: with BigWigs holding /bw, /bw is left alone and /bwho is registered
 - slash: the /bw check reads the client's hash cache and any alias case
 
-### test_ui.lua (13)
+### test_ui.lua (14)
 
 - tip_hover: Attach shows the title and the text on hover, reads a function each time, and hides its own
 - tip_placement: a chrome control's tooltip is asked above it, a body one's beside the window
 - ui_button_tone: Continue and Stop are a see-through wash with a colored edge and a readable label, on every skin
 - ui_button_icon: an icon button shows its icon, smaller than the button
+- ui_button_mark: an arrow beside a button's words is a catalog icon in the label's own color, on every skin
 - ui_button_primary: the next step wears the skin's own primary button
 - ui_checkbox: a box and a label with no backdrop, painted by SetChecked and clicked anywhere
 - ui_list_row: the picked row has a black ground and an accent outline, and a pooled row loses them
@@ -1677,7 +1678,7 @@ Total.
 | test_hooks.lua | 10 |
 | test_api.lua | 4 |
 | test_slash.lua | 10 |
-| test_ui.lua | 13 |
+| test_ui.lua | 14 |
 | test_window.lua | 22 |
 | test_mainwindow.lua | 21 |
 | test_searchbuilder.lua | 19 |
@@ -1732,4 +1733,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1370** |
+| **Total** | **1371** |

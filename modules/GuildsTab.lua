@@ -2,11 +2,11 @@ local addonName, NS = ...
 -- modules/GuildsTab.lua — NS.GuildsTab, the window's Guilds tab (BW-GUILDS, spec §8; approved in
 -- inputs/mockups/guilds-saved.html). The left pane has two views. THE GUILD LIST: a name filter, the Seen
 -- window, and every guild seen (Guild, Seen, the level-cap count, Active 7 d, Grouped, Usual zone, Last
--- seen; a header click sorts), with No guild on top. THE RECRUITING VIEW (No guild's row opens it, "‹ Guilds" goes back):
+-- seen; a header click sorts), with No guild on top. THE RECRUITING VIEW (No guild's row opens it, the Guilds button goes back):
 -- Level, Class (several at once), Seen and Contacted menus and a name search over the unguilded players
 -- (Name, Lvl, Class, Seen ×, Last seen, Where, Last guild, Your note), each row with Whisper and, when
 -- the player's rank may invite, Guild invite. The right pane is the selected guild's detail (members
--- seen, first seen, /who all of <guild> ›, class mix, levels, usual zones, online-most hours, joined and
+-- seen, first seen, /who all of <guild>, class mix, levels, usual zones, online-most hours, joined and
 -- left, the members seen); a member's row, like a recruit's, opens that person's card. With no guild
 -- selected it is the pick text alone: every part of the detail hangs from one frame, `host.body`, shown
 -- only with a detail to draw. LEAVING THE TAB drops the selection, and with it the recruiting view (No
@@ -33,7 +33,7 @@ local addonName, NS = ...
 -- the stock recruiting view hides contacted players. Only the recruit message is saved
 -- (`profile.recruit.message`, modules/Guilds.lua).
 --
--- /who all of <guild> › opens the Search tab and starts the guild search there (NS.SearchTab.Submit,
+-- /who all of <guild> opens the Search tab and starts the guild search there (NS.SearchTab.Submit,
 -- which splits past the cap like any search) straight from the click: a /who must come from a hardware
 -- event (P-WHO1). The query goes out BEFORE the tab switch: on WoW Forever a SendWho sent after the
 -- clicked button was hidden is blocked.
@@ -413,9 +413,9 @@ local function text(parent, template, token)
     return fs
 end
 
--- A bar's button: its tooltip `tip` opens above it.
-local function barButton(parent, width, label, onClick, tip)
-    return NS.UI.Button(parent, width, label, onClick, { height = GT.BAR_H - 2, tip = tip, tipPlace = "chrome" })
+-- A bar's button: its tooltip `tip` opens above it, `mark` an icon before its words.
+local function barButton(parent, width, label, onClick, tip, mark)
+    return NS.UI.Button(parent, width, label, onClick, { height = GT.BAR_H - 2, tip = tip, tipPlace = "chrome", mark = mark })
 end
 
 local function searchBox(parent, hint, onChange, tip)
@@ -868,7 +868,7 @@ local function buildRecruitBars(v)
     top:SetPoint("TOPLEFT", v, "TOPLEFT", 0, 0)
     top:SetPoint("TOPRIGHT", v, "TOPRIGHT", 0, 0)
     top:SetHeight(GT.BAR_H)
-    v.back = barButton(top, 74, L["‹ Guilds"], function() GT.Back() end, L["Go back to the guild list."])
+    v.back = barButton(top, 74, L["Guilds"], function() GT.Back() end, L["Go back to the guild list."], "chevron-left")
     v.back:SetPoint("LEFT", top, "LEFT", 0, 0)
     v.box = searchBox(top, L["Search names..."], function(t) GT.SetRecruitFilter("text", t or "") end,
         L["Only list players with this in their name."])
@@ -1088,7 +1088,7 @@ function GT.BuildDetail(host)
     host.sub:SetPoint("RIGHT", body, "RIGHT", -PAD, 0)
     host.who = NS.UI.Button(body, 240, "", function()
         if state.selected then GT.WhoAllOf(state.selected) end
-    end, { primary = true, tipTitle = function(b) return b.text:GetText() end,
+    end, { primary = true, mark = "chevron-right", markSide = "RIGHT", tipTitle = function(b) return b.text:GetText() end,
         tip = L["Search for every member online now, on the Search tab."] })
     host.who:SetPoint("TOPLEFT", host.sub, "BOTTOMLEFT", 0, -6)
     local mix = sectionTitle(body, L["Class mix"], host.who, -8)
@@ -1184,7 +1184,7 @@ local function paintDetail(host, d)
     host.title:SetText(d.noGuild and d.name or L["<%s>"]:format(d.name))
     host.sub:SetText(subLine(d))
     host.who:SetShown(not d.noGuild)
-    host.who.text:SetText(L["/who all of %s ›"]:format(d.name))
+    host.who.text:SetText(L["/who all of %s"]:format(d.name))
     paintMix(host, d.classes, d.seen)
     host.kv.levels:SetText(NS.Guilds.LevelText(d.levels))
     host.kv.zones:SetText(zonesText(d.zones) or "")

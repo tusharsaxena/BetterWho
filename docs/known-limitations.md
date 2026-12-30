@@ -401,7 +401,7 @@ spill rule).
   the chat box as a whisper to the player's whole name with the recruit message typed in
   (`recruit.message`, `{name}` substituted; `NS.Compat.OpenWhisper`) and never sends; Guild invite shows
   only when `CanGuildInvite` says yes (probe P-GUILD); either marks the person contacted with the date.
-  The message is the Recruit page's row. **/who all of <guild> ›** opens
+  The message is the Recruit page's row. **/who all of <guild>** opens
   the Search tab and starts the guild search there from the click (split past the cap like any search).
   Everything but the message is session-only. The guild list is read a step at a time after the tally
   lands (`NS.Guilds.NewList`, BW-PERF), and so are the recruiting view and a guild's detail

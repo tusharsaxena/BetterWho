@@ -21,7 +21,7 @@ theme, and a retired number is never reused.
 | CARD-1..73 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window, what was not scanned and what is empty, the bar with Rescan |
 | HIST-1..21 | History tab | WoW Forever | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..15 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
-| GLD-1..10 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
+| GLD-1..11 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of, the arrows on two buttons |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..6 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names |
@@ -1313,7 +1313,7 @@ theme, and a retired number is never reused.
 **GLD-3.**
 
 - **Client:** WoW Forever
-- **Do:** On a guild's detail, press **/who all of <Guild> ›**. On a large guild, press Continue until it ends.
+- **Do:** On a guild's detail, press **/who all of <Guild>**. On a large guild, press Continue until it ends.
 - **Expect:** The window switches to Search with `g-"<Guild>"` in the box and the search running; past 50 it
   splits like any search (Continue, the progress line). Nothing is sent without the click. On both clients, no
   `ADDON_ACTION_BLOCKED` error for `SendWho()` (owner report 2026-12-25, on Forever).
@@ -1323,11 +1323,11 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Click No guild. Try each menu: Level, Class (tick two classes, then Any), Seen, Contacted; type part of
-  a name. Press "‹ Guilds".
+  a name. Press **Guilds**, beside the search box.
 - **Expect:** The recruiting view lists the unguilded players (Name, Lvl, Class, Seen ×, Last seen, Where, Last
   guild such as "Hordemar (left 3 d ago)" or "never guilded", Your note), most recently seen first, with the
   footer "n of N unguilded players match". Each menu narrows the list; the Class menu stays open while you
-  tick and its label names the classes. The right pane shows No guild's figures. "‹ Guilds" goes back to the
+  tick and its label names the classes. The right pane shows No guild's figures. **Guilds** goes back to the
   list.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
@@ -1377,9 +1377,16 @@ theme, and a retired number is never reused.
 **GLD-10.**
 
 - **Client:** WoW Forever
-- **Do:** On the Guilds tab pick your own guild and press **/who all of <Guild> ›**.
+- **Do:** On the Guilds tab pick your own guild and press **/who all of <Guild>**.
 - **Expect:** The Search tab opens and shows everyone online in your guild at once, with no Continue. No `ADDON_ACTION_BLOCKED` error.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**GLD-11.**
+
+- **Client:** WoW Forever
+- **Do:** Click No guild and look at the **Guilds** button beside the search box. Press it, pick a guild and look at **/who all of <Guild>**. Rest the mouse on each button. Then do the same in another skin.
+- **Expect:** **Guilds** has an arrow pointing left before the word, **/who all of <Guild>** one pointing right at its right edge. Each arrow is an icon in the color of the words, under the mouse too, and covers none of them. Both buttons are as large as before.
+- **Result:**
 
 ## Saved searches
 

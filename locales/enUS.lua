@@ -178,7 +178,7 @@ L["+%d new"] = true
 L["+%d new: %s"] = true
 L["+%d over you"] = true
 L["/who"] = true
-L["/who all of %s ›"] = true
+L["/who all of %s"] = true
 L["0 can also mean that the game did not show this figure."] = true
 L["0 can also mean that the game did not show this player's kills."] = true
 L["1 base assaulted"] = true
@@ -1378,7 +1378,6 @@ L["the same"] = true
 L["whispered"] = true
 L["you have met %d"] = true
 L["“%s”"] = true
-L["‹ Guilds"] = true
 
 -- The metatable answers the key itself; `true` above only documents the key. Replace each `true`
 -- with the key so a lookup never answers a boolean.
