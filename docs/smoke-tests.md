@@ -37,7 +37,7 @@ theme, and a retired number is never reused.
 | INSPECT-1..35 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | WoW Forever | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
 | POPUP-1..19 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, every block in its place before an inspect, the header that stays |
-| HOOKS-1..8 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation |
+| HOOKS-1..9 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation, the card opened by another addon |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
 | DIAG-1..12 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
@@ -2940,6 +2940,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Right-click your own frame and pick **Better Who**. Then target yourself, right-click the target frame and pick it again. Afterwards use *Set Focus* and *Target Marker Icon* from the same menu. Last, untick Hooks > *Show Better Who on unit menus* and right-click your frame.
 - **Expect:** The menu ends with a divider and **Better Who**, as on any other player. It opens your own card with your gear and talents. The game's own entries still work with no blocked-action message. With the setting off the entry is gone.
+- **Result:**
+
+**HOOKS-9.**
+
+- **Client:** WoW Forever
+- **Do:** Type `/run print(BetterWho.API.v1.OpenCard("Name"))` with the name of a player you have met, then one nobody has. Disable Better Who (`/bwho disable`) and type the first again. Enable it. With Ka0s Chat Sorter loaded, press *Better Who* on one of its ads.
+- **Expect:** The first two print `true` and open the full card, the second saying the player was never seen. Disabled, it prints `false` and nothing opens. The ad's button opens the card of the player who wrote it.
 - **Result:**
 
 ## Tooltips

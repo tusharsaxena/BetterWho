@@ -383,6 +383,9 @@ test mode, or stops a running simulation, before the popup opens (`Hooks.Open`; 
 2026-12-26). On a unit, the menu entry and the *Look up your target* key (`Hooks.LookUpTarget`) also record a
 sighting (`NS.Capture.FromUnit`). On yourself, the menu entry and the key open your own card and read you again (`NS.Self.Rescan`).
 
+Another addon has a way in too: `BetterWho.API.v1.OpenCard(name)` (`modules/API.lua`) goes through `Hooks.Open`, with no
+`/who` and no sighting ([ARCHITECTURE.md](ARCHITECTURE.md#public-api)).
+
 ## The prune
 
 Every stand-up (login included) arms `NS.Capture.SchedulePrune`: ten seconds later

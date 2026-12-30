@@ -55,7 +55,7 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   (`modules/CardView.lua`) and the sections they share (`modules/CardSections.lua`), what of a player was read (`modules/ScanState.lua`) and
   the bar that says so (`modules/ScanBar.lua`), the window card
   (`modules/Card.lua`), the full card (`modules/Popup.lua`), its ways in (`modules/Hooks.lua`:
-  shift-click, the player menus, Retail's applicants) and the windows a card's links open
+  shift-click, the player menus, Retail's applicants), the one for other addons (`modules/API.lua`) and the windows a card's links open
   (`modules/Modal.lua`; `Interactions.lua` and `Whereabouts.lua` over `ModalList.lua`, `GearWindow.lua` with `SlotRanks.lua`, `TalentWindow.lua`,
   `StatsWindow.lua`), or that the game opens (`modules/TalentLink.lua`).
 - **The other tabs:** History (`modules/HistoryTab.lua` over `modules/HistoryView.lua`), Insights
@@ -155,6 +155,29 @@ safe in combat is still to be seen in game (smoke UNITTIP-5). The card's and the
 social functions from Better Who's own buttons; whether `ChatFrameUtil.SendTell` (Whisper) leaves the
 chat edit box tainted is still to be read in source. The reasoning, with the Blizzard source each step
 was checked against: [taint.md](taint.md).
+
+## Public API
+
+`_G.BetterWho = { API = { v1 = … } }`, published at load by `modules/API.lua` (public-api) and nothing else. v1 is
+semver-stable: its functions keep their names, arguments and answers, and a breaking change is a `v2` beside it.
+Better Who's own code calls the modules, never this.
+
+| Function | Answers |
+|---|---|
+| `BetterWho.API.v1.OpenCard(name)` | Opens the full card (`modules/Popup.lua`) of the player `name`; `true` when it is open, else `false` |
+
+- **`name`** is the string a chat event's sender gives. `NS.Store.Key` reads it as the shift-click does: on WoW Forever
+  the whole name is the character's, and on a client with realms it may be `Name-Realm`, a bare name being of the
+  player's own realm.
+- **`true`** for a player never seen too: the card says so. Another player's card already open is replaced. No `/who`
+  is sent. Test mode or a running simulation ends first, as with every way in to a real player (`Hooks.Open`).
+- **`false`**, with nothing shown or printed: no string, a blank or secret one, a Battle.net token (`|K…|k`), before
+  its settings have loaded, and while Better Who is disabled or stood down. What to tell the player is the caller's to say.
+- A caller checks for the path before the call, since Better Who may be absent or older:
+  `local v1 = BetterWho and BetterWho.API and BetterWho.API.v1`. It is there from Better Who's load on.
+- It follows none of the Hooks page's switches: those are for the entries Better Who adds to the game's own chat and menus.
+
+Its one caller today is Ka0s Chat Sorter's *Better Who* button.
 
 ## Known Limitations
 
