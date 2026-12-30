@@ -34,7 +34,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `core/PerfSetup.lua` | LibKa0s-Perf-1.0: the `windowRender` and `unitTip` buckets, `/bwho perf` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/bwho diagnostics` |
 | `core/BetterWho.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
-| `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 10) |
+| `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 11) |
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
 | `defaults/Capitals.lua` | `NS.CAPITALS`, the capital cities per client (data, for *In capital cities*) |

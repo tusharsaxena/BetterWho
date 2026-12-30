@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1300%2F1300_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1305%2F1305_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![Better Who: A better /who that remembers everyone you meet](https://media.forgecdn.net/attachments/2516/5/betterwho-showcase-webp.webp)
 
@@ -181,7 +181,7 @@ addons and never sends anything over the addon channel.
   characters saw them. Never a map position.
 - The same player in the same zone within an hour counts once, unless they leveled or changed guild in
   between.
-- Sightings are kept for 30 days and a player's summary for a year after you last saw them, for up to
+- Sightings are kept for 90 days and a player's summary for a year after you last saw them, for up to
   30,000 players (past that, the ones you met longest ago go first). You can change both times on the
   Data page, and the change applies to every character. Anyone you gave stars, a note or a tag stays for good.
   Old entries are cleared a little at a time after you log in, so you won't feel it.

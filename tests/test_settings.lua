@@ -28,7 +28,7 @@ local TODAY = {
     ["hooks.who"] = true, ["hooks.whoFrame"] = true, ["hooks.shiftClick"] = true, ["hooks.chatMenu"] = true,
     ["hooks.unitMenu"] = true, ["hooks.applicant"] = true,
     ["recruit.message"] = "Hi {name}! My guild is recruiting. Would you like an invite?",
-    ["global.retention.sightingsDays"] = 30, ["global.retention.peopleDays"] = 365,
+    ["global.retention.sightingsDays"] = 90, ["global.retention.peopleDays"] = 365,
     ["global.retention.perPerson"] = 50,
     ["global.retention.keep.grouped"] = true, ["global.retention.keep.groupedMin"] = 1,
     ["global.retention.keep.contact"] = true, ["global.retention.keep.guild"] = false,
@@ -339,13 +339,13 @@ test("settings: a shorter retention asks first; No writes the old value back, Ye
     local realSchedule = NS.Capture.SchedulePrune
     NS.Capture.SchedulePrune = function() pruned = pruned + 1 end
     m.__popups = {}
-    NS.SetByPath("global.retention.sightingsDays", 60)
+    NS.SetByPath("global.retention.sightingsDays", 120)
     assertEqual(#m.__popups, 0, "a longer retention deletes nothing and asks nothing")
     NS.SetByPath("global.retention.sightingsDays", 7)
     assertEqual(m.__popups[1], "BETTERWHO_SHORTEN", "a shorter one asks")
     m.__answerPopup("BETTERWHO_SHORTEN", false)
     -- red under: a decline that keeps the refused value
-    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 60, "No puts the confirmed value back")
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 120, "No puts the confirmed value back")
     assertEqual(pruned, 0)
     NS.SetByPath("global.retention.sightingsDays", 7)
     m.__answerPopup("BETTERWHO_SHORTEN", true)
@@ -391,7 +391,7 @@ test("settings: the Data page's Defaults confirms before it shortens retention, 
     assertEqual(NS.GetSetting("global.retention.perPerson"), 500, "the accept refused in combat")
     m.InCombatLockdown = realCombat
     popup.OnAccept()
-    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 30, "Yes restores the defaults")
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 90, "Yes restores the defaults")
     assertEqual(NS.GetSetting("global.retention.perPerson"), 50)
     assertTrue(pruned >= 1, "and starts the prune")
     NS.Capture.SchedulePrune = realSchedule
@@ -399,12 +399,12 @@ end)
 
 test("settings: the retention is account-wide; a profile switch, reset or copy leaves it alone", function()
     local NS = T.enableAddon()
-    NS.SetByPath("global.retention.sightingsDays", 90)
+    NS.SetByPath("global.retention.sightingsDays", 45)
     NS.db:SetProfile("Other")
     -- red under: retention read from the profile
-    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 90, "a switch keeps it")
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 45, "a switch keeps it")
     NS.ResetProfileCounted(NS.db)
-    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 90, "Reset all settings keeps it")
+    assertEqual(NS.GetSetting("global.retention.sightingsDays"), 45, "Reset all settings keeps it")
     assertEqual(NS.db.profile.retention, nil, "no profile copy is made")
     for _, path in ipairs({ "global.retention.sightingsDays", "global.retention.peopleDays",
         "global.retention.perPerson" }) do

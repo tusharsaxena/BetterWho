@@ -101,7 +101,7 @@ Total.
 - locale: every enUS key is still read by the addon's files
 - locale: every string drawn uses only characters each shipped skin's face has (localization-§7)
 
-### test_database.lua (12)
+### test_database.lua (17)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -115,6 +115,11 @@ Total.
 - database: v8 turns the tooltip's switches into its lines' choices, in every profile
 - database: v9 forgets where the full card was last dropped, in every profile, and nothing beside it
 - database: v10 gives the tooltip's three boss lines the choice and the place of the one before
+- database: v11 keeps sightings for 90 days where nothing was stored, a fresh install included
+- database: v11 writes 90 over a stored 30, and leaves every other value, people and the cap alone
+- database: v11 runs once, so a 30 chosen after it stays
+- database: a shorter Keep sightings for is measured against the 90 that v11 wrote
+- database: v3 counts a profile with no stored value at the 30 days of its build, not at today's 90
 
 ### test_bus.lua (3)
 
@@ -140,7 +145,7 @@ Total.
 - store_zone_change_records
 - key_normalization_sources
 - store_guid_name_merge
-- store_prune_30d
+- store_prune_90d
 - store_prune_keeps_noted_people
 - store_people_365d
 - store_per_person_cap_50
@@ -1564,7 +1569,7 @@ Total.
 | test_settings.lua | 34 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
-| test_database.lua | 12 |
+| test_database.lua | 17 |
 | test_bus.lua | 3 |
 | test_shared.lua | 5 |
 | test_store.lua | 27 |
@@ -1642,4 +1647,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1300** |
+| **Total** | **1305** |

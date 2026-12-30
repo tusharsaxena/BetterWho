@@ -65,8 +65,8 @@ module owns is written by the owner named below.
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (10) |
-| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `30`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (11) |
+| `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `90`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `retention.keep.grouped`, `.groupedMin`, `.contact`, `.guild`, `.inspected`, `.often`, `.oftenMin` | `true`, `1`, `true`, `false`, `false`, `false`, `10` | who the prune never deletes, however long unseen (the owner's ruling of 2026-12-27), account-wide like the limits; Data > History's *Never delete* (1 to 50 groups, 2 to 200 times seen; keeping fewer asks first when it would delete someone, `BETTERWHO_KEEP_LESS`); read by `modules/StoreKeep.lua`. Added with defaults alone, no migration |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `sides` | none (made by `NS.StoreSides`) | the faction of each of the player's characters, by the key a sighting's `by` has; a character listed has had its clean-up of the other faction |
@@ -283,7 +283,7 @@ they have a rating, a note, a tag of your own, a group with you, a contact, an i
 `core/Database.lua` runs every step above the stored version, in order, once. Version 1 is a no-op
 that stamps a fresh store. Version 2 makes the history store's tables (`NS.Store.EnsureTables`: `people`, `sightings`, `guids`, `groupsOpen`, `saved`, `intern`).
 Version 3 moves the retention from every profile to `global.retention`: each value becomes the longest any
-stored profile held (a profile with no stored value counts at the default), so the move deletes nothing,
+stored profile held (a profile with no stored value counts at that build's default: 30, 365 and 50), so the move deletes nothing,
 and the profile copies are removed. Version 4 starts each person's `seen` from the sightings still kept (at
 least 1 for a person with a `firstSeen` or a `lastSeen`; a count already there is never lowered), raises a
 stored `window.size` under 1280 x 740, the first size of that version, to it in every profile (each dimension
@@ -302,3 +302,5 @@ they were. A line that was on takes the new default.
 Version 9 removes the full card's stored place (`popup`) from every profile. Version 10 puts `dungeons`, `raids` and `otherbosses`
 in the place of the unit tooltip's one line `bosses`, in every profile: each takes its choice in `tooltip.when` unless it has one, and
 they stand where it stood in `tooltip.order`.
+Version 11 writes 90 over a stored `retention.sightingsDays` of 30, the default until 2026-12-30 (version 3 writes one, on a fresh
+install too). Any other value stays, and so does a 30 chosen afterwards.

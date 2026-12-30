@@ -66,7 +66,7 @@ skin picker. The party summary's small notice is one button and two lines on the
 `tests/perf_bigdata.lua` builds its databases through `NS.Store.Attach` (never the player's
 `BetterWhoDB`), deterministically, with the store's own packed strings: **full** (30,000 people, five
 sightings each, all inside Keep sightings for: the steady state at the global cap), **aged** (the
-first login after a long break, Review Focus 5: 24,000 people with sightings over the last 60 days and
+first login after a long break, Review Focus 5: 24,000 people with sightings over the last 180 days and
 6,000 last seen 370 to 500 days ago, 150,000 in all) and **over** (160,000 inside the window). Every
 check settles the heap first (`P.Settle`: headless, the first large allocation after a collect that
 freed millions of objects pays glibc's free-list consolidation, 65 ms once, which the client's
@@ -92,7 +92,7 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `guilds_read_150k` | step (5) | 4.3-4.8 / 4.1-7.1 ms, 86-90 steps (2026-12-27) | the tally of the people, then the guild list, a step a frame |
 | `guilds_read_150k_repaint` | repaint (16) | - | a paint once it landed |
 | `guilds_noguild_150k` | step (5) | 4.4 / 4.4-4.5 ms, 34-35 steps (2026-12-27) | No guild clicked: the recruiting view (8,969 unguilded) and No guild's detail, one read a frame (BetterWho#2) |
-| `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 60,089 sightings and 24,066 people left |
+| `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 59,965 sightings and 24,066 people left; up to 9.7 ms in the slice where the hour table grows, since sightings are kept for 90 days (2026-12-30) |
 | `prune_160k_global_cap` | step (5) | 5.1-7.5 ms, 97-102 slices | the over database trimmed to the people cap (32,000 people to 29,888), then, in a fresh pass, to the global cap, whole hours, oldest first |
 | `load_150k` | frame (50, the load budget) | 30.5-38.1 ms | a fresh instance's `OnInitialize` and `OnEnable` over the full database, the roster's build and the first record included |
 
@@ -137,6 +137,14 @@ the report is asked for.
 **The prune's step ceiling (2026-12-27).** A slice ends on the clock, so `prune_160k_global_cap` takes more of them on a
 busy machine: 96 to 117 on a quiet one, up to 214 beside thirteen copies of the scenario, with the same bytes. Its step ceiling is 350, three
 times the slowest quiet run, and only catches a pass that never gets on.
+
+**Sightings kept for 90 days (2026-12-30)** moved the prune's two byte ceilings. The three databases now spread over the
+90-day window (full and over) and twice it (aged), and the prune counts sightings by the hour, so its hour table holds 2,160 hours
+where it held 720 and grows twice more: `prune_150k_chunked` went from 45,304 bytes to 175,864 and `prune_160k_global_cap` from 88,376
+to 341,432. Its longest slice rose too, from 4.4-6.9 ms to 6.8-9.7 ms on the same busy machine, inside the budget times the factor (10 ms) unless the machine is loaded (10.1 ms once beside other suites).
+The Insights read moved as well: it asks `date` once per quarter hour the history holds, 8,544 of them over 89 days and 2,784 over 29,
+so `insights_compute_150k` makes 5,760 more calls (9,809 measured, ceiling 10,580) and 33,490,588 bytes (ceiling 34,200,000), spread over
+the same steps of at most 5 ms. The global cap (150,000 sightings) did not move, so a longer window never reads more sightings than before.
 
 **The tooltip's lines in the player's order (2026-12-27).** `unitTipHover` kept its ceilings (700 bytes, 15 calls; it measures 640 and 13). The new
 `unitTipHoverFull` draws every line there is, 20 of them, for the same 640 bytes and 69 calls: the library reads each

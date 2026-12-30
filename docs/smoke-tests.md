@@ -25,7 +25,7 @@ theme, and a retired number is never reused.
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..6 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names |
-| SETTINGS-1..33 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| SETTINGS-1..34 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..24 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples |
 | SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the five scenarios, the refusals, a forgotten player, a stop on the start page |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
@@ -1588,8 +1588,8 @@ theme, and a retired number is never reused.
 **SETTINGS-13.**
 
 - **Client:** WoW Forever
-- **Do:** Data > History: set *Keep sightings for* to 90 (press Yes if asked), then press the Data page's **Defaults**; press No, then press it again and press Yes. Then set *Keep people for* to 30 (Yes) and press **Defaults** again.
-- **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 30, 365 and 50 and sightings older than 30 days leave the History tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
+- **Do:** Data > History: set *Keep sightings for* to 180, then press the Data page's **Defaults**; press No, then press it again and press Yes. Then set *Keep people for* to 30 (Yes) and press **Defaults** again.
+- **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 90, 365 and 50 and sightings older than 90 days leave the History tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **SETTINGS-14.**
@@ -1731,6 +1731,13 @@ theme, and a retired number is never reused.
 - **Do:** Turn In your guild on with a character in a guild, and look at a guild member's card. Log in with a character in another guild and look at a member of each guild. Leave a guild with a character, wait ten seconds and look again.
 - **Expect:** The lock says "in your guild" for the members of both guilds, and for the guild you left only while another of your characters is in it.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**SETTINGS-34.**
+
+- **Client:** WoW Forever
+- **Do:** Log in with *Keep sightings for* never changed, or left at 30, and open Data > History, then look at the History tab's footer. Set *Keep sightings for* to 14 (Yes), `/reload` and look again. Set it to 30, `/reload` and look once more. Put it back.
+- **Expect:** The row reads 90 on the first look and the footer says "kept 90 days". 14 is still 14 after the reload, and 30 is still 30.
+- **Result:**
 
 ## Test mode
 

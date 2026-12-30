@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 10
+NS.SCHEMA_VERSION = 11
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -11,16 +11,16 @@ NS.SCHEMA_VERSION = 10
 -- from any other addon's SavedVariables (library-stack-§6).
 -- 2 -> 3: the retention moves from every profile to the account (the owner's ruling of 2026-12-25). Each
 -- value becomes the longest any stored profile held (a profile with no stored value counts at the default),
--- so the move deletes nothing; the profile copies are then removed.
+-- so the move deletes nothing; the profile copies are then removed. The defaults are the ones of that build, not
+-- today's: a later default must not change what a profile without a value meant.
+local V2_RETENTION = { sightingsDays = 30, peopleDays = 365, perPerson = 50 }
+
 local function liftRetention(sv)
-    local d, best = NS.defaults.global.retention, nil
+    local best
     for _, profile in pairs(sv and sv.profiles or {}) do
         local r = type(profile.retention) == "table" and profile.retention or {}
         best = best or {}
-        for k, dv in pairs(d) do
-            local v = type(dv) == "number" and (tonumber(r[k]) or dv)   -- `keep` came later and was never a profile's
-            if v and v > (best[k] or 0) then best[k] = v end
-        end
+        for k, dv in pairs(V2_RETENTION) do best[k] = math.max(best[k] or 0, tonumber(r[k]) or dv) end
         profile.retention = nil
     end
     if not best then return end
@@ -123,6 +123,14 @@ local function splitBosses(_, profile)
     splitOrder(tip.order)
 end
 
+-- 10 -> 11 (the owner's ruling of 2026-12-30): sightings are kept for 90 days by default, no longer 30. A 30 that is
+-- stored (step 3 writes one, on a fresh install too) becomes 90; any other value is the player's. The 90 is written:
+-- AceDB has copied the defaults in by now, so a cleared value would read as none until the next load.
+local function longerSightings()
+    local r = NS.db.global.retention
+    if r.sightingsDays == 30 then r.sightingsDays = 90 end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
@@ -135,6 +143,7 @@ local STEPS = {
     { to = 8, perProfile = true, run = tipLines },
     { to = 9, perProfile = true, run = dropCardPlace },
     { to = 10, perProfile = true, run = splitBosses },
+    { to = 11, run = longerSightings },
 }
 
 function NS:InitDB()

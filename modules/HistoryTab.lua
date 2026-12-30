@@ -467,7 +467,7 @@ end
 
 --- The footer's two lines: "3,683 players · 4,441 sightings", "Showing 12 of 3,683 players · 40 sightings"
 --- when a filter leaves some out (the sightings the filters pass), or that it reads, or waits out a fight, while
---- there are no rows to show; and "Database ~3.1 MB · kept 30 days".
+--- there are no rows to show; and "Database ~3.1 MB · kept 90 days".
 --- @return string left, string right
 function HT.FooterText()
     local r = state.result

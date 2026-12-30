@@ -242,3 +242,60 @@ test("database: v10 gives the tooltip's three boss lines the choice and the plac
     iNS:RunMigrations()
     assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
 end)
+
+-- An addon started on a saved history at version `at` that holds `days` for Keep sightings for (nil: none).
+local function startedWith(days, at)
+    local iNS, m = T.newAddon()
+    _G.BetterWhoDB = { global = { schemaVersion = at, retention = { sightingsDays = days } },
+        profiles = { Default = { skin = { pickerSeen = true } } } }
+    iNS.addon:OnInitialize()
+    iNS.addon:OnEnable()
+    assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION, "stamped current")
+    return iNS, m
+end
+
+local function sightingsDays(iNS) return iNS.GetSetting("global.retention.sightingsDays") end
+
+test("database: v11 keeps sightings for 90 days where nothing was stored, a fresh install included", function()
+    -- red under: a default of 30, or the 30 the lift of v3 writes on a fresh install left standing
+    assertEqual(sightingsDays(startedWith(nil, 10)), 90)
+    assertEqual(sightingsDays((T.enableAddon())), 90, "a fresh install walks every step")
+end)
+
+test("database: v11 writes 90 over a stored 30, and leaves every other value, people and the cap alone", function()
+    local iNS = startedWith(30, 10)
+    -- red under: no v11, or one that clears the key (AceDB has copied the defaults in by then, so nothing would read)
+    assertEqual(rawget(iNS.db.global.retention, "sightingsDays"), 90, "the value is written")
+    assertEqual(iNS.db.global.retention.peopleDays .. "/" .. iNS.db.global.retention.perPerson, "365/50")
+    for _, days in ipairs({ 1, 14, 29, 31, 60, 365 }) do
+        assertEqual(sightingsDays(startedWith(days, 10)), days, days .. " was moved")
+    end
+end)
+
+test("database: v11 runs once, so a 30 chosen after it stays", function()
+    local iNS = startedWith(30, 10)
+    iNS:RunMigrations()
+    assertEqual(sightingsDays(iNS), 90)
+    -- red under: a runner that ignores the stamp
+    assertEqual(sightingsDays(startedWith(30, iNS.SCHEMA_VERSION)), 30)
+end)
+
+test("database: a shorter Keep sightings for is measured against the 90 that v11 wrote", function()
+    local iNS, m = startedWith(30, 10)
+    m.__popups = {}
+    iNS.SetByPath("global.retention.sightingsDays", 60)
+    -- red under: the confirmed value read before the migrations ran (60 over 30 would ask nothing and delete)
+    assertEqual(m.__popups[1], "BETTERWHO_SHORTEN")
+    m.__answerPopup("BETTERWHO_SHORTEN", false)
+    assertEqual(sightingsDays(iNS), 90, "No puts the 90 back")
+end)
+
+test("database: v3 counts a profile with no stored value at the 30 days of its build, not at today's 90", function()
+    -- red under: the lift reading today's default, which would put 90 over the 60 a player chose
+    local iNS = T.enableAddon()
+    iNS.db.sv.profiles.Alt = { retention = { sightingsDays = 60 } }
+    iNS.db.sv.profiles.Plain = {}
+    iNS.db.global.schemaVersion = 2
+    iNS:RunMigrations()
+    assertEqual(sightingsDays(iNS), 60)
+end)

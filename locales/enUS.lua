@@ -430,7 +430,7 @@ L["How long a player's summary (first seen, levels, guilds, groups with you, the
 L["How long a search waits for the server's reply before it counts as lost and Continue is offered again. Default: 5 seconds."] = true
 L["How long ago you last saw this player"] = true
 L["How long ago you last ran it."] = true
-L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Shared by every character. Default: 30 days."] = true
+L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Shared by every character. Default: 90 days."] = true
 L["How long the group lasted."] = true
 L["How long to keep"] = true
 L["How long to wait before inspecting the same player again automatically. A player whose level changed is inspected sooner. Default: 3600 seconds. Needs Inspect automatically."] = true

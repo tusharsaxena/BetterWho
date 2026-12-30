@@ -471,7 +471,7 @@ end)
 test("capture_prune_after_login: the stand-up runs the prune in slices", function()
     local iNS, m = T.enableAddon()
     local now = os.time()
-    iNS.Store.Record{ name = "Oldtimer", level = 10, zone = "Westfall", source = "who", t = now - 40 * DAY }
+    iNS.Store.Record{ name = "Oldtimer", level = 10, zone = "Westfall", source = "who", t = now - 100 * DAY }
     iNS.Store.Record{ name = "Newcomer", level = 10, zone = "Westfall", source = "who", t = now - DAY }
     local old, recent = iNS.Store.Key("Oldtimer"), iNS.Store.Key("Newcomer")
     assertTrue(#m.__timers() >= 1, "the stand-up armed the prune")
@@ -480,7 +480,7 @@ test("capture_prune_after_login: the stand-up runs the prune in slices", functio
     end
     local n = 0
     for _ in iNS.Store.Sightings(old) do n = n + 1 end
-    assertEqual(n, 0, "the 40-day-old sighting was pruned")
+    assertEqual(n, 0, "the 100-day-old sighting was pruned")
     assertTrue(iNS.Store.Person(old) ~= nil, "the person outlives the sighting (365 days)")
     n = 0
     for _ in iNS.Store.Sightings(recent) do n = n + 1 end
@@ -492,7 +492,7 @@ test("capture_prune_combat: the prune waits out combat, before it starts and bet
     local iNS, m = T.enableAddon()
     local St, now = iNS.Store, os.time()
     for i = 1, 100 do
-        St.Record{ name = "Old" .. i, level = 10, zone = "Westfall", source = "who", t = now - 40 * DAY }
+        St.Record{ name = "Old" .. i, level = 10, zone = "Westfall", source = "who", t = now - 100 * DAY }
     end
     iNS.Capture.PRUNE_MS = 0   -- so the hundred take several slices
     local fight, calls, finished, prune = true, 0, false, St.Prune

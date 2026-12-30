@@ -657,7 +657,7 @@ NS.RegisterSchemaRows({
     { path = "global.retention.sightingsDays", page = "data", group = PR.HISTORY_TAB, subgroup = HOW_LONG, type = "number",
       default = R.sightingsDays, min = 1, max = 365, step = 1,
       label = L["Keep sightings for (days)"],
-      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Shared by every character. Default: 30 days."],
+      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Shared by every character. Default: 90 days."],
       onChange = retentionChanged("global.retention.sightingsDays") },
     { path = "global.retention.perPerson", page = "data", group = PR.HISTORY_TAB, subgroup = HOW_LONG, type = "number",
       default = R.perPerson, min = 5, max = 500, step = 5,
