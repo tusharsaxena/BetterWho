@@ -27,7 +27,8 @@ local _, NS = ...
 --
 -- THE READ takes STEP statistics a frame, some 90 on WoW Forever and 130 on Retail. The ids of the boss kills are a
 -- fixed list on WoW Forever; on Retail the client lists them, once a session, in the same steps, and one whose
--- title names no place is no boss's.
+-- title names no place is no boss's. A read the client answered with nothing but blanks is stored too, with no figure
+-- (`read`): the player was read and has none. One whose every answer was a secret or missing stores nothing.
 --
 -- WAITING. One asked for by hand goes before all the others and waits as long as it takes. The others wait KEEP
 -- seconds at most, long enough for a raid's members one after another though none answers, and in a queue of QUEUE_CAP
@@ -255,11 +256,22 @@ end
 
 local function store(f, unit)
     local who = NS.Compat.UnitPlayer(unit)
-    local key = who and NS.Store.SetStatistics(who, { t = NS.Inspect.stamp(), values = f.values, rev = NS.STATISTICS_REV })
+    local key = who and NS.Store.SetStatistics(who, { t = NS.Inspect.stamp(), values = f.values, rev = NS.STATISTICS_REV,
+        read = f.heard })
     if key then counters.stored, tried[f.job.guid] = counters.stored + 1, nil end
     counters.bosses, counters.listed = f.bosses, #f.ids - f.rows
     NS.Debug(TAG, "statistics of %s: %s, %d of %d boss kills", key or f.job.guid,
         key and "stored" or "nothing to store", counters.bosses, counters.listed)
+end
+
+-- Ask for the statistic the read stands at. `heard` is whether the client answered any, a blank too.
+local function readOne(f)
+    local id = f.ids[f.at]
+    local text = NS.Compat.ComparisonStatistic(id)
+    local n = IS.Parse(text)
+    f.values[id], f.heard = n, f.heard or text ~= nil
+    if n and f.at > f.rows then f.bosses = f.bosses + 1 end
+    f.at = f.at + 1
 end
 
 -- One frame's share of the read.
@@ -283,11 +295,8 @@ local function step()
         if listed then f.ids, f.rows = idsOf(listed) end
     end
     while f.ids and f.ids[f.at] and left > 0 do
-        local id = f.ids[f.at]
-        local n = IS.Parse(NS.Compat.ComparisonStatistic(id))
-        f.values[id] = n
-        if n and f.at > f.rows then f.bosses = f.bosses + 1 end
-        f.at, left = f.at + 1, left - 1
+        readOne(f)
+        left = left - 1
     end
     if not f.ids or f.ids[f.at] then return after("step", 0, step) end
     store(f, unit)
@@ -400,6 +409,20 @@ function IS.After(guid, unit, byHand)
     if job then table.remove(queue, at) end
     enqueue({ guid = guid, unit = unit, at = now(), byHand = byHand })
     after("pump", 0, pump)
+end
+
+--- Whether the player with `guid` is queued for their statistics or being read.
+--- @param guid string
+--- @return boolean
+function IS.IsAsked(guid)
+    return (flight ~= nil and flight.job.guid == guid) or placeOf(guid) ~= nil
+end
+
+--- Whether statistics are read at all: true, else why not: "off" (the setting) or "never" (a client without them).
+--- @return boolean|string
+function IS.Reads()
+    if not NS.Compat.HasStatistics() then return "never" end
+    return isOn() or "off"
 end
 
 --- Drop everyone waiting whom nobody asked for by hand (Inspect.DropAutomatic).

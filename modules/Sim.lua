@@ -4,7 +4,7 @@ local addonName, NS = ...
 -- (core/SimSetup.lua) to one session with Sim:New and publishes it as NS.Sim. Everything that is
 -- Better Who's own lives on NS.SimHost, never on the library's instance.
 --
--- THE SCENARIOS (who, guild, world, group, party) and the world they play in are modules/SimScenario.lua's, filled
+-- THE SCENARIOS (who, guild, world, group, party, scan) and the world they play in are modules/SimScenario.lua's, filled
 -- into Host.SCENARIOS, which Start reads at call time (Sim minor 2).
 --
 -- SAVED DATA STAYS UNTOUCHED (H4). Prepare attaches a fresh scratch root to the store

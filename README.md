@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1300%2F1300_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1336%2F1336_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![Better Who: A better /who that remembers everyone you meet](https://media.forgecdn.net/attachments/2516/5/betterwho-showcase-webp.webp)
 
@@ -118,13 +118,16 @@ Click any player to see their card on the right. It starts with who they are, ti
 included, how often you've seen them, when you last did, how long you've known them, and tags like how
 many times you've grouped. Below that come the gear, item level, talents, professions, statistics, dungeon and
 raid boss kills, and PvP figures from your last inspect, where they've been, and the groups, whispers, invites,
-trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic
-(gold, kills, boss kills and more), every place you saw them or everything you did together. Figures
+trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic,
+every place you saw them or everything you did together. Figures
 kept from an earlier inspect show how old they are. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
-caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again while they are your target or in your group and close by, and **More** holds Ignore, Inspect, Copy name and Forget player.
+caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again, and **More** holds Ignore, Inspect, Copy name and Forget player.
+
+A part nobody read says *Not scanned yet*, and an empty one says so, such as *No boss kills*. A bar at the top names what is
+missing. Rescan needs the player close by, as your target or in your group.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu (your own frame's too), for the same
-card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. You can drag it where you like; the next one opens in the middle again. You can write your
+card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. You can drag it where you like. You can write your
 note right on it, and **Open in History** shows them on the History tab.
 
 ### After a group
@@ -181,8 +184,9 @@ addons and never sends anything over the addon channel.
   characters saw them. Never a map position.
 - The same player in the same zone within an hour counts once, unless they leveled or changed guild in
   between.
-- Sightings are kept for 30 days and a player's summary for a year after you last saw them, for up to
-  30,000 players (past that, the ones you met longest ago go first). You can change both times on the
+- Sightings are kept for 90 days and a player's summary for a year after you last saw them, for up to
+  30,000 players (past that, the ones you met longest ago go first). A very full history lets its oldest
+  sightings go sooner. You can change both times on the
   Data page, and the change applies to every character. Anyone you gave stars, a note or a tag stays for good.
   Old entries are cleared a little at a time after you log in, so you won't feel it.
 - Titles and guild ranks come from players you can see, so someone you only know from `/who` won't have
@@ -211,7 +215,8 @@ addons and never sends anything over the addon channel.
 | ------- | --- |
 | The window won't open | Check the addon is on with `/bwho enable`. Test mode and the simulator won't start in combat. |
 | The window is off screen | Open the settings and press **Reset position** under Master controls. It puts an open full card back in the middle too. |
-| Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player and pick **Inspect** in the card's More menu. |
+| Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player up close and press **Rescan** on the card. |
+| A card says *Scan incomplete* | Part of the player was never read. Target them up close and press **Rescan** on the bar. In a fight, wait for its end. |
 | A search says it's not complete | The server left a part unanswered. Press **Try again**. |
 | Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. In capital cities only players you look up count, unless you pick another choice under **In capital cities** there. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |

@@ -79,6 +79,6 @@ NS.defaults = {
     -- ruled (2026-12-27): grouped with the player at least `groupedMin` times, in contact, in one of their guilds, inspected
     -- and not in passing, seen at least `oftenMin` times.
     global = { schemaVersion = 0, minimap = { hide = false },
-        retention = { sightingsDays = 30, peopleDays = 365, perPerson = 50,
+        retention = { sightingsDays = 90, peopleDays = 365, perPerson = 50,
             keep = { grouped = true, groupedMin = 1, contact = true, guild = false, inspected = false, often = false, oftenMin = 10 } } },
 }

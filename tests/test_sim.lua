@@ -96,9 +96,9 @@ local function session(fn)
     end
 end
 
-test("testsim_scenarios: who, guild, world, group and party are listed, each with a timeline", function()
+test("testsim_scenarios: who, guild, world, group, party and scan are listed, each with a timeline", function()
     local SC = NS.SimHost.SCENARIOS
-    assertEqual(table.concat(SC.names, ","), "who,guild,world,group,party")
+    assertEqual(table.concat(SC.names, ","), "who,guild,world,group,party,scan")
     for _, name in ipairs(SC.names) do
         local steps = SC.defs[name].timeline(SC.defs[name], {})
         assertTrue(#steps >= 3, name .. " has steps")
@@ -359,6 +359,41 @@ test("testsim_inspect: the tank's inspect brings talents, PvP figures and statis
     -- red under: the boss list a session read kept for the real ones
     NS.Sim:Stop()
     assertEqual(NS.InspectStats.Counters().queued, 0)
+end))
+
+test("testsim_scan: a card says not scanned yet, then what is missing, then nothing, and a new character's says it is empty", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "scan" }), "started")
+    local realNow, clock = NS.Inspect.now, 1000
+    NS.Inspect.now = function() return clock end
+    local function play()
+        NS.Sim:Step()
+        for _ = 1, 30 do
+            clock = clock + 1   -- the queue leaves time between two inspects
+            table.sort(M.__timers, function(a, b) return (a.delay or 0) < (b.delay or 0) end)
+            M.__fireTimers()
+        end
+    end
+    local function bar() return NS.Popup.Frame().scan end
+    play()
+    play()
+    assertEqual(bar().title:GetText(), "Not scanned yet")
+    assertFalse(bar().button:IsShown(), "too far away")
+    play()
+    assertEqual(bar().title:GetText(), "Scan incomplete")
+    assertEqual(bar().text:GetText(), "Not read: 2 gear slots, professions, statistics, PvE")
+    assertTrue(bar().button:IsShown())
+    play()
+    -- red under: a Rescan that leaves the bar up
+    assertFalse(bar():IsShown())
+    play()
+    play()
+    assertEqual(bar().title:GetText(), "Not scanned yet")
+    play()
+    assertFalse(bar():IsShown())
+    NS.Inspect.now = realNow
+    local s = NS.Popup.Frame().sections
+    for id, words in pairs({ talents = "No talent points spent", professions = "No professions learned", pve = "No boss kills",
+        pvp = "No PvP yet" }) do assertEqual(s[id].none:GetText(), words) end
 end))
 
 test("testsim_tooltip: the lines of an inspected player can be seen in the dungeon run, and Shift fills the sample again", session(function()

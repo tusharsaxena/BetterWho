@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Better Who: scan states on the card</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--page:#17130f;--win:#201a14;--deep:#15110d;--line:#4a4037;--gold:#f5b041;--tan:#c99b72;--mut:#a39a90;--info:#5cc8f5;--warn:#ff9340}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:#f2ece4;font:400 16px/1.5 "Fira Sans","Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:32px 20px 70px}
+h1{font-size:32px;line-height:1.15;margin:0 0 8px;font-weight:600}h2{font-size:21px;margin:0 0 4px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch;color:#d8cfc4}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr));gap:40px 36px;margin-top:32px;align-items:start}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;margin:8px 0 0;width:100%;font-size:15px}th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--gold);font-weight:600}
+.w{width:540px;background:var(--win);border:1px solid #000;font:500 13px/18px "Fira Sans","Segoe UI",system-ui,sans-serif}
+.tb{height:32px;background:#000;display:grid;place-items:center;font-weight:600}
+.hd{display:flex;gap:12px;align-items:center;padding:10px;background:linear-gradient(90deg,#c99b7255,#c99b7212)}
+.cl{width:46px;height:46px;border:2px solid var(--tan);background:linear-gradient(135deg,#6aa2c4,#28475c)}
+.nm{font-size:16px;color:var(--tan)}.gd{color:var(--gold)}
+.ban{display:flex;gap:10px;align-items:center;margin:8px 8px 0;padding:7px 8px 7px 10px;background:#33200f;border:1px solid #8a5224}
+.ban .t{flex:1}.ban b{color:var(--warn);font-weight:600;display:block}.ban span{color:#d8cfc4}
+.bt{border:1px solid #6b5138;background:var(--deep);padding:3px 12px;white-space:nowrap}.bt.p{background:#a97f5b;border-color:#c99b72;color:#fff}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin:8px}.st div{background:var(--deep);border:1px solid #30281f;text-align:center;padding:5px;color:var(--mut)}.st b{display:block;color:#fff;font-weight:600}
+.r2{display:grid;grid-template-columns:1fr 1fr}
+.s{padding:4px 8px 8px}.sh{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);color:var(--gold);padding-bottom:3px;margin-bottom:5px}.sh i{font-style:normal;color:var(--mut)}
+.l{display:flex;justify-content:space-between;color:var(--mut)}.l b{color:#fff;font-weight:500}
+.no{color:var(--mut)}.un{color:var(--warn)}
+.gr{display:flex;gap:4px}.gr u{flex:1;aspect-ratio:1;border:2px solid #a335ee;background:#3b3040}.gr u:nth-child(3n){border-color:#0070dd;background:#233447}.gr u.d{border:1px solid #4a4037;background:var(--deep);text-decoration:none;display:grid;place-items:center;color:var(--mut)}
+.ac{display:flex;gap:4px;padding:6px 8px 10px}
+</style></head><body><main>
+<h1>Scan states on the card</h1>
+<p>Each block says which of two things is true: <span class="un">orange</span> means it has not been read yet, grey means it was read and there is nothing there. When anything is unread, a bar under the name says what, with a Rescan button while the player is in range. The people and numbers are samples.</p>
+<div class="g" id="g"></div>
+<h2 style="margin-top:44px">Wording per block</h2>
+<div class="sc"><table><thead><tr><th>Block</th><th>Not read yet</th><th>Read, nothing there</th></tr></thead><tbody id="t"></tbody></table></div>
+</main><script>
+const W=[['Gear','Not scanned yet','No gear worn'],['Talents','Not scanned yet','No talent points spent'],['Professions','Not scanned yet','No professions learned'],['Statistics','Not scanned yet','Nothing counted yet'],['PvE','Not scanned yet','No boss kills'],['PvP','Not scanned yet','No PvP yet']];
+document.getElementById('t').innerHTML=W.map(r=>`<tr><td>${r[0]}</td><td class="un">${r[1]}</td><td class="no">${r[2]}</td></tr>`).join('');
+const l=(a,b)=>`<div class="l"><span>${a}</span><b>${b}</b></div>`,s=(t,b,a='')=>`<div class="s"><div class="sh">${t}<i>${a}</i></div>${b}</div>`;
+const un='<div class="un">Not scanned yet</div>',no=x=>`<div class="no">${x}</div>`;
+const gear=p=>`<div class="gr">${Array.from({length:17},(_,i)=>p&&(i==4||i==9)?'<u class="d">…</u>':'<u></u>').join('')}</div>`;
+const tal=l('Arms',16)+l('Fury',0)+l('Protection',35),pr=l('Skinning','300 / 300')+l('Cooking','225 / 300');
+const sta=l('Quests completed',903)+l('Total kills','31,404'),pve=l('5-player boss kills',134),pvp=l('Rank','Civilian')+l('Lifetime kills','3,065');
+const ban=(b,t,c)=>`<div class="ban"><div class="t"><b>${b}</b><span>${t}</span></div>${c||''}</div>`;
+const btn='<div class="bt p">Rescan</div>';
+const card=(o)=>`<div class="sc"><div class="w"><div class="tb">Better Who</div><div class="hd"><div class="cl"></div><div><div class="nm">Mockshield Sampleforge</div><div>Level ${o.lv||60} Human Warrior</div><div class="gd">&lt;Sample Company&gt;</div></div></div>${o.ban||''}<div class="st"><div>seen<b>6×</b></div><div>last seen<b>now</b></div><div>known for<b>21 d</b></div><div>item level<b>${o.il}</b></div></div>${s('Gear',o.g,o.ga||'')}<div class="r2">${s('Talents',o.t)}${s('Professions',o.p)}${s('Statistics',o.s)}${s('PvE',o.e)}${s('Whereabouts',l('Last in','Stormwind City'))}${s('PvP',o.v)}</div><div class="ac"><div class="bt p">Whisper</div><div class="bt">Invite</div><div class="bt">Rescan</div><div class="bt">More</div></div></div></div>`;
+const part={il:64,g:gear(1),ga:'15 of 17 slots · inspected 3 min ago',t:tal,p:un,s:un,e:un,v:pvp};
+const N=no('No statistics known');
+const V=[
+['Today','The same words cover both cases, so you cannot tell which one it is.',{...part,p:no('No professions known'),s:N,e:no('No PvE figures known')}],
+['Scan incomplete, in range','The bar names what is missing. Rescan reads them again.',{...part,ban:ban('Scan incomplete','Not read: 2 gear slots, professions, statistics, PvE',btn)}],
+['Scan incomplete, out of range','No button, since it could not work. It appears by itself when they are your target or in your group, and close by.',{...part,ban:ban('Scan incomplete','Not read: 2 gear slots, professions, statistics, PvE. Target them up close to rescan.')}],
+['While it scans','The bar goes away once everything is read.',{...part,ban:ban('Scanning…','Reading professions, statistics, PvE')}],
+['Scan complete, some blocks empty','A low-level player who was read in full. No bar.',{lv:8,il:9,g:gear(0),ga:'inspected 1 min ago',t:no('No talent points spent'),p:no('No professions learned'),s:l('Quests completed',21)+l('Total kills',164),e:no('No boss kills'),v:no('No PvP yet')}],
+['Never scanned','Today these blocks are simply missing. Now they stay, marked as unread.',{il:'?',g:un,t:un,p:un,s:un,e:un,v:un,ban:ban('Not scanned yet','Gear, talents, professions, statistics and PvP are unknown',btn)}],
+];
+document.getElementById('g').innerHTML=V.map(v=>`<section><h2>${v[0]}</h2><p>${v[1]}</p>${card(v[2])}</section>`).join('');
+</script></body></html>

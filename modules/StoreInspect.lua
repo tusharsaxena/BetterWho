@@ -15,6 +15,11 @@ local _, NS = ...
 -- `talentsT` is when the loadout string was read: a card opens it only while it is no older than the trees it shows.
 -- `treesT` and `pvp.t` are when each was read, so the card can say that it is older than the gear.
 --
+-- NO POINT SPENT. `unspent = true` says that the client answered the talents and there is no point in any tree, so a card
+-- can tell someone with no talents from someone whose talents were never read. It stands only without `trees`: a read with
+-- points takes it away. A read without an answer keeps it while the spec and the level are the same, since the next
+-- level brings a point.
+--
 -- ANOTHER CHARACTER. A name can pass to someone else. An inspect keeps the GUID it was read from (`guid`), and a
 -- read of another one starts from nothing: neither the last inspect nor the statistics are theirs.
 --
@@ -166,11 +171,18 @@ local function treesOf(data, ins, old)
     return nil
 end
 
+-- Whether the inspect `ins` is of someone with no point spent (NO POINT SPENT), read at `level`.
+local function unspentOf(data, ins, old, level)
+    if ins.trees then return nil end
+    if data.unspent == true then return true end
+    return old.unspent == true and ins.spec == old.spec and level == old.level or nil
+end
+
 -- The inspect to store from a read: its level, spec and talents, each kept from the last inspect `old`
 -- when this read has no answer and either read was incomplete (the client had not sent it all yet); its
 -- trees and PvP figures, each kept whenever this read has none (A PARTIAL READ). The old talents and trees
--- go with a changed spec.
-local function newInspect(data, t, items, old)
+-- go with a changed spec. `level` is the player's now.
+local function newInspect(data, t, items, old, level)
     local slots, partial = mergeSlots(data, items, old.items or {})
     local ins = { t = t, ilvl = plainNumber(data.ilvl), items = items, slots = slots, partial = partial,
         spec = plainNumber(data.spec),
@@ -180,6 +192,7 @@ local function newInspect(data, t, items, old)
     end
     ins.talents, ins.talentsT = loadoutOf(data, ins, old, partial or old.partial)
     ins.trees, ins.treesT = treesOf(data, ins, old)
+    ins.unspent = unspentOf(data, ins, old, level)
     ins.ranks, ins.ranksT = ranksOf(data, ins, old)
     if data.nearby == true and (old.t == nil or old.nearby == true) then ins.nearby = true end
     return ins
@@ -199,9 +212,10 @@ local function write(r, who, data)
     local guid, old = plainText(who.guid), p.inspect or {}
     if parts.isAnother(old, guid) then old = {} end
     if parts.isAnother(p.stats, guid) then p.stats = nil end
-    p.inspect = newInspect(data, t, items, old)
+    local level = plainNumber(who.level)
+    p.inspect = newInspect(data, t, items, old, level)
     p.inspect.guid = guid or old.guid
-    p.inspect.level = plainNumber(who.level)
+    p.inspect.level = level
     return key, p
 end
 
@@ -212,7 +226,7 @@ end
 --- pending slot (an item with no link yet, its id in `ids`) keeps the link already known for the same item
 --- and is then an "item" slot. A read with a slot pending as it was read is stored `partial = true` and
 --- keeps the last level, spec and talents it does not answer; trees and PvP figures a read does not have
---- are kept always (A PARTIAL READ), but for the trees with `unspent` (known to hold no point), and `bare` is someone known to
+--- are kept always (A PARTIAL READ), but for the trees with `unspent` (known to hold no point, and stored so), and `bare` is someone known to
 --- wear nothing (both the player's own reads, modules/Self.lua), but nothing of another character (ANOTHER CHARACTER). `nearby` marks the inspect only while no other kind came before it.
 --- The person is created when never seen. A secret or non-item link, and any other secret field, is
 --- dropped; a read with no item and no item level stores nothing. A read without `slots` stores none.

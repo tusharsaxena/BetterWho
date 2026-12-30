@@ -8,10 +8,11 @@
 --   full   30,000 people x 5 sightings = 150,000, every one inside Keep sightings for (the steady
 --          state at the global cap: what History, Insights, the walkers and the load read)
 --   aged   the "first login after a long break" database (Review Focus 5): 24,000 people with five
---          sightings over the last 60 days (about half past Keep sightings for) and 6,000 people last
+--          sightings over the last 180 days (about half past Keep sightings for) and 6,000 people last
 --          seen 370 to 500 days ago (past Keep people for; one in a hundred keeps a note), 150,000
 --   over   32,000 people x 5 = 160,000 inside the window, so the prune's second phase trims the
---          people to the people cap, then a fresh pass the sightings to the global cap
+--          people to the people cap, then a fresh pass the sightings to what the budget of constants
+--          leaves (Store.CONSTANT_BUDGET, below the global cap with this many people)
 --
 -- THE SCENARIOS (the plan's names; each prints its budget: lines):
 --   nameplate_burst_capital  300 NAME_PLATE_UNIT_ADDED in a capital over the full database, one
@@ -48,6 +49,14 @@ local P = {}
 -- four times on each profile (bytes 24.17 MB, calls 53 to 79, steps 31 to 50) and pinned with a read's room.
 -- prune and pruneCap re-pinned for the people cap (BetterWho#3, 2026-12-25): the day histogram (45,032 bytes)
 -- and, with both caps over, the fresh second pass's key snapshot (86,760 bytes, 97 to 102 slices).
+-- prune and pruneCap re-pinned 2026-12-30, plus 2%: sightings are kept for 90 days, no longer 30, so the databases
+-- spread over the longer window and the pass counts them in three times the hours (2,160 buckets, a table of 4,096
+-- slots where 720 took 1,024). 45,304 to 175,864 bytes, and 88,376 to 341,432 with the second pass's own.
+-- pruneCap re-pinned again 2026-12-30, plus 2%, for the budget of constants (Store.CONSTANT_BUDGET): the over database's
+-- second pass now has sightings to trim, so it sorts its 2,136 hours, which it had no need to while the people cap alone
+-- brought it under 150,000 (341,432 to 407,032 bytes). prune kept its ceiling (175,864 to 176,504). No slice is longer.
+-- insightsRead re-pinned with them: the tally asks `date` once per quarter hour the history holds (8,544 over 89 days,
+-- 2,784 over 29), so 5,760 more calls and their tables: 9,809 calls and 33,490,588 bytes, pinned as before.
 -- burstNew, burstDeduped and burstOne re-pinned 2026-12-26 (the UX redesign's X1): each nameplate now reads
 -- the title and the faction too (two calls), and those fields carry a person, and the table a unit is read
 -- into, past sixteen (640 bytes each). burstNearby, new with it, is the inspect's row for the same event.
@@ -108,14 +117,14 @@ P.CEILINGS = {
     historyRead    = { bytes = 43700000, api = 1745, steps = 570 },
     historyRepaint = { bytes = 1600, api = 5 },
     insightsOpen   = { bytes = 654900, api = 253 },
-    insightsRead   = { bytes = 28967000, api = 4710, steps = 600 },
+    insightsRead   = { bytes = 34200000, api = 10580, steps = 600 },
     insightsLayout = { bytes = 4362000, api = 1707 },
     guildsOpen     = { bytes = 1004800, api = 357 },
     guildsRead     = { bytes = 4767000, api = 400, steps = 130 },
     guildsRepaint  = { bytes = 1000, api = 1 },
     guildsNoGuild  = { bytes = 30200000, api = 284, steps = 75 },
-    prune          = { bytes = 46000, api = 3, steps = 70 },
-    pruneCap       = { bytes = 88500, api = 3, steps = 350 },
+    prune          = { bytes = 179400, api = 3, steps = 70 },
+    pruneCap       = { bytes = 415200, api = 3, steps = 350 },
     load           = { bytes = 6612800 },   -- 6 KB more with the defaults, the event and the guild look of who is kept (modules/StoreKeep.lua)
 }
 
@@ -308,7 +317,7 @@ end
 local function prune150k(ctx)
     local NS, B = ctx.NS, ctx.B
     local aged = P.Build(NS, { now = ctx.now, groups = {
-        { people = 24000, span = { 60, 0 } }, { people = 6000, span = { 500, 370 }, note = true } } })
+        { people = 24000, span = { 180, 0 } }, { people = 6000, span = { 500, 370 }, note = true } } })
     local before = NS.Store.Attach(aged)
     local slice = NS.Capture.PRUNE_MS
     B:stepped("prune_150k_chunked", function()
@@ -317,7 +326,7 @@ local function prune150k(ctx)
         { start = P.Settle, ceilings = ctx.C.prune })
     local s = NS.Store.Stats()
     print(("  prune_150k_chunked: %d people, %d sightings left"):format(s.people, s.sightings))
-    local over = P.Build(NS, { now = ctx.now, groups = { { people = 32000, span = { 29, 0 } } } })
+    local over = P.Build(NS, { now = ctx.now, groups = { { people = 32000, span = { 89, 0 } } } })
     NS.Store.Attach(over)
     B:stepped("prune_160k_global_cap", function() return NS.Store.Prune(ctx.now, slice) end,
         { start = P.Settle, ceilings = ctx.C.pruneCap })
@@ -326,6 +335,10 @@ local function prune150k(ctx)
     ctx.check("prune_160k_global_cap: the global cap holds", s.sightings <= NS.Store.GLOBAL_CAP)
     -- 32,000 people over the people cap (BetterWho#3): the least recently met go in the same second phase
     ctx.check("prune_160k_global_cap: the people cap holds", s.people <= NS.Store.PEOPLE_CAP, tostring(s.people))
+    -- what the file takes, the kept sightings and four constants a person: red under the two caps alone (269,000)
+    local takes = s.sightings + 4 * s.people
+    ctx.check("prune_160k_global_cap: the budget of constants holds", takes <= NS.Store.CONSTANT_BUDGET
+        and takes > NS.Store.CONSTANT_BUDGET - 10000, tostring(takes))
     NS.Store.Attach(before)
 end
 
@@ -439,7 +452,7 @@ function P.Run(ctx)
     -- attached each time a scenario fires the timers: the scenarios time one piece of work at a time.
     ctx.NS.addon:CancelAllTimers()
     local t0 = os.clock()
-    local full = P.Build(ctx.NS, { now = ctx.now, groups = { { people = 30000, span = { 29, 0 } } } })
+    local full = P.Build(ctx.NS, { now = ctx.now, groups = { { people = 30000, span = { 89, 0 } } } })
     print(("  built the full database (150,000 sightings) in %.0f ms"):format((os.clock() - t0) * 1000))
     nameplateBurst(ctx, full)
     walkers(ctx, full)

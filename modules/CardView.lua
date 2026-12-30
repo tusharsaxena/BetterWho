@@ -259,11 +259,14 @@ end
 -- Where the lines of `sec` start under its top: under its title, and its lead when it has one.
 local function linesTop(sec) return TITLE + (sec.leadH or 0) end
 
---- One muted line in `sec` in place of its content, `words`; taken away by nil. Answers the section's height with it.
+--- One line in `sec` in place of its content, `words`, muted or in the skin's color `token`; taken away by nil. `tip` is
+--- its tooltip. Answers the section's height with it.
 --- @param sec table
 --- @param words string|nil
+--- @param token string|nil
+--- @param tip string|table|nil
 --- @return number
-function CV.ShowNone(sec, words)
+function CV.ShowNone(sec, words, token, tip)
     if words and not sec.none then
         sec.none = CV.Text(sec, nil, "text.muted")
         sec.none:SetPoint("RIGHT", sec, "RIGHT", -PAD, 0)
@@ -272,6 +275,16 @@ function CV.ShowNone(sec, words)
     if sec.none then
         sec.none:SetShown(words ~= nil)
         sec.none:SetText(words or "")
+        token = token or "text.muted"
+        if words and sec.noneToken ~= token then
+            NS.Skin.Text(sec.none, token)
+            sec.noneToken = token
+        end
+        if tip and not sec.none.over then CV.Hover(sec, sec.none) end
+        if sec.none.over then
+            sec.none.over.tip = tip
+            sec.none.over:SetShown(words ~= nil and tip ~= nil)
+        end
     end
     return CV.LinesHeight(1) + (sec.leadH or 0)
 end
@@ -279,8 +292,10 @@ end
 --- Empty `sec`, whatever it showed, but for `words` (CV.ShowNone). Answers its height.
 --- @param sec table
 --- @param words string
+--- @param token string|nil
+--- @param tip string|table|nil
 --- @return number
-function CV.PaintNone(sec, words)
+function CV.PaintNone(sec, words, token, tip)
     for _, kind in ipairs({ "kv", "pairs", "rows", "cells" }) do
         for _, r in ipairs(sec[kind] or {}) do r:Hide() end
     end
@@ -289,7 +304,7 @@ function CV.PaintNone(sec, words)
     end
     NS.TalentLink.Paint(sec, false)
     CV.PaintAside(sec)
-    return CV.ShowNone(sec, words)
+    return CV.ShowNone(sec, words, token, tip)
 end
 
 -- ── a section's link, and a scrolling region ────────────────────────────────────────────────

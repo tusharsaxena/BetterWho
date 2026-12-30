@@ -174,8 +174,10 @@ local RUN = {
     end,
 }
 
--- The actions that reach another player: refused on a sample person in test mode (NS.TestData.Refused).
+-- The actions that reach another player, and Rescan, which asks the game about them: refused on a sample person in test
+-- mode (NS.TestData.Refused).
 local OUTWARD = { whisper = true, invite = true, friend = true, ignore = true }
+local ASKING = { inspect = true, rescan = true }
 
 --- Run one of the card's actions on `key`: whisper, invite, friend, ignore, copy, talents, inspect, rescan, keep or
 --- forget. Answers whether it acted (forget: whether it asked).
@@ -185,11 +187,12 @@ local OUTWARD = { whisper = true, invite = true, friend = true, ignore = true }
 function Card.Run(action, key)
     local fn = RUN[action]
     if not (fn and type(key) == "string") then return false end
-    if OUTWARD[action] and NS.TestData and NS.TestData.Refused(key) then
+    if (OUTWARD[action] or action == "rescan") and NS.TestData and NS.TestData.Refused(key) then
         NS.Debug("UI", "card button %s refused: a sample player", action)
         return false
     end
     local done = fn(key) == true
+    if ASKING[action] then NS.ScanBar.Look() end   -- the bar says at once that they are being read
     -- whom a player whispers, invites, befriends or ignores is their own (modules/Contacts.lua)
     if OUTWARD[action] then
         NS.Debug("UI", "card button %s: done=%s", action, done)
@@ -400,7 +403,8 @@ function Card.Build(host)
     card.scroll, card.content = card.scroller.scroll, card.scroller.content
     card.content:SetWidth(NS.Constants.WINDOW.CARD_W)
     CS.Build(card, host, { owner = NS.Window, actions = { "whisper", "invite", "friend", "rescan", "more" },
-        key = function() return card.key end, onPopOut = function(key) NS.Popup.Show(key) end })
+        key = function() return card.key end, onPopOut = function(key) NS.Popup.Show(key) end,
+        repaint = function() if card.key then Card.Show(host, card.key) end end })
     buildAddTag(card)
     host.card = card
 end

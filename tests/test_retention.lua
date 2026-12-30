@@ -38,9 +38,9 @@ test("retention_two_limits: a second question declines the first, and answers on
         local w = start()
         w.set(PEOPLE, 30)
         w.set(CAP, 10)
-        w.limits(30, 365, 10, "the first is put back as the second asks")
+        w.limits(90, 365, 10, "the first is put back as the second asks")
         w.answer(yes)
-        w.limits(30, 365, yes and 10 or 50, yes and "Yes" or "No")
+        w.limits(90, 365, yes and 10 or 50, yes and "Yes" or "No")
         w.prune()
         w.known("the player nobody agreed to lose is still there")
     end
@@ -53,7 +53,7 @@ test("retention_same_limit_twice: Yes keeps the newest value, No the one confirm
         w.set(PEOPLE, 60)
         w.set(PEOPLE, 30)
         w.answer(yes)
-        w.limits(30, yes and 30 or 365, 50, yes and "Yes" or "No")
+        w.limits(90, yes and 30 or 365, 50, yes and "Yes" or "No")
         w.prune()
         assertEqual(w.NS.Store.Person(w.key) ~= nil, not yes, "deleted by Yes alone")
     end
@@ -65,7 +65,7 @@ test("retention_raised_again: a question no longer true is taken down", function
     w.set(PEOPLE, 30)
     w.set(PEOPLE, 400)
     assertEqual(w.m.__popup(Q), nil, "nothing left to ask")
-    w.limits(30, 400, 50)
+    w.limits(90, 400, 50)
 end)
 
 test("retention_defaults_open: the Data page's Defaults settles an open question", function()
@@ -74,7 +74,7 @@ test("retention_defaults_open: the Data page's Defaults settles an open question
     w.set(SIGHTINGS, 7)
     w.NS.Helpers.RestoreDefaults("data")
     assertEqual(w.m.__popup(Q), nil, "the question went")
-    w.limits(30, 365, 50)
+    w.limits(90, 365, 50)
 end)
 
 test("retention_defaults_measure: Defaults is measured against the confirmed limits, not the asked one", function()
@@ -84,7 +84,7 @@ test("retention_defaults_measure: Defaults is measured against the confirmed lim
     w.set(CAP, 20)
     assertTrue(w.NS.PageRows.DefaultsShortens(), "from 500, the default 50 is shorter")
     w.answer(false)
-    w.limits(30, 365, 500)
+    w.limits(90, 365, 500)
 end)
 
 test("retention_combat: a Yes in combat is refused and puts the old value back", function()
@@ -95,7 +95,7 @@ test("retention_combat: a Yes in combat is refused and puts the old value back",
     w.m.InCombatLockdown = function() return true end
     w.answer(true)
     w.m.InCombatLockdown = real
-    w.limits(30, 365, 50)
+    w.limits(90, 365, 50)
     w.prune()
     w.known("nothing deleted")
 end)
@@ -135,7 +135,7 @@ test("retention_logout: a logout or /reload with the question up counts as No, d
         w.set(PEOPLE, 30)
         assertTrue(w.m.__popup(Q) ~= nil, "precondition: the question is up")
         w.m.__logout()
-        w.limits(30, 365, 50, off and "disabled" or "enabled")
+        w.limits(90, 365, 50, off and "disabled" or "enabled")
     end
 end)
 
@@ -145,7 +145,7 @@ test("retention_disable: turning the addon off takes the question down as a No",
     w.set(PEOPLE, 30)
     w.set("enabled", false)
     assertEqual(w.m.__popup(Q), nil, "no question left on screen")
-    w.limits(30, 365, 50)
+    w.limits(90, 365, 50)
 end)
 
 test("retention_reread: a profile switch, Reset all settings or another setting's change confirms nothing", function()
@@ -162,7 +162,7 @@ test("retention_reread: a profile switch, Reset all settings or another setting'
         w.prune()
         w.known(name .. ": the prune kept to the confirmed limit")
         w.answer(false)
-        w.limits(30, 365, 50, name)
+        w.limits(90, 365, 50, name)
         w.m.__popups = {}
         w.set(PEOPLE, 60)
         assertEqual(w.m.__popups[1], Q, name .. ": the next shorter value still asks")
@@ -175,7 +175,7 @@ test("retention_no_dialog: a client with no dialog to spare keeps the confirmed 
     local w = start()
     w.m.__popupsFull = true
     w.set(PEOPLE, 30)
-    w.limits(30, 365, 50)
+    w.limits(90, 365, 50)
 end)
 
 test("retention_no_redraws: No has an open page read the value back", function()

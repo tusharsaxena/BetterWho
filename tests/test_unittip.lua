@@ -151,7 +151,7 @@ test("unittip_encounter: in a group, last seen is from before the group began; p
     -- red under: an hour into a run, a groupmate "last seen" an hour ago
     assertTrue(hover(tip):find("Last seen|Westfall, 4 d ago", 1, true) ~= nil, hover(tip))
     Store.Attach({})
-    sighting(T0 - 90 * DAY, "Westfall")
+    sighting(T0 - 100 * DAY, "Westfall")
     sighting(T0, "Durotar")
     Store.Prune(T0, nil)
     UnitTip.ApplySettings()
