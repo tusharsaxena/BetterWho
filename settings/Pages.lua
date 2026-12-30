@@ -6,7 +6,7 @@ local addonName, NS = ...
 --             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
 --   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
 --   Card      Opening the card: shift-click, the two menu entries, the applicant button (Retail).
---             Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
+--             Inspecting: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
 --             Re-inspect delay.
 --   Party Summary  General: the switch and Window or Small notice, the groups it asks about and the shortest
 --             one, Tag Tank, Healer and DPS.

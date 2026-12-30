@@ -48,7 +48,7 @@
     (`hooks.chatMenu`), Show Better Who on unit menus (`hooks.unitMenu`), Show the applicant look-up
     button (`hooks.applicant`, Retail only: the row carries `clients = { "retail" }`). Each calls
     `NS.Hooks.Sync`. A page of their own, *Hooks*, until the settings review of 2026-12-30; the paths are the same.
-  - *Gear*: Inspect automatically (`capture.inspect`, grayed while Record in the open world is off),
+  - *Inspecting*: Inspect automatically (`capture.inspect`, grayed while Record in the open world is off),
     Inspect nearby players (`capture.inspectNearby`, grayed while Inspect automatically or Record in the
     open world is off), Read statistics when inspecting (`capture.statistics`, grayed the same way), Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
     automatically or Record in the open world is off).

@@ -483,7 +483,7 @@ local function syncWhoHook() if NS.WhoHook and NS.WhoHook.Sync then NS.WhoHook.S
 local function syncHooks() if NS.Hooks and NS.Hooks.Sync then NS.Hooks.Sync() end end
 local function applyCache() PR.ApplyCache() end
 
-local GENERAL, OPENING, GEAR, MESSAGE = L["General"], L["Opening the card"], L["Gear"], L["Message"]
+local GENERAL, OPENING, INSPECTING, MESSAGE = L["General"], L["Opening the card"], L["Inspecting"], L["Message"]
 local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
 -- Data > History's headings; settings/Pages.lua draws a line under the second.
 local HOW_LONG, K = L["How long to keep"], R.keep
@@ -559,22 +559,22 @@ NS.RegisterSchemaRows({
       desc = L["Show a look-up button on each Group Finder applicant, which opens their full card. Default: on."],
       onChange = syncHooks },
 
-    -- Card > Gear: the inspect cache behind the card's Gear section (spec §5).
-    { path = "capture.inspect", page = "card", group = GEAR, type = "bool", default = C.inspect,
+    -- Card > Inspecting: the inspect cache behind the card's Gear section (spec §5).
+    { path = "capture.inspect", page = "card", group = INSPECTING, type = "bool", default = C.inspect,
       label = L["Inspect automatically"],
       desc = L["Inspect your target and your group by yourself, out of combat, for the card's gear, item level, talents and PvP figures. It happens when you target someone, when your group changes, at a ready check, after a fight, a boss kill or a finished run, and when someone trades with you or asks you for a duel. Group members who are too far away are tried again until they are read. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
       disabledIf = function() return off("capture.world") end,
       onChange = applyCache },
-    { path = "capture.inspectNearby", page = "card", group = GEAR, type = "bool", default = C.inspectNearby,
+    { path = "capture.inspectNearby", page = "card", group = INSPECTING, type = "bool", default = C.inspectNearby,
       label = L["Inspect nearby players"],
       desc = L["Inspect the players on nameplates and under your mouse too, when no other inspect is waiting: at most one every 10 seconds, out of combat, and only where that nameplate or mouseover is recorded (see In capital cities, Capture > General). Default: on. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
       onChange = applyCache },
-    { path = "capture.statistics", page = "card", group = GEAR, type = "bool", default = C.statistics,
+    { path = "capture.statistics", page = "card", group = INSPECTING, type = "bool", default = C.statistics,
       label = L["Read statistics when inspecting"],
       desc = L["Read a player's statistics when they are inspected, for the card's Statistics section: one player at a time, and never while the achievement window is open or another comparison is up. Default: on. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end },
-    { path = "capture.reinspect", page = "card", group = GEAR, type = "number", default = C.reinspect,
+    { path = "capture.reinspect", page = "card", group = INSPECTING, type = "number", default = C.reinspect,
       min = 300, max = 86400, step = 300,
       label = L["Re-inspect delay (seconds)"],
       desc = L["How long to wait before inspecting the same player again automatically. A player whose level changed is inspected sooner. Default: 3600 seconds. Needs Inspect automatically."],

@@ -477,6 +477,7 @@ L["Inspect the players on nameplates and under your mouse too, when no other ins
 L["Inspect the tank"] = true
 L["Inspect your target and your group by yourself, out of combat, for the card's gear, item level, talents and PvP figures. It happens when you target someone, when your group changes, at a ready check, after a fight, a boss kill or a finished run, and when someone trades with you or asks you for a duel. Group members who are too far away are tried again until they are read. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."] = true
 L["Inspected"] = true
+L["Inspecting"] = true
 L["Interactions with %s"] = true
 L["Interactions"] = true
 L["Invite to your group"] = true

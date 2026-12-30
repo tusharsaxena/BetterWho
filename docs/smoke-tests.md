@@ -1617,7 +1617,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Open the settings panel and walk the sidebar.
-- **Expect:** The pages run General, Capture, Search, Card, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Opening the card (without *Show the applicant look-up button*) and Gear; Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
+- **Expect:** The pages run General, Capture, Search, Card, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Opening the card (without *Show the applicant look-up button*) and Inspecting; Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
 - **Result:**
 
 **SETTINGS-2.**
@@ -1665,7 +1665,7 @@ theme, and a retired number is never reused.
 **SETTINGS-8.**
 
 - **Client:** WoW Forever
-- **Do:** Card > Gear: untick *Inspect automatically*, target another player out of combat and open their window card from Search or History; then press **More** > Inspect. Untick Capture > *Record in the open world* and look at the Gear tab again.
+- **Do:** Card > Inspecting: untick *Inspect automatically*, target another player out of combat and open their window card from Search or History; then press **More** > Inspect. Untick Capture > *Record in the open world* and look at the Inspecting tab again.
 - **Expect:** No automatic inspect while it is off (Gear stays as it was), but Inspect still fills it. *Inspect nearby players*, *Read statistics when inspecting* and *Re-inspect delay* are grayed while Inspect automatically is off, and all four while Record in the open world is off.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1742,7 +1742,7 @@ theme, and a retired number is never reused.
 **SETTINGS-19.**
 
 - **Client:** WoW Forever
-- **Do:** Card > Gear: untick *Read statistics when inspecting*, target a player not inspected in the last hour, wait ten seconds and read `/bwho diagnostics`. Tick it and target another.
+- **Do:** Card > Inspecting: untick *Read statistics when inspecting*, target a player not inspected in the last hour, wait ten seconds and read `/bwho diagnostics`. Tick it and target another.
 - **Expect:** Unticked, `statistics asked` does not grow and the card has gear and no Statistics. Ticked, it grows by one.
 - **Result:** ruled passed (owner, 2026-12-27)
 

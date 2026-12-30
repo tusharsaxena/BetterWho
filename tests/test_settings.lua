@@ -568,7 +568,7 @@ end)
 test("settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…", function()
     local NS = T.enableAddon()
     local tabs = {
-        capture = "General|Never record", search = "General", card = "Opening the card|Gear",
+        capture = "General|Never record", search = "General", card = "Opening the card|Inspecting",
         party = "General", tooltip = "General", recruit = "Message", data = "History",
     }
     for _, page in ipairs(FEATURE_PAGES) do
