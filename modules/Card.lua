@@ -361,6 +361,7 @@ function Card.BuildTagLine(parent, onEscape)
         NS.Tip.Hint(L["Click to change it."]) } })
     local box = NS.MakeSaveBox(line, { add = true, hint = L["New tag"], maxLetters = 32, tail = line.toneButton,
         drafts = Drafts.tags, onSave = function(text) return addTag(line, text) end,
+        onState = function() NS.PartySummary.DraftsChanged() end,
         onEscape = function()
             Drafts.CloseTag(line.key)
             onEscape()

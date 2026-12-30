@@ -327,6 +327,61 @@ test("draft_tag_forget: Forget drops the words, and they never bring the person 
     assertEqual(card().tagBox:GetText(), "")
 end))
 
+-- ── the party summary's footer ──────────────────────────────────────────────────────────────
+
+test("draft_footer: it counts the people with something not saved, in view or not", fresh(function()
+    local all = {}
+    for i = 1, 9 do all[i] = "P" .. i end
+    PS.Open(run(unpack(all)))
+    local f = PS.Frame()
+    local foot = f.footer.left
+    local plain = "4 of 9 shown, scroll for more"
+    local color = { foot:GetTextColor() }
+    assertEqual(foot:GetText(), plain)
+    assertEqual(NS.Tip.Read(f.done), "Everything is already saved")
+    Hands.type(rowOf("P1").note.box, "one")
+    -- red under: a footer painted with the list alone
+    assertEqual(foot:GetText(), "1 not saved yet")
+    local warn, now = { NS.SkinColor("sem.warn") }, { foot:GetTextColor() }
+    assertEqual(now[1] .. " " .. now[2], warn[1] .. " " .. warn[2])
+    assertEqual(NS.Tip.Read(f.done), "Closing keeps the unsaved text for next time, still unsaved")
+    click(rowOf("P1").addTag)
+    Hands.type(rowOf("P1").tagLine.box, "and a tag")
+    assertEqual(foot:GetText(), "1 not saved yet", "one person")
+    Hands.type(rowOf("P2").note.box, "two")
+    assertEqual(foot:GetText(), "2 not saved yet")
+    f.list:SetOffset(5)
+    Store.SetRating(K("P9"), 2)
+    assertEqual(foot:GetText(), "2 not saved yet", "scrolled away")
+    f.list:SetOffset(0)
+    Hands.save(rowOf("P2").note.box)
+    assertEqual(foot:GetText(), "1 not saved yet")
+    Hands.escape(rowOf("P1").note.box)
+    assertEqual(foot:GetText(), "1 not saved yet", "the tag is left")
+    PS.Hide()
+    PS.Open(run("P1", "P2"))
+    assertEqual(foot:GetText(), "1 not saved yet", "through a Close")
+    Hands.enter(rowOf("P1").tagLine.box)
+    assertEqual(foot:GetText(), "Reopen the last one with /bwho party")
+    assertEqual(foot:GetTextColor(), color[1])
+end))
+
+test("draft_footer_elsewhere: a note typed on the full card counts, and a refused save still does", fresh(function()
+    PS.Open(run("Anna", "Bram"))
+    local foot = PS.Frame().footer.left
+    NS.Popup.Show(K("Anna"))
+    Hands.type(popupNote(), "from the card")
+    assertEqual(foot:GetText(), "1 not saved yet")
+    local real = Store.SetNote
+    Store.SetNote = function() return false end
+    local ok, err = pcall(Hands.enter, popupNote())
+    Store.SetNote = real
+    assertTrue(ok, err)
+    assertEqual(foot:GetText(), "1 not saved yet")
+    Hands.enter(popupNote())
+    assertEqual(foot:GetText(), "Reopen the last one with /bwho party")
+end))
+
 test("draft_bare: with no library a note is still stored by Enter alone and kept by person", function()
     local NS2 = dofile("tests/degraded_env.lua")()
     NS2.addon:OnInitialize()

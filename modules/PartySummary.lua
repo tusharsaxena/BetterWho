@@ -21,6 +21,9 @@ local addonName, NS = ...
 -- A RECYCLED ROW keeps nothing of the one before: the note and the line that adds a tag are the cards' own, bound to
 -- the person the row shows at every paint, whichever way the list moved.
 --
+-- THE FOOTER counts the people listed who have something not saved, in view or not, for as long as there are any.
+-- Close keeps it, as its tooltip says.
+--
 -- ITS PLACE is core/Place.lua's: the center until it is dragged, then the drop, `profile.party.point`. This file
 -- is its named owner and only writer (architecture-§5); it has no default, and Master controls' Reset position
 -- clears it (ResetPosition).
@@ -104,6 +107,16 @@ end
 local function unrated(list)
     local n = 0
     for _, it in ipairs(list) do if not NS.Store.Rating(it.key) then n = n + 1 end end
+    return n
+end
+
+-- How many of those listed have a note or a tag typed and not saved.
+local function unsaved()
+    local n = 0
+    for _, it in ipairs(items) do
+        local p = NS.Store.Person(it.key)
+        if Drafts.Unsaved(it.key, p and p.note) then n = n + 1 end
+    end
     return n
 end
 
@@ -275,7 +288,9 @@ local function build()
     f.footer = NS.MakeFooter(f) or NS.BareFooter(f)
     f.footer:SetHeight(FOOT_H)
     f.done = NS.UI.Button(f.footer, 84, L["Close"], PS.Hide, { height = 24, primary = true,
-        tip = L["Everything is already saved"] })
+        tip = function()
+            return unsaved() > 0 and L["Closing keeps the unsaved text for next time, still unsaved"] or L["Everything is already saved"]
+        end })
     f.done:SetPoint("RIGHT", f.footer, "RIGHT", -MARGIN, 0)
     NS.ApplySkin(f)
     NS.Skin.Shell(f, { noTopBar = true })
@@ -297,12 +312,20 @@ local function paintHead(f, scrolls)
     f.figures[5].hover:SetShown(scrolls)
 end
 
+-- The footer's line (THE FOOTER).
+local function paintFoot()
+    local foot, n, left = frame.footer, math.min(#items, S.ROWS), unsaved()
+    foot:SetLeft(left > 0 and L["%d not saved yet"]:format(left)
+        or #items > n and L["%d of %d shown, scroll for more"]:format(n, #items)
+        or L["Reopen the last one with /bwho party"])
+    NS.Skin.Text(foot.left, left > 0 and "sem.warn" or "text.muted")
+end
+
 function paint()
     local f, n = frame, math.min(#items, S.ROWS)
     local scrolls = #items > n
     paintHead(f, scrolls)
-    f.footer:SetLeft(scrolls and L["%d of %d shown, scroll for more"]:format(n, #items)
-        or L["Reopen the last one with /bwho party"])
+    paintFoot()
     local listH = n * (ROW_H + ROW_GAP) - ROW_GAP
     f.listHost:SetHeight(listH)
     shownHeight = NS.UI.TitleHeight() + 2 + NS.Window.ShowStrips(f) + HEAD_H + listH + MARGIN + FOOT_H
@@ -414,6 +437,11 @@ function PS.Open(run)
     end
     f:Raise()
     return true
+end
+
+--- A save box somewhere went from saved to unsaved or back: the footer counts again.
+function PS.DraftsChanged()
+    if PS.IsShown() then paintFoot() end
 end
 
 --- Close it. What is not saved yet stays with its person, still unsaved.

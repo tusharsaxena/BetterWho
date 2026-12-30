@@ -1394,7 +1394,8 @@ end
 --- @param y number
 function CV.AddNoteBox(sec, y)
     local box = NS.MakeSaveBox(sec, { hint = L["Add a note"], maxLetters = 200, drafts = Drafts.notes,
-        onSave = function(text) return saveNote(sec, text) end })
+        onSave = function(text) return saveNote(sec, text) end,
+        onState = function() NS.PartySummary.DraftsChanged() end })
     box:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -y)
     box:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -y)
     NS.Tip.Attach(box, L["Your own note on this player. Enter or Save stores it, Escape puts the last one back."])
