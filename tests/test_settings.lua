@@ -164,6 +164,15 @@ test("settings: the Hooks and Search switches reach their Sync", function()
     assertFalse(NS.db.profile.hooks.who)
 end)
 
+test("settings: Master scale, Master opacity and Reset position name everything they reach", function()
+    local NS = T.enableAddon()
+    for _, path in ipairs({ "scale", "alpha" }) do
+        local tip = tipOf(NS.FindSchemaRow(path))
+        -- red under: a sentence that names the Better Who window alone, after one about the whole addon
+        assertTrue(tip:find("Covers the Better Who window, the full card, the party summary and its small notice, and the windows opened from a card.", 1, true) ~= nil, tip)
+    end
+end)
+
 test("settings: the applicant row is Retail's alone", function()
     local row = T.NS.FindSchemaRow("hooks.applicant")
     assertEqual(table.concat(row.clients or {}, ","), "retail")

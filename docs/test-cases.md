@@ -30,13 +30,14 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (36)
+### test_settings.lua (37)
 
 - settings: the pages register General, the seven feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
 - settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
 - settings: a /bwho set past a number row's range is held inside it (options-ui-§28)
 - settings: the Hooks and Search switches reach their Sync
+- settings: Master scale, Master opacity and Reset position name everything they reach
 - settings: the applicant row is Retail's alone
 - settings: Reply timeout reaches the runner and the shift-click's wait, on every route
 - settings: Re-inspect delay reaches the inspect cache's wait, and grays while auto inspect is off
@@ -1651,7 +1652,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 10 |
-| test_settings.lua | 36 |
+| test_settings.lua | 37 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
 | test_database.lua | 17 |
@@ -1737,4 +1738,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1375** |
+| **Total** | **1376** |

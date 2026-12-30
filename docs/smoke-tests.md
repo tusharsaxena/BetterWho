@@ -24,7 +24,7 @@ theme, and a retired number is never reused.
 | GLD-1..11 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of, the arrows on two buttons |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
-| PANEL-1..7 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names, Master scale and opacity on what is open |
+| PANEL-1..8 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names, Master scale and opacity on what is open |
 | SETTINGS-1..38 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..25 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month |
 | SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
@@ -1609,6 +1609,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Open a full card and drag it aside, open See gear from it, and open `/bwho party`. Beside them, move *Master scale* down and up on General, then *Master opacity*. Set Party Summary > *Show as* to Small notice, end a group and move both sliders while the notice is up. Put them back to 1 and 100%.
 - **Expect:** Everything open follows while the slider moves, the notice too. The dragged card keeps its top left corner in place. Its text and buttons stay inside it. Back at 1 and 100%, all of it looks as before.
+- **Result:**
+
+**PANEL-8.**
+
+- **Client:** WoW Forever
+- **Do:** General > Master controls: hover *Master scale*, *Master opacity* and *Reset position*.
+- **Expect:** The first two say that they cover the Better Who window, the full card, the party summary and its small notice, and the windows opened from a card. The third says that the full card and the party summary go back to the center, and the small notice to the top.
 - **Result:**
 
 ## Feature pages

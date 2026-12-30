@@ -68,10 +68,10 @@ local masterRows, masterTail = H.MasterControls({
     omit             = { visibility = true },
     defaults         = { enabled = P.enabled, scale = P.scale, alpha = P.alpha, locked = P.locked },
     notes            = {
-        scale   = L["Scales the Better Who window."],
-        alpha   = L["Opacity of the Better Who window."],
+        scale   = L["Covers the Better Who window, the full card, the party summary and its small notice, and the windows opened from a card."],
+        alpha   = L["Covers the Better Who window, the full card, the party summary and its small notice, and the windows opened from a card."],
         locked  = L["Locks the Better Who window in place and hides its resize grip."],
-        resetPosition = L["The full card goes back to the center of the screen too."],
+        resetPosition = L["The full card and the party summary go back to the center of the screen too, and the summary's small notice to the top."],
         simMode = L["The same as /bwho sim: ticked while the sim panel is open or a simulation runs. Ticking opens the panel, where you start a scenario; unticking stops a running one and closes the panel. Combat ends a simulation, and test mode must be off to start one."],
     },
     -- The Sim mode checkbox (compose minor 19): the SAME pair the launcher descriptor takes, so it
