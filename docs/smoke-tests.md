@@ -992,22 +992,22 @@ theme, and a retired number is never reused.
 **CARD-70.**
 
 - **Client:** WoW Forever
-- **Do:** On the window card click the note, type, and look at the box. Press **Save**. Type again and click elsewhere. Then press Escape in the box, and once more with nothing changed.
-- **Expect:** While the text is not saved the box has its unsaved look and a Save button, clicked away or not. Save stores it: "Saved" shows for a moment and the button goes. The first Escape puts the stored note back; the next leaves the box.
+- **Do:** On the window card click the note, type, and look at the box. Press **Save**. Type again and click elsewhere. Then click into the box and press Escape.
+- **Expect:** While the text is not saved the box has its unsaved look and a Save button, clicked away or not. Save stores it: the edge is green for two seconds, and a check mark and "Saved" stay on the button. Escape puts the stored note back and leaves the box.
 - **Result:**
 
 **CARD-71.**
 
 - **Client:** WoW Forever
-- **Do:** Press **+ tag**, type a word, and click elsewhere. Pick another tone, then press the box's Save button. Add a second tag with Enter, enough of them on one player that a "+N" shows.
-- **Expect:** Nothing is added until Save or Enter. The words stay when the tone changes. The new tag is green for about two seconds and then takes its tone's color; one cut off lights the "+N" instead.
+- **Do:** Press **+ tag**, type a word, and click elsewhere. Pick another tone, then press the box's Save button. Add a second tag with Enter. Then, in a party summary (`/bwho party`), add tags to one person until a "+N" shows, and one more.
+- **Expect:** Nothing is added until Save or Enter. The words stay when the tone changes. The new tag is green for about two seconds and then takes its tone's color; one cut off in the summary lights the "+N" instead.
 - **Result:**
 
 **CARD-72.**
 
 - **Client:** WoW Forever
-- **Do:** Open the same player in the window card and in the full card. Type a note in one without saving, then save it there. Do the same with a tag.
-- **Expect:** The other card shows the same text as you type, not saved, and the saved note and the tag as soon as you save.
+- **Do:** Open the same player in the window card and in the full card. Type a note in one without saving, then save it there. Then have the window card on someone listed in an open party summary. Press **+ tag** on the card, type a word, change its tone, and press **Save** in the summary's row.
+- **Expect:** The other card shows the same note as you type, not saved, and saved as soon as you save. The tag's line opens in both places with the same word and tone, both shut at Save, and the tag has the tone you picked.
 - **Result:**
 
 **CARD-73.**
@@ -2412,9 +2412,9 @@ theme, and a retired number is never reused.
 **PARTY-11.**
 
 - **Client:** WoW Forever
-- **Do:** In a summary of more than four people type a note, scroll down and back, and read the cards of the people you passed.
-- **Expect:** The note is on the person it was typed for and nobody else. The list and its bar move smoothly, and the footer says how many are shown.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Do:** In a summary of more than four people type a note, scroll down and back, and read the cards of the people you passed. Then save the note.
+- **Expect:** The note is in the box of the person it was typed for, not saved, and of nobody else. The list and its bar move smoothly. The footer says "1 not saved yet", and how many are shown once the note is saved.
+- **Result:**
 
 **PARTY-12.**
 
@@ -3087,9 +3087,9 @@ theme, and a retired number is never reused.
 **TIP-4.**
 
 - **Client:** WoW Forever
-- **Do:** Hover everything on a window card and on the full card: tags, figures, gear, talents, statistics, Whereabouts, Interactions, the links, Pop out, the note, the buttons. Then hover everything in the windows See gear, See talents (in a fight) and See all open.
+- **Do:** Hover everything on a window card and on the full card: tags, figures, gear, talents, statistics, Whereabouts, Interactions, the links, Pop out, the note and its Save button, the buttons. Then hover everything in the windows See gear, See talents (in a fight) and See all open.
 - **Expect:** Each has a tooltip. A tag's says where it comes from, a figure's what it counts, a cut line's shows it whole.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Result:**
 
 **TIP-5.**
 
@@ -3101,9 +3101,9 @@ theme, and a retired number is never reused.
 **TIP-6.**
 
 - **Client:** WoW Forever
-- **Do:** Hover everything in the party summary: a name, the stars, each tag, **+ tag** and its line, the note, Close.
+- **Do:** Hover everything in the party summary: a name, the stars, each tag, **+ tag** and its line, the note, both Save buttons, and Close with and without a note typed and not saved.
 - **Expect:** Each has a tooltip, never running off the screen.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Result:**
 
 **TIP-7.**
 

@@ -172,7 +172,7 @@ one again, in combat too, or test mode's sample.
 **What is being typed** is saved by Enter or the box's Save button alone (LibKa0s-Widgets-1.0's `SaveBox`, through
 `NS.MakeSaveBox`). Leaving the box, scrolling, closing the window or opening another summary in it stores nothing and
 loses nothing: `modules/Drafts.lua` keeps the text by person and by history, so it is there again, still unsaved, in the
-summary and on both cards. Escape puts the stored note back, and in the tag's box drops the tag. The footer counts the
+summary and on both cards (a tag on the window card alone: the full card has no "+ tag"). Escape puts the stored note back, and in the tag's box drops the tag. The footer counts the
 people with something not saved, in view or not (`PartySummary.DraftsChanged`). A logout or a `/reload` drops the text.
 What was typed about a sample person goes with test mode or the simulation (`CardView.LeaveWorld`). A tag just added is
 green for two seconds (`Drafts.NEW_SECS`).
