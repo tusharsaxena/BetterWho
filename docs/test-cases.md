@@ -758,7 +758,7 @@ Total.
 - card_note_and_tags: the note saves on Enter, a tag adds with its tone and a click removes it
 - card_actions: Whisper, Invite and Add friend use the chat name; Forget asks first
 - card_chat_name_keeps_the_key_realm: a never-seen or note-only cross-realm person keeps the realm
-- card_note_draft_follows_its_person: a focused draft is saved to its own person, never the next
+- card_note_draft_follows_its_person: a focused draft stays with its own person, unsaved, never the next
 - card_forget_with_a_focused_note: Forget never brings the person back through the note
 - card_inspect_needs_a_unit: Inspect is offered only when the person is a unit the client can inspect
 - card_rescan: Rescan inspects the person by hand, and says why when it cannot or must wait
@@ -771,7 +771,7 @@ Total.
 - card_header: the class mark, and no specialization in brackets when it is the class's name
 - card_tags_row: a click on the player's own tag removes it, on the others nothing
 - card_controls_tip: every control of the window card has a tooltip, and Whisper is its primary button
-- card_goes: a detail or a wide tab in its place saves the note draft and shuts the tag line
+- card_goes: a detail or a wide tab in its place keeps the note draft, unsaved, and shuts the tag line
 - card_gear_icon_crop: an item's icon is drawn past its bevel, a glyph whole
 - card_forget_test_mode: the Forget question goes when test mode comes or goes, and its Yes never reaches the other world
 - card_title: the name wears its title where it fits, the plain name where not, and the tooltip has all of it
@@ -803,7 +803,7 @@ Total.
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
 - popup_height: the popup's height follows its content
 - popup_updates_on_message: the shown popup repaints on its person's PERSON_UPDATED only
-- popup_note: the note is typed in the popup, saved as the card saves it, and never painted over
+- popup_note: the note is typed in the popup, saved by Enter alone, and never painted over
 - popup_forget: Forget with a draft in the popup's note never brings the person back
 - popup_place: every card opens at the screen's center, wherever the last one was dragged
 - popup_front: a card is brought in front of the windows of its layer each time it is asked for
@@ -1026,7 +1026,7 @@ Total.
 - summary_stars: a star rates at once and the row stays where it is
 - summary_tags: a tag is added on the row and removed by its chip, a role's tag says where it is from
 - summary_tags_cut: more tags than the line holds end in a chip that counts the rest
-- summary_note: Enter, leaving the box and closing the window each save it
+- summary_note: Enter saves it, leaving the box and closing the window do not, and the words wait
 - summary_forty: a raid opens in four rows, scrolls, and no draft crosses to the next person
 - summary_forgotten: someone forgotten drops out, the last one closes the window
 - summary_card: a name opens the full card, above the summary
@@ -1043,9 +1043,20 @@ Total.
 - summary_tag_world: a tag typed as test mode starts goes to the real person
 - summary_ask_waits: an automatic summary waits until the open one is closed
 - summary_ask_waits_world: one that waits is kept through test mode and dropped with nobody left
-- summary_logout: what is typed is saved at a logout or a /reload
+- summary_logout: a tag being typed is added at a logout or a /reload, a note is not saved
 - summary_modal_stays: the first automatic summary leaves a window over the cards open
 - summary_notice_world: the notice goes when test mode or a simulation starts or stops
+
+### test_drafts.lua (8)
+
+- draft_note_summary: stored by Enter and Save alone, kept by person, taken back by Escape
+- draft_note_popup: stored by Enter and Save alone, kept by person, taken back by Escape
+- draft_note_card: stored by Enter and Save alone, kept by person, taken back by Escape
+- draft_note_shared: a note begun in one place shows in every other, and is one note
+- draft_note_refused: a note over a history that went is refused and stays unsaved
+- draft_note_resort: the words stay with their person when the list is opened in another order
+- draft_note_unreadable: a name that cannot be read keeps nothing and stores nothing
+- draft_bare: with no library a note is still stored by Enter alone and kept by person
 
 ### test_endtoend.lua (10)
 
@@ -1356,7 +1367,7 @@ Total.
 - testsim_draft_switch: a note being typed on a sample player goes with the sample
 - testsim_draft_combat: a note being typed on a sample player goes with the sample
 - testsim_draft_standDown: a note being typed on a sample player goes with the sample
-- testsim_draft_kept: a real player's note being typed is saved before the sample world covers it
+- testsim_draft_kept: a real player's note being typed waits under the sample world, unsaved
 - testsim_popup_strip: the popup says test mode under its title bar, makes room for it, and ends the mode
 - testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it
 - testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
@@ -1667,6 +1678,7 @@ Total.
 | test_talentlink.lua | 10 |
 | test_unittip.lua | 47 |
 | test_partysummary.lua | 25 |
+| test_drafts.lua | 8 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
 | test_filterbar.lua | 6 |
@@ -1702,4 +1714,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1344** |
+| **Total** | **1352** |

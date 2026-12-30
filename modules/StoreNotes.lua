@@ -38,14 +38,16 @@ Store.RATING_MAX = 5
 
 local ROLE_TEXT = { TANK = NS.L["Tank"], HEALER = NS.L["Healer"], DAMAGER = NS.L["DPS"] }
 
---- Set (or with nil / "" clear) the note on `key`. Notes are never pruned.
+--- Set (or with nil / "" clear) the note on `key`. Notes are never pruned. Answers whether it was stored.
+--- @return boolean
 function Store.SetNote(key, text)
     local p = personFor(key)
-    if not p then return end
+    if not p then return false end
     p.note = plainText(text)
     if p.note then p.former = nil end
     trace("note on %s %s", key, p.note and "saved" or "cleared")   -- never its words
     changed(key)
+    return true
 end
 
 --- Rate `key` with `stars` (1 to RATING_MAX, whole), or clear the rating with nil or 0. Any other value
@@ -109,16 +111,18 @@ function Store.RatingOf(p)
     return n and n >= 1 and n <= Store.RATING_MAX and n or nil
 end
 
---- Add a tag { text, tone } to `key`. Tags the player adds are never pruned.
+--- Add a tag { text, tone } to `key`. Tags the player adds are never pruned. Answers whether it was stored.
+--- @return boolean
 function Store.AddTag(key, text, tone)
     text = plainText(text)
     local p = text and personFor(key)
-    if not p then return end
+    if not p then return false end
     p.tags = p.tags or {}
     p.tags[#p.tags + 1] = { text = text, tone = plainText(tone) }
     p.former = nil
     trace("a tag added to %s", key)
     changed(key)
+    return true
 end
 
 --- Remove `key`'s tag number `i`. An automatic one is not added again.

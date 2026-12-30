@@ -196,7 +196,7 @@ function Popup.Show(key)
     return true
 end
 
---- Close the popup, saving a note being typed.
+--- Close the popup. A note not saved yet stays with its person.
 function Popup.Hide()
     if not frame then return end
     CV.LeaveNote(frame.note)

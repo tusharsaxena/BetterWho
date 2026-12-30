@@ -84,6 +84,77 @@ function NS.MakeSearchBox(parent, width, opts)
     return W.SearchBox(parent, width, o)
 end
 
+-- A save box with no library (a degraded install only): Enter stores, Escape takes back, unsaved text is kept by key
+-- in `opts.drafts`, and nothing else stores. It shows no state and has no button. `bare[box]` binds it.
+local bare = setmetatable({}, { __mode = "k" })
+local function bareSaveBox(parent, opts)
+    local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    box:SetAutoFocus(false)
+    box:SetHeight(20)
+    box:SetFontObject("GameFontHighlightSmall")
+    box:SetTextInsets(6, 6, 0, 0)
+    if opts.maxLetters then box:SetMaxLetters(opts.maxLetters) end
+    NS.Skin.EditBox(box, { padInput = true })
+    if opts.tail then
+        opts.tail:SetParent(box)
+        opts.tail:SetPoint("RIGHT", box, "RIGHT", -1, 0)
+    end
+    local drafts, stored, key = opts.drafts or {}, "", false
+    local function show() box:SetText(drafts[key] or stored) end
+    box:SetScript("OnTextChanged", function(self)
+        local text = self:GetText()
+        drafts[key] = text ~= stored and text or nil
+        if opts.onState then opts.onState() end
+    end)
+    box:SetScript("OnEnterPressed", function(self)
+        local text = NS.Shared.Trim(self:GetText())
+        if text ~= stored and opts.onSave(text, self) == false then return end
+        drafts[key] = nil
+        if not opts.add then stored = text end
+        show()
+        self:ClearFocus()
+    end)
+    box:SetScript("OnEscapePressed", function(self)
+        drafts[key] = nil
+        show()
+        self:ClearFocus()
+        if opts.onEscape then opts.onEscape(self) end
+    end)
+    bare[box] = function(k, value)
+        local moved = (k or false) ~= key
+        key, stored = k or false, opts.add and "" or value or ""
+        if moved or drafts[key] ~= box:GetText() then show() end
+        if moved then box:ClearFocus() end
+    end
+    return box
+end
+
+--- A text box whose text is stored on Enter or its Save button and which shows whether it is (the library's
+--- W.SaveBox, standalone-windows' *Typed text is saved on Enter or Save*), in this addon's skin and words. The caller
+--- anchors both its edges, extends it with HookScript, never SetScript, and says what it is for with NS.BindSaveBox.
+--- @param parent table the frame to parent it to
+--- @param opts table W.SaveBox's opts; `owner` is always this addon
+--- @return table
+function NS.MakeSaveBox(parent, opts)
+    if not W or type(W.SaveBox) ~= "function" then return bareSaveBox(parent, opts) end
+    local o = { word = NS.L["Save"], savedWord = NS.L["Saved"] }
+    for k, v in pairs(opts) do o[k] = v end
+    o.owner = addonName
+    local box = W.SaveBox(parent, nil, o)
+    NS.Tip.Attach(box.save, NS.L["Save it. Enter does the same."])
+    return box
+end
+
+--- Say what a save box is for and what is stored for it, on every paint. Another key keeps the old one's unsaved
+--- text, brings back the new one's and lets go of the keys, so bind first and focus after.
+--- @param box table NS.MakeSaveBox's
+--- @param key string|nil
+--- @param stored string|nil
+function NS.BindSaveBox(box, key, stored)
+    if bare[box] then return bare[box](key, stored) end
+    W.SaveBoxBind(box, key, stored)
+end
+
 --- A list whose rows are dragged into order by a handle (the library's W.ReorderPool, options-ui-§18), in this addon's
 --- skin, or nil when the library is absent: then there is no settings page to draw it on either. It owns its rows, made
 --- once by `opts.create(row, rl)` and filled by `opts.bind(row, index, rl)` at every `rl:Refresh()`.

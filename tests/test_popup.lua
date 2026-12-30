@@ -151,7 +151,7 @@ test("popup_updates_on_message: the shown popup repaints on its person's PERSON_
     assertEqual(Popup.__paints, before, "a closed popup is not painted")
 end))
 
-test("popup_note: the note is typed in the popup, saved as the card saves it, and never painted over", fresh(function()
+test("popup_note: the note is typed in the popup, saved by Enter alone, and never painted over", fresh(function()
     local key = seeDaegun()
     Popup.Show(key)
     local box = Popup.Frame().note.box
@@ -168,20 +168,22 @@ test("popup_note: the note is typed in the popup, saved as the card saves it, an
     box:SetText("no")
     box:GetScript("OnEscapePressed")(box)
     assertEqual(box:GetText(), "half a thought", "Escape puts it back")
-    -- a draft belongs to the person it was typed for, through a second look and a close
+    -- a draft belongs to the person it was typed for, through a second look and a close, and is never saved by them
     box:SetFocus()
     box:SetText("kept")
     local other = Store.Key("Nobody", "Argent Dawn")
     Popup.Show(other)
-    assertEqual(Store.Person(key).note, "kept")
+    assertEqual(Store.Person(key).note, "half a thought")
     assertEqual(box:GetText(), "")
     assertEqual(Store.Person(other), nil)
     box:SetFocus()
     box:SetText("typed, then closed")
     Popup.Hide()
-    assertEqual(Store.Person(other).note, "typed, then closed")
+    -- red under: a close that stores what was not finished
+    assertEqual(Store.Person(other), nil)
     -- the interface hidden and shown again (Alt-Z) hides the popup under it with no new opening
     Popup.Show(key)
+    assertEqual(box:GetText(), "kept")
     Popup.Frame():__fire("OnHide")
     box:SetFocus()
     box:SetText("after Alt-Z")

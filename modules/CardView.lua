@@ -32,13 +32,11 @@ local _, NS = ...
 -- one the last inspect did not read (dim, with a question mark: an inspect stored before the slot states). The model's
 -- gaps are marked on them (THE GAPS, below) and counted in the heading.
 --
--- THE NOTE is one line, edited in place: Enter or leaving the box saves it through NS.Store.SetNote,
--- Escape puts the stored note back. A paint never overwrites a box that has the keys. The box belongs to
--- the person it was painted for: painting another, or LeaveNote (the card or the popup going), saves a
--- draft to its own person first. DropDrafts(key) forgets a draft unsaved, for Forget player: a draft
--- saved after it would bring the person back. A box knows its person by key alone and SetNote writes to
--- the history in view, so SettleDrafts saves every draft before test mode or a simulation swaps that
--- history for another.
+-- THE NOTE is a save box (NS.MakeSaveBox): Enter or its Save button stores it through NS.Store.SetNote, Escape puts
+-- the stored note back, and nothing else stores it. Text not saved stays with the person it was typed for
+-- (modules/Drafts.lua), in every place that shows them: a paint never overwrites it, and a box painted for
+-- another person shows theirs. DropDrafts(key) forgets it, for Forget player. SetNote writes to the history in
+-- view, so a box painted over another one refuses, and LeaveWorld lets go of the keys before a swap.
 --
 -- COLORS. The class's and the item quality's are the client's (NS.Compat); everything else a skin token,
 -- read at each paint, so the repaint after a skin switch follows it.
@@ -89,7 +87,7 @@ local SLOT_TIP = {
 }
 local SLOT_MARK = { pending = "...", unknown = "?" }
 
-local trim = NS.Shared.Trim
+local Drafts = NS.Drafts
 
 -- ── small builders ──────────────────────────────────────────────────────────────────────────
 
@@ -118,6 +116,23 @@ function CV.EditBox(parent)
     box:SetTextInsets(4, 4, 0, 0)
     NS.Skin.EditBox(box, { padInput = true })
     return box
+end
+
+--- Keep the text boxes `parts` (their keys, each with `box`, `slot` and `Rebind()`) that are for the same person
+--- alike: what is typed in one's box shows in the others at once.
+--- @param parts table
+--- @param part table
+function CV.Mirror(parts, part)
+    local busy
+    part.box:HookScript("OnTextChanged", function()
+        if busy or not part.slot then return end
+        busy = true
+        for other in pairs(parts) do
+            if other ~= part and other.slot == part.slot then other:Rebind() end
+        end
+        busy = false
+    end)
+    parts[part] = true
 end
 
 -- How wide `fs`'s words are, uncut (0 for a width that cannot be read).
@@ -1326,19 +1341,16 @@ end
 
 local notes = setmetatable({}, { __mode = "k" })   -- every note part built (the window card's, the popup's, the party summary's rows')
 
--- The hint shows while the box is empty and has no keys.
-local function syncHint(part)
-    part.hint:SetShown(part.box:GetText() == "" and not part.box:HasFocus())
+-- Store `text`, unless another history came under the box since it was painted.
+local function saveNote(part, text)
+    if not part.slot or part.slot ~= Drafts.Slot(part.key) then return false end
+    return NS.Store.SetNote(part.key, text)
 end
 
-local function storedNote(key)
-    local p = key and NS.Store.Person(key)
-    return p and p.note or ""
-end
-
-local function saveNote(part)
-    local t = trim(part.box:GetText())
-    if part.key and t ~= storedNote(part.key) then NS.Store.SetNote(part.key, t) end
+-- Bind the box to its person and the note stored for them.
+local function rebind(part)
+    local p = part.key and NS.Store.Person(part.key)
+    NS.BindSaveBox(part.box, part.slot, p and p.note or "")
 end
 
 --- The note's section, its text box in `box`.
@@ -1350,70 +1362,49 @@ function CV.BuildNote(parent)
     return sec
 end
 
---- Give `sec` the note's text box (`sec.box`), `y` under its top, that PaintNote fills and LeaveNote leaves.
+--- Give `sec` the note's save box (`sec.box`), `y` under its top, that PaintNote binds and LeaveNote leaves.
 --- @param sec table
 --- @param y number
 function CV.AddNoteBox(sec, y)
-    local box = CV.EditBox(sec)
+    local box = NS.MakeSaveBox(sec, { hint = L["Add a note"], maxLetters = 200, drafts = Drafts.notes,
+        onSave = function(text) return saveNote(sec, text) end })
     box:SetPoint("TOPLEFT", sec, "TOPLEFT", PAD, -y)
     box:SetPoint("TOPRIGHT", sec, "TOPRIGHT", -PAD, -y)
-    box:SetMaxLetters(200)
-    sec.box = box
-    sec.hint = CV.Text(box, nil, "text.muted")
-    sec.hint:SetPoint("LEFT", box, "LEFT", 6, 0)
-    sec.hint:SetText(L["Add a note"])
-    box:SetScript("OnEnterPressed", function(self) saveNote(sec) self:ClearFocus() end)
-    box:SetScript("OnEditFocusLost", function() saveNote(sec) syncHint(sec) end)
-    box:SetScript("OnEscapePressed", function(self)
-        self:SetText(storedNote(sec.key))
-        self:ClearFocus()
-    end)
-    box:HookScript("OnEditFocusGained", function() syncHint(sec) end)
-    box:HookScript("OnTextChanged", function() syncHint(sec) end)
-    NS.Tip.Attach(box, L["Your own note on this player. Enter or leaving the box saves it, Escape puts the last one back."])
-    notes[sec] = true
+    NS.Tip.Attach(box, L["Your own note on this player. Enter or Save stores it, Escape puts the last one back."])
+    sec.box, sec.Rebind = box, rebind
+    CV.Mirror(notes, sec)
 end
 
---- The note is being left (another person is painted, the card or the popup closes): a draft is saved
---- to the person it was typed for, and the box lets go of the keys. It stays that person's until another
---- is painted: a popup hidden with the whole interface comes back with no paint.
+--- The note is being left (the card or the popup closes): its box lets go of the keys. What is typed stays, unsaved.
 --- @param sec table
-function CV.LeaveNote(sec)
-    if sec.box:HasFocus() then saveNote(sec) end
-    sec.box:ClearFocus()
-end
+function CV.LeaveNote(sec) sec.box:ClearFocus() end
 
---- Save every draft now and let go of the keys: the store is about to read another history (test mode
---- and the simulator, starting and ending). The party summary has tags being typed and a notice of its own.
-function CV.SettleDrafts()
+--- The store is about to read another history (test mode and the simulator, starting and ending): every box lets go of
+--- the keys. With `forGood` the one in view never comes back, and what was typed over it goes too.
+--- @param forGood boolean|nil
+function CV.LeaveWorld(forGood)
     for sec in pairs(notes) do CV.LeaveNote(sec) end
     NS.PartySummary.LeaveWorld()
+    if forGood then Drafts.DropWorld() end
 end
 
---- Forget the drafts typed for `key`, unsaved (Forget player).
+--- Forget what was typed about `key` and not saved (Forget player).
 --- @param key string
 function CV.DropDrafts(key)
+    Drafts.Drop(key)
+    local slot = Drafts.Slot(key)
     for sec in pairs(notes) do
-        if sec.key == key then
-            sec.key = nil   -- before the focus goes: its loss saves for a key
-            sec.box:ClearFocus()
-            sec.box:SetText(storedNote(key))
-            sec.key = key
-        end
+        if sec.slot == slot then sec:Rebind() end
     end
 end
 
---- Paint `key`'s stored note `text`, unless it is being typed.
+--- Paint `key`'s stored note `text`, or what is typed for them and not saved.
 --- @param sec table
 --- @param key string
 --- @param text string
 --- @return number
 function CV.PaintNote(sec, key, text)
-    if sec.key ~= key then
-        CV.LeaveNote(sec)
-        sec.key = key
-    end
-    if not sec.box:HasFocus() then sec.box:SetText(text or "") end
-    syncHint(sec)
+    sec.key, sec.slot = key, Drafts.Slot(key)
+    NS.BindSaveBox(sec.box, sec.slot, text)
     return TITLE + 2 + BOX_H + 6
 end

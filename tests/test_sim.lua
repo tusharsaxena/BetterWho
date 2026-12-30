@@ -608,10 +608,12 @@ test("testsim_draft: a note being typed as a session starts or stops never cross
         assertFalse(NS.Popup.IsShown(), "the simulated player's popup closed")
         NS.Popup.Hide()
         assertEqual(Store.Person(key), nil)
-        assertEqual(Store.Person(real).note, "a real draft")
+        assertEqual(Store.Person(real).note, nil)
+        NS.Popup.Show(real)
+        assertEqual(NS.Popup.Frame().note.box:GetText(), "a real draft", "theirs again")
     end)
     NS.Popup.Hide()
-    Store.SetNote(real, nil)
+    NS.CardView.DropDrafts(real)
     if not ok then error(err, 0) end
 end))
 

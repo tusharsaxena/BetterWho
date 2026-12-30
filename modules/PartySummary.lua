@@ -2,9 +2,8 @@ local addonName, NS = ...
 -- modules/PartySummary.lua: NS.PartySummary, the party summary (BetterWho#6; the look:
 -- docs/superpowers/specs/2026-12-26-party-summary-mockups.html): a window to rate, tag and note the people of
 -- the group that just ended. modules/PartyRun.lua decides when and calls Ask; `/bwho party` opens the last one
--- again. What a click, Enter or leaving a note says is stored at once; a tag still being typed is added as the
--- window goes (Close, Escape, another summary, test mode or a simulation) and at a logout, so nothing typed is
--- lost.
+-- again. What a click, Enter or Save says is stored at once. A note not saved yet stays, unsaved, with its person
+-- (modules/Drafts.lua); a tag still being typed is added as the window goes and at a logout.
 --
 -- WINDOW OR NOTICE. profile.party.show: "window" opens it, "notice" shows a small notice (LibKa0s-Toast-1.0) for
 -- NOTICE_SECS that opens it at a click. With no library to show one, the window opens. The notice goes when test
@@ -19,8 +18,8 @@ local addonName, NS = ...
 -- meanwhile drops out; with nobody left the window closes. The rows are LibKa0s-Widgets-1.0's VirtualList, at
 -- most C.SUMMARY.ROWS in view, so forty people cost four frames.
 --
--- A RECYCLED ROW keeps nothing of the one before. The note is modules/CardView.lua's box: it saves a draft to the
--- person it was typed for before it shows the next. A tag being typed is kept with its own person's item, and
+-- A RECYCLED ROW keeps nothing of the one before. The note is modules/CardView.lua's box, bound to the person
+-- the row shows. A tag being typed is kept with its own person's item, and
 -- is there again when they scroll back. One row alone holds an item: the row that takes it over first has the
 -- other give the words back (`release`), whichever way the list moved.
 --
@@ -141,7 +140,7 @@ local function release(it)
     end)
 end
 
--- Save what is being typed, each to its person: the notes, then the tags of everyone listed, in view or not.
+-- Let go of the keys, and add the tags being typed of everyone listed, in view or not.
 local function settle()
     eachRow(leaveRow)
     for _, it in ipairs(items) do
@@ -453,15 +452,15 @@ function PS.Open(run)
     return true
 end
 
---- Close it, saving a note or a tag being typed.
+--- Close it, adding a tag being typed. A note not saved yet stays with its person.
 function PS.Hide()
     if not frame then return end
     settle()
     NS.FadeHide(frame)
 end
 
---- The history in view is about to be another (CardView.SettleDrafts: test mode and a simulation, starting and
---- stopping): what is being typed is saved to this one, and a notice about its people goes.
+--- The history in view is about to be another (CardView.LeaveWorld: test mode and a simulation, starting and
+--- stopping): a tag being typed is added to this one, and a notice about its people goes.
 function PS.LeaveWorld()
     settle()
     if toast then toast:Clear() end
@@ -520,7 +519,7 @@ function PS.ResetPosition()
 end
 
 -- `key` changed, or many people did (nil): someone no longer known drops out, and the rows are painted
--- again. Test mode and a simulation send nil at both ends, each after CardView.SettleDrafts: the people of the
+-- again. Test mode and a simulation send nil at both ends, each after CardView.LeaveWorld: the people of the
 -- other history all drop out, and the window closes.
 local function changed(_, key)
     if not PS.IsShown() then return end
@@ -543,7 +542,7 @@ if NS.Skin and NS.Skin.OnLooksChanged then
 end
 
 NS.addon.OnSummaryLogout = function()
-    if not NS.IsStoodDown() then NS.CardView.SettleDrafts() end
+    if not NS.IsStoodDown() then PS.LeaveWorld() end
 end
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_LOGOUT", "OnSummaryLogout" }
 

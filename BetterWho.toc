@@ -223,6 +223,8 @@ modules\ScanState.lua
 # LOAD-BEARING: NS.CardData, the card's model (pure), a file-scope upvalue of modules\Card.lua and modules\Popup.lua;
 # it reads modules\Store.lua, modules\Groups.lua and modules\SearchTab.lua at CALL time.
 modules\CardData.lua
+# LOAD-BEARING: NS.Drafts, what is typed about a person and not saved yet, a file-scope upvalue of modules\CardView.lua.
+modules\Drafts.lua
 # LOAD-BEARING: NS.CardView, the pieces both cards are drawn from, a file-scope upvalue of modules\Card.lua and
 # modules\Popup.lua.
 modules\CardView.lua

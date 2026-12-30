@@ -247,6 +247,7 @@ Kit.run{
         "test_talentlink",
         "test_unittip",
         "test_partysummary",
+        "test_drafts",
         "test_endtoend",
         "test_lettermenu",
         "test_filterbar",

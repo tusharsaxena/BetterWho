@@ -179,7 +179,7 @@ test("summary_tags_cut: more tags than the line holds end in a chip that counts 
     assertEqual(#Store.Person(K("Anna")).tags, 30, "it removes nothing")
 end))
 
-test("summary_note: Enter, leaving the box and closing the window each save it", fresh(function()
+test("summary_note: Enter saves it, leaving the box and closing the window do not, and the words wait", fresh(function()
     person("Anna")
     person("Bram")
     PS.Open(run("Anna", "Bram"))
@@ -188,15 +188,19 @@ test("summary_note: Enter, leaving the box and closing the window each save it",
     assertEqual(Store.Person(K("Anna")).note, "on Enter")
     typeIn(row(1).note.box, "on leaving")
     row(1).note.box:__fire("OnEditFocusLost")
-    assertEqual(Store.Person(K("Anna")).note, "on leaving")
+    assertEqual(Store.Person(K("Anna")).note, "on Enter")
     typeIn(row(2).note.box, "on closing")
     Store.SetRating(K("Bram"), 3)
     assertEqual(row(2).note.box:GetText(), "on closing", "a repaint leaves the words being typed")
     click(PS.Frame().done)
     assertFalse(PS.IsShown())
-    -- red under: a window closed over a draft
-    assertEqual(Store.Person(K("Bram")).note, "on closing")
-    assertEqual(Store.Person(K("Anna")).note, "on leaving")
+    -- red under: a Close that stores a note the player had not finished
+    assertEqual(Store.Person(K("Bram")).note, nil)
+    PS.Open(run("Anna", "Bram"))
+    -- rated now, so first of the two at the next look: each has their own words
+    assertEqual(names(), "Anna,Bram")
+    assertEqual(row(1).note.box:GetText(), "on leaving")
+    assertEqual(row(2).note.box:GetText(), "on closing")
 end))
 
 -- Forty people, "P01" to "P40".
@@ -226,7 +230,7 @@ test("summary_forty: a raid opens in four rows, scrolls, and no draft crosses to
     -- red under: a recycled row that writes one person's words to another
     assertEqual(row(5).note.box:GetText(), "")
     assertFalse(row(6).tagLine:IsShown())
-    assertEqual(Store.Person(K("P01")).note, "for the first")
+    assertEqual(Store.Person(K("P01")).note, nil)
     assertEqual(Store.Person(K("P05")).note, nil)
     f.list:SetOffset(0)
     assertEqual(row(1).note.box:GetText(), "for the first")
@@ -385,7 +389,7 @@ test("summary_stand_down: the addon off closes it and refuses another", fresh(fu
     typeIn(row(1).note.box, "kept")
     for _, step in ipairs(NS.STAND_DOWN) do step() end
     assertFalse(PS.IsShown())
-    assertEqual(Store.Person(K("Anna")).note, "kept")
+    assertEqual(Store.Person(K("Anna")).note, nil)
     local real = NS.StoodDownRefusal
     NS.StoodDownRefusal = function() return "off" end
     local said = printed(function() assertFalse(PS.Open(run("Anna"))) end)
@@ -525,7 +529,7 @@ test("summary_ask_waits: an automatic summary waits until the open one is closed
     M.__fireTimers()
     assertTrue(PS.IsShown(), "closing the window lets it in")
     assertEqual(names(), "Bram")
-    assertEqual(Store.Person(K("Odo")).note, "a note")
+    assertEqual(Store.Person(K("Odo")).note, nil)
     typeIn(row(1).note.box, "x")
     PS.Ask(a)
     PS.Open(a)
@@ -566,7 +570,7 @@ test("summary_ask_waits_world: one that waits is kept through test mode and drop
     assertFalse(PS.IsShown())
 end))
 
-test("summary_logout: what is typed is saved at a logout or a /reload", fresh(function()
+test("summary_logout: a tag being typed is added at a logout or a /reload, a note is not saved", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))
     typeTag(1, "typed at logout")
@@ -576,7 +580,7 @@ test("summary_logout: what is typed is saved at a logout or a /reload", fresh(fu
     for _, method in ipairs(by.PLAYER_LOGOUT) do NS.addon[method](NS.addon, "PLAYER_LOGOUT") end
     -- red under: no logout step for what is still in a box
     assertEqual(tagWords("Anna"), "typed at logout/good")
-    assertEqual(Store.Person(K("Anna")).note, "noted at logout")
+    assertEqual(Store.Person(K("Anna")).note, nil)
 end))
 
 test("summary_modal_stays: the first automatic summary leaves a window over the cards open", function()

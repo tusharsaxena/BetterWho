@@ -693,23 +693,25 @@ for _, row in ipairs(ENDS) do
     end))
 end
 
-test("testsim_draft_kept: a real player's note being typed is saved before the sample world covers it", fresh(function(real)
+test("testsim_draft_kept: a real player's note being typed waits under the sample world, unsaved", fresh(function(real)
     NS.Popup.Show(REAL())
     draft(popupNote(), "a real draft")
     NS.ToggleTestMode()
-    -- red under: an Enter that leaves the draft to be saved into the scratch root
-    assertEqual(real.people[REAL()].note, "a real draft")
+    assertEqual(real.people[REAL()].note, nil)
+    -- red under: a draft kept by the key alone, which another history has too
+    assertEqual(popupNote():GetText(), "")
     assertEqual(TD.Root().people[REAL()], nil)
     -- what is typed now is test mode's; the popup is a real player's, so it stays
     draft(popupNote(), "in test mode")
-    NS.CardView.SettleDrafts()
+    popupNote():__fire("OnEnterPressed")
     -- red under: a refusal that takes everyone in the scratch root for a sample
     assertFalse(TD.Refused(REAL()), "a note does not make a real player a sample")
     NS.ToggleTestMode()
     assertTrue(NS.Popup.IsShown(), "a real player's popup stays open")
-    assertEqual(popupNote():GetText(), "a real draft", "and reads the real note again")
+    assertEqual(popupNote():GetText(), "a real draft", "and has the real draft again")
+    assertEqual(real.people[REAL()].note, nil)
     NS.Popup.Hide()
-    assertEqual(real.people[REAL()].note, "a real draft")
+    NS.CardView.DropDrafts(REAL())
 end))
 
 -- ── the strip on the windows of their own ───────────────────────────────────────────────────────

@@ -9,7 +9,7 @@ local addonName, NS = ...
 --
 -- A card taller than the pane scrolls under its header with the mouse wheel (CardView.Scroller).
 --
--- THE NOTE is modules/CardView.lua's (its header says when a draft is saved). A click on one of the header's
+-- THE NOTE is modules/CardView.lua's save box. A click on one of the header's
 -- stars rates the player at once (NS.Store.SetRating, through modules/CardSections.lua).
 --
 -- THE TAGS. "+ tag" behind the chips opens a line under them with a text box and a tone button (a click
@@ -79,7 +79,7 @@ local function copy(text)
     return true
 end
 
---- Forget `key` (the confirm's accept): everything Better Who holds on them goes, a note being typed
+--- Forget `key` (the confirm's accept): everything Better Who holds on them goes, a note not saved yet
 --- too, and the card closes when it was theirs.
 --- @param key string
 --- @return boolean
@@ -95,14 +95,8 @@ end
 --- @param isSample function(key) -> boolean
 function Card.CloseSamples(isSample)
     local inPopup, inCard = NS.Popup.Key(), NS.MainWindow.CardKey()
-    if inPopup and isSample(inPopup) then
-        NS.Popup.Hide()
-        CV.DropDrafts(inPopup)
-    end
-    if inCard and isSample(inCard) then
-        NS.MainWindow.ClearCard()
-        CV.DropDrafts(inCard)
-    end
+    if inPopup and isSample(inPopup) then NS.Popup.Hide() end
+    if inCard and isSample(inCard) then NS.MainWindow.ClearCard() end
 end
 
 -- The Forget question belongs to the history it was asked over: test mode and a simulation bring another,

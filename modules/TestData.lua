@@ -32,8 +32,8 @@ local _, NS = ...
 -- NOTHING REAL IS TOUCHED. A note, a tag, Forget or a saved search made in test mode lands in the
 -- scratch root and goes with it. What Better Who sees while test mode is on still lands in the real
 -- history: the capture engine writes past the overlay (modules/Store.lua, THE OVERLAY). Test mode is
--- session-only, so nothing here is ever written to SavedVariables. A note being typed as the mode turns
--- on or off is saved first, into the history it was typed over (NS.CardView.SettleDrafts), and a card
+-- session-only, so nothing here is ever written to SavedVariables. A note not saved as the mode turns
+-- on or off stays with the history it was typed over (NS.CardView.LeaveWorld, modules/Drafts.lua), and a card
 -- left on a sample person closes with the sample world (NS.Card.CloseSamples).
 --
 -- THE PEOPLE are LibKa0s-Sim-1.0's (preview-mode, *Sample characters*, rule 6): the five
@@ -765,7 +765,7 @@ end
 --- Lay the sample world over the store and the sample search over the runner (test mode turning on).
 function TD.Enter()
     if shown then return end
-    NS.CardView.SettleDrafts()
+    NS.CardView.LeaveWorld()
     local root, people = TD.Build(time())
     shown, sampleKeys = root, {}
     for key in pairs(root.people) do sampleKeys[key] = true end
@@ -781,7 +781,7 @@ end
 --- stand-down). The window reads the real history again.
 function TD.Exit()
     if not shown then return end
-    NS.CardView.SettleDrafts()
+    NS.CardView.LeaveWorld(true)
     shown = nil
     NS.Store.Overlay(overlaid)
     overlaid = nil
