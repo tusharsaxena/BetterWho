@@ -195,6 +195,7 @@ local function reloadProfile()
     NS.HistoryView.ForgetLive() -- each tab reopens on the new profile's saved view (modules/HistoryView.lua)
     -- under a view switch (LibKa0s#160): a shown page re-shows its kept body and runs its refreshers
     local H = NS.Helpers
+    if H and H.DropSaveDrafts then H.DropSaveDrafts() end   -- what was typed for the old profile (options-ui-§36)
     if H and H.RefreshAllPanels then
         if H.ViewSwitch then H.ViewSwitch(nil, H.RefreshAllPanels) else H.RefreshAllPanels() end
     end

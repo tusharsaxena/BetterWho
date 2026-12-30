@@ -44,10 +44,13 @@ local function addLine(ctx, scroll)
     local box = acquire("EditBox")
     box:SetLabel(L["Add a zone"])
     box:SetRelativeWidth(H.BUTTON_PAIR_REL)
-    box:SetCallback("OnEnterPressed", function(_, _, text)
-        if PR.AddZone(text) then rebuild(ctx) end
-    end)
-    H.AttachTooltip(box, L["Add a zone"], L["Type a zone's name as the game shows it and press Enter."])
+    -- a save box (options-ui-§36): a name not added yet is there again when the page is drawn again
+    H.SaveBox(box, { add = true, draftKey = "capture.zones", word = L["Add"], savedWord = L["Added"], onSave = function(text)
+        if not PR.AddZone(text) then return false end
+        rebuild(ctx)
+        return true
+    end })
+    H.AttachTooltip(box, L["Add a zone"], L["Type a zone's name as the game shows it. Enter or Add adds it, Escape takes it back."])
     line:AddChild(box)
     local here = acquire("Button")
     here:SetText(L["Add current zone"])

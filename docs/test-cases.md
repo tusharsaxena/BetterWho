@@ -30,7 +30,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_settings.lua (34)
+### test_settings.lua (36)
 
 - settings: the pages register General, the eight feature pages, then Profiles
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
@@ -66,6 +66,8 @@ Total.
 - settings: a tooltip row reaches NS.UnitTip.ApplySettings, on every route, and does without it
 - settings: each page's Defaults, Reset all settings and a profile switch cover the new rows
 - retention texts: what keeps a player is a rating, a note or a tag the player added
+- settings: Add a zone stores on Enter or Add alone, keeps the text over a redraw, and refuses a repeat
+- settings: text not saved goes when the profile changes, is copied or is reset
 
 ### test_retention.lua (22)
 
@@ -1638,7 +1640,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 10 |
-| test_settings.lua | 34 |
+| test_settings.lua | 36 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
 | test_database.lua | 17 |
@@ -1724,4 +1726,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1362** |
+| **Total** | **1364** |
