@@ -257,8 +257,10 @@ end
 local function sightingsDays(iNS) return iNS.GetSetting("global.retention.sightingsDays") end
 
 test("database: v11 keeps sightings for 90 days where nothing was stored, a fresh install included", function()
-    -- red under: a default of 30, or the 30 the lift of v3 writes on a fresh install left standing
+    -- red under: the 30 the lift of v3 writes on a fresh install left standing
     assertEqual(sightingsDays(startedWith(nil, 10)), 90)
+    -- red under: a default of 30 (the step turns that into a stored 90, so only a store already past it shows the default)
+    assertEqual(sightingsDays(startedWith(nil, NS.SCHEMA_VERSION)), 90, "nothing stored and no step to run")
     assertEqual(sightingsDays((T.enableAddon())), 90, "a fresh install walks every step")
 end)
 

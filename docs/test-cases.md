@@ -223,6 +223,17 @@ Total.
 - keep_sides_rules: a rule turned on while the other faction's clean-up waits counts
 - keep_prune_restarts: a rule turned off mid-prune lets go those the pass had already kept
 
+### test_storebudget.lua (8)
+
+- budget_file_loads: a store inside both caps and too big for one Lua chunk is trimmed until its file loads
+- budget_weights: the estimate is no lower than the constants a store takes, and not far above
+- budget_weights_history: groups, contacts and the stamps of someone who leveled weigh too
+- budget_sightings_first: the oldest sightings go to the budget, nobody is dropped, a second prune takes no more
+- budget_people_next: when the people alone are too many the least recently met go, never one who is kept
+- budget_kept_alone: people who are kept over the whole budget all stay, the prune ends and says so once
+- budget_nearby: the nearby inspects past their cap do not count against the sightings
+- budget_count: what a rule turned off would lose counts the people the budget takes, and the people it leaves
+
 ### test_storeclean.lua (8)
 
 - storeclean_mixed: capital nameplates go, the rest stays and the summary follows it
@@ -1576,6 +1587,7 @@ Total.
 | test_store_roster.lua | 5 |
 | test_capture.lua | 23 |
 | test_storekeep.lua | 21 |
+| test_storebudget.lua | 8 |
 | test_storeclean.lua | 8 |
 | test_storesides.lua | 5 |
 | test_groups.lua | 10 |
@@ -1647,4 +1659,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1305** |
+| **Total** | **1313** |

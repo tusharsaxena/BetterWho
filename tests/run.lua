@@ -207,6 +207,7 @@ Kit.run{
         "test_store_roster",
         "test_capture",
         "test_storekeep",
+        "test_storebudget",
         "test_storeclean",
         "test_storesides",
         "test_groups",

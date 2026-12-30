@@ -182,37 +182,37 @@ function Keep.StopCount() jobs.count = nil end
 
 --- Count the people of the real history the next prune would delete once the setting `name`, held as it was, counts
 --- as it is stored: kept by it alone, and unseen past *Keep people for* or, with more people than the store holds, among
---- those the people cap takes (the prune's own way: modules/Store.lua's startCaps). It goes by the other settings as they
+--- those the people cap takes (the prune's own way: modules/Store.lua's tally and peopleCut). It goes by the other settings as they
 --- are when it starts, so whoever asks counts again once one of them changes (settings/PageRows.lua).
 --- @param name string
---- @param done function done(n, capped): how many, and how many of them the people cap takes
+--- @param done function done(n, capped, limit): how many, how many of them the people cap takes, and the people it
+---   leaves: Store.PEOPLE_CAP, or fewer when the history's file has no room for as many (THE BUDGET)
 function Keep.CountLost(name, done)
     -- a simulation has its own history attached, and the real one is what the change is about
     local root = NS.Sim:IsActive() and NS.db.global or parts.home()
     local old, new = Keep.Rules(nil, root), Keep.Rules(name, root)
     if not keepsLess(old, new) then return done(0, 0) end
     local now = NS.Capture.now()
-    local cutoff, people, lost = parts.peopleCutoff(now), 0, 0
-    local days, freed = {}, {}   -- by the day last seen: everyone the cap may take, and those of them the setting kept
+    local cutoff, lost = parts.peopleCutoff(now), 0
+    local left = { people = 0, weight = 0, loose = 0, looseWeight = 0, phist = {}, nearby = 0, nhist = {} }
+    local freed = {}   -- by the day last seen: those the cap may take whom the setting kept
     walk(name, root, function(_, p)
-        people = people + 1
-        if Keep.Keeps(p, new) then return end
-        local active, mine = parts.lastActive(p, now), Keep.ByRule(p, old)
-        if active < cutoff then
-            people = people - 1
+        local active, kept = parts.lastActive(p, now), Keep.Keeps(p, new)
+        local mine = not kept and Keep.ByRule(p, old)
+        if not kept and active < cutoff then
             if mine then lost = lost + 1 end
             return
         end
+        parts.tally(left, p, active, kept)
         local d = math.floor(active / DAY)
-        days[d] = (days[d] or 0) + 1
         if mine then freed[d] = (freed[d] or 0) + 1 end
     end, function()
-        local capped = 0
-        if people > Store.PEOPLE_CAP then
-            local last = parts.cutoffOf(days, people - Store.PEOPLE_CAP, DAY)
+        local capped, stay, last, heavy = 0, left.people, parts.peopleCut(root, left)
+        if last then
+            for d, n in pairs(left.phist) do if d * DAY < last then stay = stay - n end end
             for d, n in pairs(freed) do if d * DAY < last then capped = capped + n end end
         end
-        done(lost + capped, capped)
+        done(lost + capped, capped, heavy and stay or Store.PEOPLE_CAP)
     end)
 end
 

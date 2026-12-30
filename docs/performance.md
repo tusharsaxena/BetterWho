@@ -93,7 +93,7 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `guilds_read_150k_repaint` | repaint (16) | - | a paint once it landed |
 | `guilds_noguild_150k` | step (5) | 4.4 / 4.4-4.5 ms, 34-35 steps (2026-12-27) | No guild clicked: the recruiting view (8,969 unguilded) and No guild's detail, one read a frame (BetterWho#2) |
 | `prune_150k_chunked` | step (5) | 4.5-5.7 ms, 33-43 slices | the aged database pruned at `Capture.PRUNE_MS` (4) a slice, the first slice included: 59,965 sightings and 24,066 people left; up to 9.7 ms in the slice where the hour table grows, since sightings are kept for 90 days (2026-12-30) |
-| `prune_160k_global_cap` | step (5) | 5.1-7.5 ms, 97-102 slices | the over database trimmed to the people cap (32,000 people to 29,888), then, in a fresh pass, to the global cap, whole hours, oldest first |
+| `prune_160k_global_cap` | step (5) | 5.1-7.5 ms, 97-102 slices; about 160 since the budget of constants (2026-12-30) | the over database trimmed to the people cap (32,000 people to about 29,850), then, in a fresh pass, the sightings to what the budget of constants leaves (160,000 to about 78,600), whole hours, oldest first |
 | `load_150k` | frame (50, the load budget) | 30.5-38.1 ms | a fresh instance's `OnInitialize` and `OnEnable` over the full database, the roster's build and the first record included |
 
 **The reads through the library's stepper (2026-12-27)** moved the three tabs' ceilings (`modules/Reads.lua`,
@@ -146,6 +146,13 @@ The Insights read moved as well: it asks `date` once per quarter hour the histor
 so `insights_compute_150k` makes 5,760 more calls (9,809 measured, ceiling 10,580) and 33,490,588 bytes (ceiling 34,200,000), spread over
 the same steps of at most 5 ms. The global cap (150,000 sightings) did not move, so a longer window never reads more sightings than before.
 
+**The budget of constants (2026-12-30)** moved one of them again: the over database's second pass now has 70,000 sightings to
+trim, so it sorts its 2,136 hours, which it did not need to while the people cap alone brought it under 150,000 (341,432 bytes to
+407,032, ceiling 415,200, and about 160 slices where it took 120). `prune_150k_chunked` kept its ceiling (175,864 to 176,504).
+No slice got longer. The longest was always the pass's first, over people whose memory nothing has touched yet, so a slice now
+looks at the clock after every 8 people instead of 32: side by side the longest went from 5.1-6.7 to 4.9-5.6 ms
+(`prune_150k_chunked`) and from 6.5-7.4 to 4.6-5.4 ms (`prune_160k_global_cap`). The cutoffs have a slice of their own.
+
 **The tooltip's lines in the player's order (2026-12-27).** `unitTipHover` kept its ceilings (700 bytes, 15 calls; it measures 640 and 13). The new
 `unitTipHoverFull` draws every line there is, 20 of them, for the same 640 bytes and 69 calls: the library reads each
 line's colors at every fill. What the lines say is read once and kept; the counts over everybody, for the item level's
@@ -172,7 +179,24 @@ builder's call: the count every scenario above measures). Keep people for (365 d
 in a people-heavy year the prune also drops the people last met longest ago, whole days at a time, until
 they fit, never one who is kept (`modules/StoreKeep.lua`). When both caps are over in one pass, that pass drops people
 and a fresh pass trims the sightings, so the sightings of the people dropped are not counted twice. The
-over database (32,000 people) exercises it: 29,888 people are left.
+over database (32,000 people) exercises it: about 29,850 people are left.
+
+**The file is the tighter limit (2026-12-30).** Both caps at once make a file of about 270,000 constants, and Lua 5.1 does not
+load more than 262,143 in one chunk. `Store.CONSTANT_BUDGET`, 200,000 by the prune's estimate ([schema.md](schema.md), *The
+budget of constants*), lowers the caps when the history needs it:
+
+| History after a prune | Sightings kept |
+|---|---|
+| 10,000 people, none inspected | 150,000 (the global cap) |
+| 10,000 people, inspected as often as the owner's (28 in 100) | about 96,000 |
+| 20,000 people, 3,000 of them inspected (`tests/test_storebudget.lua`) | 53,274 of 120,000 (263,654 constants before, 196,928 after) |
+| 30,000 people, none inspected (the over database) | about 78,600 of 160,000 |
+
+The other 62,000 are for the rest of the file (settings, talent layouts and searches, about 2,000; a perf capture) and for
+what one session adds, since the prune runs after a login and after every 250 nearby inspects. A new player with a
+sighting is 5 constants, so it takes about 12,000 new players in one session without a `/reload` to use them up; the
+owner's busiest day so far had 591 new players and 794 sightings. The full database of the scenarios above (30,000 people and 150,000
+sightings) is therefore more than a history can hold after a prune: it stays as the size to measure the reads at.
 
 ## What BW-PERF changed to get there
 
