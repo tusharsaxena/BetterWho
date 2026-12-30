@@ -121,7 +121,7 @@ raid boss kills, and PvP figures from your last inspect, where they've been, and
 trades and duels you shared. **See gear** lays their items out with a picture, **See talents** opens their talent trees, and **See all** every statistic,
 every place you saw them or everything you did together. Figures
 kept from an earlier inspect show how old they are. Click a star under the name to rate them. Click the note line to write a note, and use **+ tag** to mark someone good,
-caution or bad. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again, and **More** holds Ignore, Inspect, Copy name, Always keep and Forget player.
+caution or bad. Enter or **Save** keeps what you typed, and Escape takes it back. Whisper, Invite and Add friend are at the bottom, next to **Rescan**, which inspects them again, and **More** holds Ignore, Inspect, Copy name, Always keep and Forget player.
 
 A part nobody read says *Not scanned yet*, and an empty one says so, such as *No boss kills*. A bar at the top names what is
 missing. Rescan needs the player close by, as your target or in your group.

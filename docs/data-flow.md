@@ -59,7 +59,7 @@
 | `PLAYER_ENTERING_WORLD` | `addon:OnPartyWorld` | Into or out of an instance; after the groups' row for the same event |
 | `PLAYER_ROLES_ASSIGNED` | `addon:OnPartyRoles` | The roles are read again while the units are there |
 | `PLAYER_REGEN_ENABLED`, `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `addon:OnPartyFree` | A summary that waited for combat or death to end; back to life, the minute outside starts again |
-| `PLAYER_LOGOUT` | `addon:OnSummaryLogout`, `addon:OnCaptureLogout` | Saves a note or a tag being typed (`CardView.SettleDrafts`); moves the last time seen of everyone whose nameplate is up (`Store.PlatesNear`) |
+| `PLAYER_LOGOUT` | `addon:OnCaptureLogout` | Moves the last time seen of everyone whose nameplate is up (`Store.PlatesNear`) |
 | `PLAYER_LOGOUT` | `addon:OnPartyLogout` | Stamps the saved group, so the next session can tell an old one |
 | `MODIFIER_STATE_CHANGED` | `addon:OnTipModifier` | With *Only while holding* set, that key fills a known player's tooltip again (`modules/UnitTip.lua`), and Shift does where a line waits for it; otherwise one comparison |
 | `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnFactsPlace` | Another place: `FACTS_READY` goes out, so the open cards are painted again and the kept tooltip lines dropped, since they may name its bosses (`modules/PersonFacts.lua`) |
@@ -165,14 +165,17 @@ that, or with no stamp, unasked.
 
 `modules/PartySummary.lua` opens the window, or with *Show as* on *Small notice* a LibKa0s toast for 15 seconds
 whose click opens it. It lists those with no stars first, then by name, and that order stays while it is open. Stars,
-tags and the note are saved at once through the store (`SetRating`, `AddTag`, `RemoveTag`, `SetNote`), so **Close**
-only closes. A click on a name opens the full card. `/bwho party` (`PartySummary.Reopen`) opens the session's last
+and a tag taken off are saved at once through the store (`SetRating`, `RemoveTag`); the note and a new tag at Enter or
+their box's Save button (`SetNote`, `AddTag`). **Close** only closes. A click on a name opens the full card. `/bwho party` (`PartySummary.Reopen`) opens the session's last
 one again, in combat too, or test mode's sample.
 
-**What is being typed** is never lost. A tag's words stay with their person as the list scrolls or a row goes. The
-note is saved and a tag that is not blank is added when the window closes (Close or Escape), when another summary opens
-in it, at a logout, and before test mode or a simulation swaps the history (`CardView.SettleDrafts`, `PartySummary.LeaveWorld`).
-Escape pressed in the tag's own box drops that tag, as its tooltip says.
+**What is being typed** is saved by Enter or the box's Save button alone (LibKa0s-Widgets-1.0's `SaveBox`, through
+`NS.MakeSaveBox`). Leaving the box, scrolling, closing the window or opening another summary in it stores nothing and
+loses nothing: `modules/Drafts.lua` keeps the text by person and by history, so it is there again, still unsaved, in the
+summary and on both cards. Escape puts the stored note back, and in the tag's box drops the tag. The footer counts the
+people with something not saved, in view or not (`PartySummary.DraftsChanged`). A logout or a `/reload` drops the text.
+What was typed about a sample person goes with test mode or the simulation (`CardView.LeaveWorld`). A tag just added is
+green for two seconds (`Drafts.NEW_SECS`).
 
 **It opens by itself**, so it takes nothing from the player. A window open over the cards stays, and Escape closes that
 one first (`NS.Modal.AddUnder`). While a summary or a notice is up the next one waits, the newest alone, until
@@ -448,9 +451,9 @@ talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, 
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
 out; `modules/Popup.lua` in the popup, its own Open in History among the actions. Both write only through the store's setters
 (`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `SetKept`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
-`NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note still being typed is
-saved to the person it was typed for when the card shows someone else or goes away, and before test mode
-or a simulation swaps the store's root (`NS.CardView.SettleDrafts`). Whisper, Invite, Add
+`NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note or a tag is
+saved by Enter or its Save button alone; until then it stays with the person it was typed for (`modules/Drafts.lua`), whoever
+the card shows next, and both cards and the party summary show it alike. Whisper, Invite, Add
 friend and Ignore go through `NS.Compat` and store nothing.
 
 **What was read.** `NS.CardData.Build` hands the inspect, the statistics and the sections to `NS.ScanState.Of`, which says of

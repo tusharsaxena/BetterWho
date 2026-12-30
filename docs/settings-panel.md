@@ -33,7 +33,8 @@
     capital cities (`capture.cities`, a dropdown: Everyone `all`, Everyone but nameplates `skipPlates`,
     Only players you look up `lookups`, the default; grayed while Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
     step 300).
-  - *Never record*: a host tab over `capture.zones`: the add box (Enter adds a typed zone), Add current
+  - *Never record*: a host tab over `capture.zones`: the add box, a save box (Enter or its Add button adds a typed
+    zone; a repeat is refused and stays in the box), Add current
     zone, then one line per zone with Remove. The writer is `NS.PageRows.AddZone`, `AddCurrentZone` and
     `RemoveZone`, each storing a fresh list through `NS.SetByPath`.
   - **Defaults** asks first (`BETTERWHO_CAPTURE_DEFAULTS`), because it empties the zone list
@@ -72,7 +73,9 @@
       list while *Show in unit tooltips* is off. WoW Forever does not list Raider.IO. The list is LibKa0s-Widgets-1.0's
       `ReorderPool` (`NS.MakeReorderPool`), its rows made once a session.
 - **Recruit**
-  - *Message*: Recruit message (`recruit.message`, an edit box at full width).
+  - *Message*: Recruit message (`recruit.message`, a save box at full width: Enter or Save stores it).
+    Text not saved, here and in *Add a zone*, goes when the profile changes, is copied or is reset
+    (`O.DropSaveDrafts`, `core/BetterWho.lua`).
 - **Data**
   - *History*, every row shared by every character. *How long to keep*: Keep sightings for (days)
     (`global.retention.sightingsDays`, 1 to 365), Maximum sightings per person (`global.retention.perPerson`, 5 to 500,

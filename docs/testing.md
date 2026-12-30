@@ -27,7 +27,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 |---|---|
 | `test_loadorder` | the runner's load lists, the TOC's Forever-only shape, the client read in Compat alone |
 | `test_schema` | every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
-| `test_settings` | the eight feature pages (Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data): each row's default, range and effect, the zone list, the confirms, Purge history…, the readout, the Party Summary and Tooltip rows' layout, graying and choices, and the tooltip's re-read |
+| `test_settings` | the eight feature pages (Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data): each row's default, range and effect, the zone list and its save box, unsaved text at a profile change, the confirms, Purge history…, the readout, the Party Summary and Tooltip rows' layout, graying and choices, and the tooltip's re-read |
 | `test_retention` | the question a shorter retention asks: two limits, one limit twice, Defaults, combat, a logout, the addon turned off, and no deletion before the answer; the same for a rule of Never delete that keeps fewer |
 | `test_locale` | enUS carries every routed key and nothing the addon's files no longer read |
 | `test_database` | the migration runner, the store's own name, the per-client default skin |
@@ -55,7 +55,8 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_gearwindow` | the gear window: every slot's place, name and level, whose picture it shows and how it is turned, items that load late, no model, its link and owner, test mode and a simulation, and that no file opens the game's own inspect or talent window |
 | `test_talentlink` | See talents as the game's own link: its text on both cards, no code of the addon on its click, its hover, each case that leaves the button there, a build older than the trees, both edges of a fight |
 | `test_modal` | the windows over the cards: one at a time, Escape, the owner each closes with, the repaint, the stand-down, and what Interactions, Whereabouts, the talents and the statistics draw |
-| `test_partysummary` | the party summary: its rows and their fixed order, the stars, tags and notes given there, forty people in four rows with no draft crossing over or lost, a typed tag kept as the window goes, one summary waiting while the player types, someone forgotten, the notice, `/bwho party`, test mode, its place, the stand-down |
+| `test_partysummary` | the party summary: its rows and their fixed order, the stars, tags and notes given there, forty people in four rows with no draft crossing over or lost, one summary waiting while the player types, someone forgotten, the notice, `/bwho party`, test mode, its place, the stand-down |
+| `test_drafts` | a note and a tag typed and not saved: Enter and Save alone store them, on both cards and in the party summary, through a close, a scroll and test mode; the new tag's green and the footer's count (`tests/save_box.lua` is the player's hands) |
 | `test_who` | the `/who` parser and formatter, the split planner past the 50 cap and its floor, the click-driven runner, the gap between two sends, its reply timeout and the parts without an answer |
 | `test_guildroster` | one's own guild from the guild list: which searches it answers, the wait for it, what is recorded, a list that does not come or cannot be read |
 | `test_whohook` | the typed `/who` in Better Who, Blizzard's Who list kept shut and its chat lines quiet, the dock beside the list opened by hand |

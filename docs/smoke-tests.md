@@ -18,14 +18,14 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | WoW Forever | Every way into Better Who opens it |
 | SEARCH-1..23 | Search tab | WoW Forever | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | WoW Forever | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
-| CARD-1..69 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window, what was not scanned and what is empty, the bar with Rescan |
+| CARD-1..73 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window, what was not scanned and what is empty, the bar with Rescan |
 | HIST-1..21 | History tab | WoW Forever | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..15 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..10 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..6 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names |
-| SETTINGS-1..34 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| SETTINGS-1..37 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..25 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month |
 | SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
@@ -33,10 +33,10 @@ theme, and a retired number is never reused.
 | PROFILE-1..1 | Profile | WoW Forever | A profile switch |
 | CAPTURE-1..10 | Capture | WoW Forever | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction, the history clean-up waiting out a fight |
 | GROUPS-1..7 | Groups | WoW Forever | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
-| PARTY-1..27 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
+| PARTY-1..33 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags, what is typed and not saved |
 | INSPECT-1..35 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | WoW Forever | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
-| POPUP-1..19 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, every block in its place before an inspect, the header that stays |
+| POPUP-1..20 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, every block in its place before an inspect, the header that stays |
 | HOOKS-1..9 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation, the card opened by another addon |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
@@ -516,9 +516,9 @@ theme, and a retired number is never reused.
 **CARD-2.**
 
 - **Client:** WoW Forever
-- **Do:** Click the note line, type a note, press Enter; edit it again and press Escape; edit it once more and click elsewhere. Press **+ tag**, type `healer`, pick Good; add a second tag with Caution; click a tag and pick Remove. `/reload` and reopen the card.
-- **Expect:** Enter saves, Escape puts the stored note back, clicking away saves. Each tag shows in its tone's color (green, amber); Remove takes one off. After the reload the note and the remaining tag are still there, and a search that finds the player shows a number under Seen, not *new*.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Do:** Click the note line, type a note, press Enter; edit it again and press Escape; edit it once more, click elsewhere, then press **Save**. Press **+ tag**, pick Good, type `healer` and press Enter; add a second tag with Caution and its Save button; click a tag and pick Remove. `/reload` and reopen the card.
+- **Expect:** Enter saves, Escape puts the stored note back, clicking away saves nothing and leaves the text in the box with its Save button. Each tag shows in its tone's color (green, amber); Remove takes one off. After the reload the note and the remaining tag are still there, and a search that finds the player shows a number under Seen, not *new*.
+- **Result:**
 
 **CARD-3.**
 
@@ -988,6 +988,34 @@ theme, and a retired number is never reused.
 - **Do:** `/bwho test`, and open the cards of the sample players from the History tab, a low-level one among them. Then `/bwho sim start scan` and let it play.
 - **Expect:** Test mode: one card names a gear slot and has **Rescan**, which prints one line and asks nobody; one names everything but the gear; one says "Not scanned yet"; the level 6 one has no bar and says what is empty. The simulation: not scanned and too far away, then incomplete, then read in full, then a new character with nothing to show.
 - **Result:** pass (owner, 2026-12-30)
+
+**CARD-70.**
+
+- **Client:** WoW Forever
+- **Do:** On the window card click the note, type, and look at the box. Press **Save**. Type again and click elsewhere. Then press Escape in the box, and once more with nothing changed.
+- **Expect:** While the text is not saved the box has its unsaved look and a Save button, clicked away or not. Save stores it: "Saved" shows for a moment and the button goes. The first Escape puts the stored note back; the next leaves the box.
+- **Result:**
+
+**CARD-71.**
+
+- **Client:** WoW Forever
+- **Do:** Press **+ tag**, type a word, and click elsewhere. Pick another tone, then press the box's Save button. Add a second tag with Enter, enough of them on one player that a "+N" shows.
+- **Expect:** Nothing is added until Save or Enter. The words stay when the tone changes. The new tag is green for about two seconds and then takes its tone's color; one cut off lights the "+N" instead.
+- **Result:**
+
+**CARD-72.**
+
+- **Client:** WoW Forever
+- **Do:** Open the same player in the window card and in the full card. Type a note in one without saving, then save it there. Do the same with a tag.
+- **Expect:** The other card shows the same text as you type, not saved, and the saved note and the tag as soon as you save.
+- **Result:**
+
+**CARD-73.**
+
+- **Client:** WoW Forever
+- **Do:** Type a note and a tag without saving and click another player in the list, then come back. Then type once more and `/reload`.
+- **Expect:** The second player's boxes are their own. Back on the first, both texts are there, not saved. After the reload the unsaved text is gone and the stored note is as it was.
+- **Result:**
 
 ## History tab
 
@@ -1809,6 +1837,27 @@ theme, and a retired number is never reused.
 - **Expect:** The row reads 90 on the first look and the footer says "kept 90 days". 14 is still 14 after the reload, and 30 is still 30.
 - **Result:** pass (owner, 2026-12-30)
 
+**SETTINGS-35.**
+
+- **Client:** WoW Forever
+- **Do:** On Capture > Never record type a zone in *Add a zone* and click elsewhere. Go to another page and back. Press the box's **Add** button. Type the same zone again and press Enter, then Escape.
+- **Expect:** Nothing is added until Add or Enter, and the text is there when you come back. Added, the zone is in the list and the box is empty. The repeat prints that it is already on the list and stays in the box; Escape clears it.
+- **Result:**
+
+**SETTINGS-36.**
+
+- **Client:** WoW Forever
+- **Do:** On Recruit type in *Recruit message* and click elsewhere, then press **Save**. Type again and press Escape. Change the skin on General with unsaved text in the box.
+- **Expect:** Clicking away stores nothing. Save and Enter store it, and Escape puts the stored message back. The box follows the skin and keeps its text.
+- **Result:**
+
+**SETTINGS-37.**
+
+- **Client:** WoW Forever
+- **Do:** Leave text unsaved in *Recruit message* and in *Add a zone*, then change the profile. Do it again with a copy and with a reset.
+- **Expect:** Each time both boxes show the profile you are on now, with nothing of what was typed.
+- **Result:**
+
 ## Test mode
 
 **TEST-1.**
@@ -1880,8 +1929,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** With test mode off, open a real player's full card, type a note without pressing Enter, and tick Test mode in the minimap button's menu. Turn it off again.
-- **Expect:** The note is saved on the real player. Nothing typed in test mode is on them afterwards.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The note is still in the real player's box, not saved, and Enter saves it. Nothing typed in test mode is on them afterwards.
+- **Result:**
 
 **TEST-11.**
 
@@ -2356,9 +2405,9 @@ theme, and a retired number is never reused.
 **PARTY-10.**
 
 - **Client:** WoW Forever
-- **Do:** In a summary give stars, add a tag, take it off, add another, and type a note. Press **Close** without pressing Enter. Open that player's card.
+- **Do:** In a summary give stars, add a tag, take it off, add another, and type a note. Press Enter in the note, then **Close**. Open that player's card.
 - **Expect:** No row moved while you did it. The stars, the last tag and the note are on the card.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Result:**
 
 **PARTY-11.**
 
@@ -2447,16 +2496,16 @@ theme, and a retired number is never reused.
 **PARTY-23.**
 
 - **Client:** WoW Forever
-- **Do:** In a summary of more than four people press **+ tag** on the second row and type a word. Turn the wheel one notch down, one more, then back up. Press **Close** without pressing Enter and open that player's card.
-- **Expect:** The word is on their row each time it is in view. After Close it is a tag on their card.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Do:** In a summary of more than four people press **+ tag** on the second row and type a word. Turn the wheel one notch down, one more, then back up. Press **Close** without pressing Enter and open that player's window card.
+- **Expect:** The word is on their row each time it is in view. After Close it is on their card in the open tag line, not saved, and no tag was added.
+- **Result:**
 
 **PARTY-24.**
 
 - **Client:** WoW Forever
 - **Do:** Type a tag in a summary of two people, click the other row's note box and press Escape until the window closes. Then open the summary again with `/bwho party`, press **+ tag**, type and press Escape in the box.
-- **Expect:** The first tag is added as the window closes. The second one is dropped and the window stays.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The first tag's words are in their row again, not saved, and no tag was added. The second one is dropped and the window stays.
+- **Result:**
 
 **PARTY-25.**
 
@@ -2469,14 +2518,56 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** With *Show as* on Small notice, end a group and turn test mode on while the notice is up. Then set Window, leave a summary open with a word in a note box and end another group.
-- **Expect:** The notice goes with the start of test mode. The second summary opens only once the first is closed, and the note is saved.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The notice goes with the start of test mode. The second summary opens only once the first is closed, and the note is on that person's card, not saved.
+- **Result:**
 
 **PARTY-27.**
 
 - **Client:** WoW Forever
 - **Do:** Finish a dungeon or leave a group of two minutes or more, and wait for the summary.
 - **Expect:** A row for each of the others and none for you.
+- **Result:**
+
+**PARTY-28.**
+
+- **Client:** WoW Forever
+- **Do:** In a summary type a note for one person and a tag for another, and save neither. Press **Close**, then `/bwho party`.
+- **Expect:** Close's tooltip says the unsaved text is kept. Both texts are in their rows again, still not saved, and neither player has a new note or tag.
+- **Result:**
+
+**PARTY-29.**
+
+- **Client:** WoW Forever
+- **Do:** In a summary type a note for the first person without saving, and give them stars. Type half a word for the second. Press **Close** and `/bwho party`.
+- **Expect:** No row moves while the window is open. Reopened, the rated person is below the unrated ones, and each text moved with its person.
+- **Result:**
+
+**PARTY-30.**
+
+- **Client:** WoW Forever
+- **Do:** Type in a note box and press Escape; type again and press Enter; type once more and press **Save**. Do the same in a **+ tag** line.
+- **Expect:** Escape puts the stored note back, or drops the tag, and the window stays open. Enter and Save store it. The keys work the same in both boxes.
+- **Result:**
+
+**PARTY-31.**
+
+- **Client:** WoW Forever
+- **Do:** In a summary of more than four people type a note and a tag for one, a note for another, and scroll both out of view. Save one, then the rest.
+- **Expect:** The footer says "2 not saved yet" in the warning color, counting people and not boxes, in view or not. It goes down with each person finished and goes away at none.
+- **Result:**
+
+**PARTY-32.**
+
+- **Client:** WoW Forever
+- **Do:** With a note typed and not saved in a summary, change the skin in the settings, through each one.
+- **Expect:** The boxes, their Save buttons and the footer's count take the new skin's colors and can be read in each. The text stays, not saved.
+- **Result:**
+
+**PARTY-33.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho test`, open the sample summary with `/bwho party`, type a note without saving and end test mode. Start test mode again.
+- **Expect:** The sample person's box is empty of it, and nothing was stored on anyone.
 - **Result:**
 
 ## Inspect
@@ -2811,8 +2902,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** In the full card type a note and press Enter. Change it and press Escape. Change it again and shift-click another name. Go back to the first player.
-- **Expect:** Enter saves and Escape puts the saved note back. The last change was saved on the first player, not on the second.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** Enter saves and Escape puts the saved note back. The last change is still in the first player's box, not saved, and never on the second.
+- **Result:**
 
 **POPUP-8.**
 
@@ -2897,6 +2988,13 @@ theme, and a retired number is never reused.
 - **Do:** Click the guild's name in the header of the full card, then of the window card and of the gear window.
 - **Expect:** The name lights up under the mouse. The window shows the Guilds tab with that guild open on the right and marked in the list, scrolled to it (also with other words in the filter box, or a guild last seen before the period), and the full card and the gear window are shut.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**POPUP-20.**
+
+- **Client:** WoW Forever
+- **Do:** In the full card type a note without saving, close the card, and shift-click the same name. Press **Save**.
+- **Expect:** The text is there again, not saved. Save stores it, and the History tab's card shows it.
+- **Result:**
 
 ## Popup hooks
 

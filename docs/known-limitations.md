@@ -252,7 +252,8 @@ spill rule).
   who has been seen, saying so when there are none. *Seen* counts a player's
   sightings for good, one per zone and hour; for someone stored before the count was kept it starts from
   the sightings still in the history, so it can read low. The note is one line edited in place: Enter or
-  leaving the box saves it, Escape puts the stored note back. "+ tag" opens a text box with a tone button
+  Save stores it, Escape puts the stored note back, and leaving the box keeps the text there unsaved. A logout or a
+  `/reload` drops unsaved text. "+ tag" opens a text box with a tone button
   (Good, Caution, Bad, painted `sem.good`, `sem.warn`, `sem.bad`); a click on a tag removes it. The stars under the
   guild save at a click, for someone never seen too. Taking the only stars off such a player leaves an empty
   person behind, as clearing a note does.
