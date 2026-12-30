@@ -607,7 +607,7 @@ test("settings: the Party Summary and Tooltip pages lay their rows out as the mo
         .. " | Tags: Tag Tank, Healer and DPS")
     assertEqual(table.concat(outline(NS, "tooltip"), " | "),
         "When to show: Show in unit tooltips, Show in combat, Only while holding"
-        .. " | Lines, in the order they are shown: Rating, Order of the lines, When each line shows")
+        .. " | What the tooltip shows: Show rating, Order of the lines, When each line shows")
 end)
 
 test("settings: every party and tooltip row grays while its page's first switch is off, and says so", function()

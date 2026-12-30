@@ -25,7 +25,7 @@ theme, and a retired number is never reused.
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..8 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names, Master scale and opacity on what is open |
-| SETTINGS-1..39 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| SETTINGS-1..40 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..25 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month |
 | SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
@@ -1624,7 +1624,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Open the settings panel and walk the sidebar.
-- **Expect:** The pages run General, Capture, Search, Card, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Opening the card (without *Show the applicant look-up button*) and Inspecting; Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
+- **Expect:** The pages run General, Capture, Search, Card, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Opening the card (without *Show the applicant look-up button*) and Inspecting; Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and What the tooltip shows (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
 - **Result:**
 
 **SETTINGS-2.**
@@ -1891,6 +1891,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Open Party Summary and read the slider under *For these groups*, then hover it.
 - **Expect:** It reads **Shortest group (minutes, 0 = any)** on one line and stands where you left it. The tooltip still says that 0 asks about every group.
+- **Result:**
+
+**SETTINGS-40.**
+
+- **Client:** WoW Forever
+- **Do:** Open Tooltip and read its second section. Untick *Show rating*, point at a player you gave stars, and tick it again.
+- **Expect:** The heading is **What the tooltip shows**, over *Show rating* and the list of lines. The stars beside the title go and come back.
 - **Result:**
 
 ## Test mode
@@ -3243,7 +3250,7 @@ theme, and a retired number is never reused.
 **UNITTIP-7.**
 
 - **Client:** WoW Forever
-- **Do:** On Tooltip, set each line to Never in turn while you check a well-known player, then all of them, and untick Rating.
+- **Do:** On Tooltip, set each line to Never in turn while you check a well-known player, then all of them, and untick *Show rating*.
 - **Expect:** Only that line goes each time and its row in the list is dimmed. With none left the Better Who header goes too.
 - **Result:** ruled passed (owner, 2026-12-27)
 

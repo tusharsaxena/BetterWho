@@ -496,7 +496,7 @@ local CITIES = {
     { value = "all", text = L["Everyone"] }, { value = "skipPlates", text = L["Everyone but nameplates"] },
     { value = "lookups", text = L["Only players you look up"] },
 }
-local TIP_WHEN, LINES = L["When to show"], L["Lines, in the order they are shown"]
+local TIP_WHEN, SHOWS = L["When to show"], L["What the tooltip shows"]
 local function partyOff() return off("party.enabled") end
 local function tooltipOff() return off("tooltip.enabled") end
 
@@ -633,16 +633,16 @@ NS.RegisterSchemaRows({
       label = L["Only while holding"],
       desc = L["Show these lines only while you hold this key. No key shows them without holding anything. Default: No key. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.rating", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.rating,
-      label = L["Rating"],
+    { path = "tooltip.rating", page = "tooltip", group = GENERAL, subgroup = SHOWS, type = "bool", default = UT.rating,
+      label = L["Show rating"],
       desc = L["Show the stars you gave them beside the title. Default: on. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
     -- The lines themselves: the list under this one (settings/TipLinesPage.lua) is their control.
-    { path = "tooltip.order", page = "tooltip", group = GENERAL, subgroup = LINES, type = "map", skipRender = true,
+    { path = "tooltip.order", page = "tooltip", group = GENERAL, subgroup = SHOWS, type = "map", skipRender = true,
       default = UT.order, label = L["Order of the lines"],
       desc = L["The order of the lines, changed by dragging them. Default: the order they come in. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.when", page = "tooltip", group = GENERAL, subgroup = LINES, type = "map", skipRender = true,
+    { path = "tooltip.when", page = "tooltip", group = GENERAL, subgroup = SHOWS, type = "map", skipRender = true,
       default = UT.when, label = L["When each line shows"],
       desc = L["Always, only while you hold Shift, or never. Default: as each line comes. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
