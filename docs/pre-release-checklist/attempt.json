@@ -1,0 +1,24 @@
+{
+  "after": "2.2.0-release",
+  "questions": [
+    {
+      "id": "LIB:icons",
+      "asked_by": "libka0s",
+      "apply_in": "libka0s",
+      "kind": "other",
+      "question": "Drop `export` from the `LibKa0s icons:` line, since nothing in the addon or the library draws that icon?",
+      "evidence": "CLAUDE.md:58",
+      "before": "The line declares 24 icons. `export` ships but is not drawn: settings/General.lua:132 is a tool window's key and modules/FilterBar.lua:223 is a text button.",
+      "after": "The line declares 23 icons and libs/LibKa0s/media/icons/export.tga is pruned. Nothing looks different in game.",
+      "recommendation": "Yes, drop it. It is one unused texture, so leaving it in does no harm either.",
+      "changes_files": true,
+      "blocks_release": true,
+      "answer": null,
+      "date": null,
+      "applied": false
+    }
+  ],
+  "version": null,
+  "waivers": [],
+  "interface": null
+}
