@@ -10,7 +10,7 @@
 | Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
 | Tooltip | What the game's unit tooltip adds about a player: when it shows, and which lines |
 | Recruit | The recruit message the Guilds tab's Whisper types |
-| Data | The retention, who is never deleted, the storage readout, *Clean up capital nameplates* and *Purge history…* |
+| Data | The retention, who is never deleted, the storage readout, *Clean up capital nameplates…* and *Purge history…* |
 | Profiles | AceDB profiles |
 
 ## The tree
@@ -77,14 +77,15 @@
     Text not saved, here and in *Add a zone*, goes when the profile changes, is copied or is reset
     (`O.DropSaveDrafts`, `core/BetterWho.lua`).
 - **Data**
-  - *History*, every row shared by every character. *How long to keep*: Keep sightings for (days)
+  - *History*, every row account-wide, as its tooltip opens. *How long to keep*: Keep sightings for (days)
     (`global.retention.sightingsDays`, 1 to 365), Maximum sightings per person (`global.retention.perPerson`, 5 to 500,
     step 5), Keep people for (days) (`global.retention.peopleDays`, 30 to 1825, step 5). *Never delete*, a rule a row
     (`global.retention.keep.*`): Grouped with you with Groups it takes (`grouped`, `groupedMin`, 1 to 50), In contact with
     you (`contact`), In your guild (`guild`), Inspected (`inspected`), Seen often with Times seen it takes (`often`,
     `oftenMin`, 2 to 200), each number gray while its rule is off; then how many people are kept, counted in slices as the page
-    shows and again after a rule changes, never at a redraw. *Stored history*: the storage readout (people, sightings, the database size; read when the tab
-    draws and after a purge or a clean-up), **Clean up capital nameplates** under a line saying what it does, and
+    shows and again after a rule changes, never at a redraw. *Stored history*: a note saying what the clean-up does (a `note` row, so a
+    row declares the heading), the storage readout (people, sightings, the database size; read when the tab
+    draws and after a purge or a clean-up), **Clean up capital nameplates…** and
     **Purge history…** last (options-ui-§21). The clean-up counts first, says so when there is nothing to clean,
     else asks with the numbers (`BETTERWHO_CLEAN_PLATES`), and prints what it removed; the press and the accept
     refuse in combat, in test mode, in a simulation and while one is still working. A row change that lowers a

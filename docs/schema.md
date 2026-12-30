@@ -301,7 +301,7 @@ rated, noted, tagged or marked *Always keep* keeps that and their identity, unle
 you) keeps nobody; one the player removed is listed in `noAuto` and never added again. The interned lists only grow between purges
 (zone names are bounded; guild names grow slowly).
 
-**The capital clean-up** (`NS.StoreClean`, Data > History's *Clean up capital nameplates*, run by hand only)
+**The capital clean-up** (`NS.StoreClean`, Data > History's *Clean up capital nameplates…*, run by hand only)
 removes the sightings made from a nameplate in a capital city (`defaults/Capitals.lua`, by zone name). It steps
 through the roster a slice a frame and waits while the player is in combat. A person's `seen` drops by the number
 removed, never under what is left or under 1. `firstSeen` moves only when the first meeting was one of those

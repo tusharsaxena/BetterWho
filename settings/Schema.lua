@@ -232,7 +232,7 @@ function NS.GetSetting(path)
     return SchemaLib.Read(NS.defaults.profile, parts, 1)
 end
 
---- The rows one settings page renders, in declaration order.
+--- The rows one settings page renders, in declaration order, its notes too (text, with no path).
 function NS.SchemaForPage(pageKey)
     local out = {}
     for _, row in ipairs(NS.Schema) do

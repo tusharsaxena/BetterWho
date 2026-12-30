@@ -43,7 +43,7 @@ local TODAY = {
 local function rowsOn(NS, page)
     local out = {}
     for _, row in ipairs(NS.Schema) do
-        if row.page == page then out[#out + 1] = row end
+        if row.page == page and row.type ~= "note" then out[#out + 1] = row end
     end
     return out
 end
@@ -122,7 +122,7 @@ test("settings: every feature row has a group, a tooltip with its default, and a
         local rows = rowsOn(NS, page)
         assertTrue(#rows > 0, page .. " has rows")
         for _, row in ipairs(rows) do
-            assertTrue(type(row.group) == "string", row.path .. " has a group")
+            assertTrue(type(row.group) == "string", row.label .. " has a group")
             local tip = tipOf(row)
             -- red under: a tooltip with no default sentence (options-ui-§32)
             assertTrue(type(tip) == "string" and tip:find("Default: ", 1, true) ~= nil, row.path .. " says its default")
@@ -420,7 +420,7 @@ test("settings: the retention is account-wide; a profile switch, reset or copy l
     for _, path in ipairs({ "global.retention.sightingsDays", "global.retention.peopleDays",
         "global.retention.perPerson" }) do
         local row = NS.FindSchemaRow(path)
-        assertTrue(tostring(row.desc):find("every character", 1, true) ~= nil, path .. " says it is shared")
+        assertEqual(tostring(row.desc):find("Account-wide: shared by every profile. ", 1, true), 1, path .. " says it is shared")
     end
 end)
 
@@ -490,8 +490,13 @@ test("settings: Data > History lays out How long to keep, then Never delete with
         assertTrue(row.disabledIf() and true or false, name)
     end
     for _, row in ipairs(rowsOn(NS, "data")) do
-        assertTrue(row.desc:find("every character", 1, true) ~= nil, row.path .. " says it is shared")
+        -- red under: a scope that is not the first thing said, or said twice (options-ui-§32)
+        assertEqual(row.desc:find("Account-wide: shared by every profile. ", 1, true), 1, row.path)
+        assertEqual(row.desc:find("every character", 1, true), nil, row.path)
     end
+    local last = NS.Schema[#NS.Schema]
+    -- red under: a heading the page draws by hand (options-ui-§7)
+    assertEqual(last.type .. "|" .. last.page .. "|" .. last.subgroup, "note|data|Stored history")
 end)
 
 test("settings: the line under Never delete counts who is kept, again after a rule changes, grouped by thousands", function()

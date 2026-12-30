@@ -49,7 +49,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `modules/StoreContacts.lua` | The store's file for the contacts with someone: `AddContact` (a burst is one entry with its counts) and `Contacts`; over `Store.__parts` |
 | `modules/StoreKeep.lua` | `NS.StoreKeep`, who the clean-up never deletes: the rules of *Never delete* (`Rules`, read once a pass, `ByRule`, `Keeps`), every reason in words for the lock's tooltip (`Reasons`), the guilds of the player's characters (`LookAtGuild`), and the counts for the settings page, a slice a frame (`Count`, `CountLost`); over `Store.__parts`, which it gives `kept` and `rules` |
 | `modules/Capture.lua` | `NS.Capture`, the sighting sources: the five unit events, a nameplate's going, `FromWho` for the `/who` runner, the exclusions (`IsCapital`, `IsExcludedFor` a zone, a source and whether by hand), the after-login prune, the counters |
-| `modules/StoreClean.lua` | `NS.StoreClean`, Data > History's *Clean up capital nameplates*: `Count`, `Run` (a step a frame, waiting out combat), `Refusal`; over `Store.__parts` |
+| `modules/StoreClean.lua` | `NS.StoreClean`, Data > History's *Clean up capital nameplates…*: `Count`, `Run` (a step a frame, waiting out combat), `Refusal`; over `Store.__parts` |
 | `modules/StoreSides.lua` | `NS.StoreSides`, the one-time clean-up of the other faction's players after each character's first login (a step a frame, waiting out combat): who was met only by characters of the other side goes, unless there is something else to know them by |
 | `modules/Groups.lua` | `NS.Groups`, groups with you: the entries a roster pass opens and closes, the instance and sub-zone they went into, `For` and `Count` for the card |
 | `modules/Contacts.lua` | `NS.Contacts`, what counts as a contact: whispers, group invites, trades and duels, sent and received, never the words; the `StartDuel` hook |
@@ -117,7 +117,7 @@ Every non-vendored file, in TOC load order (`BetterWho.toc`). The folder order i
 | `settings/General.lua` | The General page: Master controls (Reset position puts the window, an open full card and the party summary with its notice back, `NS.ResetPosition`; `NS.ApplyDisplay`, scale and opacity on whatever is open), Window, Skin, Keybindings |
 | `settings/PageRows.lua` | `NS.PageRows`: the seven feature pages' schema rows, the zone list's writer, the shorter-retention and keep-fewer confirms, Purge history… with its box, the capital clean-up and the storage readout, the settings caches and the unit tooltip's re-read (`ApplyCache`) |
 | `settings/TipLinesPage.lua` | The Tooltip page's list of lines under their section headings, dragged into order within a section, each with Always, With Shift or Never |
-| `settings/Pages.lua` | The Capture, Search, Card, Party Summary, Tooltip, Recruit and Data pages: their builders, the Never record host tab, the Capture page's confirmed Defaults, the Data tab's readout, Clean up capital nameplates and Purge history… |
+| `settings/Pages.lua` | The Capture, Search, Card, Party Summary, Tooltip, Recruit and Data pages: their builders, the Never record host tab, the Capture page's confirmed Defaults, the Data tab's readout, Clean up capital nameplates… and Purge history… |
 | `settings/Profiles.lua` | The Profiles page (AceDBOptions) |
 
 ## Per-client features

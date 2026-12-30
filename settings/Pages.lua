@@ -14,7 +14,7 @@ local addonName, NS = ...
 --             dragged into order and shown always, with Shift or never (settings/TipLinesPage.lua).
 --   Recruit   Message: the recruit message.
 --   Data      History: How long to keep (the three retention rows), Never delete (who the clean-up passes over, and how
---             many they are), then Stored history: the storage readout, Clean up capital nameplates and Purge history… last
+--             many they are), then Stored history: the storage readout, Clean up capital nameplates… and Purge history… last
 --             (options-ui-§21's data-lifetime family).
 --
 -- Each page's Defaults resets that page's rows. The Capture page's asks first, because it empties
@@ -214,18 +214,15 @@ local function actionLine(scroll, label, tip, onClick)
     H.AddSpacer(scroll, H.ROW_VSPACER)
 end
 
---- After the History tab's rows: the readout (read once per draw), the clean-up under what it does, then
---- Purge history… last (options-ui-§21).
+--- After the History tab's rows, whose last is the note on the clean-up: the readout (read once per draw), the clean-up,
+--- then Purge history… last (options-ui-§21).
 --- @param ctx table
 function PR.HistoryTail(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
     dataCtx = ctx
-    H.Section(ctx, L["Stored history"])
     readout = H.TextRow(ctx, PR.StorageText(), { fontObject = "GameFontHighlight", gapBelow = true })
-    H.TextRow(ctx, L["Nameplates in capital cities can fill your history with people who only walked past. The clean-up removes what they saved before. It counts first, then asks."],
-        { gapBelow = true })
-    actionLine(scroll, L["Clean up capital nameplates"],
+    actionLine(scroll, L["Clean up capital nameplates…"],
         L["Count the nameplate sightings recorded in capital cities, on every character, then remove them after a confirmation, with the players seen nowhere else. Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you are kept, and so is everyone Never delete keeps."],
         function() PR.AskClean() end)
     actionLine(scroll, L["Purge history…"],

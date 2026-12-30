@@ -25,7 +25,7 @@ theme, and a retired number is never reused.
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..8 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names, Master scale and opacity on what is open |
-| SETTINGS-1..40 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| SETTINGS-1..41 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
 | TEST-1..25 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month |
 | SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
@@ -1700,7 +1700,7 @@ theme, and a retired number is never reused.
 **SETTINGS-12.**
 
 - **Client:** WoW Forever
-- **Do:** Data > History: read the readout under *Stored history*; the clean-up's line and button stand between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
+- **Do:** Data > History: read the readout under *Stored history*; the clean-up's button stands between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
 - **Expect:** The readout shows people, sightings and the database size. The question names the contacts among what goes, and says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note, a tag of your own or the *Always keep* mark, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1715,7 +1715,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** On one character, set Data > *Keep sightings for* to 45. Log in on another character (or switch profile in Profiles) and open Data > History. Then press Profiles' reset and look again.
-- **Expect:** Both characters and both profiles show 45: the retention is shared by every character, and a profile reset leaves it at 45. Each row's tooltip says it is shared by every character. After the update from an older build, the rows show the longest value any of your profiles had.
+- **Expect:** Both characters and both profiles show 45: the retention is shared by every character, and a profile reset leaves it at 45. Each row's tooltip says it is shared by every profile. After the update from an older build, the rows show the longest value any of your profiles had.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **SETTINGS-15.**
@@ -1728,14 +1728,14 @@ theme, and a retired number is never reused.
 **SETTINGS-16.**
 
 - **Client:** WoW Forever
-- **Do:** Data > History, with nameplate sightings from a capital in your history (SETTINGS-15 leaves some): press **Clean up capital nameplates**, answer No, press it again and answer Yes. Press it a third time.
+- **Do:** Data > History, with nameplate sightings from a capital in your history (SETTINGS-15 leaves some): press **Clean up capital nameplates…**, answer No, press it again and answer Yes. Press it a third time.
 - **Expect:** After a moment a question names the sightings and the players. No changes nothing. Yes prints how many went and the readout drops; players with stars, a note, a tag of your own, a group, an inspect or a contacted mark stay. The third press says there is nothing to clean up and asks nothing.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SETTINGS-17.**
 
 - **Client:** WoW Forever
-- **Do:** Press **Clean up capital nameplates** in combat, and in test mode. Then press it out of combat, enter combat with the question up, and answer Yes.
+- **Do:** Press **Clean up capital nameplates…** in combat, and in test mode. Then press it out of combat, enter combat with the question up, and answer Yes.
 - **Expect:** One line refuses each time, and nothing is removed.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1898,6 +1898,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Open Tooltip and read its second section. Untick *Show rating*, point at a player you gave stars, and tick it again.
 - **Expect:** The heading is **What the tooltip shows**, over *Show rating* and the list of lines. The stars beside the title go and come back.
+- **Result:**
+
+**SETTINGS-41.**
+
+- **Client:** WoW Forever
+- **Do:** Open Data > History and hover the ten rows. Read *Stored history* from its heading down.
+- **Expect:** Each tooltip opens with "Account-wide: shared by every profile." Under *Stored history* come the note on the clean-up in small dim text, the readout, **Clean up capital nameplates…** and **Purge history…**, with the same gaps as the rest of the page.
 - **Result:**
 
 ## Test mode
