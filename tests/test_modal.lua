@@ -569,3 +569,22 @@ test("statswindow_screen: a screen too narrow or too low for it draws it smaller
     wide, high = 1920, 332
     assertEqual(scale(), 0.5, "640 high and its margins")
 end))
+
+test("modal_live_display: Master scale and opacity reach the open window at once, which keeps its place", fresh(function(w)
+    SW.Open(w.key)
+    local f = SW.Frame()
+    local undo = dofile("tests/live_frame.lua")(f)
+    w.undo = function()
+        NS.SetByPath("scale", 1)
+        NS.SetByPath("alpha", 1)
+        undo()
+    end
+    f:SetPoint("TOPLEFT", M.UIParent, "TOPLEFT", 30, -40)   -- as the client leaves a dragged one
+    NS.SetByPath("scale", 0.5)
+    NS.SetByPath("alpha", 0.6)
+    -- red under: a window that keeps its old look until it is opened again
+    assertEqual(f:GetScale() .. " " .. f:GetAlpha(), "0.5 0.6")
+    local point, _, _, x, y = f:GetPoint(1)
+    -- red under: the same offsets in another scale
+    assertEqual(point .. " " .. x .. " " .. y, "TOPLEFT 60 -80")
+end))

@@ -53,8 +53,8 @@ Nine pages. The fullest section has 8 rows and the fullest tab 3 sections.
 |---|---|---|---|---|---|---|---|
 | D-1 | SL-1 | do it | `settings/PageRows.lua`, `settings/Pages.lua`, `settings/Schema.lua` | `test_settings`: the page list, the tabs, the Card rows | SETTINGS-1, SETTINGS-38 | building | |
 | D-2 | SL-2 | fix | `settings/PageRows.lua` | `test_settings`: the tabs | SETTINGS-1 | building | |
-| D-3 | SR-1, SR-2 | fix | `settings/General.lua` | `test_settings`: Master controls' words | PANEL-7 | building | |
-| D-4 | SC-2 | build | `settings/General.lua`, `core/BetterWho.lua`, `core/Place.lua`, `core/WidgetsSetup.lua`, `modules/Popup.lua`, `modules/PartySummary.lua`, `modules/Modal.lua` | `test_popup`, `test_partysummary`, `test_modal` | PANEL-7, PANEL-8 | building | |
+| D-3 | SR-1, SR-2 | fix | `settings/General.lua` | `test_settings`: Master controls' words | PANEL-8 | building | |
+| D-4 | SC-2 | build | `settings/General.lua`, `core/BetterWho.lua`, `core/Place.lua`, `core/WidgetsSetup.lua`, `modules/Popup.lua`, `modules/PartySummary.lua`, `modules/Modal.lua` | `test_popup`, `test_partysummary`, `test_modal` | PANEL-7 | building | |
 | D-5 | SC-1 | build | `modules/PartySummary.lua` | `test_partysummary`: the notice's place | PARTY-34 | building | |
 | D-6 | SR-3 | fix | `settings/PageRows.lua` | `test_settings`: the outline | SETTINGS-39 | building | |
 | D-7 | SL-3, SR-4 | fix | `settings/PageRows.lua` | `test_settings`: the outline | SETTINGS-40 | building | |

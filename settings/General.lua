@@ -82,11 +82,21 @@ local masterRows, masterTail = H.MasterControls({
     onResetAll       = confirmResetAll,
 })
 
+--- Scale, opacity and lock on every window of the addon that is open, and on the party summary's notice, each by the file
+--- that owns it. `switched`: another profile's settings, not a change of this one's.
+--- @param switched boolean|nil
+function NS.ApplyDisplay(switched)
+    NS.Window.ApplySettings()
+    NS.Popup.ApplySettings()
+    NS.PartySummary.ApplySettings(switched)
+    NS.Modal.ApplySettings()
+end
+
 -- The reactions, also reached by a write-through on a hollow load (settings/Schema.lua announce).
 NS.MasterReactions = {
     enabled = function() NS.SyncEnabledHold() end,
-    scale   = function() NS.Window.ApplySettings() end,
-    alpha   = function() NS.Window.ApplySettings() end,
+    scale   = function() NS.ApplyDisplay() end,
+    alpha   = function() NS.ApplyDisplay() end,
     locked  = function() NS.Window.ApplySettings() end,
 }
 

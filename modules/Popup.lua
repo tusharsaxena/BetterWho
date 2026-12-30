@@ -204,6 +204,15 @@ function Popup.Hide()
     NS.FadeHide(frame)
 end
 
+--- *Master scale* and *Master opacity* on an open popup at once. It stays where it was dropped.
+function Popup.ApplySettings()
+    if not Popup.IsShown() then return end
+    spot.Scale(NS.GetSetting("scale") or 1, true)
+    NS.ApplyOpacity(frame)
+    paint()   -- the screen has another height in the new scale
+    spot.Apply(shownHeight, shownWidth)
+end
+
 --- Master controls' Reset position: an open popup back at the center.
 function Popup.ResetPosition()
     dropped = nil

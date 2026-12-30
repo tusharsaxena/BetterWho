@@ -801,7 +801,7 @@ Total.
 - card_stars_height: the header holds the stars under the guild, or in its place with none, and never cuts the mark
 - card_role_tag: an automatic tag says where it came from and that it stays off, a typed one keeps its words
 
-### test_popup.lua (21)
+### test_popup.lua (22)
 
 - popup_unknown_player: a player never seen, with no /who result, still gets a popup that says so (RF1)
 - popup_full_facts: a known player's popup shows the figures, the gear, the whereabouts and the note
@@ -818,6 +818,7 @@ Total.
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 - popup_reset_position: Master controls' Reset position puts an open popup back at the screen's center
+- popup_live_display: Master scale and opacity reach an open popup at once, which stays where it was dropped
 - popup_open_full: Open in History shows the card over a folded window and an open search builder
 - popup_same_sections: both cards show the same sections, in the same order down each column
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
@@ -874,7 +875,7 @@ Total.
 - scanbar_window: the card in the window has the same bar and keeps up by itself
 - scanbar_color: the words not read yet are in the skin's warning tone, the read ones muted
 
-### test_modal.lua (17)
+### test_modal.lua (18)
 
 - modal_open_close: they open for one person, one at a time, over both cards
 - modal_escape: Escape closes the window over the cards alone, and the next one what is under it
@@ -893,6 +894,7 @@ Total.
 - statswindow_sections: three columns of the sections there are, dungeon and raid bosses with their place and count
 - statswindow_sheet: reputation and collection on the left, duels and battlegrounds in the middle, a bar for the share won
 - statswindow_screen: a screen too narrow or too low for it draws it smaller, whole
+- modal_live_display: Master scale and opacity reach the open window at once, which keeps its place
 
 ### test_personfacts.lua (19)
 
@@ -1024,7 +1026,7 @@ Total.
 - unittip_sim: the group scenario ends on the tooltip of someone grouped with
 - unittip_sim: the town's crowd ends on the tooltip of someone met and inspected just now
 
-### test_partysummary.lua (25)
+### test_partysummary.lua (26)
 
 - summary_rows: the header's figures, and one row a member, unrated first and then by name
 - summary_ordinals: the count of groups reads as English does
@@ -1039,6 +1041,7 @@ Total.
 - summary_verb: /bwho party opens the last one again, or says there is none
 - summary_test_mode: test mode shows a sample group, and what is given there goes with it
 - summary_place: the center until it is dragged, then the drop, until Reset position
+- summary_live_display: Master scale and opacity reach an open summary and the notice at once
 - summary_escape: Escape closes it, and a window over the cards takes its place there
 - summary_stand_down: the addon off closes it and refuses another
 - summary_scroll_one: a tag being typed survives a scroll by one row, down and up
@@ -1685,18 +1688,18 @@ Total.
 | test_searchstart.lua | 23 |
 | test_searchtab.lua | 23 |
 | test_card.lua | 46 |
-| test_popup.lua | 21 |
+| test_popup.lua | 22 |
 | test_fullcard.lua | 19 |
 | test_scanstate.lua | 11 |
 | test_scanbar.lua | 10 |
-| test_modal.lua | 17 |
+| test_modal.lua | 18 |
 | test_personfacts.lua | 19 |
 | test_cardfacts.lua | 14 |
 | test_gearwindow.lua | 19 |
 | test_everytip.lua | 2 |
 | test_talentlink.lua | 10 |
 | test_unittip.lua | 48 |
-| test_partysummary.lua | 25 |
+| test_partysummary.lua | 26 |
 | test_drafts.lua | 22 |
 | test_endtoend.lua | 10 |
 | test_lettermenu.lua | 6 |
@@ -1733,4 +1736,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1371** |
+| **Total** | **1374** |

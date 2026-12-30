@@ -377,6 +377,7 @@ local function notice()
     if not toast and Lib then
         toast = Lib:New({ owner = addonName, name = "BetterWhoPartyNotice", build = drawNotice, duration = NOTICE_SECS,
             width = NOTICE_W, height = NOTICE_H, maxQueue = 1, scale = function() return NS.GetSetting("scale") end,
+            alpha = function() return NS.GetSetting("alpha") end,
             debug = function(_, fmt, ...) NS.Debug("Party", fmt, ...) end })
     end
     return toast
@@ -498,6 +499,17 @@ function PS.Reopen()
     if not (run and PS.Open(run)) then
         NS.Print(L["No party summary yet: one opens when a group you were in ends."])
     end
+end
+
+--- *Master scale* and *Master opacity* on the notice and an open window at once. The window stays where it was dropped;
+--- with `switched`, another profile's settings, it goes where that profile has it.
+--- @param switched boolean|nil
+function PS.ApplySettings(switched)
+    if toast then toast:Refresh() end
+    if not PS.IsShown() then return end
+    spot.Scale(NS.GetSetting("scale") or 1, not switched)
+    NS.ApplyOpacity(frame)
+    spot.Apply(shownHeight)
 end
 
 --- Master controls' Reset position: the saved place forgotten, an open window back at the center.

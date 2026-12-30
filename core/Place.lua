@@ -22,7 +22,7 @@ local function coord(v)
 end
 
 --- The place of `frame`, `width` wide: `Save()` keeps where it was dropped, `Apply(height)` places a closed one
---- `height` tall (`wide` wide when that is not `width`), `Screen()` answers the screen's size in the frame's own units (nil when unreadable).
+--- `height` tall (`wide` wide when that is not `width`), `Scale(scale, keep)` sets its scale, `Screen()` answers the screen's size in the frame's own units (nil when unreadable).
 --- @param frame table
 --- @param width number
 --- @param get function answers the stored place, or nil
@@ -52,6 +52,14 @@ function Place.New(frame, width, get, set)
         local w, h, s = coord(UIParent:GetWidth()), coord(UIParent:GetHeight()), coord(frame:GetScale())
         if not (w and h and s) or w <= 0 or h <= 0 or s <= 0 then return nil end
         return w / s, h / s
+    end
+
+    -- With `keep` a dropped one stays where it is on the screen: its place is counted anew, in the new scale. Apply follows.
+    function spot.Scale(scale, keep)
+        local x, y = stored()
+        local was = coord(frame:GetScale())
+        frame:SetScale(scale)
+        if keep and x and was then set({ "TOPLEFT", "BOTTOMLEFT", x * was / scale, y * was / scale }) end
     end
 
     function spot.Apply(height, wide)

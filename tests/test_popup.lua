@@ -389,6 +389,30 @@ test("popup_reset_position: Master controls' Reset position puts an open popup b
     assertTrue(at[5] > 0, "half its height above the center")
 end))
 
+test("popup_live_display: Master scale and opacity reach an open popup at once, which stays where it was dropped", fresh(function()
+    local key = seeDaegun()
+    Popup.Show(key)
+    local f = Popup.Frame()
+    dropAt(300, 700)
+    local undo = dofile("tests/live_frame.lua")(f)
+    local ok, err = pcall(function()
+        NS.SetByPath("scale", 0.5)
+        local at = { f:GetPoint(1) }
+        -- red under: a popup that keeps its old size until it is opened again
+        assertEqual(f:GetScale(), 0.5)
+        -- red under: the same offsets in another scale, which moves it across the screen
+        assertEqual(at[1] .. " " .. at[4] .. " " .. at[5], "TOPLEFT 600 1400")
+        NS.SetByPath("alpha", 0.6)
+        assertEqual(f:GetAlpha(), 0.6)
+        NS.SetByPath("scale", 1)
+        assertEqual(f:GetScale(), 1)
+    end)
+    NS.SetByPath("scale", 1)
+    NS.SetByPath("alpha", 1)
+    undo()
+    if not ok then error(err, 0) end
+end))
+
 test("popup_open_full: Open in History shows the card over a folded window and an open search builder", fresh(function()
     local key = seeDaegun()
     local function open()

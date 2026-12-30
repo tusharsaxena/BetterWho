@@ -365,7 +365,7 @@ local function opacity() return NS.GetSetting("alpha") or 1 end
 local function applyLook()
     frame:SetScale(NS.GetSetting("scale") or 1)
     NS.UI.FitRules()
-    if frame.fader then frame.fader:SetRestingAlpha(opacity()) else frame:SetAlpha(opacity()) end
+    NS.ApplyOpacity(frame)
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)
     local grip = frame.resizeGrip

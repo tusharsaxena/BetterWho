@@ -45,6 +45,13 @@ function NS.Fader(frame, alpha)
     return F.Fader(frame, { owner = addonName, alpha = alpha })
 end
 
+--- *Master opacity* on `frame` now, a shown one's at once (its fader's resting alpha).
+--- @param frame table
+function NS.ApplyOpacity(frame)
+    local alpha = NS.GetSetting("alpha") or 1
+    if frame.fader then frame.fader:SetRestingAlpha(alpha) else frame:SetAlpha(alpha) end
+end
+
 --- Show `frame` with a fade (a fade-out under way reverses).
 function NS.FadeShow(frame)
     local F = fader()

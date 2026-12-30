@@ -19,6 +19,8 @@
 - **General**
   - *Master controls*: Enable Ka0s Better Who, Master scale, Master opacity, Lock frame, Minimap button, Test mode,
     Sim mode, Debug console; then Reset position (the window, the full card and the party summary) and Reset all settings.
+    Master scale and Master opacity reach every window of the addon that is open, and the party summary's small notice, at
+    once (`NS.ApplyDisplay`): a window that was dragged keeps its place as it grows.
   - *Window*: Fade windows and displays, Fade-in duration (s), Fade-out duration (s) (options-ui-§24), Tool window scale (`general.toolScale`, 0.5
     to 2, step 0.05, 1; LibKa0s#167): the size of the debug console, the copy window, the export dialog, the
     simulation panel, the perf panel and the skin picker. Separate from *Master scale*, which is this addon's own

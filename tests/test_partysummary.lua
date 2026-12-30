@@ -366,6 +366,43 @@ test("summary_place: the center until it is dragged, then the drop, until Reset 
     if not ok then error(err, 0) end
 end))
 
+test("summary_live_display: Master scale and opacity reach an open summary and the notice at once", fresh(function(cfg)
+    person("Anna")
+    PS.Open(run("Anna"))
+    local f = PS.Frame()
+    cfg.point = { "TOPLEFT", "BOTTOMLEFT", 40, 700 }
+    local undo, undoNote = dofile("tests/live_frame.lua")(f), nil
+    local ok, err = pcall(function()
+        NS.SetByPath("scale", 0.5)
+        NS.SetByPath("alpha", 0.6)
+        -- red under: a window that keeps its old look until it is opened again
+        assertEqual(f:GetScale() .. " " .. f:GetAlpha(), "0.5 0.6")
+        -- red under: a dropped window that moves as it shrinks
+        assertEqual(cfg.point[3] .. " " .. cfg.point[4], "80 1400")
+        -- red under: another profile's stored place counted anew as this one's is
+        NS.db.profile.scale = 1
+        NS.ApplyDisplay(true)
+        assertEqual(f:GetScale() .. " " .. cfg.point[3], "1 80")
+        PS.Hide()
+        cfg.show = "notice"
+        PS.Ask(run("Anna"))
+        local note = PS.Notice():Frame()
+        undoNote = dofile("tests/live_frame.lua")(note)
+        PS.Notice():Clear()
+        PS.Ask(run("Anna"))
+        -- red under: a notice that ignores Master opacity
+        assertEqual(note:GetAlpha(), 0.6)
+        NS.SetByPath("scale", 0.75)
+        NS.SetByPath("alpha", 0.8)
+        assertEqual(note:GetScale() .. " " .. note:GetAlpha(), "0.75 0.8")
+    end)
+    NS.SetByPath("scale", 1)
+    NS.SetByPath("alpha", 1)
+    undo()
+    if undoNote then undoNote() end
+    if not ok then error(err, 0) end
+end))
+
 test("summary_escape: Escape closes it, and a window over the cards takes its place there", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))
