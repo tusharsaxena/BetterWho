@@ -84,6 +84,10 @@ end
 -- Each case: one real person in BetterWhoDB.global, the session stopped and the panel hidden after.
 local function session(fn)
     return function()
+        -- an earlier suite may have emptied the timer queue under a timer its owner still holds (test_history does), and
+        -- the owner never arms another: the card's bar would then stand still. The stand-down lets go of them all.
+        NS.StandDown()
+        NS.StandUp()
         Store.Attach(nil)
         Store.Record{ name = "Realperson", realm = "Argent Dawn", level = 70, zone = "Durotar", source = "who",
             t = (M.time or os.time)() - 3600 }
