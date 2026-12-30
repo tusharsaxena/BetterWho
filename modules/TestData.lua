@@ -6,7 +6,8 @@ local _, NS = ...
 --
 -- WHAT IT SHOWS OFF. More guilds and zones than one menu lists, so the Guild and Zone filters open by
 -- letter; a guild and a player with names as long as the game allows; a week with quiet and busy hours,
--- so the Insights heatmap shades; gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
+-- so the Insights heatmap shades; a few people last seen more than 30 days ago (TD.AWAY), whom the date filters leave out;
+-- gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
 -- inspect from before slots were kept (TD.OLD_INSPECT); titles before and after a name, one too long for
 -- the header, guild ranks, the talent split and PvP figures this client gives and on Retail a Mythic+
 -- rating, statistics and boss kills; the bar that says what a scan did not read: one person of whom only the gear was
@@ -71,6 +72,7 @@ TD.FRESH = 35          -- a low-level person read in full: no talent point, no p
 TD.FRESH_FIGURES = { [98] = 21, [1197] = 164 }   -- all their statistics: the quests and the kills
 TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older, from before the window's own sections
 TD.KEPT = 2            -- the person marked Always keep, who was in groups too
+TD.AWAY = { [26] = 40, [32] = 65, [38] = 50 }   -- { [person] = days }, how much longer ago than the others these were seen
 TD.REGULAR = 3         -- the person with the most groups and contacts
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
@@ -450,15 +452,15 @@ local function placeOf(p, j)
     return TD.ZONES[(p.i * 3 + j) % #TD.ZONES + 1]
 end
 
--- One person's sightings, oldest first: up to six over the last 30 days, a level-up on every fourth
+-- One person's sightings, oldest first: up to six over the last 30 days (longer ago for TD.AWAY's), a level-up on every fourth
 -- person, a guild left on every seventh (the recruiting view's "left N d ago").
 local function sightings(Store, p, now, seers, dates)
-    local n = 1 + p.i % 6
+    local n, away = 1 + p.i % 6, TD.AWAY[p.i] or 0
     for j = n, 1, -1 do
         local zone = placeOf(p, j)
         local s = who(p, {
             zone = zone[1], subzone = zone[2], source = SOURCES[(p.i + j) % #SOURCES + 1],
-            t = seenAt(now, (j - 1) * 4 + 1 + p.i % 4, p.i * 7 + j * 5, dates),
+            t = seenAt(now, away + (j - 1) * 4 + 1 + p.i % 4, p.i * 7 + j * 5, dates),
             by = (p.i + j) % 5 == 0 and seers.alt or seers.you,
         })
         if j > 1 and p.i % 4 == 0 and p.level > 1 then s.level = p.level - 1 end

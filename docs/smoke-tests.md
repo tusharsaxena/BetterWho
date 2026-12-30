@@ -26,8 +26,8 @@ theme, and a retired number is never reused.
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..6 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names |
 | SETTINGS-1..34 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
-| TEST-1..24 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples |
-| SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page |
+| TEST-1..25 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month |
+| SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | WoW Forever | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
 | PROFILE-1..1 | Profile | WoW Forever | A profile switch |
@@ -1981,6 +1981,13 @@ theme, and a retired number is never reused.
 - **Expect:** The strip is gone, and the copied figures are of your own history, not the sample players. (BW-171, LibKa0s#171)
 - **Result:** pass (owner-marked 2026-12-29)
 
+**TEST-25.**
+
+- **Client:** WoW Forever
+- **Do:** Turn on test mode, open History and set the date filter to Last 30 days, then back to Any time. On Guilds, open Mock Brigade and set Seen to Last 30 days, then Last 90 days.
+- **Expect:** The player count goes down a little with Last 30 days and comes back with Any time. Mock Brigade has one member more with Last 90 days.
+- **Result:**
+
 ## Simulator
 
 **SIM-1.**
@@ -2059,6 +2066,13 @@ theme, and a retired number is never reused.
 - **Do:** `/bwho sim start guild` and let it play.
 - **Expect:** A sample guild shows whole after the second step. Then another guild finds 50, Continue counts down, the next part gets no answer, and the search ends with "Not complete" and the levels missing. After `/bwho sim stop` a search of your own is sent at once.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**SIM-12.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho sim start scan` and let it play to the end. Watch the full card and the panel's details.
+- **Expect:** The first target counts as one new sighting. After the new character, whose Statistics say "Nothing counted yet", another character with the first target's name comes: the card says "Not scanned yet" and shows none of the gear read before. The last card, of a player of the other faction, says "Players of the other faction cannot be inspected." with no button, and that player is not in the simulation's History.
+- **Result:**
 
 ## State
 

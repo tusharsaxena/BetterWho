@@ -1291,7 +1291,7 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (25)
+### test_sim.lua (28)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -1308,6 +1308,9 @@ Total.
 - testsim_party_waits: a real group's summary held as a session starts is shown once it stops
 - testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
 - testsim_scan: a card says not scanned yet, then what is missing, then nothing, and a new character's says it is empty
+- testsim_start_zone: a session starts outside the capitals, so a target and a group are recorded as their steps say
+- testsim_scan_namesake: another character of a name you know has nothing of the first one's on their card
+- testsim_scan_otherside: a player of the other faction is left out, and their card's bar says why, whatever is targeted for real
 - testsim_tooltip: the lines of an inspected player can be seen in the dungeon run, and Shift fills the sample again
 - testsim_talent_source: a tree is its own group on WoW Forever, its own currency or hero tree on Retail
 - testsim_saved_untouched: BetterWhoDB is byte-identical across a whole session of each scenario (H4)
@@ -1319,7 +1322,7 @@ Total.
 - testsim_lookup_key: Look up your target ends the simulation before it reads the target
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (37)
+### test_testdata.lua (38)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -1346,6 +1349,7 @@ Total.
 - testsim_shown: sample people wear titles and ranks, with talents, PvP figures and a rating for this client, and one has none of it
 - testsim_full_menus: enough guilds and zones that their menus open by letter, and names as long as they get
 - testsim_heatmap: the sample week has quiet and busy hours, every sighting in the past
+- testsim_long_ago: some sample players were last seen more than 30 days ago, inside the days a sighting is kept
 - testsim_not_complete: the sample search shows a part that got no answer
 - testsim_stranger: the sample search's last person has no history, and is still a sample
 - testsim_searches: a saved search with new names, and recent ones of several kinds
@@ -1675,8 +1679,8 @@ Total.
 | test_tips_data.lua | 10 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 25 |
-| test_testdata.lua | 37 |
+| test_sim.lua | 28 |
+| test_testdata.lua | 38 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 6 |
@@ -1698,4 +1702,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1340** |
+| **Total** | **1344** |

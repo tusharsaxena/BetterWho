@@ -451,7 +451,8 @@ spill rule).
   Deadmines run (the tank invites you, a group forms, enters, the tank is inspected, a ready check finds the healer too far away, who is inspected once closer, one member whispers and is answered, one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72
   minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. `scan` opens the card of a target too far away, inspects them
-  without two items and the statistics, reads the rest by Rescan, and then a new character with nothing to show. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
+  without two items and the statistics, reads the rest by Rescan, then a new character with nothing to show, another character who has the first one's name by now, and a
+  target of the other faction, who is left out. Every scenario starts in a town outside the capitals, where a target and a group are recorded by default. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches
   the real root again. The runner's search, the open group set and the inspect queue are cleared at
   the start and the stop. The seam answers every world read from the session's world (a real unit

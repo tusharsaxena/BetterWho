@@ -575,6 +575,21 @@ test("testsim_heatmap: the sample week has quiet and busy hours, every sighting 
     assertTrue(n >= 4 and shades[0] and shades[NS.Charts.K.HEAT_STEPS], "the cells take several shades: " .. n)
 end))
 
+test("testsim_long_ago: some sample players were last seen more than 30 days ago, inside the days a sighting is kept", fresh(function()
+    -- red under: every sample sighting inside the last 30 days, so no date filter but the short ones leaves anyone out
+    NS.ToggleTestMode()
+    local now, days, away = (M.time or os.time)(), NS.defaults.global.retention.sightingsDays, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local newest, oldest
+        for s in Store.Sightings(key) do
+            newest, oldest = math.max(newest or s.t, s.t), math.min(oldest or s.t, s.t)
+        end
+        if newest and newest < now - 30 * 86400 then away = away + 1 end
+        assertTrue(not oldest or oldest > now - days * 86400, key .. ": older than a sighting is kept")
+    end
+    assertTrue(away >= 3, "people not seen for a month: " .. away)
+end))
+
 test("testsim_not_complete: the sample search shows a part that got no answer", fresh(function()
     NS.ToggleTestMode()
     local st = NS.WhoRunner.State()
