@@ -9,8 +9,8 @@ module owns is written by the owner named below.
 | Path | Default | Written by |
 |---|---|---|
 | `enabled` | `true` | the Enable row, `/bwho enable` and `/bwho disable`, the launcher's Enabled entry |
-| `scale` | `1` | the Scale slider |
-| `alpha` | `1` | the Opacity slider |
+| `scale` | `1` | the Master scale slider |
+| `alpha` | `1` | the Master opacity slider |
 | `locked` | `false` | the Lock frame row, the lock mark, `/bwho lock` and `/bwho unlock`, the launcher |
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `general.toolScale` | `1` | the Window tab's *Tool window scale* (0.5 to 2), read by the library for the size of its own windows (LibKa0s#167) |

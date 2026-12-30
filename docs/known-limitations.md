@@ -412,7 +412,7 @@ spill rule).
   store's own writers into a scratch root, then lays it over the real one (`NS.Store.Overlay`) and a
   sample search over the runner's (`NS.WhoRunner.Preview`), so every tab, the card and the popup draw
   sample data through their real paths. The world: the library's five sample characters and sixty of
-  its seed-1 crowd, up to six sightings each over 30 days, mostly in the evening (level-ups, a guild left),
+  its seed-1 crowd, up to six sightings each over 30 days (three people 40 to 65 days longer ago), mostly in the evening (level-ups, a guild left),
   five groups, one person with more groups and contacts than the window shows at once, one known by a whisper alone, gear from an inspect (one slot still loading, one inspect from before the
   slots were kept) with this client's talent split and PvP figures, titles, guild ranks and on Retail a
   Mythic+ rating (one inspected person has none of it, and nobody has a loadout string, since a made-up one

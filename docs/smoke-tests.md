@@ -169,7 +169,7 @@ theme, and a retired number is never reused.
 **WINDOW-8.**
 
 - **Client:** WoW Forever
-- **Do:** On the Search tab drag the resize grip to make the window as narrow as it goes, then wide again, in both skins you use; fold and expand it. Then set *Scale* as high as it goes, look again, and set it back.
+- **Do:** On the Search tab drag the resize grip to make the window as narrow as it goes, then wide again, in both skins you use; fold and expand it. Then set *Master scale* as high as it goes, look again, and set it back.
 - **Expect:** The window stops at 1200 wide, the list on the left and the card pane on the right with a rule between them. At the high scale the card pane narrows a little before the list does and never overlaps it. The fold hides the tabs and both panes, and the expand brings them back.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -183,14 +183,14 @@ theme, and a retired number is never reused.
 **WINDOW-10.**
 
 - **Client:** WoW Forever
-- **Do:** On a fresh profile (Profiles > new), `/bwho show` on a screen larger than that. Then set *Scale* to 1.5 and reopen it.
+- **Do:** On a fresh profile (Profiles > new), `/bwho show` on a screen larger than that. Then set *Master scale* to 1.5 and reopen it.
 - **Expect:** It opens at 1200 x 660, centered. At the larger scale it is still wholly on screen, cut to fit if it has to be.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **WINDOW-11.**
 
 - **Client:** WoW Forever
-- **Do:** With Better Who closed, open Blizzard's Who list by hand (the Looking For Group window's Who tab), once where 1200 of width is free on its right and once on a small screen or at a high *Scale* where it is not. Close both each time, then `/bwho show`.
+- **Do:** With Better Who closed, open Blizzard's Who list by hand (the Looking For Group window's Who tab), once where 1200 of width is free on its right and once on a small screen or at a high *Master scale* where it is not. Close both each time, then `/bwho show`.
 - **Expect:** With the room, Better Who opens beside the list, neither covers the other, and its right edge is on screen. Without it, Better Who opens at its own place at its usual width, wholly on screen. Opened alone afterwards it is where and as wide as before.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -204,7 +204,7 @@ theme, and a retired number is never reused.
 **WINDOW-13.**
 
 - **Client:** WoW Forever
-- **Do:** On a screen (or at a *Scale*) with less room than 1200 x 660, open the window and pull its corner grip a little.
+- **Do:** On a screen (or at a *Master scale*) with less room than 1200 x 660, open the window and pull its corner grip a little.
 - **Expect:** The window fits the screen. The first pull moves it by as much as you pulled, with no jump to a larger size.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -330,7 +330,7 @@ theme, and a retired number is never reused.
 **SEARCH-8.**
 
 - **Client:** WoW Forever
-- **Do:** On the Search tab set *Scale* as high as it goes, so the window is cut to the screen (or use a small screen). Set it back.
+- **Do:** On the Search tab set *Master scale* as high as it goes, so the window is cut to the screen (or use a small screen). Set it back.
 - **Expect:** Cut narrow, the box and Search keep the first row and the other buttons sit on a second one; nothing overlaps or is cut. At the usual size they are all on one row.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -593,7 +593,7 @@ theme, and a retired number is never reused.
 **CARD-13.**
 
 - **Client:** WoW Forever
-- **Do:** In test mode open the cards of *Samplehunter*, *Sampleblade*, *Mockflame*, *Samplemender* and *Mockshield* in the window at its usual size, then at the highest *Scale*, where it is cut to the screen. Hover each header.
+- **Do:** In test mode open the cards of *Samplehunter*, *Sampleblade*, *Mockflame*, *Samplemender* and *Mockshield* in the window at its usual size, then at the highest *Master scale*, where it is cut to the screen. Hover each header.
 - **Expect:** A title shows whole, before or after the name, or not at all: where it does not fit, the plain name shows. Nothing runs over the edge at either size. Samplemender has gear but no title, rank, talents, PvP or M+ tag. Each header's tooltip has the whole name with its title and the guild with its rank.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -768,7 +768,7 @@ theme, and a retired number is never reused.
 **CARD-38.**
 
 - **Client:** WoW Forever
-- **Do:** Open the statistics window at the default *Scale*, then with *Scale* as high as it goes, then on a small screen (or a small game window). Scroll with the wheel and drag it. In test mode open it for several sample players, and switch the skin with it open.
+- **Do:** Open the statistics window at the default *Master scale*, then with *Master scale* as high as it goes, then on a small screen (or a small game window). Scroll with the wheel and drag it. In test mode open it for several sample players, and switch the skin with it open.
 - **Expect:** The window is always whole on the screen, drawn smaller where it would not fit, and the wheel reaches its last line. Among the sample players on WoW Forever one has figures that read "not known", and some have never played Darkspear Islands. The bars and gray words take the new skin's colors at once.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1113,7 +1113,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Pick a player, then scroll, sort and group the list. Look at Search and Guilds with a row picked too, in both skins.
-- **Expect:** The picked row alone has a black ground with an outline in the accent color, one screen pixel on all four sides, its class color still readable. It stays one pixel at another Scale (General) and wherever the row stands. A group head never has it.
+- **Expect:** The picked row alone has a black ground with an outline in the accent color, one screen pixel on all four sides, its class color still readable. It stays one pixel at another *Master scale* (General) and wherever the row stands. A group head never has it.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **HIST-18.**
@@ -1184,7 +1184,7 @@ theme, and a retired number is never reused.
 **INS-5.**
 
 - **Client:** WoW Forever
-- **Do:** On Insights set *Scale* as high as it goes, so the window is cut to the screen (or use a small screen). Scroll to the bottom, then set it back.
+- **Do:** On Insights set *Master scale* as high as it goes, so the window is cut to the screen (or use a small screen). Scroll to the bottom, then set it back.
 - **Expect:** Cut under 900 wide, the tiles go four to a row and the charts one under the other, nothing overlapping. At the usual size the columns come back and the page is not left scrolled past its end.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1198,7 +1198,7 @@ theme, and a retired number is never reused.
 **INS-7.**
 
 - **Client:** WoW Forever
-- **Do:** At the window's least size (1200 x 660), look at the eight tiles, then at the highest *Scale*.
+- **Do:** At the window's least size (1200 x 660), look at the eight tiles, then at the highest *Master scale*.
 - **Expect:** Under each of the eight tiles the caption is whole, on a second line where it needs one, and touches neither its figure nor the next tile.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1421,7 +1421,7 @@ theme, and a retired number is never reused.
 **SAVED-10.**
 
 - **Client:** WoW Forever
-- **Do:** In test mode select *Guild check*, then drag the window to its least height, and look again at the highest *Scale*.
+- **Do:** In test mode select *Guild check*, then drag the window to its least height, and look again at the highest *Master scale*.
 - **Expect:** The new names shrink to a list that scrolls when there is no room for all, and Remind me on login and Pin to the Filter menu stay inside the pane.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1544,7 +1544,7 @@ theme, and a retired number is never reused.
 **PANEL-3.**
 
 - **Client:** WoW Forever
-- **Do:** Drag the window and the full card somewhere, change *Scale*, then press Reset all settings and accept.
+- **Do:** Drag the window and the full card somewhere, change *Master scale*, then press Reset all settings and accept.
 - **Expect:** Every General setting is back to its default and both windows, closed and reopened, are in the center; the minimap button is untouched.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1558,7 +1558,7 @@ theme, and a retired number is never reused.
 **PANEL-5.**
 
 - **Client:** WoW Forever
-- **Do:** Hover three rows the library composes: Master controls > *Scale* and *Opacity*, and Window > *Fade-in duration*.
+- **Do:** Hover three rows the library composes: Master controls > *Master scale* and *Master opacity*, and Window > *Fade-in duration (s)*.
 - **Expect:** Each tooltip gives the default once ("Default: 1.", "Default: 100%." and "Default: 0.2 seconds."), and before any "Needs ..." line. (RV-BW, LibKa0s#168)
 - **Result:** pass (owner-marked 2026-12-29)
 
@@ -2824,7 +2824,7 @@ theme, and a retired number is never reused.
 **POPUP-9.**
 
 - **Client:** WoW Forever
-- **Do:** On a small screen (or at a high *Scale*) open the full card of a player with every section. Turn the wheel over it, drag it, close it and open it again.
+- **Do:** On a small screen (or at a high *Master scale*) open the full card of a player with every section. Turn the wheel over it, drag it, close it and open it again.
 - **Expect:** It is no taller than the screen. The wheel scrolls to the last button and a thin mark shows where you are. It opens in the center, at the top of the card.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2887,7 +2887,7 @@ theme, and a retired number is never reused.
 **POPUP-18.**
 
 - **Client:** WoW Forever
-- **Do:** On a small screen, or with a high *Scale*, open the full card of a player with more to show than fits, and scroll it. Then of one that fits.
+- **Do:** On a small screen, or with a high *Master scale*, open the full card of a player with more to show than fits, and scroll it. Then of one that fits.
 - **Expect:** The header stands still at the top and the rest scrolls under it to the last button. The card that fits has no scroll bar and does not move under the wheel.
 - **Result:** ruled passed (owner, 2026-12-27)
 

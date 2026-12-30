@@ -10,11 +10,11 @@ a history of every player sighting (from `/who` and the open world, one per play
 pruned after 90 days by default) with what each player's unit and inspect show (title, guild rank, gear, talents, PvP figures, statistics), a character card, a full card on the game's player names and menus, a summary of each finished group to rate its players in,
 a few lines about the player you point at under the game's unit tooltip, and four tabs: Search (which also keeps the saved
 and recent searches), Guilds, History and Insights. Around them: the settings (General and eight feature
-pages), the slash commands, the launcher, test mode with its sample world, the simulator's five
+pages), the slash commands, the launcher, test mode with its sample world, the simulator's six
 scenarios and the diagnostics report.
 
-It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.147.0, vendored
-whole into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a
+It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s (the version is `CLAUDE.md`'s provenance line), vendored
+into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a
 degradation stub (library-stack-§7). Every read that depends on the client goes through `core/Compat.lua`
 (clients-§3, [compat-layer.md](compat-layer.md)).
 
@@ -23,7 +23,7 @@ the owner wants it right on WoW Forever first. The TOC carries `## Interface: 16
 `## ExcludeLoadGameType: standard`. The Retail port is BetterWho#11. The Retail branches are still in the code as
 dead code: nothing reaches or tests them, and `CLAUDE.md` says how to treat them.
 
-Templates: the infrastructure files come from Ka0s Item Search, the dual-client Compat and the
+Templates: the infrastructure files come from Ka0s Search Master (Ka0s Item Search then), the dual-client Compat and the
 simulator host from Ka0s Bank Ledger, each adapted rather than copied.
 
 ## Module Map
@@ -218,6 +218,7 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 |---|---|---|
 | `debug.md` | Present | The diagnostics dump is a debug surface (debug-logging-§14) |
 | `forever-quirks.md` | Present | Clients is Forever; holds the vendored Forever catalog |
+| `midnight-quirks.md` | Not applicable | Clients is `Forever`; the Retail catalog is carried only where Clients includes Retail |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 on 2026-12-26) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `compat-layer.md` | Present | `core/Compat.lua`, `core/CompatInspect.lua`, `core/CompatStats.lua`, `core/CompatGroup.lua`, `core/CompatTooltip.lua`, `core/CompatContact.lua` and `core/CompatModel.lua` hold more than three function members |
@@ -247,9 +248,9 @@ is claimed at login only. Every limitation, with the builder's call behind it:
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`, `docs/test-sim/<date>/`,
-`docs/settings/<date>/`, `docs/settings-rework/<date>/`, `docs/debug-coverage/<date>/`, `docs/superpowers/` and `docs/investigations/`. Today:
+`docs/settings/<date>/`, `docs/settings-rework/<date>/`, `docs/debug-coverage/<date>/`, `docs/pre-release-checklist/<date>/`, `docs/superpowers/` and `docs/investigations/`. Today:
 `docs/automated-tests/<run>/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`,
-`docs/perf-analysis/`, `docs/settings/`, `docs/debug-coverage/` and `docs/superpowers/`.
+`docs/perf-analysis/`, `docs/settings/`, `docs/debug-coverage/`, `docs/test-sim/`, `docs/pre-release-checklist/` and `docs/superpowers/`.
 
 ## Documented deviations
 
@@ -262,7 +263,7 @@ Frozen and generated material is out of the map and named once per directory (do
 
 ### Files over the 1500-line cap
 
-Nothing is over the cap today. On notice, between 1000 and 1500 lines (2026-12-27): `tests/test_card.lua`, `modules/Store.lua`, `modules/SearchTab.lua`, `modules/GuildsTab.lua`, `core/Compat.lua`, `modules/CardView.lua`, `modules/HistoryView.lua`, `locales/enUS.lua`, `tests/test_partyrun.lua`, `tests/test_unittip.lua`.
+Nothing is over the cap today. On notice, between 1000 and 1500 lines (2026-12-30): `tests/test_card.lua`, `tests/test_history.lua`, `modules/Store.lua`, `modules/SearchTab.lua`, `modules/GuildsTab.lua`, `core/Compat.lua`, `modules/CardView.lua`, `modules/HistoryView.lua`, `locales/enUS.lua`, `tests/test_partyrun.lua`, `tests/test_unittip.lua`.
 The store's walks, its writes of inspects, statistics and the player's own words, and its clean-up already live in the other
 `modules/Store*.lua` files, and the Search tab's start page in `modules/SearchStart.lua`. The counts are
 the automated-test record's ([automated-tests/RESULTS.md](automated-tests/RESULTS.md)).

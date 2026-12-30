@@ -18,11 +18,11 @@
 
 - **Ka0s Better Who**: the landing page (options-ui-§5).
 - **General**
-  - *Master controls*: Enable Ka0s Better Who, Scale, Opacity, Lock frame, Minimap button, Test mode,
+  - *Master controls*: Enable Ka0s Better Who, Master scale, Master opacity, Lock frame, Minimap button, Test mode,
     Sim mode, Debug console; then Reset position (the window, the full card and the party summary) and Reset all settings.
-  - *Window*: Fade windows, Fade in, Fade out (options-ui-§24), Tool window scale (`general.toolScale`, 0.5
+  - *Window*: Fade windows and displays, Fade-in duration (s), Fade-out duration (s) (options-ui-§24), Tool window scale (`general.toolScale`, 0.5
     to 2, step 0.05, 1; LibKa0s#167): the size of the debug console, the copy window, the export dialog, the
-    simulation panel, the perf panel and the skin picker. Separate from *Scale*, which is this addon's own
+    simulation panel, the perf panel and the skin picker. Separate from *Master scale*, which is this addon's own
     windows'. Its tooltip is composed from the windows `settings/General.lua`'s `TOOL_SCALE` names
     (LibKa0s#179): "Scales this addon's debug console, copy, export, simulator, performance and skin picker
     windows. Separate from Master scale."
@@ -151,5 +151,5 @@
 | The tooltip's lines kept, and the note's length | `modules/UnitTip.lua` `CACHE_S`, `CACHE_MAX`, `NOTE_MAX` | 60 seconds, 200 people, 60 letters | Frame-budget values; a longer note is on the card | The perf budgets change, or a player asks for more of the note | 2026-12-26, BetterWho#5 (builder's call) |
 | The window's internal geometry | `modules/SplitPane.lua`, the tab files' column widths and row heights | as drawn | Complex window geometry (options-ui-§25) | The window gains a compact mode | 2026-12-25, BW-SETTINGS |
 
-No settings coverage pass (`docs/settings-coverage/`) has run yet, so this register is the builder's
-draft; the coverage run reviews it.
+This register is still the builder's draft. The settings review of 2026-12-30 (`docs/settings/2026-12-30/`) read it
+and proposes rows for the fixed values it does not have yet; they wait for the owner's ruling.

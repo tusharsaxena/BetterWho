@@ -23,7 +23,7 @@ Every entry says what needs it and how that is known.
   prints the player's own figures. Combat rule: the login build runs before the world is entered, and the prune armed
   after login waits for combat to end. Better Who reads no ForeverDB data; its CLAUDE.md declares `LibKa0s forever: no.`
 
-The CurseForge project is 1909695 (`## X-Curse-Project-ID` in the TOC). No file has been released there yet.
+The CurseForge project is 1909695 (`## X-Curse-Project-ID` in the TOC). The first release is 2.2.0 (2026-12-28).
 
 ## Development — the contributor toolchain
 

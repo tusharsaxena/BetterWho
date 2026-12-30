@@ -11,8 +11,8 @@ Better Who ships on WoW Forever only, so **the Forever profile is the commit gat
 with 0 failed. `tests/client_pin.lua` pins it, so a bare `lua tests/run.lua` is Forever too, and asking for Retail raises. Long runs go through the bounded runner,
 `~/.claude/dev-copilot/bin/ka0s-bounded lua tests/run.lua`.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.147.0; never edited: a
-kit problem is fixed upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (its LibKa0s version is `CLAUDE.md`'s
+provenance line; never edited: a kit problem is fixed upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s
 files and the TOC's files into one shared mocked environment (over `tests/wow_mock.lua`, a thin
 extender of the kit's base mock), runs `OnInitialize`, and declares every suite: the addon's own under
 `tests/` and the kit's (`test_diagnostics_contract`, `test_eol`, `test_prose`, `test_layout_cap`,
@@ -72,6 +72,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_fullcard` | the full card in two columns: when it is wide, where each section stands, the place each keeps with nothing to draw, before an inspect too, kept on the screen as it widens, Open in History from every tab; the profession rows: the ranks, the icons, the learned ones alone; the bars level with their icons and the section lines, in whole screen pixels |
 | `test_scanstate` | what of a player was read, over the real store and card model: each part not read, empty and turned off, what is missing, the bar's words, no talent point spent, a blank statistics read, another character |
 | `test_scanbar` | the bar on both cards: Rescan as the player comes into range and goes, scanning, a fight, the other faction, your own card, a guest, and a timer that runs only while there is a bar |
+| `test_api` | `BetterWho.API.v1`, the global other addons call: what it publishes, `OpenCard` by a chat sender's name, its refusals while disabled and for a name that names no player |
 | `test_popup` | the full card: the window card's sections, a tall one scrolled, its place (the center each time, a drag, Reset position), that it comes to the front, the note typed in it, the stars, the inspect it asks for, a stranger's popup, the repaint, the stand-down |
 | `test_personfacts` | the facts of `modules/PersonFacts.lua`: the item level's rank as inspects land, gear gaps on each client, the guild's members, the bosses of a place |
 | `test_cardfacts` | the same facts on both cards: the item level's color and note, the gaps on the gear, the guild's members met, the guild left, the bosses here, the line over the interactions, each with nothing to say; the repaint on `FACTS_READY` and in another place; test mode's samples |
@@ -79,6 +80,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_endtoend` | a nameplate, a target, a group member and a nearby player from the client's event through the capture, the store and the inspect to both cards, on each client's own answers, nothing written by hand; two inspects in a row |
 | `test_lettermenu` | a long menu cut by first letter: the groups and their sharing, accents, digits and other alphabets, a long letter split again, the tick on the way to the picked row |
 | `test_filterbar` | the filter bar History and Insights share: a filter in force outlined, class colors in its menus and buttons, the fixed menus of Seen, Info and Rating |
+| `test_reads` | how the three tabs read a large history: a step a frame, held by a fight and said so, stopped off screen, dropped as test mode ends; the rows in hand, the cards and the exports through a fight; no stepper in the library |
 | `test_history` | the History tab: one row a player, each filter, the Rating column with its sort, the columns and their widths, class colors, a cut cell's tooltip, the group heads, Save / Reset / Clear, a view saved with the old columns, export, the level-up mark, the row menu, the footer, the stale re-read |
 | `test_insights` | the Insights tab: the tiles, the sections, the wide and narrow layouts, the heatmap's buckets, colors and legend, every figure following the filter bar |
 | `test_guilds` | the Guilds tab: the guild list and its counts, the left rule, the recruiting view, Whisper and Guild invite, /who all of |
