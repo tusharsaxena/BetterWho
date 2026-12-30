@@ -55,8 +55,8 @@ each ceiling is the larger figure plus about 2%, in the file.
 | `settingsCaptureOpen` | open (50) | 1 to 2 | 188,707 | 7 | the Capture page's first draw, 10 widgets |
 | `settingsZonesTab` | transition (16) | 2 | 1,156,336 / 1,197,296 | 1 | the click onto Never record with forty zones, 126 widgets |
 | `settingsZonesRedraw` | transition (16) | 2 | 1,226,512 / 1,283,216 | 1 | the same list drawn again, as adding or removing a zone does |
-| `settingsDataOpen` | open (50) | 1 | 479,011 | 72 | the Data page's first draw with its history tools and Never delete, 45 widgets, and the first slice of the count of who is kept, whose clock the api calls are |
-| `settingsDataRedraw` | transition (16) | 1 | 416,889 | 2 | the same body drawn again, 43 widgets (the page has one tab) |
+| `settingsDataOpen` | open (50) | 1 | 488,300 | 72 | the Data page's first draw with its history tools and Never delete, 46 widgets, and the first slice of the count of who is kept, whose clock the api calls are |
+| `settingsDataRedraw` | transition (16) | 1 | 426,609 | 2 | the same body drawn again, 44 widgets (the page has one tab) |
 
 Not timed here, because the library draws them: the export window, the debug console, the perf and sim panels and the
 skin picker. The party summary's small notice is one button and two lines on the library's toast.

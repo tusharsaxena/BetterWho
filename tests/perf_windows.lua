@@ -65,8 +65,10 @@ P.CEILINGS = {
     settingsZonesRedraw = { bytes = 1308900, api = 2, widgets = 126 },
     -- 26 widgets more since Never delete's rows and headings (feedback round 5, task K); its open also takes the first
     -- slice of the count of who is kept, whose api calls are the slice's clock
-    settingsDataOpen    = { bytes = 489000, api = 80, widgets = 45 },
-    settingsDataRedraw  = { bytes = 426000, api = 3, widgets = 43 },
+    -- Both re-pinned 2026-12-31 (settings review D-8): the note under Stored history is a schema row, so the library gives it
+    -- a line of its own, one widget more than the text the page drew itself (488,300 and 426,609 bytes).
+    settingsDataOpen    = { bytes = 498100, api = 80, widgets = 46 },
+    settingsDataRedraw  = { bytes = 435200, api = 3, widgets = 44 },
 }
 
 local ZONES, RAID, FILL = 40, 40, { sightings = 500, groups = 50, contacts = 50 }
