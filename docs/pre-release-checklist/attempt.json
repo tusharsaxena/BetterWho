@@ -544,6 +544,22 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "SETTINGS:gap:modules/Drafts.lua:new-tag-green",
+      "asked_by": "settings",
+      "apply_in": "settings",
+      "kind": "settings",
+      "question": "A tag you just added is green for 2 seconds; should that stay fixed and go on the settings panel's fixed-by-design list?",
+      "evidence": "modules/Drafts.lua:25",
+      "before": "The time and the strength of the green are fixed in the code and written down nowhere.",
+      "after": "One row on the fixed-by-design list in docs/settings-panel.md, re-opened when a player misses the green or finds it in the way.",
+      "recommendation": "Yes, register it as fixed. A setting would be one more switch for a two-second hint.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
