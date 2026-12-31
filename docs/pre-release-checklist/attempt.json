@@ -624,6 +624,22 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "SETTINGS:gap:modules/PersonFacts.lua:MIN_RANKED",
+      "asked_by": "settings",
+      "apply_in": "settings",
+      "kind": "settings",
+      "question": "Should the limits behind the item level's colors, and the length of two short lists, stay fixed and go on the settings panel's fixed-by-design list?",
+      "evidence": "modules/PersonFacts.lua:28",
+      "before": "An item level is white until 20 players of that level were inspected, then goes from gray to red at set shares. A kill count's tooltip names 5 bosses, and a line about a search names 3 of its parts. None of this is a setting or written on the list.",
+      "after": "Two rows on the fixed-by-design list in docs/settings-panel.md, with the reason and what would reopen each (drafted in docs/settings/2026-12-31-2/03_PROPOSAL.md). Nothing changes in game.",
+      "recommendation": "Yes, register them as fixed. With other limits the same color would mean something else for each player.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,

@@ -1,4 +1,4 @@
-Status: building
+Status: closed
 Lenses: coverage, layout, words
 
 # Settings review plan: Ka0s Better Who, 2026-12-31
@@ -21,4 +21,4 @@ As `docs/settings/2026-12-30/04_PLAN.md` has it.
 
 | Decision | Findings | Ruling | Files | Test | Smoke row | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| D-1 | SC-1 | fixed | `docs/settings-panel.md` | none, words only | none | building | |
+| D-1 | SC-1 | fixed | `docs/settings-panel.md` | none, words only | none | done | 4265094 |
