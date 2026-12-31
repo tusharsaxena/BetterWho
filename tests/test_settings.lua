@@ -818,90 +818,24 @@ end)
 
 -- ── text boxes that store ───────────────────────────────────────────────────────────────────
 
--- An addon whose AceGUI edit boxes have the input frame the client's have, which the library's save box needs.
-local function typing()
-    local NS, m = T.enableAddon({ mock = function(mock)
-        mock.LibStub("AceGUI-3.0").WidgetRegistry.EditBox = function()
-            local w = mock.__makeAceGUIWidget("EditBox")
-            w.editbox = mock.CreateFrame("EditBox")
-            return w
-        end
-    end })
-    local H, AceGUI = NS.Helpers, m.LibStub("AceGUI-3.0")
-    local X = {}
-    -- The newest box on screen under `label`.
-    function X.box(label)
+test("settings: Add a zone and Recruit message are the page's own boxes, with nothing of a save box", function()
+    local NS, m = T.enableAddon()
+    local AceGUI = m.LibStub("AceGUI-3.0")
+    local function box(label)
         for i = #AceGUI.__created, 1, -1 do
             local w = AceGUI.__created[i]
-            if w.type == "EditBox" and w.labelText == label and H.SaveBoxState(w) then return w end
+            if w.type == "EditBox" and w.labelText == label then return w end
         end
         error("no box " .. label)
     end
-    function X.type(w, text)
-        w.text = text
-        w.editbox:__fire("OnTextChanged", true)
-    end
-    function X.save(w) rawget(w.editbox, "__lkSaveBox").face.save:__fire("OnClick", "LeftButton") end
-    return NS, H, X
-end
-
-test("settings: Add a zone stores on Enter or Add alone, keeps the text over a redraw, and refuses a repeat", function()
-    local NS, H, X = typing()
+    -- red under: LibKa0s v1.151, which drew its save box on both (the owner took it off settings pages, 2026-12-31)
+    assertEqual(NS.Helpers.SaveBox, nil)
     local ctx = showPage(NS, "capture")
     clickTab(ctx, "Never record")
-    local function zones() return table.concat(NS.GetSetting("capture.zones"), "|") end
-    local w = X.box("Add a zone")
-    assertEqual(H.SaveBoxState(w), "empty")
-    X.type(w, "Duskwood")
-    assertEqual(H.SaveBoxState(w), "unsaved")
-    w.editbox:__fire("OnEditFocusLost")
-    H.RefreshPanel(ctx, true)
-    assertEqual(zones(), "")
-    w = X.box("Add a zone")
-    -- red under: a box the page redraws empty
-    assertEqual(w:GetText(), "Duskwood")
-    assertEqual(H.SaveBoxState(w), "unsaved")
-    X.save(w)
-    assertEqual(zones(), "Duskwood")
-    w = X.box("Add a zone")
-    assertEqual(w:GetText(), "")
-    X.type(w, "Westfall")
-    w:__fire("OnEnterPressed", "Westfall")
-    assertEqual(zones(), "Duskwood|Westfall")
-    w = X.box("Add a zone")
-    X.type(w, "duskwood")
-    w:__fire("OnEnterPressed", "duskwood")
-    -- red under: a repeat wiped as if it had been added
-    assertEqual(w:GetText(), "duskwood")
-    assertEqual(H.SaveBoxState(w), "unsaved")
-    w.editbox:__fire("OnEscapePressed")
-    assertEqual(w:GetText(), "")
-end)
-
-test("settings: text not saved goes when the profile changes, is copied or is reset", function()
-    local NS, H, X = typing()
-    local own = NS.db:GetCurrentProfile()
-    NS.db:SetProfile("Other")
-    NS.db:SetProfile(own)
-    local acts = {
-        change = function() NS.db:SetProfile("Other") NS.db:SetProfile(own) end,
-        copy   = function() NS.db:CopyProfile("Other") end,
-        reset  = function() NS.db:ResetProfile() end,
-    }
-    for name, act in pairs(acts) do
-        showPage(NS, "recruit")
-        local row = X.box("Recruit message")
-        X.type(row, "half a message")
-        assertEqual(H.SaveBoxState(row), "unsaved", name)
-        local ctx = showPage(NS, "capture")
-        clickTab(ctx, "Never record")
-        X.type(X.box("Add a zone"), "Dusk")
-        act()
-        showPage(NS, "recruit")
-        -- red under: no DropSaveDrafts in reloadProfile (core/BetterWho.lua)
-        assertEqual(X.box("Recruit message"):GetText(), NS.GetSetting("recruit.message"), name)
-        ctx = showPage(NS, "capture")
-        clickTab(ctx, "Never record")
-        assertEqual(X.box("Add a zone"):GetText(), "", name)
-    end
+    box("Add a zone"):__fire("OnEnterPressed", "Duskwood")
+    box("Add a zone"):__fire("OnEnterPressed", "duskwood")
+    assertEqual(table.concat(NS.GetSetting("capture.zones"), "|"), "Duskwood", "a repeat adds nothing")
+    showPage(NS, "recruit")
+    box("Recruit message"):__fire("OnEnterPressed", "Come along")
+    assertEqual(NS.GetSetting("recruit.message"), "Come along")
 end)

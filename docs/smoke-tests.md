@@ -1868,22 +1868,22 @@ theme, and a retired number is never reused.
 **SETTINGS-35.**
 
 - **Client:** WoW Forever
-- **Do:** On Capture > Never record type a zone in *Add a zone* and click elsewhere. Go to another page and back. Press the box's **Add** button. Type the same zone again and press Enter, then Escape.
-- **Expect:** Nothing is added until Add or Enter, and the text is there when you come back. Added, the zone is in the list and the box is empty. The repeat prints that it is already on the list and stays in the box; Escape clears it.
+- **Do:** On Capture > Never record type a zone in *Add a zone* and press Enter. Type another and press the box's **Okay** button. Type the first one again and press Enter.
+- **Expect:** It is a plain settings box: no Save button and no colored edge. Both zones are in the list. The repeat prints that it is already on the list and adds nothing.
 - **Result:**
 
 **SETTINGS-36.**
 
 - **Client:** WoW Forever
-- **Do:** On Recruit type in *Recruit message* and click elsewhere, then press **Save**. Type again and press Escape. Change the skin on General with unsaved text in the box.
-- **Expect:** Clicking away stores nothing. Save and Enter store it, and Escape puts the stored message back. The box follows the skin and keeps its text.
+- **Do:** On Recruit type in *Recruit message* and press Enter. Type again and press the box's **Okay** button. Then tick *Ignore settings panel* and look at the box again.
+- **Expect:** It is a plain settings box: no Save button and no colored edge, and with *Ignore settings panel* ticked it has the game's own look. Both ways store the message, and it is there after `/reload`.
 - **Result:**
 
 **SETTINGS-37.**
 
 - **Client:** WoW Forever
-- **Do:** Leave text unsaved in *Recruit message* and in *Add a zone*, then change the profile. Do it again with a copy and with a reset.
-- **Expect:** Each time both boxes show the profile you are on now, with nothing of what was typed.
+- **Do:** Store a *Recruit message*, then change to another profile. Do it again with a copy and with a reset.
+- **Expect:** Each time the box shows the message of the profile you are on now.
 - **Result:**
 
 **SETTINGS-38.**

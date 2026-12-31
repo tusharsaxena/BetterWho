@@ -54,7 +54,7 @@ finds them.
 
 ## Vendored LibKa0s — the provenance line
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.151.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.152.0 (MIT).
 LibKa0s icons: chevron-down, chevron-left, chevron-right, chevron-up, clear, close, confirm, copy, expand, external-link, eye, info, lock, minimise, move, reset, search, segment, settings, sort-down, sort-up, star, unlock, volume-high.
 LibKa0s forever: no.
 
