@@ -994,7 +994,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** On the window card click the note, type, and look at the box. Press **Save**. Type again and click elsewhere. Then click into the box and press Escape.
 - **Expect:** While the text is not saved the box has its unsaved look and a Save button, clicked away or not. Save stores it: the edge is green for two seconds, and a check mark and "Saved" stay on the button. Escape puts the stored note back and leaves the box.
-- **Result:**
+- **Result:** pass (owner, 2026-12-31)
 
 **CARD-71.**
 
