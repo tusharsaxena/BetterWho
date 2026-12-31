@@ -47,19 +47,23 @@ local P = {}
 -- with a Save button and an edge of its own, two boxes in each summary row (2,551,197, 2,542,792, 2,580,432 and 950,689
 -- bytes; 1,372, 914, 1,443 and 298 calls). Once, with the window: popupPerson and cardPerson kept their ceilings.
 
+-- popupOpen, popupPerson, cardFirst, cardPerson and simStart re-pinned 2026-12-31 (test data): the sample people wear more
+-- tags, four more chips on the two cards measured, each with its colors (2,607,893, 665,234, 2,637,056, 766,260 and 951,201 bytes;
+-- 1,419, 494, 1,490, 573 and 306 calls). The code they measure did not change.
+
 P.CEILINGS = {
-    popupOpen           = { bytes = 2602300, api = 1400 },
+    popupOpen           = { bytes = 2660100, api = 1448 },
     interactionsOpen    = { bytes = 1010500, api = 1196 },
     whereaboutsOpen     = { bytes = 1499100, api = 1275 },
     gearOpen            = { bytes = 1842000, api = 1114 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
     statisticsOpen      = { bytes = 1201800, api = 940 },
-    popupPerson         = { bytes = 701400, api = 484 },
+    popupPerson         = { bytes = 701400, api = 504 },
     partySummaryOpen    = { bytes = 2593700, api = 933 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },
-    cardFirst           = { bytes = 2632100, api = 1472 },
-    cardPerson          = { bytes = 807200, api = 560 },
-    simStart            = { bytes = 1002700, api = 304 },
+    cardFirst           = { bytes = 2689800, api = 1520 },
+    cardPerson          = { bytes = 807200, api = 585 },
+    simStart            = { bytes = 1002700, api = 313 },
     settingsCaptureOpen = { bytes = 192500, api = 8, widgets = 10 },
     settingsZonesTab    = { bytes = 1221300, api = 2, widgets = 126 },
     settingsZonesRedraw = { bytes = 1308900, api = 2, widgets = 126 },

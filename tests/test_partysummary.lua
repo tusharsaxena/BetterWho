@@ -329,7 +329,7 @@ test("summary_test_mode: test mode shows a sample group, and what is given there
     local ok, err = pcall(function()
         assertFalse(PS.IsShown(), "a real group is not listed over the sample")
         NS.Slash:OnSlash("party")
-        assertEqual(#PS.Keys(), 4)
+        assertEqual(#PS.Keys(), 9)
         assertTrue(PS.Frame().strip:IsShown())
         local key = PS.Keys()[1]
         click(row(1).stars.stars[3])

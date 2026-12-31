@@ -425,7 +425,7 @@ spill rule).
   item tooltip; their item levels are sample numbers and the enchants on some are real ids. While you are in no instance the
   cards and the tooltip take you to be in one place this client has bosses for (`TestData.HERE`). The overlay takes the player's writes (stars, a note,
   a tag, Forget, a saved search) and drops them with the sample; the capture engine writes past it,
-  so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample group of four then. Whisper, Invite, Add friend,
+  so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample raid group of nine then, more than the window has rows for. Whisper, Invite, Add friend,
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.

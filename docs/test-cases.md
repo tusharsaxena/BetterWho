@@ -1357,7 +1357,7 @@ Total.
 - testsim_lookup_key: Look up your target ends the simulation before it reads the target
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note
 
-### test_testdata.lua (38)
+### test_testdata.lua (40)
 
 - testsim_sample_world: test mode shows sample people, sightings, groups, gear, guilds and saved searches
 - testsim_real_untouched: the real history comes back unchanged when test mode ends
@@ -1396,6 +1396,8 @@ Total.
 - testsim_modal_strip: the windows over the cards say test mode, a strip taller, and nothing after it
 - testdata_crowd: the crowd is the library's, drawn once, and each caller owns its copy
 - testsim_ratings: sample people show every state of the stars, and a group wears its automatic role tags
+- testsim_party_full: the sample party summary lists more people than it shows, and one with more tags than a line holds
+- testsim_words: the sample tags have every tone, and one note is longer than its box
 - testsim_kept: a sample person is marked Always keep and has more reasons than one, and one is not kept
 
 ### test_launcher.lua (4)
@@ -1725,7 +1727,7 @@ Total.
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
 | test_sim.lua | 28 |
-| test_testdata.lua | 38 |
+| test_testdata.lua | 40 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 6 |
@@ -1747,4 +1749,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1385** |
+| **Total** | **1387** |

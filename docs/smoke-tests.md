@@ -26,7 +26,7 @@ theme, and a retired number is never reused.
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
 | PANEL-1..8 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names, Master scale and opacity on what is open |
 | SETTINGS-1..41 | Feature pages | WoW Forever | Capture, Search, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
-| TEST-1..25 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month |
+| TEST-1..26 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month, tags of every tone and a long note |
 | SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | WoW Forever | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
@@ -2027,8 +2027,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** `/bwho test`, then `/bwho party`. Turn test mode off.
-- **Expect:** The summary shows four sample players, with the test strip under its title bar. It closes with test mode.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The summary of a raid in Barrow Deeps, with the test strip under its title bar. Four sample players show at once and the footer says "4 of 9 shown, scroll for more"; the wheel brings the other five. It closes with test mode.
+- **Result:**
 
 **TEST-18.**
 
@@ -2084,6 +2084,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Turn on test mode, open History and set the date filter to Last 30 days, then back to Any time. On Guilds, open Mock Brigade and set Seen to Last 30 days, then Last 90 days.
 - **Expect:** The player count goes down a little with Last 30 days and comes back with Any time. Mock Brigade has one member more with Last 90 days.
+- **Result:**
+
+**TEST-26.**
+
+- **Client:** WoW Forever
+- **Do:** Turn on test mode and open the sample summary with `/bwho party`. Scroll to the player with one star and point at the "+N" behind their tags. Click their name and look at the tags and the note on the full card.
+- **Expect:** In the summary the tags end in a "+N" whose tooltip names the rest, and none is cut or drawn over the button. The full card shows them all: "Stood in fire" and "Pulls before the tank" in the Caution color, "Rolled on everything" in the Bad color, "Always online" in the Good color and the role in the info color. The note is longer than its box and stays inside it in both places.
 - **Result:**
 
 ## Simulator

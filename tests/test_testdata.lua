@@ -349,7 +349,7 @@ test("testsim_interactions: one person's groups and contacts fill more than the 
     local people = TD.People()
     local key = Store.Key(TD.Who(people[TD.REGULAR]).name, TD.Who(people[TD.REGULAR]).realm)
     local all = NS.CardData.Interactions(key)
-    assertEqual(all.groups, 5)
+    assertEqual(all.groups, 6)
     assertTrue(#all.rows > 20, "rows: " .. #all.rows)
     local got, none = {}, 0
     for _, r in ipairs(all.rows) do
@@ -823,9 +823,56 @@ test("testsim_ratings: sample people show every state of the stars, and a group 
         for _, tag in ipairs(Store.Person(key).tags or {}) do if tag.auto then auto = auto + 1 end end
     end
     assertTrue(by[1] ~= nil and by[4] ~= nil and by[5] ~= nil and unrated > 0)
-    assertEqual(auto, 4)
+    assertEqual(auto, TD.RAID_LAST - 1)
     -- red under: a sample rating written to the real history
     for _, p in pairs(real.people) do assertTrue(p.rating == nil and p.tags == nil) end
+end))
+
+test("testsim_party_full: the sample party summary lists more people than it shows, and one with more tags than a line holds", fresh(function()
+    NS.ToggleTestMode()
+    local PS = NS.PartySummary
+    PS.Reopen()
+    local f = PS.Frame()
+    -- red under: a sample group that fits, so neither the bar nor the footer's count of the rest is ever seen
+    assertEqual(f.footer.left:GetText(), "4 of 9 shown, scroll for more")
+    assertTrue(f.list.bar:IsShown())
+    local at
+    for i, m in ipairs(TD.PartyRun().members) do
+        local p = Store.Person(m.key)
+        assertTrue(hasGroups(p), i .. ": the group is on their card too")
+        if #(p.tags or {}) >= 5 then at = m.key end
+    end
+    assertTrue(at ~= nil, "someone with many tags")
+    f.list.frame:__setGeom(754, 266)   -- four rows of 62 and their gaps
+    f.list:Resize()
+    local row
+    for i, key in ipairs(PS.Keys()) do
+        if key == at then
+            f.list:SetOffset(math.min(i - 1, 5))
+            row = f.list:RowFor(i)
+        end
+    end
+    row.tags.chips[1].text.GetStringWidth = function(fs) return 5 * #fs:GetText() end   -- letters as narrow as they come
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, at)
+    local last
+    for _, c in ipairs(row.tags.chips) do if c:IsShown() then last = c end end
+    -- red under: tags that all fit, so the "+N" is never seen
+    assertTrue(tostring(last.text:GetText()):find("^%+%d$") ~= nil, tostring(last.text:GetText()))
+    PS.Hide()
+end))
+
+test("testsim_words: the sample tags have every tone, and one note is longer than its box", fresh(function()
+    NS.ToggleTestMode()
+    local tones, longest = {}, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local p = Store.Person(key)
+        for _, t in ipairs(NS.CardData.OwnTags(p)) do tones[t.tone] = true end
+        longest = math.max(longest, #(p.note or ""))
+    end
+    -- red under: no tag in the Bad color, or notes of a few words alone
+    for _, tone in ipairs(NS.CardData.TONES) do assertTrue(tones[tone], "a tag that is " .. tone) end
+    assertTrue(tones.info, "a role's tag")
+    assertTrue(longest > 120 and longest <= 200, "a long note the box can take: " .. longest)
 end))
 
 test("testsim_kept: a sample person is marked Always keep and has more reasons than one, and one is not kept", fresh(function(real)
