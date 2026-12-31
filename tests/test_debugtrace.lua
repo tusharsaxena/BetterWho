@@ -5,9 +5,10 @@ local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 
 local T0 = 1800000000
 
--- An addon of its own, logged in, its clocks held at `w.clock`, a Horde player in Westfall, logging off.
-local function world()
-    local NS, m = T.enableAddon({ mock = function(m) m.RegionalUniqueNamesEnabled = function() return true end end })
+-- An addon of its own, logged in, its clocks held at `w.clock`, a Horde player in Westfall, logging off. With `self` your
+-- own character is read too.
+local function world(self)
+    local NS, m = T.enableAddon({ self = self, mock = function(m) m.RegionalUniqueNamesEnabled = function() return true end end })
     local w = { NS = NS, m = m, units = m.__units, fire = m.__fireEvent, ctx = m.__context, clock = 100, combat = false }
     local function stamp() return T0 + w.clock end
     NS.Inspect.now = function() return w.clock end
@@ -45,9 +46,9 @@ local function world()
     return w
 end
 
-local function case(name, fn)
+local function case(name, fn, self)
     test(name, function()
-        local w = world()
+        local w = world(self)
         fn(w, w.NS)
         w.NS.Window.Hide()
     end)
@@ -421,6 +422,74 @@ case("debugtrace_statistics: statistics that do not come say why", function(w, N
     w.silent(ask)
 end)
 
+-- ── your own character (docs/debug-coverage/2026-12-30: DC-1, DC-2, DC-3) ─────────────────────
+
+-- Your own character's reads, played as the client's events ask for them, each long after the last.
+local function ownReads(w)
+    local Self = w.NS.Self
+    w.NS.addon:CancelAllTimers()
+    Self.Reset()
+    return function(event, ...)
+        w.clock = w.clock + 60
+        w.fire(event or "PLAYER_LEVEL_UP", ...)
+        w.timers(8)
+    end
+end
+
+-- red under: the pending slots counted in the arguments of the debug call, which run with logging off (unsafe)
+case("debugtrace_self_costs: a read of your own character counts no slots for a line that is not written", function(w, NS)
+    local own, real, n = ownReads(w), NS.Inspect.Pending, 0
+    own()
+    NS.Inspect.Pending = function(slots) n = n + 1 return real(slots) end
+    w.silent(own)
+    assertEqual(n, 0, "nobody asked")
+    w.log(own)
+    NS.Inspect.Pending = real
+    assertEqual(n, 1, "with logging on the line has its count")
+end, true)
+
+-- red under: one line for every read, which gear and skill events ask for again and again (noise)
+case("debugtrace_self_quiet: reads of your own character that find the same are one line", function(w)
+    local own = ownReads(w)
+    local log, n = w.log(function() for _ = 1, 100 do own() end end)
+    says(log, "[Inspect] read your own character: 1 tries, 0 slots pending")
+    assertEqual(n, 1)
+end, true)
+
+-- red under: "I am not in my own history" with no reason in the log
+case("debugtrace_self_held: a read of your own character that waits, is refused or keeps no sighting says why", function(w, NS)
+    local own, Self = ownReads(w), NS.Self
+    local function hundred() for _ = 1, 100 do own() end end
+    w.combat = true
+    says(w.log(hundred), "[Inspect] your own character waits: in combat")
+    assertEqual(select(2, w.log(hundred)), 0, "said once")
+    w.combat = false
+    says(w.log(function() w.fire("PLAYER_REGEN_ENABLED") w.timers(8) end), "[Inspect] read your own character: ")
+    NS.ToggleTestMode()
+    local log = w.log(hundred)
+    says(log, "[Inspect] your own character waits: test mode or a simulation")
+    assertEqual(select(2, log:gsub("waits", "")), 1, log)
+    NS.ToggleTestMode()
+    w.timers(8)
+    w.m.IsInGuild = function() return false end
+    says(w.log(function() w.clock = w.clock + 60 w.fire("PLAYER_GUILD_UPDATE") w.timers() end),
+        "[Inspect] your own character waits: the guild is not known yet")
+    w.timers(8)
+    local real = NS.Compat.OwnPlayer
+    NS.Compat.OwnPlayer = function() return nil end
+    says(w.log(own), "[Inspect] your own character not read: its name cannot be read yet")
+    NS.Compat.OwnPlayer = real
+    NS.SetByPath("capture.zones", { "Westfall" })
+    log = w.log(hundred)
+    says(log, "[Inspect] your own character: no sighting, nobody is recorded in this zone (Westfall)")
+    assertEqual(select(2, log:gsub("no sighting", "")), 1, log)
+    NS.SetByPath("capture.zones", {})
+    log = w.log(function() NS.Store.Forget(Self.Key()) hundred() end)
+    says(log, "[Inspect] your own character not read: forgotten until the next login")
+    assertEqual(select(2, log:gsub("not read", "")), 1, log)
+    w.silent(own)
+end, true)
+
 -- ── the group, its summary and the contacts (DC-15, DC-16, DC-17) ────────────────────────────
 
 -- The player's party: `names` in party1.. order; and a loading screen into an instance, or out of one (nil).
@@ -677,6 +746,10 @@ case("debugtrace_report: the report says where a search, the /who hook, the read
     says(text, "who search running=false people=3 sent=1 of 1 stopped=false floor=false")
     says(text, "typed /who taken=false, the client's list held=false")
     says(text, "reads held by a fight=false History=4 of 4 players loading=false")
+    says(text, "own character reading=false waiting=false forgotten=false")
+    NS.Store.Forget(NS.Self.Key())
+    NS.Self.Drop(NS.Self.Key())
+    says(report(), "own character reading=false waiting=false forgotten=true")
     assertTrue(text:find("unit tooltip hook=[^\n]* unknown=%d") ~= nil, text)
     NS.SetByPath("enabled", false)
     assertTrue(report():find("who search", 1, true) == nil, "stood down it is released")

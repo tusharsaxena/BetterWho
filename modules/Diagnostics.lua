@@ -52,6 +52,8 @@ local function state(out)
     out:add(TAG, "inspect looks=%s waiting=%s", w.looks, w.waiting)
     out:add(TAG, "nearby inspects sent=%s noted=%s kept=%s cap=%s", i.nearby, q.nearby, NS.Store.NearbyCount(),
         NS.Store.NEARBY_CAP)
+    local own = NS.Self.State()
+    out:add(TAG, "own character reading=%s waiting=%s forgotten=%s", own.reading, own.waiting, own.forgotten)
     local s, people, layouts = NS.InspectStats.Counters(), NS.Store.StatisticsCount()
     out:add(TAG, "statistics asked=%s stored=%s timeouts=%s lost=%s queued=%s people=%s", s.asked, s.stored, s.timeouts,
         s.lost, s.queued, people)

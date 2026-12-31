@@ -27,7 +27,7 @@ nothing new happens. With logging off no line is written and no text is built fo
 | `[State]` | something asked for while the addon is off, and what holds it off |
 | `[Reads]` | what a tab's read of the history found, once for each set of filters; one that a fight holds |
 | `[Combat]` | both edges of a fight, and whether large reads wait for its end |
-| `[Inspect]` | an inspect asked for by hand or not, sent and for whom, held by the client's own inspect window, dropped, unanswered, and one line once its read is over; a target not inspected by itself; the statistics behind an inspect, stored, lost, dropped or unanswered |
+| `[Inspect]` | an inspect asked for by hand or not, sent and for whom, held by the client's own inspect window, dropped, unanswered, and one line once its read is over; a target not inspected by itself; the statistics behind an inspect, stored, lost, dropped or unanswered; your own character read, waiting for what, or not read or kept off the History tab and why, when it is another line than last time |
 | `[Groups]` | who is with you, as a count with how many joined and left; the place after a loading screen; a pass that could not tell |
 | `[Party]` | a run started, entered, left and complete, its bosses, and its summary: due, held by what, asked for, shown, or not and why |
 | `[Contact]` | a whisper, an invite, a trade or a duel kept, or not and why. A talk is one line until that changes. Never with whom, nor a word of it |
@@ -74,7 +74,8 @@ The sections, in order:
   tab last read; the inspects (requested, sent, stored, timed out,
   waiting), the nearby ones, the statistics (`asked`, `stored`, `timeouts`, `lost` to someone else's comparison,
   `queued`, and the `people` who have some), how many boss kill figures the last read got of those it asked for (`boss kills in
-  the last statistics`) and the talents (`ranks` read this session, `layouts` kept); while stood down, one line saying the
+  the last statistics`) and the talents (`ranks` read this session, `layouts` kept); your own character (`reading`, `waiting` for a fight,
+  its turn or the end of test mode, `forgotten` until the next login); while stood down, one line saying the
   runtime state was released and nothing else read.
 - **integrations**: the client, whether this install holds `/bw`, the simulator (active, panel) and
   the launcher (registered, shown).

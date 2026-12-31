@@ -40,7 +40,7 @@ theme, and a retired number is never reused.
 | HOOKS-1..9 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation, the card opened by another addon |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
-| DIAG-1..12 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
+| DIAG-1..13 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
 ## Before you start
@@ -3479,6 +3479,13 @@ theme, and a retired number is never reused.
 - **Do:** `/bwho debug on`. Give a player stars, a tag and a note on their card. Save a search and run it twice. Hover a player with the tooltip block switched off, then on. Run `/bwho diagnostics` while a `/who` search waits for Continue, then `/bwho disable` and try to open the window.
 - **Expect:** A line for the stars, the tag and the note with none of your words in it. The saved search is named by its number. One line says that the tooltip block is switched off, however many players you hover. The report has a line for the search, with how many of its queries were sent.
 - **Result:** pass (owner, 2026-12-28)
+
+**DIAG-13.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. Take a piece of gear off and put it back on, out of a fight and then in one. Play on for ten minutes with fights, loot and skill-ups. Then forget yourself from your own card, change a piece of gear again and run `/bwho diagnostics`.
+- **Expect:** `[Inspect]` says that your own character was read, that it waits in the fight, and that it was read after it. Between two fights that line does not repeat, however often gear and skills change. After the Forget it says that you are not read until the next login, and the report has `own character reading=false waiting=false forgotten=true`.
+- **Result:**
 
 ## Degraded
 

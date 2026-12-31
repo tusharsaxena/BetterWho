@@ -1,18 +1,20 @@
 # Better Who: debug coverage, plan, 2026-12-30
 
-Status: awaiting rulings
+Status: building
 
 ## The rulings
 
-None yet. The questions are in `docs/pre-release-checklist/attempt.json`, under the step `debug`.
+**2026-12-31, the owner:** all ten rows as recommended. DC-1 to DC-9 are built; DC-10 stays untraced and is listed in
+`docs/debug.md`. The questions and answers are in `docs/pre-release-checklist/attempt.json`, under the step `debug`. The
+library's row (*For LibKa0s*) was answered yes as well, and is the main session's to report.
 
 ## The ledger
 
 | Row | Id | Ruling | Test | Smoke row | Commit |
 |---|---|---|---|---|---|
-| DC-1 | `DEBUG:unsafe:modules/Self.lua:step` | | | | |
-| DC-2 | `DEBUG:noise:modules/Self.lua:step` | | | | |
-| DC-3 | `DEBUG:missing:modules/Self.lua:held` | | | | |
+| DC-1 | `DEBUG:unsafe:modules/Self.lua:step` | build | `debugtrace_self_costs` | none: nothing to see in the game | |
+| DC-2 | `DEBUG:noise:modules/Self.lua:step` | build | `debugtrace_self_quiet` | DIAG-13 | |
+| DC-3 | `DEBUG:missing:modules/Self.lua:held` | build | `debugtrace_self_held`, `debugtrace_report` | DIAG-13 | |
 | DC-4 | `DEBUG:missing:modules/Inspect.lua:traceRead` | | | | |
 | DC-5 | `DEBUG:missing:modules/Capture.lua:FromWho` | | | | |
 | DC-6 | `DEBUG:missing:modules/API.lua:OpenCard` | | | | |

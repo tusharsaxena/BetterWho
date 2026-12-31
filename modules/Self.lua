@@ -24,6 +24,9 @@ local _, NS = ...
 -- NOT IN A PARTY SUMMARY: modules/PartyRun.lua leaves it out, as the recruiting list (modules/Guilds.lua) does
 -- all the player's characters.
 --
+-- THE TRACE has a line when a read ends, waits or is refused (`say`), and one when a zone keeps no sighting: each only
+-- when it is another than last time, so events that find the same add nothing.
+--
 -- LOAD ORDER. LOAD-BEARING: after core/BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), read at
 -- FILE SCOPE; everything else is reached at CALL time.
 
@@ -65,11 +68,17 @@ local function after(delay, fn)
     end, delay)
 end
 
+-- THE TRACE's line of a read.
+local function say(words, ...) NS.DebugChanged("Self.read", TAG, words, ...) end
+
+local NO_NAME = "your own character not read: its name cannot be read yet"
+
 local begin
 
 --- Ask for a read (WHEN).
 function Self.Ask()
-    if NS.IsStoodDown() or forgotten then return end
+    if NS.IsStoodDown() then return end
+    if forgotten then return say("your own character not read: forgotten until the next login") end
     if job then job.again = true return end
     if timer or waiting then return end
     local wait = lastAt and lastAt + Self.SPACING - NS.Inspect.now() or 0
@@ -87,11 +96,13 @@ end
 local function held()
     if NS.Compat.InCombatLockdown() then
         job, waiting = nil, true
+        say("your own character waits: in combat")
         return true
     end
     if NS.IsTestMode() or (NS.Sim and NS.Sim:IsActive()) then
         job = nil
         after(Self.HOLD, begin)
+        say("your own character waits: test mode or a simulation")
         return true
     end
     return false
@@ -107,7 +118,10 @@ end
 
 local function sight(who, t)
     local zone, subzone = NS.Compat.ZoneText()
-    if NS.Capture.IsExcludedFor(zone, "inspect", true) then return NS.Store.Learn(who, t) end
+    if NS.Capture.IsExcludedFor(zone, "inspect", true) then
+        NS.DebugChanged("Self.sighting", TAG, "your own character: no sighting, nobody is recorded in this zone (%s)", zone)
+        return NS.Store.Learn(who, t)
+    end
     if not wantsSighting(who, t) then return end
     local s = { zone = zone, subzone = subzone, source = "inspect", t = t, by = NS.Compat.CharacterKey() }
     for k, v in pairs(who) do s[k] = v end
@@ -186,21 +200,25 @@ end
 local function step()
     if not job or held() then return end
     local jb, who = job, NS.Compat.OwnPlayer()
-    if not who or who.guid ~= jb.guid then return finish() end
+    if not who or who.guid ~= jb.guid then
+        say(NO_NAME)
+        return finish()
+    end
     if not jb.geared then
         if readGear(jb, who) then return after(NS.Inspect.RETRY_EVERY, step) end
         jb.geared = true
     end
     if readTalents(jb, who) or readStatistics(jb, who) then return after(0, step) end
-    NS.Debug(TAG, "read your own character: %s tries, %s slots pending", jb.tries, NS.Inspect.Pending(jb.rd.slots))
+    if NS.State.debug then say("read your own character: %s tries, %s slots pending", jb.tries, NS.Inspect.Pending(jb.rd.slots)) end
     finish()
 end
 
 begin = function()
     if NS.IsStoodDown() or held() then return end
     local who = NS.Compat.OwnPlayer()
-    if not who then return end   -- not loaded yet: the loading screen's end asks again
+    if not who then return say(NO_NAME) end   -- not loaded yet: the loading screen's end asks again
     if unsure and who.guild == "" then
+        say("your own character waits: the guild is not known yet")
         return after(NS.StoreKeep.LOOK, function()
             unsure = false
             begin()
@@ -217,6 +235,13 @@ end
 function Self.IsReading()
     if job or waiting then return true end
     return timer ~= nil and not (NS.IsTestMode() or NS.Sim:IsActive())
+end
+
+--- Where the reads stand, for the diagnostics report: `reading`, one under way; `waiting`, one due or held; and
+--- `forgotten` (FORGOTTEN).
+--- @return table
+function Self.State()
+    return { reading = job ~= nil, waiting = waiting or timer ~= nil, forgotten = forgotten }
 end
 
 --- Read the character again because the player asked: soon, whatever was forgotten and however new the last read is.
