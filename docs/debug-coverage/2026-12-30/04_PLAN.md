@@ -21,7 +21,7 @@ library's row (*For LibKa0s*) was answered yes as well, and is the main session'
 | DC-7 | `DEBUG:missing:modules/Store.lua:Prune` | build | `debugtrace_prune`, `debugtrace_prune_room` | DIAG-15 | |
 | DC-8 | `DEBUG:missing:diagnostics:history size` | build | `debugtrace_size` | DIAG-15 | |
 | DC-9 | `DEBUG:missing:modules/Reads.lua:SameWorld` | build | `debugtrace_export` | none: the test plays it, and the export window shows its words | |
-| DC-10 | `DEBUG:missing:modules/ScanBar.lua:Look` | | | | |
+| DC-10 | `DEBUG:missing:modules/ScanBar.lua:Look` | untraced on purpose, listed in `docs/debug.md` | none | none | |
 
 ## The session measured again
 

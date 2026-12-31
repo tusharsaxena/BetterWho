@@ -46,7 +46,7 @@ the names of players you target, inspect or look up.
 ## Not traced on purpose
 
 Ruled on 2026-12-28 by Claude, under the owner's go-ahead for the debug coverage run
-(`docs/debug-coverage/2026-12-28/`).
+(`docs/debug-coverage/2026-12-28/`), but for the last row, the owner's of 2026-12-31 (`docs/debug-coverage/2026-12-30/`).
 
 | Flow | Why it has no line |
 |---|---|
@@ -55,6 +55,7 @@ Ruled on 2026-12-28 by Claude, under the owner's go-ahead for the debug coverage
 | Hover tips, and the tooltip block being drawn | a line for each hover; the report counts them, and hovers without a block have a line |
 | Each nameplate and each player under the mouse | dozens a second in a city; a reason for leaving them out has a line, and the report counts the rest |
 | Dragging and sizing a window | the result is on the screen, and the stored place is a setting |
+| The look of the bar on a player's card, once a second | the bar says on the card what was not scanned and why there is no Rescan, and pressing Rescan has its line |
 
 ## The diagnostics report
 
