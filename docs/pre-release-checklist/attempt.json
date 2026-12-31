@@ -640,6 +640,22 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "DEBUG:missing:modules/Self.lua:overlaySkills",
+      "asked_by": "debug",
+      "apply_in": "debug",
+      "kind": "debug",
+      "question": "Say in the log whether the game's skill list was read for your own card, and how many professions it raised (DC-1)?",
+      "evidence": "modules/Self.lua:227",
+      "before": "[Inspect] read your own character: 1 tries, 0 slots pending, the same whether or not the skill list answered",
+      "after": "[Inspect] read your own character: 1 tries, 0 slots pending, skills=12 (1 over the statistics), or skills=no list. No line more",
+      "recommendation": "Yes. A profession that was behind on your own card was a real report today, and the log could not have explained it.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
