@@ -26,7 +26,7 @@ local _, NS = ...
 -- `has` says there is one), else its one centered line, the tab's `pick`, a string or a function. LEAVING a tab also calls its detail's `clear`, which drops what was selected
 -- there, so a tab is come back to with its pick text. A `wide` tab (Insights) has no right pane: its
 -- list pane spans the window, and a card asked for from it opens on the History tab. The card is taken down
--- (RegisterCard's `hide`) whenever something else has its place, so a note draft on it is saved then.
+-- (RegisterCard's `hide`) whenever something else has its place; a note typed on it and not saved stays with its person (modules/Drafts.lua).
 --
 -- ASKED FOR IS ON SHOW. ShowCard, and Open with a tab, expand a window folded to its title bar; ShowCard closes
 -- the search builder, whose shade would cover the card.

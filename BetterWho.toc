@@ -351,6 +351,6 @@ settings\PageRows.lua
 # LOAD-BEARING: after settings\PageRows.lua (NS.PageRows) and settings\OptionsSetup.lua (NS.Helpers), both read at FILE
 # SCOPE; the Tooltip page's list of lines, drawn by settings\Pages.lua at CALL time.
 settings\TipLinesPage.lua
-# The eight feature pages, between General and Profiles (registration order).
+# The seven feature pages, between General and Profiles (registration order).
 settings\Pages.lua
 settings\Profiles.lua

@@ -33,16 +33,18 @@ screen is built from (`core/Tip.lua`, a control's tooltip; `core/UI.lua`, its bu
 several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
 `modules/` holds, by subject:
 
-- **The history:** the store (`modules/Store.lua`, with its writes of an inspect, `modules/StoreInspect.lua`,
+- **The history:** the store (`modules/Store.lua`, with its walks over everyone, `modules/StoreWalk.lua`, its writes of an inspect, `modules/StoreInspect.lua`,
   of statistics and talent layouts, `modules/StoreStats.lua`, of stars, notes and tags, `modules/StoreNotes.lua`,
   who is near now and whose a name is, `modules/StoreEncounter.lua`, of contacts, `modules/StoreContacts.lua`,
-  who is never deleted, `modules/StoreKeep.lua`, and the capital clean-up, `modules/StoreClean.lua`), the sighting sources (`modules/Capture.lua`), groups with you
+  who is never deleted, `modules/StoreKeep.lua`, the capital clean-up, `modules/StoreClean.lua`, and the one-time
+  clean-up of the other faction's players, `modules/StoreSides.lua`), the sighting sources (`modules/Capture.lua`), groups with you
   (`modules/Groups.lua`) and contacts with you (`modules/Contacts.lua`), the inspect cache (`modules/Inspect.lua`) and when it inspects by itself (`modules/InspectWhen.lua`), and what it reads next: the talents
   one by one (`modules/Talents.lua`) and the statistics (`modules/InspectStats.lua`, read back by
   `modules/Statistics.lua`). Your own character is stored the same way from the client's own calls (`modules/Self.lua`).
 - **A finished group:** which group it is and when to ask (`modules/PartyRun.lua`), and the party summary, a
   window or a notice (`modules/PartySummary.lua`).
-- **The unit tooltip:** the lines under the game's own (`modules/UnitTip.lua`).
+- **The unit tooltip:** the lines under the game's own (`modules/UnitTip.lua`), and which there are and in what
+  order (`modules/TipLines.lua`).
 - **`/who`:** the query and the split planner (`modules/WhoQuery.lua`), the words that fill
   themselves in (`modules/SearchWords.lua`), the runner
   (`modules/WhoRunner.lua`), one's own guild from the guild list (`modules/GuildRoster.lua`) and the hooks on the game's own `/who` (`modules/WhoHook.lua`).
@@ -62,7 +64,7 @@ several modules need are in `core/Shared.lua` (`Trim`, `BarInset`, `DayStart`).
   (`modules/InsightsTab.lua` over `modules/Insights.lua`), the filter bar both
   draw (`modules/FilterBar.lua`, its long menus cut by `modules/LetterMenu.lua`), and Guilds
   (`modules/GuildsTab.lua` over `modules/Guilds.lua`).
-- **Samples and reports:** test mode's world (`modules/TestData.lua`), the simulator (`modules/Sim.lua`,
+- **Samples and reports:** test mode's world (`modules/TestData.lua`), the sample people's talents (`modules/SampleTalents.lua`), the simulator (`modules/Sim.lua`,
   `modules/SimScenario.lua`) and the diagnostics sections (`modules/Diagnostics.lua`).
 
 `settings/` holds the schema, the slash dispatcher and the pages; `defaults/` the one defaults tree and

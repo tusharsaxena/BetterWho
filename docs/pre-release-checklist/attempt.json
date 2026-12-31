@@ -591,7 +591,7 @@
       "blocks_release": false,
       "answer": "yes, as recommended",
       "date": "2026-12-31",
-      "applied": false
+      "applied": true
     },
     {
       "id": "DOCS:modules/MainWindow.lua:a note draft is saved then",
@@ -607,7 +607,7 @@
       "blocks_release": false,
       "answer": "yes, as recommended",
       "date": "2026-12-31",
-      "applied": false
+      "applied": true
     },
     {
       "id": "BW-025",
@@ -651,6 +651,22 @@
       "before": "[Inspect] read your own character: 1 tries, 0 slots pending, the same whether or not the skill list answered",
       "after": "[Inspect] read your own character: 1 tries, 0 slots pending, skills=12 (1 over the statistics), or skills=no list. No line more",
       "recommendation": "Yes. A profession that was behind on your own card was a real report today, and the log could not have explained it.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
+    },
+    {
+      "id": "DOCS:modules/Self.lua:forgotten until the next login or a Rescan",
+      "asked_by": "docs",
+      "apply_in": "docs",
+      "kind": "docs",
+      "question": "Correct the comment and the data-flow page that say a character of yours you forgot stays out until the next login or a Rescan, when opening its own card brings it back too?",
+      "evidence": "modules/Self.lua:22",
+      "before": "modules/Self.lua: \"FORGOTTEN by the player, the character stays out until the next login or a Rescan from its card.\" docs/data-flow.md: \"Forgotten, it stays out until the next login or a **Rescan** from its card.\"",
+      "after": "modules/Self.lua: \"FORGOTTEN by the player, the character stays out until the next login, a Rescan, or its own card is opened again.\" docs/data-flow.md: \"Forgotten, it stays out until the next login, a **Rescan**, or its card is opened again.\"",
+      "recommendation": "Yes, correct the two texts and leave the behavior. Opening your own card is asking for it by hand, and the card would otherwise open with nothing on it. If you would rather stay forgotten until the next login, answer that instead: it is a code change.",
       "changes_files": true,
       "blocks_release": false,
       "answer": null,
