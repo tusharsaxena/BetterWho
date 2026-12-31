@@ -592,6 +592,38 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "DOCS:BetterWho.toc:eight feature pages",
+      "asked_by": "docs",
+      "apply_in": "docs",
+      "kind": "docs",
+      "question": "Correct the TOC comment that still counts eight feature pages, now that the Hooks page is gone?",
+      "evidence": "BetterWho.toc:352",
+      "before": "# The eight feature pages, between General and Profiles (registration order).",
+      "after": "# The seven feature pages, between General and Profiles (registration order).",
+      "recommendation": "Yes. It is a comment only.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
+    },
+    {
+      "id": "DOCS:modules/MainWindow.lua:a note draft is saved then",
+      "asked_by": "docs",
+      "apply_in": "docs",
+      "kind": "docs",
+      "question": "Correct the comment that says a note being typed is saved when the card is taken down, which the save boxes ended?",
+      "evidence": "modules/MainWindow.lua:29",
+      "before": "(RegisterCard's `hide`) whenever something else has its place, so a note draft on it is saved then.",
+      "after": "(RegisterCard's `hide`) whenever something else has its place; a note typed on it and not saved stays with its person (modules/Drafts.lua).",
+      "recommendation": "Yes. It is a comment only; the code already keeps the text unsaved.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
