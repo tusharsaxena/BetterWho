@@ -560,6 +560,38 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "DEBUG:missing:modules/CardView.lua:saveNote",
+      "asked_by": "debug",
+      "apply_in": "debug",
+      "kind": "debug",
+      "question": "Say in the log when saving a note or a tag was refused because test mode or a simulation came or went under the box (DC-1)?",
+      "evidence": "modules/CardView.lua:1373",
+      "before": "Nothing. The text stays in the box unsaved, and no line says why",
+      "after": "[Store] note on Dae Sunforge not saved: another history is in view, and the same for a tag. Never the words",
+      "recommendation": "Yes. It is a refusal without a reason, and it is one line.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
+    },
+    {
+      "id": "DEBUG:missing:diagnostics:unsaved text",
+      "asked_by": "debug",
+      "apply_in": "debug",
+      "kind": "debug",
+      "question": "Say in the diagnostics report how many notes and tags are typed and not saved yet (DC-2)?",
+      "evidence": "modules/Diagnostics.lua:46",
+      "before": "The report says nothing of text that waits to be saved",
+      "after": "[Diag] typed and not saved: notes=1 tags=0. Counts alone, one line more in the report",
+      "recommendation": "Yes. Now that only Enter and Save store a note, 'the note I typed is not there' is the report to expect.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
