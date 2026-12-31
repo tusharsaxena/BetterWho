@@ -20,7 +20,7 @@ nothing new happens. With logging off no line is written and no text is built fo
 | `[Who]` | a search: refused and why, started, each query sent, held for the gap, each reply with its rows and its split, a lost or late one, one that is not ours, the guild list, the end; a typed `/who` taken over or left to the game and why; the client's own Who list held off its event and let go |
 | `[Hooks]` | a player looked up from the target or a menu; a shift-click on a name taken, or left to the game and why; its reply in chat; a full card another addon asked for, or refused and why |
 | `[Capture]` | a target or an inspected player recorded, seen here lately, or left out and why, by name; a group in one line a pass; for nameplates, the mouse and `/who` rows only a reason they are left out, when it is another than last time, your own row in a `/who` answer included |
-| `[Store]` | a prune over, with what it removed and how much of that to make room (a cap, or what the file can hold) and not by age or the limit per player; a sighting deleted, a player forgotten, the history purged, the clean-up of capital nameplates counted, run or refused; the other faction's players removed; stars, a tag, a note or *Always keep* changed on a card, never the words |
+| `[Store]` | a prune over, with what it removed and how much of that to make room (a cap, or what the file can hold) and not by age or the limit per player; a sighting deleted, a player forgotten, the history purged, the clean-up of capital nameplates counted, run or refused; the other faction's players removed; stars, a tag, a note or *Always keep* changed on a card, and a note or a tag not saved because test mode or a simulation came or went under its box, never the words |
 | `[Saved]` | a saved search made, renamed, edited or deleted, by its number; run, or not and why; its run kept or not |
 | `[Tooltip]` | why hovers have no block: switched off, a fight, its key |
 | `[UI]` | the window shown or closed, a tab changed, a card, a full card, a window over them or the search builder opened, or not and why; a card's button and whether it did anything, without the name when it reaches another player; an export, or its refusal |
@@ -70,7 +70,8 @@ The sections, in order:
   added and how many people it holds, performance-§14).
 - **settings**: every setting that differs from its default, plus `enabled` and the skin always.
 - **state**: the window (shown, locked, folded) and test mode; what the capture recorded and left out; how big the history is (its people now; its
-  sightings and about how many of the constants its file may hold it takes, as the last prune since the login counted them); the group and
+  sightings and about how many of the constants its file may hold it takes, as the last prune since the login counted them); how many notes and
+  tags are typed and not saved (`typed and not saved`, counts alone); the group and
   its party run; the unit tooltip's block (`unknown`: hovers of a player the history does not know); the `/who` search in hand,
   whether the typed `/who` is taken and the client's own list held; whether a fight holds the reads, and what the History
   tab last read; the inspects (requested, sent, stored, timed out,

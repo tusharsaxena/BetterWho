@@ -57,6 +57,29 @@ function D.Unsaved(key, note)
     return (typed ~= nil and trim(typed) ~= trim(note or "")) or (tag ~= nil and trim(tag) ~= "")
 end
 
+--- Whether a save meant for `slot`, `key`'s when their box was painted, may go on: not once another history came
+--- under the box. A refusal has its debug line, `what` ("note", "tag") and never the words.
+--- @param slot string|nil
+--- @param key string
+--- @param what string
+--- @return boolean
+function D.MaySave(slot, key, what)
+    if slot and slot == D.Slot(key) then return true end
+    NS.Debug("Store", "%s on %s not saved: another history is in view", what, key)
+    return false
+end
+
+local function count(bag)
+    local n = 0
+    for _ in pairs(bag) do n = n + 1 end
+    return n
+end
+
+--- How many notes and how many tags are typed and not saved, whichever history they are for (a box keeps none that
+--- is what is stored).
+--- @return number, number
+function D.Counts() return count(D.notes), count(D.tags) end
+
 -- ── a tag being typed ───────────────────────────────────────────────────────────────────────
 
 --- @param key string

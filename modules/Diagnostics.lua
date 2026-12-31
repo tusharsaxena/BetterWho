@@ -50,6 +50,7 @@ local function state(out)
     out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s other faction=%s off=%s", c.seen, c.new, c.deduped,
         c.skipped, c.excluded, c.otherside, c.off)
     historySize(out)
+    out:add(TAG, "typed and not saved: notes=%s tags=%s", NS.Drafts.Counts())
     local g = NS.Groups.Counters()
     out:add(TAG, "groups open=%s contacts=%s", g.open, NS.Contacts.Count())
     local r = NS.PartyRun.Counters()

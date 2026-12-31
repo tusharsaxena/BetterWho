@@ -1370,7 +1370,7 @@ local notes = setmetatable({}, { __mode = "k" })   -- every note part built (the
 
 -- Store `text`, unless another history came under the box since it was painted.
 local function saveNote(part, text)
-    if not part.slot or part.slot ~= Drafts.Slot(part.key) then return false end
+    if not Drafts.MaySave(part.slot, part.key, "note") then return false end
     return NS.Store.SetNote(part.key, text)
 end
 

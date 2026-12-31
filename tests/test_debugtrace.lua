@@ -702,6 +702,44 @@ case("debugtrace_ways_in: a look-up, a shift-click and a card's button say what 
     w.silent(function() NS.Hooks.LookUpTarget() NS.Hooks.OnItemRef(link) NS.Card.Run("whisper", w.key("Zul")) end)
 end)
 
+-- red under: a refused save that leaves its words there with no reason in the log
+case("debugtrace_unsaved: a note or a tag refused over another history says so, and the report counts what is not saved", function(w, NS)
+    local Hands = dofile("tests/save_box.lua")
+    seen(w, { "Zul" })
+    local key = w.key("Zul")
+    local function counts()
+        for _, l in ipairs(NS.DebugLog:BuildDiagnostics().lines) do
+            local text = tostring(type(l) == "table" and l[2] or l)
+            if text:find("^typed and not saved") then return text end
+        end
+    end
+    assertEqual(counts(), "typed and not saved: notes=0 tags=0")
+    NS.MainWindow.ShowCard(key)
+    local card = NS.Window.Frame().cardHost.card
+    local note, line = card.sections.note.box, card.tagLine
+    Hands.type(note, "private words")
+    assertEqual(counts(), "typed and not saved: notes=1 tags=0")
+    NS.Card.OpenTagLine(line)
+    Hands.type(line.box, "ninja looter")
+    assertEqual(counts(), "typed and not saved: notes=1 tags=1")
+    local own = NS.Store.Attach({})   -- with no repaint yet
+    local function save()
+        Hands.enter(note)
+        Hands.enter(line.box)
+    end
+    w.silent(save)
+    local log, n = w.log(save)
+    says(log, "[Store] note on Zul Sunforge not saved: another history is in view")
+    says(log, "[Store] tag on Zul Sunforge not saved: another history is in view")
+    assertEqual(n, 2, log)
+    NS.Store.Attach(own)
+    log = w.log(save)
+    says(log, "[Store] note on Zul Sunforge saved")
+    says(log, "[Store] a tag added to Zul Sunforge")
+    assertTrue(not log:find("not saved", 1, true) and not log:find("private", 1, true) and not log:find("ninja", 1, true), log)
+    assertEqual(counts(), "typed and not saved: notes=0 tags=0")
+end)
+
 -- red under: another addon's button that does nothing, with no line for it
 case("debugtrace_api: a card another addon asks for and does not get says why, without the name", function(w, NS)
     local open = NS.API.v1.OpenCard

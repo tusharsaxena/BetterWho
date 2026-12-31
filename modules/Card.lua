@@ -360,7 +360,7 @@ end
 -- tag marked new before the store says that the person changed, so that one repaint shows both.
 local function addTag(line, text)
     local key, tone = line.key, line.tone
-    if not line.slot or line.slot ~= Drafts.Slot(key) then return false end
+    if not Drafts.MaySave(line.slot, key, "tag") then return false end
     local p = NS.Store.Person(key)
     Drafts.CloseTag(key)
     Drafts.MarkNew(key, text, #(p and p.tags or {}) + 1)
