@@ -194,6 +194,8 @@ end))
 
 test("storeclean_refused: not in combat, in test mode or with the addon off, and a stand-down drops it", function()
     local iNS, m = T.enableAddon()
+    -- the prune the stand-up arms goes by the clock, and T0 grows old
+    m.time = function(t) if t then return os.time(t) end return T0 end
     local S, SC = iNS.Store, iNS.StoreClean
     for i = 1, S.CHUNK_PEOPLE + 5 do
         S.Record{ name = "Passer" .. i, zone = "Orgrimmar", source = "nameplate", t = T0 }

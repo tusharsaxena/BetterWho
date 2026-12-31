@@ -186,6 +186,8 @@ end))
 
 test("facts_counts: stood down they are dropped, and nothing is walked", function()
     local iNS, m = T.enableAddon()
+    -- the prune the stand-up arms goes by the clock, and T0 grows old
+    m.time = function(t) if t then return os.time(t) end return T0 end
     settle(m)
     iNS.Store.SetInspect(WHO, { t = T0, ilvl = 60, items = {} })
     iNS.PersonFacts.Ready()

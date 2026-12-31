@@ -25,7 +25,8 @@ end
 local function fresh(fn)
     return function()
         local before = Store.Attach({})
-        local realNow, realGroupsNow = CD.now, NS.Groups.now
+        local realNow, realGroupsNow, clock = CD.now, NS.Groups.now, M.time
+        M.time = function(t) if t then return os.time(t) end return NOW end
         CD.now = function() return NOW end
         NS.Groups.now = function() return NOW end
         NS.db.profile.popup = nil
@@ -34,7 +35,7 @@ local function fresh(fn)
         NS.Window.Hide()
         NS.MainWindow.ClearCard()
         NS.db.profile.popup = nil
-        CD.now, NS.Groups.now = realNow, realGroupsNow
+        CD.now, NS.Groups.now, M.time = realNow, realGroupsNow, clock
         Store.Attach(before)
         if not ok then error(err, 0) end
     end

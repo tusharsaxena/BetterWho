@@ -38,10 +38,11 @@ local function seed()
 end
 
 -- Each case: a fresh store with the seed, the Insights and History views back to stock with nothing
--- saved, the window shut.
+-- saved, the window shut. The clock stands at BASE: the tab reads it, and the seed is dated from it.
 local function fresh(fn)
     return function()
-        local before = Store.Attach({})
+        local before, clock = Store.Attach({}), M.time
+        M.time = function(t) if t then return os.time(t) end return BASE end
         HV.Reset("history")
         HV.Reset("insights")
         seed()
@@ -52,6 +53,7 @@ local function fresh(fn)
         IT.Cancel()
         HV.Reset("history")
         HV.Reset("insights")
+        M.time = clock
         Store.Attach(before)
         if not ok then error(err, 0) end
     end
@@ -446,7 +448,7 @@ test("insights_trees: what the inspected play, the most spent tree on WoW Foreve
 end))
 
 test("insights_empty_sections: a section with no data keeps its heading over a muted line", fresh(function()
-    record("Newcomer", { t = M.time() - H })   -- the tab reads the clock, not BASE
+    record("Newcomer", { t = BASE - H })
     NS.MainWindow.Open("insights")
     settle()
     local d = IT.Drawn()
@@ -523,7 +525,7 @@ test("insights_heatmap_on_screen: with every list full, the heatmap still fits t
     for i = 1, 60 do
         NS.Store.Record({ name = "Crowd" .. string.char(97 + i % 26, 97 + math.floor(i / 26)), realm = "Argent Dawn", level = i,
             guild = "Guild " .. i % 20, class = classes[i % #classes + 1], zone = "Zone " .. i % 20, source = "who",
-            t = os.time() - i * 60 })
+            t = BASE - i * 60 })
     end
     atWidth(WIN.WIDTH - 2 * WIN.INSET, function(d)
         local _, y = at(d.heatCells[7 * 24])

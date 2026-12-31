@@ -11,9 +11,11 @@ local SWORD = "|cffa335ee|Hitem:19019::::::::60:::::|h[Thunderfury]|h|r"
 
 local world   -- what the client answers: { near, fight, reading, statistics }
 
+-- The clock stands at NOW: the stand-up arms the prune, which would drop what NOW dates once NOW is old.
 local function fresh(fn)
     return function()
-        local before, realNow, C = Store.Attach({}), CD.now, NS.Compat
+        local before, realNow, C, clock = Store.Attach({}), CD.now, NS.Compat, M.time
+        M.time = function(t) if t then return os.time(t) end return NOW end
         CD.now = function() return NOW end
         NS.addon:CancelAllTimers()
         NS.StandDown()
@@ -38,7 +40,7 @@ local function fresh(fn)
         NS.Window.Hide()
         NS.MainWindow.ClearCard()
         NS.addon:CancelAllTimers()
-        CD.now = realNow
+        CD.now, M.time = realNow, clock
         Store.Attach(before)
         if not ok then error(err, 0) end
     end
