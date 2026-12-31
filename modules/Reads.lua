@@ -50,6 +50,7 @@ function R.Held() return fight and not R.FitsOneStep((NS.Store.RosterStats())) e
 function R.SameWorld(st)
     st.world = st.world or NS.Store.World()
     if st.world == NS.Store.World() then return true end
+    NS.Debug("UI", "export refused: test mode or a simulation came or went under it")
     return false, L["The rows changed while this export was being made. Export again."]
 end
 

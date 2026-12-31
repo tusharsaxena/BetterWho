@@ -40,7 +40,7 @@ theme, and a retired number is never reused.
 | HOOKS-1..9 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation, the card opened by another addon |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
-| DIAG-1..13 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
+| DIAG-1..14 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
 ## Before you start
@@ -3485,6 +3485,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Take a piece of gear off and put it back on, out of a fight and then in one. Play on for ten minutes with fights, loot and skill-ups. Then forget yourself from your own card, change a piece of gear again and run `/bwho diagnostics`.
 - **Expect:** `[Inspect]` says that your own character was read, that it waits in the fight, and that it was read after it. Between two fights that line does not repeat, however often gear and skills change. After the Forget it says that you are not read until the next login, and the report has `own character reading=false waiting=false forgotten=true`.
+- **Result:**
+
+**DIAG-14.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. Inspect a player of level 10 or more with Rescan on their card, and one below level 10. Search `/who` for your own name. With Ka0s Chat Sorter, press its *Better Who* button on a player, then `/bwho disable`, press it again and `/bwho enable`.
+- **Expect:** The line of each inspect's end says `talents=read` or `talents=none spent` and `pvp=true` when their card shows the same, and `no answer` when the card says that they were not scanned. The `/who` has "who not recorded: your own character". The button has a line each time; the second says that the card was refused, stood down.
 - **Result:**
 
 ## Degraded

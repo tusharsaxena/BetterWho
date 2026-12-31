@@ -15,12 +15,12 @@ library's row (*For LibKa0s*) was answered yes as well, and is the main session'
 | DC-1 | `DEBUG:unsafe:modules/Self.lua:step` | build | `debugtrace_self_costs` | none: nothing to see in the game | |
 | DC-2 | `DEBUG:noise:modules/Self.lua:step` | build | `debugtrace_self_quiet` | DIAG-13 | |
 | DC-3 | `DEBUG:missing:modules/Self.lua:held` | build | `debugtrace_self_held`, `debugtrace_report` | DIAG-13 | |
-| DC-4 | `DEBUG:missing:modules/Inspect.lua:traceRead` | | | | |
-| DC-5 | `DEBUG:missing:modules/Capture.lua:FromWho` | | | | |
-| DC-6 | `DEBUG:missing:modules/API.lua:OpenCard` | | | | |
+| DC-4 | `DEBUG:missing:modules/Inspect.lua:traceRead` | build | `debugtrace_inspect_talents` | DIAG-14 | |
+| DC-5 | `DEBUG:missing:modules/Capture.lua:FromWho` | build | `debugtrace_seen_self` | DIAG-14 | |
+| DC-6 | `DEBUG:missing:modules/API.lua:OpenCard` | build | `debugtrace_api` | DIAG-14 | |
 | DC-7 | `DEBUG:missing:modules/Store.lua:Prune` | | | | |
 | DC-8 | `DEBUG:missing:diagnostics:history size` | | | | |
-| DC-9 | `DEBUG:missing:modules/Reads.lua:SameWorld` | | | | |
+| DC-9 | `DEBUG:missing:modules/Reads.lua:SameWorld` | build | `debugtrace_export` | none: the test plays it, and the export window shows its words | |
 | DC-10 | `DEBUG:missing:modules/ScanBar.lua:Look` | | | | |
 
 ## The session measured again

@@ -211,6 +211,19 @@ case("debugtrace_seen_crowd: nameplates and /who rows say each reason once, a gr
     assertEqual(n, 0)
 end)
 
+-- red under: "no other player there, or their name cannot be read" for a row that is there and reads well
+case("debugtrace_seen_self: your own row in a /who answer is left out as your own character, said once", function(w, NS)
+    local name, realm = NS.Compat.UnitCharacterName("player")
+    local function own() return NS.Capture.FromWho({ name = name, realm = realm, level = 60, zone = "Westfall" }) end
+    local before = NS.Capture.Counters().skipped
+    local log, n = w.log(function() for _ = 1, 50 do assertEqual(own(), "skipped") end end)
+    says(log, "[Capture] who not recorded: your own character")
+    assertEqual(n, 1)
+    assertEqual(NS.Capture.Counters().skipped, before + 50, "counted as before")
+    says(w.log(function() NS.Capture.FromWho({}) end), "[Capture] who not recorded: no other player there")
+    w.silent(own)
+end)
+
 -- ── what goes from the history (DC-6, DC-7) ──────────────────────────────────────────────────
 
 -- `names` seen at `w.clock`, one sighting each.
@@ -370,6 +383,30 @@ case("debugtrace_inspect: a request, its send and the end of its read are one li
     assertEqual(select(2, log:gsub("%[Inspect%]", "")), 3)
     log = w.log(function() NS.Inspect.Request("target", true) w.timers() w.timers() end)
     says(log, "[Inspect] no reply for Zul Sunforge")
+end)
+
+-- red under: a card that says the talents were not scanned, and a log that says "stored" and nothing of them
+case("debugtrace_inspect_talents: the line of a read says whether the talents and the PvP figures came", function(w, NS)
+    w.m.SetAchievementComparisonUnit = nil
+    local function read(name, level, points, honor)
+        w.m.__inspect = points and { trees = { { name = "Arms", icon = 1, points = points } } } or {}
+        w.units.target = w.person(name, { items = { [1] = HELM }, level = level })
+        return w.log(function()
+            NS.Inspect.Request("target", true)
+            w.timers()
+            w.fire("INSPECT_READY", "Player-1-" .. name)
+            if honor then w.fire("INSPECT_HONOR_UPDATE") end
+            w.timers(12)
+            w.clock = w.clock + 60
+        end)
+    end
+    local real = NS.Compat.InspectPvP
+    NS.Compat.InspectPvP = function() return { honor = 1 } end
+    says(read("Zul", 60, 31, true), "slots pending, talents=read, pvp=true")
+    says(read("Bram", 5, 0, true), "slots pending, talents=none spent, pvp=true")
+    says(read("Sefa", 60, 0, false), "slots pending, talents=no answer, pvp=false")
+    says(read("Odo", 60, nil, false), "slots pending, talents=no answer, pvp=false")
+    NS.Compat.InspectPvP = real
 end)
 
 case("debugtrace_inspect_refused: what was not asked for, or waits, says why", function(w, NS)
@@ -618,6 +655,29 @@ case("debugtrace_ways_in: a look-up, a shift-click and a card's button say what 
     end
     says(w.log(function() NS.Card.Run("copy", w.key("Zul")) end), "[UI] card button copy for Zul Sunforge: done=")
     w.silent(function() NS.Hooks.LookUpTarget() NS.Hooks.OnItemRef(link) NS.Card.Run("whisper", w.key("Zul")) end)
+end)
+
+-- red under: another addon's button that does nothing, with no line for it
+case("debugtrace_api: a card another addon asks for and does not get says why, without the name", function(w, NS)
+    local open = NS.API.v1.OpenCard
+    local log = w.log(function() open("|Kq1|k") open("") end)
+    assertEqual(select(2, log:gsub("%[Hooks%] full card for another addon refused: no player's name", "")), 2, log)
+    assertTrue(not log:find("Kq1", 1, true), log)
+    NS.SetByPath("enabled", false)
+    log = w.log(function() open("Zul Sunforge") end)
+    says(log, "[Hooks] full card for another addon refused: stood down")
+    assertTrue(not log:find("Zul", 1, true), log)
+    w.silent(function() open("") open("Zul Sunforge") end)
+end)
+
+-- red under: an export that ends with no file, its reason on the window alone
+case("debugtrace_export: an export that test mode or a simulation cuts across says that it was refused", function(w, NS)
+    local st = {}
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do NS.Reads.SameWorld(st) end end)), 0, "one that goes on says nothing")
+    NS.ToggleTestMode()
+    says(w.log(function() NS.Reads.SameWorld(st) end), "[UI] export refused: test mode or a simulation came or went under it")
+    w.silent(function() NS.Reads.SameWorld(st) end)
+    NS.ToggleTestMode()
 end)
 
 -- ── what the player changes (DC-10, DC-11, DC-12) ────────────────────────────────────────────

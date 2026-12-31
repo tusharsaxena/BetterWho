@@ -18,16 +18,16 @@ nothing new happens. With logging off no line is written and no text is built fo
 | `[Set]` | every settings write, and a profile switched, copied or reset |
 | `[Test]`, `[Sim]` | test mode on, off, refused or ended by combat; the simulator's own lines |
 | `[Who]` | a search: refused and why, started, each query sent, held for the gap, each reply with its rows and its split, a lost or late one, one that is not ours, the guild list, the end; a typed `/who` taken over or left to the game and why; the client's own Who list held off its event and let go |
-| `[Hooks]` | a player looked up from the target or a menu; a shift-click on a name taken, or left to the game and why; its reply in chat |
-| `[Capture]` | a target or an inspected player recorded, seen here lately, or left out and why, by name; a group in one line a pass; for nameplates, the mouse and `/who` rows only a reason they are left out, when it is another than last time |
+| `[Hooks]` | a player looked up from the target or a menu; a shift-click on a name taken, or left to the game and why; its reply in chat; a full card another addon asked for, or refused and why |
+| `[Capture]` | a target or an inspected player recorded, seen here lately, or left out and why, by name; a group in one line a pass; for nameplates, the mouse and `/who` rows only a reason they are left out, when it is another than last time, your own row in a `/who` answer included |
 | `[Store]` | a prune over, with what it removed; a sighting deleted, a player forgotten, the history purged, the clean-up of capital nameplates counted, run or refused; the other faction's players removed; stars, a tag, a note or *Always keep* changed on a card, never the words |
 | `[Saved]` | a saved search made, renamed, edited or deleted, by its number; run, or not and why; its run kept or not |
 | `[Tooltip]` | why hovers have no block: switched off, a fight, its key |
-| `[UI]` | the window shown or closed, a tab changed, a card, a full card, a window over them or the search builder opened, or not and why; a card's button and whether it did anything, without the name when it reaches another player; an export |
+| `[UI]` | the window shown or closed, a tab changed, a card, a full card, a window over them or the search builder opened, or not and why; a card's button and whether it did anything, without the name when it reaches another player; an export, or its refusal |
 | `[State]` | something asked for while the addon is off, and what holds it off |
 | `[Reads]` | what a tab's read of the history found, once for each set of filters; one that a fight holds |
 | `[Combat]` | both edges of a fight, and whether large reads wait for its end |
-| `[Inspect]` | an inspect asked for by hand or not, sent and for whom, held by the client's own inspect window, dropped, unanswered, and one line once its read is over; a target not inspected by itself; the statistics behind an inspect, stored, lost, dropped or unanswered; your own character read, waiting for what, or not read or kept off the History tab and why, when it is another line than last time |
+| `[Inspect]` | an inspect asked for by hand or not, sent and for whom, held by the client's own inspect window, dropped, unanswered, and one line once its read is over, with whether the talents (`read`, `none spent`, `no answer`) and the PvP figures came; a target not inspected by itself; the statistics behind an inspect, stored, lost, dropped or unanswered; your own character read, waiting for what, or not read or kept off the History tab and why, when it is another line than last time |
 | `[Groups]` | who is with you, as a count with how many joined and left; the place after a loading screen; a pass that could not tell |
 | `[Party]` | a run started, entered, left and complete, its bosses, and its summary: due, held by what, asked for, shown, or not and why |
 | `[Contact]` | a whisper, an invite, a trade or a duel kept, or not and why. A talk is one line until that changes. Never with whom, nor a word of it |

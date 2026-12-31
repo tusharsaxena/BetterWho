@@ -1446,7 +1446,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_debugtrace.lua (33)
+### test_debugtrace.lua (37)
 
 - debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
 - debugtrace_who_refused: each search that does not start says why
@@ -1455,6 +1455,7 @@ Total.
 - debugtrace_who_guild: one's own guild says that the list was asked for and how it ended
 - debugtrace_seen_target: a target is named, recorded or not and why, and the same one again is silent
 - debugtrace_seen_crowd: nameplates and /who rows say each reason once, a group one line a pass
+- debugtrace_seen_self: your own row in a /who answer is left out as your own character, said once
 - debugtrace_prune: a prune says once what it removed and what is left, and an idle one repeats nothing
 - debugtrace_deleted: a sighting, a player and the history each say that they went, and a refusal why it did not
 - debugtrace_views: the window, a tab, a card and a window over it each say that they opened
@@ -1462,6 +1463,7 @@ Total.
 - debugtrace_reads: each tab says what its read found, once for its filters, and a timed re-read adds nothing
 - debugtrace_fight: both edges of a fight say whether the reads wait, and a read held says so once
 - debugtrace_inspect: a request, its send and the end of its read are one line each
+- debugtrace_inspect_talents: the line of a read says whether the talents and the PvP figures came
 - debugtrace_inspect_refused: what was not asked for, or waits, says why
 - debugtrace_statistics: statistics that do not come say why
 - debugtrace_self_costs: a read of your own character counts no slots for a line that is not written
@@ -1473,6 +1475,8 @@ Total.
 - debugtrace_slash_who: a typed /who says whether it was taken over, and why not
 - debugtrace_who_list: Blizzard's list held off its event and let go are one line each
 - debugtrace_ways_in: a look-up, a shift-click and a card's button say what came of them
+- debugtrace_api: a card another addon asks for and does not get says why, without the name
+- debugtrace_export: an export that test mode or a simulation cuts across says that it was refused
 - debugtrace_settings: a list that is set is written out, not as a table's address
 - debugtrace_words: stars, tags, notes and the mark say what was done, never the player's own words
 - debugtrace_saved: a saved search made, changed, run and deleted, and a run not compared says why
@@ -1726,7 +1730,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
-| test_debugtrace.lua | 33 |
+| test_debugtrace.lua | 37 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1741,4 +1745,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1379** |
+| **Total** | **1383** |

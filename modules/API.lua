@@ -26,9 +26,16 @@ end
 --- @param name string as a chat event's sender gives it
 --- @return boolean whether the card is open
 function v1.OpenCard(name)
-    if not NS.db or NS.IsStoodDown() then return false end
+    if not NS.db then return false end   -- logging is never on this early
+    if NS.IsStoodDown() then
+        NS.Debug("Hooks", "full card for another addon refused: stood down")
+        return false
+    end
     local key = keyFor(name)
-    if not key then return false end
+    if not key then
+        NS.Debug("Hooks", "full card for another addon refused: no player's name")
+        return false
+    end
     NS.Debug("Hooks", "full card asked for by another addon")
     NS.Hooks.Open(key)
     return NS.Popup.IsShown()
