@@ -41,15 +41,18 @@ local function seed()
     record("Mystery", { t = NOW - H, guild = false, class = "MAGE" })
 end
 
--- Each case: a fresh store with the seed, the tab back to stock, the window shut.
+-- Each case: a fresh store with the seed, the tab back to stock, the window shut. The clock stands at NOW:
+-- the tab reads it for its day filters, and the seed is dated from it.
 local function fresh(fn)
     return function()
-        local before = Store.Attach({})
+        local before, clock = Store.Attach({}), M.time
+        M.time = function(t) if t then return os.time(t) end return NOW end
         GT.ResetState()
         seed()
         local ok, err = pcall(fn)
         NS.Window.Hide()
         GT.ResetState()
+        M.time = clock
         Store.Attach(before)
         if not ok then error(err, 0) end
     end
