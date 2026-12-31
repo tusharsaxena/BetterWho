@@ -174,6 +174,8 @@ modules\InspectWhen.lua
 # event rows and a step to at FILE SCOPE; installs the comparison's hooks at load; NS.InspectStats, which
 # modules\Inspect.lua hands each read player to at CALL time.
 modules\InspectStats.lua
+# LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), which it appends
+# its event rows and steps to at FILE SCOPE; NS.Self, your own character in the history, read by the cards, hooks and capture at CALL time.
 modules\Self.lua
 # Conventional: NS.Statistics, what is drawn of someone's statistics, read by the cards at CALL time.
 modules\Statistics.lua
