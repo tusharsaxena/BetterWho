@@ -127,8 +127,8 @@ A part nobody read says *Not scanned yet*, and an empty one says so, such as *No
 missing. Rescan needs the player close by, as your target or in your group.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu (your own frame's too), for the same
-card in a window of its own in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. You can drag it where you like. You can write your
-note right on it, and **Open in History** shows them on the History tab.
+card in its own window in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. Drag it where you like and write your
+note right on it. **Open in History** shows them on the History tab.
 
 ### After a group
 
@@ -161,10 +161,15 @@ like, or export it as CSV.
 **Insights** turns the same filters into charts: who you see and group with most, the busiest zones and guilds, and a
 weekday-by-hour grid that runs from green to red the busier the hour.
 
+To start over, press **Purge history…** on the Data page. It keeps the players you gave stars, a note, a tag or Always keep
+unless you tick the box that deletes them too. **Clean up capital nameplates…**, above it, removes only the crowd your
+nameplates picked up in cities. Both ask first.
+
 ### Skins and test mode
 
 `/bwho skin` opens the skin picker. While it's up the window shows sample data so you can see each skin
 on something real-looking; **Apply** keeps your pick, and closing without it puts everything back.
+If you use EllesmereUI, Better Who can take its look instead of a skin.
 `/bwho test` fills every tab with sample players so you can look around safely, and `/bwho sim` opens a
 simulator that plays a busy `/who`, a guild search, a walk through town, a dungeon run, a group to rate or a card being filled in by a scan. Neither one touches your real
 history.
@@ -179,7 +184,8 @@ addons and never sends anything over the addon channel.
 
 - Sightings come from `/who` results, nameplates, your target, the player under your mouse and your
   group. In capital cities only the players you look up count unless you want more, so the crowd you walk past
-  stays out of your history. You can also list zones to skip.
+  stays out of your history. You can also list zones to skip. Only your own faction is recorded, apart from people in
+  your group.
 - Each one holds the name, level, race, class, guild, zone and subzone, the time, and which of your
   characters saw them. Never a map position.
 - The same player in the same zone within an hour counts once, unless they leveled or changed guild in
@@ -187,7 +193,9 @@ addons and never sends anything over the addon channel.
 - Sightings are kept for 90 days and a player's summary for a year after you last saw them, for up to
   30,000 players (past that, the ones you haven't seen for the longest time go first). A very full history lets its oldest
   sightings go sooner. You can change both times on the
-  Data page, and the change applies to every character. Anyone you gave stars, a note or a tag stays for good.
+  Data page, and the change applies to every character. Anyone you gave stars, a note or a tag stays for good, and
+  so does anyone you picked **Always keep** for in a card's More menu. Players you grouped, whispered, traded or dueled
+  with, or who invited you or were invited by you, stay too, until you change that under **Never delete** on the Data page.
   Old entries are cleared a little at a time after you log in, so you won't feel it.
 - Titles and guild ranks come from players you can see, so someone you only know from `/who` won't have
   one yet.
@@ -214,7 +222,7 @@ addons and never sends anything over the addon channel.
 | Symptom | Fix |
 | ------- | --- |
 | The window won't open | Check the addon is on with `/bwho enable`. Test mode and the simulator won't start in combat. |
-| The window is off screen | Open the settings and press **Reset position** under Master controls. It puts an open full card back in the middle too. |
+| The window is off screen | Open the settings and press **Reset position** under Master controls. It puts the full card and the party summary back in the middle too. |
 | Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player up close and press **Rescan** on the card. |
 | A card says *Scan incomplete* | Part of the player was never read. Target them up close and press **Rescan** on the bar. In a fight, wait for its end. |
 | A search says it's not complete | The server left a part unanswered. Press **Try again**. |
