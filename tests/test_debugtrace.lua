@@ -240,11 +240,56 @@ case("debugtrace_prune: a prune says once what it removed and what is left, and 
     NS.Store.SetNote(w.key("Bram"), "a word")
     local late = T0 + 86400 * 4000
     local log, n = w.log(function() NS.Store.Prune(late, 1000) end)
-    says(log, "[Store] prune over: 1 people and 2 sightings removed, 1 people left")
+    says(log, "[Store] prune over: 1 people (0 to make room) and 2 sightings (0 to make room) removed, 1 people left")
     assertEqual(n, 1)
-    says(w.log(function() NS.Store.Prune(late, 1000) end), "[Store] prune over: 0 people and 0 sightings removed, 1 people left")
+    says(w.log(function() NS.Store.Prune(late, 1000) end), "[Store] prune over: 0 people (0 to make room) and 0 sightings (0 to make room) removed, 1 people left")
     assertEqual(select(2, w.log(function() for _ = 1, 100 do NS.Store.Prune(late, 1000) end end)), 0)
     w.silent(function() NS.Store.Prune(late, 1000) end)
+end)
+
+-- red under: "my history got smaller, and I keep 90 days" with a line that says how many went and not that room was short
+case("debugtrace_prune_room: a prune says how many went for want of room, by a cap and by the file's budget", function(w, NS)
+    local Store = NS.Store
+    local function days(names)   -- a day apart, the first the oldest
+        for _, name in ipairs(names) do
+            w.clock = w.clock + 86400
+            seen(w, { name })
+        end
+    end
+    local function run() while not Store.Prune(T0 + w.clock, 1000) do end end
+    local function prune() return w.log(run) end
+    days({ "Aone", "Btwo", "Cthree", "Dfour" })
+    Store.PEOPLE_CAP = 3
+    says(prune(), "[Store] prune over: 1 people (1 to make room) and 1 sightings (1 to make room) removed, 3 people left")
+    Store.GLOBAL_CAP = 1
+    says(prune(), "[Store] prune over: 0 people (0 to make room) and 2 sightings (2 to make room) removed, 3 people left")
+    -- the three left are too old by now; of the four new ones the budget takes one sighting
+    Store.PEOPLE_CAP, Store.GLOBAL_CAP = 30000, 150000
+    w.clock = w.clock + 86400 * 400
+    days({ "Efive", "Fsix", "Gseven", "Height" })
+    Store.SIGHTINGS_FLOOR, Store.CONSTANT_BUDGET = 1, 21   -- four people weigh 16, the zone and the character one each
+    says(prune(), "[Store] prune over: 3 people (0 to make room) and 2 sightings (1 to make room) removed, 4 people left")
+    w.silent(run)
+end)
+
+-- red under: a file near its limit that no report shows
+case("debugtrace_size: the report says how many people there are and how full the last prune found the file", function(w, NS)
+    seen(w, { "Zul", "Bram" })
+    local function line()
+        for _, l in ipairs(NS.DebugLog:BuildDiagnostics().lines) do
+            local text = tostring(type(l) == "table" and l[2] or l)
+            if text:find("^history people=") then return text end
+        end
+    end
+    assertEqual(line(), "history people=2; no prune has ended since the login")
+    NS.Store.Prune(T0 + w.clock, 1000)
+    -- two people of 4 and a sighting each, the zone and the character once
+    assertEqual(line(), "history people=2; at the last prune sightings=2 constants=12 of 200000")
+    NS.ToggleTestMode()
+    assertEqual(line(), "history people=2; at the last prune sightings=2 constants=12 of 200000", "your own, in test mode too")
+    NS.ToggleTestMode()
+    NS.SetByPath("enabled", false)
+    assertEqual(line(), nil, "stood down it is released")
 end)
 
 case("debugtrace_deleted: a sighting, a player and the history each say that they went, and a refusal why it did not", function(w, NS)

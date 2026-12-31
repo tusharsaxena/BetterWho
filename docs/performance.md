@@ -134,6 +134,10 @@ trades and duels and the one more person known by a whisper alone.
 and 6 calls to 77,400 and 8 (measured 75,815 and 7) for the `/who` search, the typed `/who` and the reads. It runs only when
 the report is asked for.
 
+**Two lines more in the report (debug coverage, 2026-12-31)** moved it again, from 81,700 bytes to 83,000 (measured 82,163, no
+call more): where the reads of your own character stand, and how big the history is. The figures of the second are what the last
+prune counted anyway, so neither prune ceiling moved.
+
 **The prune's step ceiling (2026-12-27).** A slice ends on the clock, so `prune_160k_global_cap` takes more of them on a
 busy machine: 96 to 117 on a quiet one, up to 214 beside thirteen copies of the scenario, with the same bytes. Its step ceiling is 350, three
 times the slowest quiet run, and only catches a pass that never gets on.

@@ -34,6 +34,14 @@ local function searching(out)
         r and r.people or 0, NS.HistoryTab.Loading())
 end
 
+-- How big the history is and how full its file, as the last prune counted it.
+local function historySize(out)
+    local people, sightings, constants = NS.Store.Size()
+    if not sightings then return out:add(TAG, "history people=%s; no prune has ended since the login", people) end
+    out:add(TAG, "history people=%s; at the last prune sightings=%s constants=%s of %s", people, sightings, constants,
+        NS.Store.CONSTANT_BUDGET)
+end
+
 local function state(out)
     if NS.IsStoodDown() then out:add(TAG, "stood down: runtime state released") return end
     out:add(TAG, "window shown=%s testMode=%s locked=%s minimized=%s", NS.Window.IsShown(), NS.IsTestMode(),
@@ -41,6 +49,7 @@ local function state(out)
     local c = NS.Capture.Counters()
     out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s other faction=%s off=%s", c.seen, c.new, c.deduped,
         c.skipped, c.excluded, c.otherside, c.off)
+    historySize(out)
     local g = NS.Groups.Counters()
     out:add(TAG, "groups open=%s contacts=%s", g.open, NS.Contacts.Count())
     local r = NS.PartyRun.Counters()

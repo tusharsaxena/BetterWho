@@ -1446,7 +1446,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_debugtrace.lua (37)
+### test_debugtrace.lua (39)
 
 - debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
 - debugtrace_who_refused: each search that does not start says why
@@ -1457,6 +1457,8 @@ Total.
 - debugtrace_seen_crowd: nameplates and /who rows say each reason once, a group one line a pass
 - debugtrace_seen_self: your own row in a /who answer is left out as your own character, said once
 - debugtrace_prune: a prune says once what it removed and what is left, and an idle one repeats nothing
+- debugtrace_prune_room: a prune says how many went for want of room, by a cap and by the file's budget
+- debugtrace_size: the report says how many people there are and how full the last prune found the file
 - debugtrace_deleted: a sighting, a player and the history each say that they went, and a refusal why it did not
 - debugtrace_views: the window, a tab, a card and a window over it each say that they opened
 - debugtrace_down: what is asked for while the addon is off says why nothing came
@@ -1730,7 +1732,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
-| test_debugtrace.lua | 37 |
+| test_debugtrace.lua | 39 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1745,4 +1747,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1383** |
+| **Total** | **1385** |
