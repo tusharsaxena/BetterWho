@@ -450,6 +450,7 @@ function Card.Build(host)
         repaint = function() if card.key then Card.Show(host, card.key) end end })
     buildAddTag(card)
     host.card = card
+    host:HookScript("OnHide", function() card.readFor = nil end)   -- the window closed: the next show is an opening
 end
 
 -- The width the pieces are laid in: the pane's, else the card's own before it is measured.
@@ -469,6 +470,11 @@ function Card.Show(host, key)
         card.scroll:SetVerticalScroll(0)
     end
     card.key = key
+    -- your own card: read you as it opens. The read paints it again, which is no opening.
+    if card.readFor ~= key then
+        card.readFor = key
+        if NS.Self.Is(key) then NS.Self.Rescan() end
+    end
     card.scroll:Show()
     card.scroller:SetContentHeight((CS.Paint(card, key, CD.Build(key), bodyWidth(card))))
 end
@@ -481,7 +487,7 @@ function Card.Hide(host)
     CV.LeaveNote(card.sections.note)
     card.tagBox:ClearFocus()
     Card.LeaveTag(card.key, card.tagLine.place)
-    card.key = nil
+    card.key, card.readFor = nil, nil
     card.header:Hide()
     card.scroll:Hide()
 end

@@ -441,9 +441,13 @@ Total.
 - inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not
 - inspect_stats_panel: one that did not listen is not made to
 
-### test_self.lua (19)
+### test_self.lua (23)
 
 - self_stored: your own character is stored as an inspected one, with no inspect sent
+- self_skills_folded: a line under a folded header is asked for by itself, and only one learned for sure
+- self_skills: a skill the statistics still have at its login figure shows as it is now
+- self_skills_none: a client with no skill list, or a broken one, keeps the statistics
+- self_opened: the window's card reads you each time it opens, and not again as it is painted
 - self_ranks: the talents one by one are read from your own build
 - self_refresh: a burst of events is one read, and what changed is read again
 - self_spacing: two reads are SPACING seconds apart, and a change during one brings another
@@ -1684,7 +1688,7 @@ Total.
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 22 |
 | test_inspect_stats.lua | 25 |
-| test_self.lua | 19 |
+| test_self.lua | 23 |
 | test_statistics.lua | 33 |
 | test_talents.lua | 11 |
 | test_who.lua | 22 |
@@ -1749,4 +1753,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1387** |
+| **Total** | **1391** |

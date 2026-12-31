@@ -136,6 +136,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ClearComparison()` | lets the client's comparison go | `ClearAchievementComparisonUnit` |
 | `HookComparison(fn)` | runs `fn("set")` or `fn("clear")` after anyone's comparison call (installed once) | `hooksecurefunc` on the two |
 | `ComparisonStatistic(id)` | the compared player's figure for statistic `id`, as the client's own text, or nil | `GetComparisonStatistic` |
+| `OwnSkillRanks()` | the player's skills as they are now, `{ [skill line] = rank }`, a child line's rank under its parent too; nil without a skill list | `C_SkillInfo.GetNumSkillLines`, `GetSkillLineInfo` |
+| `OwnSkillRank(id)` | the player's rank in one skill line, for one under a folded header, or nil | `C_SkillInfo.GetSkillLineInfoByID` |
 | `OwnStatistic(id)` | the player's own figure for statistic `id`, as the client's own text, or nil | `GetStatistic` |
 | `StatisticCount(category)`, `StatisticAt(category, i)` | how many statistics a category has, and the id and name of one, hidden or not | `GetCategoryNumAchievements`, `GetAchievementInfo` |
 | `StatisticName(id)` | the client's name of a statistic (boss kills are named by it) | `GetAchievementInfo` |

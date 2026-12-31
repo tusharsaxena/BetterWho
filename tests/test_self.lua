@@ -115,6 +115,81 @@ test("self_stored: your own character is stored as an inspected one, with no ins
     assertEqual(#M.__notified, asked)
 end))
 
+-- The skill list WoW Forever's client answers: { id, rank, parent?, header? } each.
+local function skills(list)
+    return swap(M, { C_SkillInfo = {
+        GetNumSkillLines = function() return #list end,
+        GetSkillLineInfo = function(i)
+            local s = list[i]
+            return { name = "line", isHeader = s.header == true, rank = s[2], maxRank = 300, skillID = s[1], parentSkillLineID = s.parent }
+        end,
+        GetSkillLineInfoByID = function(id) return { rank = id == 185 and 280 or 1, skillID = id } end,
+    } })
+end
+
+test("self_skills_folded: a line under a folded header is asked for by itself, and only one learned for sure", fresh(function()
+    me.statistics[1524] = "275"
+    local undo = skills({ { 356, 290 } })
+    changed()
+    undo()
+    local values = Store.Statistics(Self.Key()).values
+    assertEqual(values[1524], 280, "Cooking, folded away")
+    assertEqual(values[1537], nil, "Mining, never learned")
+end))
+
+test("self_skills: a skill the statistics still have at its login figure shows as it is now", fresh(function()
+    local FISHING, COOKING, MINING, ALCHEMY = 1519, 1524, 1537, 1527
+    me.statistics[FISHING], me.statistics[COOKING], me.statistics[ALCHEMY] = "265", "300", "120"
+    local undo = skills({ { 0, 0, header = true }, { 356, 265 }, { 2592, 290, parent = 356 }, { 185, 1 }, { 186, 12 } })
+    changed()
+    undo()
+    local values = Store.Statistics(Self.Key()).values
+    -- red under: the statistic alone, which the client does not move with the skill (the owner, 2026-12-31: 265 for 290)
+    assertEqual(values[FISHING], 290, "the live rank, a child line's too")
+    assertEqual(values[COOKING], 300, "never under the highest reached")
+    assertEqual(values[MINING], 12, "learned since the login")
+    assertEqual(values[ALCHEMY], 120, "one given up keeps its statistic")
+end))
+
+test("self_skills_none: a client with no skill list, or a broken one, keeps the statistics", fresh(function()
+    me.statistics[1519] = "265"
+    for _, api in ipairs({ {}, { GetNumSkillLines = function() error("no") end, GetSkillLineInfo = function() end },
+        { GetNumSkillLines = function() return 2 end, GetSkillLineInfo = function(i) return i == 1 and { rank = "x", skillID = 356 } or nil end } }) do
+        local undo = swap(M, { C_SkillInfo = api })
+        changed()
+        undo()
+        assertEqual(Store.Statistics(Self.Key()).values[1519], 265)
+    end
+end))
+
+test("self_opened: the window's card reads you each time it opens, and not again as it is painted", fresh(function()
+    changed()
+    local reads, real = 0, Self.Rescan
+    Self.Rescan = function() reads = reads + 1 return real() end
+    local ok, err = pcall(function()
+        NS.MainWindow.ShowCard(Self.Key(), "history")
+        run()
+        NS.Window.Render()
+        assertEqual(reads, 1, "opened once, painted again by its own read")
+        me.ilvl = 66
+        NS.MainWindow.ClearCard()
+        NS.MainWindow.ShowCard(Self.Key(), "history")
+        run()
+        assertEqual(reads, 2, "opened again")
+        assertEqual(person().inspect.ilvl, 66)
+        NS.Window.Hide()
+        NS.Window.Frame().cardHost:__fire("OnHide")   -- the client's; the fakes fire none for a child
+        run()
+        NS.Window.Show()
+        assertEqual(reads, 3, "the window opened on it")
+    end)
+    Self.Rescan = real
+    NS.MainWindow.ClearCard()
+    NS.Window.Hide()
+    run()
+    if not ok then error(err, 0) end
+end))
+
 test("self_ranks: the talents one by one are read from your own build", fresh(function()
     M.__inspect.nodes = { { ID = 11, posX = 1200, posY = 300, activeRank = 5, maxRanks = 5, entryIDs = { 110 },
         groupIDs = { 1 }, activeEntry = { entryID = 110 }, isVisible = true } }

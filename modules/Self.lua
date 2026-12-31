@@ -5,7 +5,7 @@ local _, NS = ...
 -- automatic inspects rules them.
 --
 -- WHEN. After login and each loading screen, and as gear (an enchant too), talents, level, guild, title, professions or the PvP rank
--- change, or a boss dies. DELAY seconds after the first event, and SPACING seconds after the last read at least, so a
+-- change, or a boss dies, and each time the character's own card opens (modules/Card.lua, modules/Popup.lua). DELAY seconds after the first event, and SPACING seconds after the last read at least, so a
 -- burst is one read. Not in a fight, which it waits out, nor in test mode or a simulation, whose answers are not real.
 --
 -- THE READ is a job: the gear and the figures at once, again for items the client has not loaded, then a frame's share of
@@ -183,6 +183,20 @@ local function statisticIDs()
     return out
 end
 
+-- Put the professions' skills as they are now over their statistics, which stay at the login's (defaults/Statistics.lua,
+-- `line`). The higher one: a statistic is the highest ever reached. Answers whether the client has a skill list.
+local function overlaySkills(values)
+    local ranks = NS.Compat.OwnSkillRanks()
+    if not ranks then return false end
+    for _, row in ipairs(NS.Statistics.Config().rows) do
+        local rank = row.line and ranks[row.line]
+        -- under a folded header; only one learned for sure, as the client may answer for any
+        if row.line and not rank and values[row.id] then rank = NS.Compat.OwnSkillRank(row.line) end
+        if rank and rank > (values[row.id] or 0) then values[row.id] = rank end
+    end
+    return next(ranks) ~= nil
+end
+
 -- Read a frame's share of the statistics; answers whether some are left.
 local function readStatistics(jb, who)
     jb.ids, jb.at, jb.values = jb.ids or statisticIDs(), jb.at or 1, jb.values or {}
@@ -193,7 +207,8 @@ local function readStatistics(jb, who)
     end
     jb.at = last + 1
     if jb.at <= #jb.ids then return true end
-    NS.Store.SetStatistics(who, { t = jb.t, values = jb.values, rev = NS.STATISTICS_REV, read = jb.heard })
+    local skilled = overlaySkills(jb.values)
+    NS.Store.SetStatistics(who, { t = jb.t, values = jb.values, rev = NS.STATISTICS_REV, read = jb.heard or skilled })
     return false
 end
 
