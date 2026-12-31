@@ -1,4 +1,4 @@
-Status: awaiting rulings
+Status: building
 Lenses: coverage, layout, words
 
 # Settings review plan: Ka0s Better Who, 2026-12-31
@@ -7,7 +7,7 @@ Lenses: coverage, layout, words
 
 | Decision | Question id | Recommended | Ruling |
 |---|---|---|---|
-| D-1 | `SETTINGS:gap:modules/Drafts.lua:new-tag-green` | fixed | |
+| D-1 | `SETTINGS:gap:modules/Drafts.lua:new-tag-green` | fixed | 2026-12-31: yes, as recommended |
 
 ## Final layout
 
@@ -21,4 +21,4 @@ As `docs/settings/2026-12-30/04_PLAN.md` has it.
 
 | Decision | Findings | Ruling | Files | Test | Smoke row | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| D-1 | SC-1 | | `docs/settings-panel.md` | none | none | waiting | |
+| D-1 | SC-1 | fixed | `docs/settings-panel.md` | none, words only | none | building | |
