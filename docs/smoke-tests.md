@@ -248,7 +248,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Target yourself and press *Look up your target*. Close the card, use Forget player on yourself and press it again. Press it once more in a fight.
 - **Expect:** Your own card opens each time, with no chat line. After Forget player your gear and talents are back on it a moment later. In the fight the card opens and the new read waits for its end.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Ways in
 
@@ -1001,28 +1001,28 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Press **+ tag**, type a word, and click elsewhere. Pick another tone, then press the box's Save button. Add a second tag with Enter. Then, in a party summary (`/bwho party`), add tags to one person until a "+N" shows, and one more.
 - **Expect:** Nothing is added until Save or Enter. The words stay when the tone changes. The new tag is green for about two seconds and then takes its tone's color; one cut off in the summary lights the "+N" instead.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **CARD-72.**
 
 - **Client:** WoW Forever
 - **Do:** Open the same player in the window card and in the full card. Type a note in one without saving, then save it there. Then have the window card on someone listed in an open party summary. Press **+ tag** on the card, type a word, change its tone, and press **Save** in the summary's row.
 - **Expect:** The other card shows the same note as you type, not saved, and saved as soon as you save. The tag's line opens in both places with the same word and tone, both shut at Save, and the tag has the tone you picked.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **CARD-73.**
 
 - **Client:** WoW Forever
 - **Do:** Type a note and a tag without saving and click another player in the list, then come back. Then type once more and `/reload`.
 - **Expect:** The second player's boxes are their own. Back on the first, both texts are there, not saved. After the reload the unsaved text is gone and the stored note is as it was.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **CARD-74.**
 
 - **Client:** WoW Forever
 - **Do:** Note your skill in a profession on your own card, close the card, raise the skill (Fishing is quickest) and open the card again. Do it with the full card and with your card on the History tab. Then fold the header over that profession in the game's skill window, raise it once more and open the card again.
 - **Expect:** Each time the card shows the skill the game shows, within a moment of opening and with no `/reload`. A profession never learned is not listed.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## History tab
 
@@ -1393,7 +1393,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Click No guild and look at the **Guilds** button beside the search box. Press it, pick a guild and look at **/who all of <Guild>**. Rest the mouse on each button. Then do the same in another skin.
 - **Expect:** **Guilds** has an arrow pointing left before the word, **/who all of <Guild>** one pointing right at its right edge. Each arrow is an icon in the color of the words, under the mouse too, and covers none of them. Both buttons are as large as before.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Saved searches
 
@@ -1609,21 +1609,21 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** General > Window: hover *Tool window scale*. Then open each window it names: `/bwho debug`, the console's **Copy**, Export on the History tab, `/bwho sim`, `/bwho perf` and `/bwho skin`.
 - **Expect:** "Scales this addon's debug console, copy, export, simulator, performance and skin picker windows. Separate from Master scale.", then "Default: 1." No icon window is named, and each of the six opens. No Lua error. (R2-BW, LibKa0s#179)
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PANEL-7.**
 
 - **Client:** WoW Forever
 - **Do:** Open a full card and drag it aside, open See gear from it, and open `/bwho party`. Beside them, move *Master scale* down and up on General, then *Master opacity*. Set Party Summary > *Show as* to Small notice, end a group and move both sliders while the notice is up. Put them back to 1 and 100%.
 - **Expect:** Everything open follows while the slider moves, the notice too. The dragged card keeps its top left corner in place. Its text and buttons stay inside it. Back at 1 and 100%, all of it looks as before.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PANEL-8.**
 
 - **Client:** WoW Forever
 - **Do:** General > Master controls: hover *Master scale*, *Master opacity* and *Reset position*.
 - **Expect:** The first two say that they cover the Better Who window, the full card, the party summary and its small notice, and the windows opened from a card. The third says that the full card and the party summary go back to the center, and the small notice to the top.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Feature pages
 
@@ -1870,49 +1870,49 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** On Capture > Never record type a zone in *Add a zone* and press Enter. Type another and press the box's **Okay** button. Type the first one again and press Enter.
 - **Expect:** It is a plain settings box: no Save button and no colored edge. Both zones are in the list. The repeat prints that it is already on the list and adds nothing.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **SETTINGS-36.**
 
 - **Client:** WoW Forever
 - **Do:** On Recruit type in *Recruit message* and press Enter. Type again and press the box's **Okay** button. Then tick *Ignore settings panel* and look at the box again.
 - **Expect:** It is a plain settings box: no Save button and no colored edge, and with *Ignore settings panel* ticked it has the game's own look. Both ways store the message, and it is there after `/reload`.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **SETTINGS-37.**
 
 - **Client:** WoW Forever
 - **Do:** Store a *Recruit message*, then change to another profile. Do it again with a copy and with a reset.
 - **Expect:** Each time the box shows the message of the profile you are on now.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **SETTINGS-38.**
 
 - **Client:** WoW Forever
 - **Do:** Before the update untick *Show Better Who on unit menus* on the old Hooks page. After it open Card > Opening the card. Tick the row again and untick *Shift-click a name in chat*, then press the page's **Defaults**.
 - **Expect:** There is no Hooks page. The first row is still unticked after the update. The page opens on this tab, its three rows on two lines. **Defaults** ticks all three, and its tooltip names the ways to open the full card.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **SETTINGS-39.**
 
 - **Client:** WoW Forever
 - **Do:** Open Party Summary and read the slider under *For these groups*, then hover it.
 - **Expect:** It reads **Shortest group (minutes, 0 = any)** on one line and stands where you left it. The tooltip still says that 0 asks about every group.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **SETTINGS-40.**
 
 - **Client:** WoW Forever
 - **Do:** Open Tooltip and read its second section. Untick *Show rating*, point at a player you gave stars, and tick it again.
 - **Expect:** The heading is **What the tooltip shows**, over *Show rating* and the list of lines. The stars beside the title go and come back.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **SETTINGS-41.**
 
 - **Client:** WoW Forever
 - **Do:** Open Data > History and hover the ten rows. Read *Stored history* from its heading down.
 - **Expect:** Each tooltip opens with "Account-wide: shared by every profile." Under *Stored history* come the note on the clean-up in small dim text, the readout, **Clean up capital nameplates…** and **Purge history…**, with the same gaps as the rest of the page.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Test mode
 
@@ -2091,14 +2091,14 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Turn on test mode, open History and set the date filter to Last 30 days, then back to Any time. On Guilds, open Mock Brigade and set Seen to Last 30 days, then Last 90 days.
 - **Expect:** The player count goes down a little with Last 30 days and comes back with Any time. Mock Brigade has one member more with Last 90 days.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **TEST-26.**
 
 - **Client:** WoW Forever
 - **Do:** Turn on test mode and open the sample summary with `/bwho party`. Scroll to the player with one star and point at the "+N" behind their tags. Click their name and look at the tags and the note on the full card.
 - **Expect:** In the summary the tags end in a "+N" whose tooltip names the rest, and none is cut or drawn over the button. The full card shows them all: "Stood in fire" and "Pulls before the tank" in the Caution color, "Rolled on everything" in the Bad color, "Always online" in the Good color and the role in the info color. The note is longer than its box and stays inside it in both places.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Simulator
 
@@ -2184,7 +2184,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho sim start scan` and let it play to the end. Watch the full card and the panel's details.
 - **Expect:** The first target counts as one new sighting. After the new character, whose Statistics say "Nothing counted yet", another character with the first target's name comes: the card says "Not scanned yet" and shows none of the gear read before. The last card, of a player of the other faction, says "Players of the other faction cannot be inspected." with no button, and that player is not in the simulation's History.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## State
 
@@ -2589,56 +2589,56 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Finish a dungeon or leave a group of two minutes or more, and wait for the summary.
 - **Expect:** A row for each of the others and none for you.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PARTY-28.**
 
 - **Client:** WoW Forever
 - **Do:** In a summary type a note for one person and a tag for another, and save neither. Press **Close**, then `/bwho party`.
 - **Expect:** Close's tooltip says the unsaved text is kept. Both texts are in their rows again, still not saved, and neither player has a new note or tag.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PARTY-29.**
 
 - **Client:** WoW Forever
 - **Do:** In a summary type a note for the first person without saving, and give them stars. Type half a word for the second. Press **Close** and `/bwho party`.
 - **Expect:** No row moves while the window is open. Reopened, the rated person is below the unrated ones, and each text moved with its person.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PARTY-30.**
 
 - **Client:** WoW Forever
 - **Do:** Type in a note box and press Escape; type again and press Enter; type once more and press **Save**. Do the same in a **+ tag** line.
 - **Expect:** Escape puts the stored note back, or drops the tag, and the window stays open. Enter and Save store it. The keys work the same in both boxes.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PARTY-31.**
 
 - **Client:** WoW Forever
 - **Do:** In a summary of more than four people type a note and a tag for one, a note for another, and scroll both out of view. Save one, then the rest.
 - **Expect:** The footer says "2 not saved yet" in the warning color, counting people and not boxes, in view or not. It goes down with each person finished and goes away at none.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PARTY-32.**
 
 - **Client:** WoW Forever
 - **Do:** With a note typed and not saved in a summary, change the skin in the settings, through each one.
 - **Expect:** The boxes, their Save buttons and the footer's count take the new skin's colors and can be read in each. The text stays, not saved.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PARTY-33.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho test`, open the sample summary with `/bwho party`, type a note without saving and end test mode. Start test mode again.
 - **Expect:** The sample person's box is empty of it, and nothing was stored on anyone.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **PARTY-34.**
 
 - **Client:** WoW Forever
 - **Do:** Set Party Summary > *Show as* to Small notice and end a group. Drag the notice by its text to a corner and let go. End another group, then press **Reset position** on General while the notice is up. Click it.
 - **Expect:** The first notice comes at the top center, as always. The drag moves it and does not open the summary. The next one comes where you dropped it. **Reset position** puts it back at the top center, and the click opens the summary.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Inspect
 
@@ -2871,21 +2871,21 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Log in, wait a few seconds out of combat and find yourself on the History tab. Open your card, then See gear, See talents and See all under Statistics.
 - **Expect:** You are listed with the source Inspect. The gear, the item level, the talent split, each talent, the PvP rank with its lifetime kills and the statistics are the ones your own character, talent and statistics windows show. The gear window draws you, without "Shown on your character".
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **INSPECT-34.**
 
 - **Client:** WoW Forever
 - **Do:** With your card open, change a piece of gear. After ten seconds or more, enchant one or change a talent and apply it. Then place a talent point without applying it. Swap an item during a fight and leave the fight.
 - **Expect:** Each change is on the card within about ten seconds with nothing pressed. The point that is not applied changes nothing. The swap made in the fight shows a moment after it ends.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **INSPECT-35.**
 
 - **Client:** WoW Forever
 - **Do:** On your card press Rescan, then More > Forget player and Yes. Change a piece of gear, wait fifteen seconds and look for yourself in History. `/reload` and look again.
 - **Expect:** Rescan says "Rescanning" and your name, with no target needed. Forgotten, you stay out until the reload, and then you are back.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## /who hooks
 
@@ -3064,7 +3064,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** In the full card type a note without saving, close the card, and shift-click the same name. Press **Save**.
 - **Expect:** The text is there again, not saved. Save stores it, and the History tab's card shows it.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Popup hooks
 
@@ -3122,14 +3122,14 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Right-click your own frame and pick **Better Who**. Then target yourself, right-click the target frame and pick it again. Afterwards use *Set Focus* and *Target Marker Icon* from the same menu. Last, untick Card > *Show Better Who on unit menus* and right-click your frame.
 - **Expect:** The menu ends with a divider and **Better Who**, as on any other player. It opens your own card with your gear and talents. The game's own entries still work with no blocked-action message. With the setting off the entry is gone.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **HOOKS-9.**
 
 - **Client:** WoW Forever
 - **Do:** Type `/run print(BetterWho.API.v1.OpenCard("Name"))` with the name of a player you have met, then one nobody has. Disable Better Who (`/bwho disable`) and type the first again. Enable it. With Ka0s Chat Sorter loaded, press *Better Who* on one of its ads.
 - **Expect:** The first two print `true` and open the full card, the second saying the player was never seen. Disabled, it prints `false` and nothing opens. The ad's button opens the card of the player who wrote it.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Tooltips
 
@@ -3406,7 +3406,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Point at your own player frame and at your own character. Set every line under Tooltip > *Lines* to Always and point again.
 - **Expect:** The Better Who block stands under your tooltip with your item level, talents, PvP and boss kills. Nothing says when you last saw or grouped with yourself, how you compare with yourself or how many of your guild you met.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Diagnostics
 
@@ -3499,35 +3499,35 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Take a piece of gear off and put it back on, out of a fight and then in one. Play on for ten minutes with fights, loot and skill-ups. Then forget yourself from your own card, change a piece of gear again and run `/bwho diagnostics`.
 - **Expect:** `[Inspect]` says that your own character was read, that it waits in the fight, and that it was read after it. Between two fights that line does not repeat, however often gear and skills change. After the Forget it says that you are not read until the next login, and the report has `own character reading=false waiting=false forgotten=true`.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **DIAG-14.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. Inspect a player of level 10 or more with Rescan on their card, and one below level 10. Search `/who` for your own name. With Ka0s Chat Sorter, press its *Better Who* button on a player, then `/bwho disable`, press it again and `/bwho enable`.
 - **Expect:** The line of each inspect's end says `talents=read` or `talents=none spent` and `pvp=true` when their card shows the same, and `no answer` when the card says that they were not scanned. The `/who` has "who not recorded: your own character". The button has a line each time; the second says that the card was refused, stood down.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **DIAG-15.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on` right after a login, with your own history of some size. Wait a minute out of a fight, then run `/bwho diagnostics`.
 - **Expect:** One "prune over" says how many players and sightings it removed and how many of each to make room. The report has `history people=`, about as many as the `history load` line says, with the sightings and the constants of 200000 that the prune counted.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **DIAG-16.**
 
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. On a player's card type a note and do not save it, then press **+ tag** and type a tag without adding it. Run `/bwho diagnostics`. Save both and run it again.
 - **Expect:** The first report has `typed and not saved: notes=1 tags=1`, the second `notes=0 tags=0`. Each save has its `[Store]` line. The words of the note and of the tag are nowhere in the console.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **DIAG-17.**
 
 - **Client:** WoW Forever
 - **Do:** On a character with a profession, `/bwho debug on` right after a login. Raise the profession by a point or more, then open your own card. Fold the professions' header in the game's own skill window, close your card and open it again.
 - **Expect:** "read your own character" ends in `skills=` with how many lines the game's skill list gave and at least `1 over the statistics`, and your card shows the profession as the skill window does. With the header folded the first figure is smaller, and the card shows the same skill. It never says `no list`.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Degraded
 
