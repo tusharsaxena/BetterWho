@@ -5,7 +5,7 @@ local _, NS = ...
 -- automatic inspects rules them.
 --
 -- WHEN. After login and each loading screen, and as gear (an enchant too), talents, level, guild, title, professions or the PvP rank
--- change, or a boss dies. DELAY seconds after the first event, and SPACING seconds after the last read at least, so a
+-- change, or a boss dies, and each time the character's own card opens (modules/Card.lua, modules/Popup.lua). DELAY seconds after the first event, and SPACING seconds after the last read at least, so a
 -- burst is one read. Not in a fight, which it waits out, nor in test mode or a simulation, whose answers are not real.
 --
 -- THE READ is a job: the gear and the figures at once, again for items the client has not loaded, then a frame's share of
@@ -15,14 +15,17 @@ local _, NS = ...
 -- NO GUILD is believed only once the client still says so NS.StoreKeep.LOOK seconds after a login, a loading screen or a
 -- change of guild: it can say so before it knows (modules/StoreKeep.lua). Until then the read waits.
 --
--- A SIGHTING puts the character on the History tab, which lists sightings. One a day, and one when the level or the guild
+-- A SIGHTING puts the character on the Search tab, which lists sightings. One a day, and one when the level or the guild
 -- is another: more would make you the player you meet most. None in a zone never recorded, where the level and the
 -- guild are kept all the same. A /who row of yours is not recorded (modules/Capture.lua).
 --
--- FORGOTTEN by the player, the character stays out until the next login or a Rescan from its card.
+-- FORGOTTEN by the player, the character stays out until the next login, a Rescan, or its own card is opened again.
 --
 -- NOT IN A PARTY SUMMARY: modules/PartyRun.lua leaves it out, as the recruiting list (modules/Guilds.lua) does
 -- all the player's characters.
+--
+-- THE TRACE has a line when a read ends, waits or is refused (`say`), and one when a zone keeps no sighting: each only
+-- when it is another than last time, so events that find the same add nothing.
 --
 -- LOAD ORDER. LOAD-BEARING: after core/BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), read at
 -- FILE SCOPE; everything else is reached at CALL time.
@@ -65,11 +68,17 @@ local function after(delay, fn)
     end, delay)
 end
 
+-- THE TRACE's line of a read.
+local function say(words, ...) NS.DebugChanged("Self.read", TAG, words, ...) end
+
+local NO_NAME = "your own character not read: its name cannot be read yet"
+
 local begin
 
 --- Ask for a read (WHEN).
 function Self.Ask()
-    if NS.IsStoodDown() or forgotten then return end
+    if NS.IsStoodDown() then return end
+    if forgotten then return say("your own character not read: forgotten until the next login") end
     if job then job.again = true return end
     if timer or waiting then return end
     local wait = lastAt and lastAt + Self.SPACING - NS.Inspect.now() or 0
@@ -87,11 +96,13 @@ end
 local function held()
     if NS.Compat.InCombatLockdown() then
         job, waiting = nil, true
+        say("your own character waits: in combat")
         return true
     end
     if NS.IsTestMode() or (NS.Sim and NS.Sim:IsActive()) then
         job = nil
         after(Self.HOLD, begin)
+        say("your own character waits: test mode or a simulation")
         return true
     end
     return false
@@ -107,7 +118,10 @@ end
 
 local function sight(who, t)
     local zone, subzone = NS.Compat.ZoneText()
-    if NS.Capture.IsExcludedFor(zone, "inspect", true) then return NS.Store.Learn(who, t) end
+    if NS.Capture.IsExcludedFor(zone, "inspect", true) then
+        NS.DebugChanged("Self.sighting", TAG, "your own character: no sighting, nobody is recorded in this zone (%s)", zone)
+        return NS.Store.Learn(who, t)
+    end
     if not wantsSighting(who, t) then return end
     local s = { zone = zone, subzone = subzone, source = "inspect", t = t, by = NS.Compat.CharacterKey() }
     for k, v in pairs(who) do s[k] = v end
@@ -169,6 +183,28 @@ local function statisticIDs()
     return out
 end
 
+-- What THE TRACE says of the skill list `ranks`: how many lines it gave, and how many professions' statistics it raised.
+local function skillWords(ranks, raised)
+    local n = 0
+    for _ in pairs(ranks) do n = n + 1 end
+    return ("%d (%d over the statistics)"):format(n, raised)
+end
+
+-- Put the professions' skills as they are now over their statistics, which stay at the login's (defaults/Statistics.lua,
+-- `line`). The higher one: a statistic is the highest ever reached. Answers whether the client has a skill list, and with
+-- logging on what the trace says of it.
+local function overlaySkills(values)
+    local ranks, raised = NS.Compat.OwnSkillRanks(), 0
+    if not ranks then return false, "no list" end
+    for _, row in ipairs(NS.Statistics.Config().rows) do
+        local rank = row.line and ranks[row.line]
+        -- under a folded header; only one learned for sure, as the client may answer for any
+        if row.line and not rank and values[row.id] then rank = NS.Compat.OwnSkillRank(row.line) end
+        if rank and rank > (values[row.id] or 0) then values[row.id], raised = rank, raised + 1 end
+    end
+    return next(ranks) ~= nil, NS.State.debug and skillWords(ranks, raised) or nil
+end
+
 -- Read a frame's share of the statistics; answers whether some are left.
 local function readStatistics(jb, who)
     jb.ids, jb.at, jb.values = jb.ids or statisticIDs(), jb.at or 1, jb.values or {}
@@ -179,28 +215,37 @@ local function readStatistics(jb, who)
     end
     jb.at = last + 1
     if jb.at <= #jb.ids then return true end
-    NS.Store.SetStatistics(who, { t = jb.t, values = jb.values, rev = NS.STATISTICS_REV, read = jb.heard })
+    NS.Statistics.Untangle(jb.values)   -- before the live ranks, which have nothing added
+    local skilled
+    skilled, jb.skills = overlaySkills(jb.values)
+    NS.Store.SetStatistics(who, { t = jb.t, values = jb.values, rev = NS.STATISTICS_REV, read = jb.heard or skilled })
     return false
 end
 
 local function step()
     if not job or held() then return end
     local jb, who = job, NS.Compat.OwnPlayer()
-    if not who or who.guid ~= jb.guid then return finish() end
+    if not who or who.guid ~= jb.guid then
+        say(NO_NAME)
+        return finish()
+    end
     if not jb.geared then
         if readGear(jb, who) then return after(NS.Inspect.RETRY_EVERY, step) end
         jb.geared = true
     end
     if readTalents(jb, who) or readStatistics(jb, who) then return after(0, step) end
-    NS.Debug(TAG, "read your own character: %s tries, %s slots pending", jb.tries, NS.Inspect.Pending(jb.rd.slots))
+    if NS.State.debug then
+        say("read your own character: %s tries, %s slots pending, skills=%s", jb.tries, NS.Inspect.Pending(jb.rd.slots), jb.skills)
+    end
     finish()
 end
 
 begin = function()
     if NS.IsStoodDown() or held() then return end
     local who = NS.Compat.OwnPlayer()
-    if not who then return end   -- not loaded yet: the loading screen's end asks again
+    if not who then return say(NO_NAME) end   -- not loaded yet: the loading screen's end asks again
     if unsure and who.guild == "" then
+        say("your own character waits: the guild is not known yet")
         return after(NS.StoreKeep.LOOK, function()
             unsure = false
             begin()
@@ -217,6 +262,13 @@ end
 function Self.IsReading()
     if job or waiting then return true end
     return timer ~= nil and not (NS.IsTestMode() or NS.Sim:IsActive())
+end
+
+--- Where the reads stand, for the diagnostics report: `reading`, one under way; `waiting`, one due or held; and
+--- `forgotten` (FORGOTTEN).
+--- @return table
+function Self.State()
+    return { reading = job ~= nil, waiting = waiting or timer ~= nil, forgotten = forgotten }
 end
 
 --- Read the character again because the player asked: soon, whatever was forgotten and however new the last read is.

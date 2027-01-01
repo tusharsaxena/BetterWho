@@ -272,7 +272,7 @@ function Compat.ClassName(token)
   return type(names) == "table" and plainText(names[token]) or token
 end
 
---- A class token's color as r, g, b (the Search tab's Class column): C_ClassColor.GetClassColor, then
+--- A class token's color as r, g, b (the Who tab's Class column): C_ClassColor.GetClassColor, then
 --- the RAID_CLASS_COLORS table. Nil for an unknown class, a secret answer or neither source.
 --- @param token string
 --- @return number|nil r, number|nil g, number|nil b

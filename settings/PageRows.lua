@@ -1,6 +1,6 @@
 local _, NS = ...
--- settings/PageRows.lua — the schema rows of the eight feature pages (BW-SETTINGS, spec §9): Capture,
--- Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data, and the acts behind them: the zone list's writer, the
+-- settings/PageRows.lua — the schema rows of the seven feature pages (BW-SETTINGS, spec §9): Capture,
+-- Who, Card, Party Summary, Tooltip, Recruit and Data, and the acts behind them: the zone list's writer, the
 -- retention's confirm, Clean up capital nameplates, Purge history… and the settings caches. settings/Pages.lua draws the pages.
 --
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
@@ -45,7 +45,7 @@ NS.PageRows = NS.PageRows or {}
 local PR = NS.PageRows
 
 -- The page keys, in sidebar order (registration order, settings/Pages.lua).
-PR.PAGES = { "capture", "search", "card", "hooks", "party", "tooltip", "recruit", "data" }
+PR.PAGES = { "capture", "search", "card", "party", "tooltip", "recruit", "data" }
 -- The Capture page's second tab: the zone list's map row's group and its host tab's key.
 PR.ZONES_TAB = L["Never record"]
 PR.HISTORY_TAB = L["History"]
@@ -303,7 +303,7 @@ local function show(ask, dialog, a, b)
     if not StaticPopup_Show(dialog, a, b, ask) then PR.DeclineShorten(ask) end
 end
 
--- "1,204", as the History tab writes it.
+-- "1,204", as the Search tab writes it.
 local function thousands(n)
     local HT = NS.HistoryTab
     return HT and HT.Thousands and HT.Thousands(n) or tostring(n)
@@ -483,7 +483,7 @@ local function syncWhoHook() if NS.WhoHook and NS.WhoHook.Sync then NS.WhoHook.S
 local function syncHooks() if NS.Hooks and NS.Hooks.Sync then NS.Hooks.Sync() end end
 local function applyCache() PR.ApplyCache() end
 
-local GENERAL, GEAR, POPUP, MESSAGE = L["General"], L["Gear"], L["Full card"], L["Message"]
+local GENERAL, OPENING, INSPECTING, MESSAGE = L["General"], L["Opening the card"], L["Inspecting"], L["Message"]
 local C, H, R = P.capture, P.hooks, NS.defaults.global.retention
 -- Data > History's headings; settings/Pages.lua draws a line under the second.
 local HOW_LONG, K = L["How long to keep"], R.keep
@@ -496,7 +496,7 @@ local CITIES = {
     { value = "all", text = L["Everyone"] }, { value = "skipPlates", text = L["Everyone but nameplates"] },
     { value = "lookups", text = L["Only players you look up"] },
 }
-local TIP_WHEN, LINES = L["When to show"], L["Lines, in the order they are shown"]
+local TIP_WHEN, SHOWS = L["When to show"], L["What the tooltip shows"]
 local function partyOff() return off("party.enabled") end
 local function tooltipOff() return off("tooltip.enabled") end
 
@@ -504,7 +504,7 @@ NS.RegisterSchemaRows({
     -- Capture > General: where sightings are recorded (spec §6.3, §6.4).
     { path = "capture.who", page = "capture", group = GENERAL, type = "bool", default = C.who,
       label = L["Record from /who"],
-      desc = L["Record every player a /who search lists, typed or from the Search tab. Default: on."] },
+      desc = L["Record every player a /who search lists, typed or from the Who tab. Default: on."] },
     { path = "capture.world", page = "capture", group = GENERAL, type = "bool", default = C.world,
       label = L["Record in the open world"],
       desc = L["Record the players around you: nameplates, your target and your mouseover, of your own faction only, and everyone in your group. Off also stops the automatic inspects. Default: on."],
@@ -524,7 +524,7 @@ NS.RegisterSchemaRows({
       label = L["Never record in these zones"],
       desc = L["The zones where nobody is recorded, by name. Groups with you are still kept. Default: none."] },
 
-    -- Search > General: the typed /who and the search's wait (spec §3.1, §3.6, §4.2).
+    -- Who > General: the typed /who and the search's wait (spec §3.1, §3.6, §4.2).
     { path = "hooks.who", page = "search", group = GENERAL, type = "bool", default = H.who,
       label = L["Replace /who output"],
       desc = L["Run a typed /who in Better Who, and keep Blizzard's Who list and the chat's /who lines quiet while it searches. Off leaves Blizzard's /who as it was. Default: on."],
@@ -539,47 +539,47 @@ NS.RegisterSchemaRows({
       desc = L["How long a search waits for the server's reply before it counts as lost and Continue is offered again. Default: 5 seconds."],
       onChange = applyCache },
 
-    -- Card > Gear: the inspect cache behind the card's Gear section (spec §5).
-    { path = "capture.inspect", page = "card", group = GEAR, type = "bool", default = C.inspect,
+    -- Card > Opening the card: the full card's ways in (spec §3.2 to §3.5).
+    { path = "hooks.shiftClick", page = "card", group = OPENING, type = "bool", default = H.shiftClick,
+      label = L["Shift-click a name in chat"],
+      desc = L["Open the full card when you shift-click a player's name in chat with the chat box closed, and ask /who about them. Default: on."],
+      onChange = syncHooks },
+    { path = "hooks.chatMenu", page = "card", group = OPENING, type = "bool", default = H.chatMenu,
+      label = L["Show Better Who on chat name menus"],
+      desc = L["Show a Better Who entry on the menu a right-click on a player's name in chat opens. Default: on."],
+      onChange = syncHooks },
+    { path = "hooks.unitMenu", page = "card", group = OPENING, type = "bool", default = H.unitMenu,
+      label = L["Show Better Who on unit menus"],
+      desc = L["Show a Better Who entry on the right-click menus of unit frames: you, your target, your focus, your party and your raid. Default: on."],
+      onChange = syncHooks },
+    -- RETAIL, DEAD CODE (#11)
+    { path = "hooks.applicant", page = "card", group = OPENING, type = "bool", default = H.applicant,
+      clients = { "retail" },
+      label = L["Show the applicant look-up button"],
+      desc = L["Show a look-up button on each Group Finder applicant, which opens their full card. Default: on."],
+      onChange = syncHooks },
+
+    -- Card > Inspecting: the inspect cache behind the card's Gear section (spec §5).
+    { path = "capture.inspect", page = "card", group = INSPECTING, type = "bool", default = C.inspect,
       label = L["Inspect automatically"],
       desc = L["Inspect your target and your group by yourself, out of combat, for the card's gear, item level, talents and PvP figures. It happens when you target someone, when your group changes, at a ready check, after a fight, a boss kill or a finished run, and when someone trades with you or asks you for a duel. Group members who are too far away are tried again until they are read. The card's Inspect still works while this is off. Default: on. Needs Record in the open world (Capture > General)."],
       disabledIf = function() return off("capture.world") end,
       onChange = applyCache },
-    { path = "capture.inspectNearby", page = "card", group = GEAR, type = "bool", default = C.inspectNearby,
+    { path = "capture.inspectNearby", page = "card", group = INSPECTING, type = "bool", default = C.inspectNearby,
       label = L["Inspect nearby players"],
       desc = L["Inspect the players on nameplates and under your mouse too, when no other inspect is waiting: at most one every 10 seconds, out of combat, and only where that nameplate or mouseover is recorded (see In capital cities, Capture > General). Default: on. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
       onChange = applyCache },
-    { path = "capture.statistics", page = "card", group = GEAR, type = "bool", default = C.statistics,
+    { path = "capture.statistics", page = "card", group = INSPECTING, type = "bool", default = C.statistics,
       label = L["Read statistics when inspecting"],
       desc = L["Read a player's statistics when they are inspected, for the card's Statistics section: one player at a time, and never while the achievement window is open or another comparison is up. Default: on. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end },
-    { path = "capture.reinspect", page = "card", group = GEAR, type = "number", default = C.reinspect,
+    { path = "capture.reinspect", page = "card", group = INSPECTING, type = "number", default = C.reinspect,
       min = 300, max = 86400, step = 300,
       label = L["Re-inspect delay (seconds)"],
       desc = L["How long to wait before inspecting the same player again automatically. A player whose level changed is inspected sooner. Default: 3600 seconds. Needs Inspect automatically."],
       disabledIf = function() return off("capture.inspect") or off("capture.world") end,
       onChange = applyCache },
-
-    -- Hooks > Full card: the full card's ways in (spec §3.2 to §3.5).
-    { path = "hooks.shiftClick", page = "hooks", group = POPUP, type = "bool", default = H.shiftClick,
-      label = L["Shift-click a name in chat"],
-      desc = L["Open the full card when you shift-click a player's name in chat with the chat box closed, and ask /who about them. Default: on."],
-      onChange = syncHooks },
-    { path = "hooks.chatMenu", page = "hooks", group = POPUP, type = "bool", default = H.chatMenu,
-      label = L["Show Better Who on chat name menus"],
-      desc = L["Show a Better Who entry on the menu a right-click on a player's name in chat opens. Default: on."],
-      onChange = syncHooks },
-    { path = "hooks.unitMenu", page = "hooks", group = POPUP, type = "bool", default = H.unitMenu,
-      label = L["Show Better Who on unit menus"],
-      desc = L["Show a Better Who entry on the right-click menus of unit frames: you, your target, your focus, your party and your raid. Default: on."],
-      onChange = syncHooks },
-    -- RETAIL, DEAD CODE (#11)
-    { path = "hooks.applicant", page = "hooks", group = POPUP, type = "bool", default = H.applicant,
-      clients = { "retail" },
-      label = L["Show the applicant look-up button"],
-      desc = L["Show a look-up button on each Group Finder applicant, which opens their full card. Default: on."],
-      onChange = syncHooks },
 
     -- Party Summary > General: when it asks, and about which groups (#6; modules/PartyRun.lua reads them).
     { path = "party.enabled", page = "party", group = GENERAL, subgroup = WHEN, type = "bool", default = PS.enabled,
@@ -609,7 +609,7 @@ NS.RegisterSchemaRows({
       disabledIf = partyOff },
     { path = "party.minMinutes", page = "party", group = GENERAL, subgroup = WHICH, type = "number",
       default = PS.minMinutes, min = 0, max = 30, step = 1,
-      label = L["Shortest group to ask about (minutes)"],
+      label = L["Shortest group (minutes, 0 = any)"],
       desc = L["Groups that lasted less than this show no summary, and players who were with you for less are left off the list. 0 asks about every group. Default: 2 minutes. Needs Show the party summary."],
       disabledIf = partyOff },
     { path = "party.roleTags", page = "party", group = GENERAL, subgroup = TAGS, type = "bool", default = PS.roleTags,
@@ -633,16 +633,16 @@ NS.RegisterSchemaRows({
       label = L["Only while holding"],
       desc = L["Show these lines only while you hold this key. No key shows them without holding anything. Default: No key. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.rating", page = "tooltip", group = GENERAL, subgroup = LINES, type = "bool", default = UT.rating,
-      label = L["Rating"],
+    { path = "tooltip.rating", page = "tooltip", group = GENERAL, subgroup = SHOWS, type = "bool", default = UT.rating,
+      label = L["Show rating"],
       desc = L["Show the stars you gave them beside the title. Default: on. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
     -- The lines themselves: the list under this one (settings/TipLinesPage.lua) is their control.
-    { path = "tooltip.order", page = "tooltip", group = GENERAL, subgroup = LINES, type = "map", skipRender = true,
+    { path = "tooltip.order", page = "tooltip", group = GENERAL, subgroup = SHOWS, type = "map", skipRender = true,
       default = UT.order, label = L["Order of the lines"],
       desc = L["The order of the lines, changed by dragging them. Default: the order they come in. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
-    { path = "tooltip.when", page = "tooltip", group = GENERAL, subgroup = LINES, type = "map", skipRender = true,
+    { path = "tooltip.when", page = "tooltip", group = GENERAL, subgroup = SHOWS, type = "map", skipRender = true,
       default = UT.when, label = L["When each line shows"],
       desc = L["Always, only while you hold Shift, or never. Default: as each line comes. Needs Show in unit tooltips."],
       disabledIf = tooltipOff, onChange = applyUnitTip },
@@ -657,51 +657,53 @@ NS.RegisterSchemaRows({
     { path = "global.retention.sightingsDays", page = "data", group = PR.HISTORY_TAB, subgroup = HOW_LONG, type = "number",
       default = R.sightingsDays, min = 1, max = 365, step = 1,
       label = L["Keep sightings for (days)"],
-      desc = L["How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Shared by every character. Default: 90 days."],
+      desc = L["Account-wide: shared by every profile. How long each sighting is kept. Older sightings are deleted a few at a time; a shorter value asks first. Ratings, notes and tags are never deleted. Default: 90 days."],
       onChange = retentionChanged("global.retention.sightingsDays") },
     { path = "global.retention.perPerson", page = "data", group = PR.HISTORY_TAB, subgroup = HOW_LONG, type = "number",
       default = R.perPerson, min = 5, max = 500, step = 5,
       label = L["Maximum sightings per person"],
-      desc = L["The most sightings kept for one player; the oldest go first. A smaller value asks first. Shared by every character. Default: 50."],
+      desc = L["Account-wide: shared by every profile. The most sightings kept for one player; the oldest go first. A smaller value asks first. Default: 50."],
       onChange = retentionChanged("global.retention.perPerson") },
     { path = "global.retention.peopleDays", page = "data", group = PR.HISTORY_TAB, subgroup = HOW_LONG, type = "number",
       default = R.peopleDays, min = 30, max = 1825, step = 5,
       label = L["Keep people for (days)"],
-      desc = L["How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a rating, a note or a tag you added, or one you marked Always keep, is always kept, and so is everyone the choices under Never delete name; a shorter value asks first. Shared by every character. Default: 365 days."],
+      desc = L["Account-wide: shared by every profile. How long a player's summary (first seen, levels, guilds, groups with you, the last inspect) is kept after you last saw them. A player with a rating, a note or a tag you added, or one you marked Always keep, is always kept, and so is everyone the choices under Never delete name; a shorter value asks first. Default: 365 days."],
       onChange = retentionChanged("global.retention.peopleDays") },
     { path = KEEP .. "grouped", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
       default = K.grouped, startsLine = true,
       label = L["Grouped with you"],
-      desc = L["Never delete players you have been in a group with. Turning it off asks first if anyone would be deleted. Shared by every character. Default: on."],
+      desc = L["Account-wide: shared by every profile. Never delete players you have been in a group with. Turning it off asks first if anyone would be deleted. Default: on."],
       onChange = retentionChanged(KEEP .. "grouped") },
     { path = KEEP .. "groupedMin", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "number",
       default = K.groupedMin, min = 1, max = 50, step = 1,
       label = L["Groups it takes"],
-      desc = L["How many groups with you it takes to be kept. A higher number asks first if anyone would be deleted. Shared by every character. Default: 1. Needs Grouped with you."],
+      desc = L["Account-wide: shared by every profile. How many groups with you it takes to be kept. A higher number asks first if anyone would be deleted. Default: 1. Needs Grouped with you."],
       disabledIf = ruleOff("grouped"), onChange = retentionChanged(KEEP .. "groupedMin") },
     { path = KEEP .. "contact", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
       default = K.contact, startsLine = true,
       label = L["In contact with you"],
-      desc = L["Never delete players you had a whisper, an invite, a trade or a duel with, whoever began it. Turning it off asks first if anyone would be deleted. Shared by every character. Default: on."],
+      desc = L["Account-wide: shared by every profile. Never delete players you had a whisper, an invite, a trade or a duel with, whoever began it. Turning it off asks first if anyone would be deleted. Default: on."],
       onChange = retentionChanged(KEEP .. "contact") },
     { path = KEEP .. "guild", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
       default = K.guild,
       label = L["In your guild"],
-      desc = L["Never delete players last seen in the guild of any of your characters. A character's guild is known once you have logged in with it. Turning it off asks first if anyone would be deleted. Shared by every character. Default: off."],
+      desc = L["Account-wide: shared by every profile. Never delete players last seen in the guild of any of your characters. A character's guild is known once you have logged in with it. Turning it off asks first if anyone would be deleted. Default: off."],
       onChange = retentionChanged(KEEP .. "guild") },
     { path = KEEP .. "inspected", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
       default = K.inspected, startsLine = true,
       label = L["Inspected"],
-      desc = L["Never delete players who were inspected. An inspect made only because they were nearby does not count. Turning it off asks first if anyone would be deleted. Shared by every character. Default: off."],
+      desc = L["Account-wide: shared by every profile. Never delete players who were inspected. An inspect made only because they were nearby does not count. Turning it off asks first if anyone would be deleted. Default: off."],
       onChange = retentionChanged(KEEP .. "inspected") },
     { path = KEEP .. "often", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "bool",
       default = K.often, startsLine = true,
       label = L["Seen often"],
-      desc = L["Never delete players you have seen many times. Turning it off asks first if anyone would be deleted. Shared by every character. Default: off."],
+      desc = L["Account-wide: shared by every profile. Never delete players you have seen many times. Turning it off asks first if anyone would be deleted. Default: off."],
       onChange = retentionChanged(KEEP .. "often") },
     { path = KEEP .. "oftenMin", page = "data", group = PR.HISTORY_TAB, subgroup = PR.NEVER, type = "number",
       default = K.oftenMin, min = 2, max = 200, step = 1,
       label = L["Times seen it takes"],
-      desc = L["How many times you must have seen them. A higher number asks first if anyone would be deleted. Shared by every character. Default: 10. Needs Seen often."],
+      desc = L["Account-wide: shared by every profile. How many times you must have seen them. A higher number asks first if anyone would be deleted. Default: 10. Needs Seen often."],
       disabledIf = ruleOff("often"), onChange = retentionChanged(KEEP .. "oftenMin") },
+    -- Stored history's heading and what the clean-up under it does; settings/Pages.lua draws the readout and the buttons.
+    { type = "note", page = "data", group = PR.HISTORY_TAB, subgroup = L["Stored history"], text = L["Nameplates in capital cities can fill your history with people who only walked past. The clean-up removes what they saved before. It counts first, then asks."] },
 })

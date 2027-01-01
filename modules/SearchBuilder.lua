@@ -1,11 +1,11 @@
 local addonName, NS = ...
 -- modules/SearchBuilder.lua — NS.SearchBuilder, the *Build a search* window: a form for the /who syntax,
--- opened over the Better Who window by the Search tab's Build… and Save and a saved search's Edit.
+-- opened over the Better Who window by the Who tab's Build… and Save and a saved search's Edit.
 --
 -- `Open({ spec, name, savedId, saving, filters })`: `spec` is what the fields start from, a spec
--- (NS.WhoQuery's), /who text or a list of texts, and the Search tab's box when it is left out. `savedId`
+-- (NS.WhoQuery's), /who text or a list of texts, and the Who tab's box when it is left out. `savedId`
 -- edits that saved search, its name included; `saving` opens it asking for a name, `name` that name's
--- first text, and `filters` the Search tab's filters a new saved search keeps.
+-- first text, and `filters` the Who tab's filters a new saved search keeps.
 --
 -- ONE TERM, ONE FORM. A field per filter /who takes (Name, Guild, Class, Race, Zone, Level from and to,
 -- Other words), and under them the text the form sends, rewritten on every key (NS.WhoQuery.Format).
@@ -709,13 +709,13 @@ function B.Frame() return frame end
 --- @return boolean
 function B.IsShown() return frame ~= nil and NS.FadeShown(frame) == true end
 
--- Whether the Search tab is on show, opened when it was not.
+-- Whether the Who tab is on show, opened when it was not.
 local function overSearchTab()
     return NS.Window.IsShown() and NS.MainWindow.ActiveTab() == "search" or NS.MainWindow.Open("search")
 end
 
 -- What the form starts from (fill's two arguments): what it was handed, then the saved search `e`, then the
--- Search tab's box. A table with no list in it is a spec, and has no texts.
+-- Who tab's box. A table with no list in it is a spec, and has no texts.
 local function startOf(opts, e)
     local spec = opts.spec or (e and e.terms) or NS.SearchTab.BoxText()
     if type(spec) == "table" and spec[1] == nil then return {}, spec end
@@ -738,7 +738,7 @@ local function focusFirst(saving)
     focus(state.multi and "terms" or "name")
 end
 
---- Open the window over the Search tab (see the header). Refused while stood down, and for a `savedId`
+--- Open the window over the Who tab (see the header). Refused while stood down, and for a `savedId`
 --- that names no search.
 --- @param opts table|nil { spec, name, savedId, saving, filters }
 --- @return boolean

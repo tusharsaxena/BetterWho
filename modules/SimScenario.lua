@@ -34,7 +34,8 @@ local _, NS = ...
 --          the group breaks up. NS.PartyRun does the rest, a moment later, as in play.
 --   scan   what a card says of a player not read yet: a target too far away whose card says so, then an inspect that
 --          leaves two slots and the statistics unread, a Rescan that reads the rest, and a new character read in full
---          with nothing to show.
+--          with nothing to show; then another character who has the first one's name by now, of whom nothing is known, and
+--          a target of the other faction, who is left out and whose card says why.
 --
 -- THE TIMELINE IS PURE. Each `timeline(def, opts)` reads only the def, the sample people and the client's
 -- fixed facts (the level cap, the class names) and builds fresh step tables: the who scenario plans its
@@ -68,11 +69,12 @@ function Host.World()
     return s and s.bwWorld or nil
 end
 
---- A fresh world: nobody in sight, alone, outside, in the first zone, with `people`.
+--- A fresh world: nobody in sight, alone, outside, in a town that is no capital (where a target and a group are not
+--- recorded by default, `capture.cities`), with `people`.
 --- @param people table[]
 --- @return table
 function Host.NewWorld(people)
-    local z = TD.ZONES[1]
+    local z = TD.ZONES[3]
     return { people = people or {}, units = {}, group = {}, gear = {}, zone = z[1], subzone = z[2],
         instance = nil, difficulty = nil, ahead = 0, reply = { rows = {}, total = 0 }, lastQuery = nil }
 end
@@ -118,6 +120,14 @@ function P.UnitLevel(_, unit)
     local w = Host.World()
     local u = w and w.units[unit]
     return u and u.level or nil
+end
+
+-- Your own side is the live one; anyone else's is the world's, never the real target's.
+function P.UnitFaction(live, unit)
+    if unit == "player" then return live(unit) end
+    local w = Host.World()
+    local u = w and w.units[unit]
+    return u and u.faction or nil
 end
 
 function P.UnitLoading() return false end
@@ -365,11 +375,14 @@ function P.StartComparison(_, unit)
     return true
 end
 
--- "4,812g 73s 12c" is the text of an amount, the bare number any other's.
+-- "4,812g 73s 12c" is the text of an amount, the bare number any other's. With another statistic's figure added where the
+-- client adds one (the config's `adds`), as its real answer has it.
 function P.ComparisonStatistic(_, id)
     local w = Host.World()
-    local n = w and w.compared and w.compared.statistics and w.compared.statistics[id]
+    local all = w and w.compared and w.compared.statistics or {}
+    local n = all[id]
     if not n or n < 1 then return "--" end
+    n = n + (all[(NS.Statistics.Config().adds or {})[id]] or 0)
     for _, row in ipairs(NS.Statistics.Config().rows) do
         if row.id == id and row.money then
             return ("%dg %ds %dc"):format(math.floor(n / 10000), math.floor(n / 100) % 100, n % 100)
@@ -540,8 +553,14 @@ function OPS.nameplates(step, w)
     end)
 end
 
+local NAMESAKE = "Player-0-0000FFFF"   -- a GUID of nobody else in the sample world
+
+-- With `step.otherside` the person is of the faction you are not; with `step.namesake` it is another character of
+-- the same name.
 function OPS.unit(step, w)
-    w.units[step.unit] = unitOf(w.people[step.person])
+    local side = step.otherside and (NS.Compat.UnitFaction("player") == "Horde" and "Alliance" or "Horde") or nil
+    w.units[step.unit] = unitOf(w.people[step.person], { faction = side, guid = step.namesake and NAMESAKE or nil })
+    w.gear[step.unit] = nil   -- the gear of whoever the unit was before
     return counted(function() NS.Sim:Fire(step.event) end)
 end
 
@@ -573,8 +592,8 @@ function OPS.boss()
     return L["Won"]
 end
 
--- Give the unit of `step` gear, so it can be inspected; the last `step.late` items have not loaded, and with `step.quiet`
--- the statistics never come. Answers how many items, or nil with nobody there.
+-- Give the unit of `step` gear, so it can be inspected; the last `step.late` items have not loaded, with `step.quiet`
+-- the statistics never come, and with `step.uncounted` they come with no figure. Answers how many items, or nil with nobody there.
 local function dress(step, w)
     local unit = step.unit
     local u = w.units[unit]
@@ -590,7 +609,8 @@ local function dress(step, w)
     local p = w.people[step.person]
     local more = TD.Figures(p)
     w.gear[unit] = { guid = u.guid, items = items, ilvl = (TD.ILVL[NS.SAMPLE_CLIENT] or TD.ILVL.retail) + worn,
-        spec = p.specID, trees = more.trees, unspent = more.unspent, pvp = more.pvp, statistics = TD.Statistics(p),
+        spec = p.specID, trees = more.trees, unspent = more.unspent, pvp = more.pvp,
+        statistics = step.uncounted and {} or TD.Statistics(p),
         late = late, quiet = step.quiet, far = step.far }
     return worn
 end
@@ -765,7 +785,7 @@ SC.defs.world = {
                 { unit = "mouseover", person = 22, event = "UPDATE_MOUSEOVER_UNIT" }),
             step("invite", L["You invite that player"], L["The invite goes on their card. Nobody is really asked."], { person = 22 }),
             step("nameplates", L["A player levels up"],
-                L["A new level breaks the cooldown, so the sighting is kept and History marks the level-up."],
+                L["A new level breaks the cooldown, so the sighting is kept and the Search tab marks the level-up."],
                 { people = { 7 }, levelUp = true }), -- under the cap (TestData puts every third one at it)
             step("nameplates", L["They join another guild"],
                 L["Their card and the Guilds tab say which guild they left and which they joined."],
@@ -838,7 +858,7 @@ SC.defs.scan = {
     label = L["A card before and after a scan"],
     people = function() return TD.People(Host.WORLD_CROWD) end,
     timeline = function()
-        local someone, new = 21, TD.FRESH
+        local someone, new, foe = 21, TD.FRESH, 23
         return {
             step("unit", L["Target a player"], L["The target is recorded as well."],
                 { unit = "target", person = someone, event = "PLAYER_TARGET_CHANGED" }),
@@ -854,7 +874,14 @@ SC.defs.scan = {
             step("card", L["Open their card"], L["Not scanned yet either."], { person = new }),
             step("inspect", L["An inspect reads all there is"],
                 L["No bar is left. The blocks say that there is nothing in them, not that they were not read."],
-                { unit = "target", person = new, slots = 2 }),
+                { unit = "target", person = new, slots = 2, uncounted = true }),
+            step("unit", L["Somebody else has the first name now"],
+                L["Another character with the name of the first player you targeted. The game tells them apart."],
+                { unit = "target", person = someone, namesake = true, event = "PLAYER_TARGET_CHANGED" }),
+            step("card", L["Open their card"], L["Nothing the first one wore is on it: not scanned yet."], { person = someone }),
+            step("unit", L["Target a player of the other faction"], L["They are left out of your history."],
+                { unit = "target", person = foe, otherside = true, event = "PLAYER_TARGET_CHANGED" }),
+            step("card", L["Open their card"], L["The bar says that players of the other faction cannot be inspected."], { person = foe }),
         }
     end,
 }

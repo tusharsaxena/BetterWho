@@ -25,7 +25,8 @@ end
 local function fresh(fn)
     return function()
         local before = Store.Attach({})
-        local realNow, realGroupsNow = CD.now, NS.Groups.now
+        local realNow, realGroupsNow, clock = CD.now, NS.Groups.now, M.time
+        M.time = function(t) if t then return os.time(t) end return NOW end
         CD.now = function() return NOW end
         NS.Groups.now = function() return NOW end
         NS.db.profile.popup = nil
@@ -34,7 +35,7 @@ local function fresh(fn)
         NS.Window.Hide()
         NS.MainWindow.ClearCard()
         NS.db.profile.popup = nil
-        CD.now, NS.Groups.now = realNow, realGroupsNow
+        CD.now, NS.Groups.now, M.time = realNow, realGroupsNow, clock
         Store.Attach(before)
         if not ok then error(err, 0) end
     end
@@ -151,7 +152,7 @@ test("popup_updates_on_message: the shown popup repaints on its person's PERSON_
     assertEqual(Popup.__paints, before, "a closed popup is not painted")
 end))
 
-test("popup_note: the note is typed in the popup, saved as the card saves it, and never painted over", fresh(function()
+test("popup_note: the note is typed in the popup, saved by Enter alone, and never painted over", fresh(function()
     local key = seeDaegun()
     Popup.Show(key)
     local box = Popup.Frame().note.box
@@ -168,20 +169,22 @@ test("popup_note: the note is typed in the popup, saved as the card saves it, an
     box:SetText("no")
     box:GetScript("OnEscapePressed")(box)
     assertEqual(box:GetText(), "half a thought", "Escape puts it back")
-    -- a draft belongs to the person it was typed for, through a second look and a close
+    -- a draft belongs to the person it was typed for, through a second look and a close, and is never saved by them
     box:SetFocus()
     box:SetText("kept")
     local other = Store.Key("Nobody", "Argent Dawn")
     Popup.Show(other)
-    assertEqual(Store.Person(key).note, "kept")
+    assertEqual(Store.Person(key).note, "half a thought")
     assertEqual(box:GetText(), "")
     assertEqual(Store.Person(other), nil)
     box:SetFocus()
     box:SetText("typed, then closed")
     Popup.Hide()
-    assertEqual(Store.Person(other).note, "typed, then closed")
+    -- red under: a close that stores what was not finished
+    assertEqual(Store.Person(other), nil)
     -- the interface hidden and shown again (Alt-Z) hides the popup under it with no new opening
     Popup.Show(key)
+    assertEqual(box:GetText(), "kept")
     Popup.Frame():__fire("OnHide")
     box:SetFocus()
     box:SetText("after Alt-Z")
@@ -283,11 +286,11 @@ test("popup_inspects: opening it asks for an inspect of a unit the client can in
     if not ok then error(err, 0) end
 end))
 
-test("popup_open_in_main: Open in History shows the player in the main window and closes the card", fresh(function()
+test("popup_open_in_main: Open in Search shows the player in the main window and closes the card", fresh(function()
     local key = seeDaegun()
     assertTrue(Popup.Show(key))
     local open = Popup.Frame().actions.buttons.open
-    assertEqual(open.text:GetText(), "Open in History")
+    assertEqual(open.text:GetText(), "Open in Search")
     click(open)
     assertTrue(NS.Window.IsShown(), "the main window opened")
     assertEqual(NS.MainWindow.CardKey(), key, "on the person's card")
@@ -387,7 +390,31 @@ test("popup_reset_position: Master controls' Reset position puts an open popup b
     assertTrue(at[5] > 0, "half its height above the center")
 end))
 
-test("popup_open_full: Open in History shows the card over a folded window and an open search builder", fresh(function()
+test("popup_live_display: Master scale and opacity reach an open popup at once, which stays where it was dropped", fresh(function()
+    local key = seeDaegun()
+    Popup.Show(key)
+    local f = Popup.Frame()
+    dropAt(300, 700)
+    local undo = dofile("tests/live_frame.lua")(f)
+    local ok, err = pcall(function()
+        NS.SetByPath("scale", 0.5)
+        local at = { f:GetPoint(1) }
+        -- red under: a popup that keeps its old size until it is opened again
+        assertEqual(f:GetScale(), 0.5)
+        -- red under: the same offsets in another scale, which moves it across the screen
+        assertEqual(at[1] .. " " .. at[4] .. " " .. at[5], "TOPLEFT 600 1400")
+        NS.SetByPath("alpha", 0.6)
+        assertEqual(f:GetAlpha(), 0.6)
+        NS.SetByPath("scale", 1)
+        assertEqual(f:GetScale(), 1)
+    end)
+    NS.SetByPath("scale", 1)
+    NS.SetByPath("alpha", 1)
+    undo()
+    if not ok then error(err, 0) end
+end))
+
+test("popup_open_full: Open in Search shows the card over a folded window and an open search builder", fresh(function()
     local key = seeDaegun()
     local function open()
         Popup.Show(key)

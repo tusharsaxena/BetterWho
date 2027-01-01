@@ -76,7 +76,7 @@ test("testsim_sample_world: test mode shows sample people, sightings, groups, ge
         if ok and lines.ups then ups = ups + 1 end
     end
     assertTrue(ups >= 1, "a sample search shows a level-up")
-    assertTrue(#NS.WhoRunner.Results() > 0, "the Search tab has a sample search")
+    assertTrue(#NS.WhoRunner.Results() > 0, "the Who tab has a sample search")
     assertTrue(#NS.Saved.Recent() >= 2, "recent searches")
     assertEqual(Store.Person(REAL()), nil, "the real person is out of view")
 end))
@@ -349,7 +349,7 @@ test("testsim_interactions: one person's groups and contacts fill more than the 
     local people = TD.People()
     local key = Store.Key(TD.Who(people[TD.REGULAR]).name, TD.Who(people[TD.REGULAR]).realm)
     local all = NS.CardData.Interactions(key)
-    assertEqual(all.groups, 5)
+    assertEqual(all.groups, 6)
     assertTrue(#all.rows > 20, "rows: " .. #all.rows)
     local got, none = {}, 0
     for _, r in ipairs(all.rows) do
@@ -575,6 +575,21 @@ test("testsim_heatmap: the sample week has quiet and busy hours, every sighting 
     assertTrue(n >= 4 and shades[0] and shades[NS.Charts.K.HEAT_STEPS], "the cells take several shades: " .. n)
 end))
 
+test("testsim_long_ago: some sample players were last seen more than 30 days ago, inside the days a sighting is kept", fresh(function()
+    -- red under: every sample sighting inside the last 30 days, so no date filter but the short ones leaves anyone out
+    NS.ToggleTestMode()
+    local now, days, away = (M.time or os.time)(), NS.defaults.global.retention.sightingsDays, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local newest, oldest
+        for s in Store.Sightings(key) do
+            newest, oldest = math.max(newest or s.t, s.t), math.min(oldest or s.t, s.t)
+        end
+        if newest and newest < now - 30 * 86400 then away = away + 1 end
+        assertTrue(not oldest or oldest > now - days * 86400, key .. ": older than a sighting is kept")
+    end
+    assertTrue(away >= 3, "people not seen for a month: " .. away)
+end))
+
 test("testsim_not_complete: the sample search shows a part that got no answer", fresh(function()
     NS.ToggleTestMode()
     local st = NS.WhoRunner.State()
@@ -678,23 +693,25 @@ for _, row in ipairs(ENDS) do
     end))
 end
 
-test("testsim_draft_kept: a real player's note being typed is saved before the sample world covers it", fresh(function(real)
+test("testsim_draft_kept: a real player's note being typed waits under the sample world, unsaved", fresh(function(real)
     NS.Popup.Show(REAL())
     draft(popupNote(), "a real draft")
     NS.ToggleTestMode()
-    -- red under: an Enter that leaves the draft to be saved into the scratch root
-    assertEqual(real.people[REAL()].note, "a real draft")
+    assertEqual(real.people[REAL()].note, nil)
+    -- red under: a draft kept by the key alone, which another history has too
+    assertEqual(popupNote():GetText(), "")
     assertEqual(TD.Root().people[REAL()], nil)
     -- what is typed now is test mode's; the popup is a real player's, so it stays
     draft(popupNote(), "in test mode")
-    NS.CardView.SettleDrafts()
+    popupNote():__fire("OnEnterPressed")
     -- red under: a refusal that takes everyone in the scratch root for a sample
     assertFalse(TD.Refused(REAL()), "a note does not make a real player a sample")
     NS.ToggleTestMode()
     assertTrue(NS.Popup.IsShown(), "a real player's popup stays open")
-    assertEqual(popupNote():GetText(), "a real draft", "and reads the real note again")
+    assertEqual(popupNote():GetText(), "a real draft", "and has the real draft again")
+    assertEqual(real.people[REAL()].note, nil)
     NS.Popup.Hide()
-    assertEqual(real.people[REAL()].note, "a real draft")
+    NS.CardView.DropDrafts(REAL())
 end))
 
 -- ── the strip on the windows of their own ───────────────────────────────────────────────────────
@@ -806,9 +823,56 @@ test("testsim_ratings: sample people show every state of the stars, and a group 
         for _, tag in ipairs(Store.Person(key).tags or {}) do if tag.auto then auto = auto + 1 end end
     end
     assertTrue(by[1] ~= nil and by[4] ~= nil and by[5] ~= nil and unrated > 0)
-    assertEqual(auto, 4)
+    assertEqual(auto, TD.RAID_LAST - 1)
     -- red under: a sample rating written to the real history
     for _, p in pairs(real.people) do assertTrue(p.rating == nil and p.tags == nil) end
+end))
+
+test("testsim_party_full: the sample party summary lists more people than it shows, and one with more tags than a line holds", fresh(function()
+    NS.ToggleTestMode()
+    local PS = NS.PartySummary
+    PS.Reopen()
+    local f = PS.Frame()
+    -- red under: a sample group that fits, so neither the bar nor the footer's count of the rest is ever seen
+    assertEqual(f.footer.left:GetText(), "4 of 9 shown, scroll for more")
+    assertTrue(f.list.bar:IsShown())
+    local at
+    for i, m in ipairs(TD.PartyRun().members) do
+        local p = Store.Person(m.key)
+        assertTrue(hasGroups(p), i .. ": the group is on their card too")
+        if #(p.tags or {}) >= 5 then at = m.key end
+    end
+    assertTrue(at ~= nil, "someone with many tags")
+    f.list.frame:__setGeom(754, 266)   -- four rows of 62 and their gaps
+    f.list:Resize()
+    local row
+    for i, key in ipairs(PS.Keys()) do
+        if key == at then
+            f.list:SetOffset(math.min(i - 1, 5))
+            row = f.list:RowFor(i)
+        end
+    end
+    row.tags.chips[1].text.GetStringWidth = function(fs) return 5 * #fs:GetText() end   -- letters as narrow as they come
+    NS.bus:SendMessage(NS.MSG.PERSON_UPDATED, at)
+    local last
+    for _, c in ipairs(row.tags.chips) do if c:IsShown() then last = c end end
+    -- red under: tags that all fit, so the "+N" is never seen
+    assertTrue(tostring(last.text:GetText()):find("^%+%d$") ~= nil, tostring(last.text:GetText()))
+    PS.Hide()
+end))
+
+test("testsim_words: the sample tags have every tone, and one note is longer than its box", fresh(function()
+    NS.ToggleTestMode()
+    local tones, longest = {}, 0
+    for _, key in ipairs(keysOf(TD.Root())) do
+        local p = Store.Person(key)
+        for _, t in ipairs(NS.CardData.OwnTags(p)) do tones[t.tone] = true end
+        longest = math.max(longest, #(p.note or ""))
+    end
+    -- red under: no tag in the Bad color, or notes of a few words alone
+    for _, tone in ipairs(NS.CardData.TONES) do assertTrue(tones[tone], "a tag that is " .. tone) end
+    assertTrue(tones.info, "a role's tag")
+    assertTrue(longest > 120 and longest <= 200, "a long note the box can take: " .. longest)
 end))
 
 test("testsim_kept: a sample person is marked Always keep and has more reasons than one, and one is not kept", fresh(function(real)

@@ -1,0 +1,1 @@
+{"label":"offline","scenarios":[{"scenario":"windowRenderOff","iters":1000,"msPerIter":0.019181,"apiPerIter":0.0,"bytesPerIter":480.0},{"scenario":"windowRenderOn","iters":1000,"msPerIter":0.014817,"apiPerIter":0.0,"bytesPerIter":480.9},{"scenario":"settingsRead","iters":10000,"msPerIter":0.000431,"apiPerIter":0.0,"bytesPerIter":0.0}]}

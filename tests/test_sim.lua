@@ -365,6 +365,19 @@ test("testsim_inspect: the tank's inspect brings talents, PvP figures and statis
     assertEqual(NS.InspectStats.Counters().queued, 0)
 end))
 
+test("testsim_first_aid: the simulated client adds the Alchemy to First Aid, as WoW Forever does", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
+    local w = NS.SimHost.World()
+    w.compared = { statistics = { [281] = 150, [1527] = 300, [1524] = 300 } }
+    -- red under: samples the real read would take the Alchemy out of for nothing
+    assertEqual(NS.Compat.ComparisonStatistic(281), "450")
+    assertEqual(NS.Compat.ComparisonStatistic(1527), "300")
+    assertEqual(NS.Compat.ComparisonStatistic(1524), "300")
+    w.compared.statistics[1527] = nil
+    assertEqual(NS.Compat.ComparisonStatistic(281), "150")
+    w.compared = nil
+end))
+
 test("testsim_scan: a card says not scanned yet, then what is missing, then nothing, and a new character's says it is empty", session(function()
     assertTrue(NS.Sim:Start({ scenario = "scan" }), "started")
     local realNow, clock = NS.Inspect.now, 1000
@@ -396,8 +409,79 @@ test("testsim_scan: a card says not scanned yet, then what is missing, then noth
     assertFalse(bar():IsShown())
     NS.Inspect.now = realNow
     local s = NS.Popup.Frame().sections
+    -- red under: a new character whose statistics count something, so no block says that nothing is counted
     for id, words in pairs({ talents = "No talent points spent", professions = "No professions learned", pve = "No boss kills",
-        pvp = "No PvP yet" }) do assertEqual(s[id].none:GetText(), words) end
+        pvp = "No PvP yet", statistics = "Nothing counted yet" }) do assertEqual(s[id].none:GetText(), words) end
+end))
+
+test("testsim_start_zone: a session starts outside the capitals, so a target and a group are recorded as their steps say", session(function()
+    -- red under: a world that starts in a capital city, where neither is recorded by default
+    for name, step in pairs({ scan = 1, group = 2, party = 1 }) do
+        assertTrue(NS.Sim:Start({ scenario = name }), name)
+        local people = NS.SimHost.World().people
+        for _ = 1, step do
+            NS.Sim:Step()
+            for _ = 1, 4 do M.__fireTimers() end
+        end
+        local who = NS.TestData.Who(people[name == "scan" and 21 or 2])
+        assertTrue(Store.Sightings(Store.Key(who.name, who.realm))() ~= nil, name .. ": a sighting")
+        NS.Sim:Stop()
+    end
+end))
+
+test("testsim_scan_namesake: another character of a name you know has nothing of the first one's on their card", session(function()
+    -- red under: a scenario in which no name passes to somebody else, or one who can be inspected in the first one's gear
+    assertTrue(NS.Sim:Start({ scenario = "scan" }), "started")
+    local realNow, clock = NS.Inspect.now, 1000
+    NS.Inspect.now = function() return clock end
+    local ok, err = pcall(function()
+        local who = NS.TestData.Who(NS.SimHost.World().people[21])
+        local key, first, second = Store.Key(who.name, who.realm), nil, nil
+        while true do
+            local s = NS.Sim:Step()
+            if not s then break end
+            for _ = 1, 30 do
+                clock = clock + 1
+                table.sort(M.__timers, function(a, b) return (a.delay or 0) < (b.delay or 0) end)
+                M.__fireTimers()
+            end
+            if s.op == "rescan" then first = NS.CardData.Build(key) end
+            if first and s.op == "card" and NS.Popup.Key() == key then
+                second = NS.CardData.Build(key)
+                assertEqual(NS.Popup.Frame().scan.title:GetText(), "Not scanned yet")
+                assertFalse(NS.Popup.Frame().scan.button:IsShown())
+            end
+        end
+        assertTrue(first and second, "both have a card")
+        for _, id in ipairs({ "gear", "talents", "statistics" }) do
+            assertTrue(NS.CardData.Section(first, id) ~= nil, "the first one has " .. id)
+            assertEqual(NS.CardData.Section(second, id), nil, "and the second has no " .. id)
+        end
+        assertTrue(Store.Person(key).former ~= nil, "the store knows that the name passed on")
+    end)
+    NS.Inspect.now = realNow
+    if not ok then error(err, 0) end
+end))
+
+test("testsim_scan_otherside: a player of the other faction is left out, and their card's bar says why, whatever is targeted for real", session(function()
+    -- red under: no such step, or a session that asks the client about the side of the real target
+    M.__context.faction = "Alliance"
+    local ok, err = pcall(function()
+        assertTrue(NS.Sim:Start({ scenario = "scan" }), "started")
+        local w = NS.SimHost.World()
+        while NS.Sim:Step() do M.__fireTimers() end
+        local u = w.units.target
+        assertEqual(u.faction, "Horde")
+        assertEqual(NS.Compat.UnitFaction("target"), "Horde")
+        assertEqual(NS.Compat.UnitFaction("player"), "Alliance", "you are who you are")
+        assertEqual(NS.Compat.UnitFaction("focus"), nil, "a unit the world does not hold")
+        assertEqual(Store.Person(Store.Key(u.name, u.realm)), nil, "not in the history")
+        local bar = NS.Popup.Frame().scan
+        assertTrue(bar:IsShown() and not bar.button:IsShown())
+        assertTrue(bar.text:GetText():find("Players of the other faction cannot be inspected.", 1, true) ~= nil, bar.text:GetText())
+    end)
+    M.__context.faction = nil
+    if not ok then error(err, 0) end
 end))
 
 test("testsim_tooltip: the lines of an inspected player can be seen in the dungeon run, and Shift fills the sample again", session(function()
@@ -537,14 +621,16 @@ test("testsim_draft: a note being typed as a session starts or stops never cross
         assertFalse(NS.Popup.IsShown(), "the simulated player's popup closed")
         NS.Popup.Hide()
         assertEqual(Store.Person(key), nil)
-        assertEqual(Store.Person(real).note, "a real draft")
+        assertEqual(Store.Person(real).note, nil)
+        NS.Popup.Show(real)
+        assertEqual(NS.Popup.Frame().note.box:GetText(), "a real draft", "theirs again")
     end)
     NS.Popup.Hide()
-    Store.SetNote(real, nil)
+    NS.CardView.DropDrafts(real)
     if not ok then error(err, 0) end
 end))
 
-test("testsim_window: the open Search tab changes world with the session, and nothing picked crosses over", session(function()
+test("testsim_window: the open Who tab changes world with the session, and nothing picked crosses over", session(function()
     local S, ST = NS.Saved, NS.SearchTab
     local real = S.Create("Real", "n-Pom")
     NS.MainWindow.Open("search")

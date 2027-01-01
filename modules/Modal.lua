@@ -252,6 +252,18 @@ end
 --- Close the open window, if any.
 function Modal.Close() if current then current.Close() end end
 
+--- *Master scale* and *Master opacity* on the open window at once. It keeps its place on the screen: the offsets it hangs
+--- by count in its own scale.
+function Modal.ApplySettings()
+    if not current then return end
+    local f, scale = current.frame, scaleFor(current.spec.width, current.height)
+    local was = f:GetScale()
+    local point, on, onPoint, x, y = f:GetPoint(1)
+    f:SetScale(scale)
+    if type(was) == "number" and type(x) == "number" and type(y) == "number" then f:SetPoint(point, on, onPoint, x * was / scale, y * was / scale) end
+    NS.ApplyOpacity(f)
+end
+
 --- `owner` closed or folded: the window opened from its card goes with it (see ITS OWNER).
 --- @param owner table NS.Window or NS.Popup
 function Modal.OwnerGone(owner)

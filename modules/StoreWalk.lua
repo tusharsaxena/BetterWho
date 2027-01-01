@@ -46,7 +46,7 @@ end
 --- `walker.Process(budgetMs, fn)` is a step whose chunk `fn(chunk)` then works through, the two
 --- together inside `budgetMs`: the walk gets the share of the budget the last step's walk took of
 --- the whole (WALK_SHARE at first), so a caller's own work on the chunk no longer doubles the step
---- (BW-PERF: History's gather and Insights' tally ran 10 to 70 ms steps at 150,000 sightings). A nil
+--- (BW-PERF: the Search tab's gather and Insights' tally ran 10 to 70 ms steps at 150,000 sightings). A nil
 --- budget walks to the end and hands `fn` everything. Answers the chunk and whether the walk is done.
 ---
 --- With `reuse`, every step answers the same chunk table and the same row tables, refilled: the
@@ -181,7 +181,7 @@ local function statsStep(w, budgetMs)
     return w.done
 end
 
---- Counts and an estimate of the store's size in bytes, in steps (the History and Insights tabs'
+--- Counts and an estimate of the store's size in bytes, in steps (the Search and Insights tabs'
 --- footers): `walker.Step(budgetMs)` sizes the next people, sighting lists or intern entries and
 --- answers whether it is done; `walker.Result()` answers { people, sightings, bytes } once done. A
 --- step stops at CHUNK_PEOPLE people or lists, or STATS_ENTRIES intern entries, or `budgetMs`; a nil

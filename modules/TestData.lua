@@ -2,23 +2,25 @@ local _, NS = ...
 -- modules/TestData.lua — NS.TestData, test mode's sample world (preview-mode; BW-TESTSIM): sample
 -- people with their sightings, level-ups and guild moves, groups and contacts with you,
 -- gear from an inspect, ratings, notes and tags, a recruit already contacted, guilds, saved searches with what
--- changed since their last run and recent searches, and a sample /who search on the Search tab.
+-- changed since their last run and recent searches, and a sample /who search on the Who tab.
 --
 -- WHAT IT SHOWS OFF. More guilds and zones than one menu lists, so the Guild and Zone filters open by
 -- letter; a guild and a player with names as long as the game allows; a week with quiet and busy hours,
--- so the Insights heatmap shades; gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
+-- so the Insights heatmap shades; a few people last seen more than 30 days ago (TD.AWAY), whom the date filters leave out;
+-- gear with an empty slot, a slot not loaded yet (TD.PENDING) and one
 -- inspect from before slots were kept (TD.OLD_INSPECT); titles before and after a name, one too long for
 -- the header, guild ranks, the talent split and PvP figures this client gives and on Retail a Mythic+
 -- rating, statistics and boss kills; the bar that says what a scan did not read: one person of whom only the gear was
 -- read (TD.PLAIN), one a rescan is offered for (TD.PENDING), one never inspected (TD.UNSEEN), and one read in full who
 -- has next to nothing to show (TD.FRESH); every talent's
 -- rank for the classes NS.SampleTalents knows, one of them inspected before ranks were kept (TD.SPLIT_ONLY);
--- one person with more groups and contacts than the interactions window shows at once, of every kind (TD.REGULAR);
+-- one person with more groups and contacts than the interactions window shows at once, of every kind, more tags than a row
+-- of the party summary holds, in every tone, and a long note (TD.REGULAR);
 -- item levels in every rank, sample enchants on some, and a place you are said to be in (TD.HERE), so the cards show what
 -- NS.PersonFacts knows, with one at the cap nobody inspected (TD.UNSEEN);
 -- one known by a whisper alone (TD.Whisperer), next to last in the sample search; players rated
 -- five, four and one star among many not rated, one of them marked Always keep (TD.KEPT), so the lock on their card has
--- more than one reason, the last group with the role tags Better Who adds; and a stranger (TD.Stranger), the last row of the
+-- more than one reason, the last group, larger than the party summary shows at once, with the role tags Better Who adds; and a stranger (TD.Stranger), the last row of the
 -- sample search, whom the store has never seen, so their card is the short one.
 --
 -- THE SAME RENDER PATH. Nothing here draws. TestData.Build writes the sample world into a scratch
@@ -31,8 +33,8 @@ local _, NS = ...
 -- NOTHING REAL IS TOUCHED. A note, a tag, Forget or a saved search made in test mode lands in the
 -- scratch root and goes with it. What Better Who sees while test mode is on still lands in the real
 -- history: the capture engine writes past the overlay (modules/Store.lua, THE OVERLAY). Test mode is
--- session-only, so nothing here is ever written to SavedVariables. A note being typed as the mode turns
--- on or off is saved first, into the history it was typed over (NS.CardView.SettleDrafts), and a card
+-- session-only, so nothing here is ever written to SavedVariables. A note not saved as the mode turns
+-- on or off stays with the history it was typed over (NS.CardView.LeaveWorld, modules/Drafts.lua), and a card
 -- left on a sample person closes with the sample world (NS.Card.CloseSamples).
 --
 -- THE PEOPLE are LibKa0s-Sim-1.0's (preview-mode, *Sample characters*, rule 6): the five
@@ -71,6 +73,7 @@ TD.FRESH = 35          -- a low-level person read in full: no talent point, no p
 TD.FRESH_FIGURES = { [98] = 21, [1197] = 164 }   -- all their statistics: the quests and the kills
 TD.SPLIT_ONLY = 2      -- a person whose talent split is known and no talent of it; their statistics are older, from before the window's own sections
 TD.KEPT = 2            -- the person marked Always keep, who was in groups too
+TD.AWAY = { [26] = 40, [32] = 65, [38] = 50 }   -- { [person] = days }, how much longer ago than the others these were seen
 TD.REGULAR = 3         -- the person with the most groups and contacts
 
 -- The guilds (rule 1: obviously fictional, Sample or Mock). "" is a known "no guild".
@@ -108,7 +111,9 @@ TD.OTHER_DUNGEON = "Stratholme"
 -- The place test mode says you are in while you are in none, so the cards' line about its bosses shows: { name, map, kind }.
 TD.HERE = { retail = { "March on Quel'Danas", 2913, "raid" }, forever = { "Blackrock Spire", 229, "dungeon" } }
 TD.DIFFICULTY = "Normal"
-TD.PARTY_SECS = 72 * 60   -- how long the party summary's sample group was together
+TD.RAID = "Barrow Deeps"  -- WoW Forever's 10-player raid (defaults/Statistics.lua), where the party summary's sample group was
+TD.RAID_LAST = 10         -- its members: person 2 to this one
+TD.PARTY_SECS = 72 * 60   -- how long they were together
 
 -- The hours (local) people are seen at: mostly evenings, a few by day, none in the small hours.
 TD.HOURS = { 20, 21, 20, 19, 13, 20, 21, 22, 18, 20, 9, 19, 21, 16, 20, 23, 12, 21, 19 }
@@ -450,15 +455,15 @@ local function placeOf(p, j)
     return TD.ZONES[(p.i * 3 + j) % #TD.ZONES + 1]
 end
 
--- One person's sightings, oldest first: up to six over the last 30 days, a level-up on every fourth
+-- One person's sightings, oldest first: up to six over the last 30 days (longer ago for TD.AWAY's), a level-up on every fourth
 -- person, a guild left on every seventh (the recruiting view's "left N d ago").
 local function sightings(Store, p, now, seers, dates)
-    local n = 1 + p.i % 6
+    local n, away = 1 + p.i % 6, TD.AWAY[p.i] or 0
     for j = n, 1, -1 do
         local zone = placeOf(p, j)
         local s = who(p, {
             zone = zone[1], subzone = zone[2], source = SOURCES[(p.i + j) % #SOURCES + 1],
-            t = seenAt(now, (j - 1) * 4 + 1 + p.i % 4, p.i * 7 + j * 5, dates),
+            t = seenAt(now, away + (j - 1) * 4 + 1 + p.i % 4, p.i * 7 + j * 5, dates),
             by = (p.i + j) % 5 == 0 and seers.alt or seers.you,
         })
         if j > 1 and p.i % 4 == 0 and p.level > 1 then s.level = p.level - 1 end
@@ -480,7 +485,9 @@ local RUNS = {
     { days = 9, members = { 2, 3, 4, 5, 6, 7 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON } },
     { days = 5, members = { 3, 4 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON, sub = TD.DUNGEON_SUB } },
     { days = 2, members = { 2, 3, 4, 5 }, place = { zone = TD.ZONES[1][1], instance = TD.DUNGEON, sub = TD.DUNGEON_SUB } },
+    { days = TD.PARTY_SECS / DAY, secs = TD.PARTY_SECS, members = {}, place = { zone = TD.RAID, instance = TD.RAID } },   -- TD.PartyRun's
 }
+for i = 2, TD.RAID_LAST do table.insert(RUNS[#RUNS].members, i) end
 
 local function groups(Store, people, now)
     for _, run in ipairs(RUNS) do
@@ -490,7 +497,7 @@ local function groups(Store, people, now)
             for k, v in pairs(run.place) do place[k] = v end
             local key = Store.OpenGroup(who(people[i]), at, place)
             if key then
-                Store.CloseGroup(key, at + 2400)
+                Store.CloseGroup(key, at + (run.secs or 2400))
             end
         end
     end
@@ -582,9 +589,14 @@ local function notes(Store, people, now)
     Store.SetRating(key(healer), 4)
     Store.SetRating(key(people[3]), 1)
     Store.AddTag(key(healer), L["Great healer"], "good")
-    Store.AddTag(key(people[3]), L["Stood in fire"], "caution")
+    local regular = key(people[TD.REGULAR])
+    Store.AddTag(regular, L["Stood in fire"], "caution")
+    Store.AddTag(regular, L["Rolled on everything"], "bad")
+    Store.AddTag(regular, L["Pulls before the tank"], "caution")
+    Store.AddTag(regular, L["Always online"], "good")
+    Store.SetNote(regular, L["Good damage and always up for one more run, but pulls before the tank is ready and rolls on everything that drops. Ask about loot before you start."])
     Store.SetKept(key(people[TD.KEPT]), true)
-    for i = 2, 5 do Store.AddRoleTag(key(people[i]), people[i].role) end   -- the last group's
+    for i = 2, TD.RAID_LAST do Store.AddRoleTag(key(people[i]), people[i].role) end   -- the last group's
     if recruit then
         Store.SetNote(key(recruit), L["Asked about joining. Whispered back."])
         Store.MarkContacted(key(recruit), now - DAY * 3)
@@ -746,24 +758,24 @@ function TD.Place()
     return at[3], at[2], at[1]
 end
 
---- The sample group the party summary shows in test mode (NS.PartyRun.Last's shape): the four of the last
---- dungeon, just done. Nil without the sample world.
+--- The sample group the party summary shows in test mode (NS.PartyRun.Last's shape): the nine of the raid
+--- just done, more than it has rows for. Nil without the sample world.
 --- @return table|nil
 function TD.PartyRun()
     if not shown then return nil end
     local now, members = NS.PartyRun.now(), {}
     local start = now - TD.PARTY_SECS
-    for i = 2, 5 do
+    for i = 2, TD.RAID_LAST do
         local w = who(TD.__people[i])
         members[#members + 1] = { key = NS.Store.Key(w.name, w.realm), joined = start, role = TD.__people[i].role }
     end
-    return { start = start, stop = now, kind = "dungeon", place = TD.DUNGEON, members = members }
+    return { start = start, stop = now, kind = "raid", place = TD.RAID, members = members }
 end
 
 --- Lay the sample world over the store and the sample search over the runner (test mode turning on).
 function TD.Enter()
     if shown then return end
-    NS.CardView.SettleDrafts()
+    NS.CardView.LeaveWorld()
     local root, people = TD.Build(time())
     shown, sampleKeys = root, {}
     for key in pairs(root.people) do sampleKeys[key] = true end
@@ -779,7 +791,7 @@ end
 --- stand-down). The window reads the real history again.
 function TD.Exit()
     if not shown then return end
-    NS.CardView.SettleDrafts()
+    NS.CardView.LeaveWorld(true)
     shown = nil
     NS.Store.Overlay(overlaid)
     overlaid = nil

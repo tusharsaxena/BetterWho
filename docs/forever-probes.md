@@ -358,5 +358,5 @@ login* on, `/reload`, and click the chat line's **[Run]**. Assumed: the chat sho
 clickable link of the `addon:BetterWho:saved:<id>` type, a click reaches `SetItemRef` (whose post-hook,
 `modules/Hooks.lua`'s, hands it to `NS.Saved.OnItemRef`) with no error from Blizzard's own link handler,
 and the click counts as the hardware event the `/who` needs (P-WHO1), so the search's first query is sent
-and the window opens on the Search tab. A client that does not show or route the link leaves a line with
+and the window opens on the Who tab. A client that does not show or route the link leaves a line with
 no working link, never an error and never a `/who` sent by itself (`modules/Saved.lua`). Result: 2026-12-25, Forever 16001: passed (owner ruling), behaves as the code assumes.

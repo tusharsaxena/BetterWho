@@ -27,7 +27,8 @@
 
 - A list's row takes `NS.UI.ListRow` for its stripe, hover and picked look.
 - Make it with `NS.UI.Button` or `NS.UI.Checkbox` (`core/UI.lua`), with its `tip` in the options. The
-  surface's next step takes `primary = true`; Continue and Stop take `tone`.
+  surface's next step takes `primary = true`; Continue and Stop take `tone`. An arrow beside the words is
+  `mark`, an icon's name, never a typed character.
 - Anything else a player can hover (a box, a header, a row) takes `NS.Tip.Attach(frame, text, title,
   place)`, `place` `"chrome"` for a bar's or a modal's control.
 - Words that are data and no control (a count, a figure, a footer's line) take `NS.UI.HoverText(host, fs, text, title,
@@ -76,6 +77,8 @@
   its place's entry with the place's level, which orders the window. A new kind needs a row in `bosses.sections`. On Retail the
   client lists them by itself, and one in no kind shows under *Other bosses*. The boss and the place come from the client's title.
 - Raise `NS.STATISTICS_REV` with it, so that players read before are read once more.
+- If the client answers it with another statistic's figure added, as WoW Forever does with First Aid and Alchemy, name the
+  pair in the client's `adds` in that file.
 
 ## Add a tab or its right pane
 

@@ -93,7 +93,7 @@ test("builder_fields: every field writes its part of the live line, and the leve
     assertEqual(B.Spec().race, nil)
 end))
 
-test("builder_opens_filled: from the Search tab's box, and Search sends from the press and closes", fresh(function()
+test("builder_opens_filled: from the Who tab's box, and Search sends from the press and closes", fresh(function()
     NS.MainWindow.Open("search")
     local pane = NS.Window.Frame().panes.search
     pane.box:SetText('g-RUNT c-Mage 10-20')
@@ -372,7 +372,7 @@ test("builder_closes: with a tab pick, the window's body hidden, and the stand-d
     assertFalse(B.IsShown(), "a tab pick")
     assertFalse(f.shade:IsShown())
     B.Open({ spec = "n-Pom" })
-    assertEqual(NS.MainWindow.ActiveTab(), "search", "it opens over Search")
+    assertEqual(NS.MainWindow.ActiveTab(), "search", "it opens over Who")
     NS.Window.Frame().split:__fire("OnHide")
     assertFalse(B.IsShown(), "the window closed or folded")
     B.Open({ spec = "n-Pom" })

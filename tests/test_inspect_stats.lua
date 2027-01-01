@@ -91,6 +91,16 @@ test("inspect_stats: asked for once the inspect is over, read when the client na
     assertEqual(M.__comparisonCleared, cleared + 1, "the comparison is let go")
 end))
 
+test("inspect_stats: an alchemist's First Aid is stored without the Alchemy the client adds to it", fresh(function()
+    M.__units.target = unitRow{ statistics = { [281] = "600", [1527] = "300" } }
+    inspect()
+    M.__fireTimers()
+    answer(A)
+    -- red under: the statistic stored as it comes
+    assertEqual(statsOf().values[281], 300)
+    assertEqual(statsOf().values[1527], 300)
+end))
+
 test("inspect_stats: only the player asked for: another GUID's answer and a secret one are not read", fresh(function()
     M.__units.target = unitRow()
     inspect()

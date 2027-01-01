@@ -5,24 +5,25 @@
 | Ka0s Better Who (landing) | The logo, the tagline and the slash commands |
 | General | Master controls, the window fade, the skin and the key bindings |
 | Capture | Where sightings are recorded: the two Record switches, who counts in capital cities, the sighting cooldown, the never-record zones |
-| Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
-| Card | What an inspect reads for the cards: gear, talents, PvP figures and statistics |
-| Hooks | The full card's ways in: shift-click, the two menu entries, Retail's applicant button |
+| Who | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
+| Card | How the full card opens (shift-click, the two menu entries, Retail's applicant button), and what an inspect reads for the cards: gear, talents, PvP figures and statistics |
 | Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
 | Tooltip | What the game's unit tooltip adds about a player: when it shows, and which lines |
 | Recruit | The recruit message the Guilds tab's Whisper types |
-| Data | The retention, who is never deleted, the storage readout, *Clean up capital nameplates* and *Purge history…* |
+| Data | The retention, who is never deleted, the storage readout, *Clean up capital nameplates…* and *Purge history…* |
 | Profiles | AceDB profiles |
 
 ## The tree
 
 - **Ka0s Better Who**: the landing page (options-ui-§5).
 - **General**
-  - *Master controls*: Enable Ka0s Better Who, Scale, Opacity, Lock frame, Minimap button, Test mode,
-    Sim mode, Debug console; then Reset position (the window, the full card and the party summary) and Reset all settings.
-  - *Window*: Fade windows, Fade in, Fade out (options-ui-§24), Tool window scale (`general.toolScale`, 0.5
+  - *Master controls*: Enable Ka0s Better Who, Master scale, Master opacity, Lock frame, Minimap button, Test mode,
+    Sim mode, Debug console; then Reset position (the window, the full card, the party summary and its small notice) and Reset all settings.
+    Master scale and Master opacity reach every window of the addon that is open, and the party summary's small notice, at
+    once (`NS.ApplyDisplay`): a window that was dragged keeps its place as it grows.
+  - *Window*: Fade windows and displays, Fade-in duration (s), Fade-out duration (s) (options-ui-§24), Tool window scale (`general.toolScale`, 0.5
     to 2, step 0.05, 1; LibKa0s#167): the size of the debug console, the copy window, the export dialog, the
-    simulation panel, the perf panel and the skin picker. Separate from *Scale*, which is this addon's own
+    simulation panel, the perf panel and the skin picker. Separate from *Master scale*, which is this addon's own
     windows'. Its tooltip is composed from the windows `settings/General.lua`'s `TOOL_SCALE` names
     (LibKa0s#179): "Scales this addon's debug console, copy, export, simulator, performance and skin picker
     windows. Separate from Master scale."
@@ -33,32 +34,32 @@
     capital cities (`capture.cities`, a dropdown: Everyone `all`, Everyone but nameplates `skipPlates`,
     Only players you look up `lookups`, the default; grayed while Record in the open world is off), Sighting cooldown (seconds) (`capture.cooldown`, 300 to 86400,
     step 300).
-  - *Never record*: a host tab over `capture.zones`: the add box (Enter adds a typed zone), Add current
+  - *Never record*: a host tab over `capture.zones`: the add box (Enter or its Okay button adds a typed
+    zone; a repeat is refused), Add current
     zone, then one line per zone with Remove. The writer is `NS.PageRows.AddZone`, `AddCurrentZone` and
     `RemoveZone`, each storing a fresh list through `NS.SetByPath`.
   - **Defaults** asks first (`BETTERWHO_CAPTURE_DEFAULTS`), because it empties the zone list
     (options-ui-§13); the press and the accept both refuse in combat.
-- **Search**
+- **Who**
   - *General*: Replace /who output (`hooks.who`), Open beside the Who list (`hooks.whoFrame`), Reply
     timeout (seconds) (`search.replyTimeout`, 2 to 30). The two switches call `NS.WhoHook.Sync`.
 - **Card**
-  - *Gear*: Inspect automatically (`capture.inspect`, grayed while Record in the open world is off),
+  - *Opening the card*: Shift-click a name in chat (`hooks.shiftClick`), Show Better Who on chat name menus
+    (`hooks.chatMenu`), Show Better Who on unit menus (`hooks.unitMenu`), Show the applicant look-up
+    button (`hooks.applicant`, Retail only: the row carries `clients = { "retail" }`). Each calls
+    `NS.Hooks.Sync`. A page of their own, *Hooks*, until the settings review of 2026-12-30; the paths are the same.
+  - *Inspecting*: Inspect automatically (`capture.inspect`, grayed while Record in the open world is off),
     Inspect nearby players (`capture.inspectNearby`, grayed while Inspect automatically or Record in the
     open world is off), Read statistics when inspecting (`capture.statistics`, grayed the same way), Re-inspect delay (seconds) (`capture.reinspect`, 300 to 86400, step 300, grayed while Inspect
     automatically or Record in the open world is off).
-- **Hooks**
-  - *Full card*: Shift-click a name in chat (`hooks.shiftClick`), Show Better Who on chat name menus
-    (`hooks.chatMenu`), Show Better Who on unit menus (`hooks.unitMenu`), Show the applicant look-up
-    button (`hooks.applicant`, Retail only: the row carries `clients = { "retail" }`). Each calls
-    `NS.Hooks.Sync`.
 - **Party Summary** (`party.*`; read when a group ends, so no row calls anything). Every row but the first is
   grayed while *Show the party summary* is off.
   - *General*
     - *When a group ends*: Show the party summary (`party.enabled`), Show as (`party.show`, a dropdown: Window
-      `window`, Small notice `notice`).
+      `window`, Small notice `notice`, which can be dragged and keeps its place).
     - *For these groups*: Dungeons (`party.dungeon`), Raids (`party.raid`), Open-world parties
-      (`party.world`), Battlegrounds (`party.battleground`), Shortest group to ask about (minutes)
-      (`party.minMinutes`, 0 to 30, step 1; 0 asks about every group).
+      (`party.world`), Battlegrounds (`party.battleground`), Shortest group (minutes, 0 = any)
+      (`party.minMinutes`, 0 to 30, step 1).
     - *Tags*: Tag Tank, Healer and DPS (`party.roleTags`). The tags are written when a summary is asked for, so
       it grays with the rest.
 - **Tooltip** (`tooltip.*`). Every row but the first is grayed while *Show in unit tooltips* is off, and each
@@ -66,22 +67,23 @@
   - *General*
     - *When to show*: Show in unit tooltips (`tooltip.enabled`), Show in combat (`tooltip.combat`), Only
       while holding (`tooltip.modifier`, a dropdown: No key `none`, Shift `shift`, Ctrl `ctrl`, Alt `alt`).
-    - *Lines, in the order they are shown*: Rating (`tooltip.rating`), then the list of lines under the headings General, PvE, PvP and Social
+    - *What the tooltip shows*: Show rating (`tooltip.rating`), then the list of lines under the headings General, PvE, PvP and Social
       (`settings/TipLinesPage.lua`), the control of `tooltip.order` and `tooltip.when`: a row a line with a handle to drag it
       by within its section, its name, a few words on what it is, and Always, With Shift or Never. A line set to Never is dimmed, and the whole
       list while *Show in unit tooltips* is off. WoW Forever does not list Raider.IO. The list is LibKa0s-Widgets-1.0's
       `ReorderPool` (`NS.MakeReorderPool`), its rows made once a session.
 - **Recruit**
-  - *Message*: Recruit message (`recruit.message`, an edit box at full width).
+  - *Message*: Recruit message (`recruit.message`, at full width: Enter or its Okay button stores it).
 - **Data**
-  - *History*, every row shared by every character. *How long to keep*: Keep sightings for (days)
+  - *History*, every row account-wide, as its tooltip opens. *How long to keep*: Keep sightings for (days)
     (`global.retention.sightingsDays`, 1 to 365), Maximum sightings per person (`global.retention.perPerson`, 5 to 500,
     step 5), Keep people for (days) (`global.retention.peopleDays`, 30 to 1825, step 5). *Never delete*, a rule a row
     (`global.retention.keep.*`): Grouped with you with Groups it takes (`grouped`, `groupedMin`, 1 to 50), In contact with
     you (`contact`), In your guild (`guild`), Inspected (`inspected`), Seen often with Times seen it takes (`often`,
     `oftenMin`, 2 to 200), each number gray while its rule is off; then how many people are kept, counted in slices as the page
-    shows and again after a rule changes, never at a redraw. *Stored history*: the storage readout (people, sightings, the database size; read when the tab
-    draws and after a purge or a clean-up), **Clean up capital nameplates** under a line saying what it does, and
+    shows and again after a rule changes, never at a redraw. *Stored history*: a note saying what the clean-up does (a `note` row, so a
+    row declares the heading), the storage readout (people, sightings, the database size; read when the tab
+    draws and after a purge or a clean-up), **Clean up capital nameplates…** and
     **Purge history…** last (options-ui-§21). The clean-up counts first, says so when there is nothing to clean,
     else asks with the numbers (`BETTERWHO_CLEAN_PLATES`), and prints what it removed; the press and the accept
     refuse in combat, in test mode, in a simulation and while one is still working. A row change that lowers a
@@ -97,10 +99,10 @@
 
 ## Builder's calls (BW-SETTINGS)
 
-- The spec's six pages, and the two the party summary and the unit tooltip added (#6, #5), are sidebar pages, each with its own tab strip, so a player finds a subject by
+- Five of the spec's six pages (its Hooks page is Card's first tab now), and the two the party summary and the unit tooltip added (#6, #5), are sidebar pages, each with its own tab strip, so a player finds a subject by
   its page name.
-- *Replace /who output* and *Open beside the Who list* sit on the Search page, beside the search's own
-  reply timeout: both change what a typed `/who` does. The Hooks page holds the full card's four ways in.
+- *Replace /who output* and *Open beside the Who list* sit on the Who page, beside the search's own
+  reply timeout: both change what a typed `/who` does. The full card's four ways in open the Card page.
 - Two knobs became settings in this item, each defaulting to the literal it replaced (options-ui-§26):
   *Reply timeout* (`NS.WhoRunner.TIMEOUT`, 5 seconds; the shift-click's wait, `NS.Hooks.REPLY_WINDOW`,
   stays the timeout plus 2) and *Re-inspect delay* (`NS.Inspect.TTL`, 3600 seconds). Both are cached
@@ -150,6 +152,20 @@
 | What counts as this encounter in the unit tooltip | `modules/StoreEncounter.lua` `Store.ENCOUNTER` | 5 minutes without a sighting end it | Keeps *Last seen* from saying "now" about the player under the mouse | A player finds the line missing or wrong | 2026-12-26, BetterWho#5 (builder's call) |
 | The tooltip's lines kept, and the note's length | `modules/UnitTip.lua` `CACHE_S`, `CACHE_MAX`, `NOTE_MAX` | 60 seconds, 200 people, 60 letters | Frame-budget values; a longer note is on the card | The perf budgets change, or a player asks for more of the note | 2026-12-26, BetterWho#5 (builder's call) |
 | The window's internal geometry | `modules/SplitPane.lua`, the tab files' column widths and row heights | as drawn | Complex window geometry (options-ui-§25) | The window gains a compact mode | 2026-12-25, BW-SETTINGS |
+| Strength of a wash, a star not given, an unlearned talent | `core/UI.lua`, `core/Stars.lua`, `modules/TalentWindow.lua`, `modules/SearchStart.lua`, `modules/ModelView.lua` | 16% to 50% of the skin's color | The color is the skin's; the share only tells a state apart, and a wrong one would hide it | A player cannot tell the states apart in one of the skins | 2026-12-31, settings/2026-12-30 |
+| The full card's width | `core/Constants.lua` `C.POPUP` | 400, or 560 in two columns | Complex window geometry (options-ui-§25); *Master scale* sizes the whole card | The card gains a compact mode | 2026-12-31, settings/2026-12-30 |
+| Where the full card opens | `modules/Popup.lua` | The center of the screen for each person | A card is a quick look that comes up when a name is clicked, so it opens where the eyes are; a drop holds while that person is shown | A player asks for it to stay where it was dropped | 2026-12-31, settings/2026-12-30 |
+| Size of the windows over the cards, and of Build | `modules/GearWindow.lua`, `modules/StatsWindow.lua`, `modules/TalentWindow.lua`, `modules/Interactions.lua`, `modules/Whereabouts.lua`, `C.BUILDER` | 720 x 596, 1060 x 640, 760 x 480, 720 x 420, 720 x 420, 440 wide | Complex window geometry (options-ui-§25): each is laid out for its size, and *Master scale* sizes it | One of them gains a list that needs more room | 2026-12-31, settings/2026-12-30 |
+| Star and icon size in the unit tooltip | `modules/UnitTip.lua` `STAR_SIZE`, `ICON_SIZE` | 12 and 14 px | Tooltip geometry (options-ui-§25): they fit the game's own line height | The game lets a tooltip's text size be set | 2026-12-31, settings/2026-12-30 |
+| The summary waits for the end of a fight or a death | `modules/PartySummary.lua` | Always | A window that takes clicks and typing would come up over a fight | A player asks to see it during a fight | 2026-12-31, settings/2026-12-30 |
+| What *active*, *joined lately*, *usual zones* and *mostly at weekends* mean for a guild | `modules/Guilds.lua` | 7 days, 30 days, 3 zones, 40% of sightings | They define the words on the Guilds tab; with another number the same word would mean something else for each player | A player finds one of them misleading | 2026-12-31, settings/2026-12-30 |
+| Rows in the Insights lists, and the days of the new players chart | `modules/Insights.lua` `TOP_N`, `GROUP_N`, `DAYS` | 8, 10 and 14 days | Complex window geometry (options-ui-§25); the Search tab lists everyone | A player asks for longer lists | 2026-12-31, settings/2026-12-30 |
+| Zones under *Often in* | `modules/CardData.lua` `USUAL_ZONES` | 3 | Complex window geometry (options-ui-§25): one line of a card; See all has every place | The card gains room | 2026-12-31, settings/2026-12-30 |
+| Saved searches in view, names suggested, names kept for a change since the last run | `modules/SearchStart.lua` `SAVED_ROWS`, `modules/SearchBuilder.lua` `SUGGESTIONS`, `modules/Saved.lua` `DELTA_CAP` | 10, 8, 50 | The first two are window geometry, and the table scrolls; the third is a storage bound, and the count stays whole | A player asks for more | 2026-12-31, settings/2026-12-30 |
+| Reading your own character | `modules/Self.lua` `DELAY`, `SPACING`, `STEP` | 2 seconds after an event, 10 seconds between reads, 40 figures a frame | Frame-budget values with no player meaning | The perf budgets change | 2026-12-31, settings/2026-12-30 |
+| The short waits before a burst of events or an open list is handled | `modules/Groups.lua`, `modules/GuildsTab.lua`, `modules/HistoryTab.lua`, `modules/InsightsTab.lua`, `modules/ScanBar.lua`, `modules/StoreKeep.lua`, `modules/StoreSides.lua` | 1 to 15 seconds | Frame-budget values with no player meaning | A list is seen to lag behind | 2026-12-31, settings/2026-12-30 |
+| How long a tag just added is green, and how strongly | `modules/Drafts.lua` `D.NEW_SECS`, `modules/CardView.lua` `FLASH_TINT` | 2 seconds, 25% of the skin's color | It only shows that the tag was saved, and it ends before the next one is typed | A player misses it, or finds it in the way | 2026-12-31, settings/2026-12-31 |
+| What the color of an item level goes by, on the cards and in the gear window | `modules/PersonFacts.lua` `PF.MIN_RANKED`, `BANDS` | White until 20 players of that level were inspected; then gray, white from 10%, green from 35%, yellow from 60%, orange from 80%, red from 95% | They define what each color says; with fewer players or other limits the same color would mean something else | A player finds a color misleading, or stays on white for too long | 2027-01-01, settings/2026-12-31-2 |
+| Bosses named in the tooltip of a kill count, and parts of a search named in one line | `modules/Statistics.lua` `TOP_BOSSES`, `modules/WhoQuery.lua` `PARTS_SHOWN` | 5 and 3 | Tooltip and window geometry (options-ui-§25); the statistics window has every boss | A player asks for more names | 2027-01-01, settings/2026-12-31-2 |
 
-No settings coverage pass (`docs/settings-coverage/`) has run yet, so this register is the builder's
-draft; the coverage run reviews it.
+The owner approved this register with the settings review of 2026-12-30 (`docs/settings/2026-12-30/`), on 2026-12-31.

@@ -36,7 +36,7 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `IsSecret(v)` | whether `v` is a 12.0 secret value | LibKa0s-Compat-1.0, with the one-rung stub |
 | `Classes()` | this client's class tokens (a copy) | per-client seed (clients-§5) |
 | `ClassName(token)` | a class's name as `/who`'s `c-"…"` takes it | `LOCALIZED_CLASS_NAMES_MALE`, else the token |
-| `ClassColor(token)` | a class's color as r, g, b (the Search tab's Class column), nil when unknown or secret | `C_ClassColor.GetClassColor`, else `RAID_CLASS_COLORS` |
+| `ClassColor(token)` | a class's color as r, g, b (the Who tab's Class column), nil when unknown or secret | `C_ClassColor.GetClassColor`, else `RAID_CLASS_COLORS` |
 | `Races()` | the race names the player's `/who` can return: own faction plus neutral | per-client seed, `UnitFactionGroup` |
 | `MaxLevel()` | the level cap | `GetMaxLevelForLatestExpansion` (the highest level on the server, never the account's own cap), else the seed (Retail 90, Forever 60) |
 | `SendWho(text, origin)` | sends a `/who` (hardware-event paths only); `origin` names an `Enum.SocialWhoOrigin` member (`"Chat"` for a typed line), dropped when the client lacks it | `C_FriendList.SendWho` |
@@ -136,6 +136,8 @@ Every client call this addon makes outside LibKa0s's majors goes through `NS.Com
 | `ClearComparison()` | lets the client's comparison go | `ClearAchievementComparisonUnit` |
 | `HookComparison(fn)` | runs `fn("set")` or `fn("clear")` after anyone's comparison call (installed once) | `hooksecurefunc` on the two |
 | `ComparisonStatistic(id)` | the compared player's figure for statistic `id`, as the client's own text, or nil | `GetComparisonStatistic` |
+| `OwnSkillRanks()` | the player's skills as they are now, `{ [skill line] = rank }`, a child line's rank under its parent too; nil without a skill list | `C_SkillInfo.GetNumSkillLines`, `GetSkillLineInfo` |
+| `OwnSkillRank(id)` | the player's rank in one skill line, for one under a folded header, or nil | `C_SkillInfo.GetSkillLineInfoByID` |
 | `OwnStatistic(id)` | the player's own figure for statistic `id`, as the client's own text, or nil | `GetStatistic` |
 | `StatisticCount(category)`, `StatisticAt(category, i)` | how many statistics a category has, and the id and name of one, hidden or not | `GetCategoryNumAchievements`, `GetAchievementInfo` |
 | `StatisticName(id)` | the client's name of a statistic (boss kills are named by it) | `GetAchievementInfo` |

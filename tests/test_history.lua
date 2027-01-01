@@ -1,5 +1,5 @@
 -- tests/test_history.lua — modules/HistoryView.lua and modules/HistoryTab.lua (BW-HIST, spec §7): the
--- History tab's one row a player, its filters (each dimension), its group heads, Save / Reset / Clear with Loot History's
+-- Search tab's one row a player, its filters (each dimension), its group heads, Save / Reset / Clear with Loot History's
 -- semantics, the export, the level-up mark, the row menu, the footer and the stale re-read.
 local T = _G.BW_TEST
 local tipLines = dofile("tests/tip_lines.lua")
@@ -36,7 +36,7 @@ local function seed()
     record("Stabbz", { t = NOW - H })
 end
 
--- Each case: a fresh store with the seed, the History views back to stock with nothing saved, the
+-- Each case: a fresh store with the seed, the Search views back to stock with nothing saved, the
 -- window shut.
 local function fresh(fn)
     return function()
@@ -368,14 +368,14 @@ test("history_save_reset_clear: Loot History's semantics, only a saved view surv
     assertEqual(p.savedViews, nil, "and writes nothing")
 end))
 
-test("history_export_csv: Current view and All data, the History columns", fresh(function()
+test("history_export_csv: Current view and All data, the Search columns", fresh(function()
     local X = M.LibStub("LibKa0s-Export-1.0")
     HT.Set("class", "DRUID")
     Store.SetInspect({ name = "Adeline", realm = "Realm" }, { t = NOW - 2 * D, ilvl = 60 })
     Store.SetRating(Store.Key("Adeline", "Realm"), 3)
     HT.Reload()
     local view = HT.ExportView()
-    assertEqual(view.title, "Export History")
+    assertEqual(view.title, "Export Search")
     assertEqual(table.concat(view.formats, ","), "csv,tsv")
     local _, current = view.datasets[2].prepare(nil, {})
     local text = X.Serialize(current, "csv")

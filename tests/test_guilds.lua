@@ -41,15 +41,18 @@ local function seed()
     record("Mystery", { t = NOW - H, guild = false, class = "MAGE" })
 end
 
--- Each case: a fresh store with the seed, the tab back to stock, the window shut.
+-- Each case: a fresh store with the seed, the tab back to stock, the window shut. The clock stands at NOW:
+-- the tab reads it for its day filters, and the seed is dated from it.
 local function fresh(fn)
     return function()
-        local before = Store.Attach({})
+        local before, clock = Store.Attach({}), M.time
+        M.time = function(t) if t then return os.time(t) end return NOW end
         GT.ResetState()
         seed()
         local ok, err = pcall(fn)
         NS.Window.Hide()
         GT.ResetState()
+        M.time = clock
         Store.Attach(before)
         if not ok then error(err, 0) end
     end
@@ -596,7 +599,7 @@ test("guilds: the tab lists the guilds, opens the recruiting view and runs /who 
             assertTrue(d.detail.who:IsShown(), "/who all of RUNT")
             d.detail.who:GetScript("OnClick")(d.detail.who, "LeftButton")
             assertEqual(ran, 'g-"RUNT"', "a guild search, from the click")
-            assertEqual(NS.MainWindow.ActiveTab(), "search", "on the Search tab")
+            assertEqual(NS.MainWindow.ActiveTab(), "search", "on the Who tab")
             assertEqual(ranOn.tab, "guilds", "the query is sent before the tab switch")
             assertTrue(ranOn.shown, "while the clicked button is still on show")
 
@@ -840,6 +843,10 @@ test("guilds: every control says what it does, and a row what its cells hold", f
         GT.Select("RUNT")
         d = openTab()
         tip(d.detail.who, "/who all of")
+        -- red under: an arrow typed into the words
+        assertEqual(d.detail.who.text:GetText(), "/who all of RUNT")
+        assertEqual(d.detail.who.mark:GetTexture(), NS.Icon("chevron-right"))
+        assertEqual((d.detail.who.mark:GetPoint(1)), "RIGHT")
         assertEqual(d.detail.who:GetBackdropColor(), (NS.Skin.Color("btnPrimary.bg")), "the detail's next step")
         heads(d.detail.header, "the members")
         for id, line in pairs(d.detail.kvRows) do tip(line, id) end
@@ -848,6 +855,9 @@ test("guilds: every control says what it does, and a row what its cells hold", f
         GT.Select("")
         d = openTab()
         v = d.pane.recruitView
+        assertEqual(v.back.text:GetText(), "Guilds")
+        assertEqual(v.back.mark:GetTexture(), NS.Icon("chevron-left"))
+        assertEqual((v.back.mark:GetPoint(1)), "LEFT")
         for _, k in ipairs({ "back", "box", "level", "class", "seen", "contacted" }) do tip(v[k], k, "chrome") end
         heads(v.header, "the recruits")
         assertEqual(tip(d.rows[1], "a recruit"):find("Your rating", 1, true), nil, "not rated")

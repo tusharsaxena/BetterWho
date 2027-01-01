@@ -54,12 +54,6 @@ function NS.SkinColor(name)
     return r, g, b, a
 end
 
---- True while Ignore settings panel is applied for this owner (Skin:GetIgnore).
-function NS.SkinPanelIgnored()
-    if not Skin or type(Skin.GetIgnore) ~= "function" then return false end
-    return (Skin:GetIgnore(addonName)) == true
-end
-
 -- Surfaces this addon paints itself, each with the function that paints it (weak-keyed).
 local painted = setmetatable({}, { __mode = "k" })
 

@@ -209,7 +209,7 @@ Blizzard's frame and nothing of Blizzard's is hidden, moved or reassigned. The n
 
 ## The unit tooltip (`modules/UnitTip.lua`)
 
-Better Who adds lines to the game's unit tooltip for another player. What it touches:
+Better Who adds lines to the game's unit tooltip for a player, your own character too. What it touches:
 
 - **The way in.** `TooltipDataProcessor.AddTooltipPostCall` for units, Blizzard's own way for an addon to add to a
   tooltip, through LibKa0s-TooltipBlock-1.0. On a client without it, a `HookScript` on `GameTooltip`'s

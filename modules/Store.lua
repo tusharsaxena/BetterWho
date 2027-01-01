@@ -457,7 +457,7 @@ function Store.UnpackInto(packed, s)
         s.key, s.name, s.race, s.class, s.up = nil, nil, nil, nil, nil
         return s
     end
-    -- the fields a walk adds (key; the History and Insights reads' name, race, class and level-up
+    -- the fields a walk adds (key; the Search and Insights reads' name, race, class and level-up
     -- mark) are named nil here, so the table is made at its final size and never grows a second time
     -- (BW-PERF: a rehash per sighting, 150,000 a read)
     return {
@@ -1064,7 +1064,9 @@ local function trim(list, cutoff, cap, hist)
     return #list
 end
 
-local wentPeople, wentSightings = 0, 0   -- what the prune under way has removed, for its one debug line
+-- What the prune under way has removed, for its one debug line; of those, what a cap or the budget took (`room...`).
+local wentPeople, wentSightings, roomPeople, roomSightings = 0, 0, 0, 0
+local lastRoot, lastSightings, lastConstants   -- what the last prune that ended counted (Store.Size)
 
 -- Drop `key` in a prune, counted.
 local function pruneAway(r, key)
@@ -1202,7 +1204,9 @@ local function capOne(r, st, key)
     local p = r.people[key]
     local kept = p ~= nil and Store.__parts.kept(p, pruneRules)
     if st.peopleCap and p and not kept and lastActive(p, st.now) < st.peopleCap then
-        st.weight, st.total = st.weight - weigh(p), st.total - #(r.sightings[key] or NONE)
+        local n = #(r.sightings[key] or NONE)
+        st.weight, st.total = st.weight - weigh(p), st.total - n
+        roomPeople, roomSightings = roomPeople + 1, roomSightings + n
         pruneAway(r, key)
         return
     end
@@ -1214,7 +1218,7 @@ local function capOne(r, st, key)
     local list = st.capCutoff and r.sightings[key]
     if list then
         local went = #list - trim(list, st.capCutoff, st.perPerson)
-        wentSightings, st.total = wentSightings + went, st.total - went
+        wentSightings, roomSightings, st.total = wentSightings + went, roomSightings + went, st.total - went
         if #list == 0 then dropList(r, key) end
     end
 end
@@ -1272,6 +1276,22 @@ local function overCaps(st)
     return many > 0 or heavy > 0
 end
 
+-- How big the prune left the history, for the report.
+local function noteSize(st)
+    lastRoot, lastSightings = st.root, st.total
+    lastConstants = st.weight + st.total + Store.CONSTANT_BUDGET - budget(st.root)
+end
+
+--- How big the player's own history is: its people now, and as the last prune since the login left it its sightings and
+--- about how many of CONSTANT_BUDGET's constants it takes (nil before one ended).
+--- @return number people, number|nil sightings, number|nil constants
+function Store.Size()
+    local r = home()
+    local ro = roster(r)
+    if lastRoot ~= r then return ro.n - ro.dead end
+    return ro.n - ro.dead, lastSightings, lastConstants
+end
+
 -- The one line of a prune that ended over the budget: the people it may not drop take more than all of it.
 local function tellOver(st)
     local takes, most = st.weight + st.total, budget(st.root)
@@ -1319,7 +1339,7 @@ function Store.Prune(now, budgetMs)
     -- the snapshot and stops (BW-PERF: about 5 ms over 30,000 people headless)
     local start = clock()
     if not pruneState or pruneState.root ~= r then
-        pruneRules, wentPeople, wentSightings = nil, 0, 0
+        pruneRules, wentPeople, wentSightings, roomPeople, roomSightings = nil, 0, 0, 0, 0
         pruneState = startPrune(r, now)
     elseif not pruneRules then
         local removed = pruneState.removed
@@ -1336,14 +1356,16 @@ function Store.Prune(now, budgetMs)
         return false
     end
     local ro = roster(r)
-    NS.DebugChanged("Store.prune", "Store", "prune over: %s people and %s sightings removed, %s people left", wentPeople,
-        wentSightings, ro.n - ro.dead)
+    NS.DebugChanged("Store.prune", "Store",
+        "prune over: %s people (%s to make room) and %s sightings (%s to make room) removed, %s people left",
+        wentPeople, roomPeople, wentSightings, roomSightings, ro.n - ro.dead)
+    noteSize(st)
     tellOver(st)
     if st.removed then changed(nil) end
     return true
 end
 
---- Delete one of `key`'s sightings, the one stored at time `t` (the History tab's row menu). The
+--- Delete one of `key`'s sightings, the one stored at time `t` (the Search tab's row menu). The
 --- person's summary stays. Answers whether a sighting went.
 --- @param key string
 --- @param t number

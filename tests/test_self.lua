@@ -110,9 +110,100 @@ test("self_stored: your own character is stored as an inspected one, with no ins
     assertEqual(i.pvp.honor, 4)
     assertEqual(i.pvp.kills, 120)
     assertEqual(Store.Statistics(Self.Key()).values[STAT], 289)
-    assertEqual(sightings(), 1, "on the History tab")
+    assertEqual(sightings(), 1, "on the Search tab")
     assertEqual(Store.Sightings(Self.Key())().source, "inspect")
     assertEqual(#M.__notified, asked)
+end))
+
+-- The skill list WoW Forever's client answers: { id, rank, parent?, header? } each.
+local function skills(list)
+    return swap(M, { C_SkillInfo = {
+        GetNumSkillLines = function() return #list end,
+        GetSkillLineInfo = function(i)
+            local s = list[i]
+            return { name = "line", isHeader = s.header == true, rank = s[2], maxRank = 300, skillID = s[1], parentSkillLineID = s.parent }
+        end,
+        GetSkillLineInfoByID = function(id) return { rank = id == 185 and 280 or 1, skillID = id } end,
+    } })
+end
+
+test("self_skills_folded: a line under a folded header is asked for by itself, and only one learned for sure", fresh(function()
+    me.statistics[1524] = "275"
+    local undo = skills({ { 356, 290 } })
+    changed()
+    undo()
+    local values = Store.Statistics(Self.Key()).values
+    assertEqual(values[1524], 280, "Cooking, folded away")
+    assertEqual(values[1537], nil, "Mining, never learned")
+end))
+
+test("self_skills: a skill the statistics still have at its login figure shows as it is now", fresh(function()
+    local FISHING, COOKING, MINING, ALCHEMY = 1519, 1524, 1537, 1527
+    me.statistics[FISHING], me.statistics[COOKING], me.statistics[ALCHEMY] = "265", "300", "120"
+    local undo = skills({ { 0, 0, header = true }, { 356, 265 }, { 2592, 290, parent = 356 }, { 185, 1 }, { 186, 12 } })
+    changed()
+    undo()
+    local values = Store.Statistics(Self.Key()).values
+    -- red under: the statistic alone, which the client does not move with the skill (the owner, 2026-12-31: 265 for 290)
+    assertEqual(values[FISHING], 290, "the live rank, a child line's too")
+    assertEqual(values[COOKING], 300, "never under the highest reached")
+    assertEqual(values[MINING], 12, "learned since the login")
+    assertEqual(values[ALCHEMY], 120, "one given up keeps its statistic")
+end))
+
+-- BetterWho#13, the owner 2027-01-02: First Aid 131 and Alchemy 130 read 261, over the live rank
+test("self_first_aid: an alchemist's own First Aid is the skill, not the statistic with the Alchemy in it", fresh(function()
+    me.statistics[281], me.statistics[1527] = "261", "130"
+    local undo = skills({ { 129, 131 }, { 171, 130 } })
+    changed()
+    undo()
+    local values = Store.Statistics(Self.Key()).values
+    assertEqual(values[281], 131)
+    assertEqual(values[1527], 130)
+    me.statistics[281] = "260"   -- a point of First Aid since the login: the live rank is the higher one
+    undo = skills({ { 129, 132 }, { 171, 130 } })
+    changed()
+    undo()
+    assertEqual(Store.Statistics(Self.Key()).values[281], 132)
+end))
+
+test("self_skills_none: a client with no skill list, or a broken one, keeps the statistics", fresh(function()
+    me.statistics[1519] = "265"
+    for _, api in ipairs({ {}, { GetNumSkillLines = function() error("no") end, GetSkillLineInfo = function() end },
+        { GetNumSkillLines = function() return 2 end, GetSkillLineInfo = function(i) return i == 1 and { rank = "x", skillID = 356 } or nil end } }) do
+        local undo = swap(M, { C_SkillInfo = api })
+        changed()
+        undo()
+        assertEqual(Store.Statistics(Self.Key()).values[1519], 265)
+    end
+end))
+
+test("self_opened: the window's card reads you each time it opens, and not again as it is painted", fresh(function()
+    changed()
+    local reads, real = 0, Self.Rescan
+    Self.Rescan = function() reads = reads + 1 return real() end
+    local ok, err = pcall(function()
+        NS.MainWindow.ShowCard(Self.Key(), "history")
+        run()
+        NS.Window.Render()
+        assertEqual(reads, 1, "opened once, painted again by its own read")
+        me.ilvl = 66
+        NS.MainWindow.ClearCard()
+        NS.MainWindow.ShowCard(Self.Key(), "history")
+        run()
+        assertEqual(reads, 2, "opened again")
+        assertEqual(person().inspect.ilvl, 66)
+        NS.Window.Hide()
+        NS.Window.Frame().cardHost:__fire("OnHide")   -- the client's; the fakes fire none for a child
+        run()
+        NS.Window.Show()
+        assertEqual(reads, 3, "the window opened on it")
+    end)
+    Self.Rescan = real
+    NS.MainWindow.ClearCard()
+    NS.Window.Hide()
+    run()
+    if not ok then error(err, 0) end
 end))
 
 test("self_ranks: the talents one by one are read from your own build", fresh(function()
@@ -180,6 +271,20 @@ test("self_reading: a read due or under way says so, and test mode's hold does n
     Self.Rescan()
     assertTrue(Self.IsReading())
     changed()
+    assertEqual(Self.IsReading(), false)
+    -- red under: a bar on your own card that says scanning for as long as the mode is on (your card asks for a read as it opens)
+    NS.ToggleTestMode()
+    Self.Rescan()
+    assertEqual(Self.IsReading(), false, "asked for in test mode")
+    M.__fireTimers()
+    assertEqual(Self.IsReading(), false, "held by test mode")
+    NS.ToggleTestMode()
+    assertTrue(Self.IsReading(), "due now that the mode is over")
+    local undo = swap(NS.Sim, { IsActive = function() return true end })
+    local held = Self.IsReading()
+    undo()
+    assertEqual(held, false, "held by a simulation")
+    run()
     assertEqual(Self.IsReading(), false)
 end))
 

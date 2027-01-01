@@ -119,6 +119,44 @@ function Compat.OwnStatistic(id)
   return plainText(v) or plainNumber(v)
 end
 
+-- The higher of `rank` and what `ranks` has for the skill line `id`.
+local function keepRank(ranks, id, rank)
+  id = plainNumber(id)
+  if id and rank > (ranks[id] or 0) then ranks[id] = rank end
+end
+
+--- The player's skills as they are now, { [skill line] = rank }, or nil without the client's skill list (C_SkillInfo).
+--- WoW Forever lists a profession twice, its own line and a child's, so a child's rank is its parent's too. What a
+--- pole or a lure adds is not in the rank. The lines under a header folded in the game's skill window are not listed: OwnSkillRank asks for one.
+--- @return table|nil
+function Compat.OwnSkillRanks()
+  local api = _G.C_SkillInfo
+  if type(api) ~= "table" then return nil end
+  local n = plainNumber((ask(api.GetNumSkillLines)))
+  if not n then return nil end
+  local ranks = {}
+  for i = 1, n do
+    local info = ask(api.GetSkillLineInfo, i)
+    if type(info) == "table" and not Compat.IsSecret(info) then
+      local rank = plainNumber(info.rank)
+      if rank then
+        keepRank(ranks, info.skillID, rank)
+        keepRank(ranks, info.parentSkillLineID, rank)
+      end
+    end
+  end
+  return ranks
+end
+
+--- The player's rank in the skill line `id`, asked for by itself, or nil.
+--- @param id number
+--- @return number|nil
+function Compat.OwnSkillRank(id)
+  local api = _G.C_SkillInfo
+  local info = type(api) == "table" and ask(api.GetSkillLineInfoByID, id) or nil
+  return type(info) == "table" and not Compat.IsSecret(info) and plainNumber(info.rank) or nil
+end
+
 -- ── the statistics there are ─────────────────────────────────────────────────────────────────
 
 --- How many statistics category `category` lists, 0 for none or no API.

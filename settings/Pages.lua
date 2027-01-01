@@ -1,20 +1,20 @@
 local addonName, NS = ...
--- settings/Pages.lua — the eight feature pages (BW-SETTINGS, spec §9), between General
+-- settings/Pages.lua — the seven feature pages (BW-SETTINGS, spec §9), between General
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
 --   Capture   General (the two Record switches, In capital cities, Sighting cooldown) and Never record, a host tab
 --             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
---   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
---   Card      Gear: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
+--   Who       General: Replace /who output, Open beside the Who list, Reply timeout.
+--   Card      Opening the card: shift-click, the two menu entries, the applicant button (Retail).
+--             Inspecting: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
 --             Re-inspect delay.
---   Hooks     Full card: shift-click, the two menu entries, the applicant button (Retail).
 --   Party Summary  General: the switch and Window or Small notice, the groups it asks about and the shortest
 --             one, Tag Tank, Healer and DPS.
 --   Tooltip   General: the switch, Show in combat and the key it waits for, then the stars and the list of lines, which are
 --             dragged into order and shown always, with Shift or never (settings/TipLinesPage.lua).
 --   Recruit   Message: the recruit message.
 --   Data      History: How long to keep (the three retention rows), Never delete (who the clean-up passes over, and how
---             many they are), then Stored history: the storage readout, Clean up capital nameplates and Purge history… last
+--             many they are), then Stored history: the storage readout, Clean up capital nameplates… and Purge history… last
 --             (options-ui-§21's data-lifetime family).
 --
 -- Each page's Defaults resets that page's rows. The Capture page's asks first, because it empties
@@ -211,18 +211,15 @@ local function actionLine(scroll, label, tip, onClick)
     H.AddSpacer(scroll, H.ROW_VSPACER)
 end
 
---- After the History tab's rows: the readout (read once per draw), the clean-up under what it does, then
---- Purge history… last (options-ui-§21).
+--- After the Search tab's rows, whose last is the note on the clean-up: the readout (read once per draw), the clean-up,
+--- then Purge history… last (options-ui-§21).
 --- @param ctx table
 function PR.HistoryTail(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
     dataCtx = ctx
-    H.Section(ctx, L["Stored history"])
     readout = H.TextRow(ctx, PR.StorageText(), { fontObject = "GameFontHighlight", gapBelow = true })
-    H.TextRow(ctx, L["Nameplates in capital cities can fill your history with people who only walked past. The clean-up removes what they saved before. It counts first, then asks."],
-        { gapBelow = true })
-    actionLine(scroll, L["Clean up capital nameplates"],
+    actionLine(scroll, L["Clean up capital nameplates…"],
         L["Count the nameplate sightings recorded in capital cities, on every character, then remove them after a confirmation, with the players seen nowhere else. Players with a rating, a note, a tag you added, a group, an inspect, or a whisper or invite from you are kept, and so is everyone Never delete keeps."],
         function() PR.AskClean() end)
     actionLine(scroll, L["Purge history…"],
@@ -237,12 +234,10 @@ local PAGES = {
       tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the two Record switches, In capital cities and Sighting cooldown."],
       tabs = { { key = PR.ZONES_TAB, label = PR.ZONES_TAB, render = function(ctx) PR.ZonesTab(ctx) end } },
       defaults = confirmCaptureDefaults },
-    { key = "search", title = L["Search"],
-      tip = L["Restore every Search setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
+    { key = "search", title = L["Who"],
+      tip = L["Restore every Who setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
     { key = "card", title = L["Card"],
-      tip = L["Restore every Card setting on this profile to its default: Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
-    { key = "hooks", title = L["Hooks"],
-      tip = L["Restore every Hooks setting on this profile to its default: the full card's ways in."] },
+      tip = L["Restore every Card setting on this profile to its default: the ways to open the full card, Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
     { key = "party", title = L["Party Summary"],
       tip = L["Restore every Party Summary setting on this profile to its default: how the summary shows, the groups it asks about and the role tags."] },
     { key = "tooltip", title = L["Tooltip"],

@@ -13,9 +13,9 @@ local addonName, NS = ...
 -- history is never copied, so a simulated person never meets a real one and a large history costs
 -- the start nothing. The runner's search, the open group set and the inspect queue are cleared at
 -- the start and again at the stop, so neither the real ones nor the simulated ones cross the line, and
--- the Search tab drops its filters and selected saved search and repaints (NS.SearchTab.WorldChanged).
--- Purge history… refuses while a session runs (settings/PageRows.lua, H5). A note being typed at either
--- edge is saved first, into the history it was typed over, and a card left on a simulated person closes, one
+-- the Who tab drops its filters and selected saved search and repaints (NS.SearchTab.WorldChanged).
+-- Purge history… refuses while a session runs (settings/PageRows.lua, H5). A note not saved
+-- yet stays with the history it was typed over (modules/Drafts.lua), and a card left on a simulated person closes, one
 -- forgotten during the session too (`touched`).
 --
 -- REAL INPUT DURING A SESSION. The seam answers every world read from the session's world, and a
@@ -84,7 +84,7 @@ end
 --- @param def table
 function Host.Prepare(session, def, _, ready)
     local scratch = {}
-    NS.CardView.SettleDrafts()
+    NS.CardView.LeaveWorld()
     NS.PartyRun.Stamp()   -- the real root's: a logout in the session stamps the scratch
     session.bwHome = NS.Store.Attach(scratch)
     session.bwAttached = true
@@ -136,7 +136,7 @@ end
 function Host.Cleanup(session)
     NS.UnitTip.HideSample()
     if session and session.bwAttached then
-        NS.CardView.SettleDrafts()
+        NS.CardView.LeaveWorld(true)
         NS.Groups.now = session.bwNow
         NS.WhoRunner.UseClock(session.bwClock)
         NS.Store.Attach(session.bwHome)

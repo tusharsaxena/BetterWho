@@ -30,8 +30,16 @@ local function searching(out)
         w.floorHit)
     out:add(TAG, "typed /who taken=%s, the client's list held=%s, chat filter=%s", h.wrapped, h.guarded, h.filter)
     local r = NS.HistoryTab.Result()
-    out:add(TAG, "reads held by a fight=%s History=%s of %s players loading=%s", NS.Reads.Held(), r and r.players or 0,
+    out:add(TAG, "reads held by a fight=%s Search=%s of %s players loading=%s", NS.Reads.Held(), r and r.players or 0,
         r and r.people or 0, NS.HistoryTab.Loading())
+end
+
+-- How big the history is and how full its file, as the last prune counted it.
+local function historySize(out)
+    local people, sightings, constants = NS.Store.Size()
+    if not sightings then return out:add(TAG, "history people=%s; no prune has ended since the login", people) end
+    out:add(TAG, "history people=%s; at the last prune sightings=%s constants=%s of %s", people, sightings, constants,
+        NS.Store.CONSTANT_BUDGET)
 end
 
 local function state(out)
@@ -41,6 +49,8 @@ local function state(out)
     local c = NS.Capture.Counters()
     out:add(TAG, "capture seen=%s new=%s deduped=%s skipped=%s excluded=%s other faction=%s off=%s", c.seen, c.new, c.deduped,
         c.skipped, c.excluded, c.otherside, c.off)
+    historySize(out)
+    out:add(TAG, "typed and not saved: notes=%s tags=%s", NS.Drafts.Counts())
     local g = NS.Groups.Counters()
     out:add(TAG, "groups open=%s contacts=%s", g.open, NS.Contacts.Count())
     local r = NS.PartyRun.Counters()
@@ -52,6 +62,8 @@ local function state(out)
     out:add(TAG, "inspect looks=%s waiting=%s", w.looks, w.waiting)
     out:add(TAG, "nearby inspects sent=%s noted=%s kept=%s cap=%s", i.nearby, q.nearby, NS.Store.NearbyCount(),
         NS.Store.NEARBY_CAP)
+    local own = NS.Self.State()
+    out:add(TAG, "own character reading=%s waiting=%s forgotten=%s", own.reading, own.waiting, own.forgotten)
     local s, people, layouts = NS.InspectStats.Counters(), NS.Store.StatisticsCount()
     out:add(TAG, "statistics asked=%s stored=%s timeouts=%s lost=%s queued=%s people=%s", s.asked, s.stored, s.timeouts,
         s.lost, s.queued, people)

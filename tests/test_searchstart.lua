@@ -1,4 +1,4 @@
--- tests/test_searchstart.lua — modules/SearchStart.lua and the Search tab around it (the UX redesign, screen
+-- tests/test_searchstart.lua — modules/SearchStart.lua and the Who tab around it (the UX redesign, screen
 -- *Saved searches*): the start page's two tables and what a click on them does, the ways back to it, the
 -- recent searches (NS.Saved.Recent), and which button is the next step.
 local T = _G.BW_TEST
@@ -36,7 +36,7 @@ local function reset()
     NS.SavedDetail.Clear()
 end
 
--- Each case: a fresh store and an idle runner under the open Search tab, everything put back after.
+-- Each case: a fresh store and an idle runner under the open Who tab, everything put back after.
 local function fresh(fn)
     return function()
         local before, realFL = Store.Attach({}), M.C_FriendList

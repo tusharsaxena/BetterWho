@@ -34,7 +34,7 @@ local function reset()
     NS.SavedDetail.Clear()
 end
 
--- Each case: a fresh store, a player of its own, a /who that records, the Search tab open; all put back after.
+-- Each case: a fresh store, a player of its own, a /who that records, the Who tab open; all put back after.
 local function fresh(fn)
     return function()
         local before, real = Store.Attach({}), {}

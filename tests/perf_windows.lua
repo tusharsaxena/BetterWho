@@ -11,7 +11,7 @@
 --                       the full card and the five windows over the cards: the first open of a session, which builds
 --                       the frame, on that person
 --   partySummaryOpen    the party summary's first open, forty people (a raid), four rows in view
---   searchBuilderOpen   the search builder's first open over the Search tab
+--   searchBuilderOpen   the search builder's first open over the Who tab
 --   cardFirst           a person's card put in the main window's right pane the first time, which builds it
 --   cardPerson          another person's card, there and back between the fullest one and a sparse one
 --   popupPerson         the same two in an open full card
@@ -43,26 +43,36 @@ local P = {}
 
 -- gearOpen again (feedback 7): the picture's five buttons and its controls (1,805,465 bytes, 1,092 calls).
 
+-- popupOpen, partySummaryOpen, cardFirst and simStart re-pinned 2026-12-31 (save boxes): each note and tag line is built
+-- with a Save button and an edge of its own, two boxes in each summary row (2,551,197, 2,542,792, 2,580,432 and 950,689
+-- bytes; 1,372, 914, 1,443 and 298 calls). Once, with the window: popupPerson and cardPerson kept their ceilings.
+
+-- popupOpen, popupPerson, cardFirst, cardPerson and simStart re-pinned 2026-12-31 (test data): the sample people wear more
+-- tags, four more chips on the two cards measured, each with its colors (2,607,893, 665,234, 2,637,056, 766,260 and 951,201 bytes;
+-- 1,419, 494, 1,490, 573 and 306 calls). The code they measure did not change.
+
 P.CEILINGS = {
-    popupOpen           = { bytes = 2557300, api = 1371 },
+    popupOpen           = { bytes = 2660100, api = 1448 },
     interactionsOpen    = { bytes = 1010500, api = 1196 },
     whereaboutsOpen     = { bytes = 1499100, api = 1275 },
     gearOpen            = { bytes = 1842000, api = 1114 },
     talentsOpen         = { bytes = 3043100, api = 1672 },
     statisticsOpen      = { bytes = 1201800, api = 940 },
-    popupPerson         = { bytes = 701400, api = 484 },
-    partySummaryOpen    = { bytes = 2005800, api = 737 },
+    popupPerson         = { bytes = 701400, api = 504 },
+    partySummaryOpen    = { bytes = 2593700, api = 933 },
     searchBuilderOpen   = { bytes = 750200, api = 326 },
-    cardFirst           = { bytes = 2537700, api = 1430 },
-    cardPerson          = { bytes = 807200, api = 560 },
-    simStart            = { bytes = 1002700, api = 296 },
+    cardFirst           = { bytes = 2689800, api = 1520 },
+    cardPerson          = { bytes = 807200, api = 585 },
+    simStart            = { bytes = 1002700, api = 313 },
     settingsCaptureOpen = { bytes = 192500, api = 8, widgets = 10 },
     settingsZonesTab    = { bytes = 1221300, api = 2, widgets = 126 },
     settingsZonesRedraw = { bytes = 1308900, api = 2, widgets = 126 },
     -- 26 widgets more since Never delete's rows and headings (feedback round 5, task K); its open also takes the first
     -- slice of the count of who is kept, whose api calls are the slice's clock
-    settingsDataOpen    = { bytes = 489000, api = 80, widgets = 45 },
-    settingsDataRedraw  = { bytes = 426000, api = 3, widgets = 43 },
+    -- Both re-pinned 2026-12-31 (settings review D-8): the note under Stored history is a schema row, so the library gives it
+    -- a line of its own, one widget more than the text the page drew itself (488,300 and 426,609 bytes).
+    settingsDataOpen    = { bytes = 498100, api = 80, widgets = 46 },
+    settingsDataRedraw  = { bytes = 435200, api = 3, widgets = 44 },
 }
 
 local ZONES, RAID, FILL = 40, 40, { sightings = 500, groups = 50, contacts = 50 }

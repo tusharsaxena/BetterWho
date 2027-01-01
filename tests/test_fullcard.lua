@@ -1,4 +1,4 @@
--- tests/test_fullcard.lua: the full card (modules/Popup.lua) in two columns, its button to History, and the
+-- tests/test_fullcard.lua: the full card (modules/Popup.lua) in two columns, its button to Search, and the
 -- profession rows both cards draw: the icon, the rank and the bar out of the client's highest skill.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
@@ -290,13 +290,13 @@ test("fullcard_history_pane: the card in the window stays one column", fresh(fun
     end
 end))
 
-test("fullcard_open_history: Open in History shows the player on the History tab from any tab", fresh(function()
+test("fullcard_open_history: Open in Search shows the player on the Search tab from any tab", fresh(function()
     local key = seen()
     for _, tab in ipairs({ "search", "guilds", "insights", "history" }) do
         NS.MainWindow.Open(tab)
         Popup.Show(key)
         local open = Popup.Frame().actions.buttons.open
-        assertEqual(open.text:GetText(), "Open in History")
+        assertEqual(open.text:GetText(), "Open in Search")
         open:__fire("OnClick", "LeftButton")
         -- red under: the card on the tab that was open last
         assertEqual(NS.MainWindow.ActiveTab(), "history", tab)

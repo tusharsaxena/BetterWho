@@ -9,35 +9,35 @@ module owns is written by the owner named below.
 | Path | Default | Written by |
 |---|---|---|
 | `enabled` | `true` | the Enable row, `/bwho enable` and `/bwho disable`, the launcher's Enabled entry |
-| `scale` | `1` | the Scale slider |
-| `alpha` | `1` | the Opacity slider |
+| `scale` | `1` | the Master scale slider |
+| `alpha` | `1` | the Master opacity slider |
 | `locked` | `false` | the Lock frame row, the lock mark, `/bwho lock` and `/bwho unlock`, the launcher |
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `general.toolScale` | `1` | the Window tab's *Tool window scale* (0.5 to 2), read by the library for the size of its own windows (LibKa0s#167) |
 | `window.minimized` | `false` | the minimize mark (`modules/Window.lua`) |
-| `window.tab` | `"search"` | the window's active tab, one of `NS.MainWindow.TABS`: a tab click and `NS.MainWindow.Open(tab)` (`modules/MainWindow.lua`, its only writer); an unknown value reads as Search |
-| `search.sort`, `search.desc`, `search.groupBy` | `"name"`, `false`, `"none"` | the Search tab's column headers and its Group by menu (`modules/SearchTab.lua`, the only writer of these three): the sort column (one of `NS.SearchTab.COLUMNS`' keys), its direction, and the grouping (none, guild, zone or class); an unknown value reads as the default |
+| `window.tab` | `"search"` | the window's active tab, one of `NS.MainWindow.TABS`: a tab click and `NS.MainWindow.Open(tab)` (`modules/MainWindow.lua`, its only writer); an unknown value reads as Who |
+| `search.sort`, `search.desc`, `search.groupBy` | `"name"`, `false`, `"none"` | the Who tab's column headers and its Group by menu (`modules/SearchTab.lua`, the only writer of these three): the sort column (one of `NS.SearchTab.COLUMNS`' keys), its direction, and the grouping (none, guild, zone or class); an unknown value reads as the default |
 | `skin.*` | `source` `"ka0s"`, `skin` the library's per-client default, `ignorePanel` `true`, `ignoreFonts` `false`, `font` `""`, `texture` `""`, `outline` `"hud"`, `pickerSeen` `false` | the Skin tab and the first-run picker |
-| `search.replyTimeout` | `5` | Search > General's *Reply timeout (seconds)* (2 to 30); cached on `NS.WhoRunner.TIMEOUT` (seconds before a reply counts as lost) and `NS.Hooks.REPLY_WINDOW` (that plus 2) by `NS.PageRows.ApplyCache` |
+| `search.replyTimeout` | `5` | Who > General's *Reply timeout (seconds)* (2 to 30); cached on `NS.WhoRunner.TIMEOUT` (seconds before a reply counts as lost) and `NS.Hooks.REPLY_WINDOW` (that plus 2) by `NS.PageRows.ApplyCache` |
 | `recruit.message` | `"Hi {name}! My guild is recruiting. Would you like an invite?"` | Recruit > Message's *Recruit message*; read by `modules/Guilds.lua`: what the recruiting view's Whisper types into the chat box, `{name}` standing for the player's name; never sent by itself |
 | `party.enabled`, `party.show` | `true`, `"window"` | Party Summary > General's *Show the party summary* and *Show as* (`"window"` or `"notice"`); read by `modules/PartyRun.lua` as a summary is asked for, and by `modules/PartySummary.lua` as it shows |
 | `party.dungeon`, `party.raid`, `party.world`, `party.battleground` | `true` each | Party Summary > General's four switches under *For these groups*; read by `modules/PartyRun.lua` as a summary is asked for |
-| `party.minMinutes` | `2` | *Shortest group to ask about (minutes)* (0 to 30, 0 asks about every group): a shorter group is not asked about, and a player who was in the group for less is left off the list |
+| `party.minMinutes` | `2` | *Shortest group (minutes, 0 = any)* (0 to 30): a shorter group is not asked about, and a player who was in the group for less is left off the list |
 | `party.roleTags` | `true` | *Tag Tank, Healer and DPS*: the members a summary lists get an automatic tag for their role (`NS.Store.AddRoleTag`) |
 | `tooltip.enabled`, `tooltip.combat`, `tooltip.modifier` | `true`, `true`, `"none"` | Tooltip > General's *Show in unit tooltips*, *Show in combat* and *Only while holding* (`"none"`, `"shift"`, `"ctrl"` or `"alt"`); read by `modules/UnitTip.lua` at each tooltip |
-| `tooltip.rating` | `true` | *Rating*: the stars beside the block's title |
+| `tooltip.rating` | `true` | Tooltip > General's *Show rating*: the stars beside the block's title |
 | `tooltip.order` | `{}` | the order of the tooltip's lines, a list of the ids of `NS.TipLines.CATALOG` (`modules/TipLines.lua`), written by a drag in the list on Tooltip > General. The sections (General, PvE, PvP, Social) stand in a fixed order whatever the list says: it orders the lines inside each. Empty is the catalog's own order. An unknown id is skipped, and a line not in the list stands after the one it follows in the catalog. A line one client lacks keeps its place for the other |
 | `tooltip.when` | `{}` | when each line shows, `{ [id] = "always" / "shift" / "never" }`, only where it is not the line's default; `NS.TipLines.SetWhen` writes a fresh table through the seam. Both rows have no control of their own (`skipRender`): the list is theirs. Every `tooltip.*` row calls `NS.UnitTip.ApplySettings()` after a change, and so does `NS.PageRows.ApplyCache` on a profile event: it forgets the lines kept |
 | `capture.cooldown` | `3600` | Capture > General's *Sighting cooldown (seconds)* (300 to 86400); read by `modules/Store.lua` |
 | `capture.who`, `capture.world` | `true`, `true` | Capture > General's two Record switches; read by `modules/Capture.lua`: record `/who` rows, every unit source |
 | `capture.cities` | `"lookups"` | Capture > General's *In capital cities* (`"all"` Everyone, `"skipPlates"` Everyone but nameplates, `"lookups"` Only players you look up); read by `NS.Capture.IsExcludedFor` for the zones of `defaults/Capitals.lua`. A `/who` row, a look-up and an inspect by hand are recorded there whatever it says; in a zone never recorded none of them records anybody new. Contacts do not ask it |
 | `capture.zones` | `{}` | Capture > Never record (`NS.PageRows.AddZone`, `AddCurrentZone`, `RemoveZone`, each a fresh list through the seam); the zones never recorded, by name, compared without case; read by `modules/Capture.lua`. There no sighting is stored, no contact is kept (`modules/Contacts.lua`), and an inspect of a stranger is shown from memory and not kept (`NS.Store.ShowInspect`). Someone already known is still updated by an inspect, and groups with you are kept |
-| `capture.inspect` | `true` | Card > Gear's *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
-| `capture.inspectNearby` | `true` | Card > Gear's *Inspect nearby players*, under *Inspect automatically*: the players on nameplates and under the mouse too, when no other inspect waits; with `capture.inspect` and `capture.world` cached as one flag, `NS.Inspect.NEARBY_ON`, by `NS.PageRows.ApplyCache` (each row's onChange), which `NS.Inspect.Nearby` reads |
-| `capture.statistics` | `true` | Card > Gear's *Read statistics when inspecting*, under *Inspect automatically*: after each inspect, the player's statistics through the game's achievement comparison; read by `modules/InspectStats.lua` |
-| `capture.reinspect` | `3600` | Card > Gear's *Re-inspect delay (seconds)* (300 to 86400); cached on `NS.Inspect.TTL` by `NS.PageRows.ApplyCache`: an automatic inspect inside this many seconds of the person's last one is not sent |
-| `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | Hooks > Full card's four rows (the applicant row on Retail only), each calling `NS.Hooks.Sync`; read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the full card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
-| `hooks.who`, `hooks.whoFrame` | `true`, `true` | Search > General's two switches, each calling `NS.WhoHook.Sync`; read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
+| `capture.inspect` | `true` | Card > Inspecting's *Inspect automatically*: the target and group members, out of combat; read by `modules/Inspect.lua` (the card's manual inspect ignores it) |
+| `capture.inspectNearby` | `true` | Card > Inspecting's *Inspect nearby players*, under *Inspect automatically*: the players on nameplates and under the mouse too, when no other inspect waits; with `capture.inspect` and `capture.world` cached as one flag, `NS.Inspect.NEARBY_ON`, by `NS.PageRows.ApplyCache` (each row's onChange), which `NS.Inspect.Nearby` reads |
+| `capture.statistics` | `true` | Card > Inspecting's *Read statistics when inspecting*, under *Inspect automatically*: after each inspect, the player's statistics through the game's achievement comparison; read by `modules/InspectStats.lua` |
+| `capture.reinspect` | `3600` | Card > Inspecting's *Re-inspect delay (seconds)* (300 to 86400); cached on `NS.Inspect.TTL` by `NS.PageRows.ApplyCache`: an automatic inspect inside this many seconds of the person's last one is not sent |
+| `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | Card > Opening the card's four rows (the applicant row on Retail only), each calling `NS.Hooks.Sync`; read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the full card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
+| `hooks.who`, `hooks.whoFrame` | `true`, `true` | Who > General's two switches, each calling `NS.WhoHook.Sync`; read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
 
 ## Named non-setting state
 
@@ -50,7 +50,10 @@ module owns is written by the owner named below.
 - `profile.party.point`: the party summary's place, `{ "TOPLEFT", "BOTTOMLEFT", x, y }` in its own scale, no default (it opens at
   the screen's center). Owner and only writer: `modules/PartySummary.lua` (a title-bar drag's end, Reset
   position). `core/Place.lua` reads and applies both places.
-- `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
+- `profile.party.noticePoint`: the place of the party summary's small notice, `{ point, relativePoint, x, y }` in the
+  screen's own units, no default (it comes up at the top center, 160 px down, the library's place for a toast). Owner and only
+  writer: `modules/PartySummary.lua` (a drag's end, Reset position).
+- `profile.savedViews[tab]`: the Search and Insights tabs' saved views (`history`, `insights`), each
   `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, seen, info,
   rating, search }`, no default (a tab without one opens on the stock view: every sighting, newest first); `seen` is
   Times seen (`"once"`, or 2, 5, 10 or 20 for that many and more) `info` Inspected (`"yes"` or `"no"`) and `rating` the least number of stars (5 to 1, or `"none"` for not rated), a
@@ -65,7 +68,7 @@ module owns is written by the owner named below.
 
 | Path | Default | Notes |
 |---|---|---|
-| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (11) |
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (12) |
 | `retention.sightingsDays`, `retention.peopleDays`, `retention.perPerson` | `90`, `365`, `50` | account-wide (the owner's ruling of 2026-12-25), so every character and profile prunes by the same limits; Data > History's three rows (1 to 365 days, 30 to 1825 days, 5 to 500; a lower value asks first, `BETTERWHO_SHORTEN`); read by `modules/Store.lua`'s prune and record. A profile reset or copy leaves them alone |
 | `retention.keep.grouped`, `.groupedMin`, `.contact`, `.guild`, `.inspected`, `.often`, `.oftenMin` | `true`, `1`, `true`, `false`, `false`, `false`, `10` | who the prune never deletes, however long unseen (the owner's ruling of 2026-12-27), account-wide like the limits; Data > History's *Never delete* (1 to 50 groups, 2 to 200 times seen; keeping fewer asks first when it would delete someone, `BETTERWHO_KEEP_LESS`); read by `modules/StoreKeep.lua`. Added with defaults alone, no migration |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
@@ -100,7 +103,7 @@ inspect or a group, or bare with a note) has none.
 Better Who added from a role: one a role, never beside a tag that already says it. Removing it by hand sets
 `noAuto[token]`, and it is not added again.
 
-**`kept`** is `true` while the player marked them *Always keep* (a card's More, the History tab's row menu), nil
+**`kept`** is `true` while the player marked them *Always keep* (a card's More, the Search tab's row menu), nil
 otherwise. `NS.Store.SetKept` writes it; it outlives the prune, the caps and *Purge all history*, and goes with
 *Forget player*. As with a note, someone new who takes the name does not show it.
 
@@ -298,7 +301,7 @@ rated, noted, tagged or marked *Always keep* keeps that and their identity, unle
 you) keeps nobody; one the player removed is listed in `noAuto` and never added again. The interned lists only grow between purges
 (zone names are bounded; guild names grow slowly).
 
-**The capital clean-up** (`NS.StoreClean`, Data > History's *Clean up capital nameplates*, run by hand only)
+**The capital clean-up** (`NS.StoreClean`, Data > History's *Clean up capital nameplates…*, run by hand only)
 removes the sightings made from a nameplate in a capital city (`defaults/Capitals.lua`, by zone name). It steps
 through the roster a slice a frame and waits while the player is in combat. A person's `seen` drops by the number
 removed, never under what is left or under 1. `firstSeen` moves only when the first meeting was one of those
@@ -331,3 +334,5 @@ in the place of the unit tooltip's one line `bosses`, in every profile: each tak
 they stand where it stood in `tooltip.order`.
 Version 11 writes 90 over a stored `retention.sightingsDays` of 30, the default until 2026-12-30 (version 3 writes one, on a fresh
 install too). Any other value stays, and so does a 30 chosen afterwards.
+Version 12 takes the Alchemy skill out of every stored First Aid figure (`NS.Store.UntangleStatistics`), because WoW Forever's
+First Aid statistic has it added. A figure below the player's Alchemy is left as it is, and one equal to it is removed.

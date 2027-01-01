@@ -597,7 +597,7 @@ local function windows(iNS)
             iNS.db.profile.party.show = "notice"
             iNS.PartySummary.Ask(run)
         end, function() return #iNS.PartySummary.Notice():Visible() > 0 end },
-        { "the History export", function() iNS.HistoryTab.Export() end,
+        { "the Search export", function() iNS.HistoryTab.Export() end,
             function() return frameUp(export():GetFrame()) end },
         { "the Insights export", function() iNS.InsightsTab.Export() end,
             function() return frameUp(export():GetFrame()) end },

@@ -9,7 +9,7 @@ local _, NS = ...
 --
 -- IN A FIGHT a large read waits for the end. A tab with rows in hand keeps them and starts no re-read; one
 -- without says that it waits (WaitText). Both edges of the fight repaint an open window, which is how the
--- words change. Work on rows already in hand (History's sort, groups and folds) takes `combat = "run"`: it
+-- words change. Work on rows already in hand (the Search tab's sort, groups and folds) takes `combat = "run"`: it
 -- reads no history, and the player just asked for it.
 --
 -- OFF SCREEN nothing is read. FollowPane stops a read when its tab goes off screen and goes on, from where it
@@ -50,6 +50,7 @@ function R.Held() return fight and not R.FitsOneStep((NS.Store.RosterStats())) e
 function R.SameWorld(st)
     st.world = st.world or NS.Store.World()
     if st.world == NS.Store.World() then return true end
+    NS.Debug("UI", "export refused: test mode or a simulation came or went under it")
     return false, L["The rows changed while this export was being made. Export again."]
 end
 

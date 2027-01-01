@@ -9,11 +9,12 @@ local addonName, NS = ...
 --
 -- A card taller than the pane scrolls under its header with the mouse wheel (CardView.Scroller).
 --
--- THE NOTE is modules/CardView.lua's (its header says when a draft is saved). A click on one of the header's
+-- THE NOTE is modules/CardView.lua's save box. A click on one of the header's
 -- stars rates the player at once (NS.Store.SetRating, through modules/CardSections.lua).
 --
--- THE TAGS. "+ tag" behind the chips opens a line under them with a text box and a tone button (a click
--- turns it Good, Caution, Bad); Enter adds the tag, Escape closes the line. A click on one of the
+-- THE TAGS. "+ tag" behind the chips opens a line under them: a save box (NS.MakeSaveBox) with a tone button in it (a
+-- click turns it Good, Caution, Bad). Enter or Save adds the tag, which is green for two seconds, and Escape closes
+-- the line. Words not added yet stay with their person (modules/Drafts.lua) and the line with them. A click on one of the
 -- player's own tags, or on a role's, removes it, as its tooltip says.
 --
 -- THE ACTIONS, built for both cards by Card.BuildActions. Whisper opens the chat box with the whisper
@@ -32,7 +33,7 @@ local addonName, NS = ...
 NS.Card = NS.Card or {}
 local Card = NS.Card
 local CD, CV, CS = NS.CardData, NS.CardView, NS.CardSections
-local L = NS.L
+local L, Drafts = NS.L, NS.Drafts
 
 local PAD, GAP = CV.PAD, 6
 local BTN_H, TONE_W = 22, 64
@@ -79,7 +80,7 @@ local function copy(text)
     return true
 end
 
---- Forget `key` (the confirm's accept): everything Better Who holds on them goes, a note being typed
+--- Forget `key` (the confirm's accept): everything Better Who holds on them goes, a note not saved yet
 --- too, and the card closes when it was theirs.
 --- @param key string
 --- @return boolean
@@ -95,14 +96,8 @@ end
 --- @param isSample function(key) -> boolean
 function Card.CloseSamples(isSample)
     local inPopup, inCard = NS.Popup.Key(), NS.MainWindow.CardKey()
-    if inPopup and isSample(inPopup) then
-        NS.Popup.Hide()
-        CV.DropDrafts(inPopup)
-    end
-    if inCard and isSample(inCard) then
-        NS.MainWindow.ClearCard()
-        CV.DropDrafts(inCard)
-    end
+    if inPopup and isSample(inPopup) then NS.Popup.Hide() end
+    if inCard and isSample(inCard) then NS.MainWindow.ClearCard() end
 end
 
 -- The Forget question belongs to the history it was asked over: test mode and a simulation bring another,
@@ -210,8 +205,7 @@ end
 function Card.AddTag(key, text, tone)
     text = trim(text)
     if text == "" or not CD.IsTone(tone) then return false end
-    NS.Store.AddTag(key, text, tone)
-    return true
+    return NS.Store.AddTag(key, text, tone)
 end
 
 -- ── the actions row, both cards' ─────────────────────────────────────────────────────────────
@@ -261,7 +255,7 @@ end
 
 -- Each button: its width, its label and its tooltip for the person `key`.
 local ACTION = {
-    open    = { 104, L["Open in History"], function() return L["Open this player on the History tab of the Better Who window"] end },
+    open    = { 104, L["Open in Search"], function() return L["Open this player on the Search tab of the Better Who window"] end },
     whisper = { 62, L["Whisper"], function(key)
         local p = NS.Store.Person(key)
         return L["Open the chat box with a whisper to %s"]:format(p and p.name or CD.ChatName(key) or "?")
@@ -277,7 +271,7 @@ local ACTION = {
 }
 
 --- The row of actions `ids` (of open, whisper, invite, friend, rescan and more, the first the primary button) on
---- the person `keyOf()` answers at the click. `onOpen(key)` is Open in History's.
+--- the person `keyOf()` answers at the click. `onOpen(key)` is Open in Search's.
 --- @param parent table
 --- @param ids string[]
 --- @param keyOf function
@@ -328,37 +322,101 @@ end
 
 -- ── the line that adds a tag ────────────────────────────────────────────────────────────────
 
---- The line that adds a tag to the person `keyOf()` answers: its words in `line.box`, its tone in `line.tone`,
---- which `line.toneButton` turns. Enter adds the tag; Enter and Escape call `onClose`, which hides the line.
---- @param parent table
---- @param keyOf function
---- @param onClose function
---- @return table
-function Card.BuildTagLine(parent, keyOf, onClose)
-    local line = CreateFrame("Frame", nil, parent)
-    line.host = parent
-    line:Hide()
-    line.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function() line:SetTone(NEXT_TONE[line.tone]) end,
-        { height = CV.BOX_H, tip = { L["What the tag means: good, caution or bad."],
-            NS.Tip.Hint(L["Click to change it."]) } })
-    line.toneButton:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
-    function line:SetTone(tone)
-        self.tone = tone
-        self.toneButton.text:SetText(TONE_LABEL[tone])
-        NS.Skin.Text(self.toneButton.text, TONE_TOKEN[tone])
+local tagLines = setmetatable({}, { __mode = "k" })   -- every line built
+
+-- A PLACE has tag lines: { paint = fn, shown = fn }, the window card's and the party summary's. The other one than
+-- `place` that shows the person of `slot`, or nil; one fading out is on screen but no longer shown.
+local function elsewhere(slot, place)
+    for line in pairs(tagLines) do
+        if slot and line.slot == slot and line.place ~= place and line.place.shown() and line.host:IsVisible() then
+            return line.place
+        end
     end
-    line:SetTone("good")
-    local box = CV.EditBox(line)
+end
+
+-- The line opened, was shut or took another tone: paint each place that shows its person.
+local function paintAll(line)
+    line.place.paint()
+    local other = elsewhere(line.slot, line.place)
+    if other then other.paint() end
+end
+
+--- Open `line` for the person it was painted for, with the keys in it.
+--- @param line table
+function Card.OpenTagLine(line)
+    Drafts.OpenTag(line.key)
+    paintAll(line)
+    line.box:SetFocus()   -- after the paint has bound it: another person's box lets go of the keys
+end
+
+--- `key` goes from `place`: a line with no words in it is shut, unless the other place shows them too.
+--- @param key string
+--- @param place table
+function Card.LeaveTag(key, place)
+    if not elsewhere(Drafts.Slot(key), place) then Drafts.LeaveTag(key) end
+end
+
+-- Add `text` as a tag, unless another history came under the line since it was painted. The line is shut and the
+-- tag marked new before the store says that the person changed, so that one repaint shows both.
+local function addTag(line, text)
+    local key, tone = line.key, line.tone
+    if not Drafts.MaySave(line.slot, key, "tag") then return false end
+    local p = NS.Store.Person(key)
+    Drafts.CloseTag(key)
+    Drafts.MarkNew(key, text, #(p and p.tags or {}) + 1)
+    if Card.AddTag(key, text, tone) then return true end
+    Drafts.MarkNew(key)
+    Drafts.OpenTag(key)
+    Drafts.SetTone(key, tone)
+    return false
+end
+
+local function setTone(line, tone)
+    line.tone = tone
+    line.toneButton.text:SetText(TONE_LABEL[tone])
+    NS.Skin.Text(line.toneButton.text, TONE_TOKEN[tone])
+end
+
+local function rebindLine(line) NS.BindSaveBox(line.box, line.slot) end
+
+--- The line that adds a tag to the person PaintTagLine gives it: its words in `line.box`, its tone in `line.tone`,
+--- which `line.toneButton` turns. `place` is where it stands (A PLACE).
+--- @param parent table
+--- @param place table
+--- @return table
+function Card.BuildTagLine(parent, place)
+    local line = CreateFrame("Frame", nil, parent)
+    line.host, line.place = parent, place
+    line:Hide()
+    line.toneButton = NS.UI.Button(line, TONE_W, TONE_LABEL.good, function()
+        Drafts.SetTone(line.key, NEXT_TONE[line.tone])
+        paintAll(line)
+    end, { height = CV.BOX_H - 2, tip = { L["What the tag means: good, caution or bad."],
+        NS.Tip.Hint(L["Click to change it."]) } })
+    local box = NS.MakeSaveBox(line, { add = true, hint = L["New tag"], maxLetters = 32, tail = line.toneButton,
+        drafts = Drafts.tags, onSave = function(text) return addTag(line, text) end,
+        onState = function() NS.PartySummary.DraftsChanged() end,
+        onEscape = function()
+            Drafts.CloseTag(line.key)
+            paintAll(line)
+        end })
     box:SetPoint("TOPLEFT", line, "TOPLEFT", PAD, -4)
-    box:SetPoint("RIGHT", line.toneButton, "LEFT", -4, 0)
-    box:SetMaxLetters(32)
-    box:SetScript("OnEnterPressed", function(self)
-        if Card.AddTag(keyOf(), self:GetText(), line.tone) then onClose() end
-    end)
-    box:SetScript("OnEscapePressed", function() onClose() end)
-    NS.Tip.Attach(box, L["The tag's words. Enter adds it, Escape closes this line."])
-    line.box = box
+    box:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
+    NS.Tip.Attach(box, L["The tag's words. Enter or Save adds it, Escape closes this line."])
+    line.box, line.Rebind = box, rebindLine
+    CV.Mirror(tagLines, line)
     return line
+end
+
+--- Say whom `line` is for: the words being typed for `key` and their tone. Answers its height, 0 while it is shut.
+--- @param line table
+--- @param key string
+--- @return number
+function Card.PaintTagLine(line, key)
+    line.key, line.slot = key, Drafts.Slot(key)
+    line:Rebind()
+    setTone(line, Drafts.Tone(key))
+    return Drafts.TagOpen(key) and CV.BOX_H + 6 or 0
 end
 
 --- The "+ tag" button behind the chips of `tags` (CardView.BuildTags).
@@ -371,24 +429,9 @@ function Card.AddTagButton(tags, onClick)
     return tags.tail
 end
 
-local function resetTagLine(card)
-    card.tagLineOpen = false
-    card.tagBox:SetText("")
-    card.tagBox:ClearFocus()
-end
-
-local function closeTagLine(card)
-    resetTagLine(card)
-    NS.Window.Render()
-end
-
 local function buildAddTag(card)
-    card.addTag = Card.AddTagButton(card.tags, function()
-        card.tagLineOpen = true
-        NS.Window.Render()
-        card.tagBox:SetFocus()
-    end)
-    local line = Card.BuildTagLine(card.content, function() return card.key end, function() closeTagLine(card) end)
+    card.addTag = Card.AddTagButton(card.tags, function() Card.OpenTagLine(card.tagLine) end)
+    local line = Card.BuildTagLine(card.content, { paint = NS.Window.Render, shown = NS.Window.IsShown })
     card.tagLine, card.tagBox, card.toneButton = line, line.box, line.toneButton
 end
 
@@ -407,6 +450,7 @@ function Card.Build(host)
         repaint = function() if card.key then Card.Show(host, card.key) end end })
     buildAddTag(card)
     host.card = card
+    host:HookScript("OnHide", function() card.readFor = nil end)   -- the window closed: the next show is an opening
 end
 
 -- The width the pieces are laid in: the pane's, else the card's own before it is measured.
@@ -422,10 +466,15 @@ function Card.Show(host, key)
     local card = host.card
     if not card then return end
     if card.key ~= key then
-        resetTagLine(card)
+        if card.key then Card.LeaveTag(card.key, card.tagLine.place) end
         card.scroll:SetVerticalScroll(0)
     end
     card.key = key
+    -- your own card: read you as it opens. The read paints it again, which is no opening.
+    if card.readFor ~= key then
+        card.readFor = key
+        if NS.Self.Is(key) then NS.Self.Rescan() end
+    end
     card.scroll:Show()
     card.scroller:SetContentHeight((CS.Paint(card, key, CD.Build(key), bodyWidth(card))))
 end
@@ -436,8 +485,9 @@ function Card.Hide(host)
     local card = host.card
     if not (card and card.key) then return end
     CV.LeaveNote(card.sections.note)
-    resetTagLine(card)
-    card.key = nil
+    card.tagBox:ClearFocus()
+    Card.LeaveTag(card.key, card.tagLine.place)
+    card.key, card.readFor = nil, nil
     card.header:Hide()
     card.scroll:Hide()
 end

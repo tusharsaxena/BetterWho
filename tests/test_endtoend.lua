@@ -299,7 +299,7 @@ local function sized(f)
     return f
 end
 
--- The History tab on show with its rows read.
+-- The Search tab on show with its rows read.
 local function history(w)
     w.NS.MainWindow.Open("history")
     for _ = 1, 3 do w.m.__fireTimers() end
@@ -313,7 +313,7 @@ local function assertCooking(row, name)
     assertEqual(row.points:GetText(), T.forever and "300 / 300" or "300", name)
 end
 
-test("endtoend_everywhere: one inspect reaches both cards, their windows and History's tooltip", world(function(w)
+test("endtoend_everywhere: one inspect reaches both cards, their windows and the Search tab's tooltip", world(function(w)
     local boss = T.forever and 1095 or 41293
     w.m.__statistics = { [w.NS.STATISTICS.retail.bosses.category] = { { boss, "Emperor kills (Blackrock Depths)" } } }
     local stats = { [328] = "4,812g 73s 12c", [588] = "289", [840] = "41", [839] = "77", [1524] = "300", [932] = "112", [boss] = "9" }
@@ -358,7 +358,7 @@ test("endtoend_everywhere: one inspect reaches both cards, their windows and His
     assertEqual(st.raid40 ~= nil and st.raid40:IsShown(), T.forever, "said on WoW Forever, though no kill was answered")
     assertTrue(NS.Interactions.Open(k))
     assertEqual(NS.Interactions.Frame().empty:GetText(), "No groups or contact with this player yet")
-    -- History
+    -- Search
     local row = history(w).list.rows[1]
     assertEqual(row.item.row.key, k)
     assertTrue(row.eye:IsShown())
@@ -393,7 +393,7 @@ test("endtoend_contact: a whisper, a trade and a group reach the card and the In
     assertEqual(line(1), "Trade|Trade opened|Westfall · Moonbrook")
 end))
 
-test("endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates", world(function(w)
+test("endtoend_cleanup: Search, Insights and the open cards follow the clean-up of capital nameplates", world(function(w)
     local NS, ctx = w.NS, w.m.__context
     NS.SetByPath("capture.inspect", false)
     NS.SetByPath("capture.cities", "all")

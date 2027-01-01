@@ -13,6 +13,9 @@ local addonName, NS = ...
 --
 -- AN ICON BUTTON (`icon`, a name of NS.Icon's) shows that icon in place of words, in the skin's btn.icon.
 --
+-- A MARK (`mark`, a name of NS.Icon's) stands beside the words, at the button's `markSide` edge, in the label's own
+-- color: an arrow is a catalog icon and never typed (library-stack-§8). Without the library the words stand alone.
+--
 -- THE CHECKBOX is a row: a box and its label, no backdrop and no edge round them, the whole row
 -- taking the click. It paints the state it is handed (`:SetChecked(on)`); the click does not turn it.
 --
@@ -84,13 +87,30 @@ local function buildTone(b, tone)
 end
 
 local ICON_PAD = 8   -- an icon button's height less its icon
+local MARK_SIZE, MARK_PAD, MARK_GAP = 12, 5, 2   -- a mark, its distance from the button's edge and from the words
+
+local function paintMark(b) b.mark:SetVertexColor(b.text:GetTextColor()) end
+
+-- `name`'s icon at the button's `side` edge, the words in the room it leaves.
+local function buildMarkBeside(b, name, side)
+    local art, right = NS.Icon(name), side == "RIGHT"
+    if not art then return end
+    b.mark = b:CreateTexture(nil, "ARTWORK")
+    b.mark:SetSize(MARK_SIZE, MARK_SIZE)
+    b.mark:SetPoint(right and "RIGHT" or "LEFT", b, right and "RIGHT" or "LEFT", right and -MARK_PAD or MARK_PAD, 0)
+    b.mark:SetTexture(art)
+    b.text:SetPoint(right and "RIGHT" or "LEFT", b.mark, right and "LEFT" or "RIGHT", right and -MARK_GAP or MARK_GAP, 0)
+    -- after the skin's own hooks, which color the label
+    NS.SkinPaint(b, paintMark)
+    for _, script in ipairs({ "OnEnter", "OnLeave", "OnEnable", "OnDisable" }) do b:HookScript(script, paintMark) end
+end
 
 --- A skinned push button `width` wide, its label in `b.text`.
 --- @param parent table
 --- @param width number
 --- @param words string
 --- @param onClick function onClick(b, mouseButton)
---- @param opts table|nil { height, primary, tone = "good"|"bad", icon, tip, tipTitle, tipPlace (NS.Tip.Attach's place) }
+--- @param opts table|nil { height, primary, tone = "good"|"bad", icon, mark, markSide = "LEFT"|"RIGHT", tip, tipTitle, tipPlace (NS.Tip.Attach's place) }
 --- @return table
 function UI.Button(parent, width, words, onClick, opts)
     opts = opts or {}
@@ -113,13 +133,14 @@ function UI.Button(parent, width, words, onClick, opts)
     else
         b.primary = opts.primary == true
         NS.Skin.Button(b, b.primary and { primary = true } or nil)
+        if opts.mark then buildMarkBeside(b, opts.mark, opts.markSide) end
     end
     attachTip(b, opts)
     return b
 end
 
 --- Make a plain UI.Button the primary one of its surface, or a plain one again: for a button that is
---- the next step only some of the time (the Search tab's Search).
+--- the next step only some of the time (the Who tab's Search).
 --- @param b table
 --- @param on boolean
 function UI.SetPrimary(b, on)
@@ -127,6 +148,7 @@ function UI.SetPrimary(b, on)
     if b.primary == on then return end
     b.primary = on
     NS.Skin.Button(b, on and { primary = true } or nil)
+    if b.mark then paintMark(b) end
 end
 
 --- A checkbox row: the box in `b.box`, its label in `b.text`, painted by `b:SetChecked(on)`.

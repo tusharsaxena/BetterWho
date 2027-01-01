@@ -5,9 +5,10 @@ local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 
 local T0 = 1800000000
 
--- An addon of its own, logged in, its clocks held at `w.clock`, a Horde player in Westfall, logging off.
-local function world()
-    local NS, m = T.enableAddon({ mock = function(m) m.RegionalUniqueNamesEnabled = function() return true end end })
+-- An addon of its own, logged in, its clocks held at `w.clock`, a Horde player in Westfall, logging off. With `self` your
+-- own character is read too.
+local function world(self)
+    local NS, m = T.enableAddon({ self = self, mock = function(m) m.RegionalUniqueNamesEnabled = function() return true end end })
     local w = { NS = NS, m = m, units = m.__units, fire = m.__fireEvent, ctx = m.__context, clock = 100, combat = false }
     local function stamp() return T0 + w.clock end
     NS.Inspect.now = function() return w.clock end
@@ -45,9 +46,9 @@ local function world()
     return w
 end
 
-local function case(name, fn)
+local function case(name, fn, self)
     test(name, function()
-        local w = world()
+        local w = world(self)
         fn(w, w.NS)
         w.NS.Window.Hide()
     end)
@@ -210,6 +211,19 @@ case("debugtrace_seen_crowd: nameplates and /who rows say each reason once, a gr
     assertEqual(n, 0)
 end)
 
+-- red under: "no other player there, or their name cannot be read" for a row that is there and reads well
+case("debugtrace_seen_self: your own row in a /who answer is left out as your own character, said once", function(w, NS)
+    local name, realm = NS.Compat.UnitCharacterName("player")
+    local function own() return NS.Capture.FromWho({ name = name, realm = realm, level = 60, zone = "Westfall" }) end
+    local before = NS.Capture.Counters().skipped
+    local log, n = w.log(function() for _ = 1, 50 do assertEqual(own(), "skipped") end end)
+    says(log, "[Capture] who not recorded: your own character")
+    assertEqual(n, 1)
+    assertEqual(NS.Capture.Counters().skipped, before + 50, "counted as before")
+    says(w.log(function() NS.Capture.FromWho({}) end), "[Capture] who not recorded: no other player there")
+    w.silent(own)
+end)
+
 -- ── what goes from the history (DC-6, DC-7) ──────────────────────────────────────────────────
 
 -- `names` seen at `w.clock`, one sighting each.
@@ -226,11 +240,56 @@ case("debugtrace_prune: a prune says once what it removed and what is left, and 
     NS.Store.SetNote(w.key("Bram"), "a word")
     local late = T0 + 86400 * 4000
     local log, n = w.log(function() NS.Store.Prune(late, 1000) end)
-    says(log, "[Store] prune over: 1 people and 2 sightings removed, 1 people left")
+    says(log, "[Store] prune over: 1 people (0 to make room) and 2 sightings (0 to make room) removed, 1 people left")
     assertEqual(n, 1)
-    says(w.log(function() NS.Store.Prune(late, 1000) end), "[Store] prune over: 0 people and 0 sightings removed, 1 people left")
+    says(w.log(function() NS.Store.Prune(late, 1000) end), "[Store] prune over: 0 people (0 to make room) and 0 sightings (0 to make room) removed, 1 people left")
     assertEqual(select(2, w.log(function() for _ = 1, 100 do NS.Store.Prune(late, 1000) end end)), 0)
     w.silent(function() NS.Store.Prune(late, 1000) end)
+end)
+
+-- red under: "my history got smaller, and I keep 90 days" with a line that says how many went and not that room was short
+case("debugtrace_prune_room: a prune says how many went for want of room, by a cap and by the file's budget", function(w, NS)
+    local Store = NS.Store
+    local function days(names)   -- a day apart, the first the oldest
+        for _, name in ipairs(names) do
+            w.clock = w.clock + 86400
+            seen(w, { name })
+        end
+    end
+    local function run() while not Store.Prune(T0 + w.clock, 1000) do end end
+    local function prune() return w.log(run) end
+    days({ "Aone", "Btwo", "Cthree", "Dfour" })
+    Store.PEOPLE_CAP = 3
+    says(prune(), "[Store] prune over: 1 people (1 to make room) and 1 sightings (1 to make room) removed, 3 people left")
+    Store.GLOBAL_CAP = 1
+    says(prune(), "[Store] prune over: 0 people (0 to make room) and 2 sightings (2 to make room) removed, 3 people left")
+    -- the three left are too old by now; of the four new ones the budget takes one sighting
+    Store.PEOPLE_CAP, Store.GLOBAL_CAP = 30000, 150000
+    w.clock = w.clock + 86400 * 400
+    days({ "Efive", "Fsix", "Gseven", "Height" })
+    Store.SIGHTINGS_FLOOR, Store.CONSTANT_BUDGET = 1, 21   -- four people weigh 16, the zone and the character one each
+    says(prune(), "[Store] prune over: 3 people (0 to make room) and 2 sightings (1 to make room) removed, 4 people left")
+    w.silent(run)
+end)
+
+-- red under: a file near its limit that no report shows
+case("debugtrace_size: the report says how many people there are and how full the last prune found the file", function(w, NS)
+    seen(w, { "Zul", "Bram" })
+    local function line()
+        for _, l in ipairs(NS.DebugLog:BuildDiagnostics().lines) do
+            local text = tostring(type(l) == "table" and l[2] or l)
+            if text:find("^history people=") then return text end
+        end
+    end
+    assertEqual(line(), "history people=2; no prune has ended since the login")
+    NS.Store.Prune(T0 + w.clock, 1000)
+    -- two people of 4 and a sighting each, the zone and the character once
+    assertEqual(line(), "history people=2; at the last prune sightings=2 constants=12 of 200000")
+    NS.ToggleTestMode()
+    assertEqual(line(), "history people=2; at the last prune sightings=2 constants=12 of 200000", "your own, in test mode too")
+    NS.ToggleTestMode()
+    NS.SetByPath("enabled", false)
+    assertEqual(line(), nil, "stood down it is released")
 end)
 
 case("debugtrace_deleted: a sighting, a player and the history each say that they went, and a refusal why it did not", function(w, NS)
@@ -306,7 +365,7 @@ case("debugtrace_reads: each tab says what its read found, once for its filters,
         open("insights")
         open("guilds")
     end)
-    says(log, "[Reads] History: 1 players of 2 shown, 1 of 2 sightings")
+    says(log, "[Reads] Search: 1 players of 2 shown, 1 of 2 sightings")
     says(log, "[Reads] Insights: 2 players, 2 sightings of 2 shown")
     says(log, "[Reads] Guilds: 0 players in a guild")
     NS.MainWindow.Open("history")
@@ -333,8 +392,8 @@ case("debugtrace_fight: both edges of a fight say whether the reads wait, and a 
         NS.MainWindow.SelectTab("insights")
         NS.InsightsTab.Set("search", "Zul")
     end)
-    says(log, "[Reads] History: held by the fight, its rows are of other filters")
-    assertEqual(select(2, log:gsub("History: held", "")), 1)
+    says(log, "[Reads] Search: held by the fight, its rows are of other filters")
+    assertEqual(select(2, log:gsub("Search: held", "")), 1)
     says(log, "[Reads] Insights: held by the fight, its figures are of other filters")
     w.silent(function() edge(false) edge(true) end)
     NS.Reads.FitsOneStep = real
@@ -369,6 +428,30 @@ case("debugtrace_inspect: a request, its send and the end of its read are one li
     assertEqual(select(2, log:gsub("%[Inspect%]", "")), 3)
     log = w.log(function() NS.Inspect.Request("target", true) w.timers() w.timers() end)
     says(log, "[Inspect] no reply for Zul Sunforge")
+end)
+
+-- red under: a card that says the talents were not scanned, and a log that says "stored" and nothing of them
+case("debugtrace_inspect_talents: the line of a read says whether the talents and the PvP figures came", function(w, NS)
+    w.m.SetAchievementComparisonUnit = nil
+    local function read(name, level, points, honor)
+        w.m.__inspect = points and { trees = { { name = "Arms", icon = 1, points = points } } } or {}
+        w.units.target = w.person(name, { items = { [1] = HELM }, level = level })
+        return w.log(function()
+            NS.Inspect.Request("target", true)
+            w.timers()
+            w.fire("INSPECT_READY", "Player-1-" .. name)
+            if honor then w.fire("INSPECT_HONOR_UPDATE") end
+            w.timers(12)
+            w.clock = w.clock + 60
+        end)
+    end
+    local real = NS.Compat.InspectPvP
+    NS.Compat.InspectPvP = function() return { honor = 1 } end
+    says(read("Zul", 60, 31, true), "slots pending, talents=read, pvp=true")
+    says(read("Bram", 5, 0, true), "slots pending, talents=none spent, pvp=true")
+    says(read("Sefa", 60, 0, false), "slots pending, talents=no answer, pvp=false")
+    says(read("Odo", 60, nil, false), "slots pending, talents=no answer, pvp=false")
+    NS.Compat.InspectPvP = real
 end)
 
 case("debugtrace_inspect_refused: what was not asked for, or waits, says why", function(w, NS)
@@ -420,6 +503,103 @@ case("debugtrace_statistics: statistics that do not come say why", function(w, N
     says(w.log(ask), "[Inspect] statistics of Player-1-Zul not asked for: the client takes no comparison now")
     w.silent(ask)
 end)
+
+-- ── your own character (docs/debug-coverage/2026-12-30: DC-1, DC-2, DC-3) ─────────────────────
+
+-- Your own character's reads, played as the client's events ask for them, each long after the last.
+local function ownReads(w)
+    local Self = w.NS.Self
+    w.NS.addon:CancelAllTimers()
+    Self.Reset()
+    return function(event, ...)
+        w.clock = w.clock + 60
+        w.fire(event or "PLAYER_LEVEL_UP", ...)
+        w.timers(8)
+    end
+end
+
+-- red under: the pending slots counted in the arguments of the debug call, which run with logging off (unsafe)
+case("debugtrace_self_costs: a read of your own character counts no slots for a line that is not written", function(w, NS)
+    local own, real, n = ownReads(w), NS.Inspect.Pending, 0
+    own()
+    NS.Inspect.Pending = function(slots) n = n + 1 return real(slots) end
+    w.silent(own)
+    assertEqual(n, 0, "nobody asked")
+    w.log(own)
+    NS.Inspect.Pending = real
+    assertEqual(n, 1, "with logging on the line has its count")
+end, true)
+
+-- red under: one line for every read, which gear and skill events ask for again and again (noise)
+case("debugtrace_self_quiet: reads of your own character that find the same are one line", function(w)
+    local own = ownReads(w)
+    local log, n = w.log(function() for _ = 1, 100 do own() end end)
+    says(log, "[Inspect] read your own character: 1 tries, 0 slots pending")
+    assertEqual(n, 1)
+end, true)
+
+-- red under: one line whether or not the game's skill list answered: a profession behind on your own card, and no word why
+case("debugtrace_self_skills: a read of your own character says what the skill list gave, and counts nothing unasked", function(w)
+    local own, READ = ownReads(w), "[Inspect] read your own character: 1 tries, 0 slots pending, skills="
+    local stat, ranks = { [1519] = "265" }, { [356] = 290, [185] = 1 }
+    w.m.GetStatistic = function(id) return stat[id] or "--" end
+    says(w.log(own), READ .. "no list")
+    w.m.C_SkillInfo = {
+        GetNumSkillLines = function() return 2 end,
+        GetSkillLineInfo = function(i) local id = ({ 356, 185 })[i] return { rank = ranks[id], skillID = id } end,
+    }
+    stat[1524] = "300"
+    says(w.log(own), READ .. "2 (1 over the statistics)")
+    ranks[356] = 291
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do own() end end)), 0, "a skill-up adds no line")
+    stat[1519] = "291"
+    says(w.log(own), READ .. "2 (0 over the statistics)")
+    T.kit.installSecretValue(w.m)
+    ranks[356] = T.secret(300)
+    says(w.log(own), READ .. "1 (0 over the statistics)")
+    -- with logging off nothing is counted: the list is walked once, to lay it over the statistics
+    local real, walks = pairs, 0
+    w.m.pairs = function(t) if t[185] == 1 then walks = walks + 1 end return real(t) end
+    w.silent(own)
+    assertEqual(walks, 0, "nobody asked")
+    w.log(own)
+    w.m.pairs = nil
+    assertEqual(walks, 1, "with logging on the line has its count")
+end, true)
+
+-- red under: "I am not in my own history" with no reason in the log
+case("debugtrace_self_held: a read of your own character that waits, is refused or keeps no sighting says why", function(w, NS)
+    local own, Self = ownReads(w), NS.Self
+    local function hundred() for _ = 1, 100 do own() end end
+    w.combat = true
+    says(w.log(hundred), "[Inspect] your own character waits: in combat")
+    assertEqual(select(2, w.log(hundred)), 0, "said once")
+    w.combat = false
+    says(w.log(function() w.fire("PLAYER_REGEN_ENABLED") w.timers(8) end), "[Inspect] read your own character: ")
+    NS.ToggleTestMode()
+    local log = w.log(hundred)
+    says(log, "[Inspect] your own character waits: test mode or a simulation")
+    assertEqual(select(2, log:gsub("waits", "")), 1, log)
+    NS.ToggleTestMode()
+    w.timers(8)
+    w.m.IsInGuild = function() return false end
+    says(w.log(function() w.clock = w.clock + 60 w.fire("PLAYER_GUILD_UPDATE") w.timers() end),
+        "[Inspect] your own character waits: the guild is not known yet")
+    w.timers(8)
+    local real = NS.Compat.OwnPlayer
+    NS.Compat.OwnPlayer = function() return nil end
+    says(w.log(own), "[Inspect] your own character not read: its name cannot be read yet")
+    NS.Compat.OwnPlayer = real
+    NS.SetByPath("capture.zones", { "Westfall" })
+    log = w.log(hundred)
+    says(log, "[Inspect] your own character: no sighting, nobody is recorded in this zone (Westfall)")
+    assertEqual(select(2, log:gsub("no sighting", "")), 1, log)
+    NS.SetByPath("capture.zones", {})
+    log = w.log(function() NS.Store.Forget(Self.Key()) hundred() end)
+    says(log, "[Inspect] your own character not read: forgotten until the next login")
+    assertEqual(select(2, log:gsub("not read", "")), 1, log)
+    w.silent(own)
+end, true)
 
 -- ── the group, its summary and the contacts (DC-15, DC-16, DC-17) ────────────────────────────
 
@@ -551,6 +731,67 @@ case("debugtrace_ways_in: a look-up, a shift-click and a card's button say what 
     w.silent(function() NS.Hooks.LookUpTarget() NS.Hooks.OnItemRef(link) NS.Card.Run("whisper", w.key("Zul")) end)
 end)
 
+-- red under: a refused save that leaves its words there with no reason in the log
+case("debugtrace_unsaved: a note or a tag refused over another history says so, and the report counts what is not saved", function(w, NS)
+    local Hands = dofile("tests/save_box.lua")
+    seen(w, { "Zul" })
+    local key = w.key("Zul")
+    local function counts()
+        for _, l in ipairs(NS.DebugLog:BuildDiagnostics().lines) do
+            local text = tostring(type(l) == "table" and l[2] or l)
+            if text:find("^typed and not saved") then return text end
+        end
+    end
+    assertEqual(counts(), "typed and not saved: notes=0 tags=0")
+    NS.MainWindow.ShowCard(key)
+    local card = NS.Window.Frame().cardHost.card
+    local note, line = card.sections.note.box, card.tagLine
+    Hands.type(note, "private words")
+    assertEqual(counts(), "typed and not saved: notes=1 tags=0")
+    NS.Card.OpenTagLine(line)
+    Hands.type(line.box, "ninja looter")
+    assertEqual(counts(), "typed and not saved: notes=1 tags=1")
+    local own = NS.Store.Attach({})   -- with no repaint yet
+    local function save()
+        Hands.enter(note)
+        Hands.enter(line.box)
+    end
+    w.silent(save)
+    local log, n = w.log(save)
+    says(log, "[Store] note on Zul Sunforge not saved: another history is in view")
+    says(log, "[Store] tag on Zul Sunforge not saved: another history is in view")
+    assertEqual(n, 2, log)
+    NS.Store.Attach(own)
+    log = w.log(save)
+    says(log, "[Store] note on Zul Sunforge saved")
+    says(log, "[Store] a tag added to Zul Sunforge")
+    assertTrue(not log:find("not saved", 1, true) and not log:find("private", 1, true) and not log:find("ninja", 1, true), log)
+    assertEqual(counts(), "typed and not saved: notes=0 tags=0")
+end)
+
+-- red under: another addon's button that does nothing, with no line for it
+case("debugtrace_api: a card another addon asks for and does not get says why, without the name", function(w, NS)
+    local open = NS.API.v1.OpenCard
+    local log = w.log(function() open("|Kq1|k") open("") end)
+    assertEqual(select(2, log:gsub("%[Hooks%] full card for another addon refused: no player's name", "")), 2, log)
+    assertTrue(not log:find("Kq1", 1, true), log)
+    NS.SetByPath("enabled", false)
+    log = w.log(function() open("Zul Sunforge") end)
+    says(log, "[Hooks] full card for another addon refused: stood down")
+    assertTrue(not log:find("Zul", 1, true), log)
+    w.silent(function() open("") open("Zul Sunforge") end)
+end)
+
+-- red under: an export that ends with no file, its reason on the window alone
+case("debugtrace_export: an export that test mode or a simulation cuts across says that it was refused", function(w, NS)
+    local st = {}
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do NS.Reads.SameWorld(st) end end)), 0, "one that goes on says nothing")
+    NS.ToggleTestMode()
+    says(w.log(function() NS.Reads.SameWorld(st) end), "[UI] export refused: test mode or a simulation came or went under it")
+    w.silent(function() NS.Reads.SameWorld(st) end)
+    NS.ToggleTestMode()
+end)
+
 -- ── what the player changes (DC-10, DC-11, DC-12) ────────────────────────────────────────────
 
 case("debugtrace_settings: a list that is set is written out, not as a table's address", function(w, NS)
@@ -676,7 +917,11 @@ case("debugtrace_report: the report says where a search, the /who hook, the read
     local text = report()
     says(text, "who search running=false people=3 sent=1 of 1 stopped=false floor=false")
     says(text, "typed /who taken=false, the client's list held=false")
-    says(text, "reads held by a fight=false History=4 of 4 players loading=false")
+    says(text, "reads held by a fight=false Search=4 of 4 players loading=false")
+    says(text, "own character reading=false waiting=false forgotten=false")
+    NS.Store.Forget(NS.Self.Key())
+    NS.Self.Drop(NS.Self.Key())
+    says(report(), "own character reading=false waiting=false forgotten=true")
     assertTrue(text:find("unit tooltip hook=[^\n]* unknown=%d") ~= nil, text)
     NS.SetByPath("enabled", false)
     assertTrue(report():find("who search", 1, true) == nil, "stood down it is released")

@@ -234,8 +234,8 @@ end
 local function skills(label, list)
     local words = {}
     for i, r in ipairs(list or {}) do
-        words[i] = r.icon and ("|T%s:%d:%d:0:0:64:64:5:59:5:59|t %s"):format(r.icon, ICON_SIZE, ICON_SIZE, r.text)
-            or r.label .. " " .. r.text
+        local icon = NS.IconText(r.icon, ICON_SIZE)
+        words[i] = (icon ~= "" and icon or r.label) .. " " .. r.text
     end
     return words[1] and { left = label, right = table.concat(words, "  ") }
 end

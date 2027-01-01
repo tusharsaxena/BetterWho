@@ -9,7 +9,7 @@ local _, NS = ...
 --
 -- THE GAP (measured by the owner on WoW Forever, 2026-12-27: a /who 1 second after the last gets no reply, one
 -- 5 seconds after it does). GAP seconds lie between two sends: Continue is refused until they are over
--- (State().wait, which the Search tab counts down), and a search started inside them is set up and not sent: it
+-- (State().wait, which the Who tab counts down), and a search started inside them is set up and not sent: it
 -- waits for Continue the same way. The end of the gap sends nothing by itself.
 --
 -- THE WORDS (modules/SearchWords.lua). Start fills in `$myguild$` and the like once, before anything is sent, so a
@@ -67,7 +67,7 @@ local _, NS = ...
 -- own: Results and State answer it until test mode takes it away, a search starts or the results are
 -- cleared. The runner's own state underneath is never touched, its `run` number included, which says
 -- whether the search under it is still the one it was laid over. HidePreview empties the sample in place (the
--- Search tab going back to its start page): no search is in hand until test mode takes the preview away and
+-- Who tab going back to its start page): no search is in hand until test mode takes the preview away and
 -- the runner's own shows again, a search still in flight included.
 
 NS.WhoRunner = NS.WhoRunner or {}
@@ -92,7 +92,7 @@ end
 
 local s = blank()     -- the search in hand
 local timer
-local serial = 0      -- one more for every search started or cleared (the Search tab's cache key)
+local serial = 0      -- one more for every search started or cleared (the Who tab's cache key)
 local run = 0         -- one more for every search started or cleared; a preview laid or lifted leaves it
 local preview         -- test mode's sample search { rows, text, noAnswer }, answered in place of the runner's
 local routed = false  -- this runner set SetWhoToUi(true) for a query not yet settled
@@ -140,7 +140,7 @@ local function onTimeout()
     s.waiting, s.timedOut = false, true
     release()
     table.insert(s.queue, 1, s.current)
-    NS.Print(NS.L["No /who reply came. Press Try again on the Search tab."])
+    NS.Print(NS.L["No /who reply came. Press Try again on the Who tab."])
     NS.Debug("Who", "no reply after %s s: %s", Runner.TIMEOUT, sentText)
     progress()
 end
@@ -230,7 +230,7 @@ local function finish()
     send("WHO_DONE", s.floorHit)
 end
 
--- The search's text for the Search tab's box: each query written out, joined by " + ".
+-- The search's text for the Who tab's box: each query written out, joined by " + ".
 local function textOf(specs)
     local parts = {}
     for i, spec in ipairs(specs) do parts[i] = NS.WhoQuery.Format(spec) end
@@ -355,7 +355,7 @@ function Runner.HidePreview()
     return true
 end
 
---- The search's state for the Search tab: { running, waiting (a reply outstanding), ready (a query is next and
+--- The search's state for the Who tab: { running, waiting (a reply outstanding), ready (a query is next and
 --- none is out), wait (the seconds before that one may go, 0 for now), canContinue (ready, and no wait),
 --- asking (the guild list is awaited), lost (it did not come: Continue sends a /who), fromRoster ("all" or "some"
 --- for a search the guild list answered, whole or narrowed), timedOut, noAnswer and notAsked (the parts missing, in words; "" for the whole search; nil for none, see NOT
@@ -389,7 +389,7 @@ function Runner.SearchText()
     return s.text
 end
 
---- Whether no search is in hand and none runs (the Search tab's start page shows).
+--- Whether no search is in hand and none runs (the Who tab's start page shows).
 --- @return boolean
 function Runner.IsIdle()
     return not Runner.SearchText() and (preview ~= nil or not s.running)

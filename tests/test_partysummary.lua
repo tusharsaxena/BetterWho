@@ -4,6 +4,7 @@
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Hands = dofile("tests/save_box.lua")
 
 local Store, PS = NS.Store, NS.PartySummary
 local NOW = os.time({ year = 2026, month = 12, day = 26, hour = 17 })
@@ -64,10 +65,7 @@ local function names()
     for i, key in ipairs(PS.Keys()) do out[i] = Store.Person(key).name end
     return table.concat(out, ",")
 end
-local function typeIn(box, text)
-    box:SetFocus()
-    box:SetText(text)
-end
+local typeIn = Hands.type
 local function click(b) b:__fire("OnClick", "LeftButton") end
 local function printed(fn)
     local real, out = NS.Print, {}
@@ -179,7 +177,7 @@ test("summary_tags_cut: more tags than the line holds end in a chip that counts 
     assertEqual(#Store.Person(K("Anna")).tags, 30, "it removes nothing")
 end))
 
-test("summary_note: Enter, leaving the box and closing the window each save it", fresh(function()
+test("summary_note: Enter saves it, leaving the box and closing the window do not, and the words wait", fresh(function()
     person("Anna")
     person("Bram")
     PS.Open(run("Anna", "Bram"))
@@ -188,15 +186,19 @@ test("summary_note: Enter, leaving the box and closing the window each save it",
     assertEqual(Store.Person(K("Anna")).note, "on Enter")
     typeIn(row(1).note.box, "on leaving")
     row(1).note.box:__fire("OnEditFocusLost")
-    assertEqual(Store.Person(K("Anna")).note, "on leaving")
+    assertEqual(Store.Person(K("Anna")).note, "on Enter")
     typeIn(row(2).note.box, "on closing")
     Store.SetRating(K("Bram"), 3)
     assertEqual(row(2).note.box:GetText(), "on closing", "a repaint leaves the words being typed")
     click(PS.Frame().done)
     assertFalse(PS.IsShown())
-    -- red under: a window closed over a draft
-    assertEqual(Store.Person(K("Bram")).note, "on closing")
-    assertEqual(Store.Person(K("Anna")).note, "on leaving")
+    -- red under: a Close that stores a note the player had not finished
+    assertEqual(Store.Person(K("Bram")).note, nil)
+    PS.Open(run("Anna", "Bram"))
+    -- rated now, so first of the two at the next look: each has their own words
+    assertEqual(names(), "Anna,Bram")
+    assertEqual(row(1).note.box:GetText(), "on leaving")
+    assertEqual(row(2).note.box:GetText(), "on closing")
 end))
 
 -- Forty people, "P01" to "P40".
@@ -226,7 +228,7 @@ test("summary_forty: a raid opens in four rows, scrolls, and no draft crosses to
     -- red under: a recycled row that writes one person's words to another
     assertEqual(row(5).note.box:GetText(), "")
     assertFalse(row(6).tagLine:IsShown())
-    assertEqual(Store.Person(K("P01")).note, "for the first")
+    assertEqual(Store.Person(K("P01")).note, nil)
     assertEqual(Store.Person(K("P05")).note, nil)
     f.list:SetOffset(0)
     assertEqual(row(1).note.box:GetText(), "for the first")
@@ -327,7 +329,7 @@ test("summary_test_mode: test mode shows a sample group, and what is given there
     local ok, err = pcall(function()
         assertFalse(PS.IsShown(), "a real group is not listed over the sample")
         NS.Slash:OnSlash("party")
-        assertEqual(#PS.Keys(), 4)
+        assertEqual(#PS.Keys(), 9)
         assertTrue(PS.Frame().strip:IsShown())
         local key = PS.Keys()[1]
         click(row(1).stars.stars[3])
@@ -364,6 +366,86 @@ test("summary_place: the center until it is dragged, then the drop, until Reset 
     if not ok then error(err, 0) end
 end))
 
+test("summary_live_display: Master scale and opacity reach an open summary and the notice at once", fresh(function(cfg)
+    person("Anna")
+    PS.Open(run("Anna"))
+    local f = PS.Frame()
+    cfg.point = { "TOPLEFT", "BOTTOMLEFT", 40, 700 }
+    local undo, undoNote = dofile("tests/live_frame.lua")(f), nil
+    local ok, err = pcall(function()
+        NS.SetByPath("scale", 0.5)
+        NS.SetByPath("alpha", 0.6)
+        -- red under: a window that keeps its old look until it is opened again
+        assertEqual(f:GetScale() .. " " .. f:GetAlpha(), "0.5 0.6")
+        -- red under: a dropped window that moves as it shrinks
+        assertEqual(cfg.point[3] .. " " .. cfg.point[4], "80 1400")
+        -- red under: another profile's stored place counted anew as this one's is
+        NS.db.profile.scale = 1
+        NS.ApplyDisplay(true)
+        assertEqual(f:GetScale() .. " " .. cfg.point[3], "1 80")
+        PS.Hide()
+        cfg.show = "notice"
+        PS.Ask(run("Anna"))
+        local note = PS.Notice():Frame()
+        undoNote = dofile("tests/live_frame.lua")(note)
+        PS.Notice():Clear()
+        PS.Ask(run("Anna"))
+        -- red under: a notice that ignores Master opacity
+        assertEqual(note:GetAlpha(), 0.6)
+        NS.SetByPath("scale", 0.75)
+        NS.SetByPath("alpha", 0.8)
+        assertEqual(note:GetScale() .. " " .. note:GetAlpha(), "0.75 0.8")
+    end)
+    NS.SetByPath("scale", 1)
+    NS.SetByPath("alpha", 1)
+    undo()
+    if undoNote then undoNote() end
+    if not ok then error(err, 0) end
+end))
+
+test("summary_notice_place: the notice comes under the top of the screen until it is dragged, then where it was dropped", fresh(function(cfg)
+    person("Anna")
+    cfg.show = "notice"
+    PS.Ask(run("Anna"))
+    local toast = PS.Notice()
+    local f = toast:Frame()
+    local b = f.bwOpen
+    local undo = dofile("tests/live_frame.lua")(f)
+    toast:Clear()
+    PS.Ask(run("Anna"))
+    local function at()
+        local point, _, onPoint, x, y = f:GetPoint(1)
+        return table.concat({ point, onPoint, x, y }, " ")
+    end
+    local ok, err = pcall(function()
+        -- red under: a default place other than the one it always had (options-ui-§26)
+        assertEqual(at(), "TOP TOP 0 -160")
+        assertEqual(cfg.noticePoint, nil)
+        b:__fire("OnMouseDown", "LeftButton")
+        b:__fire("OnDragStart", "LeftButton")
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", M.UIParent, "TOPLEFT", 30, -40)   -- as the client leaves a dragged one
+        b:__fire("OnDragStop")
+        click(b)
+        -- red under: a drag that opens the summary as it ends
+        assertFalse(PS.IsShown())
+        -- red under: a button that keeps the drag from the toast under it
+        assertEqual(table.concat(cfg.noticePoint, " "), "TOPLEFT TOPLEFT 30 -40")
+        toast:Clear()
+        PS.Ask(run("Anna"))
+        assertEqual(at(), "TOPLEFT TOPLEFT 30 -40")
+        NS.ResetPosition()
+        -- red under: Reset position that leaves the notice behind
+        assertEqual(cfg.noticePoint, nil)
+        assertEqual(at(), "TOP TOP 0 -160")
+        b:__fire("OnMouseDown", "LeftButton")
+        click(b)
+        assertTrue(PS.IsShown(), "a plain click still opens it")
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end))
+
 test("summary_escape: Escape closes it, and a window over the cards takes its place there", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))
@@ -385,7 +467,7 @@ test("summary_stand_down: the addon off closes it and refuses another", fresh(fu
     typeIn(row(1).note.box, "kept")
     for _, step in ipairs(NS.STAND_DOWN) do step() end
     assertFalse(PS.IsShown())
-    assertEqual(Store.Person(K("Anna")).note, "kept")
+    assertEqual(Store.Person(K("Anna")).note, nil)
     local real = NS.StoodDownRefusal
     NS.StoodDownRefusal = function() return "off" end
     local said = printed(function() assertFalse(PS.Open(run("Anna"))) end)
@@ -420,7 +502,7 @@ test("summary_scroll_one: a tag being typed survives a scroll by one row, down a
     wheel(1)
     wheel(1)
     assertEqual(row(2).tagLine.box:GetText(), "half a tag")
-    row(2).tagLine.box:SetText("half a tag more")
+    typeIn(row(2).tagLine.box, "half a tag more")
     wheel(1)
     assertEqual(row(2).tagLine.box:GetText(), "half a tag more")
     wheel(-1)
@@ -437,58 +519,67 @@ test("summary_forgotten_above: a tag being typed survives when someone listed ab
     assertEqual(names(), "Anna,Odo")
     -- red under: the rows shift up and the last one gives the words back too late
     assertEqual(row(2).tagLine.box:GetText(), "for odo")
-    row(2).tagLine.box:SetText("for odo, changed")
+    typeIn(row(2).tagLine.box, "for odo, changed")
     NS.Card.ConfirmForget(K("Anna"))
     -- red under: the hidden row that held them before writes its old words over the new ones
     assertEqual(row(1).tagLine.box:GetText(), "for odo, changed")
 end))
 
-test("summary_tag_close: a typed tag is added when the window closes, Escape hides it or another summary opens", fresh(function()
+test("summary_tag_close: Close, Escape and another summary add no half-typed tag, which waits for its person", fresh(function()
     person("Anna")
     person("Bram")
     local a, b = run("Anna"), run("Bram")
     PS.Open(a)
     typeTag(1, "on close")
     click(PS.Frame().done)
-    -- red under: a Close whose tooltip says that everything is already saved
-    assertEqual(tagWords("Anna"), "on close/good")
+    -- red under: a Close that adds what the player was still typing
+    assertEqual(tagWords("Anna"), "")
     PS.Open(a)
-    assertFalse(row(1).tagLine:IsShown())
-    typeTag(1, "on Escape")
+    assertTrue(row(1).tagLine:IsShown())
+    assertEqual(row(1).tagLine.box:GetText(), "on close")
+    assertEqual(Hands.state(row(1).tagLine.box), "unsaved")
+    typeIn(row(1).tagLine.box, "on Escape")
     PS.Frame():Hide()   -- what the client does to a UISpecialFrames name
     PS.Frame():__fire("OnHide")
-    assertEqual(tagWords("Anna"), "on close/good,on Escape/good")
+    assertEqual(tagWords("Anna"), "")
     PS.Open(a)
-    typeTag(1, "another")
+    typeIn(row(1).tagLine.box, "another")
     PS.Open(b)
-    assertEqual(tagWords("Anna"), "on close/good,on Escape/good,another/good")
-    assertEqual(tagWords("Bram"), "")
+    assertEqual(tagWords("Anna"), "")
+    assertFalse(row(1).tagLine:IsShown(), "and not on Bram")
     typeTag(1, "   ")
     PS.Hide()
-    assertEqual(tagWords("Bram"), "", "blank words are no tag")
     PS.Open(b)
+    assertFalse(row(1).tagLine:IsShown(), "blank words are no tag")
     typeTag(1, "gone")
     NS.Card.ConfirmForget(K("Bram"))
     -- red under: a tag that makes the forgotten one known again
     assertEqual(Store.Person(K("Bram")), nil)
 end))
 
-test("summary_tag_scrolled: a tag typed on a row scrolled away is added at Close too", fresh(function()
+test("summary_tag_scrolled: a tag typed on a row scrolled away waits through a Close too", fresh(function()
     PS.Open(forty())
     typeTag(1, "far up")
     PS.Frame().list:SetOffset(20)
     PS.Hide()
+    assertEqual(tagWords("P01"), "")
+    PS.Open(run("P01"))
+    assertEqual(row(1).tagLine.box:GetText(), "far up")
+    Hands.save(row(1).tagLine.box)
     assertEqual(tagWords("P01"), "far up/good")
 end))
 
-test("summary_tag_world: a tag typed as test mode starts goes to the real person", fresh(function()
+test("summary_tag_world: a tag typed as test mode starts waits for the real person", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))
     typeTag(1, "kept")
     NS.ToggleTestMode()
     NS.ToggleTestMode()
     NS.Window.Hide()
-    -- red under: the words settled after the history was swapped, where nobody is Anna
+    PS.Open(run("Anna"))
+    -- red under: words that go with the sample's
+    assertEqual(row(1).tagLine.box:GetText(), "kept")
+    Hands.enter(row(1).tagLine.box)
     assertEqual(tagWords("Anna"), "kept/good")
 end))
 
@@ -517,7 +608,7 @@ test("summary_ask_waits: an automatic summary waits until the open one is closed
     assertFalse(PS.IsShown(), "never in combat")
     M.__fireTimers()
     assertEqual(names(), "Odo", "the newest alone")
-    assertEqual(tagWords("Anna"), "slow typist/good")
+    assertEqual(tagWords("Anna"), "")
     typeIn(row(1).note.box, "a note")
     PS.Ask(b)
     assertEqual(names(), "Odo")
@@ -525,7 +616,7 @@ test("summary_ask_waits: an automatic summary waits until the open one is closed
     M.__fireTimers()
     assertTrue(PS.IsShown(), "closing the window lets it in")
     assertEqual(names(), "Bram")
-    assertEqual(Store.Person(K("Odo")).note, "a note")
+    assertEqual(Store.Person(K("Odo")).note, nil)
     typeIn(row(1).note.box, "x")
     PS.Ask(a)
     PS.Open(a)
@@ -566,7 +657,7 @@ test("summary_ask_waits_world: one that waits is kept through test mode and drop
     assertFalse(PS.IsShown())
 end))
 
-test("summary_logout: what is typed is saved at a logout or a /reload", fresh(function()
+test("summary_logout: nothing typed is stored by a logout or a /reload", fresh(function()
     person("Anna")
     PS.Open(run("Anna"))
     typeTag(1, "typed at logout")
@@ -574,9 +665,8 @@ test("summary_logout: what is typed is saved at a logout or a /reload", fresh(fu
     typeIn(row(1).note.box, "noted at logout")
     local _, by = NS.FeatureEvents()
     for _, method in ipairs(by.PLAYER_LOGOUT) do NS.addon[method](NS.addon, "PLAYER_LOGOUT") end
-    -- red under: no logout step for what is still in a box
-    assertEqual(tagWords("Anna"), "typed at logout/good")
-    assertEqual(Store.Person(K("Anna")).note, "noted at logout")
+    assertEqual(tagWords("Anna"), "")
+    assertEqual(Store.Person(K("Anna")).note, nil)
 end))
 
 test("summary_modal_stays: the first automatic summary leaves a window over the cards open", function()

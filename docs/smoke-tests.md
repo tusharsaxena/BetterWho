@@ -14,33 +14,33 @@ theme, and a retired number is never reused.
 |---|---|---|---|
 | INSTALL-1..6 | Install | WoW Forever | Not listed on Retail, a load on WoW Forever, the first-run skin picker, the upgrade of an older history |
 | SLASH-1..3 | Slash | WoW Forever | `/bw`, `/bwho`, `/betterwho` and the `/bw` claim beside BigWigs |
-| WINDOW-1..19 | Window | WoW Forever | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
+| WINDOW-1..20 | Window | WoW Forever | Toggle, position, size, lock, fold, the two key bindings, the tabs and the two panes, docked beside the Who list, a screen smaller than its least size, how the windows stack, a tab left while it reads |
 | WAYS-1..3 | Ways in | WoW Forever | Every way into Better Who opens it |
-| SEARCH-1..23 | Search tab | WoW Forever | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
+| SEARCH-1..23 | Who tab | WoW Forever | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | WoW Forever | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
-| CARD-1..69 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window, what was not scanned and what is empty, the bar with Rescan |
-| HIST-1..21 | History tab | WoW Forever | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
+| CARD-1..75 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window, what was not scanned and what is empty, the bar with Rescan, an alchemist's First Aid |
+| HIST-1..21 | Search tab | WoW Forever | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..15 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
-| GLD-1..10 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of |
+| GLD-1..11 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of, the arrows on two buttons |
 | SAVED-1..22 | Saved searches | WoW Forever | Save, a run, what changed since the last run, Edit and Delete, the login reminder and the pin, a partial run, a stopped run, several terms, test mode, a short window, a pin and the rows' buttons on WoW Forever, a run that waits through test mode, the five default searches, a search on another character, no guild, ten rows |
 | LAUNCH-1..2 | Launcher | WoW Forever | The minimap button and its menu |
-| PANEL-1..6 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names |
-| SETTINGS-1..34 | Feature pages | WoW Forever | Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
-| TEST-1..24 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples |
-| SIM-1..11 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page |
+| PANEL-1..8 | Panel | WoW Forever | The landing page, General, the Minimap button row, Reset all settings, Tool window scale, the default a composed row's tooltip says, the windows Tool window scale's tooltip names, Master scale and opacity on what is open |
+| SETTINGS-1..41 | Feature pages | WoW Forever | Capture, Who, Card, Party Summary, Tooltip, Recruit and Data: each row applied at once, the zone list, the Capture page's Defaults, a shorter retention, Purge history…, the readout, the Data page's Defaults, nameplates in capital cities and their clean-up, the statistics switch, the party summary's rows and the Tooltip page's, the retention question answered, repeated, in combat and across a reload |
+| TEST-1..26 | Test mode | WoW Forever | Test mode, its end in combat, the sample world, actions on sample players, capture underneath, what that capture recorded, a note being typed as it ends, the search box and the filters after it, the strip on the full card and the windows over the cards, the sample party summary and stars, a fight that ends it over a large history, an export of samples, sample players not seen for a month, tags of every tone and a long note |
+| SIM-1..12 | Simulator | WoW Forever | The simulator's panel, the Sim mode row, the six scenarios, the refusals, a forgotten player, a stop on the start page, a taken name and the other faction |
 | STATE-1..4 | State | WoW Forever | Disable and enable, its windows and reads stopped with it |
 | COMBAT-1..7 | Combat | WoW Forever | The panel in combat, a large history opened, read and used in a fight, a small history that a fight does not hold |
 | PROFILE-1..1 | Profile | WoW Forever | A profile switch |
 | CAPTURE-1..10 | Capture | WoW Forever | Sightings from units and the group, secret values in an instance, a title and a guild rank with no inspect, what still counts in a capital city, what a zone never recorded keeps, players of the other faction, the history clean-up waiting out a fight |
 | GROUPS-1..7 | Groups | WoW Forever | Groups with you: entries opened and closed, where each happened; contacts: whispers, invites, trades, duels, someone met by a whisper, secret names; the old loot gone |
-| PARTY-1..27 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags |
+| PARTY-1..34 | Party summary | WoW Forever | When it opens and when it does not, its rows, the notice, its place, `/bwho party`, the role tags, what is typed and not saved |
 | INSPECT-1..35 | Inspect | WoW Forever | The inspect cache: automatic inspects of the target and the group, combat, Blizzard's inspect window, items that load late, empty slots, the ranged slot, two in a row, the nearby inspects and what stops them, the statistics read behind an inspect, the boss kills, members too far away, a ready check, a boss, a trade, a duel and a new level |
 | WHOHOOK-1..5 | /who hooks | WoW Forever | A typed `/who` in Better Who, *Replace /who output* off, Better Who beside the Who list opened by hand, the chat filter gone with the addon |
-| POPUP-1..19 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the History tab, a drag while it widens, the place each block keeps, every block in its place before an inspect, the header that stays |
+| POPUP-1..20 | Full card | WoW Forever | A known player's full card, a stranger's, its place (center each time, in front, Reset position), the note, the inspect it asks for, one taller than the screen, its stars, its two columns, its way to the Search tab, a drag while it widens, the place each block keeps, every block in its place before an inspect, the header that stays |
 | HOOKS-1..9 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation, the card opened by another addon |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
-| DIAG-1..12 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
+| DIAG-1..17 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
 ## Before you start
@@ -61,7 +61,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Load with only Ka0s Better Who enabled.
-- **Expect:** No Lua error; the addon is listed as Ka0s Better Who with its logo in the AddOns list; `/bwho version` prints 2.2.0.
+- **Expect:** No Lua error; the addon is listed as Ka0s Better Who with its logo in the AddOns list; `/bwho version` prints 2.3.0.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **INSTALL-3.**
@@ -75,14 +75,14 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Upgrade a real older history. Log out, put a `BetterWho.lua` from a build before the redesign in SavedVariables (its `schemaVersion` is 3; one whose window was small and left on the Saved tab is best) and log in. `/dump BetterWhoDB.global.schemaVersion`, then `/bwho show`.
-- **Expect:** No Lua error. The dump says 7. The window opens on Search with your saved searches listed, no smaller than 1280 x 740 (or as large as the screen lets it be). History still holds the old sightings.
+- **Expect:** No Lua error. The dump says 7. The window opens on Who with your saved searches listed, no smaller than 1280 x 740 (or as large as the screen lets it be). The Search tab still holds the old sightings.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **INSTALL-5.**
 
 - **Client:** WoW Forever
-- **Do:** Right after INSTALL-4, open the cards of two people from the old history: one History lists, and one it no longer does (a player with a note or a tag).
-- **Expect:** Each card shows a *seen* figure: the first one's is the number History has under Seen, and the second one's at least 1× if you ever saw them. The gear of an old inspect shows a question mark on slots it had no item for.
+- **Do:** Right after INSTALL-4, open the cards of two people from the old history: one the Search tab lists, and one it no longer does (a player with a note or a tag).
+- **Expect:** Each card shows a *seen* figure: the first one's is the number the Search tab has under Seen, and the second one's at least 1× if you ever saw them. The gear of an old inspect shows a question mark on slots it had no item for.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **INSTALL-6.**
@@ -155,42 +155,42 @@ theme, and a retired number is never reused.
 **WINDOW-6.**
 
 - **Client:** WoW Forever
-- **Do:** `/bwho show`; click each tab in turn: Search, Guilds, History, Insights.
+- **Do:** `/bwho show`; click each tab in turn: Who, Guilds, Search, Insights.
 - **Expect:** Four tabs under the title bar in that order, no line under them. The clicked tab is marked and shows its own page. With nothing picked, the right pane is one centered line telling you what to pick; Insights has no right pane.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **WINDOW-7.**
 
 - **Client:** WoW Forever
-- **Do:** Click the History tab, close the window, `/reload`, `/bwho show`; then type `/who` with any name.
-- **Expect:** The window reopens on History; the typed `/who` switches it to Search.
+- **Do:** Click the Search tab, close the window, `/reload`, `/bwho show`; then type `/who` with any name.
+- **Expect:** The window reopens on the Search tab; the typed `/who` switches it to Who.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **WINDOW-8.**
 
 - **Client:** WoW Forever
-- **Do:** On the Search tab drag the resize grip to make the window as narrow as it goes, then wide again, in both skins you use; fold and expand it. Then set *Scale* as high as it goes, look again, and set it back.
+- **Do:** On the Who tab drag the resize grip to make the window as narrow as it goes, then wide again, in both skins you use; fold and expand it. Then set *Master scale* as high as it goes, look again, and set it back.
 - **Expect:** The window stops at 1200 wide, the list on the left and the card pane on the right with a rule between them. At the high scale the card pane narrows a little before the list does and never overlaps it. The fold hides the tabs and both panes, and the expand brings them back.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **WINDOW-9.**
 
 - **Client:** WoW Forever
-- **Do:** In test mode, click a player on Search, then click the Search tab again. Pick a guild on Guilds, go to History, come back. Pick a player on History, then click Guilds.
+- **Do:** In test mode, click a player on Who, then click the Who tab again. Pick a guild on Guilds, go to Search, come back. Pick a player on the Search tab, then click Guilds.
 - **Expect:** Each tab click clears the right pane to its pick line. No card, guild or saved search is left over from the tab before.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **WINDOW-10.**
 
 - **Client:** WoW Forever
-- **Do:** On a fresh profile (Profiles > new), `/bwho show` on a screen larger than that. Then set *Scale* to 1.5 and reopen it.
+- **Do:** On a fresh profile (Profiles > new), `/bwho show` on a screen larger than that. Then set *Master scale* to 1.5 and reopen it.
 - **Expect:** It opens at 1200 x 660, centered. At the larger scale it is still wholly on screen, cut to fit if it has to be.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **WINDOW-11.**
 
 - **Client:** WoW Forever
-- **Do:** With Better Who closed, open Blizzard's Who list by hand (the Looking For Group window's Who tab), once where 1200 of width is free on its right and once on a small screen or at a high *Scale* where it is not. Close both each time, then `/bwho show`.
+- **Do:** With Better Who closed, open Blizzard's Who list by hand (the Looking For Group window's Who tab), once where 1200 of width is free on its right and once on a small screen or at a high *Master scale* where it is not. Close both each time, then `/bwho show`.
 - **Expect:** With the room, Better Who opens beside the list, neither covers the other, and its right edge is on screen. Without it, Better Who opens at its own place at its usual width, wholly on screen. Opened alone afterwards it is where and as wide as before.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -204,7 +204,7 @@ theme, and a retired number is never reused.
 **WINDOW-13.**
 
 - **Client:** WoW Forever
-- **Do:** On a screen (or at a *Scale*) with less room than 1200 x 660, open the window and pull its corner grip a little.
+- **Do:** On a screen (or at a *Master scale*) with less room than 1200 x 660, open the window and pull its corner grip a little.
 - **Expect:** The window fits the screen. The first pull moves it by as much as you pulled, with no jump to a larger size.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -232,14 +232,14 @@ theme, and a retired number is never reused.
 **WINDOW-17.**
 
 - **Client:** WoW Forever
-- **Do:** With a large history, open History and switch to Search before the rows show, then come back. Do it again with Alt-Z, and with closing and reopening the window. Then open History in a fight, switch to Search, end the fight and come back.
+- **Do:** With a large history, open Search and switch to Who before the rows show, then come back. Do it again with Alt-Z, and with closing and reopening the window. Then open the Search tab in a fight, switch to Who, end the fight and come back.
 - **Expect:** Each time the read goes on and the rows show. The tab never stays on "Reading your sightings...".
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **WINDOW-18.**
 
 - **Client:** WoW Forever
-- **Do:** With a large history, /reload and open History, Insights and Guilds in turn, then click No guild and a very big guild. Repeat with the window at its smallest size.
+- **Do:** With a large history, /reload and open Search, Insights and Guilds in turn, then click No guild and a very big guild. Repeat with the window at its smallest size.
 - **Expect:** "Reading your sightings..." shows near the top of the list, the figures or the right pane, wrapped inside it, and goes when the rows show. It never overlaps rows or the "Pick a guild" words.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -248,7 +248,14 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Target yourself and press *Look up your target*. Close the card, use Forget player on yourself and press it again. Press it once more in a fight.
 - **Expect:** Your own card opens each time, with no chat line. After Forget player your gear and talents are back on it a moment later. In the fight the card opens and the new read waits for its end.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**WINDOW-20.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho show` and read the four tabs. Open a player's full card from a guild and press the button beside Whisper that opens the window. Open the settings and read the pages.
+- **Expect:** The tabs are Who, Guilds, Search and Insights: the `/who` search is on Who, and everyone you have seen on Search. The card's button says *Open in Search* and opens that player there. The settings page between Capture and Card is Who. The tab you left the window on is the one it opens on.
+- **Result:** pass (the owner's word, 2027-01-02)
 
 ## Ways in
 
@@ -256,29 +263,29 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** On each client, with the window closed each time, open Better Who by: `/bwho show`, `/betterwho show`, `/bw show` (only without BigWigs), the key binding, the minimap button's menu (Show window), a typed `/who 60`, and Blizzard's Who list opened by hand.
-- **Expect:** No Lua error. Each one opens the same window: the slash verbs and the binding on the tab you left, a typed `/who` on the Search tab with the search running, the Who list with Better Who docked beside it where the screen has the room. Left-clicking the minimap button opens the settings instead. `/bwho` alone opens the settings.
+- **Expect:** No Lua error. Each one opens the same window: the slash verbs and the binding on the tab you left, a typed `/who` on the Who tab with the search running, the Who list with Better Who docked beside it where the screen has the room. Left-clicking the minimap button opens the settings instead. `/bwho` alone opens the settings.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **WAYS-2.**
 
 - **Client:** WoW Forever
-- **Do:** Open the full card each way: shift-click a name in chat, right-click a chat name, right-click your target's frame. In the last one press **Open in History**.
-- **Expect:** No Lua error. Every way in opens the same full card for that player. Open in History closes it and shows that player's card on the History tab.
+- **Do:** Open the full card each way: shift-click a name in chat, right-click a chat name, right-click your target's frame. In the last one press **Open in Search**.
+- **Expect:** No Lua error. Every way in opens the same full card for that player. Open in Search closes it and shows that player's card on the Search tab.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **WAYS-3.**
 
 - **Client:** WoW Forever
 - **Do:** Click a saved search's login reminder link in chat. Then press a guild's **/who all of**. Then click the most seen tile on Insights.
-- **Expect:** The link and **/who all of** each open the Search tab with that search running and its text in the box. The tile opens that player's card, on the History tab.
+- **Expect:** The link and **/who all of** each open the Who tab with that search running and its text in the box. The tile opens that player's card, on the Search tab.
 - **Result:** ruled passed (owner, 2026-12-27)
 
-## Search tab
+## Who tab
 
 **SEARCH-1.**
 
 - **Client:** WoW Forever
-- **Do:** Search tab: type a zone you are in (for example `z-"Orgrimmar"`) and press Enter. Click a row.
+- **Do:** Who tab: type a zone you are in (for example `z-"Orgrimmar"`) and press Enter. Click a row.
 - **Expect:** The list fills with Name, Lvl, Race, Class (names and classes in class colors), Guild, Zone, Seen and Info. The footer reads "N people found"; nothing prints in chat. The row's click puts that person in the right pane.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -316,7 +323,7 @@ theme, and a retired number is never reused.
 **SEARCH-6.**
 
 - **Client:** WoW Forever
-- **Do:** `/reload`, `/bwho show`, Search tab. Run a search, then clear the box and press Enter. Run another, then click the box's clear mark.
+- **Do:** `/reload`, `/bwho show`, Who tab. Run a search, then clear the box and press Enter. Run another, then click the box's clear mark.
 - **Expect:** The start page shows first: Saved searches over Recent, each under a colored band with its count, with the same columns and rows. With none saved or none recent, that part has a line of its own. A search replaces the page with its results; Enter on an empty box and the clear mark each bring it back, with the right pane cleared.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -330,7 +337,7 @@ theme, and a retired number is never reused.
 **SEARCH-8.**
 
 - **Client:** WoW Forever
-- **Do:** On the Search tab set *Scale* as high as it goes, so the window is cut to the screen (or use a small screen). Set it back.
+- **Do:** On the Who tab set *Master scale* as high as it goes, so the window is cut to the screen (or use a small screen). Set it back.
 - **Expect:** Cut narrow, the box and Search keep the first row and the other buttons sit on a second one; nothing overlaps or is cut. At the usual size they are all on one row.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -414,7 +421,7 @@ theme, and a retired number is never reused.
 **SEARCH-20.**
 
 - **Client:** WoW Forever
-- **Do:** Start a search that needs Continue. While it counts down switch to History and back, then press **Clear**; start another and shut the window with it counting, then open it again.
+- **Do:** Start a search that needs Continue. While it counts down switch to Search and back, then press **Clear**; start another and shut the window with it counting, then open it again.
 - **Expect:** The figure is right each time you come back. After Clear the start page shows and nothing counts. No Lua error.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -422,7 +429,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** In a guild, search it by its full name: `g-"<your guild>"`. Then the same with levels, for example `g-"<your guild>" 60`. Compare with the guild window.
-- **Expect:** "n found · everyone online in your guild" within a moment, with no Continue, also past 50. The names, levels and zones match the guild window, and Race is filled for players you have seen. With levels only those show. Your guild window still shows or hides offline members as before. Each player has a new sighting in History.
+- **Expect:** "n found · everyone online in your guild" within a moment, with no Continue, also past 50. The names, levels and zones match the guild window, and Race is filled for players you have seen. With levels only those show. Your guild window still shows or hides offline members as before. Each player has a new sighting on the Search tab.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SEARCH-22.**
@@ -444,7 +451,7 @@ theme, and a retired number is never reused.
 **BUILD-1.**
 
 - **Client:** WoW Forever
-- **Do:** On the Search tab press **Build…**. Fill in a guild, a class, a race and levels, watching *This sends*. Press **Search**.
+- **Do:** On the Who tab press **Build…**. Fill in a guild, a class, a race and levels, watching *This sends*. Press **Search**.
 - **Expect:** The window opens over a dimmed body, titled "Better Who · Build a search", with the close mark alone in its title bar. *This sends* rewrites itself on every key. Search closes it, the text is in the box and the search runs. No `ADDON_ACTION_BLOCKED` error.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -516,21 +523,21 @@ theme, and a retired number is never reused.
 **CARD-2.**
 
 - **Client:** WoW Forever
-- **Do:** Click the note line, type a note, press Enter; edit it again and press Escape; edit it once more and click elsewhere. Press **+ tag**, type `healer`, pick Good; add a second tag with Caution; click a tag and pick Remove. `/reload` and reopen the card.
-- **Expect:** Enter saves, Escape puts the stored note back, clicking away saves. Each tag shows in its tone's color (green, amber); Remove takes one off. After the reload the note and the remaining tag are still there, and a search that finds the player shows a number under Seen, not *new*.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Do:** Click the note line, type a note, press Enter; edit it again and press Escape; edit it once more, click elsewhere, then press **Save**. Press **+ tag**, pick Good, type `healer` and press Enter; add a second tag with Caution and its Save button; click a tag and pick Remove. `/reload` and reopen the card.
+- **Expect:** Enter saves, Escape puts the stored note back, clicking away saves nothing and leaves the text in the box with its Save button. Each tag shows in its tone's color (green, amber); Remove takes one off. After the reload the note and the remaining tag are still there, and a search that finds the player shows a number under Seen, not *new*.
+- **Result:**
 
 **CARD-3.**
 
 - **Client:** WoW Forever
 - **Do:** On an online player's window card press Whisper, Invite and Add friend. Open **More** and try Copy name, Inspect, Ignore, and Forget player (No, then Yes on a throwaway player).
-- **Expect:** Whisper opens the chat box addressed to them, unsent. Copy name opens a box with the text selected. Inspect is offered only while they are in range and refreshes Gear. Forget asks first; Yes closes the card and they are gone from History.
+- **Expect:** Whisper opens the chat box addressed to them, unsent. Copy name opens a box with the text selected. Inspect is offered only while they are in range and refreshes Gear. Forget asks first; Yes closes the card and they are gone from the Search tab.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **CARD-4.**
 
 - **Client:** WoW Forever
-- **Do:** In test mode, on the Search tab, click *Samplefox*, the one player with *new* under Seen.
+- **Do:** In test mode, on the Who tab, click *Samplefox*, the one player with *new* under Seen.
 - **Expect:** No Lua error. The card is the short one: the name, "Never seen", the note and the buttons, with no figures and no gear.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -558,7 +565,7 @@ theme, and a retired number is never reused.
 **CARD-8.**
 
 - **Client:** WoW Forever
-- **Do:** Fold the Better Who window with the minimize mark. Open a player's full card from chat and press **Open in History**.
+- **Do:** Fold the Better Who window with the minimize mark. Open a player's full card from chat and press **Open in Search**.
 - **Expect:** The window unfolds with that player's card in the right pane, drawn whole, its list and tabs back.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -593,7 +600,7 @@ theme, and a retired number is never reused.
 **CARD-13.**
 
 - **Client:** WoW Forever
-- **Do:** In test mode open the cards of *Samplehunter*, *Sampleblade*, *Mockflame*, *Samplemender* and *Mockshield* in the window at its usual size, then at the highest *Scale*, where it is cut to the screen. Hover each header.
+- **Do:** In test mode open the cards of *Samplehunter*, *Sampleblade*, *Mockflame*, *Samplemender* and *Mockshield* in the window at its usual size, then at the highest *Master scale*, where it is cut to the screen. Hover each header.
 - **Expect:** A title shows whole, before or after the name, or not at all: where it does not fit, the plain name shows. Nothing runs over the edge at either size. Samplemender has gear but no title, rank, talents, PvP or M+ tag. Each header's tooltip has the whole name with its title and the guild with its rank.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -705,7 +712,7 @@ theme, and a retired number is never reused.
 **CARD-29.**
 
 - **Client:** WoW Forever
-- **Do:** With a rated player's card and History open, switch skins with `/bwho skin`.
+- **Do:** With a rated player's card and Search open, switch skins with `/bwho skin`.
 - **Expect:** The stars on the card and in the list take the new skin's accent color.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -768,7 +775,7 @@ theme, and a retired number is never reused.
 **CARD-38.**
 
 - **Client:** WoW Forever
-- **Do:** Open the statistics window at the default *Scale*, then with *Scale* as high as it goes, then on a small screen (or a small game window). Scroll with the wheel and drag it. In test mode open it for several sample players, and switch the skin with it open.
+- **Do:** Open the statistics window at the default *Master scale*, then with *Master scale* as high as it goes, then on a small screen (or a small game window). Scroll with the wheel and drag it. In test mode open it for several sample players, and switch the skin with it open.
 - **Expect:** The window is always whole on the screen, drawn smaller where it would not fit, and the wheel reaches its last line. Among the sample players on WoW Forever one has figures that read "not known", and some have never played Darkspear Islands. The bars and gray words take the new skin's colors at once.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -873,7 +880,7 @@ theme, and a retired number is never reused.
 **CARD-53.**
 
 - **Client:** WoW Forever
-- **Do:** In the History tab right-click a player, pick Always keep, and right-click again. Open their full card.
+- **Do:** In the Search tab right-click a player, pick Always keep, and right-click again. Open their full card.
 - **Expect:** The row stands above Forget player and is ticked the second time. The full card has the lock too.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -922,7 +929,7 @@ theme, and a retired number is never reused.
 **CARD-60.**
 
 - **Client:** WoW Forever
-- **Do:** Target someone up close who was last inspected by an older version, or whose card shows gear with dots, and click them on the History tab, so their card opens on the right.
+- **Do:** Target someone up close who was last inspected by an older version, or whose card shows gear with dots, and click them on the Search tab, so their card opens on the right.
 - **Expect:** A bar under the header says "Scan incomplete" and "Not read:" with what is missing, such as "2 gear slots, professions, statistics, PvE". It has a **Rescan** button on its right. Each part not read says "Not scanned yet" in the warning color. The bar's box, words and button fit the skin in use.
 - **Result:** pass (owner, 2026-12-30)
 
@@ -950,7 +957,7 @@ theme, and a retired number is never reused.
 **CARD-64.**
 
 - **Client:** WoW Forever
-- **Do:** From the History tab open the card of someone seen and never inspected who is not near. Do the same for a player who is on record only by a name you shift-clicked.
+- **Do:** From the Search tab open the card of someone seen and never inspected who is not near. Do the same for a player who is on record only by a name you shift-clicked.
 - **Expect:** The bar says "Not scanned yet" and "Gear, talents, professions, statistics and PvP are unknown. Target them up close to rescan." Every part says "Not scanned yet". The one with no record has the bar and no parts.
 - **Result:** pass (owner, 2026-12-30)
 
@@ -985,16 +992,58 @@ theme, and a retired number is never reused.
 **CARD-69.**
 
 - **Client:** WoW Forever
-- **Do:** `/bwho test`, and open the cards of the sample players from the History tab, a low-level one among them. Then `/bwho sim start scan` and let it play.
+- **Do:** `/bwho test`, and open the cards of the sample players from the Search tab, a low-level one among them. Then `/bwho sim start scan` and let it play.
 - **Expect:** Test mode: one card names a gear slot and has **Rescan**, which prints one line and asks nobody; one names everything but the gear; one says "Not scanned yet"; the level 6 one has no bar and says what is empty. The simulation: not scanned and too far away, then incomplete, then read in full, then a new character with nothing to show.
 - **Result:** pass (owner, 2026-12-30)
 
-## History tab
+**CARD-70.**
+
+- **Client:** WoW Forever
+- **Do:** On the window card click the note, type, and look at the box. Press **Save**. Type again and click elsewhere. Then click into the box and press Escape.
+- **Expect:** While the text is not saved the box has its unsaved look and a Save button, clicked away or not. Save stores it: the edge is green for two seconds, and a check mark and "Saved" stay on the button. Escape puts the stored note back and leaves the box.
+- **Result:** pass (owner, 2026-12-31)
+
+**CARD-71.**
+
+- **Client:** WoW Forever
+- **Do:** Press **+ tag**, type a word, and click elsewhere. Pick another tone, then press the box's Save button. Add a second tag with Enter. Then, in a party summary (`/bwho party`), add tags to one person until a "+N" shows, and one more.
+- **Expect:** Nothing is added until Save or Enter. The words stay when the tone changes. The new tag is green for about two seconds and then takes its tone's color; one cut off in the summary lights the "+N" instead.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**CARD-72.**
+
+- **Client:** WoW Forever
+- **Do:** Open the same player in the window card and in the full card. Type a note in one without saving, then save it there. Then have the window card on someone listed in an open party summary. Press **+ tag** on the card, type a word, change its tone, and press **Save** in the summary's row.
+- **Expect:** The other card shows the same note as you type, not saved, and saved as soon as you save. The tag's line opens in both places with the same word and tone, both shut at Save, and the tag has the tone you picked.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**CARD-73.**
+
+- **Client:** WoW Forever
+- **Do:** Type a note and a tag without saving and click another player in the list, then come back. Then type once more and `/reload`.
+- **Expect:** The second player's boxes are their own. Back on the first, both texts are there, not saved. After the reload the unsaved text is gone and the stored note is as it was.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**CARD-74.**
+
+- **Client:** WoW Forever
+- **Do:** Note your skill in a profession on your own card, close the card, raise the skill (Fishing is quickest) and open the card again. Do it with the full card and with your card on the Search tab. Then fold the header over that profession in the game's skill window, raise it once more and open the card again.
+- **Expect:** Each time the card shows the skill the game shows, within a moment of opening and with no `/reload`. A profession never learned is not listed.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**CARD-75.**
+
+- **Client:** WoW Forever
+- **Do:** On an alchemist with First Aid, log in and open your own card. Compare First Aid and Alchemy with the game's skill window, then hover your own character. On the **Search** tab, open the card of another alchemist who was inspected before this build, then inspect an alchemist near you and open that card.
+- **Expect:** Your First Aid and Alchemy are the skill window's figures, on the card and in the tooltip. No alchemist's First Aid is over 300, on an older record or a new one. An alchemist who never learned First Aid has no First Aid row.
+- **Result:** pass (the owner's word, 2027-01-02)
+
+## Search tab
 
 **HIST-1.**
 
 - **Client:** WoW Forever
-- **Do:** After some play, `/bwho show`, History tab. Click a row.
+- **Do:** After some play, `/bwho show`, Search tab. Click a row.
 - **Expect:** Each player once, last seen first: Last seen (date and time), Player, Lvl, Race, Class, Guild, Zone with the sub-zone after it in a muted color, Rating, Seen, Info. A level gained since the sighting before has a green up mark. The footer counts players, then sightings, and the database size. The click shows the card.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1018,7 +1067,7 @@ theme, and a retired number is never reused.
 **HIST-4.**
 
 - **Client:** WoW Forever
-- **Do:** Set a filter and Group: Guild, press Save, `/reload`, reopen History. Change a filter, press
+- **Do:** Set a filter and Group: Guild, press Save, `/reload`, reopen the Search tab. Change a filter, press
   Clear. Press Reset, `/reload`, reopen. In test mode (`/bwho test`) press Save.
 - **Expect:** After the first reload the saved view is back; Clear returns to it; after Reset and the
   second reload the tab opens on everyone, last seen first, ungrouped. An unsaved change never
@@ -1035,7 +1084,7 @@ theme, and a retired number is never reused.
 **HIST-6.**
 
 - **Client:** WoW Forever
-- **Do:** At the default window size, read down the History columns with your own data.
+- **Do:** At the default window size, read down the Search columns with your own data.
 - **Expect:** Dates, names (on WoW Forever, "First Surname"), levels, races and classes are not cut. Only a long guild or zone, or the sub-zone after it, may end in dots.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1049,21 +1098,21 @@ theme, and a retired number is never reused.
 **HIST-8.**
 
 - **Client:** WoW Forever
-- **Do:** In each of two skins (`/bwho skin`, a dark and a light one), look at names in Search, Guilds, History and a guild's members, and open the Class and Seen by menus.
+- **Do:** In each of two skins (`/bwho skin`, a dark and a light one), look at names in Who, Guilds, Search and a guild's members, and open the Class and Seen by menus.
 - **Expect:** Player names, classes and your own characters are in class colors everywhere, and readable in both skins. A character of yours that has not logged in since the update is plain.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **HIST-9.**
 
 - **Client:** WoW Forever
-- **Do:** On History pick a Class and a Date; look at the buttons in two skins; then **Clear**.
+- **Do:** On the Search tab pick a Class and a Date; look at the buttons in two skins; then **Clear**.
 - **Expect:** The two buttons in force have an outline and lettering in the accent color, the Class one naming the class in its color. The others stay plain. Clear takes the outlines off.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **HIST-10.**
 
 - **Client:** WoW Forever
-- **Do:** In test mode open History's Zone menu, then its Guild menu, and pick a guild inside a letter group. Open the menu again.
+- **Do:** In test mode open the Search tab's Zone menu, then its Guild menu, and pick a guild inside a letter group. Open the menu again.
 - **Expect:** Both open as letter groups ("D–F"), not one long list. The group holding your pick and the pick itself are ticked. Any and No guild stay on top.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1077,7 +1126,7 @@ theme, and a retired number is never reused.
 **HIST-12.**
 
 - **Client:** WoW Forever
-- **Do:** On a build before the redesign, sort History by Sub-zone, press Save and log out. Update, log in and open History.
+- **Do:** On a build before the redesign, sort Search by Sub-zone, press Save and log out. Update, log in and open the Search tab.
 - **Expect:** No Lua error. The saved view opens sorted by Zone, its filters kept. (A view sorted by Date or Time opens sorted by Last seen; one grouped by Player opens ungrouped.)
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1098,7 +1147,7 @@ theme, and a retired number is never reused.
 **HIST-15.**
 
 - **Client:** WoW Forever
-- **Do:** With History open, inspect someone on the list. Click the Info header twice, then Seen twice.
+- **Do:** With Search open, inspect someone on the list. Click the Info header twice, then Seen twice.
 - **Expect:** A few seconds later their row has an eye under Info. The first click puts the newest inspects, and then the most seen, first; the second turns it round.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1112,8 +1161,8 @@ theme, and a retired number is never reused.
 **HIST-17.**
 
 - **Client:** WoW Forever
-- **Do:** Pick a player, then scroll, sort and group the list. Look at Search and Guilds with a row picked too, in both skins.
-- **Expect:** The picked row alone has a black ground with an outline in the accent color, one screen pixel on all four sides, its class color still readable. It stays one pixel at another Scale (General) and wherever the row stands. A group head never has it.
+- **Do:** Pick a player, then scroll, sort and group the list. Look at Who and Guilds with a row picked too, in both skins.
+- **Expect:** The picked row alone has a black ground with an outline in the accent color, one screen pixel on all four sides, its class color still readable. It stays one pixel at another *Master scale* (General) and wherever the row stands. A group head never has it.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **HIST-18.**
@@ -1126,21 +1175,21 @@ theme, and a retired number is never reused.
 **HIST-19.**
 
 - **Client:** WoW Forever
-- **Do:** With a few players rated, look at History at its least size (1200 x 660). Click the Rating header twice. Then widen the window.
+- **Do:** With a few players rated, look at the Search tab at its least size (1200 x 660). Click the Rating header twice. Then widen the window.
 - **Expect:** Rating stands before Seen and five stars are not cut. The first click puts the most stars first, the second the fewest; players with none are last both times. When the window is wider the sub-zone shows after the zone again.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **HIST-20.**
 
 - **Client:** WoW Forever
-- **Do:** On History pick each choice of the Rating menu, press Save, then change it and press **Clear**. Do the same on Insights.
+- **Do:** On the Search tab pick each choice of the Rating menu, press Save, then change it and press **Clear**. Do the same on Insights.
 - **Expect:** Each choice narrows the list, or the figures: 5 stars, 4 and up down to 1 and up, and Not rated. The button is outlined, and Clear brings the saved choice back. Note whether the button's words are cut.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **HIST-21.**
 
 - **Client:** WoW Forever
-- **Do:** On a day the clocks change in your time zone, open the History tab and set the date filter to Today. Look at people seen shortly before and shortly after midnight, and at the New to you tag on someone first met after midnight.
+- **Do:** On a day the clocks change in your time zone, open the Search tab and set the date filter to Today. Look at people seen shortly before and shortly after midnight, and at the New to you tag on someone first met after midnight.
 - **Expect:** Today starts at midnight: nobody last seen only the evening before is listed, and nobody seen in the first hour is missing. Someone first met after midnight is still New to you.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1157,17 +1206,17 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Pick Date: Last 7 days, then a Source, a Zone, a Class, a Level, a Guild and a Seen by; type part of
-  a name in the search box. Switch to History and back.
+  a name in the search box. Switch to Search and back.
 - **Expect:** Every tile, section and the heatmap follow each pick, and the footer's first number with them;
-  the menus offer everything stored. The History tab keeps its own filters: a pick on Insights never moves
-  History's, and the other way round. There is no Group menu on Insights.
+  the menus offer everything stored. The Search tab keeps its own filters: a pick on Insights never moves
+  Search's, and the other way round. There is no Group menu on Insights.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **INS-3.**
 
 - **Client:** WoW Forever
 - **Do:** Set a filter on Insights, press Save, `/reload`, reopen. Change a filter, press Clear. Press Reset, `/reload`, reopen. Click the most seen tile, go back, and click a bar under Most grouped players.
-- **Expect:** After the first reload the saved filter is back; Clear returns to it; after Reset every figure covers every sighting. The tile and the bar each open that player's card on the History tab.
+- **Expect:** After the first reload the saved filter is back; Clear returns to it; after Reset every figure covers every sighting. The tile and the bar each open that player's card on the Search tab.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **INS-4.**
@@ -1184,7 +1233,7 @@ theme, and a retired number is never reused.
 **INS-5.**
 
 - **Client:** WoW Forever
-- **Do:** On Insights set *Scale* as high as it goes, so the window is cut to the screen (or use a small screen). Scroll to the bottom, then set it back.
+- **Do:** On Insights set *Master scale* as high as it goes, so the window is cut to the screen (or use a small screen). Scroll to the bottom, then set it back.
 - **Expect:** Cut under 900 wide, the tiles go four to a row and the charts one under the other, nothing overlapping. At the usual size the columns come back and the page is not left scrolled past its end.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1198,7 +1247,7 @@ theme, and a retired number is never reused.
 **INS-7.**
 
 - **Client:** WoW Forever
-- **Do:** At the window's least size (1200 x 660), look at the eight tiles, then at the highest *Scale*.
+- **Do:** At the window's least size (1200 x 660), look at the eight tiles, then at the highest *Master scale*.
 - **Expect:** Under each of the eight tiles the caption is whole, on a second line where it needs one, and touches neither its figure nor the next tile.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1285,8 +1334,8 @@ theme, and a retired number is never reused.
 **GLD-3.**
 
 - **Client:** WoW Forever
-- **Do:** On a guild's detail, press **/who all of <Guild> ›**. On a large guild, press Continue until it ends.
-- **Expect:** The window switches to Search with `g-"<Guild>"` in the box and the search running; past 50 it
+- **Do:** On a guild's detail, press **/who all of <Guild>**. On a large guild, press Continue until it ends.
+- **Expect:** The window switches to Who with `g-"<Guild>"` in the box and the search running; past 50 it
   splits like any search (Continue, the progress line). Nothing is sent without the click. On both clients, no
   `ADDON_ACTION_BLOCKED` error for `SendWho()` (owner report 2026-12-25, on Forever).
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
@@ -1295,11 +1344,11 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Click No guild. Try each menu: Level, Class (tick two classes, then Any), Seen, Contacted; type part of
-  a name. Press "‹ Guilds".
+  a name. Press **Guilds**, beside the search box.
 - **Expect:** The recruiting view lists the unguilded players (Name, Lvl, Class, Seen ×, Last seen, Where, Last
   guild such as "Hordemar (left 3 d ago)" or "never guilded", Your note), most recently seen first, with the
   footer "n of N unguilded players match". Each menu narrows the list; the Class menu stays open while you
-  tick and its label names the classes. The right pane shows No guild's figures. "‹ Guilds" goes back to the
+  tick and its label names the classes. The right pane shows No guild's figures. **Guilds** goes back to the
   list.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
@@ -1349,9 +1398,16 @@ theme, and a retired number is never reused.
 **GLD-10.**
 
 - **Client:** WoW Forever
-- **Do:** On the Guilds tab pick your own guild and press **/who all of <Guild> ›**.
-- **Expect:** The Search tab opens and shows everyone online in your guild at once, with no Continue. No `ADDON_ACTION_BLOCKED` error.
+- **Do:** On the Guilds tab pick your own guild and press **/who all of <Guild>**.
+- **Expect:** The Who tab opens and shows everyone online in your guild at once, with no Continue. No `ADDON_ACTION_BLOCKED` error.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**GLD-11.**
+
+- **Client:** WoW Forever
+- **Do:** Click No guild and look at the **Guilds** button beside the search box. Press it, pick a guild and look at **/who all of <Guild>**. Rest the mouse on each button. Then do the same in another skin.
+- **Expect:** **Guilds** has an arrow pointing left before the word, **/who all of <Guild>** one pointing right at its right edge. Each arrow is an icon in the color of the words, under the mouse too, and covers none of them. Both buttons are as large as before.
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Saved searches
 
@@ -1421,7 +1477,7 @@ theme, and a retired number is never reused.
 **SAVED-10.**
 
 - **Client:** WoW Forever
-- **Do:** In test mode select *Guild check*, then drag the window to its least height, and look again at the highest *Scale*.
+- **Do:** In test mode select *Guild check*, then drag the window to its least height, and look again at the highest *Master scale*.
 - **Expect:** The new names shrink to a list that scrolls when there is no room for all, and Remind me on login and Pin to the Filter menu stay inside the pane.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1435,14 +1491,14 @@ theme, and a retired number is never reused.
 **SAVED-12.**
 
 - **Client:** WoW Forever
-- **Do:** Save a search on one character, then log in on another and open the Search tab.
+- **Do:** Save a search on one character, then log in on another and open the Who tab.
 - **Expect:** The same saved and recent searches are there.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SAVED-13.**
 
 - **Client:** WoW Forever
-- **Do:** On the Search tab open **Filter** and click a saved search pinned to it (SAVED-5).
+- **Do:** On the Who tab open **Filter** and click a saved search pinned to it (SAVED-5).
 - **Expect:** The search runs and the menu closes. No "blocked from an action" message and no `ADDON_ACTION_BLOCKED` error.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1463,14 +1519,14 @@ theme, and a retired number is never reused.
 **SAVED-16.**
 
 - **Client:** WoW Forever
-- **Do:** Save a search that needs more than one query (one that shows Continue). Run it, and while Continue is waiting turn test mode on, then off again. Press Continue until the search is done, then select the saved search on the Search tab's start page.
+- **Do:** Save a search that needs more than one query (one that shows Continue). Run it, and while Continue is waiting turn test mode on, then off again. Press Continue until the search is done, then select the saved search on the Who tab's start page.
 - **Expect:** Last run says it was just now and Found has the number of players it found. On a second or later run, the new, not online now and leveled-up figures are there too.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SAVED-17.**
 
 - **Client:** WoW Forever
-- **Do:** Log in with a `BetterWhoDB` that holds a few saved searches from the version before, note their order and names, and open the Search tab. Delete *My zone* and `/reload`. Do it on a fresh install too.
+- **Do:** Log in with a `BetterWhoDB` that holds a few saved searches from the version before, note their order and names, and open the Who tab. Delete *My zone* and `/reload`. Do it on a fresh install too.
 - **Expect:** Your own searches are first, as they were, and *My guild*, *My zone*, *No guild, in my zone*, *Around my level* and *No guild, around my level* follow. The deleted one does not come back. A fresh install lists the five.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1544,30 +1600,44 @@ theme, and a retired number is never reused.
 **PANEL-3.**
 
 - **Client:** WoW Forever
-- **Do:** Drag the window and the full card somewhere, change *Scale*, then press Reset all settings and accept.
+- **Do:** Drag the window and the full card somewhere, change *Master scale*, then press Reset all settings and accept.
 - **Expect:** Every General setting is back to its default and both windows, closed and reopened, are in the center; the minimap button is untouched.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **PANEL-4.**
 
 - **Client:** WoW Forever
-- **Do:** General > Window: set *Tool window scale* to 1.5 with the debug console open (`/bwho debug`). Open the copy window (the console's **Copy**), the simulation panel (`/bwho sim`), the perf panel (`/bwho perf`), the skin picker (`/bwho skin`) and, from the History tab, the export dialog. Fold the console. Set the row back to 1.
+- **Do:** General > Window: set *Tool window scale* to 1.5 with the debug console open (`/bwho debug`). Open the copy window (the console's **Copy**), the simulation panel (`/bwho sim`), the perf panel (`/bwho perf`), the skin picker (`/bwho skin`) and, from the Search tab, the export dialog. Fold the console. Set the row back to 1.
 - **Expect:** The console grows around its own center. All the others are larger, and each opens where it did before. The Better Who window and the full card do not change size. The folded console's title bar stays put. At 1 every open one returns to its size. (RV-BW, LibKa0s#167)
 - **Result:** pass (owner-marked 2026-12-29)
 
 **PANEL-5.**
 
 - **Client:** WoW Forever
-- **Do:** Hover three rows the library composes: Master controls > *Scale* and *Opacity*, and Window > *Fade-in duration*.
+- **Do:** Hover three rows the library composes: Master controls > *Master scale* and *Master opacity*, and Window > *Fade-in duration (s)*.
 - **Expect:** Each tooltip gives the default once ("Default: 1.", "Default: 100%." and "Default: 0.2 seconds."), and before any "Needs ..." line. (RV-BW, LibKa0s#168)
 - **Result:** pass (owner-marked 2026-12-29)
 
 **PANEL-6.**
 
 - **Client:** WoW Forever
-- **Do:** General > Window: hover *Tool window scale*. Then open each window it names: `/bwho debug`, the console's **Copy**, Export on the History tab, `/bwho sim`, `/bwho perf` and `/bwho skin`.
+- **Do:** General > Window: hover *Tool window scale*. Then open each window it names: `/bwho debug`, the console's **Copy**, Export on the Search tab, `/bwho sim`, `/bwho perf` and `/bwho skin`.
 - **Expect:** "Scales this addon's debug console, copy, export, simulator, performance and skin picker windows. Separate from Master scale.", then "Default: 1." No icon window is named, and each of the six opens. No Lua error. (R2-BW, LibKa0s#179)
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PANEL-7.**
+
+- **Client:** WoW Forever
+- **Do:** Open a full card and drag it aside, open See gear from it, and open `/bwho party`. Beside them, move *Master scale* down and up on General, then *Master opacity*. Set Party Summary > *Show as* to Small notice, end a group and move both sliders while the notice is up. Put them back to 1 and 100%.
+- **Expect:** Everything open follows while the slider moves, the notice too. The dragged card keeps its top left corner in place. Its text and buttons stay inside it. Back at 1 and 100%, all of it looks as before.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PANEL-8.**
+
+- **Client:** WoW Forever
+- **Do:** General > Master controls: hover *Master scale*, *Master opacity* and *Reset position*.
+- **Expect:** The first two say that they cover the Better Who window, the full card, the party summary and its small notice, and the windows opened from a card. The third says that the full card and the party summary go back to the center, and the small notice to the top.
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Feature pages
 
@@ -1575,20 +1645,20 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Open the settings panel and walk the sidebar.
-- **Expect:** The pages run General, Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Search General; Card Gear; Hooks Full card (on WoW Forever without *Show the applicant look-up button*); Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and Lines (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The pages run General, Capture, Who, Card, Party Summary, Tooltip, Recruit, Data, Profiles. Each page has its tab strip: Capture General and Never record; Who General; Card Opening the card (without *Show the applicant look-up button*) and Inspecting; Party Summary General, with When a group ends, For these groups and Tags; Tooltip General, with When to show and What the tooltip shows (on WoW Forever without *Raider.IO score*); Recruit Message; Data History. Every row's tooltip names its default. No Lua error.
+- **Result:**
 
 **SETTINGS-2.**
 
 - **Client:** WoW Forever
 - **Do:** Capture > General: untick *Record from /who*, run a search, then `/bwho diagnostics`. Tick it again.
-- **Expect:** The search still lists its results, but the `capture` line counts them as `off`, and the History tab gains no `/who` sightings while it is off.
+- **Expect:** The search still lists its results, but the `capture` line counts them as `off`, and the Search tab gains no `/who` sightings while it is off.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **SETTINGS-3.**
 
 - **Client:** WoW Forever
-- **Do:** With *In capital cities* at its default, *Only players you look up* (Capture > General), stand in Stormwind City (Orgrimmar on the Horde) near other players you have not met, target two of them and sweep the mouse over a crowd for a minute, then open the History tab. Now look three others up: shift-click a name in chat, right-click a unit > Better Who, and `/who` a name. Inspect a fourth by hand. Look at History again.
+- **Do:** With *In capital cities* at its default, *Only players you look up* (Capture > General), stand in Stormwind City (Orgrimmar on the Horde) near other players you have not met, target two of them and sweep the mouse over a crowd for a minute, then open the Search tab. Now look three others up: shift-click a name in chat, right-click a unit > Better Who, and `/who` a name. Inspect a fourth by hand. Look at the Search tab again.
 - **Expect:** Neither the two targets nor anyone under the mouse is added or inspected. The three you looked up and the one you inspected are.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1609,28 +1679,28 @@ theme, and a retired number is never reused.
 **SETTINGS-6.**
 
 - **Client:** WoW Forever
-- **Do:** Search > General: untick *Replace /who output* and type `/who 60`; tick it again and type `/who 60`. Then untick *Open beside the Who list* and open Blizzard's Who list by hand.
+- **Do:** Who > General: untick *Replace /who output* and type `/who 60`; tick it again and type `/who 60`. Then untick *Open beside the Who list* and open Blizzard's Who list by hand.
 - **Expect:** Off, Blizzard's own /who runs (its list or its chat lines); on, the search runs in Better Who. With *Open beside the Who list* off, Better Who does not open beside the Who list.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **SETTINGS-7.**
 
 - **Client:** WoW Forever
-- **Do:** Search > General: set *Reply timeout* to 2 and untick *Replace /who output*. Type `/who 60`, then press Search on the Search tab within a second, so the server leaves the second query unanswered.
+- **Do:** Who > General: set *Reply timeout* to 2 and untick *Replace /who output*. Type `/who 60`, then press Search on the Who tab within a second, so the server leaves the second query unanswered.
 - **Expect:** About 2 seconds after the unanswered query the chat says no reply came, the line says the search is not complete, and the button reads "Try again in 3 s", then "Try again". Put both settings back.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SETTINGS-8.**
 
 - **Client:** WoW Forever
-- **Do:** Card > Gear: untick *Inspect automatically*, target another player out of combat and open their window card from Search or History; then press **More** > Inspect. Untick Capture > *Record in the open world* and look at the Gear tab again.
+- **Do:** Card > Inspecting: untick *Inspect automatically*, target another player out of combat and open their window card from Who or Search; then press **More** > Inspect. Untick Capture > *Record in the open world* and look at the Inspecting tab again.
 - **Expect:** No automatic inspect while it is off (Gear stays as it was), but Inspect still fills it. *Inspect nearby players*, *Read statistics when inspecting* and *Re-inspect delay* are grayed while Inspect automatically is off, and all four while Record in the open world is off.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SETTINGS-9.**
 
 - **Client:** WoW Forever
-- **Do:** Hooks > Full card: untick each row in turn and try its way in (shift-click a name in chat; right-click a name in chat; right-click your target's frame).
+- **Do:** Card > Opening the card: untick each row in turn and try its way in (shift-click a name in chat; right-click a name in chat; right-click your target's frame).
 - **Expect:** Each way in stops while its row is off (no full card, no Better Who menu entry, no look-up button) and comes back when it is ticked, with no `/reload`.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
@@ -1645,48 +1715,48 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Data > History: drag *Keep sightings for* from 30 to 7 and press No; drag it to 7 again and press Yes. Drag it back to 30.
-- **Expect:** A shorter value asks first, naming the row and the value; No puts 30 back; Yes keeps 7 and the History tab loses sightings older than a week within a few seconds. Raising it back asks nothing.
+- **Expect:** A shorter value asks first, naming the row and the value; No puts 30 back; Yes keeps 7 and the Search tab loses sightings older than a week within a few seconds. Raising it back asks nothing.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **SETTINGS-12.**
 
 - **Client:** WoW Forever
-- **Do:** Data > History: read the readout under *Stored history*; the clean-up's line and button stand between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Search tab's start page. Try the button once in combat.
-- **Expect:** The readout shows people, sightings and the database size. The question names the contacts among what goes, and says the recent searches go and the saved ones stay. No changes nothing; Yes empties the History tab and the Recent list, the readout drops to the people with stars, a note, a tag of your own or the *Always keep* mark, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
+- **Do:** Data > History: read the readout under *Stored history*; the clean-up's button stands between it and *Purge history…*, then press *Purge history…*, press No, press it again and press Yes (out of combat). Look at the Who tab's start page. Try the button once in combat.
+- **Expect:** The readout shows people, sightings and the database size. The question names the contacts among what goes, and says the recent searches go and the saved ones stay. No changes nothing; Yes empties the Search tab and the Recent list, the readout drops to the people with stars, a note, a tag of your own or the *Always keep* mark, and those are still on their cards; the saved searches are still listed. In combat the panel's combat lock refuses the press and nothing is purged.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SETTINGS-13.**
 
 - **Client:** WoW Forever
 - **Do:** Data > History: set *Keep sightings for* to 180, then press the Data page's **Defaults**; press No, then press it again and press Yes. Then set *Keep people for* to 30 (Yes) and press **Defaults** again.
-- **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 90, 365 and 50 and sightings older than 90 days leave the History tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
+- **Expect:** The first press asks, saying history past the default limits is deleted; No changes nothing; Yes puts the three rows back to 90, 365 and 50 and sightings older than 90 days leave the Search tab within a few seconds. The last press only raises *Keep people for*, so it asks nothing and puts 365 back.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **SETTINGS-14.**
 
 - **Client:** WoW Forever
 - **Do:** On one character, set Data > *Keep sightings for* to 45. Log in on another character (or switch profile in Profiles) and open Data > History. Then press Profiles' reset and look again.
-- **Expect:** Both characters and both profiles show 45: the retention is shared by every character, and a profile reset leaves it at 45. Each row's tooltip says it is shared by every character. After the update from an older build, the rows show the longest value any of your profiles had.
+- **Expect:** Both characters and both profiles show 45: the retention is shared by every character, and a profile reset leaves it at 45. Each row's tooltip says it is shared by every profile. After the update from an older build, the rows show the longest value any of your profiles had.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
 **SETTINGS-15.**
 
 - **Client:** WoW Forever
-- **Do:** Set Capture > General > *In capital cities* to *Everyone but nameplates* and stand in a capital city with nameplates on for a minute, then open History. Target a player there and mouse over another. Set it to *Everyone*, walk through the crowd and look again. Put it back.
+- **Do:** Set Capture > General > *In capital cities* to *Everyone but nameplates* and stand in a capital city with nameplates on for a minute, then open the Search tab. Target a player there and mouse over another. Set it to *Everyone*, walk through the crowd and look again. Put it back.
 - **Expect:** At first no new row has that city from a nameplate; the two you pointed at are added. With *Everyone*, the crowd is recorded. Outside the capitals nameplates count either way.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SETTINGS-16.**
 
 - **Client:** WoW Forever
-- **Do:** Data > History, with nameplate sightings from a capital in your history (SETTINGS-15 leaves some): press **Clean up capital nameplates**, answer No, press it again and answer Yes. Press it a third time.
+- **Do:** Data > History, with nameplate sightings from a capital in your history (SETTINGS-15 leaves some): press **Clean up capital nameplates…**, answer No, press it again and answer Yes. Press it a third time.
 - **Expect:** After a moment a question names the sightings and the players. No changes nothing. Yes prints how many went and the readout drops; players with stars, a note, a tag of your own, a group, an inspect or a contacted mark stay. The third press says there is nothing to clean up and asks nothing.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SETTINGS-17.**
 
 - **Client:** WoW Forever
-- **Do:** Press **Clean up capital nameplates** in combat, and in test mode. Then press it out of combat, enter combat with the question up, and answer Yes.
+- **Do:** Press **Clean up capital nameplates…** in combat, and in test mode. Then press it out of combat, enter combat with the question up, and answer Yes.
 - **Expect:** One line refuses each time, and nothing is removed.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1700,7 +1770,7 @@ theme, and a retired number is never reused.
 **SETTINGS-19.**
 
 - **Client:** WoW Forever
-- **Do:** Card > Gear: untick *Read statistics when inspecting*, target a player not inspected in the last hour, wait ten seconds and read `/bwho diagnostics`. Tick it and target another.
+- **Do:** Card > Inspecting: untick *Read statistics when inspecting*, target a player not inspected in the last hour, wait ten seconds and read `/bwho diagnostics`. Tick it and target another.
 - **Expect:** Unticked, `statistics asked` does not grow and the card has gear and no Statistics. Ticked, it grows by one.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1757,7 +1827,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Data > History: lower Keep people for from 365 to 30 and, with the question still up, type /reload. Open the page again. Then turn the addon off with /bwho disable, repeat, and turn it back on.
-- **Expect:** Keep people for is 365 after each reload, and no player is missing from the History tab.
+- **Expect:** Keep people for is 365 after each reload, and no player is missing from the Search tab.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SETTINGS-28.**
@@ -1784,7 +1854,7 @@ theme, and a retired number is never reused.
 **SETTINGS-31.**
 
 - **Client:** WoW Forever
-- **Do:** With players in your history you grouped with more than 30 days ago, set Keep people for to 30 and answer Yes. Turn Grouped with you off and press No. Turn it off again and press Yes, then wait ten seconds and open the History tab.
+- **Do:** With players in your history you grouped with more than 30 days ago, set Keep people for to 30 and answer Yes. Turn Grouped with you off and press No. Turn it off again and press Yes, then wait ten seconds and open the Search tab.
 - **Expect:** The question says how many players would be deleted. No turns the row back on. After Yes those players are gone, unless a rating, a note, a tag, the Always keep mark or another rule keeps them.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1805,9 +1875,58 @@ theme, and a retired number is never reused.
 **SETTINGS-34.**
 
 - **Client:** WoW Forever
-- **Do:** Log in with *Keep sightings for* never changed, or left at 30, and open Data > History, then look at the History tab's footer. Set *Keep sightings for* to 14 (Yes), `/reload` and look again. Set it to 30, `/reload` and look once more. Put it back.
+- **Do:** Log in with *Keep sightings for* never changed, or left at 30, and open Data > History, then look at the Search tab's footer. Set *Keep sightings for* to 14 (Yes), `/reload` and look again. Set it to 30, `/reload` and look once more. Put it back.
 - **Expect:** The row reads 90 on the first look and the footer says "kept 90 days". 14 is still 14 after the reload, and 30 is still 30.
 - **Result:** pass (owner, 2026-12-30)
+
+**SETTINGS-35.**
+
+- **Client:** WoW Forever
+- **Do:** On Capture > Never record type a zone in *Add a zone* and press Enter. Type another and press the box's **Okay** button. Type the first one again and press Enter.
+- **Expect:** It is a plain settings box: no Save button and no colored edge. Both zones are in the list. The repeat prints that it is already on the list and adds nothing.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**SETTINGS-36.**
+
+- **Client:** WoW Forever
+- **Do:** On Recruit type in *Recruit message* and press Enter. Type again and press the box's **Okay** button. Then tick *Ignore settings panel* and look at the box again.
+- **Expect:** It is a plain settings box: no Save button and no colored edge, and with *Ignore settings panel* ticked it has the game's own look. Both ways store the message, and it is there after `/reload`.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**SETTINGS-37.**
+
+- **Client:** WoW Forever
+- **Do:** Store a *Recruit message*, then change to another profile. Do it again with a copy and with a reset.
+- **Expect:** Each time the box shows the message of the profile you are on now.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**SETTINGS-38.**
+
+- **Client:** WoW Forever
+- **Do:** Before the update untick *Show Better Who on unit menus* on the old Hooks page. After it open Card > Opening the card. Tick the row again and untick *Shift-click a name in chat*, then press the page's **Defaults**.
+- **Expect:** There is no Hooks page. The first row is still unticked after the update. The page opens on this tab, its three rows on two lines. **Defaults** ticks all three, and its tooltip names the ways to open the full card.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**SETTINGS-39.**
+
+- **Client:** WoW Forever
+- **Do:** Open Party Summary and read the slider under *For these groups*, then hover it.
+- **Expect:** It reads **Shortest group (minutes, 0 = any)** on one line and stands where you left it. The tooltip still says that 0 asks about every group.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**SETTINGS-40.**
+
+- **Client:** WoW Forever
+- **Do:** Open Tooltip and read its second section. Untick *Show rating*, point at a player you gave stars, and tick it again.
+- **Expect:** The heading is **What the tooltip shows**, over *Show rating* and the list of lines. The stars beside the title go and come back.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**SETTINGS-41.**
+
+- **Client:** WoW Forever
+- **Do:** Open Data > History and hover the ten rows. Read *Stored history* from its heading down.
+- **Expect:** Each tooltip opens with "Account-wide: shared by every profile." Under *Stored history* come the note on the clean-up in small dim text, the readout, **Clean up capital nameplates…** and **Purge history…**, with the same gaps as the rest of the page.
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Test mode
 
@@ -1828,7 +1947,7 @@ theme, and a retired number is never reused.
 **TEST-3.**
 
 - **Client:** WoW Forever
-- **Do:** Turn test mode on and visit every tab: Search, Guilds (and No guild), History, Insights. Click a few people.
+- **Do:** Turn test mode on and visit every tab: Who, Guilds (and No guild), Search, Insights. Click a few people.
 - **Expect:** Only sample players (names starting Sample or Mock): a sample search, three saved and several recent ones, sample guilds with one very long name, a recruit marked contacted, level-ups, filled figures. Cards show titles, guild ranks, gear, talents, professions and PvP figures as this client has them (20-player and 40-player raid boss kills), Deadmines runs, whispers and trades, a note and tags. "Seen by" shows Sampleself, never your character.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -1850,7 +1969,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** In a city, turn test mode on, then target a real guilded player you have never seen (or `/who` their
-  name). Turn test mode off and open their card and the History tab.
+  name). Turn test mode off and open their card and the Search tab.
 - **Expect:** Their sighting shows the zone and the guild you saw them in, and "seen by" names your character,
   never a sample zone, guild or name, and never a blank zone.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
@@ -1880,8 +1999,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** With test mode off, open a real player's full card, type a note without pressing Enter, and tick Test mode in the minimap button's menu. Turn it off again.
-- **Expect:** The note is saved on the real player. Nothing typed in test mode is on them afterwards.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The note is still in the real player's box, not saved, and Enter saves it. Nothing typed in test mode is on them afterwards.
+- **Result:**
 
 **TEST-11.**
 
@@ -1929,41 +2048,41 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** `/bwho test`, then `/bwho party`. Turn test mode off.
-- **Expect:** The summary shows four sample players, with the test strip under its title bar. It closes with test mode.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The summary of a raid in Barrow Deeps, with the test strip under its title bar. Four sample players show at once and the footer says "4 of 9 shown, scroll for more"; the wheel brings the other five. It closes with test mode.
+- **Result:**
 
 **TEST-18.**
 
 - **Client:** WoW Forever
-- **Do:** In test mode look at the Rating column of History and open the card of a player with five stars.
+- **Do:** In test mode look at the Rating column of Search and open the card of a player with five stars.
 - **Expect:** Players with five, four and one star, and many with none. The card has a Tank tag in the info color beside the other tags.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **TEST-19.**
 
 - **Client:** WoW Forever
-- **Do:** With a large history of your own, turn test mode on, open History and get into a fight. Do the same on Insights and Guilds.
+- **Do:** With a large history of your own, turn test mode on, open Search and get into a fight. Do the same on Insights and Guilds.
 - **Expect:** Test mode ends and the sample players leave the tab at once, with the paused words in their place. Your own history shows after the fight.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **TEST-20.**
 
 - **Client:** WoW Forever
-- **Do:** Turn on test mode on the Search tab.
+- **Do:** Turn on test mode on the Who tab.
 - **Expect:** The line over the sample results says "Not complete" and names some levels that got no answer.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **TEST-21.**
 
 - **Client:** WoW Forever
-- **Do:** Turn on test mode and open sample players' cards from the History tab, among them the one with four stars.
+- **Do:** Turn on test mode and open sample players' cards from the Search tab, among them the one with four stars.
 - **Expect:** One has a lock whose tooltip gives several reasons, "marked Always keep" among them, and some have no lock.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **TEST-22.**
 
 - **Client:** WoW Forever
-- **Do:** Turn test mode on and open Export from History, then from Insights. Turn test mode off with the dialog open. Then open Export in a simulation (`/bwho sim`).
+- **Do:** Turn test mode on and open Export from the Search tab, then from Insights. Turn test mode off with the dialog open. Then open Export in a simulation (`/bwho sim`).
 - **Expect:** An amber strip under the title says the rows are samples, and no row is covered. When test mode goes off the strip goes and the dialog shrinks back. In a simulation the strip is cyan. (BW-171, LibKa0s#171)
 - **Result:** pass (owner-marked 2026-12-29)
 
@@ -1977,9 +2096,23 @@ theme, and a retired number is never reused.
 **TEST-24.**
 
 - **Client:** WoW Forever
-- **Do:** Close the window. `/bwho test`, open Export from Insights and leave the dialog open. Click the History tab, turn test mode off, and export the Current view from that dialog.
+- **Do:** Close the window. `/bwho test`, open Export from Insights and leave the dialog open. Click the Search tab, turn test mode off, and export the Current view from that dialog.
 - **Expect:** The strip is gone, and the copied figures are of your own history, not the sample players. (BW-171, LibKa0s#171)
 - **Result:** pass (owner-marked 2026-12-29)
+
+**TEST-25.**
+
+- **Client:** WoW Forever
+- **Do:** Turn on test mode, open Search and set the date filter to Last 30 days, then back to Any time. On Guilds, open Mock Brigade and set Seen to Last 30 days, then Last 90 days.
+- **Expect:** The player count goes down a little with Last 30 days and comes back with Any time. Mock Brigade has one member more with Last 90 days.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**TEST-26.**
+
+- **Client:** WoW Forever
+- **Do:** Turn on test mode and open the sample summary with `/bwho party`. Scroll to the player with one star and point at the "+N" behind their tags. Click their name and look at the tags and the note on the full card.
+- **Expect:** In the summary the tags end in a "+N" whose tooltip names the rest, and none is cut or drawn over the button. The full card shows them all: "Stood in fire" and "Pulls before the tank" in the Caution color, "Rolled on everything" in the Bad color, "Always online" in the Good color and the role in the info color. The note is longer than its box and stays inside it in both places.
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Simulator
 
@@ -2001,14 +2134,14 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Solo, out of combat, outside: `/bwho sim start who` and let it play.
-- **Expect:** The window opens with the cyan sim strip. The Search tab shows a search for every level, then Continue steps for the parts it was split into, and ends with sixty sample players. Nothing is sent to the server. After `/bwho sim stop` the Search tab is back on your own start page and History shows only your own history.
+- **Expect:** The window opens with the cyan sim strip. The Who tab shows a search for every level, then Continue steps for the parts it was split into, and ends with sixty sample players. Nothing is sent to the server. After `/bwho sim stop` the Who tab is back on your own start page and Search shows only your own history.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **SIM-4.**
 
 - **Client:** WoW Forever
-- **Do:** `/bwho sim start world` and let it play; watch the History tab.
-- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, who asks for a duel, the mouseover, whom you invite (nobody is really asked), one level-up (marked in History), the same player in another guild, and six in another zone. Then one of the town's players is inspected and a sample of the game's tooltip shows them with Better Who's gear line, though they were just met. The last step shows the tooltip of the one who leveled up. The duel and the invite are on those two players' cards. After `/bwho sim stop` none of them is in your history.
+- **Do:** `/bwho sim start world` and let it play; watch the Search tab.
+- **Expect:** The steps' details read 12 new, then 8 new and 6 deduped, then the target, who asks for a duel, the mouseover, whom you invite (nobody is really asked), one level-up (marked on the Search tab), the same player in another guild, and six in another zone. Then one of the town's players is inspected and a sample of the game's tooltip shows them with Better Who's gear line, though they were just met. The last step shows the tooltip of the one who leveled up. The duel and the invite are on those two players' cards. After `/bwho sim stop` none of them is in your history.
 - **Result:** owner reported pass (2026-12-28)
 
 **SIM-5.**
@@ -2028,7 +2161,7 @@ theme, and a retired number is never reused.
 **SIM-7.**
 
 - **Client:** WoW Forever
-- **Do:** `/bwho sim start world` and let it play. Take a name from the History tab and type `/run print("\124Hplayer:NAME\124h[NAME]\124h")` with it. Shift-click the printed name, then **More** > Forget player, Yes. With the full card still open, `/bwho sim stop`.
+- **Do:** `/bwho sim start world` and let it play. Take a name from the Search tab and type `/run print("\124Hplayer:NAME\124h[NAME]\124h")` with it. Shift-click the printed name, then **More** > Forget player, Yes. With the full card still open, `/bwho sim stop`.
 - **Expect:** The full card opens for the simulated player and closes with the simulation. They are not in your history.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2060,6 +2193,13 @@ theme, and a retired number is never reused.
 - **Expect:** A sample guild shows whole after the second step. Then another guild finds 50, Continue counts down, the next part gets no answer, and the search ends with "Not complete" and the levels missing. After `/bwho sim stop` a search of your own is sent at once.
 - **Result:** ruled passed (owner, 2026-12-27)
 
+**SIM-12.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho sim start scan` and let it play to the end. Watch the full card and the panel's details.
+- **Expect:** The first target counts as one new sighting. After the new character, whose Statistics say "Nothing counted yet", another character with the first target's name comes: the card says "Not scanned yet" and shows none of the gear read before. The last card, of a player of the other faction, says "Players of the other faction cannot be inspected." with no button, and that player is not on the simulation's Search tab.
+- **Result:** pass (the owner's word, 2027-01-01)
+
 ## State
 
 **STATE-1.**
@@ -2072,21 +2212,21 @@ theme, and a retired number is never reused.
 **STATE-2.**
 
 - **Client:** WoW Forever
-- **Do:** Open a player's card, More > Copy name. With the copy window up, `/bwho disable`. `/bwho enable`, open History, Export, press Export so the text window shows, then `/bwho disable` again.
+- **Do:** Open a player's card, More > Copy name. With the copy window up, `/bwho disable`. `/bwho enable`, open the Search tab, Export, press Export so the text window shows, then `/bwho disable` again.
 - **Expect:** Each time every Better Who window goes at once: the main window, the export window and the window with the text to copy. None comes back by itself after `/bwho enable`.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **STATE-3.**
 
 - **Client:** WoW Forever
-- **Do:** Somewhere with other players about, and in a capital with Capture > In capital cities at Everyone, open Guilds, then `/bwho disable` and `/bwho enable`, open the window on Guilds again and leave it open while new players are seen. Do the same on History and Insights. On the Search tab's start page, resize the window after the off and on.
+- **Do:** Somewhere with other players about, and in a capital with Capture > In capital cities at Everyone, open Guilds, then `/bwho disable` and `/bwho enable`, open the window on Guilds again and leave it open while new players are seen. Do the same on Search and Insights. On the Who tab's start page, resize the window after the off and on.
 - **Expect:** The lists and figures take in the new sightings within a few seconds, as before turning it off. The start page's two tables follow the window's size while it is dragged.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **STATE-4.**
 
 - **Client:** WoW Forever
-- **Do:** With a large history, open History and turn the addon off before the rows show. Turn it on and open the tab again. Do the same during a fight, and on Insights and Guilds.
+- **Do:** With a large history, open Search and turn the addon off before the rows show. Turn it on and open the tab again. Do the same during a fight, and on Insights and Guilds.
 - **Expect:** No error, and nothing happens while it is off. After it is on again the tab reads and shows its rows.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2102,21 +2242,21 @@ theme, and a retired number is never reused.
 **COMBAT-2.**
 
 - **Client:** WoW Forever
-- **Do:** With a large history (more than 400 people), get into a fight. Open the window on History, then Insights, then Guilds. Stay in the fight for half a minute, then end it with the window open.
+- **Do:** With a large history (more than 400 people), get into a fight. Open the window on the Search tab, then Insights, then Guilds. Stay in the fight for half a minute, then end it with the window open.
 - **Expect:** Each tab says "Paused while you are in combat." and what shows when the fight ends ("Your history shows...", "Your figures show...", "Your guilds show..."), and the footer says it is paused. When the fight ends the words change to "Reading your sightings..." and the rows, figures or guilds follow. No error.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **COMBAT-3.**
 
 - **Client:** WoW Forever
-- **Do:** With a large history, /reload, open History and get into a fight before the rows show (a very large history makes this easier). End the fight. Do the same on Insights and Guilds.
+- **Do:** With a large history, /reload, open Search and get into a fight before the rows show (a very large history makes this easier). End the fight. Do the same on Insights and Guilds.
 - **Expect:** The words change to the paused ones as the fight starts and back when it ends, and the read then finishes.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **COMBAT-4.**
 
 - **Client:** WoW Forever
-- **Do:** With a large history, open History and wait for the rows. In a fight, sort by Level, group by Guild, fold a group, delete one sighting from the row menu and forget a player. Then change a filter. End the fight.
+- **Do:** With a large history, open Search and wait for the rows. In a fight, sort by Level, group by Guild, fold a group, delete one sighting from the row menu and forget a player. Then change a filter. End the fight.
 - **Expect:** The rows stay on show. The sort, grouping and fold work, the deleted sighting and the forgotten player go at once. The filter change shows the paused words, and its rows come after the fight.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2130,14 +2270,14 @@ theme, and a retired number is never reused.
 **COMBAT-6.**
 
 - **Client:** WoW Forever
-- **Do:** In a fight, open a player's card, open the full card, hover a known player, run a /who from the Search tab, and export History as Current view and as All data, once with the rows on show and once while the tab is paused.
+- **Do:** In a fight, open a player's card, open the full card, hover a known player, run a /who from the Who tab, and export Search as Current view and as All data, once with the rows on show and once while the tab is paused.
 - **Expect:** All of them work as out of combat. The export of a paused tab holds the players the filters on show ask for.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **COMBAT-7.**
 
 - **Client:** WoW Forever
-- **Do:** With a history of 200 to 400 people, open History in a fight. Delete a sighting from the row menu, forget a player, then change a filter. Open Insights and Guilds.
+- **Do:** With a history of 200 to 400 people, open the Search tab in a fight. Delete a sighting from the row menu, forget a player, then change a filter. Open Insights and Guilds.
 - **Expect:** Nothing says it is paused. The deleted and forgotten rows go at once, the filter works, and both tabs show their figures during the fight.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2176,7 +2316,7 @@ theme, and a retired number is never reused.
 **CAPTURE-4.**
 
 - **Client:** WoW Forever
-- **Do:** Untick Card > *Inspect nearby players*. Outside a capital city, with nameplates on, walk past a player who wears a title, without targeting them. Open their card from History. Target one with a title too, then one without.
+- **Do:** Untick Card > *Inspect nearby players*. Outside a capital city, with nameplates on, walk past a player who wears a title, without targeting them. Open their card from the Search tab. Target one with a title too, then one without.
 - **Expect:** The card's name wears the title as the game writes it, before or after the name, and there is no gear and no talents: nobody was inspected. The one without a title has the plain name (probe P-TITLE on WoW Forever). Tick the setting again.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2191,13 +2331,13 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** With *In capital cities* at its default, in a capital city join a group, inspect a player by hand, and run a `/who` for the city.
-- **Expect:** The inspected player and the /who rows are in History. The members are on their cards as grouped with you, and are inspected.
+- **Expect:** The inspected player and the /who rows are on the Search tab. The members are on their cards as grouped with you, and are inspected.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **CAPTURE-7.**
 
 - **Client:** WoW Forever
-- **Do:** Add the zone you stand in to Capture > *Never record* and read the text above the list. With a player you have never met: press *Look up your target* on them, let them whisper you, trade with you and ask you for a duel. Then inspect a player you already know from their card. Look at History, `/reload`, and look again. Join a group with the first player, then take the zone off the list.
+- **Do:** Add the zone you stand in to Capture > *Never record* and read the text above the list. With a player you have never met: press *Look up your target* on them, let them whisper you, trade with you and ask you for a duel. Then inspect a player you already know from their card. Look at the Search tab, `/reload`, and look again. Join a group with the first player, then take the zone off the list.
 - **Expect:** The full card shows the stranger's gear, talents and statistics a moment later. They are in no list, and after the `/reload` their card is the never-seen one, with no whisper, trade or duel. The known player's gear is up to date. Once grouped the first player is in the history with that group. The text said all of this.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2205,13 +2345,13 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Near players of the other faction, let their nameplates show, point at one and target one.
-- **Expect:** None of them is in History, and `other faction` in `/bwho diagnostics` grows. The one in your group is recorded.
+- **Expect:** None of them is on the Search tab, and `other faction` in `/bwho diagnostics` grows. The one in your group is recorded.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **CAPTURE-9.**
 
 - **Client:** WoW Forever
-- **Do:** With players of the other faction in History from before this version, log in on the character that met them and wait a minute out of combat. Search History for their races.
+- **Do:** With players of the other faction in your history from before this version, log in on the character that met them and wait a minute out of combat. Look for their races on the Search tab.
 - **Expect:** They are gone with their sightings. One with a note, a rating, a tag of yours, a group, an inspect or a contact is still there, and so is everyone of your own faction.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2219,7 +2359,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** With a history that has sightings older than Data > History's Keep sightings for, get into combat, `/reload` during the fight and stay in combat for at least 20 seconds. Then leave combat and wait half a minute.
-- **Expect:** No stutter from Better Who during the fight and no Lua error. After the fight the old sightings are gone from the History tab.
+- **Expect:** No stutter from Better Who during the fight and no Lua error. After the fight the old sightings are gone from the Search tab.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 ## Groups
@@ -2342,16 +2482,16 @@ theme, and a retired number is never reused.
 **PARTY-10.**
 
 - **Client:** WoW Forever
-- **Do:** In a summary give stars, add a tag, take it off, add another, and type a note. Press **Close** without pressing Enter. Open that player's card.
+- **Do:** In a summary give stars, add a tag, take it off, add another, and type a note. Press Enter in the note, then **Close**. Open that player's card.
 - **Expect:** No row moved while you did it. The stars, the last tag and the note are on the card.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Result:**
 
 **PARTY-11.**
 
 - **Client:** WoW Forever
-- **Do:** In a summary of more than four people type a note, scroll down and back, and read the cards of the people you passed.
-- **Expect:** The note is on the person it was typed for and nobody else. The list and its bar move smoothly, and the footer says how many are shown.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Do:** In a summary of more than four people type a note, scroll down and back, and read the cards of the people you passed. Then save the note.
+- **Expect:** The note is in the box of the person it was typed for, not saved, and of nobody else. The list and its bar move smoothly. The footer says "1 not saved yet", and how many are shown once the note is saved.
+- **Result:**
 
 **PARTY-12.**
 
@@ -2433,16 +2573,16 @@ theme, and a retired number is never reused.
 **PARTY-23.**
 
 - **Client:** WoW Forever
-- **Do:** In a summary of more than four people press **+ tag** on the second row and type a word. Turn the wheel one notch down, one more, then back up. Press **Close** without pressing Enter and open that player's card.
-- **Expect:** The word is on their row each time it is in view. After Close it is a tag on their card.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Do:** In a summary of more than four people press **+ tag** on the second row and type a word. Turn the wheel one notch down, one more, then back up. Press **Close** without pressing Enter and open that player's window card.
+- **Expect:** The word is on their row each time it is in view. After Close it is on their card in the open tag line, not saved, and no tag was added.
+- **Result:**
 
 **PARTY-24.**
 
 - **Client:** WoW Forever
 - **Do:** Type a tag in a summary of two people, click the other row's note box and press Escape until the window closes. Then open the summary again with `/bwho party`, press **+ tag**, type and press Escape in the box.
-- **Expect:** The first tag is added as the window closes. The second one is dropped and the window stays.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The first tag's words are in their row again, not saved, and no tag was added. The second one is dropped and the window stays.
+- **Result:**
 
 **PARTY-25.**
 
@@ -2455,15 +2595,64 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** With *Show as* on Small notice, end a group and turn test mode on while the notice is up. Then set Window, leave a summary open with a word in a note box and end another group.
-- **Expect:** The notice goes with the start of test mode. The second summary opens only once the first is closed, and the note is saved.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** The notice goes with the start of test mode. The second summary opens only once the first is closed, and the note is on that person's card, not saved.
+- **Result:**
 
 **PARTY-27.**
 
 - **Client:** WoW Forever
 - **Do:** Finish a dungeon or leave a group of two minutes or more, and wait for the summary.
 - **Expect:** A row for each of the others and none for you.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PARTY-28.**
+
+- **Client:** WoW Forever
+- **Do:** In a summary type a note for one person and a tag for another, and save neither. Press **Close**, then `/bwho party`.
+- **Expect:** Close's tooltip says the unsaved text is kept. Both texts are in their rows again, still not saved, and neither player has a new note or tag.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PARTY-29.**
+
+- **Client:** WoW Forever
+- **Do:** In a summary type a note for the first person without saving, and give them stars. Type half a word for the second. Press **Close** and `/bwho party`.
+- **Expect:** No row moves while the window is open. Reopened, the rated person is below the unrated ones, and each text moved with its person.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PARTY-30.**
+
+- **Client:** WoW Forever
+- **Do:** Type in a note box and press Escape; type again and press Enter; type once more and press **Save**. Do the same in a **+ tag** line.
+- **Expect:** Escape puts the stored note back, or drops the tag, and the window stays open. Enter and Save store it. The keys work the same in both boxes.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PARTY-31.**
+
+- **Client:** WoW Forever
+- **Do:** In a summary of more than four people type a note and a tag for one, a note for another, and scroll both out of view. Save one, then the rest.
+- **Expect:** The footer says "2 not saved yet" in the warning color, counting people and not boxes, in view or not. It goes down with each person finished and goes away at none.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PARTY-32.**
+
+- **Client:** WoW Forever
+- **Do:** With a note typed and not saved in a summary, change the skin in the settings, through each one.
+- **Expect:** The boxes, their Save buttons and the footer's count take the new skin's colors and can be read in each. The text stays, not saved.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PARTY-33.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho test`, open the sample summary with `/bwho party`, type a note without saving and end test mode. Start test mode again.
+- **Expect:** The sample person's box is empty of it, and nothing was stored on anyone.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**PARTY-34.**
+
+- **Client:** WoW Forever
+- **Do:** Set Party Summary > *Show as* to Small notice and end a group. Drag the notice by its text to a corner and let go. End another group, then press **Reset position** on General while the notice is up. Click it.
+- **Expect:** The first notice comes at the top center, as always. The drag moves it and does not open the summary. The next one comes where you dropped it. **Reset position** puts it back at the top center, and the click opens the summary.
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Inspect
 
@@ -2596,7 +2785,7 @@ theme, and a retired number is never reused.
 **INSPECT-19.**
 
 - **Client:** WoW Forever
-- **Do:** In a capital city, inspect a player from their card and press **Forget** there within two seconds. Wait ten seconds beside them without targeting them, then look for them in History and with `/who`. Do the same with another player and Data > *Purge history…*.
+- **Do:** In a capital city, inspect a player from their card and press **Forget** there within two seconds. Wait ten seconds beside them without targeting them, then look for them on the Search tab and with `/who`. Do the same with another player and Data > *Purge history…*.
 - **Expect:** Neither player comes back by themselves: no card, no statistics, not known in the search results. Inspected again, they are stored as new.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2666,7 +2855,7 @@ theme, and a retired number is never reused.
 **INSPECT-29.**
 
 - **Client:** WoW Forever
-- **Do:** In a group with one player near you and one far away, wait until the near one has gear on their card, then **More** > Forget player on them. Stand still for two minutes without pointing at them or targeting them, and look for them in History. Then target them and press Inspect on their card.
+- **Do:** In a group with one player near you and one far away, wait until the near one has gear on their card, then **More** > Forget player on them. Stand still for two minutes without pointing at them or targeting them, and look for them on the Search tab. Then target them and press Inspect on their card.
 - **Expect:** They stay gone for the two minutes. The inspect by hand brings their gear back.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2694,23 +2883,23 @@ theme, and a retired number is never reused.
 **INSPECT-33.**
 
 - **Client:** WoW Forever
-- **Do:** Log in, wait a few seconds out of combat and find yourself on the History tab. Open your card, then See gear, See talents and See all under Statistics.
+- **Do:** Log in, wait a few seconds out of combat and find yourself on the Search tab. Open your card, then See gear, See talents and See all under Statistics.
 - **Expect:** You are listed with the source Inspect. The gear, the item level, the talent split, each talent, the PvP rank with its lifetime kills and the statistics are the ones your own character, talent and statistics windows show. The gear window draws you, without "Shown on your character".
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **INSPECT-34.**
 
 - **Client:** WoW Forever
 - **Do:** With your card open, change a piece of gear. After ten seconds or more, enchant one or change a talent and apply it. Then place a talent point without applying it. Swap an item during a fight and leave the fight.
 - **Expect:** Each change is on the card within about ten seconds with nothing pressed. The point that is not applied changes nothing. The swap made in the fight shows a moment after it ends.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **INSPECT-35.**
 
 - **Client:** WoW Forever
-- **Do:** On your card press Rescan, then More > Forget player and Yes. Change a piece of gear, wait fifteen seconds and look for yourself in History. `/reload` and look again.
+- **Do:** On your card press Rescan, then More > Forget player and Yes. Change a piece of gear, wait fifteen seconds and look for yourself on the Search tab. `/reload` and look again.
 - **Expect:** Rescan says "Rescanning" and your name, with no target needed. Forgotten, you stay out until the reload, and then you are back.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## /who hooks
 
@@ -2724,7 +2913,7 @@ theme, and a retired number is never reused.
 **WHOHOOK-2.**
 
 - **Client:** WoW Forever
-- **Do:** On each client, untick Search > General > *Replace /who output*, then type `/who 1-10`. Tick it again afterwards.
+- **Do:** On each client, untick Who > General > *Replace /who output*, then type `/who 1-10`. Tick it again afterwards.
 - **Expect:** No Lua error. The `/who` goes to the game as without Better Who: its Who list opens with the results (or a small reply prints in chat), and Better Who opens beside the list (WHOHOOK-3). The results are still recorded. Then type a bare `/who`: the Who list opens with the default search (your zone and the levels around yours). With `/console taintLog 1` on, `Logs\taint.log` names no BetterWho line for either.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
@@ -2738,7 +2927,7 @@ theme, and a retired number is never reused.
 **WHOHOOK-4.**
 
 - **Client:** WoW Forever
-- **Do:** On each client, run a search in Better Who and let it finish. Turn *Replace /who output* off (Search > General), close Better Who and type `/who 1-5`. Then open Blizzard's Who list by hand and search there.
+- **Do:** On each client, run a search in Better Who and let it finish. Turn *Replace /who output* off (Who > General), close Better Who and type `/who 1-5`. Then open Blizzard's Who list by hand and search there.
 - **Expect:** After Better Who's search, the typed `/who` behaves as it does with no addon: its result lines print in chat (or Blizzard's own window opens, as the client does without Better Who); Better Who's search no longer routes it to the list (BetterWho#1). The Who list opened by hand still fills with its own search.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
@@ -2755,7 +2944,7 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** Shift-click in chat the name of a player you have inspected and given a note.
-- **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the same sections as the window card, with no **+ tag**; then **Open in History**, Whisper, Invite, Rescan and More.
+- **Expect:** No Lua error. A small "Better Who" window opens in the center of the screen with settings and close in its title bar. It shows the same sections as the window card, with no **+ tag**; then **Open in Search**, Whisper, Invite, Rescan and More.
 - **Result:** pass (owner, 2026-12-30)
 
 **POPUP-2.**
@@ -2797,8 +2986,8 @@ theme, and a retired number is never reused.
 
 - **Client:** WoW Forever
 - **Do:** In the full card type a note and press Enter. Change it and press Escape. Change it again and shift-click another name. Go back to the first player.
-- **Expect:** Enter saves and Escape puts the saved note back. The last change was saved on the first player, not on the second.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Expect:** Enter saves and Escape puts the saved note back. The last change is still in the first player's box, not saved, and never on the second.
+- **Result:**
 
 **POPUP-8.**
 
@@ -2810,7 +2999,7 @@ theme, and a retired number is never reused.
 **POPUP-9.**
 
 - **Client:** WoW Forever
-- **Do:** On a small screen (or at a high *Scale*) open the full card of a player with every section. Turn the wheel over it, drag it, close it and open it again.
+- **Do:** On a small screen (or at a high *Master scale*) open the full card of a player with every section. Turn the wheel over it, drag it, close it and open it again.
 - **Expect:** It is no taller than the screen. The wheel scrolls to the last button and a thin mark shows where you are. It opens in the center, at the top of the card.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2845,8 +3034,8 @@ theme, and a retired number is never reused.
 **POPUP-14.**
 
 - **Client:** WoW Forever
-- **Do:** Open the Better Who window on Search, then on Guilds, then on Insights. Each time open a full card from chat and press Open in History.
-- **Expect:** The full card closes and the window shows that player on the History tab each time.
+- **Do:** Open the Better Who window on Who, then on Guilds, then on Insights. Each time open a full card from chat and press Open in Search.
+- **Expect:** The full card closes and the window shows that player on the Search tab each time.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **POPUP-15.**
@@ -2873,7 +3062,7 @@ theme, and a retired number is never reused.
 **POPUP-18.**
 
 - **Client:** WoW Forever
-- **Do:** On a small screen, or with a high *Scale*, open the full card of a player with more to show than fits, and scroll it. Then of one that fits.
+- **Do:** On a small screen, or with a high *Master scale*, open the full card of a player with more to show than fits, and scroll it. Then of one that fits.
 - **Expect:** The header stands still at the top and the rest scrolls under it to the last button. The card that fits has no scroll bar and does not move under the wheel.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2883,6 +3072,13 @@ theme, and a retired number is never reused.
 - **Do:** Click the guild's name in the header of the full card, then of the window card and of the gear window.
 - **Expect:** The name lights up under the mouse. The window shows the Guilds tab with that guild open on the right and marked in the list, scrolled to it (also with other words in the filter box, or a guild last seen before the period), and the full card and the gear window are shut.
 - **Result:** ruled passed (owner, 2026-12-27)
+
+**POPUP-20.**
+
+- **Client:** WoW Forever
+- **Do:** In the full card type a note without saving, close the card, and shift-click the same name. Press **Save**.
+- **Expect:** The text is there again, not saved. Save stores it, and the Search tab's card shows it.
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Popup hooks
 
@@ -2910,7 +3106,7 @@ theme, and a retired number is never reused.
 **HOOKS-4.**
 
 - **Client:** WoW Forever
-- **Do:** On each client, untick the four rows of Hooks > Full card (on WoW Forever there are three), then repeat HOOKS-1..3. Tick them again afterwards. Finally `/console taintLog 1`, `/reload`, use each hook once, open and close the Group Finder and a few unit menus, and read `Logs\taint.log`.
+- **Do:** On each client, untick the four rows of Card > Opening the card (on WoW Forever there are three), then repeat HOOKS-1..3. Tick them again afterwards. Finally `/console taintLog 1`, `/reload`, use each hook once, open and close the Group Finder and a few unit menus, and read `Logs\taint.log`.
 - **Expect:** No Lua error. With the switches off, shift-click behaves as without Better Who, the menus carry no entry and the applicant rows no button. With them back on, the taint log names no BetterWho line.
 - **Result:** ruled passed (owner, 2026-12-25), Retail 120107 + Forever 16001
 
@@ -2938,30 +3134,30 @@ theme, and a retired number is never reused.
 **HOOKS-8.**
 
 - **Client:** WoW Forever
-- **Do:** Right-click your own frame and pick **Better Who**. Then target yourself, right-click the target frame and pick it again. Afterwards use *Set Focus* and *Target Marker Icon* from the same menu. Last, untick Hooks > *Show Better Who on unit menus* and right-click your frame.
+- **Do:** Right-click your own frame and pick **Better Who**. Then target yourself, right-click the target frame and pick it again. Afterwards use *Set Focus* and *Target Marker Icon* from the same menu. Last, untick Card > *Show Better Who on unit menus* and right-click your frame.
 - **Expect:** The menu ends with a divider and **Better Who**, as on any other player. It opens your own card with your gear and talents. The game's own entries still work with no blocked-action message. With the setting off the entry is gone.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 **HOOKS-9.**
 
 - **Client:** WoW Forever
 - **Do:** Type `/run print(BetterWho.API.v1.OpenCard("Name"))` with the name of a player you have met, then one nobody has. Disable Better Who (`/bwho disable`) and type the first again. Enable it. With Ka0s Chat Sorter loaded, press *Better Who* on one of its ads.
 - **Expect:** The first two print `true` and open the full card, the second saying the player was never seen. Disabled, it prints `false` and nothing opens. The ad's button opens the card of the player who wrote it.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Tooltips
 
 **TIP-1.**
 
 - **Client:** WoW Forever
-- **Do:** Hover the title bar's marks, the four tabs, and every button and column head of the Search tab, the start page's headings and each row's buttons included.
+- **Do:** Hover the title bar's marks, the four tabs, and every button and column head of the Who tab, the start page's headings and each row's buttons included.
 - **Expect:** Each answers with a tooltip that says what it does, never covering it or running off the screen: beside the window for a column head, above the control for the rest.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **TIP-2.**
 
 - **Client:** WoW Forever
-- **Do:** Hover every control of the History and Insights bars and History's column heads.
+- **Do:** Hover every control of the Search and Insights bars and the Search tab's column heads.
 - **Expect:** Each has a tooltip, a column head's beside the window. The menu buttons' tooltips carry their full words when the button cuts them, and one whose filter is on says so.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -2975,9 +3171,9 @@ theme, and a retired number is never reused.
 **TIP-4.**
 
 - **Client:** WoW Forever
-- **Do:** Hover everything on a window card and on the full card: tags, figures, gear, talents, statistics, Whereabouts, Interactions, the links, Pop out, the note, the buttons. Then hover everything in the windows See gear, See talents (in a fight) and See all open.
+- **Do:** Hover everything on a window card and on the full card: tags, figures, gear, talents, statistics, Whereabouts, Interactions, the links, Pop out, the note and its Save button, the buttons. Then hover everything in the windows See gear, See talents (in a fight) and See all open.
 - **Expect:** Each has a tooltip. A tag's says where it comes from, a figure's what it counts, a cut line's shows it whole.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Result:**
 
 **TIP-5.**
 
@@ -2989,14 +3185,14 @@ theme, and a retired number is never reused.
 **TIP-6.**
 
 - **Client:** WoW Forever
-- **Do:** Hover everything in the party summary: a name, the stars, each tag, **+ tag** and its line, the note, Close.
+- **Do:** Hover everything in the party summary: a name, the stars, each tag, **+ tag** and its line, the note, both Save buttons, and Close with and without a note typed and not saved.
 - **Expect:** Each has a tooltip, never running off the screen.
-- **Result:** ruled passed (owner, 2026-12-27)
+- **Result:**
 
 **TIP-7.**
 
 - **Client:** WoW Forever
-- **Do:** Hover rows of History, Guilds and the Search results, among them a player who gained a level, one you rated and one with a long guild or zone name.
+- **Do:** Hover rows of Search, Guilds and the Who results, among them a player who gained a level, one you rated and one with a long guild or zone name.
 - **Expect:** The name on top in its class color. Each fact on its own line with a bullet and a gold label. The source, a gained level and the rating each have their own color. What a click does is last, apart and gray. No bullet shows as an empty box, and a value that takes two lines goes on under its own words.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -3017,14 +3213,14 @@ theme, and a retired number is never reused.
 **TIP-10.**
 
 - **Client:** WoW Forever
-- **Do:** Hover a History row, switch the skin in Ka0s settings, and hover it again. Do it with EllesmereUI's skin too if you have it.
+- **Do:** Hover a Search row, switch the skin in Ka0s settings, and hover it again. Do it with EllesmereUI's skin too if you have it.
 - **Expect:** The labels, values and the gray last line take the new skin's colors at once, and all of them are easy to read.
 - **Result:** ruled passed (owner, 2026-12-27)
 
 **TIP-11.**
 
 - **Client:** WoW Forever
-- **Do:** Search, run a search and point at a result, the progress line and both ends of the footer. Then History, a row in a wide and in a narrow window, and each row of its right-click menu.
+- **Do:** On Who, run a search and point at a result, the progress line and both ends of the footer. Then Search, a row in a wide and in a narrow window, and each row of its right-click menu.
 - **Expect:** Each says what it is. A row's tooltip has every fact, the same in both widths. Menu tooltips stand beside the menu and never cover it.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -3089,7 +3285,7 @@ theme, and a retired number is never reused.
 **UNITTIP-7.**
 
 - **Client:** WoW Forever
-- **Do:** On Tooltip, set each line to Never in turn while you check a well-known player, then all of them, and untick Rating.
+- **Do:** On Tooltip, set each line to Never in turn while you check a well-known player, then all of them, and untick *Show rating*.
 - **Expect:** Only that line goes each time and its row in the list is dimmed. With none left the Better Who header goes too.
 - **Result:** ruled passed (owner, 2026-12-27)
 
@@ -3224,7 +3420,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** Point at your own player frame and at your own character. Set every line under Tooltip > *Lines* to Always and point again.
 - **Expect:** The Better Who block stands under your tooltip with your item level, talents, PvP and boss kills. Nothing says when you last saw or grouped with yourself, how you compare with yourself or how many of your guild you met.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Diagnostics
 
@@ -3252,7 +3448,7 @@ theme, and a retired number is never reused.
 **DIAG-4.**
 
 - **Client:** WoW Forever
-- **Do:** `/bwho debug on`. Run a `/who` from the Search tab that passes the 50 cap, press **Continue** once and **Stop**. Type `/who` with a name, then search for nothing. Look somebody up in Blizzard's own Who list.
+- **Do:** `/bwho debug on`. Run a `/who` from the Who tab that passes the 50 cap, press **Continue** once and **Stop**. Type `/who` with a name, then search for nothing. Look somebody up in Blizzard's own Who list.
 - **Expect:** The console has a line for each search started, each query sent, each reply with its rows and its split, the end, and the reason for the one that did not start. The typed `/who` says that it was taken over. The reply to Blizzard's list is "no search of ours".
 - **Result:** pass (owner, 2026-12-28)
 
@@ -3266,7 +3462,7 @@ theme, and a retired number is never reused.
 **DIAG-6.**
 
 - **Client:** WoW Forever
-- **Do:** `/bwho debug on`. Forget a player from their card, delete one sighting in the History tab, and press *Purge history…* under Data while test mode is on. Stay logged in until the clean-up after login has run.
+- **Do:** `/bwho debug on`. Forget a player from their card, delete one sighting in the Search tab, and press *Purge history…* under Data while test mode is on. Stay logged in until the clean-up after login has run.
 - **Expect:** One line for the player, one for the sighting, one that says why the purge was refused, and one "prune over" with how many players and sightings it removed.
 - **Result:** pass (owner, 2026-12-28)
 
@@ -3280,7 +3476,7 @@ theme, and a retired number is never reused.
 **DIAG-8.**
 
 - **Client:** WoW Forever
-- **Do:** `/bwho debug on`. Open the History tab and filter it by a name, go into a fight with the window open, change the filter, and leave the fight.
+- **Do:** `/bwho debug on`. Open the Search tab and filter it by a name, go into a fight with the window open, change the filter, and leave the fight.
 - **Expect:** One line with how many players and sightings the filter found, one as the fight starts and one as it ends. With a large history the first says that large reads are held, and one line says that the read waits. Nothing is repeated while the window stays open.
 - **Result:** pass (owner, 2026-12-28)
 
@@ -3311,6 +3507,41 @@ theme, and a retired number is never reused.
 - **Do:** `/bwho debug on`. Give a player stars, a tag and a note on their card. Save a search and run it twice. Hover a player with the tooltip block switched off, then on. Run `/bwho diagnostics` while a `/who` search waits for Continue, then `/bwho disable` and try to open the window.
 - **Expect:** A line for the stars, the tag and the note with none of your words in it. The saved search is named by its number. One line says that the tooltip block is switched off, however many players you hover. The report has a line for the search, with how many of its queries were sent.
 - **Result:** pass (owner, 2026-12-28)
+
+**DIAG-13.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. Take a piece of gear off and put it back on, out of a fight and then in one. Play on for ten minutes with fights, loot and skill-ups. Then forget yourself from your own card, change a piece of gear again and run `/bwho diagnostics`.
+- **Expect:** `[Inspect]` says that your own character was read, that it waits in the fight, and that it was read after it. Between two fights that line does not repeat, however often gear and skills change. After the Forget it says that you are not read until the next login, and the report has `own character reading=false waiting=false forgotten=true`.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**DIAG-14.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. Inspect a player of level 10 or more with Rescan on their card, and one below level 10. Search `/who` for your own name. With Ka0s Chat Sorter, press its *Better Who* button on a player, then `/bwho disable`, press it again and `/bwho enable`.
+- **Expect:** The line of each inspect's end says `talents=read` or `talents=none spent` and `pvp=true` when their card shows the same, and `no answer` when the card says that they were not scanned. The `/who` has "who not recorded: your own character". The button has a line each time; the second says that the card was refused, stood down.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**DIAG-15.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on` right after a login, with your own history of some size. Wait a minute out of a fight, then run `/bwho diagnostics`.
+- **Expect:** One "prune over" says how many players and sightings it removed and how many of each to make room. The report has `history people=`, about as many as the `history load` line says, with the sightings and the constants of 200000 that the prune counted.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**DIAG-16.**
+
+- **Client:** WoW Forever
+- **Do:** `/bwho debug on`. On a player's card type a note and do not save it, then press **+ tag** and type a tag without adding it. Run `/bwho diagnostics`. Save both and run it again.
+- **Expect:** The first report has `typed and not saved: notes=1 tags=1`, the second `notes=0 tags=0`. Each save has its `[Store]` line. The words of the note and of the tag are nowhere in the console.
+- **Result:** pass (the owner's word, 2027-01-01)
+
+**DIAG-17.**
+
+- **Client:** WoW Forever
+- **Do:** On a character with a profession, `/bwho debug on` right after a login. Raise the profession by a point or more, then open your own card. Fold the professions' header in the game's own skill window, close your card and open it again.
+- **Expect:** "read your own character" ends in `skills=` with how many lines the game's skill list gave and at least `1 over the statistics`, and your card shows the profession as the skill window does. With the header folded the first figure is smaller, and the card shows the same skill. It never says `no list`.
+- **Result:** pass (the owner's word, 2027-01-01)
 
 ## Degraded
 

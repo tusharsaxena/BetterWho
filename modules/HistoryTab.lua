@@ -1,7 +1,7 @@
 local addonName, NS = ...
--- modules/HistoryTab.lua — NS.HistoryTab, the window's History tab (BW-HIST, spec §7; approved in
+-- modules/HistoryTab.lua — NS.HistoryTab, the window's Search tab (BW-HIST, spec §7; approved in
 -- inputs/mockups/history-insights.html and docs/superpowers/specs/2026-12-26-feedback-2-mockups.html, built
--- like Ka0s Loot History's History tab): one row per PLAYER, at their newest sighting the view keeps (Last
+-- like Ka0s Loot History's own list): one row per PLAYER, at their newest sighting the view keeps (Last
 -- seen, Player, Lvl with a level-up mark, Race, Class, Guild, Zone with the sub-zone after it in the muted
 -- color, Rating, Seen, Info, and Source and Seen by on a wide list), the filter bar (Group by; Date; the search box;
 -- Save, Reset, Clear, Export; Source, Zone, Class, Level, Guild, Seen by, Seen, Info, Rating), sortable headers,
@@ -177,7 +177,7 @@ local function finished(now)
     if not now and NS.Window.IsShown() then NS.Window.Render() end
 end
 
-local reader = NS.Reads.New({ name = "History", step = step, done = finished })
+local reader = NS.Reads.New({ name = "Search", step = step, done = finished })
 -- the rows in hand put in another order: nothing of the history is read, so a fight does not hold it
 local sorter = NS.Reads.New({ name = "HistoryOrder", step = step, done = finished, combat = "run" })
 
@@ -213,7 +213,7 @@ local function landRead(ctx)
     state.bytes = ctx.stats.bytes
     state.lastLoad = time()   -- the next stale re-read waits HT.Interval() from here
     state.lastRead = state.lastLoad - state.readStarted
-    NS.Reads.Trace(state, r.filter, "History: %s players of %s shown, %s of %s sightings", r.players, r.people, r.sightings, r.total)
+    NS.Reads.Trace(state, r.filter, "Search: %s players of %s shown, %s of %s sightings", r.players, r.people, r.sightings, r.total)
 end
 
 --- How long a stale re-read waits after the last read landed: RELOAD_S, or RELOAD_SCALE times as
@@ -413,7 +413,7 @@ end
 --- rows on show, in their order), one row a player, CSV or TSV.
 --- @return table
 function HT.ExportView()
-    local title = L["Export History"]
+    local title = L["Export Search"]
     return {
         title = title,
         formats = { "csv", "tsv" },
@@ -848,15 +848,15 @@ local function heedFight()
     if not (reading() and held()) then return end
     if state.result and state.result.filter == HV.Version(TAB).filter then
         halt()
-        NS.Debug("Reads", "History: a read is put off until after the fight")
+        NS.Debug("Reads", "Search: a read is put off until after the fight")
         state.job, state.gathered, state.stale, state.lastLoad = nil, state.result.filter, true, 0
     else
-        if not state.blank then NS.Debug("Reads", "History: held by the fight, its rows are of other filters") end
+        if not state.blank then NS.Debug("Reads", "Search: held by the fight, its rows are of other filters") end
         state.blank = true
     end
 end
 
---- One paint of the tab (MainWindow's paint while History is the active tab).
+--- One paint of the tab (MainWindow's paint while Search is the active tab).
 --- @param pane table
 function HT.Refresh(pane)
     dropOtherWorld()

@@ -1,4 +1,4 @@
--- tests/test_searchtab.lua — modules/SearchTab.lua (BW-SEARCH, spec §4.1, §4.2): the Search tab's local
+-- tests/test_searchtab.lua — modules/SearchTab.lua (BW-SEARCH, spec §4.1, §4.2): the Who tab's local
 -- filters, its sort and grouping, its progress line with Continue and Stop, and the footer's count.
 local T = _G.BW_TEST
 local tipLines = dofile("tests/tip_lines.lua")
@@ -72,7 +72,7 @@ local function fresh(fn)
     end
 end
 
--- The five people found by one search typed into the open Search tab; answers the tab's pane.
+-- The five people found by one search typed into the open Who tab; answers the tab's pane.
 local function searchFive()
     install(function() return FIVE end)
     NS.MainWindow.Open("search")

@@ -62,7 +62,7 @@ end
 
 local function assertDay(now, midnight)
     local out = probe(now, midnight)
-    assertEqual(tonumber(out.today) - midnight, 0, "History's Today starts at midnight (seconds off)")
+    assertEqual(tonumber(out.today) - midnight, 0, "the Search tab's Today starts at midnight (seconds off)")
     assertEqual(out.knownBefore, "true", "met a second before midnight: met before today")
     assertEqual(out.knownAfter, "false", "met at midnight: new today")
     assertEqual(tonumber(out.insights) - midnight, 0, "Insights' last day starts there too (seconds off)")

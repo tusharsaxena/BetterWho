@@ -8,19 +8,19 @@ test("schema: every row resolves against the defaults tree", function()
 end)
 
 test("schema: every row carries a group, a label and a desc (options-ui-§13)", function()
-    for _, row in ipairs(NS.Schema) do
+    for _, row in ipairs(NS.Schema) do if row.type ~= "note" then
         assertTrue(type(row.group) == "string", tostring(row.path) .. " has no group")
         assertTrue(type(row.label) == "string", tostring(row.path) .. " has no label")
         -- a function tooltip (LibKa0s v1.129.0, Options 40) counts when it answers a non-empty string
         local tip = row.tooltip
         if type(tip) == "function" then tip = tip(row) end
         assertTrue(type(row.desc) == "string" or (type(tip) == "string" and tip ~= ""), tostring(row.path) .. " has no desc")
-    end
+    end end
 end)
 
 test("schema: the Master controls come first, General visibility omitted, Test mode present", function()
     local paths = {}
-    for i, row in ipairs(NS.Schema) do paths[row.path] = i end
+    for i, row in ipairs(NS.Schema) do if row.path then paths[row.path] = i end end
     assertEqual(paths.enabled, 1, "Enable Better Who opens the General page")
     assertTrue(paths.visibility == nil, "no General visibility row: the window is opened by the player")
     assertTrue(paths["state.testMode"] ~= nil, "Test mode row")

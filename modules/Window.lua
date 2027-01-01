@@ -9,7 +9,7 @@ local addonName, NS = ...
 -- under the title bar (preview-mode), a footer (W.Footer) with the resize grip in its corner
 -- (Core.MakeResizable, hidden while locked), the fold to the title bar (W.Fold, with the mode
 -- marker), the fade (W.Fader) and Escape (UISpecialFrames). The body is modules/MainWindow.lua's: the
--- tabs (Search · Guilds · History · Insights) and the two panes, built into this frame by
+-- tabs (Who · Guilds · Search · Insights) and the two panes, built into this frame by
 -- NS.MainWindow.Build and painted by NS.MainWindow.Paint, hung from `f.top`, which follows the strips.
 --
 -- THE BINDINGS (Bindings.xml, in this addon's category): Show window,
@@ -365,7 +365,7 @@ local function opacity() return NS.GetSetting("alpha") or 1 end
 local function applyLook()
     frame:SetScale(NS.GetSetting("scale") or 1)
     NS.UI.FitRules()
-    if frame.fader then frame.fader:SetRestingAlpha(opacity()) else frame:SetAlpha(opacity()) end
+    NS.ApplyOpacity(frame)
     local locked = NS.GetSetting("locked") == true
     frame:SetMovable(not locked)
     local grip = frame.resizeGrip

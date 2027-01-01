@@ -89,7 +89,7 @@ return function()
     installLogout(M)
     -- The TOC fields the addon reads through NS.Meta.
     M.__metadata = {
-        Version = "2.2.0",
+        Version = "2.3.0",
         Notes   = "A better /who: search, remember and get to know the players you meet.",
     }
     M.C_AddOns = M.C_AddOns or {}
@@ -127,7 +127,7 @@ return function()
     installLayers(M)
     -- Distinct, recording regions: the window's title and the test strip's line are read back.
     installPaint(M)
-    -- An edit box's text and focus (the Search tab's box, modules/SearchTab.lua): the kit's frame
+    -- An edit box's text and focus (the Who tab's box, modules/SearchTab.lua): the kit's frame
     -- answers its own table to every getter it does not model, so the box records what it is told.
     -- A scroll frame keeps the offset it is given and, as the client's does, never clamps it.
     local createFrame = M.CreateFrame

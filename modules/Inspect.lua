@@ -413,12 +413,18 @@ local function store(rd, who)
     if key and not rd.stored then noteStored(rd) end
 end
 
+-- What a read knows of the talents, for its line. "none spent" is believed of the lowest levels alone (readFlight).
+local function talentsOf(rd)
+    if rd.trees then return "read" end
+    return rd.unspent and "none spent" or "no answer"
+end
+
 -- The one line of a read, once it is over; `who` is nil when no unit holds its player any more.
 local function traceRead(rd, who)
     if not NS.State.debug then return end
     local outcome = rd.stored and (rd.guest and "shown, not kept" or "stored") or "nothing to store"
-    NS.Debug(TAG, "read %s: %s%s, %s tries, %s slots pending", nameOf(rd.guid), outcome, who and "" or ", then out of sight",
-        rd.tries + 1, countSlots(rd.slots, "pending"))
+    NS.Debug(TAG, "read %s: %s%s, %s tries, %s slots pending, talents=%s, pvp=%s", nameOf(rd.guid), outcome,
+        who and "" or ", then out of sight", rd.tries + 1, countSlots(rd.slots, "pending"), talentsOf(rd), rd.pvp ~= nil)
 end
 
 -- Read `unit` (which holds the read's GUID) and store what is better than before.

@@ -1,5 +1,5 @@
--- tests/test_settings.lua — the eight feature pages (BW-SETTINGS; settings/PageRows.lua and
--- settings/Pages.lua): Capture, Search, Card, Hooks, Party Summary, Tooltip, Recruit and Data, between
+-- tests/test_settings.lua — the seven feature pages (BW-SETTINGS; settings/PageRows.lua and
+-- settings/Pages.lua): Capture, Who, Card, Party Summary, Tooltip, Recruit and Data, between
 -- General and Profiles.
 --
 -- Each new setting is pinned the way options-ui-§28 asks: its default reproduces what the addon did
@@ -12,7 +12,7 @@
 local T = _G.BW_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
-local FEATURE_PAGES = { "capture", "search", "card", "hooks", "party", "tooltip", "recruit", "data" }
+local FEATURE_PAGES = { "capture", "search", "card", "party", "tooltip", "recruit", "data" }
 
 -- Every feature row's path and the value the addon used before the row existed (§26): the literal
 -- the code held, or the defaults tree's value the modules already read. Inspect nearby players came with
@@ -43,7 +43,7 @@ local TODAY = {
 local function rowsOn(NS, page)
     local out = {}
     for _, row in ipairs(NS.Schema) do
-        if row.page == page then out[#out + 1] = row end
+        if row.page == page and row.type ~= "note" then out[#out + 1] = row end
     end
     return out
 end
@@ -85,12 +85,12 @@ local function clickTab(ctx, key)
     error("no tab " .. tostring(key))
 end
 
-test("settings: the pages register General, the eight feature pages, then Profiles", function()
+test("settings: the pages register General, the seven feature pages, then Profiles", function()
     local NS = T.enableAddon()
     local keys = {}
     for _, page in ipairs(NS.Helpers.__pages()) do keys[#keys + 1] = page.key end
     -- red under: the feature pages registered after Profiles, or one of them missing
-    assertEqual(table.concat(keys, ","), "general,capture,search,card,hooks,party,tooltip,recruit,data,profiles")
+    assertEqual(table.concat(keys, ","), "general,capture,search,card,party,tooltip,recruit,data,profiles")
 end)
 
 test("settings: every feature row defaults to what the addon did before the row (options-ui-§26)", function()
@@ -122,7 +122,7 @@ test("settings: every feature row has a group, a tooltip with its default, and a
         local rows = rowsOn(NS, page)
         assertTrue(#rows > 0, page .. " has rows")
         for _, row in ipairs(rows) do
-            assertTrue(type(row.group) == "string", row.path .. " has a group")
+            assertTrue(type(row.group) == "string", row.label .. " has a group")
             local tip = tipOf(row)
             -- red under: a tooltip with no default sentence (options-ui-§32)
             assertTrue(type(tip) == "string" and tip:find("Default: ", 1, true) ~= nil, row.path .. " says its default")
@@ -148,7 +148,7 @@ test("settings: a /bwho set past a number row's range is held inside it (options
     end
 end)
 
-test("settings: the Hooks and Search switches reach their Sync", function()
+test("settings: the Hooks and Who switches reach their Sync", function()
     local NS = T.enableAddon()
     local who, hooks = 0, 0
     local realWho, realHooks = NS.WhoHook.Sync, NS.Hooks.Sync
@@ -162,6 +162,15 @@ test("settings: the Hooks and Search switches reach their Sync", function()
     assertEqual(who, 2, "Replace /who output and Open beside the Who list re-sync the Who list")
     assertTrue(hooks >= 1, "the applicant switch hides or shows the buttons")
     assertFalse(NS.db.profile.hooks.who)
+end)
+
+test("settings: Master scale, Master opacity and Reset position name everything they reach", function()
+    local NS = T.enableAddon()
+    for _, path in ipairs({ "scale", "alpha" }) do
+        local tip = tipOf(NS.FindSchemaRow(path))
+        -- red under: a sentence that names the Better Who window alone, after one about the whole addon
+        assertTrue(tip:find("Covers the Better Who window, the full card, the party summary and its small notice, and the windows opened from a card.", 1, true) ~= nil, tip)
+    end
 end)
 
 test("settings: the applicant row is Retail's alone", function()
@@ -207,7 +216,9 @@ test("settings: Inspect nearby players sits under Inspect automatically and depe
     assertEqual(row.default, true)
     local paths = {}
     for _, r in ipairs(rowsOn(NS, "card")) do paths[#paths + 1] = r.path end
-    assertEqual(table.concat(paths, ","), "capture.inspect,capture.inspectNearby,capture.statistics,capture.reinspect")
+    -- red under: the ways to open the card behind the inspects, or on a page of their own
+    assertEqual(table.concat(paths, ","), "hooks.shiftClick,hooks.chatMenu,hooks.unitMenu,hooks.applicant,"
+        .. "capture.inspect,capture.inspectNearby,capture.statistics,capture.reinspect")
     assertTrue(tipOf(row):find("Needs Inspect automatically.", 1, true) ~= nil, "the Needs tail")
     assertFalse(row.disabledIf(row))
     NS.SetByPath("capture.inspect", false)
@@ -409,7 +420,7 @@ test("settings: the retention is account-wide; a profile switch, reset or copy l
     for _, path in ipairs({ "global.retention.sightingsDays", "global.retention.peopleDays",
         "global.retention.perPerson" }) do
         local row = NS.FindSchemaRow(path)
-        assertTrue(tostring(row.desc):find("every character", 1, true) ~= nil, path .. " says it is shared")
+        assertEqual(tostring(row.desc):find("Account-wide: shared by every profile. ", 1, true), 1, path .. " says it is shared")
     end
 end)
 
@@ -479,8 +490,13 @@ test("settings: Data > History lays out How long to keep, then Never delete with
         assertTrue(row.disabledIf() and true or false, name)
     end
     for _, row in ipairs(rowsOn(NS, "data")) do
-        assertTrue(row.desc:find("every character", 1, true) ~= nil, row.path .. " says it is shared")
+        -- red under: a scope that is not the first thing said, or said twice (options-ui-§32)
+        assertEqual(row.desc:find("Account-wide: shared by every profile. ", 1, true), 1, row.path)
+        assertEqual(row.desc:find("every character", 1, true), nil, row.path)
     end
+    local last = NS.Schema[#NS.Schema]
+    -- red under: a heading the page draws by hand (options-ui-§7)
+    assertEqual(last.type .. "|" .. last.page .. "|" .. last.subgroup, "note|data|Stored history")
 end)
 
 test("settings: the line under Never delete counts who is kept, again after a rule changes, grouped by thousands", function()
@@ -566,7 +582,7 @@ end)
 test("settings: every feature page draws each of its tabs; Data ends with the readout and Purge history…", function()
     local NS = T.enableAddon()
     local tabs = {
-        capture = "General|Never record", search = "General", card = "Gear", hooks = "Full card",
+        capture = "General|Never record", search = "General", card = "Opening the card|Inspecting",
         party = "General", tooltip = "General", recruit = "Message", data = "History",
     }
     for _, page in ipairs(FEATURE_PAGES) do
@@ -592,11 +608,11 @@ test("settings: the Party Summary and Tooltip pages lay their rows out as the mo
     -- red under: a row out of its place, or under another heading
     assertEqual(table.concat(outline(NS, "party"), " | "),
         "When a group ends: Show the party summary, Show as"
-        .. " | For these groups: Dungeons, Raids, Open-world parties, Battlegrounds, Shortest group to ask about (minutes)"
+        .. " | For these groups: Dungeons, Raids, Open-world parties, Battlegrounds, Shortest group (minutes, 0 = any)"
         .. " | Tags: Tag Tank, Healer and DPS")
     assertEqual(table.concat(outline(NS, "tooltip"), " | "),
         "When to show: Show in unit tooltips, Show in combat, Only while holding"
-        .. " | Lines, in the order they are shown: Rating, Order of the lines, When each line shows")
+        .. " | What the tooltip shows: Show rating, Order of the lines, When each line shows")
 end)
 
 test("settings: every party and tooltip row grays while its page's first switch is off, and says so", function()
@@ -798,4 +814,28 @@ test("retention texts: what keeps a player is a rating, a note or a tag the play
         assertEqual(key:find("with a note", 1, true), nil, key)
     end
     assertTrue(keys > 100, "the locale was walked")
+end)
+
+-- ── text boxes that store ───────────────────────────────────────────────────────────────────
+
+test("settings: Add a zone and Recruit message are the page's own boxes, with nothing of a save box", function()
+    local NS, m = T.enableAddon()
+    local AceGUI = m.LibStub("AceGUI-3.0")
+    local function box(label)
+        for i = #AceGUI.__created, 1, -1 do
+            local w = AceGUI.__created[i]
+            if w.type == "EditBox" and w.labelText == label then return w end
+        end
+        error("no box " .. label)
+    end
+    -- red under: LibKa0s v1.151, which drew its save box on both (the owner took it off settings pages, 2026-12-31)
+    assertEqual(NS.Helpers.SaveBox, nil)
+    local ctx = showPage(NS, "capture")
+    clickTab(ctx, "Never record")
+    box("Add a zone"):__fire("OnEnterPressed", "Duskwood")
+    box("Add a zone"):__fire("OnEnterPressed", "duskwood")
+    assertEqual(table.concat(NS.GetSetting("capture.zones"), "|"), "Duskwood", "a repeat adds nothing")
+    showPage(NS, "recruit")
+    box("Recruit message"):__fire("OnEnterPressed", "Come along")
+    assertEqual(NS.GetSetting("recruit.message"), "Come along")
 end)

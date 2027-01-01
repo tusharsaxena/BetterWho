@@ -1,0 +1,2909 @@
+{
+  "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/BetterWho",
+  "addon": "BetterWho",
+  "head": "e85c87ef1adb3a6d102b0900a9fc4c6c8c557bfe",
+  "roster": {
+    "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
+    "clients": "forever",
+    "slug": "tusharsaxena/BetterWho"
+  },
+  "branch": {
+    "current": "feat/2026-12-30-pre-release",
+    "default": "master",
+    "dirty": [],
+    "record": [],
+    "upstream": null,
+    "ahead": null,
+    "behind": null,
+    "note": "ahead/behind are as of the last fetch; the command fetches first"
+  },
+  "tag": {
+    "name": "2.2.0-release",
+    "version": "2.2.0",
+    "commit": "541fc993f7210c2faea31ffbe7cb13884a7acad4",
+    "date": "2026-12-28",
+    "ancestor_of_head": true
+  },
+  "commits_since_tag": 116,
+  "smoke": {
+    "file": "docs/smoke-tests.md",
+    "checks": 484,
+    "since_tag": [
+      {
+        "id": "WINDOW-19",
+        "line": 246,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-60",
+        "line": 922,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-61",
+        "line": 929,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-62",
+        "line": 936,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-63",
+        "line": 943,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-64",
+        "line": 950,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-65",
+        "line": 957,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-66",
+        "line": 964,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-67",
+        "line": 971,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-68",
+        "line": 978,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-69",
+        "line": 985,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-70",
+        "line": 992,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-31)",
+            "state": "cleared",
+            "date": "2026-12-31"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-71",
+        "line": 999,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-72",
+        "line": 1006,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-73",
+        "line": 1013,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-74",
+        "line": 1020,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INS-15",
+        "line": 1289,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "GLD-11",
+        "line": 1391,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-4",
+        "line": 1593,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-5",
+        "line": 1600,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-6",
+        "line": 1607,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-7",
+        "line": 1614,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-8",
+        "line": 1621,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-34",
+        "line": 1861,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-35",
+        "line": 1868,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-36",
+        "line": 1875,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-37",
+        "line": 1882,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-38",
+        "line": 1889,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-39",
+        "line": 1896,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-40",
+        "line": 1903,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-41",
+        "line": 1910,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-22",
+        "line": 2068,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-23",
+        "line": 2075,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-24",
+        "line": 2082,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-25",
+        "line": 2089,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-26",
+        "line": 2096,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SIM-12",
+        "line": 2182,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-27",
+        "line": 2587,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-28",
+        "line": 2594,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-29",
+        "line": 2601,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-30",
+        "line": 2608,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-31",
+        "line": 2615,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-32",
+        "line": 2622,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-33",
+        "line": 2629,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-34",
+        "line": 2636,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INSPECT-33",
+        "line": 2869,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INSPECT-34",
+        "line": 2876,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INSPECT-35",
+        "line": 2883,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "POPUP-20",
+        "line": 3062,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "HOOKS-8",
+        "line": 3120,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "HOOKS-9",
+        "line": 3127,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "UNITTIP-26",
+        "line": 3404,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-4",
+        "line": 3434,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-5",
+        "line": 3441,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-6",
+        "line": 3448,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-7",
+        "line": 3455,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-8",
+        "line": 3462,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-9",
+        "line": 3469,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-10",
+        "line": 3476,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-11",
+        "line": 3483,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-12",
+        "line": 3490,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-28)",
+            "state": "cleared",
+            "date": "2026-12-28"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-13",
+        "line": 3497,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-14",
+        "line": 3504,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-15",
+        "line": 3511,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-16",
+        "line": 3518,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-17",
+        "line": 3525,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      }
+    ],
+    "blocking": [],
+    "older_open": [
+      "CARD-2",
+      "SETTINGS-1",
+      "TEST-10",
+      "TEST-17",
+      "PARTY-10",
+      "PARTY-11",
+      "PARTY-23",
+      "PARTY-24",
+      "PARTY-26",
+      "POPUP-7",
+      "TIP-4",
+      "TIP-6"
+    ],
+    "note": "States are releasing-§2's (cleared, failed, retired, blank) read from each Result line's opening words. B8 blocks on blocking (every Result line cleared or retired); W1 lists older_open. A check with no Result line is no-result-line; retired_mark says its id line marks it retired, which counts only once a `Result: retired` line records it."
+  },
+  "libka0s": {
+    "vendored": "1.152.0",
+    "line": "CLAUDE.md:57",
+    "newest": "1.152.0",
+    "current": true
+  },
+  "standard": {
+    "places": {
+      "toc_x_standard": true,
+      "readme_badge": true,
+      "claude_md": true
+    },
+    "quirks": [
+      {
+        "file": "docs/midnight-quirks.md",
+        "present": false,
+        "expected": false,
+        "stamp": null
+      },
+      {
+        "file": "docs/forever-quirks.md",
+        "present": true,
+        "expected": true,
+        "stamp": "2.154.0"
+      }
+    ],
+    "current": "2.154.0",
+    "stamps_current": true
+  },
+  "interface": {
+    "tocs": [
+      {
+        "file": "BetterWho.toc",
+        "numbers": [
+          16001
+        ],
+        "clients": [
+          "forever"
+        ]
+      }
+    ],
+    "readme_badges": [
+      {
+        "label": "Forever",
+        "version": "1.60.1",
+        "client": "forever"
+      }
+    ],
+    "badges_match": true,
+    "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
+  },
+  "version": {
+    "toc": "2.2.0",
+    "at_tag": "2.2.0",
+    "readme_top": "2.2.0",
+    "readme_top_date": "2026-12-28"
+  },
+  "proposal": {
+    "base": "2.2.0",
+    "level": "minor",
+    "version": "2.3.0",
+    "set_by": [
+      {
+        "sha": "9e97810416",
+        "subject": "SB-BW-REV: a tag being typed is the same line on the card and in the summary, and only the new tag turns green",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "d1d8f2c407",
+        "subject": "SB-BW-05: Add a zone is a save box, and a profile change drops unsaved text",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "84d51c6027",
+        "subject": "SB-BW-03: the + tag line is an add box, and a new tag flashes green",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "de914c2f94",
+        "subject": "RV-BW: re-vendor LibKa0s v1.148.0 and add Tool window scale",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "a47f29c9b4",
+        "subject": "DC-21 + DC-13: the report's ceiling moves for its three new lines, and the inspects' ask is under the complexity bound",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      }
+    ],
+    "commits": [
+      {
+        "sha": "e85c87ef1a",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "ff7a975817",
+        "subject": "Smoke tests: the open release checks passed, the owner's word 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "0c6e26bedd",
+        "subject": "Pre-release: the owner waives the in-game capture for this release, 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "9fa9d0732d",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "b1d689c102",
+        "subject": "Record automated tests 20270101-111820 for 2.3.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "39b9dc251c",
+        "subject": "Docs sync: a forgotten character of yours comes back when its card is opened, too",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "adae4f879e",
+        "subject": "Test and sim data, the look of 2027-01-01: nothing to fix",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "c82f347477",
+        "subject": "Debug coverage check of 2027-01-01: nothing to fix, and the last bundle is closed",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "5e86386107",
+        "subject": "DC-1: say what the game's skill list gave for your own card",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "c7861d7403",
+        "subject": "SETTINGS D-1: the item level's color limits and two short lists join the fixed-by-design register",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "daf51ea54b",
+        "subject": "BW-025: mark five TOC lines LOAD-BEARING that said Conventional",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "0a6c72159d",
+        "subject": "Pre-release: the owner's answers to the last list, 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "6716889a24",
+        "subject": "Docs sync: your own card's read and skills, the store's other files, and two stale comments corrected",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3a8301d8bf",
+        "subject": "Test and sim data, a second look of 2026-12-31: nothing new to show, one case made to check what it says",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "b856fe86e9",
+        "subject": "Debug coverage check, second pass of 2026-12-31: both rows are in, one small one waits for a ruling",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "3862707f25",
+        "subject": "DC-1 + DC-2: say when a note or a tag was not saved, and how many wait",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "ff608c2893",
+        "subject": "SETTINGS: a second pass of 2026-12-31, against v2.154.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "4265094f66",
+        "subject": "SETTINGS D-1: the green of a new tag joins the fixed-by-design register",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "3a13c828d4",
+        "subject": "Tests: six more suites stand their clock at the date their data is from",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "17d9c7a466",
+        "subject": "TOC:modules/Self.lua:load-order: say what modules\\Self.lua reads as it loads",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "ebc1ec96e7",
+        "subject": "Standards audit of 2026-12-31 against v2.154.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "1208ad4dfe",
+        "subject": "Docs: the WoW Forever quirks catalog is stamped v2.154.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "4036effb3e",
+        "subject": "Tests: the guild suite stands its clock at the evening its data is dated from",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "ad452ee01d",
+        "subject": "Pre-release: the owner's answers to the second list, 2026-12-31",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "2fa0383669",
+        "subject": "Smoke: CARD-70 passed, the owner's check of the note box on LibKa0s v1.152.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "9ca236f366",
+        "subject": "SB-SET: LibKa0s v1.152.0: the save box is off the settings pages, and keeps its bottom line on the cards",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d3f7fda846",
+        "subject": "Your own card shows your skills as they are now, and reads you each time it opens",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "74c46bdd37",
+        "subject": "README: who is kept, whose faction is recorded, the clean-up buttons and EllesmereUI's look",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "70483557e6",
+        "subject": "Docs sync: seven feature pages, Show rating, and what a profile switch applies",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "3757248d1a",
+        "subject": "Test mode: a sample raid that scrolls the party summary, tags of every tone and a long note",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3478d1374d",
+        "subject": "Debug coverage check of 2026-12-31: the ten rows are in, two small ones wait for rulings",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "186f1e5ffe",
+        "subject": "DC-10: list the scan bar's look as not traced on purpose",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "0071545cc7",
+        "subject": "DC-7 + DC-8: say what the prune took to make room, and how full the history is",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "ea8f8c2b13",
+        "subject": "DC-4 + DC-5 + DC-6 + DC-9: name what a read got, and four refusals",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "95d8ecfc11",
+        "subject": "DC-1 + DC-2 + DC-3: say when and why your own character is read, or is not",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "6d156a89f7",
+        "subject": "SETTINGS: the inventory of 2026-12-31 counts the pages right",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "e0dbfc7f78",
+        "subject": "SETTINGS: close the review of 2026-12-30 and record the pass of 2026-12-31",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "0f50ee34d9",
+        "subject": "SETTINGS D-8: re-pin the Data page's two draw ceilings",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "58e7cdd628",
+        "subject": "SETTINGS D-8: the words of Data > History",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "5d060afc9f",
+        "subject": "SETTINGS D-7: the Tooltip page's second section is What the tooltip shows",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d4517347b3",
+        "subject": "SETTINGS D-6: Shortest group says what 0 means",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "49d35714ad",
+        "subject": "SETTINGS D-3: Master controls' tooltips name everything they reach",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "bfd4e7dd85",
+        "subject": "SETTINGS D-2: the Card page's Gear tab is Inspecting",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "06139d5296",
+        "subject": "SETTINGS D-9: twelve fixed values join the fixed-by-design register",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "5152d89173",
+        "subject": "SETTINGS D-5: the party summary's small notice can be dragged",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "01c3908e5d",
+        "subject": "SETTINGS D-4: Master scale and Master opacity reach every open window at once",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "2bec84556c",
+        "subject": "SETTINGS D-1: the ways to open the full card move to the Card page",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "9581e0385a",
+        "subject": "Ask about the missing load-order note on Self.lua",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "856373df8b",
+        "subject": "DEAD:core/WidgetsSetup.lua:NS.FooterMetric: remove an unused function",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "567f95252f",
+        "subject": "DEAD:core/SkinSetup.lua:NS.SkinPanelIgnored: remove an unused function",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d8a04b8c23",
+        "subject": "BW-022: drop the ignore line for a tools folder that never existed",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "062a506332",
+        "subject": "BW-019: draw the two Guilds arrows as catalog icons",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "fd7787330c",
+        "subject": "BW-018: crop the tooltip's profession icons as the library does",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d7f57ac6ac",
+        "subject": "BW-020: note why StoreKeep.lua loads after Store.lua",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "f6094145fd",
+        "subject": "Standards audit of 2026-12-31 against v2.153.1",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "913533c8a0",
+        "subject": "Name the command that judges the release gate",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "2d86409179",
+        "subject": "Drop the unused export icon from the LibKa0s icons line",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "76933a6d20",
+        "subject": "SB-BW-REV: the perf ceilings of the windows that build save boxes",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "a374b1299f",
+        "subject": "SB-BW-REV: the smoke rows say what the save boxes do",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "9e97810416",
+        "subject": "SB-BW-REV: a tag being typed is the same line on the card and in the summary, and only the new tag turns green",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "e80a224b45",
+        "subject": "SB-BW-06: the docs and smoke checks follow the save boxes",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d1d8f2c407",
+        "subject": "SB-BW-05: Add a zone is a save box, and a profile change drops unsaved text",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "2042ae759d",
+        "subject": "SB-BW-04: the party summary's footer says how many people are not saved yet",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "84d51c6027",
+        "subject": "SB-BW-03: the + tag line is an add box, and a new tag flashes green",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "450941483d",
+        "subject": "SB-BW-02: the note is a save box, its unsaved text kept by person",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "99e1e92be5",
+        "subject": "SB-BW-01: re-vendor LibKa0s v1.151.0",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "fd357a8faa",
+        "subject": "Pre-release: LibKa0s findings filed upstream",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "391f30867d",
+        "subject": "Pre-release: the owner's answers of 2026-12-31",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "1c35b2669f",
+        "subject": "Record release checklist 2026-12-31",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "683019098a",
+        "subject": "README: the simulator's scenarios, the History filters, the More menu and the tooltip's order as they are",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "1e6619d566",
+        "subject": "Docs sync: the scenarios, the setting names, the suites and the stores as they are today",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "cf23244a84",
+        "subject": "Simulator and test mode: a start outside the capitals, the other faction, a taken name and players not seen for a month",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "189c4c2a2b",
+        "subject": "Debug coverage check of 2026-12-30: ten rows wait for rulings",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "4a01396514",
+        "subject": "Settings review of 2026-12-30: nine questions, no code changed",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "b676f952ac",
+        "subject": "Standards audit of 2026-12-30 against v2.153.1",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "54a16d8a71",
+        "subject": "Refresh the standards reference to v2.153.1",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "cca5714962",
+        "subject": "Re-vendor LibKa0s v1.150.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "b068d9834f",
+        "subject": "Tests: the simulator's cases let go of timers an earlier suite left behind",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "3226ed3a21",
+        "subject": "Smoke: the owner passed the 17 checks of the 90-day retention and the card's scan states",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "2f54c3d7c9",
+        "subject": "BW-02: keep the history small enough for its file to load",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3c76bdcf98",
+        "subject": "BW-03: No talent points is believed below level 10 only",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "65f21244de",
+        "subject": "BW-05: README: the scan states inside the Usage section's words",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "8d10c3c565",
+        "subject": "BW-04: Docs, smoke rows and the design for the scan states",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "7d8e45fb6c",
+        "subject": "BW-03: The cards tell what was not scanned from what is empty",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "83f62f5e64",
+        "subject": "CS-BWAPI: BetterWho.API.v1.OpenCard, the full card for other addons",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "a34a15c4f6",
+        "subject": "BW-01: keep sightings for 90 days by default",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "2f7fe7d1d2",
+        "subject": "BW-SELF: Better Who on your own frame's right-click menu",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "000436c075",
+        "subject": "BW-SELF: Look up your target opens your own card when you target yourself",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "1f8f6dc3b1",
+        "subject": "BW-SELF: the trees of an inspect to store in a function of their own",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "6958e18129",
+        "subject": "BW-SELF: the review's seven findings on your own character",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "b0541a65dd",
+        "subject": "BW-SELF: keep your own character in the history, read as an inspected player",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "19c1371ad5",
+        "subject": "R2-BW: re-vendor LibKa0s v1.149.0 and name this addon's own tool windows",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "0bb61becfb",
+        "subject": "Smoke: the owner passed the 6 checks of the 2026-12-28 issue batch",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "caf6ed86ac",
+        "subject": "Perf: the nameplate burst holds its clock, so its figures no longer change from run to run",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "7acceb9b0a",
+        "subject": "BW-171-F: an open export writes the rows its strip speaks of",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3cc7e80063",
+        "subject": "BW-171: mark sample exports",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "9426b4a238",
+        "subject": "BW-169: draw the heatmap through LibKa0s",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "de914c2f94",
+        "subject": "RV-BW: re-vendor LibKa0s v1.148.0 and add Tool window scale",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "3e88ecb597",
+        "subject": "Record the owner's smoke passes for DIAG-4 to DIAG-12",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "513a7d2c09",
+        "subject": "Link the README's License, Standard and Tests badges (LibKa0s#174)",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d4cbee71c7",
+        "subject": "DC-20: a card button that reaches another player leaves their name out of the trace",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "5607348a71",
+        "subject": "Debug coverage 2026-12-28 closed: the ledger, and the session measured again",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "a47f29c9b4",
+        "subject": "DC-21 + DC-13: the report's ceiling moves for its three new lines, and the inspects' ask is under the complexity bound",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "7dd65b9f4a",
+        "subject": "DC-3: a name the game hides is in no debug line",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "95d7c0ec08",
+        "subject": "DC-13: the two inspect functions under the release's complexity bound again",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "61356ce26b",
+        "subject": "DC-3 + DC-11 + DC-12 + DC-17: a talk is one line, and the sample world is none",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "7ec95b142a",
+        "subject": "DC-3 + DC-10 + DC-11 + DC-12 + DC-21 + DC-23: say what the player changed, build no text while logging is off, and complete the report",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d80e713fe1",
+        "subject": "DC-18 + DC-20: say what became of a typed /who and of each way in",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "3615c6023e",
+        "subject": "DC-15 + DC-16 + DC-17: follow a group from its start to its summary, and say what became of a contact",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "b4da54dadd",
+        "subject": "DC-2 + DC-13 + DC-14 + DC-24: one line for a read, and why an inspect or its statistics did not come",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "57ef7feb39",
+        "subject": "DC-9 + DC-19: say what a read of the history found, and that a fight holds it",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "b31e975f74",
+        "subject": "DC-8 + DC-22: say which window, tab and card opened, and what is refused while off",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "89e96bd044",
+        "subject": "DC-6 + DC-7: say what left the history, by the prune or by hand",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "c3266a8242",
+        "subject": "DC-5: say who was recorded, and why somebody was not",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "82374b1051",
+        "subject": "DC-1 + DC-4: say what a /who search did, and write no query out for a line while logging is off",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "fdfd60638e",
+        "subject": "Debug coverage check 2026-12-28: what the log cannot explain, with the rulings",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      }
+    ],
+    "flags": [],
+    "note": "a heuristic over commit words and defaults diffs; the command reads the diffs and may raise or lower it with a reason (releasing-§3)"
+  },
+  "hot_paths": {
+    "newest_bundle": null,
+    "base": {
+      "kind": "tag",
+      "ref": "2.2.0-release"
+    },
+    "files": [
+      {
+        "path": "core/BetterWho.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Bus.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/ChartsSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Compat.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/CompatInspect.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/CompatStats.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/CompatTooltip.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Database.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/LifecycleSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Namespace.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Place.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/SkinSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/UI.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/WidgetsSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "defaults/Profile.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "defaults/Statistics.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/CalloutSettings.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Charts.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ChartsHeatmap.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ChartsRender.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/DebugLog.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/DebugLogWindow.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ExportWindow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/IconBrowser.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Options.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsAppearance.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsCompose.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsComposeMaster.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsDefaultLine.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsSkinPicker.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/OptionsWidgets.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsWindowTab.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/PerfPanel.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/SimPanel.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/SimPanelRender.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/StepperIndex.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Verdict.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictCollect.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictConstants.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictFacts.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictScore.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictSettings.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WaypointArrowSettings.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsCopyWindow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsMarker.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsSaveBox.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsToolScale.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "locales/enUS.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/API.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Capture.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Card.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/CardData.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/CardSections.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/CardView.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Contacts.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Diagnostics.lua",
+        "vendored": false,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Drafts.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GearWindow.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Groups.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Guilds.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/GuildsTab.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Heatmap.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/HistoryTab.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Hooks.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/InsightsTab.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Inspect.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/InspectStats.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/InspectWhen.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/MainWindow.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Modal.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/PartyRun.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/PartySummary.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/PersonFacts.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Popup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Reads.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Saved.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/ScanBar.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/ScanState.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/SearchBuilder.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Self.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Sim.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/SimScenario.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Statistics.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Store.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/StoreClean.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/StoreInspect.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/StoreKeep.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/StoreNotes.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/StoreStats.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Talents.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TestData.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/UnitTip.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "tooltip fill"
+        ]
+      },
+      {
+        "path": "modules/WhoHook.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/WhoRunner.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Window.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/General.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/PageRows.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/Pages.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/Schema.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      }
+    ],
+    "note": "files changed since base, vendored libraries (libs/, shipped in the package) flagged vendored, files named for a debug or diagnostic mode flagged debug_named; whether a change touches a hot path is judged from the diff, and a handler that runs only while a debug or diagnostic mode is on is not one (releasing-§2.B11)"
+  },
+  "schema": {
+    "changed": true,
+    "head": {
+      "value": "11",
+      "at": "core/Database.lua:6",
+      "file": "core/Database.lua"
+    },
+    "at_tag": {
+      "value": "10",
+      "at": "core/Database.lua:6",
+      "file": "core/Database.lua"
+    },
+    "files_changed": [
+      "core/Database.lua"
+    ],
+    "evidence": [
+      "NS.SCHEMA_VERSION 10 at 2.2.0-release -> 11 at HEAD (core/Database.lua:6)",
+      "core/Database.lua: NS.SCHEMA_VERSION = 11",
+      "core/Database.lua: { to = 11, run = longerSightings },"
+    ],
+    "note": "changed=null means migration or database files changed with no clear step; the command reads the diff (releasing-§2.B10)"
+  },
+  "screenshots": {
+    "last_commit_date": "2026-12-28",
+    "visual_candidates": [
+      {
+        "sha": "39b9dc251c",
+        "date": "2027-01-01",
+        "subject": "Docs sync: a forgotten character of yours comes back when its card is opened, too"
+      },
+      {
+        "sha": "5e86386107",
+        "date": "2027-01-01",
+        "subject": "DC-1: say what the game's skill list gave for your own card"
+      },
+      {
+        "sha": "daf51ea54b",
+        "date": "2027-01-01",
+        "subject": "BW-025: mark five TOC lines LOAD-BEARING that said Conventional"
+      },
+      {
+        "sha": "6716889a24",
+        "date": "2026-12-31",
+        "subject": "Docs sync: your own card's read and skills, the store's other files, and two stale comments corrected"
+      },
+      {
+        "sha": "3862707f25",
+        "date": "2026-12-31",
+        "subject": "DC-1 + DC-2: say when a note or a tag was not saved, and how many wait"
+      },
+      {
+        "sha": "17d9c7a466",
+        "date": "2026-12-31",
+        "subject": "TOC:modules/Self.lua:load-order: say what modules\\Self.lua reads as it loads"
+      },
+      {
+        "sha": "9ca236f366",
+        "date": "2026-12-31",
+        "subject": "SB-SET: LibKa0s v1.152.0: the save box is off the settings pages, and keeps its bottom line on the cards"
+      },
+      {
+        "sha": "d3f7fda846",
+        "date": "2026-12-31",
+        "subject": "Your own card shows your skills as they are now, and reads you each time it opens"
+      },
+      {
+        "sha": "74c46bdd37",
+        "date": "2026-12-31",
+        "subject": "README: who is kept, whose faction is recorded, the clean-up buttons and EllesmereUI's look"
+      },
+      {
+        "sha": "3757248d1a",
+        "date": "2026-12-31",
+        "subject": "Test mode: a sample raid that scrolls the party summary, tags of every tone and a long note"
+      },
+      {
+        "sha": "0071545cc7",
+        "date": "2026-12-31",
+        "subject": "DC-7 + DC-8: say what the prune took to make room, and how full the history is"
+      },
+      {
+        "sha": "ea8f8c2b13",
+        "date": "2026-12-31",
+        "subject": "DC-4 + DC-5 + DC-6 + DC-9: name what a read got, and four refusals"
+      },
+      {
+        "sha": "95d8ecfc11",
+        "date": "2026-12-31",
+        "subject": "DC-1 + DC-2 + DC-3: say when and why your own character is read, or is not"
+      },
+      {
+        "sha": "58e7cdd628",
+        "date": "2026-12-31",
+        "subject": "SETTINGS D-8: the words of Data > History"
+      },
+      {
+        "sha": "5d060afc9f",
+        "date": "2026-12-31",
+        "subject": "SETTINGS D-7: the Tooltip page's second section is What the tooltip shows"
+      },
+      {
+        "sha": "d4517347b3",
+        "date": "2026-12-31",
+        "subject": "SETTINGS D-6: Shortest group says what 0 means"
+      },
+      {
+        "sha": "49d35714ad",
+        "date": "2026-12-31",
+        "subject": "SETTINGS D-3: Master controls' tooltips name everything they reach"
+      },
+      {
+        "sha": "bfd4e7dd85",
+        "date": "2026-12-31",
+        "subject": "SETTINGS D-2: the Card page's Gear tab is Inspecting"
+      },
+      {
+        "sha": "5152d89173",
+        "date": "2026-12-31",
+        "subject": "SETTINGS D-5: the party summary's small notice can be dragged"
+      },
+      {
+        "sha": "01c3908e5d",
+        "date": "2026-12-31",
+        "subject": "SETTINGS D-4: Master scale and Master opacity reach every open window at once"
+      },
+      {
+        "sha": "2bec84556c",
+        "date": "2026-12-31",
+        "subject": "SETTINGS D-1: the ways to open the full card move to the Card page"
+      },
+      {
+        "sha": "856373df8b",
+        "date": "2026-12-31",
+        "subject": "DEAD:core/WidgetsSetup.lua:NS.FooterMetric: remove an unused function"
+      },
+      {
+        "sha": "567f95252f",
+        "date": "2026-12-31",
+        "subject": "DEAD:core/SkinSetup.lua:NS.SkinPanelIgnored: remove an unused function"
+      },
+      {
+        "sha": "062a506332",
+        "date": "2026-12-31",
+        "subject": "BW-019: draw the two Guilds arrows as catalog icons"
+      },
+      {
+        "sha": "fd7787330c",
+        "date": "2026-12-31",
+        "subject": "BW-018: crop the tooltip's profession icons as the library does"
+      },
+      {
+        "sha": "d7f57ac6ac",
+        "date": "2026-12-31",
+        "subject": "BW-020: note why StoreKeep.lua loads after Store.lua"
+      },
+      {
+        "sha": "2d86409179",
+        "date": "2026-12-31",
+        "subject": "Drop the unused export icon from the LibKa0s icons line"
+      },
+      {
+        "sha": "9e97810416",
+        "date": "2026-12-31",
+        "subject": "SB-BW-REV: a tag being typed is the same line on the card and in the summary, and only the new tag turns green"
+      },
+      {
+        "sha": "e80a224b45",
+        "date": "2026-12-31",
+        "subject": "SB-BW-06: the docs and smoke checks follow the save boxes"
+      },
+      {
+        "sha": "d1d8f2c407",
+        "date": "2026-12-31",
+        "subject": "SB-BW-05: Add a zone is a save box, and a profile change drops unsaved text"
+      },
+      {
+        "sha": "2042ae759d",
+        "date": "2026-12-31",
+        "subject": "SB-BW-04: the party summary's footer says how many people are not saved yet"
+      },
+      {
+        "sha": "84d51c6027",
+        "date": "2026-12-31",
+        "subject": "SB-BW-03: the + tag line is an add box, and a new tag flashes green"
+      },
+      {
+        "sha": "450941483d",
+        "date": "2026-12-31",
+        "subject": "SB-BW-02: the note is a save box, its unsaved text kept by person"
+      },
+      {
+        "sha": "99e1e92be5",
+        "date": "2026-12-31",
+        "subject": "SB-BW-01: re-vendor LibKa0s v1.151.0"
+      },
+      {
+        "sha": "683019098a",
+        "date": "2026-12-30",
+        "subject": "README: the simulator's scenarios, the History filters, the More menu and the tooltip's order as they are"
+      },
+      {
+        "sha": "cf23244a84",
+        "date": "2026-12-30",
+        "subject": "Simulator and test mode: a start outside the capitals, the other faction, a taken name and players not seen for a month"
+      },
+      {
+        "sha": "2f54c3d7c9",
+        "date": "2026-12-30",
+        "subject": "BW-02: keep the history small enough for its file to load"
+      },
+      {
+        "sha": "3c76bdcf98",
+        "date": "2026-12-30",
+        "subject": "BW-03: No talent points is believed below level 10 only"
+      },
+      {
+        "sha": "65f21244de",
+        "date": "2026-12-30",
+        "subject": "BW-05: README: the scan states inside the Usage section's words"
+      },
+      {
+        "sha": "8d10c3c565",
+        "date": "2026-12-30",
+        "subject": "BW-04: Docs, smoke rows and the design for the scan states"
+      },
+      {
+        "sha": "7d8e45fb6c",
+        "date": "2026-12-30",
+        "subject": "BW-03: The cards tell what was not scanned from what is empty"
+      },
+      {
+        "sha": "83f62f5e64",
+        "date": "2026-12-30",
+        "subject": "CS-BWAPI: BetterWho.API.v1.OpenCard, the full card for other addons"
+      },
+      {
+        "sha": "a34a15c4f6",
+        "date": "2026-12-30",
+        "subject": "BW-01: keep sightings for 90 days by default"
+      },
+      {
+        "sha": "2f7fe7d1d2",
+        "date": "2026-12-30",
+        "subject": "BW-SELF: Better Who on your own frame's right-click menu"
+      },
+      {
+        "sha": "000436c075",
+        "date": "2026-12-30",
+        "subject": "BW-SELF: Look up your target opens your own card when you target yourself"
+      },
+      {
+        "sha": "1f8f6dc3b1",
+        "date": "2026-12-30",
+        "subject": "BW-SELF: the trees of an inspect to store in a function of their own"
+      },
+      {
+        "sha": "6958e18129",
+        "date": "2026-12-30",
+        "subject": "BW-SELF: the review's seven findings on your own character"
+      },
+      {
+        "sha": "b0541a65dd",
+        "date": "2026-12-30",
+        "subject": "BW-SELF: keep your own character in the history, read as an inspected player"
+      },
+      {
+        "sha": "19c1371ad5",
+        "date": "2026-12-29",
+        "subject": "R2-BW: re-vendor LibKa0s v1.149.0 and name this addon's own tool windows"
+      }
+    ],
+    "note": "player-file commits newer than the newest screenshot commit; which change what a player sees is judged by the command (releasing-§2.W3)"
+  },
+  "pkgmeta": {
+    "ignore": [
+      ".luacheckrc",
+      ".pkgmeta",
+      ".gitignore",
+      ".gitattributes",
+      "CLAUDE.md",
+      "DEPENDENCIES.md",
+      "docs",
+      "tests",
+      "media/logos/*.png",
+      "media/logos/*.jpg",
+      "media/screenshots",
+      "_dev",
+      "*.bak"
+    ],
+    "player_files_changed": [
+      "BetterWho.toc",
+      "README.md",
+      "core/BetterWho.lua",
+      "core/Bus.lua",
+      "core/ChartsSetup.lua",
+      "core/Compat.lua",
+      "core/CompatInspect.lua",
+      "core/CompatStats.lua",
+      "core/CompatTooltip.lua",
+      "core/Database.lua",
+      "core/LifecycleSetup.lua",
+      "core/Namespace.lua",
+      "core/Place.lua",
+      "core/SkinSetup.lua",
+      "core/UI.lua",
+      "core/WidgetsSetup.lua",
+      "defaults/Profile.lua",
+      "defaults/Statistics.lua",
+      "libs/LibKa0s/CalloutSettings.lua",
+      "libs/LibKa0s/Charts.lua",
+      "libs/LibKa0s/ChartsHeatmap.lua",
+      "libs/LibKa0s/ChartsRender.lua",
+      "libs/LibKa0s/DebugLog.lua",
+      "libs/LibKa0s/DebugLogWindow.lua",
+      "libs/LibKa0s/ExportWindow.lua",
+      "libs/LibKa0s/IconBrowser.lua",
+      "libs/LibKa0s/LibKa0s.xml",
+      "libs/LibKa0s/Options.lua",
+      "libs/LibKa0s/OptionsAppearance.lua",
+      "libs/LibKa0s/OptionsCompose.lua",
+      "libs/LibKa0s/OptionsComposeMaster.lua",
+      "libs/LibKa0s/OptionsDefaultLine.lua",
+      "libs/LibKa0s/OptionsSkinPicker.lua",
+      "libs/LibKa0s/OptionsWidgets.lua",
+      "libs/LibKa0s/OptionsWindowTab.lua",
+      "libs/LibKa0s/PerfPanel.lua",
+      "libs/LibKa0s/SimPanel.lua",
+      "libs/LibKa0s/SimPanelRender.lua",
+      "libs/LibKa0s/StepperIndex.lua",
+      "libs/LibKa0s/Verdict.lua",
+      "libs/LibKa0s/VerdictCollect.lua",
+      "libs/LibKa0s/VerdictConstants.lua",
+      "libs/LibKa0s/VerdictFacts.lua",
+      "libs/LibKa0s/VerdictScore.lua",
+      "libs/LibKa0s/VerdictSettings.lua",
+      "libs/LibKa0s/WaypointArrowSettings.lua",
+      "libs/LibKa0s/WidgetsCopyWindow.lua",
+      "libs/LibKa0s/WidgetsMarker.lua",
+      "libs/LibKa0s/WidgetsSaveBox.lua",
+      "libs/LibKa0s/WidgetsToolScale.lua",
+      "libs/LibKa0s/media/icons/chevron-left.tga",
+      "libs/LibKa0s/media/icons/export.tga",
+      "locales/enUS.lua",
+      "modules/API.lua",
+      "modules/Capture.lua",
+      "modules/Card.lua",
+      "modules/CardData.lua",
+      "modules/CardSections.lua",
+      "modules/CardView.lua",
+      "modules/Contacts.lua",
+      "modules/Diagnostics.lua",
+      "modules/Drafts.lua",
+      "modules/GearWindow.lua",
+      "modules/Groups.lua",
+      "modules/Guilds.lua",
+      "modules/GuildsTab.lua",
+      "modules/Heatmap.lua",
+      "modules/HistoryTab.lua",
+      "modules/Hooks.lua",
+      "modules/InsightsTab.lua",
+      "modules/Inspect.lua",
+      "modules/InspectStats.lua",
+      "modules/InspectWhen.lua",
+      "modules/MainWindow.lua",
+      "modules/Modal.lua",
+      "modules/PartyRun.lua",
+      "modules/PartySummary.lua",
+      "modules/PersonFacts.lua",
+      "modules/Popup.lua",
+      "modules/Reads.lua",
+      "modules/Saved.lua",
+      "modules/ScanBar.lua",
+      "modules/ScanState.lua",
+      "modules/SearchBuilder.lua",
+      "modules/Self.lua",
+      "modules/Sim.lua",
+      "modules/SimScenario.lua",
+      "modules/Statistics.lua",
+      "modules/Store.lua",
+      "modules/StoreClean.lua",
+      "modules/StoreInspect.lua",
+      "modules/StoreKeep.lua",
+      "modules/StoreNotes.lua",
+      "modules/StoreStats.lua",
+      "modules/Talents.lua",
+      "modules/TestData.lua",
+      "modules/UnitTip.lua",
+      "modules/WhoHook.lua",
+      "modules/WhoRunner.lua",
+      "modules/Window.lua",
+      "settings/General.lua",
+      "settings/PageRows.lua",
+      "settings/Pages.lua",
+      "settings/Schema.lua"
+    ],
+    "nothing_for_players": false
+  },
+  "curseforge": {
+    "project_ids": {
+      "BetterWho.toc": "1909695"
+    },
+    "comments": {
+      "BetterWho.toc": null
+    },
+    "published": true,
+    "note": "published = a TOC carries ## X-Curse-Project-ID (toc-file-§1); not published: releasing-§2.B14 is n/a, citing the TOC's comment"
+  },
+  "audit": {
+    "bundle": "docs/audits/2026-12-31-2",
+    "commit": "ebc1ec96e758d3f6eaf1758b366a3598c7c2b750",
+    "standard_version": "2.154.0",
+    "claimed": [
+      {
+        "id": "BW-025",
+        "commit": "daf51ea54b",
+        "subject": "BW-025: mark five TOC lines LOAD-BEARING that said Conventional"
+      }
+    ],
+    "note": "claimed = a commit after the audit starts with the id. That alone never closes a deviation: read its cited lines at HEAD and find the rule met (releasing-§2.B17)"
+  },
+  "attempt": {
+    "file": "docs/pre-release-checklist/attempt.json",
+    "version": null,
+    "interface": null,
+    "waivers": [
+      {
+        "id": "B11",
+        "by": "owner",
+        "date": "2027-01-01",
+        "reason": "Owner, 2027-01-01: \"skip perf\". No further reason given."
+      }
+    ],
+    "open_questions": []
+  }
+}

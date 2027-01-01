@@ -54,8 +54,8 @@ finds them.
 
 ## Vendored LibKa0s — the provenance line
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.149.0 (MIT).
-LibKa0s icons: chevron-down, chevron-right, chevron-up, clear, close, confirm, copy, expand, export, external-link, eye, info, lock, minimise, move, reset, search, segment, settings, sort-down, sort-up, star, unlock, volume-high.
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.152.0 (MIT).
+LibKa0s icons: chevron-down, chevron-left, chevron-right, chevron-up, clear, close, confirm, copy, expand, external-link, eye, info, lock, minimise, move, reset, search, segment, settings, sort-down, sort-up, star, unlock, volume-high.
 LibKa0s forever: no.
 
 That line is the single answer to "which LibKa0s does this build carry?", and it is machine-read:

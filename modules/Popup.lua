@@ -4,7 +4,7 @@ local _, NS = ...
 -- look, opened by the hooks (modules/Hooks.lua: a shift-clicked name in chat, the Better Who entry on
 -- the player menus, Retail's applicant look-up button) and by the window card's Pop out. It shows the window
 -- card's own sections (modules/CardSections.lua over modules/CardData.lua's model); its
--- buttons are Open in History (which shows the player on the main window's History tab and closes the popup), Whisper,
+-- buttons are Open in Search (which shows the player on the main window's Search tab and closes the popup), Whisper,
 -- Invite, Rescan and More. The height follows what is there, up to the
 -- screen's: a taller card scrolls under its header with the mouse wheel.
 --
@@ -196,12 +196,21 @@ function Popup.Show(key)
     return true
 end
 
---- Close the popup, saving a note being typed.
+--- Close the popup. A note not saved yet stays with its person.
 function Popup.Hide()
     if not frame then return end
     CV.LeaveNote(frame.note)
     NS.Modal.OwnerGone(Popup)
     NS.FadeHide(frame)
+end
+
+--- *Master scale* and *Master opacity* on an open popup at once. It stays where it was dropped.
+function Popup.ApplySettings()
+    if not Popup.IsShown() then return end
+    spot.Scale(NS.GetSetting("scale") or 1, true)
+    NS.ApplyOpacity(frame)
+    paint()   -- the screen has another height in the new scale
+    spot.Apply(shownHeight, shownWidth)
 end
 
 --- Master controls' Reset position: an open popup back at the center.

@@ -316,7 +316,7 @@ local function realFocus(box)
     end)
 end
 
-test("card_note_draft_follows_its_person: a focused draft is saved to its own person, never the next", fresh(function()
+test("card_note_draft_follows_its_person: a focused draft stays with its own person, unsaved, never the next", fresh(function()
     local a = seeDaegun()
     local b = Store.Key("Healz-Stormrage")
     NS.MainWindow.ShowCard(a)
@@ -328,9 +328,11 @@ test("card_note_draft_follows_its_person: a focused draft is saved to its own pe
     assertFalse(note:HasFocus(), "switching people drops the note's focus")
     assertEqual(note:GetText(), "", "B's card shows B's (empty) note, not A's draft")
     assertTrue(Store.Person(b) == nil, "nothing written to B")
-    assertEqual(Store.Person(a).note, "ninja looter", "A's draft is A's")
+    assertEqual(Store.Person(a).note, nil, "A's draft is not saved")
     note:__fire("OnEnterPressed")
     assertTrue(Store.Person(b) == nil, "Enter on B's empty note writes nothing")
+    NS.MainWindow.ShowCard(a)
+    assertEqual(note:GetText(), "ninja looter", "A's draft is A's")
 end))
 
 test("card_forget_with_a_focused_note: Forget never brings the person back through the note", fresh(function()
@@ -612,7 +614,7 @@ test("card_controls_tip: every control of the window card has a tooltip, and Whi
     assertTrue(NS.Tip.Read(card.tagBox) ~= nil and NS.Tip.Read(noteBox()) ~= nil)
 end))
 
-test("card_goes: a detail or a wide tab in its place saves the note draft and shuts the tag line", fresh(function()
+test("card_goes: a detail or a wide tab in its place keeps the note draft, unsaved, and shuts an empty tag line", fresh(function()
     local key = seeDaegun()
     local id = NS.Saved.Create("RUNT online", 'g-"RUNT"').id
     NS.MainWindow.Open("search")
@@ -624,16 +626,17 @@ test("card_goes: a detail or a wide tab in its place saves the note draft and sh
         NS.MainWindow.ShowCard(key)
         local card = NS.Window.Frame().cardHost.card
         card.addTag:GetScript("OnClick")(card.addTag, "LeftButton")
-        card.tagBox:SetText("abc")
+        assertTrue(card.tagLine:IsShown(), text)
         local box = card.sections.note.box
         box:SetFocus()
         box:SetText(text)
         leave()
         assertFalse(box:HasFocus(), text)
-        assertEqual(Store.Person(key).note, text)
+        assertEqual(Store.Person(key).note, nil)
         NS.MainWindow.ShowCard(key)
         assertFalse(card.tagLine:IsShown(), text .. ": the tag line starts shut")
         assertEqual(card.tagBox:GetText(), "")
+        assertEqual(box:GetText(), text)
     end
     NS.SavedDetail.Clear()
     NS.MainWindow.SelectTab("search")

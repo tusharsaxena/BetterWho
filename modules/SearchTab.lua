@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/SearchTab.lua — NS.SearchTab, the window's Search tab (BW-SEARCH, spec §4.1 and §4.2; the UX
+-- modules/SearchTab.lua — NS.SearchTab, the window's Who tab (BW-SEARCH, spec §4.1 and §4.2; the UX
 -- redesign of 2026-12-26): the search box with the full /who syntax and its row (Search, Clear, Build…,
 -- Save, the Filter and Group menus), the progress line with Continue, Stop and its thin bar, the results list
 -- with its sortable columns (Name, Lvl, Race, Class, Guild, Zone, Seen, Info) and the footer's count. A row
@@ -1274,7 +1274,7 @@ local function followSearch(st)
     NS.SavedDetail.Clear()
 end
 
---- One paint of the tab (MainWindow's paint while Search is the active tab).
+--- One paint of the tab (MainWindow's paint while Who is the active tab).
 --- @param pane table
 function ST.Refresh(pane)
     local st = NS.WhoRunner.State()

@@ -33,6 +33,13 @@ local _, NS = ...
 -- statistic is a number alone, so a rank is told by it: 150 reads Journeyman, though one who has trained Expert may
 -- stand at 150 too. Retail has none: its skills go by expansion, with no one highest.
 --
+-- `line`, a profession's skill line. One's own statistic does not move with the skill until the next login (the owner,
+-- WoW Forever, 2026-12-31: Fishing 290, the statistic 265), so modules/Self.lua takes the skill list's rank over it.
+--
+-- `adds`, { [id] = other }: a statistic that the client answers with another one's figure added to it, so the other is
+-- taken off before anything is stored (NS.Statistics.Untangle). WoW Forever's First Aid has the Alchemy in it
+-- (BetterWho#13: of 483 players read, the 76 over the 300 there is were all alchemists, up to 600 at Alchemy 300).
+--
 -- NS.STATISTICS_REV: raise it when a client gets ids it did not have, and everyone read before is read once more
 -- at their next chance (modules/InspectStats.lua). 2 brought the boss kills, 3 WoW Forever's own sections.
 --
@@ -62,6 +69,10 @@ local ICONS = {
         [1537] = 136248, [1541] = 134366, [1542] = 136249, [1524] = 133971, [281] = 135966, [1519] = 136245 },
 }
 
+-- Each profession's skill line (SkillLine), by its statistic.
+local LINES = { [1527] = 171, [1532] = 164, [1535] = 333, [1544] = 202, [1538] = 182, [1539] = 773, [1540] = 755,
+    [1536] = 165, [1537] = 186, [1541] = 393, [1542] = 197, [1524] = 185, [281] = 129, [1519] = 356 }
+
 -- `fights` are the battlegrounds' and the duels' rows.
 local function build(fights, raids, crafts, icons)
     local rows = {
@@ -85,7 +96,7 @@ local function build(fights, raids, crafts, icons)
         row(1541, "primary", L["Skinning"]), row(1542, "primary", L["Tailoring"]),
         row(1524, "secondary", L["Cooking"]), row(281, "secondary", L["First Aid"]), row(1519, "secondary", L["Fishing"]),
     }) do rows[#rows + 1] = r end
-    for _, r in ipairs(rows) do r.icon = icons[r.id] end
+    for _, r in ipairs(rows) do r.icon, r.line = icons[r.id], LINES[r.id] end
     return rows
 end
 
@@ -161,6 +172,7 @@ NS.STATISTICS = {
             row(934, "instances", L["20-player raids entered"]),
             row(64184, "instances", L["40-player raids entered"]),
         }, {}, ICONS.forever),
+        adds = { [281] = 1527 },
         ranks = { { 75, L["Apprentice"] }, { 150, L["Journeyman"] }, { 225, L["Expert"] }, { 300, L["Artisan"] } },
         bosses = {
             since = 2,

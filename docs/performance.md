@@ -40,23 +40,23 @@ each ceiling is the larger figure plus about 2%, in the file.
 
 | Check | Kind (budget) | Largest ms | Bytes | API calls | What it is |
 |---|---|---|---|---|---|
-| `popupOpen` | open (50) | 17 to 23 | 2,530,593 / 2,488,261 | 1,322 / 1,360 | the full card's first open, on the fullest person |
+| `popupOpen` | open (50) | 17 to 23 | - / 2,607,893 | - / 1,419 | the full card's first open, on the fullest person |
 | `interactionsOpen` | open (50) | 5 to 8 | 990,684 / 988,694 | 1,172 | Interactions' first open, 100 lines |
 | `whereaboutsOpen` | open (50) | 6 to 9 | 1,469,617 / 1,467,451 | 1,250 | Whereabouts' first open, 500 sightings |
 | `gearOpen` | open (50) | 3 to 8 | - / 1,805,465 | - / 1,092 | the gear window's first open: the header, every slot with its enchant and rank, and the picture with its buttons |
 | `talentsOpen` | open (50) | 5 to 15 | 3,017,811 / 1,805,374 | 1,643 / 955 | the talents' first open, every tree drawn |
 | `statisticsOpen` | open (50) | 2 to 5 | 614,453 / 1,178,147 | 341 / 921 | the statistics' first open; WoW Forever's has five sections more (reputation, gear, collection, duels, battlegrounds) and its bars |
-| `popupPerson` | transition (16) | 4 to 5 | 689,941 / 658,110 | 412 / 474 | another person in the open full card |
-| `partySummaryOpen` | open (50) | 7 to 11 | 1,929,908 / 1,956,187 | 722 | the party summary's first open after a raid of forty |
+| `popupPerson` | transition (16) | 4 to 5 | 689,941 / 665,234 | 412 / 494 | another person in the open full card |
+| `partySummaryOpen` | open (50) | 7 to 11 | - / 2,542,792 | - / 914 | the party summary's first open after a raid of forty, two save boxes a row |
 | `searchBuilderOpen` | open (50) | 3 to 6 | 735,407 / 710,009 | 319 | the search builder's first open |
-| `cardFirst` | frame (16) | 8 to 12 | 2,487,893 / 2,370,927 | 1,376 / 1,401 | the first card in the main window, which builds it |
-| `cardPerson` | transition (16) | 3 to 5 | 791,359 / 755,094 | 488 / 549 | another person's card, from the fullest to a sparse one and back |
-| `simStart` | transition (16) | 3 to 4 | 931,841 / 983,034 | 270 / 290 | a simulation's start, the dearest of the six scenarios |
+| `cardFirst` | frame (16) | 8 to 12 | - / 2,637,056 | - / 1,490 | the first card in the main window, which builds it |
+| `cardPerson` | transition (16) | 3 to 5 | 791,359 / 766,260 | 488 / 573 | another person's card, from the fullest to a sparse one and back |
+| `simStart` | transition (16) | 3 to 4 | - / 951,201 | - / 306 | a simulation's start, the dearest of the six scenarios |
 | `settingsCaptureOpen` | open (50) | 1 to 2 | 188,707 | 7 | the Capture page's first draw, 10 widgets |
 | `settingsZonesTab` | transition (16) | 2 | 1,156,336 / 1,197,296 | 1 | the click onto Never record with forty zones, 126 widgets |
 | `settingsZonesRedraw` | transition (16) | 2 | 1,226,512 / 1,283,216 | 1 | the same list drawn again, as adding or removing a zone does |
-| `settingsDataOpen` | open (50) | 1 | 479,011 | 72 | the Data page's first draw with its history tools and Never delete, 45 widgets, and the first slice of the count of who is kept, whose clock the api calls are |
-| `settingsDataRedraw` | transition (16) | 1 | 416,889 | 2 | the same body drawn again, 43 widgets (the page has one tab) |
+| `settingsDataOpen` | open (50) | 1 | 488,300 | 72 | the Data page's first draw with its history tools and Never delete, 46 widgets, and the first slice of the count of who is kept, whose clock the api calls are |
+| `settingsDataRedraw` | transition (16) | 1 | 426,609 | 2 | the same body drawn again, 44 widgets (the page has one tab) |
 
 Not timed here, because the library draws them: the export window, the debug console, the perf and sim panels and the
 skin picker. The party summary's small notice is one button and two lines on the library's toast.
@@ -82,7 +82,7 @@ Measured 2026-12-25 on both client profiles (headless, Lua 5.1; the largest step
 | `nameplate_burst_nearby` | frame (16) | 2.0-2.2 ms (2026-12-26) | the inspect's row for 300 nameplates: each noted for a nearby inspect, the oldest note pushed out |
 | `nameplate_event` | step (5) | 0.2 ms | one nameplate (the event budget) |
 | `walker_snapshot`, `peoplewalker_snapshot`, `statswalker_snapshot` | step (5) | under 0.03 ms | making a walk: the roster, no copy (below) |
-| `history_render_150k_open` | open (50) | 2.8-3.7 / 3.1-4.5 ms (2026-12-27) | the History tab's first paint; the read starts in the next frame |
+| `history_render_150k_open` | open (50) | 2.8-3.7 / 3.1-4.5 ms (2026-12-27) | The Search tab's first paint; the read starts in the next frame |
 | `history_render_150k` | step (5) | 5.0-5.5 / 5.2-5.7 ms, 334-366 steps (2026-12-27) | the read a step a frame, one row a player: gather, order, items, size |
 | `history_render_150k_repaint` | repaint (16) | 1.4-1.7 ms | a paint once it landed |
 | `insights_compute_150k_open` | open (50) | 3.3-3.5 / 3.3-3.7 ms (2026-12-27) | the Insights tab's first paint; the tally starts in the next frame |
@@ -119,7 +119,7 @@ places in three maps (`modules/StoreEncounter.lua`): `nameplate_burst_capital_ne
 (measured 1,474,577 for 300 new players, no call more). A player already met makes nothing new. `load_150k` went from
 6,289,200 to 6,433,000 (measured 6,307,389). A repeat hover asks for none of it.
 
-**The party summary, the stars and the unit tooltip (2026-12-26)** moved two ceilings. History's open went from
+**The party summary, the stars and the unit tooltip (2026-12-26)** moved two ceilings. The Search tab's open went from
 2,602,000 bytes and 208 calls to 2,633,000 and 220 (measured 2,551,541 and 214 on Retail) for the Rating menu and
 column. `reportDiagnostics` went from 69,600 bytes to 72,900 (measured 70,457) for the report's two new lines. Both
 prune rows kept their ceilings: the prune asks of every person whether the player's own words keep them
@@ -133,6 +133,10 @@ trades and duels and the one more person known by a whisper alone.
 **The report's three new lines (debug coverage, 2026-12-28)** moved one ceiling. `reportDiagnostics` went from 72,900 bytes
 and 6 calls to 77,400 and 8 (measured 75,815 and 7) for the `/who` search, the typed `/who` and the reads. It runs only when
 the report is asked for.
+
+**Two lines more in the report (debug coverage, 2026-12-31)** moved it again, from 81,700 bytes to 83,000 (measured 82,163, no
+call more): where the reads of your own character stand, and how big the history is. The figures of the second are what the last
+prune counted anyway, so neither prune ceiling moved.
 
 **The prune's step ceiling (2026-12-27).** A slice ends on the clock, so `prune_160k_global_cap` takes more of them on a
 busy machine: 96 to 117 on a quiet one, up to 214 beside thirteen copies of the scenario, with the same bytes. Its step ceiling is 350, three
@@ -185,7 +189,7 @@ over database (32,000 people) exercises it: about 29,850 people are left.
 load more than 262,143 in one chunk. `Store.CONSTANT_BUDGET`, 200,000 by the prune's estimate ([schema.md](schema.md), *The
 budget of constants*), lowers the caps when the history needs it:
 
-| History after a prune | Sightings kept |
+| The Search tab after a prune | Sightings kept |
 |---|---|
 | 10,000 people, none inspected | 150,000 (the global cap) |
 | 10,000 people, inspected as often as the owner's (28 in 100) | about 96,000 |
@@ -208,7 +212,7 @@ sightings) is therefore more than a history can hold after a prune: it stays as 
 - **The prune** reads a sighting's time digit by digit (no substring per read: 4.2 MB of garbage a
   pass before, 42 KB after), and its slice clock starts before the pass's setup.
 - **`Store.Walker.Process`**: the walk and the caller's work on its chunk share the step's budget (the
-  walk gets the share it took last step), so History's gather and Insights' tally stopped running
+  walk gets the share it took last step), so the Search tab's gather and Insights' tally stopped running
   10 to 70 ms steps. Insights' walk reuses its rows (`Store.Walker(filter, true)`, the tally keeps
   counters only): 137 MB a tally before, 25 MB after.
 - **Insights** counts its class, level and guild sections and the most seen player as the tally goes;
@@ -216,18 +220,18 @@ sightings) is therefore more than a history can hold after a prune: it stays as 
   (groups, race, talents, new players, seen by) are counted the same way. The size starts a
   frame after the tally's last step, the layout paints a frame after the landing, and the export, before
   the first tally lands, tallies a step at a time (`prepare`) instead of `Insights.Compute`.
-- **History's one row a player** (feedback 2) keeps a row for each person instead of each sighting: 34.9 MB a read
+- **The Search tab's one row a player** (feedback 2) keeps a row for each person instead of each sighting: 34.9 MB a read
   at 150k where it was 163.5 MB.
 - **The Guilds list** is read a step at a time (`NS.Guilds.NewList`) after the tally lands; reading
   every member of every guild in that frame was 30 to 58 ms.
 - **The recruiting view and a guild's detail** (BetterWho#2) are read the same way (`NS.Guilds.NewRecruits`,
-  `NS.Guilds.NewDetail`: the members walked, sorted with the History tab's stepped merge sort, and the
+  `NS.Guilds.NewDetail`: the members walked, sorted with the Search tab's stepped merge sort, and the
   detail's sightings sampled, each a step at a time). In one call they were 40 to 67 ms and 56 to 109 ms at
   30,000 people. The tab's reads share one step a frame (the list, then the recruiting view, then the
   detail), so No guild's click, which opens two of them, never doubles a frame's work.
   A store change while one is in flight (a capital's nameplates) is held, not put in their cache key, and
   read at the next timed re-read once they land, so a busy store never restarts them before they land.
-- **The stale re-read** on the History and Insights tabs waits `RELOAD_SCALE` (3) times as long as the
+- **The stale re-read** on the Search and Insights tabs waits `RELOAD_SCALE` (3) times as long as the
   last read took when that is longer than `RELOAD_S` (builder's call): at 150k a read is seconds of
   4 ms frames, and in a busy city it re-ran every 2 seconds, so the tab read about all of the time; now
   at most a quarter of it.

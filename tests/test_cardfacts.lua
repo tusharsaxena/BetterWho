@@ -21,7 +21,8 @@ local function fresh(fn)
     return function()
         settle()
         local before, now, groupsNow, own, ctx = Store.Attach({}), CD.now, NS.Groups.now, M.GetAverageItemLevel, {}
-        local info, names = M.C_Item.GetItemInfoInstant, NS.Compat.StatisticName
+        local info, names, clock = M.C_Item.GetItemInfoInstant, NS.Compat.StatisticName, M.time
+        M.time = function(t) if t then return os.time(t) end return NOW end
         for k, v in pairs(M.__context) do ctx[k] = v end
         CD.now = function() return NOW end
         NS.Groups.now, M.GetAverageItemLevel = CD.now, nil
@@ -38,7 +39,7 @@ local function fresh(fn)
         for k in pairs(M.__context) do M.__context[k] = nil end
         for k, v in pairs(ctx) do M.__context[k] = v end
         CD.now, NS.Groups.now, M.GetAverageItemLevel = now, groupsNow, own
-        M.C_Item.GetItemInfoInstant, NS.Compat.StatisticName = info, names
+        M.C_Item.GetItemInfoInstant, NS.Compat.StatisticName, M.time = info, names, clock
         Store.Attach(before)
         settle()
         if not ok then error(err, 0) end

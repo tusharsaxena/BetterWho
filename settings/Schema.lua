@@ -232,7 +232,7 @@ function NS.GetSetting(path)
     return SchemaLib.Read(NS.defaults.profile, parts, 1)
 end
 
---- The rows one settings page renders, in declaration order.
+--- The rows one settings page renders, in declaration order, its notes too (text, with no path).
 function NS.SchemaForPage(pageKey)
     local out = {}
     for _, row in ipairs(NS.Schema) do
@@ -249,7 +249,7 @@ function NS.ResetProfileCounted(db)
     end)
 end
 
-local VALID_PAGES = { general = true, profiles = true, capture = true, search = true, card = true, hooks = true,
+local VALID_PAGES = { general = true, profiles = true, capture = true, search = true, card = true,
     party = true, tooltip = true, recruit = true, data = true }
 -- The library's four value types, and `map` (a table written whole through the seam).
 local ROW_TYPES = { bool = true, number = true, string = true, color = true, map = true }

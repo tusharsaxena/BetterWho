@@ -1,6 +1,6 @@
 local _, NS = ...
--- modules/FilterBar.lua — NS.FilterBar, the filter bar the History and Insights tabs share (spec §7:
--- "the same filter bar; every figure follows it"). Two rows: Group by (History only), Date, the search
+-- modules/FilterBar.lua — NS.FilterBar, the filter bar the Search and Insights tabs share (spec §7:
+-- "the same filter bar; every figure follows it"). Two rows: Group by (Search only), Date, the search
 -- box, Save, Reset, Clear and Export; then the nine dimension menus (Source, Zone, Class, Level, Guild,
 -- Seen by, Seen, Info, Rating). It draws a view of modules/HistoryView.lua's and changes it only through the tab's own
 -- `set`, so each tab keeps its own live and saved view.
@@ -130,7 +130,7 @@ function FB.GroupTip(g) return GROUP_TIP[g] end
 -- The dimensions whose menu opens by letter once it is long.
 local BY_LETTER = { guild = true, zone = true }
 
---- A dimension's radio rows: Any, then `options`, each setting `field` through `spec.set`. The Search
+--- A dimension's radio rows: Any, then `options`, each setting `field` through `spec.set`. The Who
 --- tab's Filter menu draws its own with it.
 --- @param spec table { set = fn(field, value) }
 --- @param field string

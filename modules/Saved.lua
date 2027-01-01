@@ -1,8 +1,8 @@
 local addonName, NS = ...
 -- modules/Saved.lua — NS.Saved, the saved searches (BW-SAVED, spec §4.3) and the recent ones: a name, one
--- or more /who terms run in turn and merged, and the Search tab's filters when it was saved. Make, Edit,
+-- or more /who terms run in turn and merged, and the Who tab's filters when it was saved. Make, Edit,
 -- Rename, Delete, Run, what changed since the last run (new names, names not online now, level-ups),
--- *Remind me on login* and *Pin to the Filter menu*. modules/SearchStart.lua lists them on the Search tab,
+-- *Remind me on login* and *Pin to the Filter menu*. modules/SearchStart.lua lists them on the Who tab,
 -- modules/SavedDetail.lua draws one, and modules/SearchBuilder.lua makes and edits them.
 --
 -- ACCOUNT-WIDE. The list lives in the history store's root (BetterWhoDB.global.saved, reached through
@@ -27,9 +27,9 @@ local addonName, NS = ...
 -- Purge history empties it (NS.Store.Purge): a search can hold a player's name.
 --
 -- A RUN IS A CLICK. Saved.Run starts the terms in NS.WhoRunner (one query sent, the rest each on a
--- Continue click, P-WHO1), puts the saved filters on the Search tab and opens it, where the progress
+-- Continue click, P-WHO1), puts the saved filters on the Who tab and opens it, where the progress
 -- line and Continue are. It MUST be called from a hardware-event path: the start page's and the detail's Run buttons, the
--- pinned row in the Search tab's Filter menu, or a click on the login reminder's link.
+-- pinned row in the Who tab's Filter menu, or a click on the login reminder's link.
 --
 -- THE DELTA. When the runner says WHO_DONE for the search Saved.Run started (the same runner `run`, which
 -- test mode's sample leaves alone, not stopped), the results that pass the saved filters are
@@ -60,8 +60,8 @@ local addonName, NS = ...
 -- one SetItemRef post-hook hands every clicked link to Saved.OnItemRef (probe P-LINK). The line itself
 -- NEVER runs anything.
 --
--- THE PIN puts the search at the top of the Search tab's Filter menu (NS.SearchTab.AddMenuSource), with a
--- "Save this search" row under the pinned ones (the Search tab's Save).
+-- THE PIN puts the search at the top of the Who tab's Filter menu (NS.SearchTab.AddMenuSource), with a
+-- "Save this search" row under the pinned ones (the Who tab's Save).
 --
 -- LOAD ORDER. After modules/SearchTab.lua, whose AddMenuSource it calls at FILE SCOPE, core/Bus.lua
 -- (NS.MSG, NS.NewBusTarget), its bus target's maker, and core/BetterWho.lua (NS.STAND_UP, NS.STAND_DOWN),
@@ -201,7 +201,7 @@ end
 
 local FILTER_KEYS = { "level", "class", "race", "zone", "guild", "noGuild", "seen", "info" }
 
--- A copy of the Search tab's filter set `f`, nil when it filters nothing.
+-- A copy of the Who tab's filter set `f`, nil when it filters nothing.
 local function copyFilters(f)
     if type(f) ~= "table" then return nil end
     local out
@@ -340,7 +340,7 @@ local function add(d, name, terms, filters)
     return e
 end
 
---- Save a search: `terms` (see Saved.Terms) and the Search tab's filters `filters` (optional). A blank
+--- Save a search: `terms` (see Saved.Terms) and the Who tab's filters `filters` (optional). A blank
 --- name is the search itself. Nil, with nothing saved, when no term is left.
 --- @param name string|nil
 --- @param terms string|table
@@ -732,7 +732,7 @@ end
 
 -- ── the pin ─────────────────────────────────────────────────────────────────────────────────
 
---- The Search tab's Filter menu rows: each pinned search (a click runs it), then Save this search. A
+--- The Who tab's Filter menu rows: each pinned search (a click runs it), then Save this search. A
 --- pinned row holds the menu open until its /who is sent: WoW Forever blocks one sent from a button
 --- already hidden (docs/forever-quirks.md).
 --- @return table[]

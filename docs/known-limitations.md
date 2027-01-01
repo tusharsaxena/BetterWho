@@ -15,7 +15,7 @@ spill rule).
   merged into the results. A lost reply is offered again (**Try again**)
   after *Reply timeout* (`search.replyTimeout`, 5 seconds by default). A single level, class and race still at the cap is the floor: the
   search ends with `floorHit` and lists the first fifty. The planner's parts run depth first.
-  Its callers are the Search tab, a typed `/who`, a saved search's run and the Guilds tab's **/who all
+  Its callers are the Who tab, a typed `/who`, a saved search's run and the Guilds tab's **/who all
   of**.
 - The gap between two `/who` (the owner's ruling of 2026-12-27): 5 seconds from send to send, on both clients, though it was
   measured on WoW Forever alone and the exact limit is not known. Only Better Who's own searches are
@@ -29,14 +29,14 @@ spill rule).
   out. A member whose race the history does not know has none in the list. A list with a member whose name or presence is secret
   (Retail in combat) is not shown as everyone: `/who` is offered. A saved search of several terms uses the list only when each term does.
 - The `/who` hooks (builder's calls, BW-WHOHOOK, [taint.md](taint.md)): with *Replace /who output*
-  off, Blizzard's list is untouched, so a Better Who search (the Search tab) pops it as a
+  off, Blizzard's list is untouched, so a Better Who search (the Who tab) pops it as a
   typed `/who` would. While the setting is on, a search made in Blizzard's list with that list shut
   (another addon calling `SendWho`) does not pop it either. The chat filter drops a `/who` line
-  printed by anyone inside a Better Who search's quiet window. The setting's row (the Search page)
-  calls `NS.WhoHook.Sync`; a typed `/who` opens the window on the Search tab
+  printed by anyone inside a Better Who search's quiet window. The setting's row (the Who page)
+  calls `NS.WhoHook.Sync`; a typed `/who` opens the window on the Who tab
   (`NS.MainWindow.Open("search")`). On WoW Forever the hand-opened Who tab does not fill
   from the last reply as it opens (Blizzard's `LFGWhoListFrame` refreshes only on a reply).
-- The Search tab (builder's calls, BW-SEARCH): the Search button and Enter in the box continue the
+- The Who tab (builder's calls, BW-SEARCH): the Search button and Enter in the box continue the
   search in hand when it can go on and the box holds its own text (spec §4.2's "the Search key and
   Enter"), and start a new search otherwise. The Filter menu narrows the results without a new `/who`,
   each dimension offering only the values the results hold (level bands of ten and the level cap on
@@ -52,11 +52,11 @@ spill rule).
   it shows a sample search (`NS.WhoRunner.Preview`) until test mode ends or a real search starts; the
   real search's filters are set aside and come back with it, its card and selection do not.
 - The start page and the saved searches (builder's calls, BW-SAVED and the UX redesign): the start page is
-  the Search tab with no search in hand, and it cannot be reached while a search runs (Stop ends one).
+  the Who tab with no search in hand, and it cannot be reached while a search runs (Stop ends one).
   Saved searches live in the history store's root (`global.saved`, account-wide; a scratch root has its
   own), never pruned or purged. A blank name is the search itself. A run is always a click (a Run button,
   a pinned row, the login reminder's link): it starts the terms in the `/who` runner, puts the saved
-  filters on the Search tab and opens it, where Continue is. The delta is stamped when the runner says
+  filters on the Who tab and opens it, where Continue is. The delta is stamped when the runner says
   `WHO_DONE` for that run (the runner's `run`, which test mode's sample leaves alone); a stopped run,
   or a search started over it, stamps nothing. Only results that pass the saved filters count, but the filters never decide who is online: a
   person in the reply whom they now leave out (moved zone, dinged out of the band) is not "not online
@@ -68,7 +68,7 @@ spill rule).
   The login reminder is one chat line per search with the option on, once a session at the first
   stand-up, its link `|Haddon:BetterWho:saved:<id>|h` handed to `NS.Saved.OnItemRef` by
   `modules/Hooks.lua`'s one `SetItemRef` post-hook (probe P-LINK; the shift-click setting does not
-  gate it). The pin puts the search at the top of the Search tab's Filter menu, with **Save this
+  gate it). The pin puts the search at the top of the Who tab's Filter menu, with **Save this
   search** under it. Delete asks first. The selection is session-only.
 - The recent searches (`global.recentSearches`): ten at most, each text once, account-wide. Every search
   that really started is noted, a typed `/who` included; the parts a search is split into are not, and
@@ -92,7 +92,7 @@ spill rule).
 
 ## Sightings, groups and inspects
 
-- Your own character is in the history like anyone you inspected, so it counts in History, Insights and the Guilds tab too. It is
+- Your own character is in the history like anyone you inspected, so it counts in Search, Insights and the Guilds tab too. It is
   left out of the party summary. The recruiting list and how many of a guild you met leave out every character of yours that has
   logged in with Better Who. Your other characters are read as you play them.
 - Zone names are compared as the client reports them, enUS in `defaults/Capitals.lua`: on a client in
@@ -171,7 +171,8 @@ spill rule).
   size there: The Wild King (20 players), Onyxia (40) and Sonya Darkhallow (10, in the statistics window alone). Kills in
   Molten Core and the like are not counted. It has two statistics for Baron Rivendare, shown as one row with the higher
   count. A profession's figure is the highest skill ever reached, so one given up may still be listed; the tooltip says
-  so. Retail's places have no level in Better Who's data, so they are listed by kills. A figure is as old as the date
+  so. WoW Forever adds the Alchemy skill to First Aid's figure, so Better Who takes it out again; should Blizzard correct
+  that, an alchemist's First Aid would read too low until Better Who is updated. Retail's places have no level in Better Who's data, so they are listed by kills. A figure is as old as the date
   beside the section, and a read never takes away one already known. The client writes a statistic that is 0 as none, so the
   statistics window shows 0 for whatever it asked for and got no figure of, and its tooltip says that the game may not
   have shown it. *Not known* there means that the player was last read before Better Who asked for that figure. Retail has
@@ -188,7 +189,7 @@ spill rule).
   a reset is only known by a boss that dies twice or the client saying complete twice; until then it is one long run.
 - A battleground is asked about by itself, and the party that went in is asked about again when it ends. A second
   match on the same map within a minute, on a client that sends no event for a finished one, counts as the first.
-- A group left before *Shortest group to ask about* (2 minutes by default), and a kind of group whose switch is off,
+- A group left before *Shortest group* (2 minutes by default), and a kind of group whose switch is off,
   is never asked about later, and `/bwho party` does not know it. The last summary is kept for the session, not saved.
 - Opening by itself waits for combat to end, and for the summary or notice that is up to be closed or
   gone. `/bwho party` does not. Only the newest summary waits; one it replaces is gone.
@@ -219,7 +220,7 @@ spill rule).
   sight again has no such line then.
 - Another character can take a name you know, and a character can get another GUID and stay the same player (a realm
   transfer). Better Who cannot tell the two apart, so the tooltip shows none of the earlier note, stars, tags (a role's
-  included) and groups for the new GUID. Nothing is lost: the card, the History tab and the party summary still show
+  included) and groups for the new GUID. Nothing is lost: the card, the Search tab and the party summary still show
   everything. Rate, note or tag them again and the tooltip shows it all. Someone whose GUID was not known before (a
   `/who` row alone) is taken for the same player.
 - The Raider.IO line is that addon's score alone, never the client's own Mythic+ rating.
@@ -228,7 +229,7 @@ spill rule).
 
 ## The window, the card and the popup
 
-- The window has four tabs (Search · Guilds · History · Insights) and two panes (BW-WIN); Insights spans
+- The window has four tabs (Who · Guilds · Search · Insights) and two panes (BW-WIN); Insights spans
   both. Each tab registers its body (`NS.MainWindow.RegisterTab`) and BW-CARD's card registers once
   (`NS.MainWindow.RegisterCard`). A tab body may answer the footer's status line (`footer`), and a second
   string for its right line; a tab without one leaves both empty.
@@ -237,22 +238,23 @@ spill rule).
   least. With less than 1200 of room beside the Who list the window opens at its own place instead, over or
   beside the list as that falls. On a screen (or at a scale) with less room than the least, the window is as
   large as the screen lets it be, and only there do the narrow layouts show: with less than about 500 pixels of list
-  the Search tab's buttons take a second row, and Insights puts its sections one under another.
+  the Who tab's buttons take a second row, and Insights puts its sections one under another.
 - The two panes (builder's call, BW-WIN): the card keeps a fixed width (`C.WINDOW.CARD_W`) and the list
   takes the rest; a narrow window shrinks the card to `CARD_MIN` before the list gives up `LIST_MIN`.
   The split is not draggable and not saved: the window's size is the one thing the player sets. The
   right pane shows the card of the last person asked for, or the active tab's own detail view (a
-  tab body's `detail`: Guilds' selected guild, Search's selected saved search) when it has one and no card was asked
+  tab body's `detail`: Guilds' selected guild, Who's selected saved search) when it has one and no card was asked
   for since the tab was picked, else one centered line. Picking a tab drops the card, leaving
   Guilds drops the selected guild, and a search that starts clears the pane. A card asked for from Insights
-  opens on History. A `wide` tab has no right pane. The card's person is session-only; the active tab is remembered.
+  opens on the Search tab. A `wide` tab has no right pane. The card's person is session-only; the active tab is remembered.
 - The character card (builder's calls, BW-CARD): the header, the note and the actions show for
   everyone, a never-seen player included ("Never seen"); every other section hides without data
   (`NS.CardData.Build` leaves it out), and so does a figure not known yet. Interactions shows for everyone
   who has been seen, saying so when there are none. *Seen* counts a player's
   sightings for good, one per zone and hour; for someone stored before the count was kept it starts from
   the sightings still in the history, so it can read low. The note is one line edited in place: Enter or
-  leaving the box saves it, Escape puts the stored note back. "+ tag" opens a text box with a tone button
+  Save stores it, Escape puts the stored note back, and leaving the box keeps the text there unsaved. A logout or a
+  `/reload` drops unsaved text. "+ tag" opens a text box with a tone button
   (Good, Caution, Bad, painted `sem.good`, `sem.warn`, `sem.bad`); a click on a tag removes it. The stars under the
   guild save at a click, for someone never seen too. Taking the only stars off such a player leaves an empty
   person behind, as clearing a note does.
@@ -300,8 +302,8 @@ spill rule).
   but no way to add a tag. With more to show than the screen is tall it scrolls with the mouse wheel under its header. Opened
   from chat or a menu for a real player it ends test mode or a running simulation first. A stranger's popup reads "No /who result;
   never seen" (RF1), leaves out Invite, and repaints when the shift-click's `/who` reply is recorded. The
-  four switches (`hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) are the Hooks
-  page's rows, each calling `NS.Hooks.Sync`. The player's own menu carries the entry too; WoW Forever's
+  four switches (`hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant`) are the rows of
+  Card > Opening the card, each calling `NS.Hooks.Sync`. The player's own menu carries the entry too; WoW Forever's
   applicant rows get no button (owner). The menu tags are Blizzard's `MENU_UNIT_<which>` names read in its
   source (probe P-MENU2 confirms them in game).
 - The full card's ways in (builder's calls, BW-HOOKS, [taint.md](taint.md)): a shift-click opens the
@@ -314,9 +316,9 @@ spill rule).
   the full card (`NS.Popup.Show`); only an install without it falls back to the main window on the
   person's card (`NS.MainWindow.ShowCard`).
 
-## History, Insights and Guilds
+## Search, Insights and Guilds
 
-- The History tab (builder's calls, BW-HIST; one row a player from feedback 2): a row is the player's newest
+- The Search tab (builder's calls, BW-HIST; one row a player from feedback 2): a row is the player's newest
   sighting that passes the filters, so a zone filter shows when they were last seen *there*, at the level they had.
   The tab does not list older sightings one by one (the card's Interactions and Whereabouts windows do); the row menu's *Delete the sighting of …* deletes the one
   shown, and the next newest takes its place. A view saved while the list could be grouped by player opens
@@ -328,8 +330,8 @@ spill rule).
   puts the stock view (everyone, last seen first) live, Clear goes back to the saved view or the stock
   one; only a saved view outlives the session, and test mode refuses Save. A view saved while
   the tab still had Date, Time and Sub-zone columns opens sorted by the column that took theirs in. Each filter is one pick (Any
-  or a value), as on the Search tab, and every menu offers what the store holds, not what the other
-  filters left; the Guild and Zone menus open by first letter past twenty names, in the Search
+  or a value), as on the Who tab, and every menu offers what the store holds, not what the other
+  filters left; the Guild and Zone menus open by first letter past twenty names, in the Who
   tab's own Filter menu too. A character of the player's own is colored
   once it has logged in with this version. Date offers Any time, Today, Last 7 days and Last 30 days; the search box matches the
   name, the guild, the zone and the sub-zone; "No guild" also takes a sighting whose guild was not read.
@@ -354,12 +356,12 @@ spill rule).
   when that is longer (BW-PERF). The day grouping formats each quarter hour's date once. The walks take
   the store's roster as their snapshot, with no copy; the 150k figures are in
   [performance.md](performance.md) (BW-PERF).
-- The Insights tab (builder's calls, BW-INS): the filter bar is the History tab's
+- The Insights tab (builder's calls, BW-INS): the filter bar is the Search tab's
   (`modules/FilterBar.lua`, shared, not copied) on its own view (`savedViews.insights`; Save / Reset /
-  Clear as on History) without Group by, which orders rows and Insights has none (the mockup's Group menu
+  Clear as on the Search tab) without Group by, which orders rows and Insights has none (the mockup's Group menu
   is left out on purpose). The figures (`modules/Insights.lua`) are a tally over
   `NS.Store.Walker`, a step a frame: it reads the person fields as the
-  History gather does, then keeps counters only, never the rows. Caching: only the last result is kept,
+  Search gather does, then keeps counters only, never the rows. Caching: only the last result is kept,
   keyed by the view's filter version; a store change is read again at most once every `IT.Interval()`
   seconds while the tab is on show (`RELOAD_S`, 2, or three times the last tally's length, BW-PERF); nothing is computed off screen; the layout is redrawn only when the
   result or the width moves. Players by class counts each player once by their class; Players by level by
@@ -374,7 +376,7 @@ spill rule).
   over one muted line. A tie goes to the name first in order. The heatmap is weekday (Monday first) by local hour, colored in
   nine steps from green to red, red for the busiest cell. The tiles, bars and heatmap draw through `NS.Charts` (`core/ChartsSetup.lua`); without the
   library the tab keeps its bar and footer and says the charts are unavailable. The most seen tile and a most grouped player's bar open
-  that person's card, on the History tab. Export writes the figures on show (Section, Label, Value); before the first tally
+  that person's card, on the Search tab. Export writes the figures on show (Section, Label, Value); before the first tally
   lands it tallies its own a step at a time. The class, level and guild sections and the most seen tile
   are counted as the tally goes, so the layout walks no player; the tally's walk reuses its rows
   (BW-PERF, [performance.md](performance.md)).
@@ -400,8 +402,8 @@ spill rule).
   the chat box as a whisper to the player's whole name with the recruit message typed in
   (`recruit.message`, `{name}` substituted; `NS.Compat.OpenWhisper`) and never sends; Guild invite shows
   only when `CanGuildInvite` says yes (probe P-GUILD); either marks the person contacted with the date.
-  The message is the Recruit page's row. **/who all of <guild> ›** opens
-  the Search tab and starts the guild search there from the click (split past the cap like any search).
+  The message is the Recruit page's row. **/who all of <guild>** opens
+  the Who tab and starts the guild search there from the click (split past the cap like any search).
   Everything but the message is session-only. The guild list is read a step at a time after the tally
   lands (`NS.Guilds.NewList`, BW-PERF), and so are the recruiting view and a guild's detail
   (`NewRecruits`, `NewDetail`, BetterWho#2): what is on show stays until the new read lands.
@@ -412,7 +414,7 @@ spill rule).
   store's own writers into a scratch root, then lays it over the real one (`NS.Store.Overlay`) and a
   sample search over the runner's (`NS.WhoRunner.Preview`), so every tab, the card and the popup draw
   sample data through their real paths. The world: the library's five sample characters and sixty of
-  its seed-1 crowd, up to six sightings each over 30 days, mostly in the evening (level-ups, a guild left),
+  its seed-1 crowd, up to six sightings each over 30 days (three people 40 to 65 days longer ago), mostly in the evening (level-ups, a guild left),
   five groups, one person with more groups and contacts than the window shows at once, one known by a whisper alone, gear from an inspect (one slot still loading, one inspect from before the
   slots were kept) with this client's talent split and PvP figures, titles, guild ranks and on Retail a
   Mythic+ rating (one inspected person has none of it, and nobody has a loadout string, since a made-up one
@@ -424,7 +426,7 @@ spill rule).
   item tooltip; their item levels are sample numbers and the enchants on some are real ids. While you are in no instance the
   cards and the tooltip take you to be in one place this client has bosses for (`TestData.HERE`). The overlay takes the player's writes (stars, a note,
   a tag, Forget, a saved search) and drops them with the sample; the capture engine writes past it,
-  so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample group of four then. Whisper, Invite, Add friend,
+  so what Better Who sees while test mode is on is still recorded. `/bwho party` shows a sample raid group of nine then, more than the window has rows for. Whisper, Invite, Add friend,
   Ignore and the recruiting view's Whisper and Guild invite refuse on a sample person with one line.
   Purge history… refuses while test mode or a simulation is on. With the library absent there is no
   sample person and test mode shows an empty window under its strip.
@@ -451,7 +453,8 @@ spill rule).
   Deadmines run (the tank invites you, a group forms, enters, the tank is inspected, a ready check finds the healer too far away, who is inspected once closer, one member whispers and is answered, one trades, the group
   breaks up, and a sample tooltip shows the tank). `party` is a group with roles that enters the Deadmines, lets 72
   minutes pass, kills a boss and breaks up; the party summary opens a few seconds after the last step. `scan` opens the card of a target too far away, inspects them
-  without two items and the statistics, reads the rest by Rescan, and then a new character with nothing to show. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
+  without two items and the statistics, reads the rest by Rescan, then a new character with nothing to show, another character who has the first one's name by now, and a
+  target of the other faction, who is left out. Every scenario starts in a town outside the capitals, where a target and a group are recorded by default. A session records into a scratch root attached at its start (`NS.Store.Attach`); the
   scratch starts empty, so the real history is never copied and never touched, and the stop attaches
   the real root again. The runner's search, the open group set and the inspect queue are cleared at
   the start and the stop. The seam answers every world read from the session's world (a real unit

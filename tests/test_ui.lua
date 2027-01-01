@@ -136,6 +136,43 @@ test("ui_button_icon: an icon button shows its icon, smaller than the button", f
     assertTrue(NS.Icon("close") ~= nil)
 end)
 
+test("ui_button_mark: an arrow beside a button's words is a catalog icon in the label's own color, on every skin", function()
+    local source, skin = NS.SkinChoice()
+    local ok, err = pcall(function()
+        for name, side in pairs({ ["chevron-left"] = "LEFT", ["chevron-right"] = "RIGHT" }) do
+            for _, primary in ipairs({ false, true }) do
+                local b = NS.UI.Button(M.UIParent, 80, "Guilds", function() end, { mark = name, markSide = side, primary = primary })
+                assertTrue(NS.Icon(name) ~= nil, name)
+                assertEqual(b.mark:GetTexture(), NS.Icon(name))
+                assertEqual((b.mark:GetPoint(1)), side)
+                assertEqual(b.text:GetText(), "Guilds")
+                local function same(what)
+                    assertEqual(rgb(b.mark:GetVertexColor()), rgb(b.text:GetTextColor()), what)
+                end
+                for _, opt in ipairs(NS.SKIN_OPTIONS) do
+                    NS.ApplySkinChoice("ka0s", opt.value)
+                    -- red under: a mark in the color of the skin before, or that stays as the label lights up
+                    same(opt.value)
+                    b:__fire("OnEnter")
+                    same(opt.value .. " hovered")
+                    b:__fire("OnLeave")
+                    same(opt.value .. " left")
+                    b:SetEnabled(false)
+                    b:__fire("OnDisable")
+                    same(opt.value .. " disabled")
+                    b:SetEnabled(true)
+                    b:__fire("OnEnable")
+                    same(opt.value .. " enabled")
+                end
+                NS.UI.SetPrimary(b, not primary)
+                same("turned")
+            end
+        end
+    end)
+    NS.ApplySkinChoice(source, skin)
+    if not ok then error(err, 0) end
+end)
+
 test("ui_button_primary: the next step wears the skin's own primary button", function()
     local b = NS.UI.Button(M.UIParent, 80, "Search", function() end, { primary = true })
     assertEqual(fillOf(b), token("btnPrimary.bg"))
@@ -219,8 +256,17 @@ test("ui_degraded: with no library the tooltip, the button, the checkbox and the
     b:__fire("OnDisable")
     assertEqual(b.text:GetText(), "Stop")
     NS2.UI.Button(M2.UIParent, 18, "", function() end, { icon = "close" })
+    b = NS2.UI.Button(M2.UIParent, 80, "Guilds", function() end, { mark = "chevron-left" })
+    assertEqual(b.text:GetText(), "Guilds", "the label alone")
+    assertEqual(b.mark, nil)
     NS2.UI.Checkbox(M2.UIParent, "Remind me", function() end):SetChecked(true)
     assertEqual(NS2.UI.PickText(M2.UIParent, "Pick"):GetText(), "Pick")
+end)
+
+test("ui_icontext: game art in a line of text takes the library's crop, and is no text without the library", function()
+    assertEqual(NS.IconText(136241, 14), "|T136241:14:14:0:0:100:100:8:92:8:92|t")
+    assertEqual(NS.IconText(nil, 14), "")
+    assertEqual(loadDegraded().IconText(136241, 14), "")
 end)
 
 test("tip_style_degraded: without the library the client's own tooltip has the same lines", function()

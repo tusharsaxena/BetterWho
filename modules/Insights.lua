@@ -4,11 +4,11 @@ local _, NS = ...
 -- store: it draws nothing (modules/InsightsTab.lua draws).
 --
 -- THE TALLY. Every figure follows the tab's filter bar, which is a view of modules/HistoryView.lua's
--- (the tab "insights": its own live and saved view, the same matcher as the History tab). A tally
+-- (the tab "insights": its own live and saved view, the same matcher as the Search tab). A tally
 -- (I.NewTally) takes the walker's chunks (NS.Store.Walker's: whole people, newest first), fills each
--- sighting's person fields exactly as the History tab's gather does (NS.HistoryView.Enrich: the menus
+-- sighting's person fields exactly as the Search tab's gather does (NS.HistoryView.Enrich: the menus
 -- offer everything stored), and counts the sightings the view keeps (NS.HistoryView.Matcher), every one
--- of them, where the History list shows a person once. It holds counters only, never the rows, so a large history costs one pass and a few
+-- of them, where the Search list shows a person once. It holds counters only, never the rows, so a large history costs one pass and a few
 -- small tables. I.NewFigures runs a tally over NS.Store.Walker, a step at a time
 -- (NS.Store.CHUNK_MS each); I.Compute runs one in a single call (the suites, the perf scenario).
 --
@@ -509,7 +509,7 @@ function ROWS.groupPlayers(r)
         rows[i] = { key = g.key, label = g.name, n = g.n, value = thousands(g.n), frac = g.n / top,
             color = classColor(g.class or ""), openKey = g.key,
             tip = { NS.Tip.Person(g.name, g.class), NS.Tip.Fact(L["Grouped with you"], NS.Shared.Times(g.n)),
-                NS.Tip.Hint(L["Click to open their card on the History tab."]) } }
+                NS.Tip.Hint(L["Click to open their card on the Search tab."]) } }
     end
     return rows
 end

@@ -45,6 +45,13 @@ function NS.Fader(frame, alpha)
     return F.Fader(frame, { owner = addonName, alpha = alpha })
 end
 
+--- *Master opacity* on `frame` now, a shown one's at once (its fader's resting alpha).
+--- @param frame table
+function NS.ApplyOpacity(frame)
+    local alpha = NS.GetSetting("alpha") or 1
+    if frame.fader then frame.fader:SetRestingAlpha(alpha) else frame:SetAlpha(alpha) end
+end
+
 --- Show `frame` with a fade (a fade-out under way reverses).
 function NS.FadeShow(frame)
     local F = fader()
@@ -82,6 +89,91 @@ function NS.MakeSearchBox(parent, width, opts)
     for k, v in pairs(opts or {}) do o[k] = v end
     o.owner = addonName
     return W.SearchBox(parent, width, o)
+end
+
+-- A save box with no library (a degraded install only): Enter stores, Escape takes back, unsaved text is kept by key
+-- in `opts.drafts`, and nothing else stores. It shows no state and has no button. `bare[box]` binds it.
+local bare = setmetatable({}, { __mode = "k" })
+local function bareSaveBox(parent, opts)
+    local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    box:SetAutoFocus(false)
+    box:SetHeight(20)
+    box:SetFontObject("GameFontHighlightSmall")
+    box:SetTextInsets(6, 6, 0, 0)
+    if opts.maxLetters then box:SetMaxLetters(opts.maxLetters) end
+    NS.Skin.EditBox(box, { padInput = true })
+    if opts.tail then
+        opts.tail:SetParent(box)
+        opts.tail:SetPoint("RIGHT", box, "RIGHT", -1, 0)
+    end
+    local drafts, stored, key = opts.drafts or {}, "", false
+    local function show() box:SetText(drafts[key] or stored) end
+    box:SetScript("OnTextChanged", function(self)
+        local text = self:GetText()
+        drafts[key] = text ~= stored and text or nil
+        if opts.onState then opts.onState() end
+    end)
+    box:SetScript("OnEnterPressed", function(self)
+        local text = NS.Shared.Trim(self:GetText())
+        local typed = drafts[key]
+        if text ~= stored and opts.onSave(text, self) == false then
+            drafts[key] = typed   -- refused: the host may have forgotten it
+            return
+        end
+        drafts[key] = nil
+        if not opts.add then stored = text end
+        show()
+        self:ClearFocus()
+    end)
+    box:SetScript("OnEscapePressed", function(self)
+        drafts[key] = nil
+        show()
+        self:ClearFocus()
+        if opts.onEscape then opts.onEscape(self) end
+    end)
+    bare[box] = function(k, value)
+        local moved = (k or false) ~= key
+        key, stored = k or false, opts.add and "" or value or ""
+        if moved or drafts[key] ~= box:GetText() then show() end
+        if moved then box:ClearFocus() end
+    end
+    return box
+end
+
+--- A text box whose text is stored on Enter or its Save button and which shows whether it is (the library's
+--- W.SaveBox, standalone-windows' *Typed text is saved on Enter or Save*), in this addon's skin and words. The caller
+--- anchors both its edges, extends it with HookScript, never SetScript, and says what it is for with NS.BindSaveBox.
+--- @param parent table the frame to parent it to
+--- @param opts table W.SaveBox's opts; `owner` is always this addon
+--- @return table
+function NS.MakeSaveBox(parent, opts)
+    if not W or type(W.SaveBox) ~= "function" then return bareSaveBox(parent, opts) end
+    local o = { word = NS.L["Save"], savedWord = NS.L["Saved"] }
+    for k, v in pairs(opts) do o[k] = v end
+    o.owner = addonName
+    local box = W.SaveBox(parent, nil, o)
+    NS.Tip.Attach(box.save, NS.L["Save it. Enter does the same."])
+    return box
+end
+
+--- Say what a save box is for and what is stored for it, on every paint. Another key keeps the old one's unsaved
+--- text, brings back the new one's and lets go of the keys, so bind first and focus after.
+--- @param box table NS.MakeSaveBox's
+--- @param key string|nil
+--- @param stored string|nil
+function NS.BindSaveBox(box, key, stored)
+    if bare[box] then return bare[box](key, stored) end
+    W.SaveBoxBind(box, key, stored)
+end
+
+--- Game art (an item's, a spell's or a profession's icon) as a mark inside a line of text, `size` high and cropped as
+--- every other icon is (the library's W.IconText). "" for no icon and without the library: the caller has words.
+--- @param icon number|string|nil
+--- @param size number
+--- @return string
+function NS.IconText(icon, size)
+    if not W or type(W.IconText) ~= "function" then return "" end
+    return W.IconText(icon, size)
 end
 
 --- A list whose rows are dragged into order by a handle (the library's W.ReorderPool, options-ui-§18), in this addon's
@@ -258,14 +350,6 @@ function NS.ExportWindow(peek)
         debug     = function(tag, message) if NS.Debug then NS.Debug(tag, message) end end,
     })
     return exportHandle
-end
-
---- A footer figure (`HEIGHT`, `PAD`, `GRIP`), read from W.FOOTER, the library's published geometry.
---- @param key string
---- @return number
-function NS.FooterMetric(key)
-    local F = W and W.FOOTER
-    return F and F[key] or FOOTER_FALLBACK[key]
 end
 
 --- Open the shared popup menu on `rows` from `anchor` (W.ContextMenu, Widgets minor 21; `submenu`,

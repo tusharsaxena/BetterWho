@@ -237,7 +237,7 @@ for _, tab in ipairs(TABS) do
     end)
 end
 
-test("reads: History sorts, groups and folds the rows in hand in a fight", function()
+test("reads: Search sorts, groups and folds the rows in hand in a fight", function()
     local iNS, m, walked = world()
     iNS.MainWindow.Open("history")
     settle(m)
