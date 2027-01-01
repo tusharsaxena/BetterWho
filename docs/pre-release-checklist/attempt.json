@@ -621,8 +621,8 @@
       "recommendation": "Yes. These are comments only, and following a wrong one would stop the addon from loading.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
       "applied": false
     },
     {
@@ -637,8 +637,8 @@
       "recommendation": "Yes, register them as fixed. With other limits the same color would mean something else for each player.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
       "applied": false
     },
     {
@@ -653,8 +653,8 @@
       "recommendation": "Yes. A profession that was behind on your own card was a real report today, and the log could not have explained it.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
       "applied": false
     },
     {
@@ -669,8 +669,8 @@
       "recommendation": "Yes, correct the two texts and leave the behavior. Opening your own card is asking for it by hand, and the card would otherwise open with nothing on it. If you would rather stay forgotten until the next login, answer that instead: it is a code change.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
       "applied": false
     }
   ],
