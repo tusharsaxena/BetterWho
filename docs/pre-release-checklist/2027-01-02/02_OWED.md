@@ -1,6 +1,5 @@
 # BetterWho: owed before the release, 2027-01-02
 
-Carried from the record of 2027-01-01: nothing but documents changed since.
 
 ## The owner, a decision
 
@@ -10,7 +9,7 @@ Warnings to read; none of them holds the release:
 
 - W1: 12 smoke rows older than 2.2.0 are still blank.
 - W2: four open enhancements: #7, #8 and #11 for Retail, and #12 (a /who when another addon opens a card, and from Rescan).
-- W3: the screenshots are older than the look.
+- W3: the screenshots are older than the look, and still show the tabs as Search and History. The owner ruled on 2027-01-02 that they stay for now.
 - W6: BW-023 waits for a change in LibKa0s, which has no issue for it yet.
 
 ## A command

@@ -4,7 +4,7 @@
   "date": "2027-01-02",
   "moment": "check",
   "verdict": "ready",
-  "evaluated_head": "e97119a67578a66d2755e3dcf31ffdb587622fa2",
+  "evaluated_head": "a4ce204a9081c1f54cd4bd0a62dabb478f080b4b",
   "standard_version": "2.154.0",
   "libka0s": "v1.152.0",
   "interface": {
@@ -53,12 +53,12 @@
       "5152d89173 SETTINGS D-5: the party summary's small notice can be dragged",
       "83f62f5e64 CS-BWAPI: BetterWho.API.v1.OpenCard, the full card for other addons"
     ],
-    "notes": "- Added your own character to the history. Right-click your own frame and pick Better Who to see your card<br>- Cards now say which parts of a player haven't been scanned yet, and show a Rescan button while that player is close by<br>- Notes and tags are now saved only when you press Enter or Save. Anything you haven't saved stays in the box until you log out<br>- Sightings are now kept for 90 days by default, up from 30. If yours was set to 30, it changes to 90<br>- Fixed a very full history growing too large for the game to load",
+    "notes": "- Added your own character to the history, which now keeps sightings for 90 days instead of 30. If yours was set to 30, it changes to 90<br>- Renamed the Search tab to Who, and the History tab to Search<br>- Cards now say which parts of a player haven't been scanned yet, and show a Rescan button while that player is close by<br>- Notes and tags are now saved only when you press Enter or Save. Anything you haven't saved stays in the box until you log out<br>- Fixed alchemists showing too much First Aid, and a very full history growing too large for the game to load",
     "perf_note": null
   },
   "battery": {
-    "bundle": "docs/automated-tests/20270101-111820",
-    "sha": "39b9dc251cde1576dac6bbea524229a072594669",
+    "bundle": "docs/automated-tests/20270102-022221",
+    "sha": "59c2741ae2dd532652a07cd122cd787269052110",
     "release": "2.3.0"
   },
   "closed_deviations": [
@@ -754,9 +754,33 @@
     {
       "id": "docs",
       "status": "done",
-      "head": "e97119a67578a66d2755e3dcf31ffdb587622fa2",
+      "head": "66942365315a14aa64f255fae6538a8ceb9b8900",
       "commits": [
-        "e97119a67578a66d2755e3dcf31ffdb587622fa2"
+        "66942365315a14aa64f255fae6538a8ceb9b8900"
+      ]
+    },
+    {
+      "id": "debug",
+      "status": "done",
+      "head": "54bf11941d6dccf4d3e36724cb77286b85ba8fc7",
+      "commits": [
+        "54bf11941d6dccf4d3e36724cb77286b85ba8fc7"
+      ]
+    },
+    {
+      "id": "sim",
+      "status": "done",
+      "head": "59c2741ae2dd532652a07cd122cd787269052110",
+      "commits": [
+        "59c2741ae2dd532652a07cd122cd787269052110"
+      ]
+    },
+    {
+      "id": "tests",
+      "status": "done",
+      "head": "a4ce204a9081c1f54cd4bd0a62dabb478f080b4b",
+      "commits": [
+        "a4ce204a9081c1f54cd4bd0a62dabb478f080b4b"
       ]
     }
   ]

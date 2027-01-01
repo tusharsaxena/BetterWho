@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/BetterWho",
   "addon": "BetterWho",
-  "head": "e97119a67578a66d2755e3dcf31ffdb587622fa2",
+  "head": "a4ce204a9081c1f54cd4bd0a62dabb478f080b4b",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -24,10 +24,10 @@
     "date": "2026-12-28",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 118,
+  "commits_since_tag": 126,
   "smoke": {
     "file": "docs/smoke-tests.md",
-    "checks": 484,
+    "checks": 486,
     "since_tag": [
       {
         "id": "WINDOW-19",
@@ -44,21 +44,21 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-60",
-        "line": 922,
+        "id": "WINDOW-20",
+        "line": 253,
         "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "pass (owner, 2026-12-30)",
+            "value": "pass (the owner's word, 2027-01-02)",
             "state": "cleared",
-            "date": "2026-12-30"
+            "date": "2027-01-02"
           }
         ],
         "why": "new since tag"
       },
       {
-        "id": "CARD-61",
+        "id": "CARD-60",
         "line": 929,
         "state": "cleared",
         "results": [
@@ -72,7 +72,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-62",
+        "id": "CARD-61",
         "line": 936,
         "state": "cleared",
         "results": [
@@ -86,7 +86,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-63",
+        "id": "CARD-62",
         "line": 943,
         "state": "cleared",
         "results": [
@@ -100,7 +100,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-64",
+        "id": "CARD-63",
         "line": 950,
         "state": "cleared",
         "results": [
@@ -114,7 +114,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-65",
+        "id": "CARD-64",
         "line": 957,
         "state": "cleared",
         "results": [
@@ -128,7 +128,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-66",
+        "id": "CARD-65",
         "line": 964,
         "state": "cleared",
         "results": [
@@ -142,7 +142,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-67",
+        "id": "CARD-66",
         "line": 971,
         "state": "cleared",
         "results": [
@@ -156,7 +156,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-68",
+        "id": "CARD-67",
         "line": 978,
         "state": "cleared",
         "results": [
@@ -170,7 +170,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-69",
+        "id": "CARD-68",
         "line": 985,
         "state": "cleared",
         "results": [
@@ -184,8 +184,22 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-70",
+        "id": "CARD-69",
         "line": 992,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, 2026-12-30)",
+            "state": "cleared",
+            "date": "2026-12-30"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-70",
+        "line": 999,
         "state": "cleared",
         "results": [
           {
@@ -199,20 +213,6 @@
       },
       {
         "id": "CARD-71",
-        "line": 999,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "CARD-72",
         "line": 1006,
         "state": "cleared",
         "results": [
@@ -226,7 +226,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-73",
+        "id": "CARD-72",
         "line": 1013,
         "state": "cleared",
         "results": [
@@ -240,7 +240,7 @@
         "why": "new since tag"
       },
       {
-        "id": "CARD-74",
+        "id": "CARD-73",
         "line": 1020,
         "state": "cleared",
         "results": [
@@ -254,8 +254,36 @@
         "why": "new since tag"
       },
       {
+        "id": "CARD-74",
+        "line": 1027,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "CARD-75",
+        "line": 1034,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-02)",
+            "state": "cleared",
+            "date": "2027-01-02"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "INS-15",
-        "line": 1289,
+        "line": 1303,
         "state": "cleared",
         "results": [
           {
@@ -269,7 +297,7 @@
       },
       {
         "id": "GLD-11",
-        "line": 1391,
+        "line": 1405,
         "state": "cleared",
         "results": [
           {
@@ -283,7 +311,7 @@
       },
       {
         "id": "PANEL-4",
-        "line": 1593,
+        "line": 1607,
         "state": "cleared",
         "results": [
           {
@@ -297,7 +325,7 @@
       },
       {
         "id": "PANEL-5",
-        "line": 1600,
+        "line": 1614,
         "state": "cleared",
         "results": [
           {
@@ -311,34 +339,6 @@
       },
       {
         "id": "PANEL-6",
-        "line": 1607,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "PANEL-7",
-        "line": 1614,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "PANEL-8",
         "line": 1621,
         "state": "cleared",
         "results": [
@@ -352,8 +352,36 @@
         "why": "new since tag"
       },
       {
+        "id": "PANEL-7",
+        "line": 1628,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-8",
+        "line": 1635,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "SETTINGS-34",
-        "line": 1861,
+        "line": 1875,
         "state": "cleared",
         "results": [
           {
@@ -367,34 +395,6 @@
       },
       {
         "id": "SETTINGS-35",
-        "line": 1868,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "SETTINGS-36",
-        "line": 1875,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "SETTINGS-37",
         "line": 1882,
         "state": "cleared",
         "results": [
@@ -408,7 +408,7 @@
         "why": "new since tag"
       },
       {
-        "id": "SETTINGS-38",
+        "id": "SETTINGS-36",
         "line": 1889,
         "state": "cleared",
         "results": [
@@ -422,7 +422,7 @@
         "why": "new since tag"
       },
       {
-        "id": "SETTINGS-39",
+        "id": "SETTINGS-37",
         "line": 1896,
         "state": "cleared",
         "results": [
@@ -436,7 +436,7 @@
         "why": "new since tag"
       },
       {
-        "id": "SETTINGS-40",
+        "id": "SETTINGS-38",
         "line": 1903,
         "state": "cleared",
         "results": [
@@ -450,7 +450,7 @@
         "why": "new since tag"
       },
       {
-        "id": "SETTINGS-41",
+        "id": "SETTINGS-39",
         "line": 1910,
         "state": "cleared",
         "results": [
@@ -464,35 +464,35 @@
         "why": "new since tag"
       },
       {
+        "id": "SETTINGS-40",
+        "line": 1917,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SETTINGS-41",
+        "line": 1924,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "TEST-22",
-        "line": 2068,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "TEST-23",
-        "line": 2075,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner-marked 2026-12-29)",
-            "state": "cleared",
-            "date": "2026-12-29"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "TEST-24",
         "line": 2082,
         "state": "cleared",
         "results": [
@@ -506,8 +506,36 @@
         "why": "new since tag"
       },
       {
-        "id": "TEST-25",
+        "id": "TEST-23",
         "line": 2089,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-24",
+        "line": 2096,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-29)",
+            "state": "cleared",
+            "date": "2026-12-29"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-25",
+        "line": 2103,
         "state": "cleared",
         "results": [
           {
@@ -521,7 +549,7 @@
       },
       {
         "id": "TEST-26",
-        "line": 2096,
+        "line": 2110,
         "state": "cleared",
         "results": [
           {
@@ -535,7 +563,7 @@
       },
       {
         "id": "SIM-12",
-        "line": 2182,
+        "line": 2196,
         "state": "cleared",
         "results": [
           {
@@ -549,34 +577,6 @@
       },
       {
         "id": "PARTY-27",
-        "line": 2587,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "PARTY-28",
-        "line": 2594,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "PARTY-29",
         "line": 2601,
         "state": "cleared",
         "results": [
@@ -590,7 +590,7 @@
         "why": "new since tag"
       },
       {
-        "id": "PARTY-30",
+        "id": "PARTY-28",
         "line": 2608,
         "state": "cleared",
         "results": [
@@ -604,7 +604,7 @@
         "why": "new since tag"
       },
       {
-        "id": "PARTY-31",
+        "id": "PARTY-29",
         "line": 2615,
         "state": "cleared",
         "results": [
@@ -618,7 +618,7 @@
         "why": "new since tag"
       },
       {
-        "id": "PARTY-32",
+        "id": "PARTY-30",
         "line": 2622,
         "state": "cleared",
         "results": [
@@ -632,7 +632,7 @@
         "why": "new since tag"
       },
       {
-        "id": "PARTY-33",
+        "id": "PARTY-31",
         "line": 2629,
         "state": "cleared",
         "results": [
@@ -646,7 +646,7 @@
         "why": "new since tag"
       },
       {
-        "id": "PARTY-34",
+        "id": "PARTY-32",
         "line": 2636,
         "state": "cleared",
         "results": [
@@ -660,35 +660,35 @@
         "why": "new since tag"
       },
       {
+        "id": "PARTY-33",
+        "line": 2643,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PARTY-34",
+        "line": 2650,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "INSPECT-33",
-        "line": 2869,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "INSPECT-34",
-        "line": 2876,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
-            "state": "cleared",
-            "date": "2027-01-01"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "INSPECT-35",
         "line": 2883,
         "state": "cleared",
         "results": [
@@ -702,8 +702,36 @@
         "why": "new since tag"
       },
       {
+        "id": "INSPECT-34",
+        "line": 2890,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "INSPECT-35",
+        "line": 2897,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
         "id": "POPUP-20",
-        "line": 3062,
+        "line": 3076,
         "state": "cleared",
         "results": [
           {
@@ -717,7 +745,7 @@
       },
       {
         "id": "HOOKS-8",
-        "line": 3120,
+        "line": 3134,
         "state": "cleared",
         "results": [
           {
@@ -731,7 +759,7 @@
       },
       {
         "id": "HOOKS-9",
-        "line": 3127,
+        "line": 3141,
         "state": "cleared",
         "results": [
           {
@@ -745,7 +773,7 @@
       },
       {
         "id": "UNITTIP-26",
-        "line": 3404,
+        "line": 3418,
         "state": "cleared",
         "results": [
           {
@@ -759,34 +787,6 @@
       },
       {
         "id": "DIAG-4",
-        "line": 3434,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner, 2026-12-28)",
-            "state": "cleared",
-            "date": "2026-12-28"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "DIAG-5",
-        "line": 3441,
-        "state": "cleared",
-        "results": [
-          {
-            "label": null,
-            "value": "pass (owner, 2026-12-28)",
-            "state": "cleared",
-            "date": "2026-12-28"
-          }
-        ],
-        "why": "new since tag"
-      },
-      {
-        "id": "DIAG-6",
         "line": 3448,
         "state": "cleared",
         "results": [
@@ -800,7 +800,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-7",
+        "id": "DIAG-5",
         "line": 3455,
         "state": "cleared",
         "results": [
@@ -814,7 +814,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-8",
+        "id": "DIAG-6",
         "line": 3462,
         "state": "cleared",
         "results": [
@@ -828,7 +828,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-9",
+        "id": "DIAG-7",
         "line": 3469,
         "state": "cleared",
         "results": [
@@ -842,7 +842,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-10",
+        "id": "DIAG-8",
         "line": 3476,
         "state": "cleared",
         "results": [
@@ -856,7 +856,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-11",
+        "id": "DIAG-9",
         "line": 3483,
         "state": "cleared",
         "results": [
@@ -870,7 +870,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-12",
+        "id": "DIAG-10",
         "line": 3490,
         "state": "cleared",
         "results": [
@@ -884,35 +884,35 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-13",
+        "id": "DIAG-11",
         "line": 3497,
         "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
+            "value": "pass (owner, 2026-12-28)",
             "state": "cleared",
-            "date": "2027-01-01"
+            "date": "2026-12-28"
           }
         ],
         "why": "new since tag"
       },
       {
-        "id": "DIAG-14",
+        "id": "DIAG-12",
         "line": 3504,
         "state": "cleared",
         "results": [
           {
             "label": null,
-            "value": "pass (the owner's word, 2027-01-01)",
+            "value": "pass (owner, 2026-12-28)",
             "state": "cleared",
-            "date": "2027-01-01"
+            "date": "2026-12-28"
           }
         ],
         "why": "new since tag"
       },
       {
-        "id": "DIAG-15",
+        "id": "DIAG-13",
         "line": 3511,
         "state": "cleared",
         "results": [
@@ -926,7 +926,7 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-16",
+        "id": "DIAG-14",
         "line": 3518,
         "state": "cleared",
         "results": [
@@ -940,8 +940,36 @@
         "why": "new since tag"
       },
       {
-        "id": "DIAG-17",
+        "id": "DIAG-15",
         "line": 3525,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-16",
+        "line": 3532,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (the owner's word, 2027-01-01)",
+            "state": "cleared",
+            "date": "2027-01-01"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-17",
+        "line": 3539,
         "state": "cleared",
         "results": [
           {
@@ -1034,6 +1062,12 @@
     "version": "2.3.0",
     "set_by": [
       {
+        "sha": "25e98358f3",
+        "subject": "An alchemist's First Aid no longer has the Alchemy skill in it (#13)",
+        "level": "minor",
+        "why": "adds default key(s) adds"
+      },
+      {
         "sha": "9e97810416",
         "subject": "SB-BW-REV: a tag being typed is the same line on the card and in the summary, and only the new tag turns green",
         "level": "minor",
@@ -1065,6 +1099,54 @@
       }
     ],
     "commits": [
+      {
+        "sha": "a4ce204a90",
+        "subject": "Record automated tests 20270102-022221 for 2.3.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "59c2741ae2",
+        "subject": "Test and sim data, the look of 2027-01-02: nothing left to fix",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "54bf11941d",
+        "subject": "Debug coverage check of 2027-01-02: nothing to fix",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "6694236531",
+        "subject": "Docs sync: the module map names what takes the Alchemy out of First Aid",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "cccf7c54b1",
+        "subject": "CARD-75 and WINDOW-20: passed in game by the owner",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "73a59579fa",
+        "subject": "Rename the Search tab to Who and the History tab to Search",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "25e98358f3",
+        "subject": "An alchemist's First Aid no longer has the Alchemy skill in it (#13)",
+        "level": "minor",
+        "why": "adds default key(s) adds"
+      },
+      {
+        "sha": "0b16397dd8",
+        "subject": "Record release checklist 2027-01-02",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "e97119a675",
         "subject": "Docs: last sync before 2.3.0 (the tooltip covers your own character, Tool window scale)",
@@ -1834,6 +1916,13 @@
         "markers_in_file": []
       },
       {
+        "path": "core/Constants.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
         "path": "core/Database.lua",
         "vendored": false,
         "debug_named": false,
@@ -1863,6 +1952,13 @@
       },
       {
         "path": "core/SkinSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Stars.lua",
         "vendored": false,
         "debug_named": false,
         "markers_in_diff": [],
@@ -2186,6 +2282,13 @@
         "markers_in_file": []
       },
       {
+        "path": "modules/FilterBar.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
         "path": "modules/GearWindow.lua",
         "vendored": false,
         "debug_named": false,
@@ -2228,7 +2331,21 @@
         "markers_in_file": []
       },
       {
+        "path": "modules/HistoryView.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
         "path": "modules/Hooks.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Insights.lua",
         "vendored": false,
         "debug_named": false,
         "markers_in_diff": [],
@@ -2257,6 +2374,13 @@
       },
       {
         "path": "modules/InspectWhen.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/LetterMenu.lua",
         "vendored": false,
         "debug_named": false,
         "markers_in_diff": [],
@@ -2319,6 +2443,13 @@
         "markers_in_file": []
       },
       {
+        "path": "modules/SavedDetail.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
         "path": "modules/ScanBar.lua",
         "vendored": false,
         "debug_named": false,
@@ -2334,6 +2465,20 @@
       },
       {
         "path": "modules/SearchBuilder.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/SearchStart.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/SearchTab.lua",
         "vendored": false,
         "debug_named": false,
         "markers_in_diff": [],
@@ -2404,6 +2549,13 @@
       },
       {
         "path": "modules/StoreStats.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/StoreWalk.lua",
         "vendored": false,
         "debug_named": false,
         "markers_in_diff": [],
@@ -2487,7 +2639,7 @@
   "schema": {
     "changed": true,
     "head": {
-      "value": "11",
+      "value": "12",
       "at": "core/Database.lua:6",
       "file": "core/Database.lua"
     },
@@ -2500,15 +2652,26 @@
       "core/Database.lua"
     ],
     "evidence": [
-      "NS.SCHEMA_VERSION 10 at 2.2.0-release -> 11 at HEAD (core/Database.lua:6)",
-      "core/Database.lua: NS.SCHEMA_VERSION = 11",
-      "core/Database.lua: { to = 11, run = longerSightings },"
+      "NS.SCHEMA_VERSION 10 at 2.2.0-release -> 12 at HEAD (core/Database.lua:6)",
+      "core/Database.lua: NS.SCHEMA_VERSION = 12",
+      "core/Database.lua: { to = 11, run = longerSightings },",
+      "core/Database.lua: { to = 12, run = untangleStatistics },"
     ],
     "note": "changed=null means migration or database files changed with no clear step; the command reads the diff (releasing-§2.B10)"
   },
   "screenshots": {
     "last_commit_date": "2026-12-28",
     "visual_candidates": [
+      {
+        "sha": "73a59579fa",
+        "date": "2027-01-02",
+        "subject": "Rename the Search tab to Who and the History tab to Search"
+      },
+      {
+        "sha": "25e98358f3",
+        "date": "2027-01-02",
+        "subject": "An alchemist's First Aid no longer has the Alchemy skill in it (#13)"
+      },
       {
         "sha": "e97119a675",
         "date": "2027-01-02",
@@ -2788,11 +2951,13 @@
       "core/CompatInspect.lua",
       "core/CompatStats.lua",
       "core/CompatTooltip.lua",
+      "core/Constants.lua",
       "core/Database.lua",
       "core/LifecycleSetup.lua",
       "core/Namespace.lua",
       "core/Place.lua",
       "core/SkinSetup.lua",
+      "core/Stars.lua",
       "core/UI.lua",
       "core/WidgetsSetup.lua",
       "defaults/Profile.lua",
@@ -2841,17 +3006,21 @@
       "modules/Contacts.lua",
       "modules/Diagnostics.lua",
       "modules/Drafts.lua",
+      "modules/FilterBar.lua",
       "modules/GearWindow.lua",
       "modules/Groups.lua",
       "modules/Guilds.lua",
       "modules/GuildsTab.lua",
       "modules/Heatmap.lua",
       "modules/HistoryTab.lua",
+      "modules/HistoryView.lua",
       "modules/Hooks.lua",
+      "modules/Insights.lua",
       "modules/InsightsTab.lua",
       "modules/Inspect.lua",
       "modules/InspectStats.lua",
       "modules/InspectWhen.lua",
+      "modules/LetterMenu.lua",
       "modules/MainWindow.lua",
       "modules/Modal.lua",
       "modules/PartyRun.lua",
@@ -2860,9 +3029,12 @@
       "modules/Popup.lua",
       "modules/Reads.lua",
       "modules/Saved.lua",
+      "modules/SavedDetail.lua",
       "modules/ScanBar.lua",
       "modules/ScanState.lua",
       "modules/SearchBuilder.lua",
+      "modules/SearchStart.lua",
+      "modules/SearchTab.lua",
       "modules/Self.lua",
       "modules/Sim.lua",
       "modules/SimScenario.lua",
@@ -2873,6 +3045,7 @@
       "modules/StoreKeep.lua",
       "modules/StoreNotes.lua",
       "modules/StoreStats.lua",
+      "modules/StoreWalk.lua",
       "modules/Talents.lua",
       "modules/TestData.lua",
       "modules/UnitTip.lua",

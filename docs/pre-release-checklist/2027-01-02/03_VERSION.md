@@ -1,6 +1,6 @@
 # BetterWho: version, 2027-01-02
 
-Carried from the record of 2027-01-01: nothing but documents changed since.
+The level is as in the record of 2027-01-01. The notes now name the new tab names and the First Aid fix.
 
 Base 2.2.0. Level: minor. Proposed: **2.3.0**. The owner confirms it; no number of theirs is in the attempt file.
 
@@ -16,6 +16,7 @@ Base 2.2.0. Level: minor. Proposed: **2.3.0**. The owner confirms it; no number 
 
 ## Where this differs from the helper
 
+- 25e98358f3 was ranked minor for a new key in the addon's own list of statistics. It is a fix and no setting, so it sets nothing.
 - a47f29c9b4 was ranked minor. It changes the diagnostics report and code structure only, so it sets nothing.
 - d1d8f2c407 was ranked minor, but 9ca236f366 took its save box back, so it sets nothing.
 - 9e97810416 was ranked minor. It reworks the tag line of 84d51c6027 and adds nothing of its own.
@@ -28,6 +29,14 @@ the player chose on purpose.
 
 | Commit | Level | Subject | Reason |
 |---|---|---|---|
+| a4ce204a90 | none | Record automated tests 20270102-022221 for 2.3.0 | touches only paths .pkgmeta ignores |
+| 59c2741ae2 | none | Test and sim data, the look of 2027-01-02: nothing left to fix | touches only paths .pkgmeta ignores |
+| 54bf11941d | none | Debug coverage check of 2027-01-02: nothing to fix | touches only paths .pkgmeta ignores |
+| 6694236531 | none | Docs sync: the module map names what takes the Alchemy out of First Aid | touches only paths .pkgmeta ignores |
+| cccf7c54b1 | none | CARD-75 and WINDOW-20: passed in game by the owner | touches only paths .pkgmeta ignores |
+| 73a59579fa | patch | Rename the Search tab to Who and the History tab to Search | player files changed: two names |
+| 25e98358f3 | patch | An alchemist's First Aid no longer has the Alchemy skill in it (#13) | player files changed: a fix |
+| 0b16397dd8 | none | Record release checklist 2027-01-02 | touches only paths .pkgmeta ignores |
 | e85c87ef1a | none | Record release checklist 2027-01-01 | touches only paths .pkgmeta ignores |
 | ff7a975817 | none | Smoke tests: the open release checks passed, the owner's word 2027-01-01 | touches only paths .pkgmeta ignores |
 | 0c6e26bedd | none | Pre-release: the owner waives the in-game capture for this release, 2027-01-01 | touches only paths .pkgmeta ignores |
@@ -149,6 +158,6 @@ the player chose on purpose.
 
 Drafted by the version step from the commits since the tag, with the /humanize pass run over them. Not the owner's words.
 
-- Added your own character to the history. Right-click your own frame and pick Better Who to see your card<br>- Cards now say which parts of a player haven't been scanned yet, and show a Rescan button while that player is close by<br>- Notes and tags are now saved only when you press Enter or Save. Anything you haven't saved stays in the box until you log out<br>- Sightings are now kept for 90 days by default, up from 30. If yours was set to 30, it changes to 90<br>- Fixed a very full history growing too large for the game to load
+- Added your own character to the history, which now keeps sightings for 90 days instead of 30. If yours was set to 30, it changes to 90<br>- Renamed the Search tab to Who, and the History tab to Search<br>- Cards now say which parts of a player haven't been scanned yet, and show a Rescan button while that player is close by<br>- Notes and tags are now saved only when you press Enter or Save. Anything you haven't saved stays in the box until you log out<br>- Fixed alchemists showing too much First Aid, and a very full history growing too large for the game to load
 
 No perf sentence: the perf suite ran in the release battery.

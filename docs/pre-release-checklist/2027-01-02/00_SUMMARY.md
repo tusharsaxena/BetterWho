@@ -1,13 +1,13 @@
 # BetterWho: release checklist, 2027-01-02
 
-- Moment: `check`, after the last docs sync before the release
+- Moment: `check`, after the First Aid fix (#13) and the new tab names
 - Standard: v2.154.0
-- HEAD: e97119a6 on feat/2026-12-30-pre-release, clean, holding everything on origin/master
-- Last release: 2.2.0-release (2026-12-26), 127 commits since, merges included
+- HEAD: a4ce204a on feat/2026-12-30-pre-release, clean, holding everything on origin/master
+- Last release: 2.2.0-release (2026-12-26), 135 commits since, merges included
 
 Verdict: ready
 
-Only documents changed since the record of 2027-01-01. The commit gate is green at HEAD, the 2.3.0 battery still covers the tree, and no question is open. B11, the in-game capture, blocks on its own evidence; the owner waived it.
+This takes the place of the record made earlier the same day. The commit gate is green at HEAD, the 2.3.0 battery was run again, the owner passed the two new in-game checks, and no question is open. B11, the in-game capture, blocks on its own evidence; the owner waived it.
 
 Proposed version: 2.3.0 (minor); the owner confirms it.
 
