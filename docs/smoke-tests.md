@@ -255,7 +255,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho show` and read the four tabs. Open a player's full card from a guild and press the button beside Whisper that opens the window. Open the settings and read the pages.
 - **Expect:** The tabs are Who, Guilds, Search and Insights: the `/who` search is on Who, and everyone you have seen on Search. The card's button says *Open in Search* and opens that player there. The settings page between Capture and Card is Who. The tab you left the window on is the one it opens on.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-02)
 
 ## Ways in
 
@@ -1036,7 +1036,7 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** On an alchemist with First Aid, log in and open your own card. Compare First Aid and Alchemy with the game's skill window, then hover your own character. On the **Search** tab, open the card of another alchemist who was inspected before this build, then inspect an alchemist near you and open that card.
 - **Expect:** Your First Aid and Alchemy are the skill window's figures, on the card and in the tooltip. No alchemist's First Aid is over 300, on an older record or a new one. An alchemist who never learned First Aid has no First Aid row.
-- **Result:**
+- **Result:** pass (the owner's word, 2027-01-02)
 
 ## Search tab
 
