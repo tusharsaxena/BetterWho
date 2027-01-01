@@ -104,7 +104,8 @@ core\DebugLogSetup.lua
 # LOAD-BEARING: NewAddon(NS, ...) and the NS.Print reclaim at FILE SCOPE, so it follows core\CoreSetup.lua.
 core\BetterWho.lua
 core\Database.lua
-# Conventional: builds the launcher object at load; Register() runs from OnEnable.
+# LOAD-BEARING: after core\Constants.lua (NS.Constants, the brand and the logo), read at FILE SCOPE as it builds the
+# launcher object; Register() runs from OnEnable.
 core\LauncherSetup.lua
 
 # Defaults (the only place a default is written -- savedvariables-§2)
@@ -177,7 +178,8 @@ modules\InspectStats.lua
 # LOAD-BEARING: after core\BetterWho.lua (NS.addon, NS.FEATURE_EVENTS, NS.STAND_UP, NS.STAND_DOWN), which it appends
 # its event rows and steps to at FILE SCOPE; NS.Self, your own character in the history, read by the cards, hooks and capture at CALL time.
 modules\Self.lua
-# Conventional: NS.Statistics, what is drawn of someone's statistics, read by the cards at CALL time.
+# LOAD-BEARING: NS.Statistics, what is drawn of someone's statistics; modules\CardSections.lua reads its NONE_TIP at
+# FILE SCOPE, the cards the rest at CALL time.
 modules\Statistics.lua
 # Conventional: NS.Talents, the ranks' read (stepped by modules\Inspect.lua) and what is drawn of someone's
 # talents, both at CALL time.
@@ -291,12 +293,13 @@ modules\PersonFacts.lua
 modules\SlotRanks.lua
 # Conventional: NS.ModelView, called by modules\GearWindow.lua as it builds.
 modules\ModelView.lua
-# Conventional: NS.HistoryView, the History tab's model (views, matcher, gather), read by modules\HistoryTab.lua
-# and the Insights tab at CALL time; it reads modules\Store.lua and modules\CardData.lua at CALL time.
+# LOAD-BEARING: NS.HistoryView, the History tab's model (views, matcher, gather), a file-scope upvalue of
+# modules\HistoryTab.lua and modules\InsightsTab.lua; it reads modules\Store.lua and modules\CardData.lua at CALL time.
 modules\HistoryView.lua
 # Conventional: NS.LetterMenu, a long menu cut by first letter (pure), called by modules\FilterBar.lua at CALL time.
 modules\LetterMenu.lua
-# Conventional: NS.FilterBar, the History and Insights tabs' filter bar, built and painted by both at CALL time.
+# LOAD-BEARING: NS.FilterBar, the History and Insights tabs' filter bar; modules\HistoryTab.lua reads its BAR_H at FILE
+# SCOPE, both build and paint it at CALL time.
 modules\FilterBar.lua
 # LOAD-BEARING: after modules\MainWindow.lua, which it registers the History tab's body into at FILE SCOPE,
 # core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN), which
@@ -316,8 +319,8 @@ modules\Guilds.lua
 # SCOPE, core\Bus.lua (NS.MSG, NS.NewBusTarget), its bus target's maker, and core\BetterWho.lua (NS.STAND_DOWN),
 # which it appends a step to at FILE SCOPE.
 modules\GuildsTab.lua
-# Conventional: NS.Saved, the saved searches; it calls modules\SearchTab.lua's AddMenuSource at FILE SCOPE (the
-# pin), registers on core\Bus.lua's bus target maker and appends to core\BetterWho.lua's NS.STAND_UP and
+# LOAD-BEARING: after modules\SearchTab.lua, whose AddMenuSource it calls at FILE SCOPE (the pin); NS.Saved, the saved
+# searches; it registers on core\Bus.lua's bus target maker and appends to core\BetterWho.lua's NS.STAND_UP and
 # NS.STAND_DOWN at FILE SCOPE; modules\Store.lua, modules\WhoRunner.lua and modules\SearchBuilder.lua at CALL time.
 modules\Saved.lua
 # LOAD-BEARING: NS.Window and NS.BINDINGS (the key binding's button and label, made at FILE SCOPE),
