@@ -26,6 +26,9 @@ the player chose on purpose.
 
 | Commit | Level | Subject | Reason |
 |---|---|---|---|
+| ff7a975817 | none | Smoke tests: the open release checks passed, the owner's word 2027-01-01 | touches only paths .pkgmeta ignores |
+| 0c6e26bedd | none | Pre-release: the owner waives the in-game capture for this release, 2027-01-01 | touches only paths .pkgmeta ignores |
+| 9fa9d0732d | none | Record release checklist 2027-01-01 | touches only paths .pkgmeta ignores |
 | b1d689c102 | none | Record automated tests 20270101-111820 for 2.3.0 | touches only paths .pkgmeta ignores |
 | 39b9dc251c | patch | Docs sync: a forgotten character of yours comes back when its card is opened, too | player files changed, nothing new named |
 | adae4f879e | none | Test and sim data, the look of 2027-01-01: nothing to fix | touches only paths .pkgmeta ignores |
