@@ -249,6 +249,7 @@ lives.
 
 | Version | Date | Highlights |
 | ------- | ---- | ---------- |
+| 2.3.0 | 2027-01-02 | - Added your own character to the history, which now keeps sightings for 90 days instead of 30. If yours was set to 30, it changes to 90<br>- Renamed the Search tab to Who, and the History tab to Search<br>- Cards now say which parts of a player haven't been scanned yet, and show a Rescan button while that player is close by<br>- Notes and tags are now saved only when you press Enter or Save. Anything you haven't saved stays in the box until you log out<br>- Fixed alchemists showing too much First Aid, and a very full history growing too large for the game to load |
 | 2.2.0 | 2026-12-28 | - First release: `/who` in a window, with searches split past 50 players<br>- A history of every player you see, with notes, tags and stars<br>- Character cards with gear, talents, statistics and your time together, from chat and player menus<br>- What you know about a player in the game's own tooltip, and a summary when a group ends<br>- Saved searches, and tabs for guilds, history and insights |
 
 ## Credits

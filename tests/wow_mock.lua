@@ -89,7 +89,7 @@ return function()
     installLogout(M)
     -- The TOC fields the addon reads through NS.Meta.
     M.__metadata = {
-        Version = "2.2.0",
+        Version = "2.3.0",
         Notes   = "A better /who: search, remember and get to know the players you meet.",
     }
     M.C_AddOns = M.C_AddOns or {}
