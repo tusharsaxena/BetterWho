@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/HistoryView.lua — NS.HistoryView, the model under the History tab's filter bar (BW-HIST,
+-- modules/HistoryView.lua — NS.HistoryView, the model under the Search tab's filter bar (BW-HIST,
 -- spec §7): a VIEW (the grouping, the sort and the filters), each tab's live view and its saved one
 -- with Loot History's Save / Reset / Clear, the gather that reads the players the view keeps, the
 -- order and grouping of what it gathered, and the export table. Pure over NS.Store; it draws nothing

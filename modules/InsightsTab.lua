@@ -1,11 +1,11 @@
 local _, NS = ...
 -- modules/InsightsTab.lua — NS.InsightsTab, the window's Insights tab (BW-INS, spec §7; approved in
 -- inputs/mockups/history-insights.html, built like Ka0s Loot History's Insights tab): the filter bar
--- the History tab has (modules/FilterBar.lua, without Group by), eight tiles (sightings, players,
+-- the Search tab has (modules/FilterBar.lua, without Group by), eight tiles (sightings, players,
 -- guilds, new this week, inspected, grouped with, busiest hour, most seen), the weekday by hour heatmap of
 -- sightings (the library's) and eleven sections (NS.Insights.SECTIONS), every figure following the
 -- bar. The footer says shown of total, players, and the database's size. The most seen tile and a most
--- grouped player's bar open that person's card, which shows on the History tab: this one is `wide`, the
+-- grouped player's bar open that person's card, which shows on the Search tab: this one is `wide`, the
 -- whole window with no right pane.
 --
 -- THE LAYOUT (docs/superpowers/specs/2026-12-26-feedback-2-mockups.html). The tiles, the heatmap across
@@ -20,7 +20,7 @@ local _, NS = ...
 --
 -- THE MODEL IS modules/Insights.lua's (the tally and the figures); the view is modules/HistoryView.lua's,
 -- on the tab "insights", so this tab keeps its own live and saved view (Save / Reset / Clear as on
--- the History tab, `profile.savedViews.insights`) and shares the History tab's matcher.
+-- the Search tab, `profile.savedViews.insights`) and shares the Search tab's matcher.
 --
 -- THE TALLY RUNS IN STEPS (builder's call on caching): NS.Insights.NewFigures walks the store a step a frame
 -- (NS.Reads, LibKa0s-Stepper-1.0), at once when it fits one step, and only the last result
@@ -49,7 +49,7 @@ local L = NS.L
 local TAB = "insights"
 IT.RELOAD_S = 2
 -- A stale re-read waits at least RELOAD_SCALE times as long as the last tally took (BW-PERF, as the
--- History tab's HT.RELOAD_SCALE).
+-- Search tab's HT.RELOAD_SCALE).
 IT.RELOAD_SCALE = 3
 IT.PAD = 8
 IT.CARD_GAP = 6
@@ -365,7 +365,7 @@ end
 -- A tile's hover: its own, else the library's "caption: figure"; the one that opens a card says so.
 local function tileTip(tile)
     if not tile.openKey then return tile.tip end
-    return { tile.value, NS.Tip.Fact(L["Seen"], L["%d×"]:format(tile.n)), NS.Tip.Hint(L["Click to open their card on the History tab."]) }
+    return { tile.value, NS.Tip.Fact(L["Seen"], L["%d×"]:format(tile.n)), NS.Tip.Hint(L["Click to open their card on the Search tab."]) }
 end
 
 --- How wide a tile's caption is on one line.

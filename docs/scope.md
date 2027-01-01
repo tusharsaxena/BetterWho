@@ -4,7 +4,7 @@
 
 Better Who is a better `/who`. Three questions, one window:
 
-- **Who is out there?** The Search tab runs the game's `/who` with its full syntax and splits a search
+- **Who is out there?** The Who tab runs the game's `/who` with its full syntax and splits a search
   past the 50 cap into narrower queries, one click each, into a list that sorts, filters and groups
   (BW-WHO, BW-SEARCH). A typed `/who` lands there too (BW-WHOHOOK). A form writes the syntax for
   those who do not know it, and the tab's start page keeps the searches to run again, with what changed
@@ -14,11 +14,11 @@ Better Who is a better `/who`. Three questions, one window:
   (BW-STORE, BW-CAPTURE; in a capital city only a player looked up counts unless the player asks for more), with the groups you shared (BW-GROUPS) and the last inspect (BW-INSPECT). A unit in
   sight also gives its title, guild rank and faction; an inspect the gear, each talent's rank, the PvP figures
   and the statistics the game lets players compare (gold, kills, battlegrounds, boss kills; on WoW Forever also reputation, epic items, mounts and pets), of the target, the group and, when nothing else waits, the players nearby. The
-  History tab lists it, one row a player (BW-HIST).
+  Search tab lists it, one row a player (BW-HIST).
 - **What do I know about them?** The character card (BW-CARD) and the full card opened from a
   shift-clicked name or a player menu (BW-POPUP, BW-HOOKS), with one to five stars, notes and
   tags; the Guilds tab reads the history by guild, with a recruiting view (BW-GUILDS); the Insights tab
-  draws it as tiles, bars and a weekday-by-hour heatmap (BW-INS). History has the stars in a column, and both
+  draws it as tiles, bars and a weekday-by-hour heatmap (BW-INS). Search has the stars in a column, and both
   tabs can be filtered by them.
 
 Two more features bring those answers to the player:

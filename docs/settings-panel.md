@@ -5,7 +5,7 @@
 | Ka0s Better Who (landing) | The logo, the tagline and the slash commands |
 | General | Master controls, the window fade, the skin and the key bindings |
 | Capture | Where sightings are recorded: the two Record switches, who counts in capital cities, the sighting cooldown, the never-record zones |
-| Search | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
+| Who | The typed `/who` (*Replace /who output*, *Open beside the Who list*) and the search's reply timeout |
 | Card | How the full card opens (shift-click, the two menu entries, Retail's applicant button), and what an inspect reads for the cards: gear, talents, PvP figures and statistics |
 | Party Summary | The summary of a finished group: whether and how it opens, which groups it asks about, and the role tags |
 | Tooltip | What the game's unit tooltip adds about a player: when it shows, and which lines |
@@ -40,7 +40,7 @@
     `RemoveZone`, each storing a fresh list through `NS.SetByPath`.
   - **Defaults** asks first (`BETTERWHO_CAPTURE_DEFAULTS`), because it empties the zone list
     (options-ui-§13); the press and the accept both refuse in combat.
-- **Search**
+- **Who**
   - *General*: Replace /who output (`hooks.who`), Open beside the Who list (`hooks.whoFrame`), Reply
     timeout (seconds) (`search.replyTimeout`, 2 to 30). The two switches call `NS.WhoHook.Sync`.
 - **Card**
@@ -101,7 +101,7 @@
 
 - Five of the spec's six pages (its Hooks page is Card's first tab now), and the two the party summary and the unit tooltip added (#6, #5), are sidebar pages, each with its own tab strip, so a player finds a subject by
   its page name.
-- *Replace /who output* and *Open beside the Who list* sit on the Search page, beside the search's own
+- *Replace /who output* and *Open beside the Who list* sit on the Who page, beside the search's own
   reply timeout: both change what a typed `/who` does. The full card's four ways in open the Card page.
 - Two knobs became settings in this item, each defaulting to the literal it replaced (options-ui-§26):
   *Reply timeout* (`NS.WhoRunner.TIMEOUT`, 5 seconds; the shift-click's wait, `NS.Hooks.REPLY_WINDOW`,
@@ -159,7 +159,7 @@
 | Star and icon size in the unit tooltip | `modules/UnitTip.lua` `STAR_SIZE`, `ICON_SIZE` | 12 and 14 px | Tooltip geometry (options-ui-§25): they fit the game's own line height | The game lets a tooltip's text size be set | 2026-12-31, settings/2026-12-30 |
 | The summary waits for the end of a fight or a death | `modules/PartySummary.lua` | Always | A window that takes clicks and typing would come up over a fight | A player asks to see it during a fight | 2026-12-31, settings/2026-12-30 |
 | What *active*, *joined lately*, *usual zones* and *mostly at weekends* mean for a guild | `modules/Guilds.lua` | 7 days, 30 days, 3 zones, 40% of sightings | They define the words on the Guilds tab; with another number the same word would mean something else for each player | A player finds one of them misleading | 2026-12-31, settings/2026-12-30 |
-| Rows in the Insights lists, and the days of the new players chart | `modules/Insights.lua` `TOP_N`, `GROUP_N`, `DAYS` | 8, 10 and 14 days | Complex window geometry (options-ui-§25); the History tab lists everyone | A player asks for longer lists | 2026-12-31, settings/2026-12-30 |
+| Rows in the Insights lists, and the days of the new players chart | `modules/Insights.lua` `TOP_N`, `GROUP_N`, `DAYS` | 8, 10 and 14 days | Complex window geometry (options-ui-§25); the Search tab lists everyone | A player asks for longer lists | 2026-12-31, settings/2026-12-30 |
 | Zones under *Often in* | `modules/CardData.lua` `USUAL_ZONES` | 3 | Complex window geometry (options-ui-§25): one line of a card; See all has every place | The card gains room | 2026-12-31, settings/2026-12-30 |
 | Saved searches in view, names suggested, names kept for a change since the last run | `modules/SearchStart.lua` `SAVED_ROWS`, `modules/SearchBuilder.lua` `SUGGESTIONS`, `modules/Saved.lua` `DELTA_CAP` | 10, 8, 50 | The first two are window geometry, and the table scrolls; the third is a storage bound, and the count stays whole | A player asks for more | 2026-12-31, settings/2026-12-30 |
 | Reading your own character | `modules/Self.lua` `DELAY`, `SPACING`, `STEP` | 2 seconds after an event, 10 seconds between reads, 40 figures a frame | Frame-budget values with no player meaning | The perf budgets change | 2026-12-31, settings/2026-12-30 |

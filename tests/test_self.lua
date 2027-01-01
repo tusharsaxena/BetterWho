@@ -110,7 +110,7 @@ test("self_stored: your own character is stored as an inspected one, with no ins
     assertEqual(i.pvp.honor, 4)
     assertEqual(i.pvp.kills, 120)
     assertEqual(Store.Statistics(Self.Key()).values[STAT], 289)
-    assertEqual(sightings(), 1, "on the History tab")
+    assertEqual(sightings(), 1, "on the Search tab")
     assertEqual(Store.Sightings(Self.Key())().source, "inspect")
     assertEqual(#M.__notified, asked)
 end))

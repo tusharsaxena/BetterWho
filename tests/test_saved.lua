@@ -1,6 +1,6 @@
 -- tests/test_saved.lua — modules/Saved.lua and modules/SavedDetail.lua (BW-SAVED, spec §4.3): saved searches made, edited, renamed and deleted; several /who terms
 -- run in turn and merged; what changed since the last run (new, not online now, level-ups); the login
--- reminder, a chat line whose link runs the search on a click and never by itself; the pin to the Search
+-- reminder, a chat line whose link runs the search on a click and never by itself; the pin to the Who
 -- tab's Filter menu; one search's detail in the right pane.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
@@ -40,7 +40,7 @@ local function reply()
     NS.addon.OnWhoListUpdate(NS.addon, "WHO_LIST_UPDATE")
 end
 
--- Each case: a fresh store, the runner stopped and cleared, the Search tab's filters dropped, the
+-- Each case: a fresh store, the runner stopped and cleared, the Who tab's filters dropped, the
 -- module's session state reset, the real C_FriendList put back after, the window shut.
 local function fresh(fn)
     return function()
@@ -146,7 +146,7 @@ test("saved_crud: make, list, edit, rename, the options and delete; bad input re
     Store.Attach(mine)
     assertEqual(S.Count(), 2)
 
-    -- the Search tab's Save: the search in hand and the filters in force, through the builder
+    -- the Who tab's Save: the search in hand and the filters in force, through the builder
     NS.MainWindow.Open("search")
     NS.Window.Frame().panes.search.box:SetText("")
     assertFalse(ST.CanSave(), "no search in hand")
@@ -288,7 +288,7 @@ test("saved_login_reminder_never_runs: the login line's link runs it on a click,
     assertEqual(#server.sent, 1, "the click sent the search")
     assertEqual(server.sent[1], 'g-"RUNT"')
     assertEqual(S.Pending(), a.id)
-    assertEqual(NS.MainWindow.ActiveTab(), "search", "the Search tab, where Continue is")
+    assertEqual(NS.MainWindow.ActiveTab(), "search", "the Who tab, where Continue is")
     -- other links and a deleted search do nothing
     reply()
     S.OnItemRef("player:Pom")
@@ -353,7 +353,7 @@ test("saved_multiterm_merge: each term run in turn, one click each, merged by pe
     reply()
     assertEqual(S.Get(g.id).found, 3, "Selwyn in both replies counts once")
 
-    -- the pin: the Search tab's Filter menu runs it from the click
+    -- the pin: the Who tab's Filter menu runs it from the click
     S.SetOption(s.id, "pin", true)
     local rows = S.MenuRows()
     assertEqual(rows[1].label, "60 healers in Org")

@@ -7,7 +7,7 @@ local _, NS = ...
 -- itself: `onPick(stars)` gets the new rating (0 to clear) and the owner calls Set with what was stored. While
 -- the pointer is on a star the row previews what a click there gives.
 --
--- LOAD ORDER. Conventional: the card, the party summary, the History tab and the tooltip call it at CALL time.
+-- LOAD ORDER. Conventional: the card, the party summary, the Search tab and the tooltip call it at CALL time.
 
 NS.Stars = NS.Stars or {}
 local Stars = NS.Stars

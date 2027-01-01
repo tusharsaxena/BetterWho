@@ -33,7 +33,7 @@ local addonName, NS = ...
 -- the stock recruiting view hides contacted players. Only the recruit message is saved
 -- (`profile.recruit.message`, modules/Guilds.lua).
 --
--- /who all of <guild> opens the Search tab and starts the guild search there (NS.SearchTab.Submit,
+-- /who all of <guild> opens the Who tab and starts the guild search there (NS.SearchTab.Submit,
 -- which splits past the cap like any search) straight from the click: a /who must come from a hardware
 -- event (P-WHO1). The query goes out BEFORE the tab switch: on WoW Forever a SendWho sent after the
 -- clicked button was hidden is blocked.
@@ -319,7 +319,7 @@ function GT.SetRecruitFilter(field, value)
     changed()
 end
 
---- Run /who all of `guild` on the Search tab (one's own guild comes from the guild list instead, modules/WhoRunner.lua).
+--- Run /who all of `guild` on the Who tab (one's own guild comes from the guild list instead, modules/WhoRunner.lua).
 --- MUST run from a click.
 --- @param guild string
 --- @return boolean sent
@@ -1089,7 +1089,7 @@ function GT.BuildDetail(host)
     host.who = NS.UI.Button(body, 240, "", function()
         if state.selected then GT.WhoAllOf(state.selected) end
     end, { primary = true, mark = "chevron-right", markSide = "RIGHT", tipTitle = function(b) return b.text:GetText() end,
-        tip = L["Search for every member online now, on the Search tab."] })
+        tip = L["Search for every member online now, on the Who tab."] })
     host.who:SetPoint("TOPLEFT", host.sub, "BOTTOMLEFT", 0, -6)
     local mix = sectionTitle(body, L["Class mix"], host.who, -8)
     host.mix = CreateFrame("Frame", nil, body)

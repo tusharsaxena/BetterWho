@@ -66,7 +66,7 @@
 | `WHO_LIST_UPDATE` | `addon:OnWhoListUpdate` | A `/who` reply: every row is a sighting; the search's own reply is merged and planned on (`modules/WhoRunner.lua`) |
 | `GUILD_ROSTER_UPDATE` | `addon:OnGuildRosterUpdate` | The guild list came: taken when a search for one's own guild waits for it (`modules/WhoRunner.lua`); otherwise one clock read |
 | `PLAYER_GUILD_UPDATE` | `addon:OnKeepGuild` | The guild of the character logged in is written down for *In your guild*, at each stand-up too; a few seconds later, before the prune, one in no guild is taken off (`modules/StoreKeep.lua`) |
-| `ZONE_CHANGED_NEW_AREA`, `PLAYER_LEVEL_UP`, `PLAYER_GUILD_UPDATE` | `addon:OnMyselfChanged` | The Search tab's start page, when it is on show, is painted again on the next frame: its searches show the values of now (`modules/SearchStart.lua`) |
+| `ZONE_CHANGED_NEW_AREA`, `PLAYER_LEVEL_UP`, `PLAYER_GUILD_UPDATE` | `addon:OnMyselfChanged` | The Who tab's start page, when it is on show, is painted again on the next frame: its searches show the values of now (`modules/SearchStart.lua`) |
 | `ADDON_LOADED` | `addon:OnWhoHookAddonLoaded` | Blizzard's Who list loaded after login is hooked once it is there (`modules/WhoHook.lua`) |
 | `ADDON_LOADED` | `addon:OnHooksAddonLoaded` | The Group Finder's applicant painter loaded after login is hooked once it is there (`modules/Hooks.lua`, Retail); shares the event with the row above through the dispatcher |
 | `CHAT_MSG_SYSTEM` | `addon:OnHooksSystemMessage` | For a few seconds after a shift-click, the clicked name's `/who` result line printed in chat is read (`NS.WhoHook.ParseLine`) and recorded (`modules/Hooks.lua`); otherwise one comparison |
@@ -329,14 +329,14 @@ single level split by race, then by class, and one level with a class and a race
 the reply that the client's list lacks means class first, and that race is asked for by name after it. The parts go to
 the head of the queue; `NS.WhoRunner.Continue` (the Continue button, a click) sends the next once the reply is in and
 `WhoRunner.GAP` (5 s) has passed since the last send. A search started inside the gap is set up, noted under Recent
-and not sent: it waits for Continue too. The Search tab counts the seconds down (`State().wait`) with one timer that
+and not sent: it waits for Continue too. The Who tab counts the seconds down (`State().wait`) with one timer that
 lives only while there is something to count and the tab shows; no timer ever sends. No reply
 within the timeout puts the query back, offers it again as **Try again** and says so in chat; a late reply before
 that still counts. `State().noAnswer` names the part without an answer, after Stop and the stand-down too, and `State().notAsked` the
 parts never sent; a search whose parts were all answered has neither. Once a query is settled (its reply taken, its timeout, Stop, Clear) the runner
 puts the routing back where Blizzard keeps it (`NS.Compat.RestoreWhoToUi`: on the list while Blizzard's Who
 list shows, in chat otherwise; BetterWho#1). The runner sends `WHO_PROGRESS(i, n, found)`, `WHO_RESULTS` and
-`WHO_DONE(floorHit)`; the Search tab (`modules/SearchTab.lua`) hears all three and repaints its progress
+`WHO_DONE(floorHit)`; the Who tab (`modules/SearchTab.lua`) hears all three and repaints its progress
 line, its Continue and Stop buttons and its list, read from `NS.WhoRunner.State` and
 `NS.WhoRunner.Results` (filtered, sorted and grouped there, never sent again). Seen and Info come from the
 store: *new* is someone with no note, stars, tag of your own or group first seen after the search began. **Clear** drops the search,
@@ -452,7 +452,7 @@ Whereabouts beside PvP, the others across the card. Each block keeps its place, 
 the most it usually holds; more than that moves the next row down. A new section goes in both lists. In one column: the gear, the
 talents, the professions, the statistics, PvE, PvP, the whereabouts, Raider.IO, Interactions, the note, the actions.
 `modules/Card.lua` shows them in the right pane, with the line that adds a tag and the mark that pops the card
-out; `modules/Popup.lua` in the popup, its own Open in History among the actions. Both write only through the store's setters
+out; `modules/Popup.lua` in the popup, its own Open in Search among the actions. Both write only through the store's setters
 (`SetRating`, `SetNote`, `AddTag`, `RemoveTag`, `SetKept`, `Forget`) and `NS.Inspect.Request(unit, true)`; each write fires
 `NS.MSG.PERSON_UPDATED`, which repaints the shown card (`modules/MainWindow.lua`) and an open popup. A note or a tag is
 saved by Enter or its Save button alone; until then it stays with the person it was typed for (`modules/Drafts.lua`), whoever
@@ -489,7 +489,7 @@ slots and counted in its heading, the guild's members met, the guild they left, 
 PvE, and your past in one line over the interactions. What has nothing to say takes no room. An open card is painted again on
 `FACTS_READY`: when the counts are there, and when you enter another place.
 
-## The History tab
+## The Search tab
 
 `modules/HistoryTab.lua` lists one row per player, their newest sighting that passes the filters: Last seen,
 Player, Lvl, Race, Class, Guild, Zone (the sub-zone after it), Rating (your stars), Seen (the lifetime count), Info (an eye once
@@ -509,7 +509,7 @@ players on show, or a stepped gather of everyone; nothing leaves the player's ow
 
 ## How a tab reads
 
-The History, Insights and Guilds tabs read a large history through `NS.Reads.New` (`modules/Reads.lua`), over
+The Search, Insights and Guilds tabs read a large history through `NS.Reads.New` (`modules/Reads.lua`), over
 LibKa0s-Stepper-1.0: one step of `NS.Store.CHUNK_MS` a frame, the first in the frame after the paint that asked.
 What fits one step (`NS.Reads.FitsOneStep`, `NS.Store.CHUNK_PEOPLE` people) is read inside that paint. A pane with no
 rows yet shows the library's loading state (`NS.SetLoading`, `W.LoadingState`), and the repaint with the rows takes it
@@ -518,7 +518,7 @@ down.
 - **In a fight** no large read runs. `PLAYER_REGEN_DISABLED` and `PLAYER_REGEN_ENABLED` repaint an open window
   (`addon:OnReadsFight`, `OnReadsFightOver`). A tab whose rows answer its filters keeps them and puts any re-read off
   until after; one without them says "Paused while you are in combat" and what comes when the fight ends. A read under
-  way when the fight starts goes on from where it was. History still sorts, groups and folds the rows in hand, and a
+  way when the fight starts goes on from where it was. Search still sorts, groups and folds the rows in hand, and a
   sighting deleted or a player forgotten leaves them; the guild list still sorts, a guild that fits one step still opens,
   and a recruit just contacted leaves the recruits. Cards, the popup, tooltips, capture, `/who` results and the exports
   do not go through here and work as ever.
@@ -531,7 +531,7 @@ down.
 
 `modules/InsightsTab.lua` tallies the figures through `NS.Insights.NewFigures`, which walks the store with
 `NS.Store.Walker` one slice a frame and hands each slice to a tally (`NS.Insights.NewTally`): the
-person fields as the History gather reads them (`NS.HistoryView.Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`, the Rating filter included) keeps. The
+person fields as the Search gather reads them (`NS.HistoryView.Enrich`), then counters only for the sightings the tab's own view (`savedViews.insights`, the Rating filter included) keeps. The
 tally keeps no rows. Sightings are counted one by one; what belongs to a person (their groups with you,
 their trees or spec, the day first seen) counts once each. When it ends, the store's size is read a step a frame (`NS.Store.StatsWalker`); when
 the figures land, the tab, which spans the window with no right pane, lays the tiles, the heatmap
@@ -539,7 +539,7 @@ and the bar sections out through
 LibKa0s-Charts-1.0 (`NS.Charts`, `core/ChartsSetup.lua`; the heatmap is the
 context's `renderHeatmap`). A filter change starts a new tally; each `NS.MSG.PERSON_UPDATED` marks the figures
 stale and, while the tab is on show, times one re-read two seconds on, or three times as long as the last read took when that is longer. The most seen tile's and a most
-grouped player's card opens on the History tab. The tab writes nothing but
+grouped player's card opens on the Search tab. The tab writes nothing but
 `profile.savedViews.insights` (Save and Reset); Export hands the modal the figures on show.
 
 ## The Guilds tab
@@ -551,13 +551,13 @@ from that tally and the members' live summaries once a paint asks, a step a fram
 so a filter or a contacted mark repaints without a new tally; each `NS.MSG.PERSON_UPDATED` marks the
 tally stale and, while the tab is on show, times one re-read two seconds on. Whisper and Guild invite
 write the person's contacted mark through `NS.Store.MarkContacted`; Whisper hands the chat box the
-recruit message (`profile.recruit.message`) and sends nothing. **/who all of <guild>** hands the Search
+recruit message (`profile.recruit.message`) and sends nothing. **/who all of <guild>** hands the Who
 tab a `g-"<guild>"` search (`NS.SearchTab.Submit`, the `/who` runner; one's own guild comes from the guild list). Leaving the tab drops the selected
 guild.
 
 ## The start page and the saved searches
 
-With no search in hand the Search tab shows `modules/SearchStart.lua`'s page: `NS.Saved.List`
+With no search in hand the Who tab shows `modules/SearchStart.lua`'s page: `NS.Saved.List`
 (`global.saved`, reached through `NS.Store.SavedSearches`) and `NS.Saved.Recent` (`global.recentSearches`:
 `NS.WhoRunner.Start` notes every search that really started, a typed `/who` included, and stamps what it found when it is done). A search puts its
 results in the page's place; Enter or Search on an empty box, or the box's clear mark, goes back
@@ -584,10 +584,10 @@ the others. A saved search with words keeps what its last run sent (`ran`) and o
 The five default searches are put after the saved ones once per history (`NS.Saved.AddDefaults`): by the schema's step 7
 for the real one, and as test mode and a simulation build theirs.
 
-A Run (a click: a saved row's Run, the detail's Run now, a pinned row in the Search tab's Filter menu, or the login
+A Run (a click: a saved row's Run, the detail's Run now, a pinned row in the Who tab's Filter menu, or the login
 reminder's chat link, which `modules/Hooks.lua`'s `SetItemRef` post-hook hands to `NS.Saved.OnItemRef`)
-starts the terms in `NS.WhoRunner`, puts the saved filters on the Search tab and opens it; the rest of the
-run is the Search tab's Continue clicks. On `WHO_DONE` for that run (`modules/Saved.lua`'s own bus target),
+starts the terms in `NS.WhoRunner`, puts the saved filters on the Who tab and opens it; the rest of the
+run is the Who tab's Continue clicks. On `WHO_DONE` for that run (`modules/Saved.lua`'s own bus target),
 `NS.Saved.Commit` compares the results that pass the saved filters with the last run's people and stores
 the delta, the count, the queries and the time on the entry. The login reminder prints one line per search
 with the option on, at the first stand-up of the session, and sends nothing.

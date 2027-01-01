@@ -4,7 +4,7 @@ local _, NS = ...
 -- look, opened by the hooks (modules/Hooks.lua: a shift-clicked name in chat, the Better Who entry on
 -- the player menus, Retail's applicant look-up button) and by the window card's Pop out. It shows the window
 -- card's own sections (modules/CardSections.lua over modules/CardData.lua's model); its
--- buttons are Open in History (which shows the player on the main window's History tab and closes the popup), Whisper,
+-- buttons are Open in Search (which shows the player on the main window's Search tab and closes the popup), Whisper,
 -- Invite, Rescan and More. The height follows what is there, up to the
 -- screen's: a taller card scrolls under its header with the mouse wheel.
 --

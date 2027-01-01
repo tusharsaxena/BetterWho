@@ -1,5 +1,5 @@
 -- tests/test_settings.lua — the seven feature pages (BW-SETTINGS; settings/PageRows.lua and
--- settings/Pages.lua): Capture, Search, Card, Party Summary, Tooltip, Recruit and Data, between
+-- settings/Pages.lua): Capture, Who, Card, Party Summary, Tooltip, Recruit and Data, between
 -- General and Profiles.
 --
 -- Each new setting is pinned the way options-ui-§28 asks: its default reproduces what the addon did
@@ -148,7 +148,7 @@ test("settings: a /bwho set past a number row's range is held inside it (options
     end
 end)
 
-test("settings: the Hooks and Search switches reach their Sync", function()
+test("settings: the Hooks and Who switches reach their Sync", function()
     local NS = T.enableAddon()
     local who, hooks = 0, 0
     local realWho, realHooks = NS.WhoHook.Sync, NS.Hooks.Sync

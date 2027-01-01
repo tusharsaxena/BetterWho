@@ -15,10 +15,10 @@ module owns is written by the owner named below.
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `general.toolScale` | `1` | the Window tab's *Tool window scale* (0.5 to 2), read by the library for the size of its own windows (LibKa0s#167) |
 | `window.minimized` | `false` | the minimize mark (`modules/Window.lua`) |
-| `window.tab` | `"search"` | the window's active tab, one of `NS.MainWindow.TABS`: a tab click and `NS.MainWindow.Open(tab)` (`modules/MainWindow.lua`, its only writer); an unknown value reads as Search |
-| `search.sort`, `search.desc`, `search.groupBy` | `"name"`, `false`, `"none"` | the Search tab's column headers and its Group by menu (`modules/SearchTab.lua`, the only writer of these three): the sort column (one of `NS.SearchTab.COLUMNS`' keys), its direction, and the grouping (none, guild, zone or class); an unknown value reads as the default |
+| `window.tab` | `"search"` | the window's active tab, one of `NS.MainWindow.TABS`: a tab click and `NS.MainWindow.Open(tab)` (`modules/MainWindow.lua`, its only writer); an unknown value reads as Who |
+| `search.sort`, `search.desc`, `search.groupBy` | `"name"`, `false`, `"none"` | the Who tab's column headers and its Group by menu (`modules/SearchTab.lua`, the only writer of these three): the sort column (one of `NS.SearchTab.COLUMNS`' keys), its direction, and the grouping (none, guild, zone or class); an unknown value reads as the default |
 | `skin.*` | `source` `"ka0s"`, `skin` the library's per-client default, `ignorePanel` `true`, `ignoreFonts` `false`, `font` `""`, `texture` `""`, `outline` `"hud"`, `pickerSeen` `false` | the Skin tab and the first-run picker |
-| `search.replyTimeout` | `5` | Search > General's *Reply timeout (seconds)* (2 to 30); cached on `NS.WhoRunner.TIMEOUT` (seconds before a reply counts as lost) and `NS.Hooks.REPLY_WINDOW` (that plus 2) by `NS.PageRows.ApplyCache` |
+| `search.replyTimeout` | `5` | Who > General's *Reply timeout (seconds)* (2 to 30); cached on `NS.WhoRunner.TIMEOUT` (seconds before a reply counts as lost) and `NS.Hooks.REPLY_WINDOW` (that plus 2) by `NS.PageRows.ApplyCache` |
 | `recruit.message` | `"Hi {name}! My guild is recruiting. Would you like an invite?"` | Recruit > Message's *Recruit message*; read by `modules/Guilds.lua`: what the recruiting view's Whisper types into the chat box, `{name}` standing for the player's name; never sent by itself |
 | `party.enabled`, `party.show` | `true`, `"window"` | Party Summary > General's *Show the party summary* and *Show as* (`"window"` or `"notice"`); read by `modules/PartyRun.lua` as a summary is asked for, and by `modules/PartySummary.lua` as it shows |
 | `party.dungeon`, `party.raid`, `party.world`, `party.battleground` | `true` each | Party Summary > General's four switches under *For these groups*; read by `modules/PartyRun.lua` as a summary is asked for |
@@ -37,7 +37,7 @@ module owns is written by the owner named below.
 | `capture.statistics` | `true` | Card > Inspecting's *Read statistics when inspecting*, under *Inspect automatically*: after each inspect, the player's statistics through the game's achievement comparison; read by `modules/InspectStats.lua` |
 | `capture.reinspect` | `3600` | Card > Inspecting's *Re-inspect delay (seconds)* (300 to 86400); cached on `NS.Inspect.TTL` by `NS.PageRows.ApplyCache`: an automatic inspect inside this many seconds of the person's last one is not sent |
 | `hooks.shiftClick`, `hooks.chatMenu`, `hooks.unitMenu`, `hooks.applicant` | `true` each | Card > Opening the card's four rows (the applicant row on Retail only), each calling `NS.Hooks.Sync`; read by `modules/Hooks.lua`: a shift-clicked player name in chat opens the full card, the **Better Who** entry on the chat-name menus and on the unit-frame menus, the look-up button on Group Finder applicants (Retail only) |
-| `hooks.who`, `hooks.whoFrame` | `true`, `true` | Search > General's two switches, each calling `NS.WhoHook.Sync`; read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
+| `hooks.who`, `hooks.whoFrame` | `true`, `true` | Who > General's two switches, each calling `NS.WhoHook.Sync`; read by `modules/WhoHook.lua`: *Replace /who output* (a typed `/who` runs in Better Who, Blizzard's Who list and the chat's `/who` lines stay quiet while it searches) and *Open beside the Who list* |
 
 ## Named non-setting state
 
@@ -53,7 +53,7 @@ module owns is written by the owner named below.
 - `profile.party.noticePoint`: the place of the party summary's small notice, `{ point, relativePoint, x, y }` in the
   screen's own units, no default (it comes up at the top center, 160 px down, the library's place for a toast). Owner and only
   writer: `modules/PartySummary.lua` (a drag's end, Reset position).
-- `profile.savedViews[tab]`: the History and Insights tabs' saved views (`history`, `insights`), each
+- `profile.savedViews[tab]`: the Search and Insights tabs' saved views (`history`, `insights`), each
   `{ groupBy, sort, desc, date, source, zone, class, level = {lo, hi}, guild, noGuild, by, seen, info,
   rating, search }`, no default (a tab without one opens on the stock view: every sighting, newest first); `seen` is
   Times seen (`"once"`, or 2, 5, 10 or 20 for that many and more) `info` Inspected (`"yes"` or `"no"`) and `rating` the least number of stars (5 to 1, or `"none"` for not rated), a
@@ -103,7 +103,7 @@ inspect or a group, or bare with a note) has none.
 Better Who added from a role: one a role, never beside a tag that already says it. Removing it by hand sets
 `noAuto[token]`, and it is not added again.
 
-**`kept`** is `true` while the player marked them *Always keep* (a card's More, the History tab's row menu), nil
+**`kept`** is `true` while the player marked them *Always keep* (a card's More, the Search tab's row menu), nil
 otherwise. `NS.Store.SetKept` writes it; it outlives the prune, the caps and *Purge all history*, and goes with
 *Forget player*. As with a note, someone new who takes the name does not show it.
 

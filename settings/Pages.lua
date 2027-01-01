@@ -4,7 +4,7 @@ local addonName, NS = ...
 --
 --   Capture   General (the two Record switches, In capital cities, Sighting cooldown) and Never record, a host tab
 --             that edits the zone list (`capture.zones`) through NS.PageRows' writer.
---   Search    General: Replace /who output, Open beside the Who list, Reply timeout.
+--   Who       General: Replace /who output, Open beside the Who list, Reply timeout.
 --   Card      Opening the card: shift-click, the two menu entries, the applicant button (Retail).
 --             Inspecting: Inspect automatically, Inspect nearby players, Read statistics when inspecting,
 --             Re-inspect delay.
@@ -211,7 +211,7 @@ local function actionLine(scroll, label, tip, onClick)
     H.AddSpacer(scroll, H.ROW_VSPACER)
 end
 
---- After the History tab's rows, whose last is the note on the clean-up: the readout (read once per draw), the clean-up,
+--- After the Search tab's rows, whose last is the note on the clean-up: the readout (read once per draw), the clean-up,
 --- then Purge history… last (options-ui-§21).
 --- @param ctx table
 function PR.HistoryTail(ctx)
@@ -234,8 +234,8 @@ local PAGES = {
       tip = L["Restore every Capture setting on this profile to its default: the Never record zone list (emptied, after a confirmation), the two Record switches, In capital cities and Sighting cooldown."],
       tabs = { { key = PR.ZONES_TAB, label = PR.ZONES_TAB, render = function(ctx) PR.ZonesTab(ctx) end } },
       defaults = confirmCaptureDefaults },
-    { key = "search", title = L["Search"],
-      tip = L["Restore every Search setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
+    { key = "search", title = L["Who"],
+      tip = L["Restore every Who setting on this profile to its default: Replace /who output, Open beside the Who list and Reply timeout."] },
     { key = "card", title = L["Card"],
       tip = L["Restore every Card setting on this profile to its default: the ways to open the full card, Inspect automatically, Inspect nearby players, Read statistics when inspecting and Re-inspect delay."] },
     { key = "party", title = L["Party Summary"],

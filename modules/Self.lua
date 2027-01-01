@@ -15,7 +15,7 @@ local _, NS = ...
 -- NO GUILD is believed only once the client still says so NS.StoreKeep.LOOK seconds after a login, a loading screen or a
 -- change of guild: it can say so before it knows (modules/StoreKeep.lua). Until then the read waits.
 --
--- A SIGHTING puts the character on the History tab, which lists sightings. One a day, and one when the level or the guild
+-- A SIGHTING puts the character on the Search tab, which lists sightings. One a day, and one when the level or the guild
 -- is another: more would make you the player you meet most. None in a zone never recorded, where the level and the
 -- guild are kept all the same. A /who row of yours is not recorded (modules/Capture.lua).
 --

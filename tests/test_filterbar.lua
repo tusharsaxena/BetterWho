@@ -1,4 +1,4 @@
--- tests/test_filterbar.lua — modules/FilterBar.lua (NS.FilterBar), the bar the History and Insights tabs
+-- tests/test_filterbar.lua — modules/FilterBar.lua (NS.FilterBar), the bar the Search and Insights tabs
 -- share: the letter menus, the class colors, the outline of a filter in force and every control's tooltip.
 local T = _G.BW_TEST
 local NS, M = T.NS, T.mocks
@@ -8,7 +8,7 @@ local FB, HV = NS.FilterBar, NS.HistoryView
 local COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 }, DRUID = { r = 1, g = 0.49, b = 0.04 } }
 local ME, ALT = "Orla-Realm", "Hale-Realm"
 
--- A bar on the History tab's view over made-up options, in a frame of its own; `fn(spec, pane)`.
+-- A bar on the Search tab's view over made-up options, in a frame of its own; `fn(spec, pane)`.
 local function withBar(options, fn)
     local before = NS.Store.Attach({})
     local real = M.RAID_CLASS_COLORS

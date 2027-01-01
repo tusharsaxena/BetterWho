@@ -37,7 +37,7 @@ local function seed()
     record("Stabbz", { t = BASE - H })
 end
 
--- Each case: a fresh store with the seed, the Insights and History views back to stock with nothing
+-- Each case: a fresh store with the seed, the Insights and Search views back to stock with nothing
 -- saved, the window shut. The clock stands at BASE: the tab reads it, and the seed is dated from it.
 local function fresh(fn)
     return function()
@@ -384,7 +384,7 @@ test("insights_groups: the most grouped players and guilds, ten at most, followi
     assertEqual(rows[1].label .. "=" .. rows[1].value, "Matel=12")
     assertEqual(rows[10].label, "Matec", "the fewest groups drop out")
     assertEqual(rows[1].openKey, Store.Key("Matel", "Realm"))
-    assertEqual(NS.Tip.Plain(rows[1].tip), NS.Tip.Person("Matel", "MAGE") .. "\nGrouped with you: 12 times\nClick to open their card on the History tab.")
+    assertEqual(NS.Tip.Plain(rows[1].tip), NS.Tip.Person("Matel", "MAGE") .. "\nGrouped with you: 12 times\nClick to open their card on the Search tab.")
     assertEqual(rowsText(I.Rows(r, "groupGuilds")), "Even=42,Odd=36", "a guild's players' groups, added up")
     assertEqual(NS.Tip.Plain({ I.Rows(r, "groupGuilds")[1].tip[2] }), "Players you grouped with: 6")
     local mages = I.Compute(with{ class = "MAGE" }, BASE)
@@ -652,12 +652,12 @@ test("insights_scroll_clamp: content that got shorter never leaves the scroll pa
     end)
 end))
 
-test("insights_mostseen_card: the most seen tile says a click opens the card, on the History tab", fresh(function()
+test("insights_mostseen_card: the most seen tile says a click opens the card, on the Search tab", fresh(function()
     atWidth(1268, function(d)
         local tile
         for _, card in ipairs(d.cards) do if card.key == "mostSeen" then tile = card end end
         local tip = tile.frame._tip
-        assertEqual(NS.Tip.Plain(tip), "Stabbz\nSeen: 4×\nClick to open their card on the History tab.")
+        assertEqual(NS.Tip.Plain(tip), "Stabbz\nSeen: 4×\nClick to open their card on the Search tab.")
         tile.frame:__fire("OnMouseUp", "LeftButton")
         assertEqual(NS.MainWindow.ActiveTab(), "history", "a tab with room for a card")
         assertEqual(NS.MainWindow.CardKey(), Store.Key("Stabbz", "Realm"))
@@ -677,7 +677,7 @@ test("insights_follows_filter: every figure follows the tab's own filter bar", f
     assertEqual(seenWho.total, 7, "the walk still counts everything")
     assertTrue(seenWho.options.zone["Elwynn Forest"] ~= nil, "every menu offers what the store holds")
 
-    -- through the tab: its view is its own, apart from the History tab's
+    -- through the tab: its view is its own, apart from the Search tab's
     NS.MainWindow.Open("insights")
     for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
     assertEqual(IT.Result().tiles.sightings, 7)
@@ -685,10 +685,10 @@ test("insights_follows_filter: every figure follows the tab's own filter bar", f
     NS.Window.Render()
     for _ = 1, 20 do if not IT.Loading() then break end M.__fireTimers() end
     assertEqual(IT.Result().tiles.sightings, 2, "a filter pick is a new tally")
-    assertEqual(HV.View("history").source, nil, "the History tab's view is untouched")
+    assertEqual(HV.View("history").source, nil, "the Search tab's view is untouched")
     local foot = NS.Window.Frame().foot
     assertEqual(foot.left:GetText(), "Showing 2 of 7 sightings · 2 players")
-    -- Save / Reset / Clear are the History tab's semantics, on the insights slot
+    -- Save / Reset / Clear are the Search tab's semantics, on the insights slot
     assertTrue(IT.Save(), "saved")
     assertEqual(NS.db.profile.savedViews.insights.source, "who")
     IT.Set("source", "group")

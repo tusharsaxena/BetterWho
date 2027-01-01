@@ -11,7 +11,7 @@
 --                       the full card and the five windows over the cards: the first open of a session, which builds
 --                       the frame, on that person
 --   partySummaryOpen    the party summary's first open, forty people (a raid), four rows in view
---   searchBuilderOpen   the search builder's first open over the Search tab
+--   searchBuilderOpen   the search builder's first open over the Who tab
 --   cardFirst           a person's card put in the main window's right pane the first time, which builds it
 --   cardPerson          another person's card, there and back between the fullest one and a sparse one
 --   popupPerson         the same two in an open full card

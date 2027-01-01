@@ -41,11 +41,11 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              modules/GearWindow.lua, modules/StatsWindow.lua, modules/TalentWindow.lua): DIALOG, toplevel, clamped, over the Better
 --              Who window and the full card; their title-bar marks + CHROME. In the talents a talent is
 --              + CONTENT over its tree, and the line over the trees + CHROME
---   T6 modal   the search builder (modules/SearchBuilder.lua), on demand from the Search tab: DIALOG, a
+--   T6 modal   the search builder (modules/SearchBuilder.lua), on demand from the Who tab: DIALOG, a
 --              child of the Better Who window, toplevel, clamped, its dimming shade under it by OVERLAY;
 --              its close mark + CHROME
 --   T6 modal   the export window (LibKa0s-Export-1.0's, core/WidgetsSetup.lua NS.ExportWindow), on
---              demand from the History tab: DIALOG, above the window that opens it
+--              demand from the Search tab: DIALOG, above the window that opens it
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the party summary's notice
 -- (LibKa0s-Toast-1.0) HIGH; the debug console,
 -- the perf panel and the sim panel DIALOG, toplevel; the skin picker and menus FULLSCREEN_DIALOG;

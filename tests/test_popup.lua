@@ -286,11 +286,11 @@ test("popup_inspects: opening it asks for an inspect of a unit the client can in
     if not ok then error(err, 0) end
 end))
 
-test("popup_open_in_main: Open in History shows the player in the main window and closes the card", fresh(function()
+test("popup_open_in_main: Open in Search shows the player in the main window and closes the card", fresh(function()
     local key = seeDaegun()
     assertTrue(Popup.Show(key))
     local open = Popup.Frame().actions.buttons.open
-    assertEqual(open.text:GetText(), "Open in History")
+    assertEqual(open.text:GetText(), "Open in Search")
     click(open)
     assertTrue(NS.Window.IsShown(), "the main window opened")
     assertEqual(NS.MainWindow.CardKey(), key, "on the person's card")
@@ -414,7 +414,7 @@ test("popup_live_display: Master scale and opacity reach an open popup at once, 
     if not ok then error(err, 0) end
 end))
 
-test("popup_open_full: Open in History shows the card over a folded window and an open search builder", fresh(function()
+test("popup_open_full: Open in Search shows the card over a folded window and an open search builder", fresh(function()
     local key = seeDaegun()
     local function open()
         Popup.Show(key)

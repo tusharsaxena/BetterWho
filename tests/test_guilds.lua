@@ -599,7 +599,7 @@ test("guilds: the tab lists the guilds, opens the recruiting view and runs /who 
             assertTrue(d.detail.who:IsShown(), "/who all of RUNT")
             d.detail.who:GetScript("OnClick")(d.detail.who, "LeftButton")
             assertEqual(ran, 'g-"RUNT"', "a guild search, from the click")
-            assertEqual(NS.MainWindow.ActiveTab(), "search", "on the Search tab")
+            assertEqual(NS.MainWindow.ActiveTab(), "search", "on the Who tab")
             assertEqual(ranOn.tab, "guilds", "the query is sent before the tab switch")
             assertTrue(ranOn.shown, "while the clicked button is still on show")
 

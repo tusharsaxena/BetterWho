@@ -30,7 +30,7 @@ local function searching(out)
         w.floorHit)
     out:add(TAG, "typed /who taken=%s, the client's list held=%s, chat filter=%s", h.wrapped, h.guarded, h.filter)
     local r = NS.HistoryTab.Result()
-    out:add(TAG, "reads held by a fight=%s History=%s of %s players loading=%s", NS.Reads.Held(), r and r.players or 0,
+    out:add(TAG, "reads held by a fight=%s Search=%s of %s players loading=%s", NS.Reads.Held(), r and r.players or 0,
         r and r.people or 0, NS.HistoryTab.Loading())
 end
 

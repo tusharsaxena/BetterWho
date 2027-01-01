@@ -80,7 +80,7 @@ minimize mark folds it down to its title bar. `/bwho lock` and `/bwho unlock` do
 `/bwho toggle` puts the window away. To switch the whole addon off for a while, type `/bwho disable`, then `/bwho enable`. If you're not sure what a button or a column is for,
 hover over it.
 
-### The Search tab
+### The Who tab
 
 Type a name, a guild, a zone or a level range like `10-20` and press Enter. The full `/who` syntax
 works too. If you never learned it, press **Build…** and fill in a form: name, guild, class, race,
@@ -103,7 +103,7 @@ without a guild in your zone or around your level. They follow whichever charact
 search can hold words that fill themselves in: `$myguild$`, `$myzone$`, `$mylevel$`, `$myclass$`, `$myrace$`, and
 sums like `$mylevel-3$`.
 
-Press **Save** to keep a search. With nothing in the search box, the Search tab lists your saved
+Press **Save** to keep a search. With nothing in the search box, the Who tab lists your saved
 searches and the last ten you ran, each with its own **Run** button. You can edit or delete a saved
 search from its row, and save or remove a recent one. **Clear** brings you back to that list.
 
@@ -128,7 +128,7 @@ missing. Rescan needs the player close by, as your target or in your group.
 
 Shift-click a name in chat, or pick **Better Who** from a player's right-click menu (your own frame's too), for the same
 card in its own window in the middle of the screen, the full card. The mark in the corner of the card beside your lists opens it too. Drag it where you like and write your
-note right on it. **Open in History** shows them on the History tab.
+note right on it. **Open in Search** shows them on the Search tab.
 
 ### After a group
 
@@ -152,9 +152,9 @@ usual zones, busiest hours and the members you've met, or to search for everyone
 **No guild** at the top of the list finds unguilded players for recruiting. Its Whisper button types
 your recruit message into the chat box for you to send.
 
-### History and Insights
+### Search and Insights
 
-**History** lists everyone you've seen, with when and where you last did. Filter it by date, source, zone,
+**Search** lists everyone you've seen, with when and where you last did. Filter it by date, source, zone,
 class, level, guild, your stars, how often you've seen them, whether you've inspected them or which of your characters saw them; a filter that's on gets an outline. You can group the rows, save the view you
 like, or export it as CSV.
 
@@ -213,7 +213,7 @@ addons and never sends anything over the addon channel.
 | Question | Answer |
 | -------- | ------ |
 | Why doesn't `/bw` open Better Who? | Another addon got there first, usually BigWigs. Better Who never takes a command away from another addon, so use `/bwho`. |
-| Can I get the old `/who` back? | Untick **Replace /who output** on the Search page and `/who` behaves as it did without Better Who. Everything it finds is still recorded. |
+| Can I get the old `/who` back? | Untick **Replace /who output** on the Who page and `/who` behaves as it did without Better Who. Everything it finds is still recorded. |
 | Does it share my history with anyone? | No. Nothing leaves your client, and no other player's addon is asked about anyone. |
 | Why does a search keep asking me to click Continue? | The game only sends a `/who` when you click or press a key, so each part of a split search waits for you. It counts down first because a `/who` sent too soon gets no answer. |
 | Does it work on Retail? | Not yet. Better Who is for WoW Forever for now, and a Retail version is planned for later. |
@@ -227,7 +227,7 @@ addons and never sends anything over the addon channel.
 | Some gear on a card is dimmed with dots | Your game hadn't loaded that item yet. Target the player up close and press **Rescan** on the card. |
 | A card says *Scan incomplete* | Part of the player was never read. Target them up close and press **Rescan** on the bar. In a fight, wait for its end. |
 | A search says it's not complete | The server left a part unanswered. Press **Try again**. |
-| Nothing new shows up in History | Check the Record switches and the Never record list on the Capture page. In capital cities only players you look up count, unless you pick another choice under **In capital cities** there. |
+| Nothing new shows up on the Search tab | Check the Record switches and the Never record list on the Capture page. In capital cities only players you look up count, unless you pick another choice under **In capital cities** there. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
 
 ## Reporting a bug

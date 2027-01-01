@@ -20,9 +20,9 @@ NS.defaults = {
         -- mark's state, stored like the lock and written by modules/Window.lua alone). `tab` is the
         -- window's active tab (modules/MainWindow.lua's MW.TABS), written by modules/MainWindow.lua alone.
         window = { minimized = false, tab = "search" },
-        -- The Search tab (modules/SearchTab.lua, the only writer of these three): the results' sort column (one of
+        -- The Who tab (modules/SearchTab.lua, the only writer of these three): the results' sort column (one of
         -- NS.SearchTab.COLUMNS' keys), its direction, and the grouping (none, guild, zone or class).
-        -- `replyTimeout` (the Search page's *Reply timeout*, settings/PageRows.lua): seconds the /who
+        -- `replyTimeout` (the Who page's *Reply timeout*, settings/PageRows.lua): seconds the /who
         -- runner waits for a reply before it counts as lost (modules/WhoRunner.lua).
         search = { sort = "name", desc = false, groupBy = "none", replyTimeout = 5 },
         -- The history store's rules (modules/Store.lua, spec §6.3 and §6.5). `capture.cooldown`: a

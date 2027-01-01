@@ -13,7 +13,7 @@ local addonName, NS = ...
 -- history is never copied, so a simulated person never meets a real one and a large history costs
 -- the start nothing. The runner's search, the open group set and the inspect queue are cleared at
 -- the start and again at the stop, so neither the real ones nor the simulated ones cross the line, and
--- the Search tab drops its filters and selected saved search and repaints (NS.SearchTab.WorldChanged).
+-- the Who tab drops its filters and selected saved search and repaints (NS.SearchTab.WorldChanged).
 -- Purge history… refuses while a session runs (settings/PageRows.lua, H5). A note not saved
 -- yet stays with the history it was typed over (modules/Drafts.lua), and a card left on a simulated person closes, one
 -- forgotten during the session too (`touched`).

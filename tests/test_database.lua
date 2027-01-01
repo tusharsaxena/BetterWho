@@ -111,7 +111,7 @@ test("database: v4 raises a small stored window to 1280 x 740 in every profile, 
     assertEqual(P.Bare.window, nil)
     assertEqual(P.Odd.window.size, "big", "what is not a size is left to the window")
     -- the Saved tab is gone
-    assertEqual(P.Small.window.tab, "search", "a stored Saved tab opens Search")
+    assertEqual(P.Small.window.tab, "search", "a stored Saved tab opens Who")
     assertEqual(P.Wide.window.tab, "history", "any other tab stays")
     -- once: a window the player makes smaller afterwards stays smaller
     P.Small.window.size = { 700, 420 }

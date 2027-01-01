@@ -1,5 +1,5 @@
 -- tests/test_mainwindow.lua — modules/MainWindow.lua and modules/SplitPane.lua (BW-WIN): the tab strip
--- (Search · Saved · Guilds · History · Insights), the two panes (the tab's list on the left, the card
+-- (Who · Saved · Guilds · Search · Insights), the two panes (the tab's list on the left, the card
 -- host on the right), the remembered tab, and the three openers MainWindow.Open, ShowCard and Toggle.
 local T = _G.BW_TEST
 local NS = T.NS
@@ -11,7 +11,7 @@ local function fresh()
     NS.MainWindow.ClearCard()
 end
 
-test("mainwindow_tabs_order: the strip is Search, Guilds, History, Insights, left to right", function()
+test("mainwindow_tabs_order: the strip is Who, Guilds, Search, Insights, left to right", function()
     fresh()
     assertEqual(table.concat(NS.MainWindow.TABS, ","), "search,guilds,history,insights")
     NS.MainWindow.Open()
@@ -21,7 +21,8 @@ test("mainwindow_tabs_order: the strip is Search, Guilds, History, Insights, lef
         assertTrue(f.tabs[key] ~= nil, "a tab for " .. key)
         assertEqual(f.tabs[key].label:GetText(), NS.MainWindow.Label(key))
     end
-    assertEqual(NS.MainWindow.Label("search"), "Search")
+    assertEqual(NS.MainWindow.Label("search"), "Who")
+    assertEqual(NS.MainWindow.Label("history"), "Search", "the saved key stays, the name does not")
     assertEqual(NS.MainWindow.Label("insights"), "Insights")
     NS.Window.Hide()
 end)
@@ -192,7 +193,7 @@ test("mainwindow_detail_has: a detail with nothing to show leaves the right pane
     end)
 end)
 
-test("mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on History", function()
+test("mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on the Search tab", function()
     fresh()
     withTab("insights", { wide = true }, function()
         NS.MainWindow.Open("insights")
@@ -317,7 +318,7 @@ test("splitpane_widths: the card keeps its width, the list takes the rest, and a
     assertEqual(l, 0)
 end)
 
-test("mainwindow: the typed /who's window opens on the Search tab", function()
+test("mainwindow: the typed /who's window opens on the Who tab", function()
     fresh()
     NS.MainWindow.Open("history")
     NS.Window.Hide()
@@ -327,6 +328,6 @@ test("mainwindow: the typed /who's window opens on the Search tab", function()
     NS.WhoHook.OnSlashWho("runt")
     NS.WhoRunner.Start = real
     assertTrue(NS.Window.IsShown(), "the window opened")
-    assertEqual(NS.MainWindow.ActiveTab(), "search", "on the Search tab")
+    assertEqual(NS.MainWindow.ActiveTab(), "search", "on the Who tab")
     NS.Window.Hide()
 end)

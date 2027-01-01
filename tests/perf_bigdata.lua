@@ -6,7 +6,7 @@
 -- (a Park-Miller generator with a fixed seed), with NS.Store.Pack so the packed strings are the
 -- store's own:
 --   full   30,000 people x 5 sightings = 150,000, every one inside Keep sightings for (the steady
---          state at the global cap: what History, Insights, the walkers and the load read)
+--          state at the global cap: what Search, Insights, the walkers and the load read)
 --   aged   the "first login after a long break" database (Review Focus 5): 24,000 people with five
 --          sightings over the last 180 days (about half past Keep sightings for) and 6,000 people last
 --          seen 370 to 500 days ago (past Keep people for; one in a hundred keeps a note), 150,000
@@ -23,7 +23,7 @@
 --                            BetterWhoDB, and its first record (50 ms, the load budget)
 --   prune_150k_chunked       NS.Store.Prune over the aged database at Capture.PRUNE_MS a slice,
 --                            the first slice (the key snapshot) included; and over the over database
---   history_render_150k      the History tab opened on the full database (the first paint), then
+--   history_render_150k      the Search tab opened on the full database (the first paint), then
 --                            its read a step a frame; the stale re-read's duty
 --   insights_compute_150k    the Insights tab opened (first paint), its tally a step a frame, its
 --                            layout once landed; NS.Insights.Compute in one call is recorded (the
@@ -60,7 +60,7 @@ local P = {}
 -- burstNew, burstDeduped and burstOne re-pinned 2026-12-26 (the UX redesign's X1): each nameplate now reads
 -- the title and the faction too (two calls), and those fields carry a person, and the table a unit is read
 -- into, past sixteen (640 bytes each). burstNearby, new with it, is the inspect's row for the same event.
--- The History rows re-pinned 2026-12-26 (one row a player): the walk reuses its rows and only a player's newest
+-- The Search rows re-pinned 2026-12-26 (one row a player): the walk reuses its rows and only a player's newest
 -- match is kept, so a read fell from 163.4 MB to 34.9 MB; the open rose (2,525,905 bytes, 202 calls), its bar
 -- and list having two more menus and columns, and a repaint paints the two more menus (1,540).
 -- historyOpen re-pinned 2026-12-26 (BetterWho#6): the Rating menu and column (2,557,073 bytes, 214 calls), plus 3%.

@@ -36,7 +36,7 @@ Total.
 - settings: every feature row defaults to what the addon did before the row (options-ui-§26)
 - settings: every feature row has a group, a tooltip with its default, and a range with a unit on a number
 - settings: a /bwho set past a number row's range is held inside it (options-ui-§28)
-- settings: the Hooks and Search switches reach their Sync
+- settings: the Hooks and Who switches reach their Sync
 - settings: Master scale, Master opacity and Reset position name everything they reach
 - settings: the applicant row is Retail's alone
 - settings: Reply timeout reaches the runner and the shift-click's wait, on every route
@@ -664,7 +664,7 @@ Total.
 
 ### test_mainwindow.lua (21)
 
-- mainwindow_tabs_order: the strip is Search, Guilds, History, Insights, left to right
+- mainwindow_tabs_order: the strip is Who, Guilds, Search, Insights, left to right
 - mainwindow_two_panes: the body splits into the list host on the left and the card host on the right
 - mainwindow_open_tab_remembered: Open(tab) selects the tab, stores it and the next open keeps it
 - mainwindow_tab_click: clicking a tab selects it
@@ -675,7 +675,7 @@ Total.
 - mainwindow_pick: the empty right pane shows the tab's own pick text, centered
 - mainwindow_detail_clear: leaving a tab drops what was selected in it, re-picking it does not
 - mainwindow_detail_has: a detail with nothing to show leaves the right pane to the pick text
-- mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on History
+- mainwindow_wide: a wide tab has no right pane, and a card asked for from it opens on the Search tab
 - splitpane_wide: the left pane spans the host while wide and stops at the right pane otherwise
 - mainwindow_tab_strip: no line under the tabs, and each tab says what it is for
 - mainwindow_card_follows_person_updated: the shown card repaints on its person's message only
@@ -684,13 +684,13 @@ Total.
 - mainwindow_fold: the fold hides the tabs and the panes and the expand brings them back
 - mainwindow_fold_opens: a card, and a search's tab, open a folded window; a plain open leaves it folded
 - splitpane_widths: the card keeps its width, the list takes the rest, and a narrow window shrinks the card first
-- mainwindow: the typed /who's window opens on the Search tab
+- mainwindow: the typed /who's window opens on the Who tab
 
 ### test_searchbuilder.lua (19)
 
 - whoquery_words: a query reads in words, and terms that differ in one field read as one
 - builder_fields: every field writes its part of the live line, and the levels go in order
-- builder_opens_filled: from the Search tab's box, and Search sends from the press and closes
+- builder_opens_filled: from the Who tab's box, and Search sends from the press and closes
 - builder_keys: Enter searches, Tab walks the boxes, Escape closes this window alone
 - builder_over_modal: opening it closes a window over the cards, so Escape still closes it alone
 - builder_my_level: five levels either side, within 1 and the cap
@@ -820,14 +820,14 @@ Total.
 - popup_place: every card opens at the screen's center, wherever the last one was dragged
 - popup_front: a card is brought in front of the windows of its layer each time it is asked for
 - popup_inspects: opening it asks for an inspect of a unit the client can inspect, once per opening
-- popup_open_in_main: Open in History shows the player in the main window and closes the card
+- popup_open_in_main: Open in Search shows the player in the main window and closes the card
 - popup_more: More opens the window card's menu, and a stranger's has only what can be done to a name
 - popup_kept: a lock by the stars says every reason, and Always keep in the menu puts it on and off
 - popup_reused: one popup frame, the next Show takes it over
 - popup_stood_down: Show refuses while the addon is stood down, and the stand-down closes it
 - popup_reset_position: Master controls' Reset position puts an open popup back at the screen's center
 - popup_live_display: Master scale and opacity reach an open popup at once, which stays where it was dropped
-- popup_open_full: Open in History shows the card over a folded window and an open search builder
+- popup_open_full: Open in Search shows the card over a folded window and an open search builder
 - popup_same_sections: both cards show the same sections, in the same order down each column
 - popup_scrolls: a popup taller than the screen stops at it and scrolls, from the top for another person
 - popup_header_stays: on a screen too small for the full card its band stands and the rest scrolls
@@ -846,7 +846,7 @@ Total.
 - fullcard_stays_put: a wide card stays where it stands as the inspect and the statistics land
 - fullcard_drag: one that widens while it is dragged is left under the cursor
 - fullcard_history_pane: the card in the window stays one column
-- fullcard_open_history: Open in History shows the player on the History tab from any tab
+- fullcard_open_history: Open in Search shows the player on the Search tab from any tab
 - profession_ranks: a skill's rank by its number, at and past every step, on WoW Forever alone
 - profession_icons: every profession the client has draws the client's own icon
 - profession_rows: icon, name, rank and skill on both cards, the learned ones alone
@@ -1098,9 +1098,9 @@ Total.
 - endtoend_group: a group member's title, rank and rating come with the roster, the talents with their inspect
 - endtoend_nearby: a player only ever seen on a nameplate gets a window card from the nearby pass
 - endtoend_two_inspects: two inspects one after the other keep each player's figures their own
-- endtoend_everywhere: one inspect reaches both cards, their windows and History's tooltip
+- endtoend_everywhere: one inspect reaches both cards, their windows and the Search tab's tooltip
 - endtoend_contact: a whisper, a trade and a group reach the card and the Interactions window with their place
-- endtoend_cleanup: History, Insights and the open cards follow the clean-up of capital nameplates
+- endtoend_cleanup: Search, Insights and the open cards follow the clean-up of capital nameplates
 
 ### test_lettermenu.lua (6)
 
@@ -1130,7 +1130,7 @@ Total.
 - history_insights_every_sighting: Insights still counts every sighting, its seen and info filters too
 - history_group_headers: each grouping heads its groups with a summary, folded groups hide rows
 - history_save_reset_clear: Loot History's semantics, only a saved view survives
-- history_export_csv: Current view and All data, the History columns
+- history_export_csv: Current view and All data, the Search columns
 - export marker: refreshing the strips never builds an export dialog nobody opened
 - export marker: neither mode, no strip and today's height; the text never says it
 - export marker: test mode, then a simulation, each with its own strip
@@ -1178,7 +1178,7 @@ Total.
 - insights_captions_fit: a caption wider than its tile wraps, and the row of tiles grows for it
 - insights_narrow: the tiles wrap to two rows and the charts stack
 - insights_scroll_clamp: content that got shorter never leaves the scroll past its end
-- insights_mostseen_card: the most seen tile says a click opens the card, on the History tab
+- insights_mostseen_card: the most seen tile says a click opens the card, on the Search tab
 - insights_follows_filter: every figure follows the tab's own filter bar
 - insights: the tally runs a step at a time through the library's stepper and lands once
 - insights_reread_interval_scales: a slow tally waits longer before the next stale re-read
@@ -1242,7 +1242,7 @@ Total.
 - reads: a small history too slow for one step still lands in a fight: history
 - reads: a small history too slow for one step still lands in a fight: insights
 - reads: a small history too slow for one step still lands in a fight: guilds
-- reads: History sorts, groups and folds the rows in hand in a fight
+- reads: Search sorts, groups and folds the rows in hand in a fight
 - reads: a filter changed in a fight takes the other filter's rows down until it is read
 - reads: a sighting deleted, and a player forgotten, go from the rows in a fight
 - reads: the Guilds tab in a fight sorts its list, opens a small guild and lets a contacted recruit go
@@ -1360,7 +1360,7 @@ Total.
 - testsim_purge_refused: Purge history refuses while a session runs
 - testsim_unwrapped: every Compat member is behind the seam after the whole addon loads (H2)
 - testsim_draft: a note being typed as a session starts or stops never crosses into the other history
-- testsim_window: the open Search tab changes world with the session, and nothing picked crosses over
+- testsim_window: the open Who tab changes world with the session, and nothing picked crosses over
 - testsim_sim_strip: the popup and the windows over the cards say sim mode while a session runs
 - testsim_lookup_key: Look up your target ends the simulation before it reads the target
 - testsim_forgotten: a simulated player forgotten while the popup shows them is not made real by a later note

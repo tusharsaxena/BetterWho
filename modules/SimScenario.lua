@@ -785,7 +785,7 @@ SC.defs.world = {
                 { unit = "mouseover", person = 22, event = "UPDATE_MOUSEOVER_UNIT" }),
             step("invite", L["You invite that player"], L["The invite goes on their card. Nobody is really asked."], { person = 22 }),
             step("nameplates", L["A player levels up"],
-                L["A new level breaks the cooldown, so the sighting is kept and History marks the level-up."],
+                L["A new level breaks the cooldown, so the sighting is kept and the Search tab marks the level-up."],
                 { people = { 7 }, levelUp = true }), -- under the cap (TestData puts every third one at it)
             step("nameplates", L["They join another guild"],
                 L["Their card and the Guilds tab say which guild they left and which they joined."],

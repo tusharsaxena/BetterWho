@@ -139,7 +139,7 @@ end
 --- Build every part of a card, kept on `card`: `header` into `host`, and `scan`, `tags`, `stats` and `sections` by id into
 --- the content of `card.scroller`, the host's own (CardView.Scroller).
 --- `opts.key()` answers the person a click is for; `opts.actions` are the buttons' ids (Card.BuildActions) and
---- `opts.onOpen` Open in History's; `opts.onPopOut`, when there is one, gives the header its Pop out button;
+--- `opts.onOpen` Open in Search's; `opts.onPopOut`, when there is one, gives the header its Pop out button;
 --- `opts.shortForm` are the actions left out for a stranger; `opts.owner` is the card's window, NS.Window or
 --- NS.Popup; `opts.repaint` paints the whole card again (NS.ScanBar).
 --- @param card table

@@ -1,6 +1,6 @@
 local _, NS = ...
 -- settings/PageRows.lua — the schema rows of the seven feature pages (BW-SETTINGS, spec §9): Capture,
--- Search, Card, Party Summary, Tooltip, Recruit and Data, and the acts behind them: the zone list's writer, the
+-- Who, Card, Party Summary, Tooltip, Recruit and Data, and the acts behind them: the zone list's writer, the
 -- retention's confirm, Clean up capital nameplates, Purge history… and the settings caches. settings/Pages.lua draws the pages.
 --
 -- DEFAULTS KEEP TODAY (options-ui-§26). Every row's default is defaults/Profile.lua's, which holds
@@ -303,7 +303,7 @@ local function show(ask, dialog, a, b)
     if not StaticPopup_Show(dialog, a, b, ask) then PR.DeclineShorten(ask) end
 end
 
--- "1,204", as the History tab writes it.
+-- "1,204", as the Search tab writes it.
 local function thousands(n)
     local HT = NS.HistoryTab
     return HT and HT.Thousands and HT.Thousands(n) or tostring(n)
@@ -504,7 +504,7 @@ NS.RegisterSchemaRows({
     -- Capture > General: where sightings are recorded (spec §6.3, §6.4).
     { path = "capture.who", page = "capture", group = GENERAL, type = "bool", default = C.who,
       label = L["Record from /who"],
-      desc = L["Record every player a /who search lists, typed or from the Search tab. Default: on."] },
+      desc = L["Record every player a /who search lists, typed or from the Who tab. Default: on."] },
     { path = "capture.world", page = "capture", group = GENERAL, type = "bool", default = C.world,
       label = L["Record in the open world"],
       desc = L["Record the players around you: nameplates, your target and your mouseover, of your own faction only, and everyone in your group. Off also stops the automatic inspects. Default: on."],
@@ -524,7 +524,7 @@ NS.RegisterSchemaRows({
       label = L["Never record in these zones"],
       desc = L["The zones where nobody is recorded, by name. Groups with you are still kept. Default: none."] },
 
-    -- Search > General: the typed /who and the search's wait (spec §3.1, §3.6, §4.2).
+    -- Who > General: the typed /who and the search's wait (spec §3.1, §3.6, §4.2).
     { path = "hooks.who", page = "search", group = GENERAL, type = "bool", default = H.who,
       label = L["Replace /who output"],
       desc = L["Run a typed /who in Better Who, and keep Blizzard's Who list and the chat's /who lines quiet while it searches. Off leaves Blizzard's /who as it was. Default: on."],

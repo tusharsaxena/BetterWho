@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/MainWindow.lua — NS.MainWindow, the Better Who window's body (BW-WIN): the tab strip under the
--- title bar (Search · Guilds · History · Insights), the two panes under it
+-- title bar (Who · Guilds · Search · Insights), the two panes under it
 -- (modules/SplitPane.lua: the tab's list on the left, the card on the right; owner layout A), the
 -- remembered tab, and the openers every way in calls: MainWindow.Open(tab), MainWindow.ShowCard(key)
 -- and MainWindow.Toggle().
@@ -16,16 +16,16 @@ local _, NS = ...
 -- THE TAB BODIES register here (MainWindow.RegisterTab), each `{ build(pane), refresh(pane),
 -- footer(pane)|nil, footerTip(side)|nil, detail = { build(host), refresh(host), clear()|nil, has()|nil }|nil, wide|nil, pick|nil }`:
 -- built on the tab's first show, refreshed on every paint while it is the active tab. `footer` answers the footer's status line while
--- the tab is active (the Search tab's "143 people found"), and may answer a second string for the
--- footer's right line (the History tab's database size); a tab without one leaves both lines empty. A
+-- the tab is active (the Who tab's "143 people found"), and may answer a second string for the
+-- footer's right line (the Search tab's database size); a tab without one leaves both lines empty. A
 -- tab with no body keeps its placeholder line, so the window is never blank. The card registers once (MainWindow.RegisterCard, `{ build(host), show(host, key), hide(host) }`).
 --
 -- THE RIGHT PANE shows the card of the person last asked for (ShowCard, a row click in any tab) until
 -- a tab is picked. Picking a tab, the active one too, drops the card: the pane shows the tab's own
--- detail view when it has one (Guilds: the selected guild; Search: the selected saved search, while its
+-- detail view when it has one (Guilds: the selected guild; Who: the selected saved search, while its
 -- `has` says there is one), else its one centered line, the tab's `pick`, a string or a function. LEAVING a tab also calls its detail's `clear`, which drops what was selected
 -- there, so a tab is come back to with its pick text. A `wide` tab (Insights) has no right pane: its
--- list pane spans the window, and a card asked for from it opens on the History tab. The card is taken down
+-- list pane spans the window, and a card asked for from it opens on the Search tab. The card is taken down
 -- (RegisterCard's `hide`) whenever something else has its place; a note typed on it and not saved stays with its person (modules/Drafts.lua).
 --
 -- ASKED FOR IS ON SHOW. ShowCard, and Open with a tab, expand a window folded to its title bar; ShowCard closes
@@ -44,11 +44,13 @@ NS.MainWindow = NS.MainWindow or {}
 local MW = NS.MainWindow
 local L, K = NS.L, NS.Constants.WINDOW
 
+-- The stored keys: `search` is the Who tab and `history` the Search tab (renamed 2027-01-02; the keys, the settings paths and
+-- the files modules/SearchTab.lua and modules/HistoryTab.lua keep the older names).
 MW.TABS = { "search", "guilds", "history", "insights" }
 local WIDE_CARD_TAB = "history"   -- where a card asked for from a wide tab opens
 local TAB_SET = {}
 for _, key in ipairs(MW.TABS) do TAB_SET[key] = true end
-local TAB_LABEL = { search = L["Search"], guilds = L["Guilds"], history = L["History"], insights = L["Insights"] }
+local TAB_LABEL = { search = L["Who"], guilds = L["Guilds"], history = L["Search"], insights = L["Insights"] }
 -- What a tab with no body yet says.
 local TAB_PLACEHOLDER = {
     search   = L["Search /who here, past the 50-player cap."],
@@ -83,12 +85,12 @@ end
 --- @return boolean
 function MW.Known(key) return TAB_SET[key] == true end
 
---- A tab's label: `Search`, `Guilds`, `History` or `Insights`.
+--- A tab's label: `Who`, `Guilds`, `Search` or `Insights`.
 --- @param key string
 --- @return string
 function MW.Label(key) return TAB_LABEL[key] or tostring(key) end
 
---- The active tab: the remembered one, else Search.
+--- The active tab: the remembered one, else Who.
 --- @return string
 function MW.ActiveTab()
     local key = window().tab
@@ -348,7 +350,7 @@ function MW.Open(tab)
 end
 
 --- Show the window with `key`'s card in the right pane, on `tab` when it names one, else on the tab it is on
---- (from a wide tab, on History).
+--- (from a wide tab, on the Search tab).
 --- @param key string
 --- @param tab string|nil
 --- @return boolean shown

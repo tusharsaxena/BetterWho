@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/SavedDetail.lua — NS.SavedDetail, a saved search in the Search tab's right pane: its name, what it
+-- modules/SavedDetail.lua — NS.SavedDetail, a saved search in the Who tab's right pane: its name, what it
 -- finds in words, Run now, Edit (NS.SearchBuilder) and Delete (it asks), three
 -- figures since its last run (new, not online, leveled up; a hover names them), the new names in their
 -- class colors, each opening that player's card, and the two options (*Remind me on login*, *Pin to the
@@ -310,7 +310,7 @@ function D.Build(host)
         L["Prints a chat line at login with a link that runs this search. The game only allows /who from a click or a key press, so it never runs by itself."])
     host.remind:SetPoint("TOPLEFT", host.options, "BOTTOMLEFT", 0, -SMALL)
     host.pin = option(host, "pin", L["Pin to the Filter menu"],
-        L["Puts this search at the top of the Search tab's Filter menu, where a click runs it."])
+        L["Puts this search at the top of the Who tab's Filter menu, where a click runs it."])
     host.pin:SetPoint("TOPLEFT", host.remind, "BOTTOMLEFT", 0, -2)
     host:SetScript("OnSizeChanged", function(self)
         layWidths(self)

@@ -140,7 +140,7 @@ function UI.Button(parent, width, words, onClick, opts)
 end
 
 --- Make a plain UI.Button the primary one of its surface, or a plain one again: for a button that is
---- the next step only some of the time (the Search tab's Search).
+--- the next step only some of the time (the Who tab's Search).
 --- @param b table
 --- @param on boolean
 function UI.SetPrimary(b, on)

@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- modules/SearchStart.lua — NS.SearchStart, the Search tab's start page: what its list area shows while no
+-- modules/SearchStart.lua — NS.SearchStart, the Who tab's start page: what its list area shows while no
 -- search is in hand. Two tables of one build (`buildTable`), so they share their columns, rows, fonts and
 -- buttons: the saved searches (Name, What it finds in words, Last run, Found with the new names; Run, Edit,
 -- remove, which asks), a row's click showing its detail in the right pane (modules/SavedDetail.lua), and the
@@ -324,7 +324,7 @@ local function onSize(host)
     end, 0)
 end
 
---- Build the page into `host`, the Search tab's list area.
+--- Build the page into `host`, the Who tab's list area.
 --- @param host table
 function P.Build(host)
     host.saved = buildTable(host, savedTable())
@@ -367,7 +367,7 @@ local function paintTables(saved, recent)
     paintTable(recent)
 end
 
---- One paint of the page (the Search tab's paint while no search is in hand).
+--- One paint of the page (the Who tab's paint while no search is in hand).
 --- @param host table
 function P.Refresh(host)
     local saved, recent = host.saved, host.recent

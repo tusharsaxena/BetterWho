@@ -630,7 +630,7 @@ test("testsim_draft: a note being typed as a session starts or stops never cross
     if not ok then error(err, 0) end
 end))
 
-test("testsim_window: the open Search tab changes world with the session, and nothing picked crosses over", session(function()
+test("testsim_window: the open Who tab changes world with the session, and nothing picked crosses over", session(function()
     local S, ST = NS.Saved, NS.SearchTab
     local real = S.Create("Real", "n-Pom")
     NS.MainWindow.Open("search")

@@ -2,7 +2,7 @@ local _, NS = ...
 -- modules/TestData.lua — NS.TestData, test mode's sample world (preview-mode; BW-TESTSIM): sample
 -- people with their sightings, level-ups and guild moves, groups and contacts with you,
 -- gear from an inspect, ratings, notes and tags, a recruit already contacted, guilds, saved searches with what
--- changed since their last run and recent searches, and a sample /who search on the Search tab.
+-- changed since their last run and recent searches, and a sample /who search on the Who tab.
 --
 -- WHAT IT SHOWS OFF. More guilds and zones than one menu lists, so the Guild and Zone filters open by
 -- letter; a guild and a player with names as long as the game allows; a week with quiet and busy hours,

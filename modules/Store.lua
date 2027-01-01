@@ -457,7 +457,7 @@ function Store.UnpackInto(packed, s)
         s.key, s.name, s.race, s.class, s.up = nil, nil, nil, nil, nil
         return s
     end
-    -- the fields a walk adds (key; the History and Insights reads' name, race, class and level-up
+    -- the fields a walk adds (key; the Search and Insights reads' name, race, class and level-up
     -- mark) are named nil here, so the table is made at its final size and never grows a second time
     -- (BW-PERF: a rehash per sighting, 150,000 a read)
     return {
@@ -1365,7 +1365,7 @@ function Store.Prune(now, budgetMs)
     return true
 end
 
---- Delete one of `key`'s sightings, the one stored at time `t` (the History tab's row menu). The
+--- Delete one of `key`'s sightings, the one stored at time `t` (the Search tab's row menu). The
 --- person's summary stays. Answers whether a sighting went.
 --- @param key string
 --- @param t number

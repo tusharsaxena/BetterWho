@@ -255,7 +255,7 @@ end
 
 -- Each button: its width, its label and its tooltip for the person `key`.
 local ACTION = {
-    open    = { 104, L["Open in History"], function() return L["Open this player on the History tab of the Better Who window"] end },
+    open    = { 104, L["Open in Search"], function() return L["Open this player on the Search tab of the Better Who window"] end },
     whisper = { 62, L["Whisper"], function(key)
         local p = NS.Store.Person(key)
         return L["Open the chat box with a whisper to %s"]:format(p and p.name or CD.ChatName(key) or "?")
@@ -271,7 +271,7 @@ local ACTION = {
 }
 
 --- The row of actions `ids` (of open, whisper, invite, friend, rescan and more, the first the primary button) on
---- the person `keyOf()` answers at the click. `onOpen(key)` is Open in History's.
+--- the person `keyOf()` answers at the click. `onOpen(key)` is Open in Search's.
 --- @param parent table
 --- @param ids string[]
 --- @param keyOf function
