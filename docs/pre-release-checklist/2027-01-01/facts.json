@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/BetterWho",
   "addon": "BetterWho",
-  "head": "ff7a9758179bc417d71046b1be1c8289e82ca5aa",
+  "head": "e85c87ef1adb3a6d102b0900a9fc4c6c8c557bfe",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -24,7 +24,7 @@
     "date": "2026-12-28",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 115,
+  "commits_since_tag": 116,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 484,
@@ -1065,6 +1065,12 @@
       }
     ],
     "commits": [
+      {
+        "sha": "e85c87ef1a",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "ff7a975817",
         "subject": "Smoke tests: the open release checks passed, the owner's word 2027-01-01",

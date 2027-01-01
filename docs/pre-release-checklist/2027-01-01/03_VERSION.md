@@ -26,6 +26,7 @@ the player chose on purpose.
 
 | Commit | Level | Subject | Reason |
 |---|---|---|---|
+| e85c87ef1a | none | Record release checklist 2027-01-01 | touches only paths .pkgmeta ignores |
 | ff7a975817 | none | Smoke tests: the open release checks passed, the owner's word 2027-01-01 | touches only paths .pkgmeta ignores |
 | 0c6e26bedd | none | Pre-release: the owner waives the in-game capture for this release, 2027-01-01 | touches only paths .pkgmeta ignores |
 | 9fa9d0732d | none | Record release checklist 2027-01-01 | touches only paths .pkgmeta ignores |
