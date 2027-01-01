@@ -18,7 +18,7 @@ theme, and a retired number is never reused.
 | WAYS-1..3 | Ways in | WoW Forever | Every way into Better Who opens it |
 | SEARCH-1..23 | Search tab | WoW Forever | A search, past the 50 cap with Continue and Stop, the filters, the sort and grouping, the start page, recent searches and their buttons, Clear, Seen and Info, the narrow bar, a drag on the start page, your stars in a row's tooltip, the countdown on Continue, a search that is not complete, your own guild from the guild list |
 | BUILD-1..9 | Build window | WoW Forever | The form and the text it sends, the keys, the suggestions, My level, Save, the layers, a search deleted under it, the words that fill themselves in |
-| CARD-1..74 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window, what was not scanned and what is empty, the bar with Rescan |
+| CARD-1..75 | Character card | WoW Forever | The card's sections, the note and the tags, the actions, a never-seen player, gear slot states, a folded window, the Forget question and test mode, the talents on each client, the PvP figures, a title too long for the header, figures from an older inspect, Pop out, the windows behind See all and See talents, the stars, the figure boxes, the professions, Rescan, the bars beside their icons, the section lines, the statistics window's new figures and its size, the bosses beside their kills, the header that stays, See gear, See talents in the game's own window, what was not scanned and what is empty, the bar with Rescan, an alchemist's First Aid |
 | HIST-1..21 | History tab | WoW Forever | One row a player, the filters, grouping and the fold, Save / Reset / Clear, the row menu, Export, cut cells, class colors, the outline, the letter menus, an old saved view, the wide columns, Seen and Info, the picked row, the Rating column and filter (Insights' too), Today on a day the clocks change |
 | INS-1..15 | Insights tab | WoW Forever | The tiles, the sections and the heatmap, the filter bar, Save / Reset / Clear, Export, wide and narrow, the heatmap's colors, the tile captions, the group, talent and new-player sections, the look of the tiles |
 | GLD-1..11 | Guilds tab | WoW Forever | The guild list, a guild's detail, /who all of, the recruiting view, Whisper and Guild invite, the reads in steps, nothing picked, the class mix, Grouped and Usual zone, your own guild's /who all of, the arrows on two buttons |
@@ -1023,6 +1023,13 @@ theme, and a retired number is never reused.
 - **Do:** Note your skill in a profession on your own card, close the card, raise the skill (Fishing is quickest) and open the card again. Do it with the full card and with your card on the History tab. Then fold the header over that profession in the game's skill window, raise it once more and open the card again.
 - **Expect:** Each time the card shows the skill the game shows, within a moment of opening and with no `/reload`. A profession never learned is not listed.
 - **Result:** pass (the owner's word, 2027-01-01)
+
+**CARD-75.**
+
+- **Client:** WoW Forever
+- **Do:** On an alchemist with First Aid, log in and open your own card. Compare First Aid and Alchemy with the game's skill window, then hover your own character. In **History**, open the card of another alchemist who was inspected before this build, then inspect an alchemist near you and open that card.
+- **Expect:** Your First Aid and Alchemy are the skill window's figures, on the card and in the tooltip. No alchemist's First Aid is over 300, on an older record or a new one. An alchemist who never learned First Aid has no First Aid row.
+- **Result:**
 
 ## History tab
 

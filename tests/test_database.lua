@@ -292,6 +292,32 @@ test("database: a shorter Keep sightings for is measured against the 90 that v11
     assertEqual(sightingsDays(iNS), 90, "No puts the 90 back")
 end)
 
+test("database: v12 takes the Alchemy out of every stored First Aid, once", function()
+    local iNS = T.enableAddon()
+    local g, S = iNS.db.global, iNS.Store
+    -- packed as the store packs them: 281 = 7t, 1527 = 16f, 98 = 2q; 600 = go, 300 = 8c, 130 = 3m, 225 = 69
+    g.people = {
+        Both = { key = "Both", stats = { t = 5, rev = 3, guid = "Player-1-0A", p = "2q:5,7t:go,16f:8c" } },
+        Only = { key = "Only", stats = { t = 5, p = "7t:3m,16f:3m" } },
+        Aid  = { key = "Aid", stats = { t = 5, p = "7t:69" } },
+        None = { key = "None", stats = { t = 5, p = "" } },
+        Bare = { key = "Bare" },
+    }
+    g.schemaVersion = 11
+    iNS:RunMigrations()
+    -- red under: no v12
+    assertEqual(g.people.Both.stats.p, "2q:5,7t:8c,16f:8c")
+    assertEqual(g.people.Both.stats.t .. "/" .. g.people.Both.stats.rev .. "/" .. g.people.Both.stats.guid, "5/3/Player-1-0A")
+    assertEqual(S.Statistics("Only").values[281], nil, "Alchemy alone")
+    assertEqual(S.Statistics("Only").values[1527], 130)
+    assertEqual(g.people.Aid.stats.p, "7t:69", "no alchemist")
+    assertEqual(g.people.None.stats.p, "")
+    assertEqual(g.schemaVersion, iNS.SCHEMA_VERSION)
+    iNS:RunMigrations()
+    -- red under: a second run that takes it out again (300 with Alchemy 300 would be none)
+    assertEqual(g.people.Both.stats.p, "2q:5,7t:8c,16f:8c")
+end)
+
 test("database: v3 counts a profile with no stored value at the 30 days of its build, not at today's 90", function()
     -- red under: the lift reading today's default, which would put 90 over the 60 a player chose
     local iNS = T.enableAddon()

@@ -365,6 +365,19 @@ test("testsim_inspect: the tank's inspect brings talents, PvP figures and statis
     assertEqual(NS.InspectStats.Counters().queued, 0)
 end))
 
+test("testsim_first_aid: the simulated client adds the Alchemy to First Aid, as WoW Forever does", session(function()
+    assertTrue(NS.Sim:Start({ scenario = "group" }), "started")
+    local w = NS.SimHost.World()
+    w.compared = { statistics = { [281] = 150, [1527] = 300, [1524] = 300 } }
+    -- red under: samples the real read would take the Alchemy out of for nothing
+    assertEqual(NS.Compat.ComparisonStatistic(281), "450")
+    assertEqual(NS.Compat.ComparisonStatistic(1527), "300")
+    assertEqual(NS.Compat.ComparisonStatistic(1524), "300")
+    w.compared.statistics[1527] = nil
+    assertEqual(NS.Compat.ComparisonStatistic(281), "150")
+    w.compared = nil
+end))
+
 test("testsim_scan: a card says not scanned yet, then what is missing, then nothing, and a new character's says it is empty", session(function()
     assertTrue(NS.Sim:Start({ scenario = "scan" }), "started")
     local realNow, clock = NS.Inspect.now, 1000

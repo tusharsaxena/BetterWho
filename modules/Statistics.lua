@@ -39,6 +39,22 @@ function Statistics.Config()
     return NS.STATISTICS[NS.Compat.ClientKey()] or NS.STATISTICS.retail
 end
 
+--- Take out of `values` ({ [id] = n }, the client's own figures of one read, changed in place) what the client adds to a
+--- statistic (the config's `adds`). Nothing left is no figure, and one below the other's has none of it in it. Once per
+--- read: a second time would take it out again.
+--- @param values table
+--- @return boolean whether a figure changed
+function Statistics.Untangle(values)
+    local changed = false
+    for id, other in pairs(Statistics.Config().adds or {}) do
+        local n, added = values[id], values[other]
+        if n and added and added > 0 and n >= added then
+            values[id], changed = n > added and n - added or nil, true
+        end
+    end
+    return changed
+end
+
 local function thousands(n)
     local out = ("%d"):format(n):reverse():gsub("(%d%d%d)", "%1,"):reverse()
     return (out:gsub("^,", ""))

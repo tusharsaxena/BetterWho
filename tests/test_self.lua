@@ -151,6 +151,22 @@ test("self_skills: a skill the statistics still have at its login figure shows a
     assertEqual(values[ALCHEMY], 120, "one given up keeps its statistic")
 end))
 
+-- BetterWho#13, the owner 2027-01-02: First Aid 131 and Alchemy 130 read 261, over the live rank
+test("self_first_aid: an alchemist's own First Aid is the skill, not the statistic with the Alchemy in it", fresh(function()
+    me.statistics[281], me.statistics[1527] = "261", "130"
+    local undo = skills({ { 129, 131 }, { 171, 130 } })
+    changed()
+    undo()
+    local values = Store.Statistics(Self.Key()).values
+    assertEqual(values[281], 131)
+    assertEqual(values[1527], 130)
+    me.statistics[281] = "260"   -- a point of First Aid since the login: the live rank is the higher one
+    undo = skills({ { 129, 132 }, { 171, 130 } })
+    changed()
+    undo()
+    assertEqual(Store.Statistics(Self.Key()).values[281], 132)
+end))
+
 test("self_skills_none: a client with no skill list, or a broken one, keeps the statistics", fresh(function()
     me.statistics[1519] = "265"
     for _, api in ipairs({ {}, { GetNumSkillLines = function() error("no") end, GetSkillLineInfo = function() end },

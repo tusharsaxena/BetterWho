@@ -375,11 +375,14 @@ function P.StartComparison(_, unit)
     return true
 end
 
--- "4,812g 73s 12c" is the text of an amount, the bare number any other's.
+-- "4,812g 73s 12c" is the text of an amount, the bare number any other's. With another statistic's figure added where the
+-- client adds one (the config's `adds`), as its real answer has it.
 function P.ComparisonStatistic(_, id)
     local w = Host.World()
-    local n = w and w.compared and w.compared.statistics and w.compared.statistics[id]
+    local all = w and w.compared and w.compared.statistics or {}
+    local n = all[id]
     if not n or n < 1 then return "--" end
+    n = n + (all[(NS.Statistics.Config().adds or {})[id]] or 0)
     for _, row in ipairs(NS.Statistics.Config().rows) do
         if row.id == id and row.money then
             return ("%dg %ds %dc"):format(math.floor(n / 10000), math.floor(n / 100) % 100, n % 100)

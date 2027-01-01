@@ -171,7 +171,8 @@ spill rule).
   size there: The Wild King (20 players), Onyxia (40) and Sonya Darkhallow (10, in the statistics window alone). Kills in
   Molten Core and the like are not counted. It has two statistics for Baron Rivendare, shown as one row with the higher
   count. A profession's figure is the highest skill ever reached, so one given up may still be listed; the tooltip says
-  so. Retail's places have no level in Better Who's data, so they are listed by kills. A figure is as old as the date
+  so. WoW Forever adds the Alchemy skill to First Aid's figure, so Better Who takes it out again; should Blizzard correct
+  that, an alchemist's First Aid would read too low until Better Who is updated. Retail's places have no level in Better Who's data, so they are listed by kills. A figure is as old as the date
   beside the section, and a read never takes away one already known. The client writes a statistic that is 0 as none, so the
   statistics window shows 0 for whatever it asked for and got no figure of, and its tooltip says that the game may not
   have shown it. *Not known* there means that the player was last read before Better Who asked for that figure. Retail has

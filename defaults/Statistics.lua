@@ -36,6 +36,10 @@ local _, NS = ...
 -- `line`, a profession's skill line. One's own statistic does not move with the skill until the next login (the owner,
 -- WoW Forever, 2026-12-31: Fishing 290, the statistic 265), so modules/Self.lua takes the skill list's rank over it.
 --
+-- `adds`, { [id] = other }: a statistic that the client answers with another one's figure added to it, so the other is
+-- taken off before anything is stored (NS.Statistics.Untangle). WoW Forever's First Aid has the Alchemy in it
+-- (BetterWho#13: of 483 players read, the 76 over the 300 there is were all alchemists, up to 600 at Alchemy 300).
+--
 -- NS.STATISTICS_REV: raise it when a client gets ids it did not have, and everyone read before is read once more
 -- at their next chance (modules/InspectStats.lua). 2 brought the boss kills, 3 WoW Forever's own sections.
 --
@@ -168,6 +172,7 @@ NS.STATISTICS = {
             row(934, "instances", L["20-player raids entered"]),
             row(64184, "instances", L["40-player raids entered"]),
         }, {}, ICONS.forever),
+        adds = { [281] = 1527 },
         ranks = { { 75, L["Apprentice"] }, { 150, L["Journeyman"] }, { 225, L["Expert"] }, { 300, L["Artisan"] } },
         bosses = {
             since = 2,

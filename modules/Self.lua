@@ -215,6 +215,7 @@ local function readStatistics(jb, who)
     end
     jb.at = last + 1
     if jb.at <= #jb.ids then return true end
+    NS.Statistics.Untangle(jb.values)   -- before the live ranks, which have nothing added
     local skilled
     skilled, jb.skills = overlaySkills(jb.values)
     NS.Store.SetStatistics(who, { t = jb.t, values = jb.values, rev = NS.STATISTICS_REV, read = jb.heard or skilled })

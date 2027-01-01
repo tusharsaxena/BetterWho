@@ -255,6 +255,7 @@ local function lose(why, keepComparison)
 end
 
 local function store(f, unit)
+    NS.Statistics.Untangle(f.values)
     local who = NS.Compat.UnitPlayer(unit)
     local key = who and NS.Store.SetStatistics(who, { t = NS.Inspect.stamp(), values = f.values, rev = NS.STATISTICS_REV,
         read = f.heard })

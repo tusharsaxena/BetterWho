@@ -103,7 +103,7 @@ Total.
 - locale: every enUS key is still read by the addon's files
 - locale: every string drawn uses only characters each shipped skin's face has (localization-§7)
 
-### test_database.lua (17)
+### test_database.lua (18)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -121,6 +121,7 @@ Total.
 - database: v11 writes 90 over a stored 30, and leaves every other value, people and the cap alone
 - database: v11 runs once, so a 30 chosen after it stays
 - database: a shorter Keep sightings for is measured against the 90 that v11 wrote
+- database: v12 takes the Alchemy out of every stored First Aid, once
 - database: v3 counts a profile with no stored value at the 30 days of its build, not at today's 90
 
 ### test_bus.lua (3)
@@ -412,9 +413,10 @@ Total.
 - when_by_hand: a request by hand is sent next, however many of a raid wait, and a full queue takes it
 - when_lookups_city: with lookups only, the group is still read in a capital and a targeted stranger is not
 
-### test_inspect_stats.lua (25)
+### test_inspect_stats.lua (26)
 
 - inspect_stats: asked for once the inspect is over, read when the client names the player, let go
+- inspect_stats: an alchemist's First Aid is stored without the Alchemy the client adds to it
 - inspect_stats: only the player asked for: another GUID's answer and a secret one are not read
 - inspect_stats: the unit holds someone else by the time the answer is in: nothing lands on anyone
 - inspect_stats: anyone else's comparison ends ours, is left alone, and ours gets another turn
@@ -440,11 +442,12 @@ Total.
 - inspect_stats_panel: one that loads while an answer is due is quiet too, one for a comparison is not
 - inspect_stats_panel: one that did not listen is not made to
 
-### test_self.lua (23)
+### test_self.lua (24)
 
 - self_stored: your own character is stored as an inspected one, with no inspect sent
 - self_skills_folded: a line under a folded header is asked for by itself, and only one learned for sure
 - self_skills: a skill the statistics still have at its login figure shows as it is now
+- self_first_aid: an alchemist's own First Aid is the skill, not the statistic with the Alchemy in it
 - self_skills_none: a client with no skill list, or a broken one, keeps the statistics
 - self_opened: the window's card reads you each time it opens, and not again as it is painted
 - self_ranks: the talents one by one are read from your own build
@@ -466,7 +469,7 @@ Total.
 - self_guilds: you are no recruit, and not one of the guild's people you met
 - self_enabled: login reads you in the running addon, and a disabled one does not
 
-### test_statistics.lua (33)
+### test_statistics.lua (34)
 
 - statistics_parse: counts, with any language's separators
 - statistics_parse: blanks and what is no count answer nothing
@@ -481,6 +484,7 @@ Total.
 - statistics_for: sections in order, pairs on one row, blanks left out
 - statistics_summary: gold, quests and the two kill counts, and nothing the card says elsewhere
 - statistics_professions: primary and secondary apart, the highest skill first
+- statistics_first_aid: an alchemist's First Aid is without the Alchemy the client adds to it
 - statistics_for: a pair with one side blank, and amounts under a gold
 - statistics_for: boss kills by count, the boss and the place out of the client's title
 - statistics_bosses: a section for each kind of place, a place's bosses together
@@ -1329,7 +1333,7 @@ Total.
 - store_titled: a stored pattern is filled in by hand, and a damaged one is no title
 - store_old_person: a person and an inspect from before these fields still read and take new ones
 
-### test_sim.lua (28)
+### test_sim.lua (29)
 
 - sim: the instance is the library's, its verb /bwho sim
 - sim: Sim mode reads the panel and ToggleSim opens and closes it
@@ -1345,6 +1349,7 @@ Total.
 - testsim_party: a dungeon run ends in the party summary, through the real engine
 - testsim_party_waits: a real group's summary held as a session starts is shown once it stops
 - testsim_inspect: the tank's inspect brings talents, PvP figures and statistics through the real reads
+- testsim_first_aid: the simulated client adds the Alchemy to First Aid, as WoW Forever does
 - testsim_scan: a card says not scanned yet, then what is missing, then nothing, and a new character's says it is empty
 - testsim_start_zone: a session starts outside the capitals, so a target and a group are recorded as their steps say
 - testsim_scan_namesake: another character of a name you know has nothing of the first one's on their card
@@ -1671,7 +1676,7 @@ Total.
 | test_settings.lua | 36 |
 | test_retention.lua | 22 |
 | test_locale.lua | 6 |
-| test_database.lua | 17 |
+| test_database.lua | 18 |
 | test_bus.lua | 3 |
 | test_shared.lua | 5 |
 | test_store.lua | 27 |
@@ -1688,9 +1693,9 @@ Total.
 | test_inspect.lua | 29 |
 | test_inspect_nearby.lua | 17 |
 | test_inspect_when.lua | 22 |
-| test_inspect_stats.lua | 25 |
-| test_self.lua | 23 |
-| test_statistics.lua | 33 |
+| test_inspect_stats.lua | 26 |
+| test_self.lua | 24 |
+| test_statistics.lua | 34 |
 | test_talents.lua | 11 |
 | test_who.lua | 22 |
 | test_searchwords.lua | 15 |
@@ -1731,7 +1736,7 @@ Total.
 | test_tips_data.lua | 10 |
 | test_compat.lua | 14 |
 | test_compat_inspect.lua | 16 |
-| test_sim.lua | 28 |
+| test_sim.lua | 29 |
 | test_testdata.lua | 40 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
@@ -1754,4 +1759,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1392** |
+| **Total** | **1397** |

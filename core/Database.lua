@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 11
+NS.SCHEMA_VERSION = 12
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -131,6 +131,11 @@ local function longerSightings()
     if r.sightingsDays == 30 then r.sightingsDays = 90 end
 end
 
+-- 11 -> 12 (BetterWho#13): WoW Forever's First Aid statistic has the Alchemy added to it, and was stored like that.
+local function untangleStatistics()
+    NS.Store.UntangleStatistics(NS.db.global.people or {})
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     -- 1 -> 2: the history store's tables (people, sightings, guids, intern), modules/Store.lua.
@@ -144,6 +149,7 @@ local STEPS = {
     { to = 9, perProfile = true, run = dropCardPlace },
     { to = 10, perProfile = true, run = splitBosses },
     { to = 11, run = longerSightings },
+    { to = 12, run = untangleStatistics },
 }
 
 function NS:InitDB()

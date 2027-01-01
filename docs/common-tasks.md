@@ -77,6 +77,8 @@
   its place's entry with the place's level, which orders the window. A new kind needs a row in `bosses.sections`. On Retail the
   client lists them by itself, and one in no kind shows under *Other bosses*. The boss and the place come from the client's title.
 - Raise `NS.STATISTICS_REV` with it, so that players read before are read once more.
+- If the client answers it with another statistic's figure added, as WoW Forever does with First Aid and Alchemy, name the
+  pair in the client's `adds` in that file.
 
 ## Add a tab or its right pane
 

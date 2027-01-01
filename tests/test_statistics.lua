@@ -211,6 +211,24 @@ test("statistics_professions: primary and secondary apart, the highest skill fir
     assertEqual(s.secondary[1].tip, nil, "nobody gives these up")
 end))
 
+-- BetterWho#13: WoW Forever's First Aid statistic (281) has the Alchemy (1527) added to it.
+test("statistics_first_aid: an alchemist's First Aid is without the Alchemy the client adds to it", function()
+    local function firstAid(values)
+        NS.Statistics.Untangle(values)
+        return values[281]
+    end
+    -- red under: the statistic as it comes (600 of 300 for every alchemist)
+    assertEqual(firstAid({ [281] = 600, [1527] = 300 }), 300)
+    assertEqual(firstAid({ [281] = 261, [1527] = 130 }), 131)
+    assertEqual(firstAid({ [281] = 225 }), 225, "no alchemist")
+    assertEqual(firstAid({ [281] = 130, [1527] = 130 }), nil, "Alchemy alone: First Aid never learned")
+    assertEqual(firstAid({ [281] = 75, [1527] = 300 }), 75, "less than the Alchemy has none of it")
+    assertEqual(firstAid({ [1527] = 300 }), nil)
+    local values = { [281] = 600, [1527] = 300, [98] = 5 }
+    NS.Statistics.Untangle(values)
+    assertEqual(values[1527] .. "/" .. values[98], "300/5", "nothing else is touched")
+end)
+
 test("statistics_for: a pair with one side blank, and amounts under a gold", fresh(function()
     local key = put({ [328] = 1203, [839] = 5, [320] = 3 })
     local s = Statistics.For(key)

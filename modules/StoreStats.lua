@@ -98,6 +98,17 @@ function Store.Statistics(key)
     return { t = p.stats.t, rev = p.stats.rev, values = decode(p.stats.p) }
 end
 
+--- Take out of every person's stored figures in `people` what the client adds to a statistic (Statistics.Untangle).
+--- The migration's alone (core/Database.lua, 11 -> 12): a record stored since has it taken out already.
+--- @param people table
+function Store.UntangleStatistics(people)
+    for _, p in pairs(people) do
+        local packed = type(p.stats) == "table" and p.stats.p
+        local values = packed and decode(packed)
+        if values and NS.Statistics.Untangle(values) then p.stats.p = encode(values) end
+    end
+end
+
 --- When the capture engine last stored statistics of the player with `guid`, and with which list; or nil.
 --- @param guid string
 --- @return number|nil t, number|nil rev

@@ -294,7 +294,8 @@ delay*. One asked for by hand goes before the others, is never pushed out and ha
 five minutes at most (`IS.KEEP`). One comparison
 runs at a time, a second after the last: `NS.Compat.StartComparison(unit)`, then `INSPECT_ACHIEVEMENT_READY`
 naming that GUID, while the unit still holds it. The figures are then read 40 a frame (WoW Forever's list takes three frames), each text turned into a number
-(`IS.Parse`: grouped digits, coins as pictures or letters), and stored in one write
+(`IS.Parse`: grouped digits, coins as pictures or letters). What the client adds to a statistic is taken out
+(`NS.Statistics.Untangle`: WoW Forever's First Aid has the Alchemy in it, BetterWho#13), and the rest is stored in one write
 (`NS.Store.SetStatistics`, `PERSON_UPDATED`), unless the player was forgotten meanwhile. The boss kills' ids are a fixed list on
 WoW Forever (`defaults/Statistics.lua`), where the client can mark one hidden, likely until your own character has the kill (not proven). On Retail they are listed from the client's
 own category once a session, as its comparison window lists them, less the titles that name no place. Someone read with an
