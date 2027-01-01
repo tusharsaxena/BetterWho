@@ -28,8 +28,8 @@ Two more features bring those answers to the player:
   kind of group has its switch, and a group shorter than two minutes (a setting) is not asked about. It also tags
   each player Tank, Healer or DPS after the role they had, when that is known. `/bwho party` opens the last one of
   the session again.
-- **The unit tooltip** (BetterWho#5). Pointing at another player adds what Better Who has on them under the
-  game's own lines: stars, class with talents and item level, tags, note, last seen, groups together, boss kills, PvP, and on
+- **The unit tooltip** (BetterWho#5). Pointing at a player, your own character too, adds what Better Who has on them
+  under the game's own lines: stars, class with talents and item level, tags, note, last seen, groups together, boss kills, PvP, and on
   Retail the Raider.IO score. Others wait for Shift or are off until chosen, and the player sets the order. It only reads the history. Someone met just now has the lines there are, all but *Last seen*.
 
 Stars count as the player's own words, as a note does: nobody rated is pruned or purged, and they are not *New to

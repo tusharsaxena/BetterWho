@@ -169,7 +169,8 @@ nameplates picked up in cities. Both ask first.
 
 `/bwho skin` opens the skin picker. While it's up the window shows sample data so you can see each skin
 on something real-looking; **Apply** keeps your pick, and closing without it puts everything back.
-If you use EllesmereUI, Better Who can take its look instead of a skin.
+If you use EllesmereUI, Better Who can take its look instead of a skin. Tool window scale, on Settings → General → Window,
+resizes the skin picker, the simulation panel, the export window and the debug windows.
 `/bwho test` fills every tab with sample players so you can look around safely, and `/bwho sim` opens a
 simulator that plays a busy `/who`, a guild search, a walk through town, a dungeon run, a group to rate or a card being filled in by a scan. Neither one touches your real
 history.
