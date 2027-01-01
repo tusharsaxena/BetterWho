@@ -312,7 +312,7 @@ mode and a simulation, and takes the talents and the statistics 40 a frame. Item
 Talents placed and not applied yet are not read. Opening its card, the full one or the window's, reads it again at once. A profession's
 statistic keeps the skill of the last login (the owner, 2026-12-31), so the skill list's rank (`NS.Compat.OwnSkillRanks`) is taken where it is
 higher. It has one sighting a day, and one for a new level or guild, none in a zone never recorded.
-A `/who` row of yours is not recorded. Forgotten, it stays out until the next login or a **Rescan** from its card. `NS.PartyRun` leaves
+A `/who` row of yours is not recorded. Forgotten, it stays out until the next login, a **Rescan**, or its card is opened again. `NS.PartyRun` leaves
 it out; the recruiting list leaves out all your characters.
 
 ## The /who search

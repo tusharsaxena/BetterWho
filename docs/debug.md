@@ -78,7 +78,7 @@ The sections, in order:
   waiting), the nearby ones, the statistics (`asked`, `stored`, `timeouts`, `lost` to someone else's comparison,
   `queued`, and the `people` who have some), how many boss kill figures the last read got of those it asked for (`boss kills in
   the last statistics`) and the talents (`ranks` read this session, `layouts` kept); your own character (`reading`, `waiting` for a fight,
-  its turn or the end of test mode, `forgotten` until the next login); while stood down, one line saying the
+  its turn or the end of test mode, `forgotten` until the next login, a Rescan, or its card is opened again); while stood down, one line saying the
   runtime state was released and nothing else read.
 - **integrations**: the client, whether this install holds `/bw`, the simulator (active, panel) and
   the launcher (registered, shown).

@@ -19,7 +19,7 @@ local _, NS = ...
 -- is another: more would make you the player you meet most. None in a zone never recorded, where the level and the
 -- guild are kept all the same. A /who row of yours is not recorded (modules/Capture.lua).
 --
--- FORGOTTEN by the player, the character stays out until the next login or a Rescan from its card.
+-- FORGOTTEN by the player, the character stays out until the next login, a Rescan, or its own card is opened again.
 --
 -- NOT IN A PARTY SUMMARY: modules/PartyRun.lua leaves it out, as the recruiting list (modules/Guilds.lua) does
 -- all the player's characters.
