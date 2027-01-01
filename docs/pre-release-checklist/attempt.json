@@ -639,7 +639,7 @@
       "blocks_release": false,
       "answer": "yes, as recommended",
       "date": "2027-01-01",
-      "applied": false
+      "applied": true
     },
     {
       "id": "DEBUG:missing:modules/Self.lua:overlaySkills",
