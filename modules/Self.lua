@@ -183,18 +183,26 @@ local function statisticIDs()
     return out
 end
 
+-- What THE TRACE says of the skill list `ranks`: how many lines it gave, and how many professions' statistics it raised.
+local function skillWords(ranks, raised)
+    local n = 0
+    for _ in pairs(ranks) do n = n + 1 end
+    return ("%d (%d over the statistics)"):format(n, raised)
+end
+
 -- Put the professions' skills as they are now over their statistics, which stay at the login's (defaults/Statistics.lua,
--- `line`). The higher one: a statistic is the highest ever reached. Answers whether the client has a skill list.
+-- `line`). The higher one: a statistic is the highest ever reached. Answers whether the client has a skill list, and with
+-- logging on what the trace says of it.
 local function overlaySkills(values)
-    local ranks = NS.Compat.OwnSkillRanks()
-    if not ranks then return false end
+    local ranks, raised = NS.Compat.OwnSkillRanks(), 0
+    if not ranks then return false, "no list" end
     for _, row in ipairs(NS.Statistics.Config().rows) do
         local rank = row.line and ranks[row.line]
         -- under a folded header; only one learned for sure, as the client may answer for any
         if row.line and not rank and values[row.id] then rank = NS.Compat.OwnSkillRank(row.line) end
-        if rank and rank > (values[row.id] or 0) then values[row.id] = rank end
+        if rank and rank > (values[row.id] or 0) then values[row.id], raised = rank, raised + 1 end
     end
-    return next(ranks) ~= nil
+    return next(ranks) ~= nil, NS.State.debug and skillWords(ranks, raised) or nil
 end
 
 -- Read a frame's share of the statistics; answers whether some are left.
@@ -207,7 +215,8 @@ local function readStatistics(jb, who)
     end
     jb.at = last + 1
     if jb.at <= #jb.ids then return true end
-    local skilled = overlaySkills(jb.values)
+    local skilled
+    skilled, jb.skills = overlaySkills(jb.values)
     NS.Store.SetStatistics(who, { t = jb.t, values = jb.values, rev = NS.STATISTICS_REV, read = jb.heard or skilled })
     return false
 end
@@ -224,7 +233,9 @@ local function step()
         jb.geared = true
     end
     if readTalents(jb, who) or readStatistics(jb, who) then return after(0, step) end
-    if NS.State.debug then say("read your own character: %s tries, %s slots pending", jb.tries, NS.Inspect.Pending(jb.rd.slots)) end
+    if NS.State.debug then
+        say("read your own character: %s tries, %s slots pending, skills=%s", jb.tries, NS.Inspect.Pending(jb.rd.slots), jb.skills)
+    end
     finish()
 end
 

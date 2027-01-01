@@ -40,7 +40,7 @@ theme, and a retired number is never reused.
 | HOOKS-1..9 | Popup hooks | WoW Forever | Shift-click a name in chat, the Better Who menu entry, the switches off and the taint log, a real player opened in test mode or a simulation, the card opened by another addon |
 | TIP-1..13 | Tooltips | WoW Forever | Every control of the window, the cards, the Build window and the party summary answers a hover, and how a tooltip reads |
 | UNITTIP-1..26 | Unit tooltip | WoW Forever | What the game's tooltip adds about a player, new or known, lines that come while it is up, a tooltip skin, the key, Shift, combat, each line's choice and the order, the item level's color, the header, the hook on each client |
-| DIAG-1..16 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
+| DIAG-1..17 | Diagnostics | WoW Forever | The report and the perf workflow, the history's load line, what the debug console says of a session |
 | DEGRADED-1..1 | Degraded | WoW Forever | A library-absent install |
 
 ## Before you start
@@ -3520,6 +3520,13 @@ theme, and a retired number is never reused.
 - **Client:** WoW Forever
 - **Do:** `/bwho debug on`. On a player's card type a note and do not save it, then press **+ tag** and type a tag without adding it. Run `/bwho diagnostics`. Save both and run it again.
 - **Expect:** The first report has `typed and not saved: notes=1 tags=1`, the second `notes=0 tags=0`. Each save has its `[Store]` line. The words of the note and of the tag are nowhere in the console.
+- **Result:**
+
+**DIAG-17.**
+
+- **Client:** WoW Forever
+- **Do:** On a character with a profession, `/bwho debug on` right after a login. Raise the profession by a point or more, then open your own card. Fold the professions' header in the game's own skill window, close your card and open it again.
+- **Expect:** "read your own character" ends in `skills=` with how many lines the game's skill list gave and at least `1 over the statistics`, and your card shows the profession as the skill window does. With the header folded the first figure is smaller, and the card shows the same skill. It never says `no list`.
 - **Result:**
 
 ## Degraded

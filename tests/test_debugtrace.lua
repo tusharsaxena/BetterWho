@@ -538,6 +538,35 @@ case("debugtrace_self_quiet: reads of your own character that find the same are 
     assertEqual(n, 1)
 end, true)
 
+-- red under: one line whether or not the game's skill list answered: a profession behind on your own card, and no word why
+case("debugtrace_self_skills: a read of your own character says what the skill list gave, and counts nothing unasked", function(w)
+    local own, READ = ownReads(w), "[Inspect] read your own character: 1 tries, 0 slots pending, skills="
+    local stat, ranks = { [1519] = "265" }, { [356] = 290, [185] = 1 }
+    w.m.GetStatistic = function(id) return stat[id] or "--" end
+    says(w.log(own), READ .. "no list")
+    w.m.C_SkillInfo = {
+        GetNumSkillLines = function() return 2 end,
+        GetSkillLineInfo = function(i) local id = ({ 356, 185 })[i] return { rank = ranks[id], skillID = id } end,
+    }
+    stat[1524] = "300"
+    says(w.log(own), READ .. "2 (1 over the statistics)")
+    ranks[356] = 291
+    assertEqual(select(2, w.log(function() for _ = 1, 100 do own() end end)), 0, "a skill-up adds no line")
+    stat[1519] = "291"
+    says(w.log(own), READ .. "2 (0 over the statistics)")
+    T.kit.installSecretValue(w.m)
+    ranks[356] = T.secret(300)
+    says(w.log(own), READ .. "1 (0 over the statistics)")
+    -- with logging off nothing is counted: the list is walked once, to lay it over the statistics
+    local real, walks = pairs, 0
+    w.m.pairs = function(t) if t[185] == 1 then walks = walks + 1 end return real(t) end
+    w.silent(own)
+    assertEqual(walks, 0, "nobody asked")
+    w.log(own)
+    w.m.pairs = nil
+    assertEqual(walks, 1, "with logging on the line has its count")
+end, true)
+
 -- red under: "I am not in my own history" with no reason in the log
 case("debugtrace_self_held: a read of your own character that waits, is refused or keeps no sighting says why", function(w, NS)
     local own, Self = ownReads(w), NS.Self

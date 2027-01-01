@@ -1451,7 +1451,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_debugtrace.lua (40)
+### test_debugtrace.lua (41)
 
 - debugtrace_who_search: a search over the cap says what it sent, what came, the split and how it ended
 - debugtrace_who_refused: each search that does not start says why
@@ -1475,6 +1475,7 @@ Total.
 - debugtrace_statistics: statistics that do not come say why
 - debugtrace_self_costs: a read of your own character counts no slots for a line that is not written
 - debugtrace_self_quiet: reads of your own character that find the same are one line
+- debugtrace_self_skills: a read of your own character says what the skill list gave, and counts nothing unasked
 - debugtrace_self_held: a read of your own character that waits, is refused or keeps no sighting says why
 - debugtrace_party: a run, its bosses and its summary say what happened, and why none came
 - debugtrace_party_waits: a summary that waits says for what, once, and one with nothing to show why
@@ -1738,7 +1739,7 @@ Total.
 | test_perf.lua | 2 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
-| test_debugtrace.lua | 40 |
+| test_debugtrace.lua | 41 |
 | test_disabled.lua | 28 |
 | test_diagnostics.lua | 5 |
 | test_docs.lua | 5 |
@@ -1753,4 +1754,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1391** |
+| **Total** | **1392** |
