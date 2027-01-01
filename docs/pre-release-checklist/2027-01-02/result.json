@@ -2,9 +2,9 @@
   "schema": 1,
   "addon": "BetterWho",
   "date": "2027-01-02",
-  "moment": "check",
+  "moment": "after-bump",
   "verdict": "ready",
-  "evaluated_head": "a4ce204a9081c1f54cd4bd0a62dabb478f080b4b",
+  "evaluated_head": "eb81b082440221ff68f50c99e8cfb7a91d1057b1",
   "standard_version": "2.154.0",
   "libka0s": "v1.152.0",
   "interface": {
@@ -25,9 +25,9 @@
     "B9": "pass",
     "B10": "pass",
     "B11": "block",
-    "B12": "owed",
+    "B12": "pass",
     "B13": "pass",
-    "B14": "owed",
+    "B14": "pass",
     "B15": "pass",
     "B16": "pass",
     "B17": "pass",
@@ -752,36 +752,24 @@
   ],
   "steps": [
     {
-      "id": "docs",
+      "id": "bump",
       "status": "done",
-      "head": "66942365315a14aa64f255fae6538a8ceb9b8900",
+      "head": "edd3fc8e05462761f2a6552f62151da2cc9febe8",
       "commits": [
-        "66942365315a14aa64f255fae6538a8ceb9b8900"
+        "edd3fc8e05462761f2a6552f62151da2cc9febe8"
       ]
     },
     {
-      "id": "debug",
+      "id": "publish",
       "status": "done",
-      "head": "54bf11941d6dccf4d3e36724cb77286b85ba8fc7",
-      "commits": [
-        "54bf11941d6dccf4d3e36724cb77286b85ba8fc7"
-      ]
+      "head": "eb81b082440221ff68f50c99e8cfb7a91d1057b1",
+      "commits": []
     },
     {
-      "id": "sim",
+      "id": "curseforge",
       "status": "done",
-      "head": "59c2741ae2dd532652a07cd122cd787269052110",
-      "commits": [
-        "59c2741ae2dd532652a07cd122cd787269052110"
-      ]
-    },
-    {
-      "id": "tests",
-      "status": "done",
-      "head": "a4ce204a9081c1f54cd4bd0a62dabb478f080b4b",
-      "commits": [
-        "a4ce204a9081c1f54cd4bd0a62dabb478f080b4b"
-      ]
+      "head": "eb81b082440221ff68f50c99e8cfb7a91d1057b1",
+      "commits": []
     }
   ]
 }

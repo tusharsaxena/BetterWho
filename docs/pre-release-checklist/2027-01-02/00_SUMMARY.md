@@ -1,16 +1,16 @@
 # BetterWho: release checklist, 2027-01-02
 
-- Moment: `check`, after the First Aid fix (#13) and the new tab names
+- Moment: `after-bump`: the 2.3.0 bump is merged to master and pushed, and the CurseForge page is updated
 - Standard: v2.154.0
-- HEAD: a4ce204a on feat/2026-12-30-pre-release, clean, holding everything on origin/master
-- Last release: 2.2.0-release (2026-12-26), 135 commits since, merges included
+- HEAD: eb81b082 on master, clean, equal to origin/master. The bump is edd3fc8e
+- Last release: 2.2.0-release (2026-12-28)
 
 Verdict: ready
 
-This takes the place of the record made earlier the same day. The commit gate is green at HEAD, the 2.3.0 battery was run again, the owner passed the two new in-game checks, and no question is open. B11, the in-game capture, blocks on its own evidence; the owner waived it.
+B1, B4, B9, B12, B13 and B14 were evaluated again after the bump. Every other row is carried from the ready record made before it (`git show edd3fc8e^:docs/pre-release-checklist/2027-01-02/`). B11, the in-game capture, blocks on its own evidence; the owner waived it.
 
-Proposed version: 2.3.0 (minor); the owner confirms it.
+Version: 2.3.0 (minor), confirmed by the owner on 2027-01-02.
 
-Next: releasing-§4. `/dev-copilot:wow-release`, on the owner's go-ahead.
+Next: push this record, then the tag `2.3.0-release`, which the owner asked for on 2027-01-02.
 
-Blockers: 14 passed / 1 blocking but waived / 2 owed / 1 n/a / 0 not evaluated. Warnings raised: 4.
+Blockers: 16 passed / 1 blocking but waived / 0 owed / 1 n/a / 0 not evaluated. Warnings raised: 4 (W1, W2, W3, W6).

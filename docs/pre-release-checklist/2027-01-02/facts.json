@@ -1,20 +1,20 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/BetterWho",
   "addon": "BetterWho",
-  "head": "a4ce204a9081c1f54cd4bd0a62dabb478f080b4b",
+  "head": "eb81b082440221ff68f50c99e8cfb7a91d1057b1",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
     "slug": "tusharsaxena/BetterWho"
   },
   "branch": {
-    "current": "feat/2026-12-30-pre-release",
+    "current": "master",
     "default": "master",
     "dirty": [],
     "record": [],
-    "upstream": null,
-    "ahead": null,
-    "behind": null,
+    "upstream": "origin/master",
+    "ahead": 0,
+    "behind": 0,
     "note": "ahead/behind are as of the last fetch; the command fetches first"
   },
   "tag": {
@@ -24,7 +24,7 @@
     "date": "2026-12-28",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 126,
+  "commits_since_tag": 128,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 486,
@@ -1051,10 +1051,10 @@
     "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
   },
   "version": {
-    "toc": "2.2.0",
+    "toc": "2.3.0",
     "at_tag": "2.2.0",
-    "readme_top": "2.2.0",
-    "readme_top_date": "2026-12-28"
+    "readme_top": "2.3.0",
+    "readme_top_date": "2027-01-02"
   },
   "proposal": {
     "base": "2.2.0",
@@ -1099,6 +1099,18 @@
       }
     ],
     "commits": [
+      {
+        "sha": "edd3fc8e05",
+        "subject": "Release 2.3.0",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "fe3322b291",
+        "subject": "Record release checklist 2027-01-02",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "a4ce204a90",
         "subject": "Record automated tests 20270102-022221 for 2.3.0",
@@ -2662,6 +2674,11 @@
   "screenshots": {
     "last_commit_date": "2026-12-28",
     "visual_candidates": [
+      {
+        "sha": "edd3fc8e05",
+        "date": "2027-01-02",
+        "subject": "Release 2.3.0"
+      },
       {
         "sha": "73a59579fa",
         "date": "2027-01-02",
